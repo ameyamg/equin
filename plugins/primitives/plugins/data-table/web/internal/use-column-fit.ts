@@ -88,6 +88,75 @@ export function useColumnFit(
   const template = baseTracks.join(" ");
   const columnIds = columns.map((c) => c.id).join("\u0000");
 
+  const sidewaysRoom = mode === "sideways" ? room : null;
+  const tracks = baseTracks.map((track, i) =>
+    sidewaysRoom
+      ? floorAtLabel(track, sidewaysRoom.measured.get(columns[i]!.id))
+      : track,
+  );
+  const overflowing = !!sidewaysRoom && overflows(sidewaysRoom);
+  // In a page scroller, while the grid is wider its box marks itself and the
+  // path up to the scroller: the `Scroll` then scrolls sideways too (and only
+  // then), so the pane is the one scroller on both axes.
+  const sideways = useScrollsSideways(
+    container,
+    overflowing && sidewaysRoom.scroller === "page",
+  );
+
+  // What the laid-out table says about its room; null for a box with no
+  // layout (jsdom, a hidden pane).
+  const readRoom = (container: HTMLElement, grid: HTMLElement): Room | null => {
+    const box = container.getBoundingClientRect();
+    // A box with no layout says nothing about the room.
+    if (box.width === 0) return null;
+    const scroller: SidewaysScroller =
+      inSidewaysRegion && sidewaysHost(container) ? "page" : "own";
+    let available: number;
+    if (scroller === "page") {
+      // While the table overflows, the boxes around it grow to it (the
+      // DataView root fits the table, so its band can pin), and so does this
+      // one: the room is what the scroller shows to the right of the box's
+      // start, whichever is narrower — both edges in the scroller's
+      // UNSCROLLED frame (a sideways scroll moves the box, not the room).
+      const pane = scrollerOf(container);
+      const visible = pane
+        ? pane.getBoundingClientRect().left +
+          pane.clientLeft +
+          clientWidthPx(pane) -
+          (box.left + pane.scrollLeft)
+        : box.width;
+      available = Math.min(box.width, visible);
+    } else {
+      // The box is the scroller: its content box is the room.
+      const style = getComputedStyle(container);
+      available =
+        clientWidthPx(container) -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+    }
+    const header = grid.querySelector<HTMLElement>(
+      "[data-slot='data-table-header']",
+    );
+    if (header) {
+      for (const cell of header.querySelectorAll<HTMLElement>(
+        "[data-column-id]",
+      )) {
+        const id = cell.dataset.columnId!;
+        if (measured.current.has(id)) continue;
+        // The label's own inline box: its width is the label's, whatever
+        // the track does.
+        measured.current.set(id, Math.ceil(cell.getBoundingClientRect().width));
+      }
+    }
+    return {
+      scroller,
+      available,
+      grid: grid.getBoundingClientRect().width,
+      measured: new Map(measured.current),
+      frozenLefts: frozen > 1 ? frozenLefts(grid, frozen) : [],
+    };
+  };
+
   useResizeObserver(
     // The scroller too: once the table overflows a page scroller, its own box
     // no longer follows the pane, so a wider pane must still re-measure.
@@ -101,58 +170,20 @@ export function useColumnFit(
         setRoom(null);
         return;
       }
-      const box = container.getBoundingClientRect();
-      // A box with no layout says nothing about the room.
-      if (box.width === 0) return;
-      const scroller: SidewaysScroller =
-        inSidewaysRegion && sidewaysHost(container) ? "page" : "own";
-      let available: number;
-      if (scroller === "page") {
-        // While the table overflows, the boxes around it grow to it (the
-        // DataView root fits the table, so its band can pin), and so does this
-        // one: the room is what the scroller shows to the right of the box's
-        // start, whichever is narrower — both edges in the scroller's
-        // UNSCROLLED frame (a sideways scroll moves the box, not the room).
-        const pane = scrollerOf(container);
-        const visible = pane
-          ? pane.getBoundingClientRect().left +
-            pane.clientLeft +
-            clientWidthPx(pane) -
-            (box.left + pane.scrollLeft)
-          : box.width;
-        available = Math.min(box.width, visible);
-      } else {
-        // The box is the scroller: its content box is the room.
-        const style = getComputedStyle(container);
-        available =
-          clientWidthPx(container) -
-          parseFloat(style.paddingLeft) -
-          parseFloat(style.paddingRight);
-      }
-      const header = grid.querySelector<HTMLElement>(
-        "[data-slot='data-table-header']",
-      );
-      if (header) {
-        for (const cell of header.querySelectorAll<HTMLElement>(
-          "[data-column-id]",
-        )) {
-          const id = cell.dataset.columnId!;
-          if (measured.current.has(id)) continue;
-          // The label's own inline box: its width is the label's, whatever
-          // the track does.
-          measured.current.set(
-            id,
-            Math.ceil(cell.getBoundingClientRect().width),
-          );
-        }
-      }
-      const next: Room = {
-        scroller,
-        available,
-        grid: grid.getBoundingClientRect().width,
-        measured: new Map(measured.current),
-        frozenLefts: frozen > 1 ? frozenLefts(grid, frozen) : [],
-      };
+      // Whether the table needs the mark is a question about the layout
+      // without it, so while it is on the room is read with it lifted. The
+      // mark (`useScrollsSideways`) resizes every box on the path: it grows
+      // them to the grid, so an overflowing grid read off the marked layout
+      // "fits" — the table unmarked, overflowed, marked, every pass
+      // (report-1797139729-bszl5p: Home's table in its 932px column on a wide
+      // screen, the column grown to the pane by the mark, 10 passes of
+      // 932 ↔ 1324px in one frame); and its `fit-content` can shrink one to
+      // its content, so a grid that fits a widened pane read as overflowing
+      // and the table stayed marked. While marked, each measure pays the
+      // lift's forced layout and the restore's (~8 ms on the demo's
+      // Prototypes table at 380px); an unmarked table pays nothing more.
+      const next = sideways.unmarked(() => readRoom(container, grid));
+      if (next === null) return;
       setRoom((prev) =>
         prev &&
         prev.scroller === next.scroller &&
@@ -180,22 +211,6 @@ export function useColumnFit(
     },
   );
 
-  const sidewaysRoom = mode === "sideways" ? room : null;
-  const tracks = baseTracks.map((track, i) =>
-    sidewaysRoom
-      ? floorAtLabel(track, sidewaysRoom.measured.get(columns[i]!.id))
-      : track,
-  );
-  const overflowing =
-    !!sidewaysRoom && sidewaysRoom.grid > sidewaysRoom.available + 0.5;
-  // In a page scroller, while the grid is wider its box marks itself and the
-  // path up to the scroller: the `Scroll` then scrolls sideways too (and only
-  // then), so the pane is the one scroller on both axes.
-  useScrollsSideways(
-    container,
-    overflowing && sidewaysRoom.scroller === "page",
-  );
-
   return {
     scroller: sidewaysRoom?.scroller ?? null,
     tracks,
@@ -221,6 +236,11 @@ export function useColumnFit(
     containerRef: setContainer,
     gridRef: setGrid,
   };
+}
+
+/** Whether the grid is wider than the room the table has. */
+function overflows(room: Room): boolean {
+  return room.grid > room.available + 0.5;
 }
 
 /** The CSS var a frozen column's cells read their pin offset from (column 0

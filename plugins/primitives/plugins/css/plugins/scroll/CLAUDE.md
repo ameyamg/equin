@@ -187,6 +187,7 @@ on a build by surface-parts' `e2e/keyboard-scroll.ts`.
     - `ScrollAxis`
     - `ScrollKeep`
     - `ScrollProps`
+    - `SidewaysMark`
   - Exports (values):
     - `Scroll`
     - `scrollClasses`

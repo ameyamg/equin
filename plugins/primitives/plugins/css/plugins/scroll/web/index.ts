@@ -8,6 +8,7 @@ export {
   type ScrollKeep,
 } from "./internal/scroll";
 export { useScrollsSideways } from "./internal/use-scrolls-sideways";
+export type { SidewaysMark } from "./internal/use-scrolls-sideways";
 
 export default {
   description:

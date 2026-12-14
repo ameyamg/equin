@@ -62851,6 +62851,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ScrollAxis`
               - `ScrollKeep`
               - `ScrollProps`
+              - `SidewaysMark`
             - Exports (values):
               - `Scroll`
               - `scrollClasses`
