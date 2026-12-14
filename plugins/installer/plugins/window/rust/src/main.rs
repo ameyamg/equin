@@ -644,8 +644,30 @@ fn send(proxy: &EventLoopProxy<UserEvent>, event: UserEvent) {
     let _ = proxy.send_event(event);
 }
 
+/// The program that opens a URL in the user's browser: `open` on macOS;
+/// under Windows' WSL, Windows' own (a Linux there usually has no browser):
+/// `wslview` when installed, else Explorer; `xdg-open` on any other Linux.
+/// The bool: whether its exit status says if it opened (Explorer exits 1
+/// even after opening the URL).
+fn url_opener() -> (&'static str, bool) {
+    if cfg!(target_os = "macos") {
+        return ("open", true);
+    }
+    let wsl = std::env::var_os("WSL_DISTRO_NAME").is_some()
+        || std::path::Path::new("/proc/sys/fs/binfmt_misc/WSLInterop").exists()
+        || std::path::Path::new("/proc/sys/fs/binfmt_misc/WSLInterop-late").exists();
+    if !wsl {
+        return ("xdg-open", true);
+    }
+    let on_path = |name: &str| {
+        std::env::var_os("PATH")
+            .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(name).is_file()))
+    };
+    if on_path("wslview") { ("wslview", true) } else { ("explorer.exe", false) }
+}
+
 fn open_url(url: &str) {
-    let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    let (opener, _) = url_opener();
     if let Err(e) = Command::new(opener).arg(url).status() {
         eprintln!("equin-installer: could not open {url} with {opener}: {e}");
     }

@@ -684,9 +684,10 @@ describe.each(BASHES)("install.sh under %s", (_label, BASH) => {
   /** The dry run with no window: stdout a pipe, so the terminal view is plain. */
   async function plainDryRun(
     env: Partial<Record<EnvKey, string>> = {},
+    args: string[] = [],
   ): Promise<{ out: string; err: string; code: number | null; home: string }> {
     const home = tempHome();
-    const child = spawn(BASH, [SCRIPT, "--dry-run"], {
+    const child = spawn(BASH, [SCRIPT, "--dry-run", ...args], {
       stdio: ["ignore", "pipe", "pipe"],
       env: {
         ...process.env,
@@ -790,6 +791,95 @@ describe.each(BASHES)("install.sh under %s", (_label, BASH) => {
       expect(out).toContain("diagnosis.json (unknown)");
       // The pause said it all: no second message after it.
       expect(err).not.toContain("dry run failed");
+    });
+  });
+
+  describe("install.sh under Windows (WSL): refused before any step, with the fix", () => {
+    /**
+     * A stand-in system root (INSTALL_SYS_ROOT): /proc/version as WSL 1 or 2
+     * writes it, the service manager's run dir when it is on, and WSL's own
+     * settings file when given.
+     */
+    function wslRoot(opts: {
+      wsl: 1 | 2;
+      systemd: boolean;
+      wslConf?: string;
+    }): string {
+      const root = tempHome();
+      mkdirSync(join(root, "proc/sys/fs/binfmt_misc"), { recursive: true });
+      writeFileSync(
+        join(root, "proc/sys/fs/binfmt_misc/WSLInterop"),
+        "enabled\n",
+      );
+      writeFileSync(
+        join(root, "proc/version"),
+        opts.wsl === 1
+          ? "Linux version 4.4.0-19041-Microsoft (Microsoft@Microsoft.com) (gcc version 5.4.0 (GCC) ) #1237-Microsoft Sat Sep 11 14:32:00 PST 2021\n"
+          : "Linux version 6.6.36.6-microsoft-standard-WSL2 (root@x) (gcc (GCC) 11.2.0, GNU ld (GNU Binutils) 2.37) #1 SMP PREEMPT_DYNAMIC\n",
+      );
+      if (opts.systemd)
+        mkdirSync(join(root, "run/systemd/system"), { recursive: true });
+      if (opts.wslConf !== undefined) {
+        mkdirSync(join(root, "etc"));
+        writeFileSync(join(root, "etc/wsl.conf"), opts.wslConf);
+      }
+      return root;
+    }
+
+    test("WSL 1: refused, with the command that converts it to WSL 2", async () => {
+      const { out, err, code } = await plainDryRun({
+        INSTALL_SYS_ROOT: wslRoot({ wsl: 1, systemd: false }),
+      });
+      expect(code).toBe(1);
+      expect(err).toContain("equin needs WSL 2 to run on Windows");
+      expect(err).toContain(
+        "run wsl --set-version <name> 2 (wsl -l -v lists the names)",
+      );
+      expect(err).toContain("details: WSL 1");
+      expect(out).not.toContain("prepare your");
+    });
+
+    test("WSL 2 without its service manager: refused, with the setting to add and the restart", async () => {
+      const { out, err, code } = await plainDryRun({
+        INSTALL_SYS_ROOT: wslRoot({ wsl: 2, systemd: false }),
+      });
+      expect(code).toBe(1);
+      expect(err).toContain("Linux's service manager (systemd)");
+      expect(err).toContain(
+        "run printf '[boot]\\nsystemd=true\\n' | sudo tee -a /etc/wsl.conf, then run wsl --shutdown in PowerShell on Windows",
+      );
+      expect(out).not.toContain("prepare your");
+      // A settings file with a [boot] section already: set it there.
+      const edited = await plainDryRun({
+        INSTALL_SYS_ROOT: wslRoot({
+          wsl: 2,
+          systemd: false,
+          wslConf: "[boot]\nsystemd=false\n",
+        }),
+      });
+      expect(edited.err).toContain(
+        "run sudo nano /etc/wsl.conf and, under [boot], set systemd=true, then",
+      );
+    });
+
+    test("a folder on a Windows drive (/mnt/…): refused, pointing to the Linux home folder", async () => {
+      const root = wslRoot({ wsl: 2, systemd: true });
+      const { err, code } = await plainDryRun({ INSTALL_SYS_ROOT: root }, [
+        "--dir",
+        join(root, "mnt", "c", "equin"),
+      ]);
+      expect(code).toBe(1);
+      expect(err).toContain("it is on a Windows drive");
+      expect(err).toContain("run the installer again without --dir");
+    });
+
+    test("WSL 2 with its service manager on: installs, naming the system Windows (WSL2)", async () => {
+      const { out, code } = await plainDryRun({
+        INSTALL_SYS_ROOT: wslRoot({ wsl: 2, systemd: true }),
+      });
+      expect(code).toBe(0);
+      expect(out).toMatch(/equin installer · Windows \(WSL2\) \S+ · /);
+      expect(out).toContain("equin is ready");
     });
   });
 

@@ -175,9 +175,35 @@ pub fn open_in_browser(url: &Url) -> Result<(), String> {
     if url.scheme() != "http" && url.scheme() != "https" {
         return Err(format!("{url}: only http(s) URLs open"));
     }
-    let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-    run(Command::new(opener).arg(url.as_str()))
+    let (opener, status_says) = url_opener();
+    if status_says {
+        return run(Command::new(opener).arg(url.as_str()));
+    }
+    Command::new(opener).arg(url.as_str()).status().map(|_| ()).map_err(|e| format!("{opener}: {e}"))
 }
+
+/// The program that opens a URL in the user's browser: `open` on macOS;
+/// under Windows' WSL, Windows' own (a Linux there usually has no browser):
+/// `wslview` when installed, else Explorer; `xdg-open` on any other Linux.
+/// The bool: whether its exit status says if it opened (Explorer exits 1
+/// even after opening the URL).
+fn url_opener() -> (&'static str, bool) {
+    if cfg!(target_os = "macos") {
+        return ("open", true);
+    }
+    let wsl = std::env::var_os("WSL_DISTRO_NAME").is_some()
+        || std::path::Path::new("/proc/sys/fs/binfmt_misc/WSLInterop").exists()
+        || std::path::Path::new("/proc/sys/fs/binfmt_misc/WSLInterop-late").exists();
+    if !wsl {
+        return ("xdg-open", true);
+    }
+    let on_path = |name: &str| {
+        std::env::var_os("PATH")
+            .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(name).is_file()))
+    };
+    if on_path("wslview") { ("wslview", true) } else { ("explorer.exe", false) }
+}
+
 
 fn run(cmd: &mut Command) -> Result<(), String> {
     let status = cmd.status().map_err(|e| format!("{:?}: {e}", cmd.get_program()))?;

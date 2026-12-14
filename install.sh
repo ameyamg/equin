@@ -473,6 +473,9 @@ main() {
   VIEW="${VIEW:-$DEFAULT_VIEW}"
 
   OS="$(uname -s)"
+  # Where the system's own state is read from (/proc, /run, /etc/wsl.conf,
+  # /mnt): the root, or a stand-in tree the tests fake Windows' WSL in.
+  SYS_ROOT="${EQUIN_INSTALL_SYS_ROOT:-}"
   [ -z "$AFTER" ] || after_pause "$AFTER"
   open_streams
 
@@ -523,6 +526,13 @@ main() {
 
   # ── 0. Say what will happen, before anything does ──────────────────────────
   if [ "$(id -u)" = "0" ]; then
+    if [ -n "$(wsl_version)" ]; then
+      # WSL opens a distribution as root when none was set up for it (one
+      # imported, or created without the first-run prompt): the account to
+      # make, and the setting that opens the terminal as it.
+      fail "equin can't be installed from the administrator (root) account: its database refuses to run as root, so equin could never start. This Linux on Windows opens as root, so give it an account of your own and make it open as that one: run adduser equin && usermod -aG sudo equin && $(wsl_conf_step user default=equin ""), then run wsl --shutdown in PowerShell on Windows, open this terminal again (it now opens as equin) and run the installer again." \
+        "id -u = 0 under WSL ${WSL_DISTRO_NAME:-}; initdb refuses to run as root; the default user is set in /etc/wsl.conf [user] default="
+    fi
     fail "equin can't be installed from the administrator (root) account: its database refuses to run as root, so equin could never start. Run the installer from your normal account. On a server with only root, create one first: adduser --disabled-password --gecos '' equin && su - equin" \
       "id -u = 0; initdb refuses to run as root"
   fi
@@ -602,6 +612,8 @@ EOF
   # sandbox-exec, which other tools run commands under) stops the install
   # part-way, compilers first.
   sandbox_check
+  # ── Windows (WSL): a Linux equin can run in ─────────────────────────────────
+  wsl_check
 
   # ── 1. Xcode command-line tools / git ──────────────────────────────────────
   if [ "$OS" = "Darwin" ]; then
@@ -1589,7 +1601,9 @@ plan_data() {
     tools_doing="Installing what equin needs from your system"
   fi
   PLATFORM="$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m)"
-  if [ "$OS" = "Darwin" ]; then
+  if [ -n "$(wsl_version)" ]; then
+    SYS_DESC="Windows (WSL$(wsl_version)) $(uname -m)"
+  elif [ "$OS" = "Darwin" ]; then
     SYS_DESC="macOS $(sw_vers -productVersion 2>/dev/null || true) $(uname -m)"
   else
     SYS_DESC="$(uname -s) $(uname -m)"
@@ -1929,6 +1943,71 @@ ev_left_out() {
   ev notice "\"id\":$id,\"state\":\"skipped\",\"title\":$title,\"text\":$text,\"without\":$w"
 }
 
+# wsl_version: 2 or 1 when this Linux runs under Windows (WSL), nothing
+# elsewhere. WSL 2 runs a real Linux kernel, Microsoft's (its version says
+# "microsoft-standard"); WSL 1 has none — it translates Linux calls, its
+# version says "-Microsoft" — so it has no service manager and a partial /proc.
+# A WSL whose kernel says neither runs a custom kernel, which only WSL 2 can.
+wsl_version() {
+  local version=""
+  [ ! -r "$SYS_ROOT/proc/version" ] || IFS= read -r version <"$SYS_ROOT/proc/version" || true
+  if [ -n "${WSL_DISTRO_NAME:-}" ] || [ -e "$SYS_ROOT/proc/sys/fs/binfmt_misc/WSLInterop" ] ||
+    [ -e "$SYS_ROOT/proc/sys/fs/binfmt_misc/WSLInterop-late" ] || [[ $version == *[Mm]icrosoft* ]]; then
+    case "$version" in
+      *microsoft-standard*) echo 2 ;;
+      *-Microsoft*) echo 1 ;;
+      *) echo 2 ;;
+    esac
+  fi
+}
+
+# wsl_conf_step <section> <key=value> <sudo prefix>: the command that puts the
+# setting in WSL's own settings file, as words for a message — appended when
+# the file has no such section, else to be set by hand in that section.
+wsl_conf_step() {
+  local conf="$SYS_ROOT/etc/wsl.conf"
+  if grep -qs "^[[:space:]]*\[$1\]" "$conf"; then
+    printf '%s' "${3}nano /etc/wsl.conf and, under [$1], set $2"
+  else
+    printf '%s' "printf '[$1]\\n$2\\n' | ${3}tee -a /etc/wsl.conf"
+  fi
+}
+
+# wsl_check: before any step, what equin needs from Windows' WSL, each
+# stopping the install with its fix: WSL 2 (WSL 1 has no service manager for
+# equin's services), a folder on Linux's own disk (a Windows drive, reached
+# under /mnt, has no working file locks or change notifications: git and the
+# build crawl or break there), and the service manager switched on.
+wsl_check() {
+  local wsl dir distro convert
+  wsl="$(wsl_version)"
+  [ -n "$wsl" ] || return 0
+  distro="${WSL_DISTRO_NAME:-}"
+  if [ "$wsl" = 1 ]; then
+    convert="wsl --set-version $distro 2"
+    [ -n "$distro" ] || convert="wsl --set-version <name> 2 (wsl -l -v lists the names)"
+    fail "equin needs WSL 2 to run on Windows: it runs its own database and keeps its services running in the background, which this Linux, set up with the older WSL 1, can't do. Nothing was changed. Convert it to WSL 2: in PowerShell on Windows, run $convert, then open this terminal again and run the installer again. Your files in this Linux are kept." \
+      "WSL 1: /proc/version is not a WSL 2 kernel${distro:+; WSL_DISTRO_NAME=$distro}"
+  fi
+  dir=$INSTALL_DIR
+  [[ $dir == /* ]] || dir="$PWD/$dir"
+  [ ! -d "$dir" ] || dir="$(cd "$dir" && pwd -P)"
+  case "$dir/" in
+    "$SYS_ROOT/mnt/"*)
+      if [ -n "${SELF_DIR:-}" ]; then
+        fail "This copy of equin is in a folder on a Windows drive (named below). Linux reaches Windows drives through a slow bridge where locking files and noticing changes don't work, so equin would crawl or break there. Nothing was changed. Download it again into your Linux home folder — git clone it into ~/equin — and run ./install.sh there." \
+          "install dir $dir is under /mnt (a Windows drive)"
+      fi
+      fail "equin can't be installed in the folder you chose (named below): it is on a Windows drive, which Linux reaches through a slow bridge where locking files and noticing changes don't work, so equin would crawl or break there. Nothing was changed. Install it in your Linux home folder instead: run the installer again without --dir (it installs into ~/equin)." \
+        "install dir $dir is under /mnt (a Windows drive)"
+      ;;
+  esac
+  if [ ! -d "$SYS_ROOT/run/systemd/system" ]; then
+    fail "equin keeps its services running in the background and starts them again when this Linux starts, through Linux's service manager (systemd), which is switched off in this Linux on Windows. Nothing was changed. Switch it on: run $(wsl_conf_step boot systemd=true "sudo "), then run wsl --shutdown in PowerShell on Windows, open this terminal again and run the installer again." \
+      "WSL $wsl${distro:+ ($distro)}: no /run/systemd/system; /etc/wsl.conf [boot] systemd=true turns it on"
+  fi
+}
+
 # sandbox_check: before any step, the sandbox rule's fact on its own — a
 # sandboxing parent, or (inside Claude Code) a write outside the project
 # refused. A refused write is certain to stop the install, so it can't be
@@ -2234,8 +2313,22 @@ clipboard_put() {
 # open_thing <file|url>: open it as a double-click would.
 open_thing() {
   if [ "$OS" = "Darwin" ]; then open "$1"
+  elif [ -n "$(wsl_version)" ]; then wsl_open "$1"
   elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$1"
   else return 1; fi
+}
+
+# wsl_open <file|url>: Windows opens it — a Linux under WSL usually has no
+# browser of its own. wslview when installed, else Explorer (a file handed as
+# its Windows path). explorer.exe exits 1 even after opening what it was
+# given, so its status says nothing; only its absence (Windows' programs not
+# reachable from this Linux) fails.
+wsl_open() {
+  local target=$1
+  if command -v wslview >/dev/null 2>&1; then wslview "$target"; return; fi
+  command -v explorer.exe >/dev/null 2>&1 || return 1
+  [ ! -e "$target" ] || target="$(wslpath -w "$target")"
+  explorer.exe "$target" || true
 }
 
 # fix_app: the prompt on the clipboard, then the Claude app (on Linux, where
@@ -2527,7 +2620,7 @@ report_issue() {
     fi
     printf '  Nothing is sent until you submit the issue there.\n\n'
   } >"$out"
-  if [ "$OS" != "Darwin" ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || [ "$out" != /dev/tty ]; then
+  if [ "$OS" != "Darwin" ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}$(wsl_version)" ] || [ "$out" != /dev/tty ]; then
     printf '  Open this link in a browser:\n\n  %s\n\n' "$url" >"$out"
     return 0
   fi
@@ -3662,6 +3755,7 @@ dry_run() {
   start_hub
   ev_plan
   sandbox_check
+  wsl_check
   ev_step tools skipped
   dry_steps mise clone
   # The rest from the checkout's script, attached, as a real install does:

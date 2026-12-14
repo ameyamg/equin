@@ -461,6 +461,34 @@ what skipping costs — raw lines only in `evidence` and the log.
   `EQUIN_INSTALL_DRY_RUN_OPTIONAL=<step>` offers Skip, `EQUIN_INSTALL_DRY_RUN_NOTICE=1` the part left out.
   The stream test runs all but security (it needs the fake product).
 
+## Windows, through WSL 2 (experimental)
+
+A Linux under Windows' WSL takes the Linux path, with what WSL adds, all
+told apart by ONE helper, `wsl_version` (2 or 1, nothing off WSL:
+`WSL_DISTRO_NAME`, `/proc/sys/fs/binfmt_misc/WSLInterop[-late]`, and
+`/proc/version` — `microsoft-standard` is WSL 2's kernel, `-Microsoft` WSL 1's
+translation layer).
+
+- **Before any step** (`wsl_check`, beside `sandbox_check`; the dry run too),
+  each a `fail` with the fix, since each needs the user outside the install:
+  WSL 1 (no service manager, a partial /proc: `wsl --set-version <distro> 2`),
+  an install folder under `/mnt/` (a Windows drive: file locks and change
+  notifications don't work — `--dir` and a checkout there alike: `~/equin`),
+  and systemd off (no `/run/systemd/system`: `[boot]` `systemd=true` in
+  `/etc/wsl.conf` — appended, or set by hand when the file already has a
+  `[boot]` section — then `wsl --shutdown`). Root (before stage 0) says how to
+  make an account and open the distribution as it (`[user]` `default=`).
+- **The system** reads `Windows (WSL2) <arch>` (`SYS_DESC`: the views'
+  header, the report, the Fix prompt); estimates are `linux`'s.
+- **Links open in Windows**: `open_thing` uses `wslview` when installed, else
+  `explorer.exe` (exit status meaningless: 1 even on success); the window's
+  `open_url` and the menu-bar helper's `open_in_browser` do the same.
+- **Tested** by faking the probed files under `EQUIN_INSTALL_SYS_ROOT` (a
+  stand-in root for `/proc`, `/run`, `/etc/wsl.conf`, `/mnt`):
+  `dry-run-stream.test.ts` (WSL 1, systemd off, `/mnt`, a passing WSL 2) and
+  `stage0.test.ts` (root, with a faked `id -u`). Never run on a real WSL 2
+  machine.
+
 ## `./equin` as an install step (`cli/`, `bin/`)
 
 - **`emitInstallEvent`** (`cli` barrel) writes one typed event to the FIFO in

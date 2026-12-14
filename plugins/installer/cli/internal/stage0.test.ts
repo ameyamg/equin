@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { envEntries } from "@plugins/infra/plugins/launcher/plugins/env-names/core";
@@ -350,6 +357,40 @@ describe.each(BASHES)("under %s", (_label, BASH) => {
       const r = await stage0(["--ref", "v2026.11.30"]);
       expect(r.out).toContain("--release v2026.11.30 --checkout v2026.11.30");
       expect(requests[0]).toBe("/download/v2026.11.30/release.json");
+    });
+
+    test("root under Windows (WSL): refused before anything is downloaded, saying how to open as an account of one's own", async () => {
+      // `id -u` answers 0; every other `id` is the real one.
+      const REAL_ID = Bun.which("id");
+      if (REAL_ID === null) throw new Error("no id on PATH");
+      const shims = mkdtempSync(join(home, "shims-"));
+      writeFileSync(
+        join(shims, "id"),
+        `#!/bin/sh\n[ "$1" = -u ] && { echo 0; exit 0; }\nexec ${REAL_ID} "$@"\n`,
+        { mode: 0o755 },
+      );
+      const root = mkdtempSync(join(home, "wsl-"));
+      mkdirSync(join(root, "proc"));
+      writeFileSync(
+        join(root, "proc/version"),
+        "Linux version 6.6.36.6-microsoft-standard-WSL2 (root@x) #1 SMP\n",
+      );
+      const r = await stage0([], {
+        PATH: `${shims}:${process.env.PATH ?? "/usr/bin:/bin"}`,
+        ...envEntries({ INSTALL_SYS_ROOT: root }),
+      });
+      expect(r.code).toBe(1);
+      expect(r.out).toContain("This Linux on Windows opens as root");
+      expect(r.out).toContain(
+        "run adduser equin && usermod -aG sudo equin && printf '[user]\\ndefault=equin\\n' | tee -a /etc/wsl.conf, then run wsl --shutdown in PowerShell on Windows",
+      );
+      expect(requests).toHaveLength(0);
+      // Off WSL, the plain Linux advice.
+      const plain = await stage0([], {
+        PATH: `${shims}:${process.env.PATH ?? "/usr/bin:/bin"}`,
+      });
+      expect(plain.code).toBe(1);
+      expect(plain.out).toContain("adduser --disabled-password");
     });
 
     test("--ref that is no release name is refused", async () => {

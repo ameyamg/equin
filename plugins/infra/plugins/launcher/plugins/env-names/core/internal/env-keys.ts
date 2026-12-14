@@ -75,6 +75,8 @@ export const RUNTIME_WITHHELD_ENV = {
     "the step at whose start `install.sh --dry-run`'s terminal view exits (installer), set by the stream test to prove a view that dies stops the install loudly",
   INSTALL_DRY_RUN_NOTICE:
     "makes `install.sh --dry-run`'s start step report a part left out (the login services macOS refused), as `./equin start` does (installer), set by the stream test and `./equin installer window` for that one run",
+  INSTALL_SYS_ROOT:
+    "the root install.sh reads the system's own state under (/proc, /run, /etc/wsl.conf, /mnt — how it tells Windows' WSL and its version), set by the stream test to a stand-in tree that fakes WSL for that one run",
   INSTALL_STALL_S:
     "seconds without output or progress before install.sh's watchdog says a step is stuck (installer; default 10 minutes, or 3 × the step's median), set by the stream test to reproduce a stall",
   INSTALLER_ASKPASS:
