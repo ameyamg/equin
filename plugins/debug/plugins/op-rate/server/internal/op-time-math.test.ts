@@ -5,6 +5,7 @@ import {
   gateTrips,
   topVariantCalls,
   clientCalls,
+  automatedCalls,
   type GateBaseline,
 } from "./op-time-math";
 
@@ -321,5 +322,37 @@ describe("clientCalls", () => {
       { client: "other", calls: 30 },
       { client: "unknown", calls: 10 },
     ]);
+  });
+});
+
+describe("automatedCalls", () => {
+  const r = (count: number, overcount = 0) => ({ count, overcount });
+
+  test("sums the agent-marked clients' window calls, never a user's", () => {
+    const prev = new Map([
+      ["agent:e2e:dialog-behaviour", r(10)],
+      ["agent:e2e:popover-behaviour", r(4)],
+      ["user", r(5)],
+    ]);
+    expect(
+      automatedCalls(prev, [
+        { client: "agent:e2e:dialog-behaviour", ...r(74) },
+        { client: "agent:e2e:popover-behaviour", ...r(22) },
+        { client: "user", ...r(13) },
+      ]),
+    ).toBe(64 + 18);
+  });
+
+  test("an entrant counts only what it surely made (errs toward judging)", () => {
+    expect(
+      automatedCalls(undefined, [
+        { client: "agent:mcp-browser:conv-1", ...r(30, 12) },
+      ]),
+    ).toBe(18);
+  });
+
+  test("a window with no automated client is 0", () => {
+    expect(automatedCalls(undefined, [{ client: "user", ...r(9) }])).toBe(0);
+    expect(automatedCalls(undefined, [])).toBe(0);
   });
 });

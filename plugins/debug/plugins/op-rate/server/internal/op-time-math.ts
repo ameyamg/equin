@@ -220,6 +220,24 @@ export function clientCalls(
   return out.sort((a, b) => b.calls - a.calls);
 }
 
+/**
+ * How many of an op's window calls an automated browser made (clients with
+ * the agent mark: an e2e run, the agent browser), from the per-client table
+ * diffed like {@link clientCalls}. A lower bound: an entrant reads what it
+ * surely made, and a client the bounded table evicted is not counted — so the
+ * rest of the window, judged as the op's own traffic, errs toward firing.
+ */
+export function automatedCalls(
+  prev: ReadonlyMap<string, VariantReading> | undefined,
+  now: readonly ({ client: string } & VariantReading)[],
+): number {
+  let calls = 0;
+  for (const c of now)
+    if (parseRequestClientKey(c.client).kind === "agent")
+      calls += Math.max(0, readingCalls(prev?.get(c.client), c));
+  return calls;
+}
+
 /** One variant's cumulative reading in the recorder's table. */
 export interface VariantReading {
   count: number;

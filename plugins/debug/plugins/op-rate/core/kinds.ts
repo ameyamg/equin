@@ -98,6 +98,15 @@ export const OpRatePayloadSchema = z.object({
     .array(OpRateClientCallsSchema)
     .max(OP_RATE_TOP_CLIENTS + 2)
     .optional(),
+  /**
+   * The window's calls from agent-marked clients (an e2e run, the agent
+   * browser, an agent's CLI), per standard window. Never judged nor learned:
+   * `callsInWindow` (and the history `baseline` was read from) counts the
+   * op's other calls only; `byClient` still lists every client, raw.
+   * Absent when there were none, and on reports filed before they were left
+   * out.
+   */
+  automatedCalls: z.number().int().optional(),
 });
 export type OpRatePayload = z.infer<typeof OpRatePayloadSchema>;
 

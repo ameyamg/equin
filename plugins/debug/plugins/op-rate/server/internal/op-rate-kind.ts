@@ -74,6 +74,10 @@ function renderDescription(row: ReportRow, d: OpRatePayload): string {
   );
   if (base) lines.push(`**Usual calls in such a ${per}:** ${base.usualCalls}`);
   lines.push(`**Threshold:** ${d.threshold}`);
+  if (d.automatedCalls !== undefined)
+    lines.push(
+      `**Not judged:** ${d.automatedCalls} calls in the window that tripped came from agent-marked clients (e2e runs, the agent browser, an agent's CLI) — left out of the judged calls and of the op's history`,
+    );
   if (d.topVariants !== undefined && d.topVariants.length > 0) {
     lines.push("");
     lines.push(

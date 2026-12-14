@@ -27,6 +27,7 @@ import {
   computeRollup,
   topVariantCalls,
   clientCalls,
+  automatedCalls,
   type VariantCalls,
   type VariantReading,
   gateTrips,
@@ -205,6 +206,9 @@ export const opRateMonitorJob = defineJob({
         : new Map<string, ReadonlyMap<string, VariantReading>>();
     const nextClients = new Map<string, ReadonlyMap<string, VariantReading>>();
     const nextNoClient = new Map<string, number>();
+    // Each op's calls from agent-marked clients this window (per standard
+    // window, like its judged calls), left out of those and of its history.
+    const windowAutomated = new Map<string, number>();
     // Computed only for an op that trips (`clientsOf`): the inputs are kept.
     const windowClients = new Map<string, () => OpRateClientCalls[]>();
     const nextSelfMs = new Map<string, number>();
@@ -273,9 +277,6 @@ export const opRateMonitorJob = defineJob({
             count: countDelta,
             ownMs: Math.max(0, agg.selfTotalMs - selfBefore),
           });
-          const calls = callsPerWindow(countDelta, plan.windowMs);
-          if (calls > 0)
-            windowCalls.set(key, { kind, label: agg.label, calls });
           // Same window as `countDelta`: from the previous tick's reading, or
           // from 0 when the window starts at the epoch (`prevClients` empty).
           const noClientDelta =
@@ -283,6 +284,21 @@ export const opRateMonitorJob = defineJob({
             (prevClients === lastClients ? (lastNoClient.get(key) ?? 0) : 0);
           const prevForKey = prevClients.get(key);
           const nowClients = agg.byClient ?? [];
+          // Agent-marked clients' calls (an e2e run reloading the app dozens
+          // of times, the agent browser, an agent's CLI) are neither judged
+          // nor learned: the
+          // op is judged on its users' and its background work's calls, and
+          // its history holds only those, so an e2e run is never a finding
+          // and never raises the bar a real loop is judged against.
+          const automated = automatedCalls(prevForKey, nowClients);
+          if (automated > 0)
+            windowAutomated.set(key, callsPerWindow(automated, plan.windowMs));
+          const calls = callsPerWindow(
+            Math.max(0, countDelta - automated),
+            plan.windowMs,
+          );
+          if (calls > 0)
+            windowCalls.set(key, { kind, label: agg.label, calls });
           const opCalls = countDelta;
           windowClients.set(key, () =>
             clientCalls(prevForKey, nowClients, opCalls, noClientDelta),
@@ -379,12 +395,17 @@ export const opRateMonitorJob = defineJob({
             ? `${h.kind} ${h.label} — ${h.delta} calls so far this hour, usually ≤${h.baseline.usualCalls} in an hour (threshold ${h.threshold})`
             : `${h.kind} ${h.label} — ${h.delta} calls/window, usually ≤${h.baseline.usualCalls} in a ${h.baseline.over} window (threshold ${h.threshold})`
           : `${h.kind} ${h.label} — ${h.delta} calls/window (warm-up threshold ${h.threshold})`;
+        const automated = windowAutomated.get(`${h.kind}:${h.label}`) ?? 0;
+        const notJudged =
+          automated > 0
+            ? `; ${automated} more calls this window from agent-marked clients, not judged`
+            : "";
         const topVariants = windowVariants.get(`${h.kind}:${h.label}`) ?? [];
         const byClient = windowClients.get(`${h.kind}:${h.label}`)?.() ?? [];
         const busiest =
           topVariants.length === 0
-            ? counted
-            : `${counted}; busiest: ${topVariants
+            ? `${counted}${notJudged}`
+            : `${counted}${notJudged}; busiest: ${topVariants
                 .slice(0, 3)
                 .map((v) => `${v.variant} ×${v.calls}`)
                 .join(", ")}`;
@@ -405,6 +426,7 @@ export const opRateMonitorJob = defineJob({
               ...(h.baseline && { baseline: h.baseline }),
               ...(topVariants.length > 0 && { topVariants }),
               ...(byClient.length > 0 && { byClient }),
+              ...(automated > 0 && { automatedCalls: automated }),
             },
             message,
           });
