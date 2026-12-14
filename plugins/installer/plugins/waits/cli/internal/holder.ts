@@ -3,19 +3,15 @@ import {
   awakeClock,
   wallNow,
 } from "@plugins/packages/plugins/deadline/core";
-import { readOpRecords } from "@plugins/debug/plugins/profiling/plugins/op-log/cli";
 import {
-  readBuildProgress,
-  type BuildRunProgress,
-} from "@plugins/framework/plugins/cli/plugins/build-progress/cli";
-import {
-  readCheckProgress,
-  type CheckRunProgress,
-} from "@plugins/framework/plugins/tooling/plugins/checks/core";
-import {
-  awakeWithin,
-  type OpRecord,
-} from "@plugins/debug/plugins/profiling/plugins/op-log/core";
+  judgeOpProgress,
+  OP_QUIET_MS,
+  opLastProgress,
+  readOpRecords,
+} from "@plugins/debug/plugins/profiling/plugins/op-log/cli";
+import { readBuildProgress } from "@plugins/framework/plugins/cli/plugins/build-progress/cli";
+import { readCheckProgress } from "@plugins/framework/plugins/tooling/plugins/checks/core";
+import type { OpRecord } from "@plugins/debug/plugins/profiling/plugins/op-log/core";
 import type { GrantHooks } from "@plugins/infra/plugins/host/plugins/host-admission/core";
 import type { WaitHolder, WaitOn } from "@plugins/installer/core";
 import {
@@ -135,71 +131,15 @@ function oldestWorking(match: (r: OpRecord) => boolean): WaitHolder | null {
 
 /** How long (awake) the install waits on a holder before it looks at it. */
 export const STALL_WAIT_MS = 2 * 60_000;
-/** How long (awake) the holder must have shown no progress to count as stuck. */
-export const HOLDER_QUIET_MS = 10 * 60_000;
-
-/** A build run as its progress log reconstructs it — what the rule reads. */
-export type BuildRunMoves = Pick<BuildRunProgress, "pid" | "lastAdvanceAt">;
-/** A check run as its progress log reconstructs it — what the rule reads. */
-export type CheckRunMoves = Pick<
-  CheckRunProgress,
-  "runId" | "pid" | "startedAt"
-> & { completed: ReadonlyArray<{ at: string }> };
-
-/**
- * When the holder last made progress (epoch ms): when it got the slot, or
- * later, the newest move its own records show —
- *
- * - a wait of its own ending (a build's post-grant host-grant or duress gate):
- *   it went back to work then, not at its last move before the wait;
- * - its build run (build-progress, written by the same process): a span
- *   entering or leaving (`lastAdvanceAt`; the 30 s heartbeat does not count —
- *   it proves the process exists, not that it gets anywhere);
- * - its check runs (check-progress): a check settling, in the op's own process
- *   (`./equin check`), or in the check-pass child a build runs with its op id
- *   as `--run-id` — so a long check pass inside a build is progress too.
- *
- * Never the op record's steps: an in-flight record carries none (they land on
- * the terminal), which is how "stopped making progress" once meant "has held
- * the slot for 10 minutes" and a healthy cold build was offered to be killed.
- *
- * Runs are matched by pid (or the run id), never by checkout: a main build in
- * a slot names its check run after the slot, its op after main. No start-time
- * filter either — the build opens its run just before its op record, and a
- * dead process that once had the same pid only moved before this op was
- * granted, which the max already discounts.
- */
-export function holderLastProgress(
-  record: OpRecord,
-  builds: readonly BuildRunMoves[],
-  checks: readonly CheckRunMoves[],
-): number {
-  const requested = Date.parse(record.requestedAt);
-  const moves = [
-    Date.parse(record.grantedAt),
-    ...record.waits.flatMap((w) =>
-      w.atMs === undefined || w.wallMs === undefined
-        ? []
-        : [requested + w.atMs + w.wallMs],
-    ),
-    ...builds
-      .filter((b) => b.pid === record.pid)
-      .map((b) => Date.parse(b.lastAdvanceAt)),
-    ...checks
-      .filter((c) => c.pid === record.pid || c.runId === record.opId)
-      .flatMap((c) => [c.startedAt, ...c.completed.map((x) => x.at)])
-      .map((at) => Date.parse(at)),
-  ];
-  return Math.max(...moves.filter((ms) => !Number.isNaN(ms)));
-}
 
 /**
  * The stall rule's verdict for a wait that has lasted `waitedMs` of awake
  * time, with `record` read at the wall instant `now` (the axis its sleeps sit
- * on) and `lastProgress` its `holderLastProgress`: stuck (symptom: waited past STALL_WAIT_MS; fact: the holder is still
- * running and showed no progress for HOLDER_QUIET_MS while the machine was
- * awake), or how much more awake time until it could become so — a deadline,
- * re-armed only when the holder moved, never a fixed-interval look.
+ * on) and `lastProgress` its `opLastProgress` (op-log's one rule): stuck
+ * (symptom: waited past STALL_WAIT_MS; fact: the holder is still running and
+ * showed no progress for OP_QUIET_MS while the machine was awake), or how much
+ * more awake time until it could become so — a deadline, re-armed only when
+ * the holder moved, never a fixed-interval look.
  */
 export function judgeHolder(
   record: OpRecord,
@@ -209,16 +149,17 @@ export function judgeHolder(
 ):
   | { stuck: true; quietSince: number }
   | { stuck: false; recheckInMs: number | null } {
-  if (record.outcome !== "running") return { stuck: false, recheckInMs: null };
+  const progress = judgeOpProgress(record, lastProgress, now);
+  if (progress.kind === "not-running")
+    return { stuck: false, recheckInMs: null };
   // Parked in a wait of its own (a build's post-grant host-grant or duress
   // gate): queued, not hung — and its turn is not what the install waits on.
   // Looked at again a full quiet span later.
-  if (record.openWait !== null)
-    return { stuck: false, recheckInMs: HOLDER_QUIET_MS };
-  const quietSince = lastProgress;
-  const quietMs = awakeWithin(record, quietSince, now);
-  const left = Math.max(STALL_WAIT_MS - waitedMs, HOLDER_QUIET_MS - quietMs);
-  if (left <= 0) return { stuck: true, quietSince };
+  if (progress.kind === "parked")
+    return { stuck: false, recheckInMs: OP_QUIET_MS };
+  const quietLeft = progress.kind === "moving" ? progress.stuckInMs : 0;
+  const left = Math.max(STALL_WAIT_MS - waitedMs, quietLeft);
+  if (left <= 0) return { stuck: true, quietSince: lastProgress };
   return { stuck: false, recheckInMs: left };
 }
 
@@ -238,7 +179,7 @@ function watchHolder(opId: string): StallWatch {
     if (record === undefined) return;
     const verdict = judgeHolder(
       record,
-      holderLastProgress(record, readBuildProgress(), readCheckProgress()),
+      opLastProgress(record, readBuildProgress(), readCheckProgress()),
       awakeClock() - waitStart,
       // The wall axis the record's sleeps were placed on; judgeHolder takes
       // them out, so this is an instant, not an age.

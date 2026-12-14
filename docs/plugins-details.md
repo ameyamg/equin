@@ -35348,6 +35348,26 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `waitersAhead`
               - `waitLineOf`
               - `yieldsTo`
+          - Cli:
+            - Uses:
+              - `framework/cli/build-progress.BuildRunProgress`
+              - `framework/cli/build-progress.readBuildProgress`
+            - Exports (types):
+              - `OpProfiler`
+              - `OpProfilerOptions`
+              - `OpProgress`
+              - `OpStall`
+            - Exports (values):
+              - `appendOpLogSync`
+              - `createOpProfiler`
+              - `judgeOpProgress`
+              - `OP_QUIET_MS`
+              - `opLastProgress`
+              - `readOpenWait`
+              - `readOpenWaitInLine`
+              - `readOpRecords`
+              - `readOpStall`
+              - `readOpStates`
           - Cross-plugin:
             - Imported by:
               - `conversations/conversation-view/op-status`
@@ -35365,17 +35385,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `OP_LOG_FILE`
               - `opLogSink`
               - `readSleepNow`
-          - Cli:
-            - Exports (types):
-              - `OpProfiler`
-              - `OpProfilerOptions`
-            - Exports (values):
-              - `appendOpLogSync`
-              - `createOpProfiler`
-              - `readOpenWait`
-              - `readOpenWaitInLine`
-              - `readOpRecords`
-              - `readOpStates`
           - Plugins:
             - **`op-store`** — Op-store web presence: eagerly registers the boot-critical op-store.in-flight.all live collection so boot-snapshot can hydrate it before first paint. Op-log read model: every serving backend ingests the host-global op-log.jsonl (and its rotations) into its own op_log_ops table behind a durable (inode, offset) cursor committed with the rows, reconciles in-flight ops whose process is gone (main appends a reconciler terminal to the log; a worktree closes locally only after an ingest gap), with a 30-day retention sweep. The machine half serves the rows as the opsInFlight and opsHistory live collections.
               - Server:
@@ -40610,8 +40619,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cli:
             - Uses:
               - `build/deployment.readServedDeployment`
+              - `debug/profiling/op-log.OP_QUIET_MS`
+              - `debug/profiling/op-log.OpStall`
               - `debug/profiling/op-log.readOpenWaitInLine`
               - `debug/profiling/op-log.readOpRecords`
+              - `debug/profiling/op-log.readOpStall`
               - `infra/file-watcher.watchForCommand`
           - Cross-plugin:
             - Imported by: `framework/cli/call-handoff`
@@ -40748,6 +40760,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`build-progress`** — The durable per-build progress log (build-progress.jsonl): the writer `./equin build` opens (run, span enter/leave, heartbeat, done — synchronous lines, so a wedged or killed build still names its phase) and readBuildProgress, which reconstructs each run with lastAdvanceAt, the last time it demonstrably moved. A leaf, so whoever judges a running build (its lock waiters, an install waiting on the build slot) can read it without the op machinery.
           - Cross-plugin:
             - Imported by:
+              - `debug/profiling/op-log`
               - `framework/cli/build`
               - `framework/cli/op-runtime`
               - `installer/waits`
@@ -42185,6 +42198,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `sourceAnalysis`
           - Cross-plugin:
             - Imported by:
+              - `debug/profiling/op-log`
               - `framework/cli/build`
               - `framework/cli/check`
               - `framework/cli/op-runtime`
@@ -51147,8 +51161,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`waits`** — How a `./equin` command run as an install step reports a wait on another task, naming its holder from the op log: installGrantHooks (a host CPU grant wait — any CLI admission, a build's or a dependency install's under `./equin start`), reportLockWait (a lock another run holds), and the stall rule that pauses the install when that holder stopped making progress.
       - Cli:
         - Uses:
+          - `debug/profiling/op-log.judgeOpProgress`
+          - `debug/profiling/op-log.OP_QUIET_MS`
+          - `debug/profiling/op-log.opLastProgress`
           - `debug/profiling/op-log.readOpRecords`
-          - `framework/cli/build-progress.BuildRunProgress`
           - `framework/cli/build-progress.readBuildProgress`
           - `installer.installEventsOn`
           - `installer.reportInstallResolved`
@@ -51156,7 +51172,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `installer.reportInstallWait`
         - Exports (types): `OpenInstallWait`
         - Exports (values):
-          - `HOLDER_QUIET_MS`
           - `installGrantHooks`
           - `judgeHolder`
           - `reportHostGrantWait`

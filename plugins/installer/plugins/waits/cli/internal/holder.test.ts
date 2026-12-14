@@ -6,14 +6,15 @@ import {
   type OpRecord,
 } from "@plugins/debug/plugins/profiling/plugins/op-log/core";
 import {
-  HOLDER_QUIET_MS,
-  STALL_WAIT_MS,
-  holderLastProgress,
-  judgeHolder,
-  stallWords,
-  type BuildRunMoves,
-  type CheckRunMoves,
-} from "./holder";
+  OP_QUIET_MS,
+  judgeOpProgress,
+  opLastProgress,
+} from "@plugins/debug/plugins/profiling/plugins/op-log/cli";
+import { STALL_WAIT_MS, judgeHolder, stallWords } from "./holder";
+
+/** What the rule reads of a build run and of a check run. */
+type BuildRunMoves = Parameters<typeof opLastProgress>[1][number];
+type CheckRunMoves = Parameters<typeof opLastProgress>[2][number];
 
 const T0 = Date.parse("2026-11-17T12:00:00Z");
 const MIN = 60_000;
@@ -156,6 +157,10 @@ const checkRun = (ats: number[], over: Partial<CheckRunMoves> = {}) => ({
   pid: PID + 1,
   startedAt: iso(ats[0] ?? 0),
   completed: ats.map((x) => ({ at: iso(x) })),
+  // Finished at its last settled check unless a test says it is in flight.
+  lastActivityAt: iso(ats.at(-1) ?? 0),
+  done: { at: iso(ats.at(-1) ?? 0), elapsedMs: 0, allOk: true },
+  hung: null,
   ...over,
 });
 
@@ -169,7 +174,7 @@ function verdict(
 ) {
   return judgeHolder(
     record,
-    holderLastProgress(record, builds, checks),
+    opLastProgress(record, builds, checks),
     waitedMs,
     now,
   );
@@ -183,7 +188,7 @@ describe("the install's stall rule (the build slot's holder stopped making progr
     const now = T0 + 17 * MIN;
     expect(verdict(holder(now), 15 * MIN, now, [buildRun(16 * MIN)])).toEqual({
       stuck: false,
-      recheckInMs: HOLDER_QUIET_MS - MIN,
+      recheckInMs: OP_QUIET_MS - MIN,
     });
   });
 
@@ -199,7 +204,7 @@ describe("the install's stall rule (the build slot's holder stopped making progr
         [buildRun(2 * MIN)],
         [checkRun([3 * MIN, 9 * MIN, 15 * MIN])],
       ),
-    ).toEqual({ stuck: false, recheckInMs: HOLDER_QUIET_MS - 2 * MIN });
+    ).toEqual({ stuck: false, recheckInMs: OP_QUIET_MS - 2 * MIN });
   });
 
   test("a build that really stops is stalled after the same 10 quiet minutes", () => {
@@ -259,7 +264,7 @@ describe("the install's stall rule (the build slot's holder stopped making progr
         [],
         [checkRun([4 * MIN, 9 * MIN], { runId: "check-run-1", pid: PID })],
       ),
-    ).toEqual({ stuck: false, recheckInMs: HOLDER_QUIET_MS - 2 * MIN });
+    ).toEqual({ stuck: false, recheckInMs: OP_QUIET_MS - 2 * MIN });
   });
 
   test("back from a wait of its own, the holder is judged from when the wait ended", () => {
@@ -269,14 +274,14 @@ describe("the install's stall rule (the build slot's holder stopped making progr
       verdict(holder(now, { waited: [5 * MIN, 30 * MIN] }), 30 * MIN, now, [
         buildRun(4 * MIN),
       ]),
-    ).toEqual({ stuck: false, recheckInMs: HOLDER_QUIET_MS - 8 * MIN });
+    ).toEqual({ stuck: false, recheckInMs: OP_QUIET_MS - 8 * MIN });
   });
 
   test("a holder parked in a wait of its own is queued, not stuck", () => {
     const now = T0 + 30 * MIN;
     expect(verdict(holder(now, { parkedAt: 5 * MIN }), 20 * MIN, now)).toEqual({
       stuck: false,
-      recheckInMs: HOLDER_QUIET_MS,
+      recheckInMs: OP_QUIET_MS,
     });
   });
 
@@ -289,7 +294,7 @@ describe("the install's stall rule (the build slot's holder stopped making progr
       verdict(holder(now, { sleeps }), STALL_WAIT_MS, now, [
         buildRun(10 * MIN),
       ]),
-    ).toEqual({ stuck: false, recheckInMs: HOLDER_QUIET_MS - 3 * MIN });
+    ).toEqual({ stuck: false, recheckInMs: OP_QUIET_MS - 3 * MIN });
   });
 
   test("a holder that makes no progress while the machine is awake is still stuck, sleeps or not", () => {
@@ -317,7 +322,7 @@ describe("the install's stall rule (the build slot's holder stopped making progr
       verdict(holder(now, { sleeps }), STALL_WAIT_MS, now, [
         buildRun(70 * MIN),
       ]),
-    ).toEqual({ stuck: false, recheckInMs: HOLDER_QUIET_MS - 5 * MIN });
+    ).toEqual({ stuck: false, recheckInMs: OP_QUIET_MS - 5 * MIN });
   });
 
   test("a holder that finished is never a stall", () => {
@@ -351,5 +356,76 @@ describe("the install's stall rule (the build slot's holder stopped making progr
         }),
       ),
     ).toBeLessThan(512);
+  });
+});
+
+describe("op-log's judgeOpProgress (what `./equin await` names on its own op)", () => {
+  test("the 2026-12-14 wedge: a build whose spans stopped 4 h ago is stuck since then", () => {
+    // Its artifact worker sat in a kernel call; the heartbeat kept writing,
+    // the spans never moved again after 2 min.
+    const now = T0 + 4 * 60 * MIN;
+    const record = holder(now);
+    expect(
+      judgeOpProgress(
+        record,
+        opLastProgress(record, [buildRun(2 * MIN)], []),
+        now,
+      ),
+    ).toEqual({ kind: "stuck", quietSince: T0 + 2 * MIN });
+  });
+
+  test("quiet across a machine sleep is not a stall: only awake time counts", () => {
+    const now = T0 + 4 * 60 * MIN;
+    const record = holder(now, {
+      sleeps: [{ atMs: 3 * MIN, forMs: 235 * MIN }],
+    });
+    // 2 min awake quiet before the nap + 2 min after it.
+    expect(
+      judgeOpProgress(
+        record,
+        opLastProgress(record, [buildRun(2 * MIN)], []),
+        now,
+      ),
+    ).toEqual({ kind: "moving", stuckInMs: OP_QUIET_MS - 3 * MIN });
+  });
+
+  test("a build inside one long check (no check settles for 12 min) is moving while the check run heartbeats", () => {
+    // The review's case: type-check alone took 517 s inside a healthy build.
+    const now = T0 + 14 * MIN;
+    const record = holder(now);
+    const inFlight = checkRun([2 * MIN], {
+      done: null,
+      lastActivityAt: iso(14 * MIN - 20_000),
+    });
+    expect(
+      judgeOpProgress(
+        record,
+        opLastProgress(record, [buildRun(MIN)], [inFlight]),
+        now,
+      ),
+    ).toEqual({ kind: "moving", stuckInMs: OP_QUIET_MS - 20_000 });
+    // The same run gone silent (its process froze) is quiet like anything else.
+    const silent = { ...inFlight, lastActivityAt: iso(2 * MIN) };
+    expect(
+      judgeOpProgress(
+        record,
+        opLastProgress(record, [buildRun(MIN)], [silent]),
+        now,
+      ),
+    ).toEqual({ kind: "stuck", quietSince: T0 + 2 * MIN });
+  });
+
+  test("parked on a wait of its own, or ended, is never stuck", () => {
+    const now = T0 + 60 * MIN;
+    const parked = holder(now, { parkedAt: MIN });
+    expect(
+      judgeOpProgress(parked, opLastProgress(parked, [], []), now),
+    ).toEqual({
+      kind: "parked",
+    });
+    const ended = holder(now, { outcome: "success" });
+    expect(judgeOpProgress(ended, opLastProgress(ended, [], []), now)).toEqual({
+      kind: "not-running",
+    });
   });
 });

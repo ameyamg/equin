@@ -246,6 +246,26 @@ through `foldOpLines`. The before/after ruler of
     - `waitersAhead`
     - `waitLineOf`
     - `yieldsTo`
+- Cli:
+  - Uses:
+    - `framework/cli/build-progress.BuildRunProgress`
+    - `framework/cli/build-progress.readBuildProgress`
+  - Exports (types):
+    - `OpProfiler`
+    - `OpProfilerOptions`
+    - `OpProgress`
+    - `OpStall`
+  - Exports (values):
+    - `appendOpLogSync`
+    - `createOpProfiler`
+    - `judgeOpProgress`
+    - `OP_QUIET_MS`
+    - `opLastProgress`
+    - `readOpenWait`
+    - `readOpenWaitInLine`
+    - `readOpRecords`
+    - `readOpStall`
+    - `readOpStates`
 - Cross-plugin:
   - Imported by:
     - `conversations/conversation-view/op-status`
@@ -263,17 +283,6 @@ through `foldOpLines`. The before/after ruler of
     - `OP_LOG_FILE`
     - `opLogSink`
     - `readSleepNow`
-- Cli:
-  - Exports (types):
-    - `OpProfiler`
-    - `OpProfilerOptions`
-  - Exports (values):
-    - `appendOpLogSync`
-    - `createOpProfiler`
-    - `readOpenWait`
-    - `readOpenWaitInLine`
-    - `readOpRecords`
-    - `readOpStates`
 - Sub-plugins:
   - **`op-store`** [exempt] — Op-store web presence: eagerly registers the boot-critical op-store.in-flight.all live collection so boot-snapshot can hydrate it before first paint. Op-log read model: every serving backend ingests…
 

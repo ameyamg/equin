@@ -12,3 +12,10 @@ export {
   readOpRecords,
   readOpStates,
 } from "./internal/read";
+export {
+  judgeOpProgress,
+  OP_QUIET_MS,
+  opLastProgress,
+  readOpStall,
+} from "./internal/progress";
+export type { OpProgress, OpStall } from "./internal/progress";

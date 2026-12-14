@@ -862,6 +862,7 @@ entries it was raised to abandon. To undo `v2`, go to `v3`.
     - `sourceAnalysis`
 - Cross-plugin:
   - Imported by:
+    - `debug/profiling/op-log`
     - `framework/cli/build`
     - `framework/cli/check`
     - `framework/cli/op-runtime`

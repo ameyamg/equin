@@ -15,9 +15,12 @@ progress signal of a running build, read by:
 
 - the build lock's wait policy (`build/cli/internal/build-holder.ts`), judging the
   holder of `.build.lock`;
-- the install's stall rule (`installer/waits`), judging the holder of the build
-  slot. An in-flight op record carries no steps (they land on its terminal),
-  so the op log alone cannot tell a build that keeps moving from one that stopped.
+- the op stall rule (`op-log/cli`'s `opLastProgress` / `judgeOpProgress`):
+  the install's wait on the build slot's holder (`installer/waits`), and
+  `./equin await`, which names its own build or check as `NO PROGRESS since …`
+  once nothing moved for 10 awake minutes (it never stops it). An in-flight op
+  record carries no steps (they land on its terminal), so the op log alone
+  cannot tell a build that keeps moving from one that stopped.
 
 ## Why its own plugin
 
@@ -34,6 +37,7 @@ running build can read it.
 - Description: The durable per-build progress log (build-progress.jsonl): the writer `./equin build` opens (run, span enter/leave, heartbeat, done — synchronous lines, so a wedged or killed build still names its phase) and readBuildProgress, which reconstructs each run with lastAdvanceAt, the last time it demonstrably moved. A leaf, so whoever judges a running build (its lock waiters, an install waiting on the build slot) can read it without the op machinery.
 - Cross-plugin:
   - Imported by:
+    - `debug/profiling/op-log`
     - `framework/cli/build`
     - `framework/cli/op-runtime`
     - `installer/waits`

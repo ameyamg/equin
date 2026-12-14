@@ -27,8 +27,11 @@ import {
 } from "@plugins/infra/plugins/worktree/server";
 import { OP_LOG_FILE } from "@plugins/debug/plugins/profiling/plugins/op-log/server";
 import {
+  OP_QUIET_MS,
   readOpRecords,
   readOpenWaitInLine,
+  readOpStall,
+  type OpStall,
 } from "@plugins/debug/plugins/profiling/plugins/op-log/cli";
 import { watchForCommand } from "@plugins/infra/plugins/file-watcher/cli";
 import {
@@ -156,7 +159,7 @@ function progressReporter(): {
       ? `  ${a.op}: ${WAIT_KINDS[parked.wait.kind].sentence(await liveReason(parked))}` +
         `${parked.wait.cycle > 0 ? ` · requeue #${parked.wait.cycle}` : ""}` +
         `${linePositionText(parked.position)} since ${parked.wait.startedAt}`
-      : `  ${a.op}: working`;
+      : workingLine(a);
     if (last.get(a.opId) === line) return;
     last.set(a.opId, line);
     console.log(line);
@@ -175,6 +178,36 @@ function progressReporter(): {
       if (failure) throw failure.err;
     },
   };
+}
+
+/**
+ * An op not parked on a wait: `working` — or, once it has made no progress
+ * for OP_QUIET_MS of awake time (op-log's one stall rule, the same the install
+ * judges the build slot's holder by), the stall in words.
+ *
+ * The 2026-12-14 wedge this names: a build's artifact worker sat 4 h in a
+ * kernel call (dyld's code-signature registration) while every look here said
+ * `working`. Naming it is all this does — stopping an op is the caller's call
+ * (an automatic reaper killed healthy builds and was retired:
+ * research/2026-07-28-global-retire-op-wedge-watchdog.md). The line carries
+ * the instant progress stopped, not a growing age, so it prints once.
+ */
+function workingLine(a: AwaitedOp): string {
+  const record = readOpRecords().find((r) => r.opId === a.opId);
+  const stall = record ? readOpStall(record, Date.now()) : null;
+  return stall ? stallLine(a, stall) : `  ${a.op}: working`;
+}
+
+function stallLine(a: AwaitedOp, stall: OpStall): string {
+  const where =
+    stall.inFlight.length > 0
+      ? ` in ${stall.inFlight.map((l) => `"${l}"`).join(" > ")}`
+      : "";
+  return (
+    `  ${a.op}: NO PROGRESS since ${new Date(stall.quietSince).toISOString()}${where} — ` +
+    `nothing moved for over ${OP_QUIET_MS / 60_000} awake minutes, so it is probably wedged. ` +
+    `\`sample ${a.pid}\` shows where it sits; if it stays stuck, stop it (\`kill ${a.pid}\`) and run it again.`
+  );
 }
 
 /**

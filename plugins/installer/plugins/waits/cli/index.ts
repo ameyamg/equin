@@ -1,5 +1,4 @@
 export {
-  HOLDER_QUIET_MS,
   STALL_WAIT_MS,
   installGrantHooks,
   judgeHolder,

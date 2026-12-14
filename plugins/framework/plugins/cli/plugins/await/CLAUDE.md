@@ -153,8 +153,11 @@ Design: [`research/2026-09-20-global-subagent-op-wakeup.md`](../../../../../../r
 - Cli:
   - Uses:
     - `build/deployment.readServedDeployment`
+    - `debug/profiling/op-log.OP_QUIET_MS`
+    - `debug/profiling/op-log.OpStall`
     - `debug/profiling/op-log.readOpenWaitInLine`
     - `debug/profiling/op-log.readOpRecords`
+    - `debug/profiling/op-log.readOpStall`
     - `infra/file-watcher.watchForCommand`
 - Cross-plugin:
   - Imported by: `framework/cli/call-handoff`
