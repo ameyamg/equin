@@ -4,12 +4,22 @@
  * for the characters they stand for. A `<` before a space, digit or symbol
  * is the character itself (`p < 0.05`); one that starts any other tag
  * (`<i>`, `</p>`) is refused — write `&lt;`. The text is never handed to the
- * browser as HTML: the page draws the parsed runs.
+ * browser as HTML: the page draws the parsed runs. Math (`math.ts`) —
+ * `\( … \)` or `\[ … \]` — is TeX, read as written: no mark or entity
+ * inside it, and it may sit inside bold.
  */
 
-/** One run of marked text: some characters, bold or not, or a line break. */
+import { splitMath } from "./math";
+
+/** One run of marked text: some characters or a formula, bold or not, or a line break. */
 export type MarkedRun =
   | { readonly kind: "text"; readonly text: string; readonly bold: boolean }
+  | {
+      readonly kind: "math";
+      readonly tex: string;
+      readonly display: boolean;
+      readonly bold: boolean;
+    }
   | { readonly kind: "br" };
 
 export type MarkedParse =
@@ -40,40 +50,60 @@ export function parseMarked(source: string): MarkedParse {
     else runs.push({ kind: "text", text, bold });
     text = "";
   };
-  let at = 0;
-  for (const m of source.matchAll(TOKEN_RE)) {
-    text += source.slice(at, m.index);
-    at = m.index + m[0].length;
-    const token = m[0].toLowerCase();
-    if (token === "<") {
-      const near = source.slice(m.index, m.index + 12);
-      return {
-        ok: false,
-        problem: `only <b>, </b> and <br> are tags: write a literal < before a letter as &lt; (at "${near}")`,
-      };
+  const split = splitMath(source);
+  if (!split.ok) return split;
+  for (const segment of split.segments) {
+    if (segment.kind === "math") {
+      flush();
+      runs.push({
+        kind: "math",
+        tex: segment.tex,
+        display: segment.display,
+        bold,
+      });
+      continue;
     }
-    if (token === "<b>") {
-      if (bold) return { ok: false, problem: "<b> inside <b>" };
-      flush();
-      bold = true;
-    } else if (token === "</b>") {
-      if (!bold) return { ok: false, problem: "</b> without <b>" };
-      flush();
-      bold = false;
-    } else if (token.startsWith("<br")) {
-      flush();
-      runs.push({ kind: "br" });
-    } else {
-      text += ENTITIES[token]!;
-    }
+    const problem = parseMarks(segment.text);
+    if (problem !== null) return { ok: false, problem };
   }
-  text += source.slice(at);
   if (bold) return { ok: false, problem: "<b> is never closed" };
   flush();
   return { ok: true, runs };
+
+  /** Parse one stretch of words into runs; a problem, or null. */
+  function parseMarks(part: string): string | null {
+    let at = 0;
+    for (const m of part.matchAll(TOKEN_RE)) {
+      text += part.slice(at, m.index);
+      at = m.index + m[0].length;
+      const token = m[0].toLowerCase();
+      if (token === "<") {
+        const near = part.slice(m.index, m.index + 12);
+        return `only <b>, </b> and <br> are tags: write a literal < before a letter as &lt; (at "${near}")`;
+      }
+      if (token === "<b>") {
+        if (bold) return "<b> inside <b>";
+        flush();
+        bold = true;
+      } else if (token === "</b>") {
+        if (!bold) return "</b> without <b>";
+        flush();
+        bold = false;
+      } else if (token.startsWith("<br")) {
+        flush();
+        runs.push({ kind: "br" });
+      } else {
+        text += ENTITIES[token]!;
+      }
+    }
+    text += part.slice(at);
+    return null;
+  }
 }
 
-/** The characters of marked text, without its marks (a line break as a space). */
+/** The characters of marked text, without its marks (a line break as a space, a formula as its TeX). */
 export function markedPlainText(runs: readonly MarkedRun[]): string {
-  return runs.map((r) => (r.kind === "br" ? " " : r.text)).join("");
+  return runs
+    .map((r) => (r.kind === "br" ? " " : r.kind === "math" ? r.tex : r.text))
+    .join("");
 }

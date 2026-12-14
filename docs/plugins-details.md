@@ -8018,6 +8018,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes: `Flashcards.CardKind` "question-answer" → `QaFace`
             - Uses:
               - `apps/flashcards/decks.Flashcards`
+              - `page/math/render.KatexMath`
               - `primitives/css/text.Text`
           - Server:
             - Contributes:
@@ -8037,6 +8038,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `MarkedParse`
               - `MarkedRun`
+              - `MathSegment`
+              - `MathSplit`
               - `QaFigure`
               - `QaPayload`
             - Exports (values):
@@ -8055,6 +8058,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `qaKind`
               - `QaPayloadSchema`
               - `RELATED_MAX`
+              - `splitMath`
               - `TAGS_MAX`
           - Cross-plugin:
             - Uses tokens:
@@ -58292,6 +58296,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
             - Imported by:
+              - `apps/flashcards/qa`
               - `page/math/equation`
               - `page/math/inline`
     - **`numbered-list`** — Numbered-list block type for the page editor. Numbered-list block type: registers its `data` schema at the server write boundary.

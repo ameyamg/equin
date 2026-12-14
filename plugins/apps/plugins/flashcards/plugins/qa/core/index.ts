@@ -16,6 +16,7 @@ export {
   type MarkedParse,
   type MarkedRun,
 } from "./marked";
+export { splitMath, type MathSegment, type MathSplit } from "./math";
 export {
   INTERVIEW_FORMAT_ID,
   interviewFormat,

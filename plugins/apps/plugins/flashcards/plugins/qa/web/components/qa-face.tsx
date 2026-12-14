@@ -4,12 +4,14 @@ import type {
   CardJson,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { KatexMath } from "@plugins/page/plugins/math/plugins/render/web";
 import {
   figureMarkup,
   figureProblem,
   parseMarked,
   QA_FACES,
   QaPayloadSchema,
+  splitMath,
   type QaFigure,
   type QaPayload,
 } from "../../core";
@@ -32,12 +34,12 @@ export function QaFace({ face, payload, size }: CardFaceProps): ReactElement {
         <div className="fc-qa-asked">
           <Figure figure={card.figure} />
           <div className="fc-qa-question" data-size={size}>
-            {card.question}
+            <WithMath text={card.question} />
           </div>
         </div>
       ) : (
         <div className="fc-qa-question" data-size={size}>
-          {card.question}
+          <WithMath text={card.question} />
         </div>
       );
     case QA_FACES.answer:
@@ -70,8 +72,38 @@ export function QaCardChip({
 }): ReactElement {
   return (
     <span className="fc-qa-chip">
-      {QaPayloadSchema.parse(payload).question}
+      <WithMath text={QaPayloadSchema.parse(payload).question} />
     </span>
+  );
+}
+
+/** A formula, inline or on its own line. */
+function Formula({
+  tex,
+  display,
+}: {
+  tex: string;
+  display: boolean;
+}): ReactElement {
+  return (
+    <KatexMath expression={tex} display={display} className="fc-qa-math" />
+  );
+}
+
+/** Plain text with its formulas drawn. */
+function WithMath({ text }: { text: string }): ReactNode {
+  const split = splitMath(text);
+  // The payload passed the same split when it was written.
+  if (!split.ok)
+    throw new Error(
+      `flashcards: a stored text's formulas do not pair: ${split.problem}`,
+    );
+  return split.segments.map((s, i) =>
+    s.kind === "math" ? (
+      <Formula key={i} tex={s.tex} display={s.display} />
+    ) : (
+      s.text
+    ),
   );
 }
 
@@ -85,6 +117,13 @@ function Marked({ text }: { text: string }): ReactNode {
   return parsed.runs.map((r, i) =>
     r.kind === "br" ? (
       <br key={i} />
+    ) : r.kind === "math" ? (
+      <Formula
+        key={i}
+        // KaTeX draws in its own fonts: bold is asked of TeX, not of CSS.
+        tex={r.bold ? `\\boldsymbol{${r.tex}}` : r.tex}
+        display={r.display}
+      />
     ) : r.bold ? (
       <b key={i}>{r.text}</b>
     ) : (
@@ -158,12 +197,18 @@ function More({ card }: { card: QaPayload }): ReactNode {
           </button>
         ))}
       </div>
-      {open === "explain" ? (
-        <p className="fc-qa-extra">{card.explanation}</p>
+      {open === "explain" && card.explanation !== undefined ? (
+        <p className="fc-qa-extra">
+          <WithMath text={card.explanation} />
+        </p>
       ) : null}
       {open === "details" ? (
         <div className="fc-qa-extra">
-          {card.details !== undefined ? <p>{card.details}</p> : null}
+          {card.details !== undefined ? (
+            <p>
+              <WithMath text={card.details} />
+            </p>
+          ) : null}
           {related.length > 0 ? (
             <p className="fc-qa-related">
               <span>Related</span> {related.join(" · ")}

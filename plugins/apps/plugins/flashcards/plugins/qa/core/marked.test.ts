@@ -46,3 +46,20 @@ describe("parseMarked", () => {
     );
   });
 });
+
+describe("parseMarked with formulas", () => {
+  test("a formula is a run, bold where the text around it is", () => {
+    expect(parseMarked(String.raw`<b>\(4d^2\)</b>, x &lt; \(a<b\)`)).toEqual({
+      ok: true,
+      runs: [
+        { kind: "math", tex: "4d^2", display: false, bold: true },
+        { kind: "text", text: ", x < ", bold: false },
+        { kind: "math", tex: "a<b", display: false, bold: false },
+      ],
+    });
+  });
+
+  test("an unclosed formula is refused", () => {
+    expect(parseMarked(String.raw`\(4d^2`).ok).toBe(false);
+  });
+});

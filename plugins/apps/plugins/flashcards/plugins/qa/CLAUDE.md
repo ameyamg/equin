@@ -16,6 +16,12 @@ cards, drawn as the prototype `proto-1796941087-qzib19` draws its ML cards
 - **Marked text** (`core/marked.ts`): an answer's only markup is `<b>`,
   `<br>` and five entities. It is parsed into runs and drawn as React nodes,
   never as HTML; any other `<` is refused on write.
+- **Formulas** (`core/math.ts`): LaTeX between `\( … \)` (inline) or
+  `\[ … \]` (its own line) in the question, answer, explanation and
+  details, drawn by KaTeX (`page/math/render`'s `KatexMath`, lazy-loaded).
+  Never `$ … $`: the cards talk about money. Inside a formula the TeX is
+  read as written (no marks, no entities); a formula in `<b>` is drawn
+  `\boldsymbol`. Unpaired, nested or empty delimiters are refused on write.
 - **Figures** (`core/figure.ts`): inline `<svg>` drawings of shapes and
   text, coloured by `--ink --muted --line --fill --far --accent --surface
   --good --bad` (mapped onto the theme's tokens in `qa-face.css`), or by
@@ -61,6 +67,7 @@ scenes `home-ml` and `card-ml*`, and clears its memory.
   - Contributes: `Flashcards.CardKind` "question-answer" → `QaFace`
   - Uses:
     - `apps/flashcards/decks.Flashcards`
+    - `page/math/render.KatexMath`
     - `primitives/css/text.Text`
 - Server:
   - Contributes:
@@ -80,6 +87,8 @@ scenes `home-ml` and `card-ml*`, and clears its memory.
   - Exports (types):
     - `MarkedParse`
     - `MarkedRun`
+    - `MathSegment`
+    - `MathSplit`
     - `QaFigure`
     - `QaPayload`
   - Exports (values):
@@ -98,6 +107,7 @@ scenes `home-ml` and `card-ml*`, and clears its memory.
     - `qaKind`
     - `QaPayloadSchema`
     - `RELATED_MAX`
+    - `splitMath`
     - `TAGS_MAX`
 - Cross-plugin:
   - Uses tokens:

@@ -74,3 +74,8 @@
 .fc-qa-extra p { margin: 0 0 8px; }
 p.fc-qa-extra { margin-bottom: 0; }
 .fc-qa-related span { color: var(--foreground); font-weight: 600; margin-right: 6px; }
+
+/* Formulas (KaTeX): a display formula is its own centred line, scrolled
+   sideways rather than over the card. */
+.fc-qa-math .katex { font-size: 1.05em; }
+.fc-qa-math .katex-display { margin: 0.4em 0; overflow-x: auto; overflow-y: hidden; }
