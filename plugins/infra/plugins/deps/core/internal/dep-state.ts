@@ -62,6 +62,13 @@ export const DepRowSchema = z.object({
   /** What the kind installs from, e.g. the uv project's path. */
   source: z.string(),
   updates: DepUpdatesSchema,
+  /**
+   * A person installed it (an opt-in, or Debug → Dependencies' Install) and
+   * has not removed it: this machine wants it at whatever identity it moves
+   * to, and main installs each new one on its next boot. An `absent` state on
+   * a kept dependency is an update waiting, not a dependency never set up.
+   */
+  kept: z.boolean(),
   state: DepStateSchema,
 });
 export type DepRow = z.infer<typeof DepRowSchema>;

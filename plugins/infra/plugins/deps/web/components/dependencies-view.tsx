@@ -45,9 +45,12 @@ function detailText(row: DepRow): string {
     case "failed":
       return row.state.message.split("\n")[0] ?? "";
     case "ready":
-      return `identity ${row.state.identity}`;
+      return `identity ${row.state.identity}${row.kept ? " · kept current" : ""}`;
     case "absent":
-      return row.description;
+      // Kept: installed by a person once, and an upgrade moved it.
+      return row.kept
+        ? `kept: an upgrade moved it, installed on main's next restart`
+        : row.description;
   }
 }
 

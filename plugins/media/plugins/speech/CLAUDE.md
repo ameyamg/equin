@@ -11,7 +11,12 @@ Nothing here costs an install that never opts in:
 - **Dependencies** (`deps/`): `speech-python` (a uv env: mlx, parakeet-mlx,
   websockets) and `speech-parakeet-v3` (the sha256-pinned model files) are
   infra/deps declarations — installed only by `useSpeechSetup().install()`,
-  which the user's Set up press calls, and swept after 14 days unused.
+  which the user's Set up press calls. That install marks both **kept**
+  (infra/deps): an upgrade that moves either one (a `uv.lock` bump, a new
+  `uv`) is installed by main on its next boot instead of asking the user to
+  set up again, and `useSpeechSetup` reads a kept dependency's `absent` as
+  `update` (the button says Update, sized by what is missing). An old
+  identity is swept after 14 days unused.
 - **Process** (`machine/`): `speech.host` (`defineDaemon`, on-demand) is a
   child of the backend, spawned by a session's first `open` once both deps
   are ready. It exits on its own 10 min after its last session

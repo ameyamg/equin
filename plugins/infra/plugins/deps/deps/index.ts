@@ -16,7 +16,10 @@
 // that something outside any checkout points at (a launchd job) from the sweep
 // (`sweepUnusedDeps`, run daily by the `sweep` sub-plugin). A declaration with a
 // `daemon` (a host daemon's binaries) is started on the install main declares,
-// falling back to the last one that started (`startDaemonDep`).
+// falling back to the last one that started (`startDaemonDep`). A person's
+// install marks a dependency kept (`markDepKept`): the server half installs
+// each new identity of a kept one on main's boot, so an opt-in outlives an
+// upgrade of its lock files.
 export { defineDep, hostTarget, TOOLCHAIN_PATHS } from "./internal/dep";
 export type {
   BundleSpec,
@@ -76,6 +79,7 @@ export type {
   DaemonStartOutcome,
   DaemonStatus,
 } from "./internal/daemon";
+export { isDepKept, markDepKept, unmarkDepKept } from "./internal/kept";
 export { sweepUnusedDeps } from "./internal/sweep";
 export type { SweepReport } from "./internal/sweep";
 export {

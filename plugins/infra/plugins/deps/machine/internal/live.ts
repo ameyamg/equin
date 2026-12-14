@@ -11,6 +11,7 @@ import { depsCacheDir } from "../../data-dirs";
 import {
   declaredDeps,
   depStateAt,
+  isDepKept,
   locateDep,
   type Dep,
   type DepLocation,
@@ -72,6 +73,7 @@ async function loadDepRows(): Promise<DepRow[]> {
       kind: dep.source.kind,
       source: dep.source.label,
       updates: dep.updates,
+      kept: await isDepKept(dep),
       state: await depStateAt(dep, await locationOf(dep)),
     })),
   );

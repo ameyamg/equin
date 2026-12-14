@@ -44,11 +44,22 @@ export default function LocalVoiceButton({ show, settle }: VoiceInputProps) {
     case "unavailable":
       return null;
     case "absent":
+      // `update`: set up before, and an upgrade moved a dependency — the
+      // user is not asked to opt in again (main installs it on its next
+      // restart; this click does it now).
       return (
         <IconButton
           icon={downloadIcon}
-          label="Set up on-device dictation"
-          tooltip={`Set up on-device dictation: downloads ${setup.sizeHint} once, then everything runs on this Mac`}
+          label={
+            setup.update
+              ? "Update on-device dictation"
+              : "Set up on-device dictation"
+          }
+          tooltip={
+            setup.update
+              ? `Update on-device dictation: an upgrade changed it, downloads ${setup.sizeHint}`
+              : `Set up on-device dictation: downloads ${setup.sizeHint} once, then everything runs on this Mac`
+          }
           onMouseDown={keepFocus}
           onClick={install}
           className="text-toolbar-foreground"

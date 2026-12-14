@@ -6,30 +6,35 @@ import {
   installDepEndpoint,
   type DepRow,
 } from "@plugins/infra/plugins/deps/core";
-import { speechEngine } from "../../core";
+import { speechEngine, type SpeechEngine } from "../../core";
 
 /** Whether an engine can run on this machine, read from its dependencies. */
 export type SpeechSetup =
   | { kind: "loading" }
   /** Nothing to set up: every dependency is installed. */
   | { kind: "ready" }
-  /** Not opted in yet: `install()` downloads `sizeHint`, once per machine. */
-  | { kind: "absent"; sizeHint: string }
+  /**
+   * Something to download: `install()` fetches `sizeHint` (what is missing,
+   * not the whole engine). `update`: the user set it up before (a dependency
+   * is kept) and an upgrade moved one, so this is an update, not an opt-in —
+   * main installs it on its own after its next restart.
+   */
+  | { kind: "absent"; sizeHint: string; update: boolean }
   | { kind: "installing"; line: string | null }
   | { kind: "failed"; message: string }
   /** This page cannot reach the machine's dependencies (no machine). */
   | { kind: "unavailable" };
 
-function combine(
+export function combine(
   rows: readonly DepRow[],
-  ids: readonly string[],
-  sizeHint: string,
+  engine: Pick<SpeechEngine, "deps" | "sizeHint">,
 ): SpeechSetup {
-  const states = ids.map((id) => {
+  const deps = engine.deps.map((id) => {
     const row = rows.find((r) => r.id === id);
     if (!row) throw new Error(`[speech] dependency "${id}" is not declared`);
-    return row.state;
+    return row;
   });
+  const states = deps.map((row) => row.state);
   const failed = states.find((s) => s.kind === "failed");
   if (failed?.kind === "failed")
     return { kind: "failed", message: failed.message };
@@ -37,15 +42,25 @@ function combine(
   if (installing?.kind === "installing") {
     return { kind: "installing", line: installing.logTail.at(-1) ?? null };
   }
-  if (states.some((s) => s.kind === "absent"))
-    return { kind: "absent", sizeHint };
+  const missing = deps.filter((row) => row.state.kind === "absent");
+  if (missing.length > 0) {
+    return {
+      kind: "absent",
+      sizeHint:
+        missing.length === deps.length
+          ? engine.sizeHint
+          : missing.map((row) => row.sizeHint).join(" + "),
+      update: deps.some((row) => row.kept),
+    };
+  }
   return { kind: "ready" };
 }
 
 /**
  * Whether `engineId`'s dependencies are installed, pushed live (`deps.states`),
- * and `install()` — the user's opt-in — asking for every missing one. The
- * install runs in infra/deps' job; this only reads its progress.
+ * and `install()` — the user's opt-in — asking for every one, which marks
+ * them kept (infra/deps keeps them installed across upgrades). The install
+ * runs in infra/deps' job; this only reads its progress.
  */
 export function useSpeechSetup(engineId: string): {
   setup: SpeechSetup;
@@ -61,7 +76,7 @@ export function useSpeechSetup(engineId: string): {
       kind: "failed",
       message: err instanceof Error ? err.message : String(err),
     }),
-    ready: (rows): SpeechSetup => combine(rows, engine.deps, engine.sizeHint),
+    ready: (rows): SpeechSetup => combine(rows, engine),
   });
   const rows = foldResource(result, {
     loading: () => null,
@@ -71,11 +86,13 @@ export function useSpeechSetup(engineId: string): {
   });
   function install(): void {
     if (mutation.kind === "unavailable" || rows === null) return;
+    // Every dependency, the installed ones too: the install endpoint marks
+    // each one kept, so a later move of any of them (the model's included)
+    // is installed for the user instead of asking them to set up again. One
+    // already installed at its identity is a no-op install.
     for (const id of engine.deps) {
       const row = rows.find((r) => r.id === id);
-      if (row?.state.kind === "absent" || row?.state.kind === "failed") {
-        mutation.mutate({ body: { id } });
-      }
+      if (row?.state.kind !== "installing") mutation.mutate({ body: { id } });
     }
   }
   return { setup, install };

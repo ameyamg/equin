@@ -45441,7 +45441,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from:
           - `boundaries/no-platform-api` — `server/internal/corpus-index.ts`, `server/internal/store.ts`, `server/internal/checkpoints.ts` (debt)
           - `sink-safety/no-adhoc-file-sink` — `server/internal/store.ts` (sanctioned)
-    - **`deps`** — Debug → Dependencies: a DataView over every declared optional dependency (state, size, identity, last used, the install's latest log line) with Install / Remove row actions, pushed live from deps.states. The server half of on-demand dependencies: requestDep enqueues the deps.install supervised job (ensureDep in a detached child) from a request. The daily deps.sweep is its sweep sub-plugin.
+    - **`deps`** — Debug → Dependencies: a DataView over every declared optional dependency (state, size, identity, last used, the install's latest log line) with Install / Remove row actions, pushed live from deps.states. The server half of on-demand dependencies: requestDep enqueues the deps.install supervised job (ensureDep in a detached child) from a request, and the deps.keep-current warm-up (main's boot) asks it for every kept dependency — one a person installed — whose identity moved. The daily deps.sweep is its sweep sub-plugin.
       - Web:
         - Slots:
           - `item-actions`
@@ -45475,11 +45475,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Contributes: `resource.declare` "deps.states"
         - Uses:
           - `infra/jobs/supervised-job.defineSupervisedJob`
+          - `infra/warmup.defineWarmup`
           - `primitives/log-channels.defineLogSink`
+          - `primitives/log-channels.Log`
         - Exports (values):
           - `onDepInstallSettled`
           - `requestDep`
-        - Register: `defineSupervisedJob('deps.install')`
+        - Register:
+          - `defineSupervisedJob('deps.install')`
+          - `defineWarmup('deps.keep-current')`
         - Resources: `deps.states` (push, notified, whole: one row per optional dependency the code declares — a closed handful (browsers, python envs, toolchains))
       - Machine:
         - Uses:
@@ -45573,9 +45577,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `heldDep`
           - `holdDep`
           - `hostTarget`
+          - `isDepKept`
           - `linkSealedDep`
           - `locateDep`
           - `markDaemonRunningGood`
+          - `markDepKept`
           - `MissingSystemPackagesError`
           - `readyNow`
           - `removeDep`
@@ -45586,6 +45592,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `systemPackagesToPrepare`
           - `TOOLCHAIN_PATHS`
           - `UnknownDepError`
+          - `unmarkDepKept`
       - Test helpers:
         - Deps: `@plugins/infra/plugins/deps/deps/testing`
           - `readyForTests`
@@ -50802,10 +50809,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `WarmupHost`
           - `warmupRunOf`
       - Cross-plugin:
-        - Imported by: 43 plugins — full list in [`plugins/infra/plugins/warmup/REFERENCE.md`](../plugins/infra/plugins/warmup/REFERENCE.md)
+        - Imported by: 44 plugins — full list in [`plugins/infra/plugins/warmup/REFERENCE.md`](../plugins/infra/plugins/warmup/REFERENCE.md)
           - `apps` ×10
+          - `infra` ×7
           - `tasks` ×7
-          - `infra` ×6
           - `conversations` ×5
           - `debug` ×4
           - `database` ×2

@@ -149,6 +149,19 @@ held), `failed.json`, `last-used`, `holds/`. The lock is `locks/deps/<id>-<ident
   install is never swept, and `removeDep` refuses it (`held`, naming the
   holders; 409 from Debug → Dependencies' Remove).
 
+- **Kept.** A person's install (`POST /api/deps/install`: an opt-in such as
+  on-device dictation, or Debug → Dependencies' Install) writes
+  `<id>/kept.json` (`markDepKept`) beside the identity dirs, so it outlives
+  each of them; Remove deletes it (`unmarkDepKept`). A feature's first use
+  (`ensureDep`, `requestDep`) and `./equin deps install` never mark. The row
+  carries it (`DepRow.kept`). The `deps.keep-current` warm-up (server half,
+  `host` scope: main's boot, which follows every advance) requests every kept
+  dependency whose current identity is `absent`, so an upgrade that moves its
+  lock files does not undo an opt-in. `failed` is not retried on its own. The
+  sweep walks directories only and leaves the mark; wiping the cache forgets
+  it with the payloads. Design:
+  `research/2026-12-14-infra-deps-kept-current-opt-in.md`.
+
 ## Host daemon installs
 
 A declaration with `daemon: { holder, appliesAt }` is run by something outside
@@ -421,7 +434,7 @@ torch.
 
 ## Plugin reference
 
-- Description: Debug → Dependencies: a DataView over every declared optional dependency (state, size, identity, last used, the install's latest log line) with Install / Remove row actions, pushed live from deps.states. The server half of on-demand dependencies: requestDep enqueues the deps.install supervised job (ensureDep in a detached child) from a request. The daily deps.sweep is its sweep sub-plugin.
+- Description: Debug → Dependencies: a DataView over every declared optional dependency (state, size, identity, last used, the install's latest log line) with Install / Remove row actions, pushed live from deps.states. The server half of on-demand dependencies: requestDep enqueues the deps.install supervised job (ensureDep in a detached child) from a request, and the deps.keep-current warm-up (main's boot) asks it for every kept dependency — one a person installed — whose identity moved. The daily deps.sweep is its sweep sub-plugin.
 - Web:
   - Slots:
     - `item-actions`
@@ -455,11 +468,15 @@ torch.
   - Contributes: `resource.declare` "deps.states"
   - Uses:
     - `infra/jobs/supervised-job.defineSupervisedJob`
+    - `infra/warmup.defineWarmup`
     - `primitives/log-channels.defineLogSink`
+    - `primitives/log-channels.Log`
   - Exports (values):
     - `onDepInstallSettled`
     - `requestDep`
-  - Register: `defineSupervisedJob('deps.install')`
+  - Register:
+    - `defineSupervisedJob('deps.install')`
+    - `defineWarmup('deps.keep-current')`
   - Resources: `deps.states` (push, notified, whole: one row per optional dependency the code declares — a closed handful (browsers, python envs, toolchains))
 - Machine:
   - Uses:
@@ -553,9 +570,11 @@ torch.
     - `heldDep`
     - `holdDep`
     - `hostTarget`
+    - `isDepKept`
     - `linkSealedDep`
     - `locateDep`
     - `markDaemonRunningGood`
+    - `markDepKept`
     - `MissingSystemPackagesError`
     - `readyNow`
     - `removeDep`
@@ -566,6 +585,7 @@ torch.
     - `systemPackagesToPrepare`
     - `TOOLCHAIN_PATHS`
     - `UnknownDepError`
+    - `unmarkDepKept`
 - Test helpers:
   - Deps: `@plugins/infra/plugins/deps/deps/testing`
     - `readyForTests`

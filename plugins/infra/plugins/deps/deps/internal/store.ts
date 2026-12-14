@@ -58,6 +58,14 @@ export async function sourceIdentity(
   return { identity: identityOf(source.kind, inputs), inputs };
 }
 
+/**
+ * `<id>/kept.json`: this machine wants `id` installed at whatever identity it
+ * moves to (see `markDepKept`). Beside the identity dirs, so it outlives them.
+ */
+export function keptPath(store: DepStore, id: string): AppPath {
+  return joinAppPath(store.cacheRoot, id, "kept.json");
+}
+
 /** The files of one `(id, identity)` install. */
 export interface InstallPaths {
   readonly root: AppPath;
