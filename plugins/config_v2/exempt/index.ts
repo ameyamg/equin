@@ -51,4 +51,12 @@ export default [
     reason:
       "Opens a region of its own at a distance that is not its surface's, which its children read (rows that follow, a state on a hand-padded edge, a table that bleeds). No surface part states that distance; a padding class in its place would double a follower placed inside. Goes when the box is a surface (a card, a pane layout) or the parts export a region placement.",
   },
+  {
+    rule: "css:no-hand-built-shape:grid",
+    paths: ["plugins/auto-merge/web/components/auto-merge-review.css"],
+    kind: "debt",
+    task: "task-1797266013-nhrkgs",
+    reason:
+      "Hand-built grid in CSS that <Grid> (primitives/css/grid) draws; not yet moved onto it, or declared a local part naming what Grid lacks.",
+  },
 ] satisfies Exemptions;

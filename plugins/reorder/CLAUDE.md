@@ -208,6 +208,7 @@ Because the origin default is the materialized catalog, adding/removing a contri
     - `react-compiler:no-silent-skips` — `web/internal/area-writes.ts` (debt)
     - `surface-parts/no-spacing-in-feature` — `.` (debt)
     - `rail/no-rail-in-feature` — `plugins/node-types/plugins/divider/web/components/divider-box.tsx` (debt)
+    - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/editor/web/internal/items.tsx`, `plugins/node-types/web/components/remove-node-button.tsx` (debt)
 - Shared:
   - Exports (types): `ReorderableSlot`
   - Exports (values):

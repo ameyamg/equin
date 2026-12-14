@@ -62,4 +62,22 @@ export default [
     reason:
       "Builds the repository's github.com web address from the git remote, for links the user opens: never fetched.",
   },
+  {
+    rule: "css:no-hand-built-shape:grid",
+    paths: [
+      "plugins/background-supervisors/plugins/spend/web/components/spend.css",
+    ],
+    kind: "debt",
+    task: "task-1797266004-jp6ny8",
+    reason:
+      "Hand-built grid in CSS that <Grid> (primitives/css/grid) draws; not yet moved onto it, or declared a local part naming what Grid lacks.",
+  },
+  {
+    rule: "hover-reveal-safety/no-hand-hover-reveal",
+    paths: ["plugins/attempt-view/web/components/attempt-pane.tsx"],
+    kind: "debt",
+    task: "task-1797266004-jp6ny8",
+    reason:
+      "Hand-built hover reveal (hidden at rest, shown on hover) that primitives/hover-reveal draws; not yet moved onto it.",
+  },
 ] satisfies Exemptions;

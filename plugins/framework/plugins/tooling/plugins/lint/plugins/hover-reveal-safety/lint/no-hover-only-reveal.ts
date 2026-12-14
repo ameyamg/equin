@@ -28,17 +28,17 @@ const createRule = lintRuleCreator(import.meta.url);
  */
 
 /** What a hiding utility hides, by the property that hides it. */
-type HideKind = "opacity" | "visibility" | "display";
+export type HideKind = "opacity" | "visibility" | "display";
 
 /** A hiding utility, written without a variant: the element's rest state. */
-const HIDE: Record<string, HideKind> = {
+export const HIDE: Record<string, HideKind> = {
   "opacity-0": "opacity",
   invisible: "visibility",
   hidden: "display",
 };
 
 /** Which hide a utility undoes, if any. */
-function undoes(base: string): HideKind | undefined {
+export function undoes(base: string): HideKind | undefined {
   if (/^opacity-(?!0$)[\w./[\]%-]+$/.test(base)) return "opacity";
   if (base === "visible") return "visibility";
   if (
@@ -51,7 +51,10 @@ function undoes(base: string): HideKind | undefined {
 }
 
 /** Split a token into its variants and its utility, brackets respected. */
-function splitToken(token: string): { variants: string[]; base: string } {
+export function splitToken(token: string): {
+  variants: string[];
+  base: string;
+} {
   const parts: string[] = [];
   let depth = 0;
   let start = 0;
@@ -71,7 +74,7 @@ function splitToken(token: string): { variants: string[]; base: string } {
 
 /** `hover`, `group-hover`, `group-hover/name`, `peer-hover/name`, or an
  *  arbitrary variant whose selector holds `:hover` (but not `:not(:hover)`). */
-function isHoverVariant(variant: string): boolean {
+export function isHoverVariant(variant: string): boolean {
   if (/^(group-|peer-)?hover(\/[\w-]+)?$/.test(variant)) return true;
   return (
     variant.includes("[") &&

@@ -123,4 +123,15 @@ export default [
     reason:
       "Inside the app sidebar, which is the rail's owing region (it publishes its inset and each band pays it) and not a panel part: a strip of its own must follow by hand. Goes when the sidebar is a `fill` panel.",
   },
+  {
+    rule: "hover-reveal-safety/no-hand-hover-reveal",
+    paths: [
+      "plugins/conversation-view/plugins/dependent-count/web/components/dependent-count-item-chip.tsx",
+      "plugins/conversation-view/plugins/jsonl-viewer/plugins/file-path/web/components/file-path.tsx",
+    ],
+    kind: "debt",
+    task: "task-1797265994-5ifrxy",
+    reason:
+      "Hand-built hover reveal (hidden at rest, shown on hover) that primitives/hover-reveal draws; not yet moved onto it.",
+  },
 ] satisfies Exemptions;

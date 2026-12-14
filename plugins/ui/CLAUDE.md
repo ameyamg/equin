@@ -9,6 +9,7 @@
   - Exempts itself from:
     - `surface-parts/no-spacing-in-feature` — `.` (sanctioned)
     - `rail/no-rail-in-feature` — `.` (sanctioned)
+    - `hover-reveal-safety/no-hand-hover-reveal` — `.` (sanctioned)
 - Sub-plugins:
   - **`breadcrumb-separator`** — Breadcrumb-separator region (chevron / slash). Contributes its variant-region host into BreadcrumbSlots.Separator.
   - **`icons`** — Draws icons: <Icon icon={symbol(…)} active?/> renders an IconRef from the page's inline SVG sprites in its theme scope's icon style. A leaf below the ui-kit — it knows no theme: the icons token…

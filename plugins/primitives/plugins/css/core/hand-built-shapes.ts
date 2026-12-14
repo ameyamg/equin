@@ -7,10 +7,10 @@ import type { SharedPart } from "@plugins/framework/plugins/tooling/plugins/exem
  * a component's class strings and style keys — so a reader can ask "does this
  * file build one of these by hand?" without running it.
  *
- * One table, read by every check that asks: today
+ * One table, read by every check that asks:
  * `css:local-part-tried-what-it-hand-builds` (a local part that hand-builds
- * one must say it tried that part); a feature-CSS layout check can read the
- * same `findHandBuiltShapes` and the same `part` names.
+ * one must say it tried that part) and `css:no-hand-built-shape` (no feature
+ * stylesheet, or CSS string in a module, builds one at all).
  */
 export type HandBuiltShapeId = "grid" | "sideways-scroll" | "hover-reveal";
 
@@ -62,10 +62,17 @@ export function findHandBuiltShapes(
   text: string,
 ): HandBuiltShapeHit[] {
   const hits = path.endsWith(".css")
-    ? cssShapes(text)
+    ? findHandBuiltShapesInCss(text)
     : /\.[cm]?[jt]sx?$/.test(path)
       ? sourceShapes(text)
       : [];
+  return firstPerShape(hits);
+}
+
+/** The first hit of each shape, in shape order. */
+export function firstPerShape(
+  hits: readonly HandBuiltShapeHit[],
+): HandBuiltShapeHit[] {
   const first = new Map<HandBuiltShapeId, HandBuiltShapeHit>();
   for (const h of hits) {
     const seen = first.get(h.shape);
@@ -194,21 +201,126 @@ function onlyCentres(declarations: readonly CssDeclaration[]): boolean {
   );
 }
 
-/** Whether a selector shows or hides something under the hovered box. */
+/** Whether a selector selects something under (or beside) a hovered or
+ *  focus-within box: `.row:hover .x`, `.row:hover:not(.busy) > .x`. */
 function revealsOnHover(selector: string): boolean {
-  return /:(hover|focus-within)\)?\s*(>|\+|~|\s)\s*[^\s,{]/.test(selector);
+  return /:(hover|focus-within)(?:\)|:[\w-]+(?:\([^)]*\))?)*\s*([>+~]|\s)\s*[^\s,{]/.test(
+    selector,
+  );
 }
 
-function cssShapes(css: string): HandBuiltShapeHit[] {
+/** A declaration's value without its `!important`. */
+function bare(value: string): string {
+  return value.replace(/\s*!\s*important\s*$/, "");
+}
+
+/** Whether a declaration hides its box: `opacity: 0`, `visibility: hidden`,
+ *  `display: none` — the three `hover-reveal-safety` reads as a rest-state
+ *  hide in a class set. */
+function hides(d: CssDeclaration): boolean {
+  const v = bare(d.value);
+  if (d.property === "opacity") return /^0*(\.0*)?%?$/.test(v);
+  if (d.property === "visibility") return v === "hidden";
+  if (d.property === "display") return v === "none";
+  return false;
+}
+
+/** Whether a declaration undoes one of those hides. */
+function shows(d: CssDeclaration): boolean {
+  const v = bare(d.value);
+  if (d.property === "opacity") return !/^0*(\.0*)?%?$/.test(v);
+  if (d.property === "visibility") return v === "visible";
+  if (d.property === "display") return v !== "none";
+  return false;
+}
+
+/**
+ * A selector's subject, as a key: its last compound (after the last
+ * combinator) without its pseudo-classes and attribute tests — `.row:hover
+ * > .x:focus-visible` and `.x` are the same box. `null` for a pseudo-element
+ * (`::before`, `::-webkit-scrollbar`): drawn decoration, never a box a
+ * reveal hands to the pointer.
+ */
+function subjectOf(selector: string): string | null {
+  const last =
+    selector
+      .trim()
+      .split(/\s*[>+~]\s*|\s+/)
+      .at(-1) ?? "";
+  if (last.includes("::")) return null;
+  return last.replace(/:[\w-]+(?:\([^)]*\))?|\[[^\]]*\]/g, "");
+}
+
+/**
+ * The boxes a stylesheet hides at rest (a rule with no hovered ancestor
+ * hiding them), and the ones it makes inert (`pointer-events: none`): a
+ * hover that shows a box hidden at rest is a reveal, unless the box stays
+ * inert — decoration (a seek bar's hover fill), not a control.
+ */
+function restState(rules: readonly CssRule[]): {
+  hidden: Set<string>;
+  inert: Set<string>;
+} {
+  const hidden = new Set<string>();
+  const inert = new Set<string>();
+  for (const rule of rules) {
+    for (const selector of rule.selectors) {
+      if (revealsOnHover(selector)) continue;
+      const subject = subjectOf(selector);
+      if (subject === null || subject === "") continue;
+      for (const d of rule.declarations) {
+        if (hides(d)) hidden.add(subject);
+        if (d.property === "pointer-events" && bare(d.value) === "none")
+          inert.add(subject);
+      }
+    }
+  }
+  return { hidden, inert };
+}
+
+/** The first selector of a rule that reveals a box hidden at rest. */
+function revealing(
+  rule: CssRule,
+  rest: { hidden: Set<string>; inert: Set<string> },
+): string | undefined {
+  const turnsPointerOn = rule.declarations.some(
+    (d) => d.property === "pointer-events" && bare(d.value) !== "none",
+  );
+  return rule.selectors.find((selector) => {
+    if (!revealsOnHover(selector)) return false;
+    const subject = subjectOf(selector);
+    return (
+      subject !== null &&
+      rest.hidden.has(subject) &&
+      (!rest.inert.has(subject) || turnsPointerOn)
+    );
+  });
+}
+
+/**
+ * Every place a stylesheet hand-builds a shape, in source order: a grid
+ * (`display: grid` with tracks of its own, or any `grid-template*` / `grid`
+ * track declaration — placement on a child, `grid-column`, is a cell of a
+ * grid drawn elsewhere and not counted), a sideways scroller (`overflow-x`,
+ * a two-value `overflow`, an `x` scroll snap) and a hover reveal (a box the
+ * sheet hides at rest — `opacity: 0`, `visibility: hidden`, `display: none`
+ * — shown under a hovered or focus-within ancestor, unless it stays
+ * `pointer-events: none`). The rest state is read from the same sheet: a
+ * hover that only dims, or that hides, reveals nothing.
+ */
+export function findHandBuiltShapesInCss(css: string): HandBuiltShapeHit[] {
   const hits: HandBuiltShapeHit[] = [];
-  for (const rule of cssRules(css)) {
+  const rules = cssRules(css);
+  const rest = restState(rules);
+  for (const rule of rules) {
+    const reveal = revealing(rule, rest);
     for (const d of rule.declarations) {
       const text = `${d.property}: ${d.value}`;
       if (
         (d.property === "display" &&
-          /^(inline-)?grid\b/.test(d.value) &&
+          /^(inline-)?grid\b/.test(bare(d.value)) &&
           !onlyCentres(rule.declarations)) ||
-        /^grid-template(-columns|-rows|-areas)?$/.test(d.property)
+        /^grid(-template(-columns|-rows|-areas)?)?$/.test(d.property)
       ) {
         hits.push({ shape: "grid", line: d.line, text });
       }
@@ -222,14 +334,11 @@ function cssShapes(css: string): HandBuiltShapeHit[] {
       ) {
         hits.push({ shape: "sideways-scroll", line: d.line, text });
       }
-      if (
-        (d.property === "opacity" || d.property === "visibility") &&
-        rule.selectors.some(revealsOnHover)
-      ) {
+      if (reveal !== undefined && shows(d)) {
         hits.push({
           shape: "hover-reveal",
           line: d.line,
-          text: `${rule.selectors.find(revealsOnHover)} { ${text} }`,
+          text: `${reveal} { ${text} }`,
         });
       }
     }

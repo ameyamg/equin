@@ -1265,6 +1265,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from:
           - `surface-parts/no-spacing-in-feature` — `plugins/curriculum/web/components/chords-section.tsx`, `plugins/song-index/web/components/song-index-gate.tsx`, `plugins/trainer/web/components/progress-panel.tsx`, `plugins/trainer/web/components/song-card.tsx` (debt)
           - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
+          - `css:no-hand-built-shape:grid` — `plugins/curriculum/web/components/chords.css` (debt)
       - Plugins:
         - **`curriculum`** — The curriculum's browser half: useCurriculum (the live chord.curriculum selection — each chord practised, heard or off, the blanks, how many other chords a loop may hold), useCatalog (the live chord.catalog), useCurriculumWrites (chords, blanks, extras; refusals as toasts), and <ChordsSection> — the trainer side panel's collapsible Chords section: Clear / Undo clear, the Blanks and Other-chords-per-loop pills, and every chord of the song index in tracks and sections, each chip cycling off → hear → practise, one chip per section's rare chords, and a footer giving the exact numbers of the chip under the pointer. The Chord trainer's curriculum, server side: the chord_curriculum row (each chord practised, heard or off; how much of a loop is blank; how many other chords a loop may hold), the live chord.curriculum resource and its three writes — chords, blanks, extras —, the live chord.catalog: every chord of the song index in tracks and sections, built once per loaded index, and the live chord.curriculum.loops: the trainer's loop find over the stored selection.
           - Server:
@@ -5769,7 +5770,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by: `apps/desktop/wallpaper`
       - Exemptions:
-        - Exempts itself from: `surface-parts/no-spacing-in-feature` — `.` (debt)
+        - Exempts itself from:
+          - `surface-parts/no-spacing-in-feature` — `.` (debt)
+          - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/windows/web/components/window-tab-strip.tsx`, `plugins/shelf/web/components/pager.tsx`, `plugins/shelf/web/components/peek-thumbs.tsx` (debt)
       - Plugins:
         - **`fullscreen-budget`** — The desktop.fullscreen-budget job: after each of main's successful builds, measures the elements the desktop ↔ full screen switch restyles (enter and exit, one window and four, on the demo's seeded data) and files an interaction-budget report naming the commit range when a case is over budget.
           - Machine:
@@ -7419,6 +7422,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/resolve-places.tsx` (debt)
     - **`flashcards`** — Flashcards — a calm flashcard app you open when you like, for as long as you like: a round is a queue of cards, a missed card comes back a few cards later, a known card rests before it is asked again, for as long as its own memory of it holds (FSRS), so a hard card comes back sooner.
+      - Exemptions:
+        - Exempts itself from: `css:no-hand-built-shape:hover-reveal` — `plugins/generate/web/components/generate-more.css` (debt)
       - Plugins:
         - **`ask`** — Ask an agent about a card, web half: AskButton — the faint chat bubble in a revealed card's corner (an accent dot when the card was asked about on an earlier turn) — and AskThread, the thread the round's side pane holds: the card's glyph and name, a strip with the card and how the user last answered it, earlier threads folded (open in place), this turn's messages (the agent's replies as paragraphs, bullets and the kind's own rows, three dots while one is written, a failure said with Retry), suggestions fitted to the card by its kind (four, two after a reply, never one asked already; one ending in … fills the field) and the field (/ focuses it, Esc leaves it). Where asking is unavailable (a host without the computer: the website's demo) the bubble, the field and Retry are drawn disabled with the reason. Ask an agent about a card, the record: flashcards_ask_messages (a card's threads — one per turn of the card in a round, so answering the card ends its thread — each question and the agent's reply: pending, done, or failed with why), served live per card as flashcards.ask-messages, and the fcask id kind. Portable: a host without the computer (the website's demo) still reads the threads; asking and the reply are the machine half's.
           - Web:
@@ -8530,6 +8535,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts:no-spacing-in-feature-css` — `plugins/gallery/web/components/feed-view.css` (local-part)
           - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/pair-tag.css` (local-part)
           - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/model-mark.css` (local-part)
+          - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/gallery/web/components/gallery-sources.tsx` (debt)
       - Plugins:
         - **`canvas`** — Image Studio's canvas and its image pieces: the image peek pane (/images/image/:imageId — one generated image beside whatever named it: the picture, opening the viewer, and its details; a header button copies its id; Expand is its canvas), the canvas pane (/images/canvas/:requestId;image;open — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens — the open image held in the pane's `;open` (viewerParam), so it is a link — extended with Copy id, Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open, drawn disabled with why while the Studio cannot generate — Move to trash, and an Info panel: prompt, conversation, settings, the account billed, lineage; a trashed image offers Restore and Delete permanently instead, its Info marked In the trash), useRestoreImage / usePurgeImage (the one restore and confirmed-purge paths of a trashed image, shared with the gallery's tiles), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix (blocked, with why, while the Studio cannot generate), the generation read every making surface shares — useModelAccess (the catalog beside auth's state and the default model, and whether this host can generate — not on a host without the computer, the generate endpoint being needsMachine, where the catalog's models are listed for show) and useGenerationBlocked (why a making action cannot run now: Remix and Use as reference, disabled with it) — and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag), and a model's mark at a glance (ModelMark: its catalog emoji and short word, 🍌 3).
           - Web:
@@ -13044,6 +13050,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from:
           - `surface-parts/no-spacing-in-feature` — `plugins/compositions/plugins/release/plugins/release-logs/web/components/release-log-section.tsx`, `plugins/compositions/web/components/compositions-list.tsx`, `plugins/compositions/web/components/diff-delta.tsx`, `plugins/contributions/web/components/contributions-view.tsx`, `plugins/explorer/web/components/explorer-view.tsx`, `plugins/graph/web/components/graph-view.tsx` (debt)
           - `rail/no-rail-in-feature` — `plugins/compositions/web/components/compositions-list.tsx` (debt)
+          - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/explorer/plugins/membership/web/components/membership-band.tsx`, `plugins/explorer/plugins/child-count/web/components/child-count-badge.tsx` (debt)
       - Plugins:
         - **`compositions`** — Compositions pane: list named compositions and open a composition's detail pane, whose sections (draft, closure, release) are contributed by sub-plugins.
           - Web:
@@ -14969,6 +14976,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
           - `rail/no-rail-in-feature` — `plugins/library/web/components/section-pane.tsx` (debt)
           - `rail/no-rail-in-feature` — `plugins/library/web/components/song-library.tsx` (debt)
+          - `css:no-hand-built-shape:grid` — `plugins/chord-chart/web/components/chord-chart.css`, `plugins/rich/plugins/readout-keyboard/web/components/chord-keyboard-row.css`, `plugins/sources/plugins/chord-grid/web/chord-grid.css` (debt)
+          - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/primitives/plugins/toolbar-control/web/internal/hover-expand.tsx` (debt)
       - Plugins:
         - **`audio`** — Audio playback umbrella for Sonata: engine + instruments.
           - Plugins:
@@ -18140,6 +18149,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from:
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
           - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
+          - `css:no-hand-built-shape:grid` — `plugins/pages/plugins/apps/web/components/apps-gallery.css`, `plugins/pages/plugins/foundations/web/internal/cards/crossapp.css`, `plugins/pages/plugins/foundations/web/internal/cards/dataview.css`, `plugins/pages/plugins/privacy/web/components/privacy.css`, `plugins/pages/plugins/story/plugins/essay/web/components/story-essay.css`, `plugins/pages/plugins/tips/web/components/tips.css`, `plugins/pages/plugins/story/plugins/data-views/web/internal/styles.ts` (debt)
+          - `css:no-hand-built-shape:sideways-scroll` — `plugins/pages/plugins/story/plugins/data-views/web/internal/styles.ts` (debt)
+          - `css:no-hand-built-shape:hover-reveal` — `plugins/pages/plugins/story/plugins/data-views/web/internal/styles.ts` (debt)
       - Plugins:
         - **`app-tiles`** — The website's app tile: <WebsiteAppTile symbol color />, an app's glyph on its vivid website colour as a diagonal gradient on a bounded squircle.
           - Web:
@@ -23591,6 +23603,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `surface-parts/no-spacing-in-feature` — `plugins/auto-merge/web/components/auto-merge-banner.tsx`, `plugins/auto-merge/web/components/auto-merge-nav.tsx`, `plugins/config-link/web/components/config-popover-header.tsx`, `plugins/settings/exhibits/internal/field-gallery.tsx`, `plugins/settings/web/components/config-detail.tsx`, `plugins/settings/web/components/conflict-diff.tsx`, `plugins/settings/web/components/invalid-diff.tsx` (debt)
       - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
       - `rail/no-rail-in-feature` — `plugins/settings/web/components/conflict-diff.tsx`, `plugins/settings/web/components/invalid-diff.tsx` (debt)
+      - `css:no-hand-built-shape:grid` — `plugins/auto-merge/web/components/auto-merge-review.css` (debt)
   - Test helpers:
     - Server: `@plugins/config_v2/server/testing`
       - `diskConfigGitLayer` — The committed config layer a browser host bundles (`config_v2/bundled-layer`, which reads it through vite's `import.meta.glob` — absent under `bun test`), provided from the same files read off disk: for a suite booting a portable graph without the computer.
@@ -24313,6 +24326,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `surface-parts/no-spacing-in-feature` — `plugins/agent-thread/web/components/agent-thread-view.tsx`, `plugins/agent-thread/web/components/agent-thread.tsx`, `plugins/agent-thread/web/components/composer.tsx`, `plugins/agents/web/components/system-folder.tsx`, `plugins/agents/web/panes.tsx`, `plugins/before-after/web/components/artifacts-section.tsx`, `plugins/before-after/web/components/full-screen.tsx`, `plugins/before-after/web/components/pair-viewer.tsx`, `plugins/before-after/web/components/tool-view.tsx`, `plugins/before-after/web/panes.tsx`, `plugins/conversation-preprompt/web/components/preprompt-chip.tsx`, `plugins/conversation-view/plugins/artifacts/plugins/screenshot/web/components/screenshot-section.tsx`, `plugins/conversation-view/plugins/artifacts/plugins/skill/web/components/skill-section.tsx`, `plugins/conversation-view/plugins/artifacts/web/components/artifact-section.tsx`, `plugins/conversation-view/plugins/commits-graph/web/components/commits-chip.tsx`, `plugins/conversation-view/plugins/commits-graph/web/components/commits-graph-body.tsx`, `plugins/conversation-view/plugins/dependencies/web/components/dep-section.tsx`, `plugins/conversation-view/plugins/header/web/components/header-chip.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/assistant-text/web/components/assistant-text-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/background-shells/web/components/shell-output-pane.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/background-shells/web/components/shell-output-section.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/collapsible-card/web/components/collapsible-card.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/compaction/web/components/compaction-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/preprompt/web/components/preprompt-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/request-shape/web/components/request-shape-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/subagents/web/components/subagent-pane-body.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/summary/web/components/summary-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/agent/web/components/agent-report-pane.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/agent/web/components/agent-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/ask-user-question/web/components/option-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/bash/web/components/bash-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/flag-raise/web/components/flag-raise-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/orchestration-tools/web/components/backlog-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/orchestration-tools/web/components/list-agents-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/orchestration-tools/web/components/task-tree-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/search-tools/web/components/search-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/send-message/web/components/send-message-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/task-tools/web/components/task-progress-overlay.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/web-search/web/components/web-search-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/workflow/web/components/workflow-graph.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/workflow/web/components/workflow-node-card.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/workflow/web/components/workflow-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/web/components/hook-band.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/web/components/tool-section.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/transcript-stats/plugins/context/web/components/context-card.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/transcript-stats/web/components/transcript-stats-strip.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/user-image/web/components/user-image-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/user-text/web/components/user-text-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/web/components/echo-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/web/components/jsonl-pane.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/web/components/pending-content-indicator.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/web/components/transcript-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/web/components/turn-section.tsx`, `plugins/conversation-view/plugins/markdown-extensions/web/internal/code-enhancer.tsx`, `plugins/conversation-view/plugins/op-status/web/components/op-status-banner.tsx`, `plugins/conversation-view/plugins/pending-turn/web/components/pending-turn-card.tsx`, `plugins/conversation-view/plugins/prompt-templates/web/components/template-chip-bar.tsx`, `plugins/conversation-view/plugins/prompt-templates/web/components/template-chip.tsx`, `plugins/conversation-view/plugins/running-agents/web/components/running-agents-band.tsx`, `plugins/conversation-view/plugins/status/web/components/stuck-turn-notice.tsx`, `plugins/conversation-view/plugins/turn-summary/web/components/turn-summary-card.tsx`, `plugins/conversation-view/plugins/user-message/web/components/user-message.tsx`, `plugins/conversation-view/web/components/conversation-view.tsx`, `plugins/conversations-view/plugins/data-view/web/components/conversations-sidebar-data-view.tsx`, `plugins/launch-timeline/web/internal/launches-section.tsx`, `plugins/prompt-snippets/web/components/snippet-editor.tsx`, `plugins/recover/web/components/recovery-view.tsx`, `plugins/runtime-sdk/web/components/account-head.tsx`, `plugins/runtime-sdk/web/components/claude-account-foot.tsx`, `plugins/runtime-sdk/web/components/claude-accounts.tsx`, `plugins/runtime-sdk/web/components/error-stopped.tsx`, `plugins/summary/web/components/summary-pane.tsx` (debt)
       - `rail/no-rail-in-feature` — `plugins/conversation-view/plugins/jsonl-viewer/plugins/background-shells/web/components/shell-output-section.tsx`, `plugins/conversation-view/plugins/running-agents/web/components/running-agents-band.tsx`, `plugins/recover/web/components/recovery-view.tsx` (debt)
       - `rail/no-rail-in-feature` — `plugins/conversations-view/plugins/data-view/web/components/sidebar-frame.tsx` (debt)
+      - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/conversation-view/plugins/dependent-count/web/components/dependent-count-item-chip.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/file-path/web/components/file-path.tsx` (debt)
   - Plugins:
     - **`agent-launch`** — What every app-launched agent starts with, whatever runtime hosts it: the agent process's allowlisted environment (the env -i wrapper, the values it delivers, its PATH and login shell — agentSessionLaunch), the fixed CLI settings, the policy every runtime launches with (the agent-policy guards and deny rules, the compaction hook) and the one merge of the launch's settings fragments.
       - Cross-plugin:
@@ -43284,9 +43298,20 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - **`hover-reveal-safety`** — hover-reveal-safety lint rule: no-uncoupled-hover-reveal
               - Exemptions:
                 - Exempted by:
+                  - `apps/desktop` (3 debt)
+                  - `apps/image-studio` (1 debt)
+                  - `apps/plugin-studio` (2 debt)
+                  - `apps/sonata` (1 debt)
+                  - `conversations` (2 debt)
+                  - `page` (2 debt)
+                  - `primitives` (0 debt)
                   - `primitives/data-view/list` (0 debt)
                   - `primitives/multi-select` (0 debt)
                   - `primitives/row-actions` (0 debt)
+                  - `reorder` (2 debt)
+                  - `review` (2 debt)
+                  - `tasks` (1 debt)
+                  - `ui` (0 debt)
             - **`icon-safety`** — icon-safety lint rules: no-lucide-react
             - **`import-scan-safety`** — import-scan-safety lint rule: no-adhoc-import-scan
               - Exemptions:
@@ -43997,6 +44022,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Exempts itself from:
       - `surface-parts/no-spacing-in-feature` — `.` (debt)
       - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
+      - `css:no-hand-built-shape:grid` — `web/components/hints.css` (debt)
   - Plugins:
     - **`ask`** — Ask equin, web half: the ? menu's entry (Ask equin how to… / Back to your question) and the same entry as an icon in the Wish popover's header, and the AskHost at Core.Root — a draggable card in the chrome's theme (a developer-only Agent instructions header action opening the Ask equin config) holding one threaded conversation with the help agent (AgentThread; a filed task shows as its live status and title, opening in the Agent Manager), above every tab so it follows the user across apps: suggested questions and a first-question box when empty (the first send attaches the focused app, route, tab title and the page outline), minimized to a pill with the step it is on and an unseen dot, its position kept edge-anchored and snapped only near a corner — the card the browser tab's own (a reload keeps it, another tab never takes its run back). A reply sent from another page carries that page (a <page-context> token after the words, drawn as a chip naming the page). Registers the Ask equin config with both model pickers. Ask equin, server half: the help agent's reserved ask_file_task tool (a task with no folder or dependency edges, in the default worktree workspace, filed under Wishes and armed with the configured model so it launches at once), and the Ask equin config (the answering model, the filed tasks' model, the help agent's whole prompt as an editable template).
       - Web:
@@ -53183,6 +53209,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `react-compiler:no-silent-skips` — `web/components/media-player.tsx` (debt)
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
           - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
+          - `css:no-hand-built-shape:hover-reveal` — `web/internal/media-player.css` (debt)
     - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session socket, settled text goes to onFinal, stop() waits for the last words. Nothing loads or connects before start().
       - Web:
         - Uses:
@@ -56164,7 +56191,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`page`** — Block-based page editor.
   - Exemptions:
-    - Exempts itself from: `surface-parts/no-spacing-in-feature` — `.` (debt)
+    - Exempts itself from:
+      - `surface-parts/no-spacing-in-feature` — `.` (debt)
+      - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/editor/web/components/block-rail.tsx`, `plugins/container/web/components/container-corner-label.tsx` (debt)
   - Plugins:
     - **`annotations`** — The annotation family's server-side reading of its audience axis: humanAudienceTypes(), the block types withheld from agents, read off the Editor.BlockData registry at call time.
       - Server:
@@ -61083,6 +61112,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `surface-parts/no-spacing-in-feature` — `.` (sanctioned)
       - `surface-parts:no-spacing-in-feature-css` — `.` (sanctioned)
       - `rail/no-rail-in-feature` — `.` (sanctioned)
+      - `css:no-hand-built-shape:grid` — `.` (sanctioned)
+      - `hover-reveal-safety/no-hand-hover-reveal` — `.` (sanctioned)
   - Plugins:
     - **`action-presentation`** — The shrink-ladder seam between a widget and the bar that hosts it: useActionForm declares the smaller forms a widget can render ITSELF as (and how eagerly it yields room to its neighbours) and reads back the form the region assigned — one hook, both directions. A region can only hand a widget a form that widget declared, so a rich control can never be transformed into something it is not; PanelActionRow renders the 'row' rung, the one IconButton declares — a labelled row that stands alone in the always-mounted overflow panel, never a menu item.
       - Web:
@@ -61808,6 +61839,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `cssRules`
           - `findHandBuiltShapes`
+          - `findHandBuiltShapesInCss`
+          - `firstPerShape`
           - `HAND_BUILT_SHAPES`
           - `unanchoredHas`
       - Plugins:
@@ -72194,6 +72227,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `react-compiler:no-silent-skips` — `web/internal/area-writes.ts` (debt)
       - `surface-parts/no-spacing-in-feature` — `.` (debt)
       - `rail/no-rail-in-feature` — `plugins/node-types/plugins/divider/web/components/divider-box.tsx` (debt)
+      - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/editor/web/internal/items.tsx`, `plugins/node-types/web/components/remove-node-button.tsx` (debt)
   - Shared:
     - Exports (types): `ReorderableSlot`
     - Exports (values):
@@ -73681,7 +73715,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `review/code-review`
       - `review/plugin-changes`
   - Exemptions:
-    - Exempts itself from: `surface-parts/no-spacing-in-feature` — `plugins/code-review/web/components/code-review-section.tsx`, `plugins/code-review/web/components/review-file-row.tsx`, `plugins/plugin-changes/plugins/file-changes/web/components/file-changes-section.tsx`, `plugins/plugin-changes/web/components/plugin-change-card.tsx`, `web/panes.tsx`, `web/source.tsx` (debt)
+    - Exempts itself from:
+      - `surface-parts/no-spacing-in-feature` — `plugins/code-review/web/components/code-review-section.tsx`, `plugins/code-review/web/components/review-file-row.tsx`, `plugins/plugin-changes/plugins/file-changes/web/components/file-changes-section.tsx`, `plugins/plugin-changes/web/components/plugin-change-card.tsx`, `web/panes.tsx`, `web/source.tsx` (debt)
+      - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/code-review/web/components/review-file-row.tsx`, `plugins/plugin-changes/plugins/file-changes/web/components/file-changes-section.tsx` (debt)
   - Plugins:
     - **`code-review`** — File-by-file code review section for the review pane.
       - Web:
@@ -75675,6 +75711,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `rail/no-rail-in-feature` — `plugins/attempt-view/web/components/attempt-pane.tsx` (debt)
       - `rail/no-rail-in-feature` — `plugins/decisions/web/components/submit-bar.tsx`, `plugins/decisions/web/components/task-decisions-panel.tsx` (debt)
       - `billing:no-undeclared-host` — `machine/internal/repo-info.ts` (sanctioned)
+      - `css:no-hand-built-shape:grid` — `plugins/background-supervisors/plugins/spend/web/components/spend.css` (debt)
+      - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/attempt-view/web/components/attempt-pane.tsx` (debt)
   - Plugins:
     - **`attempt-status`** — Single source of truth for Attempt status display metadata — badge tint, dot tint and sentence-case label, so a chip and a badge for the same attempt cannot disagree.
       - Web:
@@ -79823,6 +79861,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Exempts itself from:
       - `surface-parts/no-spacing-in-feature` — `.` (sanctioned)
       - `rail/no-rail-in-feature` — `.` (sanctioned)
+      - `hover-reveal-safety/no-hand-hover-reveal` — `.` (sanctioned)
   - Plugins:
     - **`breadcrumb-separator`** — Breadcrumb-separator region (chevron / slash). Contributes its variant-region host into BreadcrumbSlots.Separator.
       - Web:

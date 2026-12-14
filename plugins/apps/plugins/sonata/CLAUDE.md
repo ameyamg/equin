@@ -13,6 +13,8 @@
     - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
     - `rail/no-rail-in-feature` — `plugins/library/web/components/section-pane.tsx` (debt)
     - `rail/no-rail-in-feature` — `plugins/library/web/components/song-library.tsx` (debt)
+    - `css:no-hand-built-shape:grid` — `plugins/chord-chart/web/components/chord-chart.css`, `plugins/rich/plugins/readout-keyboard/web/components/chord-keyboard-row.css`, `plugins/sources/plugins/chord-grid/web/chord-grid.css` (debt)
+    - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/primitives/plugins/toolbar-control/web/internal/hover-expand.tsx` (debt)
 - Sub-plugins:
   - **`audio`** [exempt] [7 sub-plugins] — Audio playback umbrella for Sonata: engine + instruments.
   - **`background-music`** — Sonata in the background music service (music/background): a song still playing when the Sonata page went away (Keep playing across apps on) is the service's Sonata source — listed only while there…

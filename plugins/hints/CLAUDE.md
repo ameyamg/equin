@@ -516,6 +516,7 @@ Exhibits: `hints/card`, `hints/caption`, `hints/spotlight`, `hints/welcome`.
   - Exempts itself from:
     - `surface-parts/no-spacing-in-feature` — `.` (debt)
     - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
+    - `css:no-hand-built-shape:grid` — `web/components/hints.css` (debt)
 - Sub-plugins:
   - **`ask`** — Ask equin, web half: the ? menu's entry (Ask equin how to… / Back to your question) and the same entry as an icon in the Wish popover's header, and the AskHost at Core.Root — a draggable card in the…
   - **`help-menu`** — The ? "Getting started" menu on the global action bar — the hints engine's help anchor, ringed while a tour end pulses it — rendering the open HelpMenu.Entry slot: Replay the tour (the primary…

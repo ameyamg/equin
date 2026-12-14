@@ -10,12 +10,13 @@ describe("findHandBuiltShapes", () => {
       "/* display: grid in a comment is no grid */",
       ".a { display: grid; }",
       ".b { overflow-x: auto; }",
+      ".hide { opacity: 0; }",
       ".card:hover .hide { opacity: 1; }",
     ].join("\n");
     expect(shapes("x.css", css)).toEqual([
       "grid@2",
       "sideways-scroll@3",
-      "hover-reveal@4",
+      "hover-reveal@5",
     ]);
   });
 
@@ -47,11 +48,57 @@ describe("findHandBuiltShapes", () => {
 
   it("reads a reveal under a hovered ancestor in nested rules", () => {
     expect(
-      shapes("x.css", ".card {\n  &:hover > .x {\n    opacity: 1;\n  }\n}"),
-    ).toEqual(["hover-reveal@3"]);
-    expect(shapes("x.css", ":hover > .tag { opacity: 0; }")).toEqual([
-      "hover-reveal@1",
-    ]);
+      shapes(
+        "x.css",
+        ".x { opacity: 0 }\n.card {\n  &:hover > .x {\n    opacity: 1;\n  }\n}",
+      ),
+    ).toEqual(["hover-reveal@4"]);
+    expect(
+      shapes("x.css", ".tag { opacity: 0 }\n:hover > .tag { opacity: 0.6; }"),
+    ).toEqual(["hover-reveal@2"]);
+  });
+
+  it("reads a reveal by display or visibility, not a hover that hides", () => {
+    expect(
+      shapes(
+        "x.css",
+        ".x { display: none }\n.row:hover > .x { display: inline-flex; }",
+      ),
+    ).toEqual(["hover-reveal@2"]);
+    expect(
+      shapes(
+        "x.css",
+        ".x { visibility: hidden !important }\n.row:focus-within .x:focus-visible { visibility: visible; }",
+      ),
+    ).toEqual(["hover-reveal@2"]);
+    expect(
+      shapes(
+        "x.css",
+        ".x { opacity: 0 }\n.row:hover:not(.busy) .x { opacity: 1; }",
+      ),
+    ).toEqual(["hover-reveal@2"]);
+    const none = [
+      ".tag, .b, .c { opacity: 0; display: none; visibility: hidden }",
+      ":hover > .tag { opacity: 0; }", // a hover that hides
+      ".a:hover + .b { display: none; }",
+      ".a:hover .c { visibility: hidden; }",
+      ".tab:hover + .tab::before { opacity: 1; }", // a pseudo-element
+      ".card:hover .thumb { opacity: 0.8; }", // a dim: never hidden at rest
+      ".fill { opacity: 0; pointer-events: none }",
+      ".seek:hover .fill { opacity: 1; }", // decoration: stays inert
+    ].join("\n");
+    expect(shapes("x.css", none)).toEqual([]);
+    expect(
+      shapes(
+        "x.css",
+        ".btn { opacity: 0; pointer-events: none }\n.row:hover .btn { opacity: 1; pointer-events: auto }",
+      ),
+    ).toEqual(["hover-reveal@2"]);
+  });
+
+  it("reads the grid shorthand as tracks, not a cell's placement", () => {
+    expect(shapes("x.css", ".a { grid: auto / 1fr 1fr; }")).toEqual(["grid@1"]);
+    expect(shapes("x.css", ".a { grid-column: span 2; }")).toEqual([]);
   });
 
   it("reads class strings and style keys in a component", () => {
@@ -69,9 +116,12 @@ describe("findHandBuiltShapes", () => {
   });
 
   it("splits a selector list only at its top-level commas", () => {
-    expect(shapes("x.css", ":is(.a, .b):hover .x { opacity: 1; }")).toEqual([
-      "hover-reveal@1",
-    ]);
+    expect(
+      shapes(
+        "x.css",
+        ".x { opacity: 0 }\n:is(.a, .b):hover .x { opacity: 1; }",
+      ),
+    ).toEqual(["hover-reveal@2"]);
   });
 
   it("reads a centring grid that also lays out tracks as a grid", () => {

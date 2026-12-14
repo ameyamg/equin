@@ -27,4 +27,15 @@ export default [
     reason:
       "Opens a region of its own at a distance that is not its surface's, which its children read (rows that follow, a state on a hand-padded edge, a table that bleeds). No surface part states that distance; a padding class in its place would double a follower placed inside. Goes when the box is a surface (a card, a pane layout) or the parts export a region placement.",
   },
+  {
+    rule: "hover-reveal-safety/no-hand-hover-reveal",
+    paths: [
+      "plugins/editor/web/internal/items.tsx",
+      "plugins/node-types/web/components/remove-node-button.tsx",
+    ],
+    kind: "debt",
+    task: "task-1797265999-7v6xdn",
+    reason:
+      "Hand-built hover reveal (hidden at rest, shown on hover) that primitives/hover-reveal draws; not yet moved onto it.",
+  },
 ] satisfies Exemptions;

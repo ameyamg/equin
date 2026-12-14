@@ -81,6 +81,9 @@ field, not prose in `reason`:
   part whose file hand-builds a grid, a sideways scroller or a hover reveal
   (`findHandBuiltShapes`, `primitives/css/core`) without naming
   `primitives/css/grid`, `primitives/css/scroll` or `primitives/hover-reveal`.
+  The same claim is what lets a feature file keep such a shape at all:
+  `css:no-hand-built-shape` (every feature stylesheet and CSS string) accepts a
+  file whose local part names the shape's part in `tried`.
 - `./equin exempt list --local-parts` prints each entry's tried parts, and
   counts the local parts a shared part fits.
 

@@ -4,6 +4,8 @@ export {
   HAND_BUILT_SHAPES,
   cssRules,
   findHandBuiltShapes,
+  findHandBuiltShapesInCss,
+  firstPerShape,
 } from "./hand-built-shapes";
 export type {
   HandBuiltShape,

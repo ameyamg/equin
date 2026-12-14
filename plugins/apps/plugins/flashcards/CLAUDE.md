@@ -5,6 +5,8 @@
 ## Plugin reference
 
 - Description: Flashcards — a calm flashcard app you open when you like, for as long as you like: a round is a queue of cards, a missed card comes back a few cards later, a known card rests before it is asked again, for as long as its own memory of it holds (FSRS), so a hard card comes back sooner.
+- Exemptions:
+  - Exempts itself from: `css:no-hand-built-shape:hover-reveal` — `plugins/generate/web/components/generate-more.css` (debt)
 - Sub-plugins:
   - **`ask`** [exempt] — Ask an agent about a card, web half: AskButton — the faint chat bubble in a revealed card's corner (an accent dot when the card was asked about on an earlier turn) — and AskThread, the thread the…
   - **`decks`** [exempt] — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.FieldType — every field type's renderer, dispatched on the type id (with its picker sample, section…

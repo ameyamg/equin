@@ -24,4 +24,15 @@ export default [
     reason:
       "A strip in or beside a DataView that must stand on the list's gutter (a custom toolbar, a notice, a strip above the list): DataView hands feature code a raw band, and no surface part pays for it. Goes when DataView pays for its own slots, or when a part places a strip on the text edge without changing its block padding.",
   },
+  {
+    rule: "hover-reveal-safety/no-hand-hover-reveal",
+    paths: [
+      "plugins/explorer/plugins/membership/web/components/membership-band.tsx",
+      "plugins/explorer/plugins/child-count/web/components/child-count-badge.tsx",
+    ],
+    kind: "debt",
+    task: "task-1797265988-y6tk5z",
+    reason:
+      "Hand-built hover reveal (hidden at rest, shown on hover) that primitives/hover-reveal draws; not yet moved onto it.",
+  },
 ] satisfies Exemptions;

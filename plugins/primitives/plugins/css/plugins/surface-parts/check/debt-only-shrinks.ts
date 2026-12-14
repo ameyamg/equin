@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { spawnCaptured } from "@plugins/infra/plugins/spawn/core";
 import {
   describeExemption,
@@ -74,12 +75,11 @@ export function manifestsAbove(target: string): string[] {
  * data whose only imports are types. A manifest the base lacks contributes
  * nothing; any other failure to read one throws.
  *
- * A rule none of them names has no baseline at that base: the commit that
- * adds a rule also adds its first entries. Once that commit is on main a
- * later base names the rule for as long as the umbrellas that own the
- * vocabulary (primitives, ui) keep their sanctioned entry, which is among
- * today's targets; deleting that entry turns the lint on over the whole
- * umbrella, so it is not a quiet way to drop the baseline.
+ * A rule has a baseline at that base once this ratchet listed it there
+ * (`rules.ts` at the base names it) or a manifest there named it. The
+ * commit that adds a rule to the ratchet also adds its first entries, so
+ * that commit is judged against nothing; every later one against the base,
+ * even after the rule's last entry is gone.
  */
 async function heldAtBase(
   root: string,
@@ -121,6 +121,22 @@ async function heldAtBase(
     for (const e of entries) baselined.add(e.rule);
     held.push(...entries);
   }
+  // A rule this ratchet already listed at the base is held there even when
+  // no manifest named it (its last debt paid, no umbrella entry): nothing
+  // exempt is its baseline, not "no baseline".
+  const rulesFile = relative(
+    root,
+    fileURLToPath(new URL("./rules.ts", import.meta.url)),
+  );
+  const listed = (
+    await git(root, ["ls-tree", "--name-only", base, "--", rulesFile])
+  ).trim();
+  if (listed.length > 0) {
+    const rulesAtBase = await git(root, ["show", `${base}:${rulesFile}`]);
+    for (const rule of RATCHETED_RULES) {
+      if (rulesAtBase.includes(`"${rule}"`)) baselined.add(rule);
+    }
+  }
   return { held: followMoves(held, moves), baselined };
 }
 
@@ -146,8 +162,10 @@ async function movesSince(root: string, base: string): Promise<PluginMove[]> {
 }
 
 /**
- * `surface-parts:debt-only-shrinks` — an exemption from the spacing rules or
- * from `rail/no-rail-in-feature` (`kind: "debt"` or `"sanctioned"`) covers
+ * `surface-parts:debt-only-shrinks` — an exemption from the spacing rules,
+ * from `rail/no-rail-in-feature`, or from the hand-built shape rules
+ * (`css:no-hand-built-shape:*`, `hover-reveal-safety/no-hand-hover-reveal`)
+ * (`kind: "debt"` or `"sanctioned"`) covers
  * nothing the merge base with `main` did not already exempt, rule by rule.
  * For the rail rule a `local-part` entry is held too. A plugin moved since the
  * base (relocate's ledger) carries its base entries to its new path.
@@ -170,7 +188,7 @@ async function movesSince(root: string, base: string): Promise<PluginMove[]> {
 export const debtOnlyShrinks: Check = {
   id: "surface-parts:debt-only-shrinks",
   description:
-    "no new exemption from the surface-parts spacing rules or rail/no-rail-in-feature: a debt or sanctioned entry must be covered by one at the merge base with main",
+    "no new exemption from the surface-parts spacing rules, rail/no-rail-in-feature or the hand-built shape rules (css:no-hand-built-shape:*, hover-reveal-safety/no-hand-hover-reveal): a debt or sanctioned entry must be covered by one at the merge base with main",
 
   // The verdict reads `git merge-base`, a ref read the working-tree hash does
   // not cover: main advancing must re-run this. Same shape as
@@ -217,8 +235,8 @@ export const debtOnlyShrinks: Check = {
       if (added.length === 0) return { ok: true };
       return {
         ok: false,
-        message: `${added.length} exemption(s) from the spacing and rail rules cover what the merge base ${base.slice(0, 10)} did not exempt:\n    ${added.map(describeExemption).join("\n    ")}`,
-        hint: 'These exemptions only shrink: an entry may be narrowed or deleted, never added or widened. New feature code states no inset and no rail class: put it in a surface (PaneChrome layout, Part.Panel, Part.Card) and draw its content with a shared component (a DataView view, Grid, Scroll, hover reveal, IconButton), or, last, declare the one component that needs its own spacing a local part (`kind: "local-part"`, `part: "<Name>"`, `tried`, its file) in the plugin\'s exempt/index.ts. A local part is for padding only: for rail/no-rail-in-feature no new entry of any kind is accepted. See plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md.',
+        message: `${added.length} exemption(s) from the spacing, rail and hand-built shape rules cover what the merge base ${base.slice(0, 10)} did not exempt:\n    ${added.map(describeExemption).join("\n    ")}`,
+        hint: 'These exemptions only shrink: an entry may be narrowed or deleted, never added or widened. New feature code states no inset and no rail class: put it in a surface (PaneChrome layout, Part.Panel, Part.Card) and draw its content with a shared component (a DataView view, Grid, Scroll, hover reveal, IconButton), or, last, declare the one component that needs its own spacing a local part (`kind: "local-part"`, `part: "<Name>"`, `tried`, its file) in the plugin\'s exempt/index.ts. A local part is for padding or a shape no shared part draws (its `tried` names the part): for rail/no-rail-in-feature no new entry of any kind is accepted. See plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md.',
       };
     } finally {
       await rm(dir, { recursive: true, force: true });

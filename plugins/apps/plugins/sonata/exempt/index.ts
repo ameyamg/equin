@@ -69,4 +69,26 @@ export default [
     reason:
       "A strip in or beside a DataView that must stand on the list's gutter (a custom toolbar, a notice, a strip above the list): DataView hands feature code a raw band, and no surface part pays for it. Goes when DataView pays for its own slots, or when a part places a strip on the text edge without changing its block padding.",
   },
+  {
+    rule: "css:no-hand-built-shape:grid",
+    paths: [
+      "plugins/chord-chart/web/components/chord-chart.css",
+      "plugins/rich/plugins/readout-keyboard/web/components/chord-keyboard-row.css",
+      "plugins/sources/plugins/chord-grid/web/chord-grid.css",
+    ],
+    kind: "debt",
+    task: "task-1797265992-7axnr8",
+    reason:
+      "Hand-built grid in CSS that <Grid> (primitives/css/grid) draws; not yet moved onto it, or declared a local part naming what Grid lacks.",
+  },
+  {
+    rule: "hover-reveal-safety/no-hand-hover-reveal",
+    paths: [
+      "plugins/primitives/plugins/toolbar-control/web/internal/hover-expand.tsx",
+    ],
+    kind: "debt",
+    task: "task-1797265992-7axnr8",
+    reason:
+      "Hand-built hover reveal (hidden at rest, shown on hover) that primitives/hover-reveal draws; not yet moved onto it.",
+  },
 ] satisfies Exemptions;

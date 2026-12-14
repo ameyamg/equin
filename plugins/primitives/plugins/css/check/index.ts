@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { getWorktreeRoot } from "@plugins/infra/plugins/spawn/core";
 import noUnanchoredHas from "./no-unanchored-has";
 import { localPartTried } from "./local-part-tried";
+import { noHandBuiltShape } from "./no-hand-built-shape";
 import type {
   Check,
   CheckResult,
@@ -241,4 +242,4 @@ const check: Check = {
   },
 };
 
-export default [check, noUnanchoredHas, localPartTried];
+export default [check, noUnanchoredHas, localPartTried, noHandBuiltShape];
