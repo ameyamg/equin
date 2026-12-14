@@ -1,7 +1,7 @@
 # call-handoff
 
-An op an agent runs in a Bash call — `build`, `push`, `check`, `test`, in the
-foreground or the background — made unable to die at the call's time limit,
+An op an agent runs in a Bash call — `build`, `push`, `check`, `test`,
+`deps upgrade`, in the foreground or the background — made unable to die at the call's time limit,
 whenever and however that limit comes, a sleeping Mac included.
 
 ## Why
@@ -28,13 +28,14 @@ re-parented to launchd (its parent gone) survived.
 ## How
 
 1. The `call-deadline` guard (tooling/guards) sees a call running a hand-off op
-   (`HANDOFF_OPS`), raises a foreground call's timeout to 600 s (a background
+   (`HANDOFF_COMMANDS`: a call whose positional words start with one of an
+   op's command paths — `deps upgrade npm` runs `upgrade`), raises a foreground call's timeout to 600 s (a background
    one is at 2 h already, `background-timeout`) and exports
    `EQUIN_CALL_DEADLINE` = now + timeout − `HANDOFF_MARGIN_MS` (60 s).
 2. The CLI mapper (`cli/bin/register-commands.ts`) **takes** the deadline in
    every command (`takeCallDeadline`: read, then removed from `process.env`),
-   and on a top-level hand-off command calls `runHandedOff` instead of the
-   action. The deadline is the call's, for the commands the call runs, never
+   and on a hand-off op's command — its exact path, `handoffOpOf(path,
+   "exact")` — calls `runHandedOff` instead of the action. The deadline is the call's, for the commands the call runs, never
    for what they spawn: a command that is no hand-off op used to pass it on,
    and on 2026-12-14 `./equin deps upgrade`'s gates (`./equin test` /
    `check`), run in a call that also ran a `build`, handed themselves off at
@@ -79,7 +80,15 @@ re-parented to launchd (its parent gone) survived.
 The launcher is not an op: it writes no marker and takes no grant. The op is
 the op, so `./equin await` finds it by its marker like any other.
 
-`HANDOFF_OPS` (`core`) is the one list both the guard and the mapper read;
+`HANDOFF_COMMANDS` (`core`) is the one list both the guard and the mapper
+read: each hand-off op with the command paths that run it (`upgrade`: `deps
+upgrade` and its alias `toolchain upgrade`), so an op need not be a top-level
+verb. An op on it must be an op (`OpKind`) whose command writes a marker
+(`withDirectOp`), or `./equin await` has nothing to find. `upgrade` joined on
+2026-12-14: a dependency upgrade (two full check + test rounds, plus probes,
+unbounded by design) was killed at the 2 h background limit, its suites run one
+file at a time on a paging host (37–44 min each, against 10.5 min calm).
+
 `FOREGROUND_OPS` is the subset `background-ops` lets run in the foreground
 (`check`, `test` — `build` / `push` would hand off on most runs).
 
@@ -101,10 +110,11 @@ transition: a checkout not yet rebased uses the old name on both sides.
   - Exports (values):
     - `callDeadline`
     - `FOREGROUND_OPS`
+    - `HANDOFF_COMMANDS`
     - `HANDOFF_OPS`
+    - `handoffOpOf`
     - `isCallLimitSignal`
     - `isForegroundOp`
-    - `isHandoffOp`
 - Cli:
   - Exports (values):
     - `runHandedOff`

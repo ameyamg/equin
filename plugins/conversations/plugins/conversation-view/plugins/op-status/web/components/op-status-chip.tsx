@@ -19,6 +19,7 @@ const hourglassEmptyIcon = symbol("hourglass-empty");
 const openInBrowserIcon = symbol("open-in-browser");
 const scienceIcon = symbol("science");
 const terminalIcon = symbol("terminal");
+const upgradeIcon = symbol("upgrade");
 const uploadIcon = symbol("upload");
 
 // One icon per kind. Icons are React components, so they cannot live beside the
@@ -33,6 +34,7 @@ const OP_ICON: Record<OpKind, IconRef> = {
   e2e: openInBrowserIcon,
   script: terminalIcon,
   project: terminalIcon,
+  upgrade: upgradeIcon,
 };
 
 // The banner's state line, ticking. Mounted only while the tooltip is open, so

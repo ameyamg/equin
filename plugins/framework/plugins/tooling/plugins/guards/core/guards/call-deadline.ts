@@ -1,12 +1,12 @@
 import { envName } from "@plugins/infra/plugins/launcher/plugins/env-names/core";
 import {
   callDeadline,
-  isHandoffOp,
+  handoffOpOf,
 } from "@plugins/framework/plugins/cli/plugins/call-handoff/core";
 import { defineGuard } from "../define-guard";
 import { parseShell } from "../parse-shell";
 import type { BashInput } from "../types";
-import { longOpsIn } from "./background-ops";
+import { cliWordsIn } from "./background-ops";
 
 /** The harness's ceiling for a foreground Bash call (ms). */
 export const MAX_FOREGROUND_TIMEOUT_MS = 600_000;
@@ -15,8 +15,8 @@ export const MAX_FOREGROUND_TIMEOUT_MS = 600_000;
 const DEFAULT_BACKGROUND_TIMEOUT_MS = 1_800_000;
 
 /**
- * A call running a hand-off op (`build`, `push`, `check`, `test`) tells it when
- * the call will be cut off — foreground or background.
+ * A call running a hand-off op (`build`, `push`, `check`, `test`, `deps
+ * upgrade`) tells it when the call will be cut off — foreground or background.
  *
  * The op runs off the call and hands itself off at that instant
  * (`cli/call-handoff`): it keeps running and the call ends with
@@ -39,7 +39,10 @@ export const callDeadlineGuard = defineGuard<BashInput>({
   check(input) {
     const cmd = input.command;
     if (!cmd) return null;
-    if (!longOpsIn(parseShell(cmd)).some(isHandoffOp)) return null;
+    const runsHandoffOp = cliWordsIn(parseShell(cmd)).some(
+      (words) => handoffOpOf(words, "prefix") !== null,
+    );
+    if (!runsHandoffOp) return null;
     const background = input.run_in_background === true;
     const timeout = background
       ? (input.timeout ?? DEFAULT_BACKGROUND_TIMEOUT_MS)

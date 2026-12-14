@@ -209,6 +209,24 @@ function restore(
   }
 }
 
+/**
+ * Where a run records what it would have to put back, durably, so a run that
+ * dies with its moves in place — killed by any signal, SIGKILL included — is
+ * put back by someone else (`./put-back.ts`): its guard, or the next run.
+ */
+export interface UpgradeJournal {
+  /**
+   * The files' bytes before any move (`null`: absent) and the updaters whose
+   * installs follow them. Durable when it returns, before the first move.
+   */
+  record(
+    saved: ReadonlyMap<string, string | null>,
+    updaters: readonly string[],
+  ): void;
+  /** Nothing to put back any more: the moves landed, or the files are back. */
+  clear(): void;
+}
+
 /** Moves that land together: one lockstep unit of one updater. */
 interface Unit {
   key: string;
@@ -271,6 +289,7 @@ export async function runUpgrade(args: {
   gates: Gates;
   log: (line: string) => void;
   cooldown: Cooldown;
+  journal: UpgradeJournal;
   /**
    * The smoke tests the declared dependencies these moves touch must pass
    * (a host daemon's binary must start) — beside each updater's own.
@@ -344,13 +363,23 @@ async function upgrade(args: {
   gates: Gates;
   log: (line: string) => void;
   cooldown: Cooldown;
+  journal: UpgradeJournal;
   depSmokes: (
     moves: readonly UpdaterMove[],
   ) => Promise<readonly UpdaterSmoke[]>;
   receipt: UpgradeReceipt;
   onSnapshot: (putBack: () => Promise<void>) => void;
 }): Promise<void> {
-  const { selection, root, receiptPath, gates, log, cooldown, receipt } = args;
+  const {
+    selection,
+    root,
+    receiptPath,
+    gates,
+    log,
+    cooldown,
+    receipt,
+    journal,
+  } = args;
   const save = () => writeReceipt(receiptPath, receipt);
 
   // Every hold is reviewed before anything moves: a lapsed one stops the run
@@ -456,6 +485,12 @@ async function upgrade(args: {
   const files: string[] = [];
   for (const updater of planned) files.push(...(await updater.files(root)));
   const saved = snapshot(root, [...new Set(files)]);
+  // Durable before the first move: from here a death of this process at any
+  // instant leaves what puts the files back.
+  journal.record(
+    saved,
+    planned.map((u) => u.id),
+  );
   /** The tree on the current releases again, its installs included. */
   const toBaseline = async (): Promise<void> => {
     restore(root, saved);
@@ -463,6 +498,7 @@ async function upgrade(args: {
   };
   const putBack = async (): Promise<void> => {
     await toBaseline();
+    journal.clear();
     log(`\n${[...saved.keys()].join(", ")} put back.`);
   };
   args.onSnapshot(putBack);
@@ -661,6 +697,7 @@ async function upgrade(args: {
     return;
   }
   // The tree holds exactly `kept`: the last full run applied it and passed.
+  journal.clear();
   receipt.landed = kept.flatMap((u) => u.moves);
   receipt.verdict = kept.length === all.length ? "upgraded" : "partial";
   log(

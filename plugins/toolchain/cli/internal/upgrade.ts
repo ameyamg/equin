@@ -18,7 +18,12 @@ const run: CliAction<[], { tool?: string }> = async (opts) => {
         only: opts.tool?.split(",").map((t) => t.trim()),
       },
     ],
-    { cooldown: "honour" },
+    {
+      cooldown: "honour",
+      // What a dead run journaled; a batch's other updaters need
+      // `./equin deps upgrade --put-back`.
+      updaterOf: (id) => (id === miseUpdater.id ? miseUpdater : undefined),
+    },
   );
 };
 

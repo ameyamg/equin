@@ -56,6 +56,20 @@ describe("call-deadline guard", () => {
     ).toMatch(EXPORT_RE);
   });
 
+  test("a dependency upgrade, by either command path, gets the deadline", () => {
+    for (const command of [
+      "./equin deps upgrade",
+      "./equin deps upgrade npm --only typescript",
+      "./equin toolchain upgrade",
+    ])
+      expect(
+        String(patch({ command, run_in_background: true })?.command),
+      ).toMatch(EXPORT_RE);
+    // Other `deps` commands are no hand-off op.
+    expect(patch({ command: "./equin deps list" })).toBeUndefined();
+    expect(patch({ command: "./equin deps install chromium" })).toBeUndefined();
+  });
+
   test("other ops and instant flags are untouched", () => {
     expect(patch({ command: "./equin format" })).toBeUndefined();
     expect(patch({ command: "./equin check --list" })).toBeUndefined();

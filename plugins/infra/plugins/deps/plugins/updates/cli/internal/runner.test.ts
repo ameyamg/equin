@@ -8,7 +8,7 @@ import {
 } from "@plugins/infra/plugins/host-fs/plugins/user-path/core";
 import type { GateResult } from "../../core/internal/compare";
 import type { Gates } from "./gates";
-import { runUpgrade } from "./runner";
+import { runUpgrade, type UpgradeJournal } from "./runner";
 import type {
   Cooldown,
   Move,
@@ -19,8 +19,23 @@ import type { Hold } from "@plugins/infra/plugins/deps/plugins/hold/core";
 
 let root: AppPath;
 let syncs: string[];
+/** What the run's journal holds: the bytes recorded, or null once cleared. */
+let journaled: Map<string, string | null> | null;
+let journalEvents: string[];
+const journal: UpgradeJournal = {
+  record: (saved, updaters) => {
+    journaled = new Map(saved);
+    journalEvents.push(`record ${updaters.join(",")}`);
+  },
+  clear: () => {
+    journaled = null;
+    journalEvents.push("clear");
+  },
+};
 beforeEach(() => {
   syncs = [];
+  journaled = null;
+  journalEvents = [];
   root = asAppPath(mkdtempSync(join(tmpdir(), "deps-runner-")));
   writeFileSync(join(root, "fake.lock"), "pkg = 1\n");
 });
@@ -95,6 +110,7 @@ async function run(updater: Updater, gates: Gates) {
     log: () => {},
     cooldown: "honour",
     depSmokes: async () => [],
+    journal,
   });
 }
 
@@ -133,6 +149,7 @@ describe("runUpgrade verdicts", () => {
       log: (l) => lines.push(l),
       cooldown: "honour",
       depSmokes: async () => [],
+      journal,
     });
     expect(receipt.verdict).toBe("waiting");
     expect(receipt.waiting).toEqual([{ updater: "fake", ...cooling }]);
@@ -201,6 +218,7 @@ describe("runUpgrade verdicts", () => {
       log: () => {},
       cooldown: "skip",
       depSmokes: async () => [],
+      journal,
     });
     expect(receipt.verdict).toBe("upgraded");
     expect(receipt.cooldown).toBe("skip");
@@ -328,6 +346,59 @@ describe("runUpgrade verdicts", () => {
     expect(onDisk.verdict).toBe("aborted");
   });
 
+  test("the journal holds the bytes before the first move, and is cleared once the moves land", async () => {
+    let atApply: Map<string, string | null> | null = null;
+    const updater: Updater = {
+      ...fakeUpdater(PKG_MOVE),
+      apply: async (r, planned, log, cooldown) => {
+        atApply ??= journaled === null ? null : new Map(journaled);
+        await fakeUpdater(PKG_MOVE).apply(r, planned, log, cooldown);
+      },
+    };
+    const receipt = await run(
+      updater,
+      fakeGates({ before: clean, after: clean }),
+    );
+    expect(receipt.verdict).toBe("upgraded");
+    expect(atApply).not.toBeNull();
+    expect(atApply!.get("fake.lock")).toBe("pkg = 1\n");
+    expect(journalEvents).toEqual(["record fake", "clear"]);
+  });
+
+  test("a regressed run clears the journal once the files are back", async () => {
+    const receipt = await run(
+      fakeUpdater(PKG_MOVE),
+      fakeGates({
+        before: clean,
+        after: [{ gate: "tests", failures: ["a > b"] }],
+      }),
+    );
+    expect(receipt.verdict).toBe("regressed");
+    expect(journaled).toBeNull();
+    expect(journalEvents.at(-1)).toBe("clear");
+  });
+
+  test("a put-back that fails keeps the journal, so the files are put back later", async () => {
+    const updater: Updater = {
+      ...fakeUpdater(PKG_MOVE),
+      sync: async () => {
+        throw new Error("bun install failed");
+      },
+    };
+    const gates: Gates = {
+      all: async () => {
+        if (readFileSync(join(root, "fake.lock"), "utf8").includes("= 2"))
+          throw new Error("check runner crashed");
+        return clean;
+      },
+      retry: async () => clean,
+    };
+    const receipt = await run(updater, gates);
+    expect(receipt.verdict).toBe("aborted");
+    expect(receipt.error).toContain("Putting the files back failed too");
+    expect(journaled?.get("fake.lock")).toBe("pkg = 1\n");
+  });
+
   test("a throw before the move aborts without touching anything", async () => {
     const updater: Updater = {
       ...fakeUpdater(PKG_MOVE),
@@ -444,6 +515,7 @@ describe("runUpgrade verdicts", () => {
       log: () => {},
       cooldown: "honour",
       depSmokes: async () => [],
+      journal,
     });
     expect(receipt.updaters).toEqual(["fake", "other"]);
     expect(receipt.moves.map((m) => m.updater)).toEqual(["fake", "other"]);
@@ -473,6 +545,7 @@ describe("runUpgrade verdicts", () => {
       log: () => {},
       cooldown: "honour",
       depSmokes: async () => [],
+      journal,
     });
     expect(receipt.verdict).toBe("upgraded");
     expect(receipt.moves).toEqual([{ updater: "fake", ...PKG }]);
@@ -561,6 +634,7 @@ describe("runUpgrade narrows a regressed batch down", () => {
       log: () => {},
       cooldown: "honour",
       depSmokes: async () => [],
+      journal,
     });
   }
 

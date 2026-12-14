@@ -5,9 +5,10 @@
 export {
   callDeadline,
   FOREGROUND_OPS,
+  HANDOFF_COMMANDS,
   HANDOFF_OPS,
+  handoffOpOf,
   isCallLimitSignal,
   isForegroundOp,
-  isHandoffOp,
 } from "./internal/handoff-ops";
 export type { HandoffOp } from "./internal/handoff-ops";

@@ -2,7 +2,7 @@ import type { Command } from "commander";
 import type { CliCommand } from "../core";
 import { disarmOrphanGuard } from "@plugins/framework/plugins/cli/plugins/bootstrap/cli";
 import {
-  isHandoffOp,
+  handoffOpOf,
   type HandoffOp,
 } from "@plugins/framework/plugins/cli/plugins/call-handoff/core";
 import {
@@ -45,23 +45,24 @@ export function registerCommands(
   program: Command,
   commands: readonly CliCommand[],
 ): void {
-  for (const spec of commands) attach(program, spec, true);
+  for (const spec of commands) attach(program, spec, []);
 }
 
 /**
- * Whether this command runs off the call (`call-handoff`): a top-level hand-off
- * op in a call the agent's guard gave a deadline. Absent for a human at a
- * terminal, for the op the hand-off started, and for any `./equin` an
- * `./equin` command spawned — the deadline was taken from their parent's env
- * (`takeCallDeadline`) — all of which run the command in place.
+ * Whether this command runs off the call (`call-handoff`): a hand-off op's
+ * command (`HANDOFF_COMMANDS`, by its full path — `deps upgrade`) in a call the
+ * agent's guard gave a deadline. Absent for a human at a terminal, for the op
+ * the hand-off started, and for any `./equin` an `./equin` command spawned —
+ * the deadline was taken from their parent's env (`takeCallDeadline`) — all
+ * of which run the command in place.
  */
 function handoffOf(
-  spec: CliCommand,
-  topLevel: boolean,
+  path: readonly string[],
   deadline: number | null,
 ): { op: HandoffOp; deadline: number } | null {
-  if (deadline === null || !topLevel || !isHandoffOp(spec.name)) return null;
-  return { op: spec.name, deadline };
+  if (deadline === null) return null;
+  const op = handoffOpOf(path, "exact");
+  return op === null ? null : { op, deadline };
 }
 
 /**
@@ -120,14 +121,19 @@ function ownReexecMark(): string | undefined {
     : undefined;
 }
 
-function attach(parent: Command, spec: CliCommand, topLevel = false): void {
+function attach(
+  parent: Command,
+  spec: CliCommand,
+  parentPath: readonly string[],
+): void {
+  const path = [...parentPath, spec.name];
   const cmd = parent.command(spec.name).description(spec.description);
 
   // A group only routes. The declaration's leaf/group union makes "both" a type
   // error, and `isCliCommand` rejects it at the registry boundary, so this
   // branch needs no guard against a group that also declares `run`.
   if (spec.subcommands !== undefined) {
-    for (const sub of spec.subcommands) attach(cmd, sub);
+    for (const sub of spec.subcommands) attach(cmd, sub, path);
     return;
   }
 
@@ -196,7 +202,7 @@ function attach(parent: Command, spec: CliCommand, topLevel = false): void {
     // An agent's Bash call: run the op off the call — where the call's time
     // limit, which counts machine sleep, cannot kill it — and hand it off at
     // that limit, instead of in place as a descendant the limit kills.
-    const handoff = handoffOf(spec, topLevel, deadline);
+    const handoff = handoffOf(path, deadline);
     if (handoff !== null) await runHandedOff(handoff.op, handoff.deadline);
 
     // The import that the whole declaration/implementation split exists for:

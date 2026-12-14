@@ -196,6 +196,12 @@ const TYPE_PAINT: Record<OpKind, { fill: PaintClass; tint: PaintClass }> = {
     fill: paintClass("bg-categorical-5/60"),
     tint: paintClass("bg-categorical-5/10"),
   },
+  // A dependency upgrade only orchestrates the check / test / build ops it
+  // spawns (each drawn in its own hue): the script's hue, lighter.
+  upgrade: {
+    fill: paintClass("bg-categorical-10/60"),
+    tint: paintClass("bg-categorical-10/10"),
+  },
 };
 
 // A warm severity ramp: benign self-inflicted queueing (amber → orange), then

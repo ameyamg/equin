@@ -1,5 +1,8 @@
 import { declaredUpdaters } from "@plugins/infra/plugins/deps/plugins/updates/server";
-import { upgradeThisWorktree } from "@plugins/infra/plugins/deps/plugins/updates/cli";
+import {
+  putBackThisWorktree,
+  upgradeThisWorktree,
+} from "@plugins/infra/plugins/deps/plugins/updates/cli";
 import type { Cooldown } from "@plugins/infra/plugins/deps/plugins/updates/core";
 
 /**
@@ -10,13 +13,22 @@ import type { Cooldown } from "@plugins/infra/plugins/deps/plugins/updates/core"
  *
  * No `id`: every declared updater, as one batch. An `id`: that updater alone,
  * optionally restricted to `only`. `cooldown`: `skip` for `--skip-cooldown`.
+ * `putBack`: only put back what a run that died left in place.
  */
 export async function upgrade(
   id: string | undefined,
   only: readonly string[] | undefined,
   cooldown: Cooldown,
+  putBack: boolean,
 ): Promise<void> {
   const updaters = declaredUpdaters();
+  const updaterOf = (uid: string) => updaters.find((u) => u.id === uid);
+  if (putBack) {
+    if (id !== undefined || only !== undefined)
+      throw new Error("`--put-back` takes no updater and no `--only`.");
+    await putBackThisWorktree(updaterOf);
+    return;
+  }
   if (id === undefined) {
     if (only !== undefined)
       throw new Error(
@@ -25,7 +37,7 @@ export async function upgrade(
     if (updaters.length === 0) throw new Error("No updater is declared.");
     await upgradeThisWorktree(
       updaters.map((updater) => ({ updater })),
-      { cooldown },
+      { cooldown, updaterOf },
     );
     return;
   }
@@ -35,5 +47,5 @@ export async function upgrade(
       `No updater ${JSON.stringify(id)}. Updaters: ${updaters.map((u) => u.id).join(", ") || "none"}.`,
     );
   }
-  await upgradeThisWorktree([{ updater, only }], { cooldown });
+  await upgradeThisWorktree([{ updater, only }], { cooldown, updaterOf });
 }

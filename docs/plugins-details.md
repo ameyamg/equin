@@ -40773,10 +40773,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `callDeadline`
               - `FOREGROUND_OPS`
+              - `HANDOFF_COMMANDS`
               - `HANDOFF_OPS`
+              - `handoffOpOf`
               - `isCallLimitSignal`
               - `isForegroundOp`
-              - `isHandoffOp`
           - Cli:
             - Exports (values):
               - `runHandedOff`
@@ -41001,6 +41002,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `framework/cli/run`
               - `framework/cli/test`
               - `framework/tooling/e2e-harness`
+              - `infra/deps/updates`
           - Exemptions:
             - Exempts itself from:
               - `watcher-safety/no-raw-fs-watch` — `cli/admission-valve.ts` (sanctioned)
@@ -45514,6 +45516,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cli:
         - Uses:
           - `framework/server-core.runExec`
+          - `infra/deps/updates.putBackThisWorktree`
           - `infra/deps/updates.upgradeThisWorktree`
           - `infra/jobs/supervised-job.cliExecContext`
       - Cross-plugin:
@@ -46054,6 +46057,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `outdatedSections`
               - `reviewableHolds`
               - `upgradeTaskTitle`
+          - Cli:
+            - Uses: `framework/cli/op-runtime.withDirectOp`
+            - Exports (values):
+              - `putBackThisWorktree`
+              - `upgradeThisWorktree`
           - Cross-plugin:
             - Imported by:
               - `infra/deps`
@@ -46063,8 +46071,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/deps/python/uv-updater`
               - `infra/deps/rust/cargo-updater`
               - `toolchain`
-          - Cli:
-            - Exports (values): `upgradeThisWorktree`
     - **`endpoints`** — Typed endpoint contract primitive. useFetchEndpoint (a FetchEndpoint bound to the subtree's transport; fetchEndpointOver(t) for sanctioned page-level code) and useEndpointMutation send writes only; beaconEndpointOver(t) hands a write to the browser to deliver after the page is gone (sendBeacon over the transport's beacon: no headers, no answer — queued or refused) — a GET def is a tsc error (the derived read marker; & WriteEndpoint) and throws if cast through (every server read is a live resource, read with useLive, or useLiveReader in an event handler); useWriteAvailability says whether this subtree may send a write (needsMachine on a transport without the computer, or an owner-only route from a page its server took for a deployed site's visitor); useAssetSrc turns an AssetPath (a GET endpoint's asset) into what an element loads over the subtree's transport (the path, a blob URL, or unavailable); useAssetBytes reads an asset's bytes over the same transport, shared while held, for a reader that decodes them itself (the file viewer over an endpoint-served file); useAssetUrl / assetUrlOver hand a sink that loads by URL on its own (a library's fetch, an HTML string) an AssetPath's or AssetBase's URL, unavailable, or fetch-only (served, but no URL reaches it); assetFetchOver hands a library that takes a fetch hook the asset's base and a fetch over the transport; contentUrlOver hands a content frame a ContentPath's URL on the transport's content serving (the content host, off every app origin, for the page's own server; an in-browser server's frame Service Worker, declared safe), unavailable, or unsupported. Typed endpoint contract primitive. defineEndpoint declares the contract; implement() creates the server handler; callEndpoint() calls one from off the page (a backend, the CLI) through its contract; useFetchEndpoint / useEndpointMutation consume it on the client. Typed endpoint contract primitive, central half: implementCentral() creates central's handler of an endpoint declared needsMachine — central runs only on the computer, so it serves what a host without one answers not available.
       - Web:
         - Uses:
@@ -55013,8 +55019,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `holdParentLifeline`
           - `waitForFlock`
       - Cross-plugin:
-        - Imported by: 35 plugins — full list in [`plugins/packages/plugins/flock/REFERENCE.md`](../plugins/packages/plugins/flock/REFERENCE.md)
-          - `infra` ×13
+        - Imported by: 36 plugins — full list in [`plugins/packages/plugins/flock/REFERENCE.md`](../plugins/packages/plugins/flock/REFERENCE.md)
+          - `infra` ×14
           - `framework` ×8
           - `packages` ×4
           - `database` ×3
@@ -55297,8 +55303,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `openOwnedFd`
           - `openOwnedFdSync`
       - Cross-plugin:
-        - Imported by: 37 plugins — full list in [`plugins/packages/plugins/owned-fd/REFERENCE.md`](../plugins/packages/plugins/owned-fd/REFERENCE.md)
-          - `infra` ×16
+        - Imported by: 38 plugins — full list in [`plugins/packages/plugins/owned-fd/REFERENCE.md`](../plugins/packages/plugins/owned-fd/REFERENCE.md)
+          - `infra` ×17
           - `framework` ×8
           - `packages` ×4
           - `database` ×2

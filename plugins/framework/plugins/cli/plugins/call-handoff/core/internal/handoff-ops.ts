@@ -3,7 +3,7 @@ import type { OpKind } from "@plugins/infra/plugins/worktree/core";
 /**
  * The ops an agent's Bash call runs OFF the call: as a process the harness
  * cannot kill, streamed into the call while it lasts and handed off at its
- * time limit (`../cli`).
+ * time limit (`../cli`) — each with the CLI command paths that run it.
  *
  * The harness ends a call at its `timeout` — 600 s in the foreground, 2 h at
  * most in the background — and that limit is WALL time: it keeps running while
@@ -15,21 +15,53 @@ import type { OpKind } from "@plugins/infra/plugins/worktree/core";
  * -1795344567-lbj1mk). An op handed off survives the call, across any number
  * of sleeps, and `./equin await <op>` reads its verdict.
  *
- * A closed list of op kinds, read by the guard (which calls get a deadline)
- * and the CLI mapper (which commands hand off) — one list, so the two cannot
- * disagree.
+ * `upgrade` is `./equin deps upgrade` (and its `toolchain upgrade` alias):
+ * two full rounds of checks and tests plus targeted probes, unbounded by
+ * design. On 2026-12-14 one was killed at the 2 h background limit in its last
+ * smoke test: on a paging host its test suites ran one file at a time, 37–44
+ * min each (10.5 min when the host was calm).
+ *
+ * A closed list, read by the guard (which calls get a deadline) and the CLI
+ * mapper (which commands hand off) — one list, so the two cannot disagree.
  */
-export const HANDOFF_OPS = [
-  "build",
-  "push",
-  "check",
-  "test",
-] as const satisfies readonly OpKind[];
+export const HANDOFF_COMMANDS = {
+  build: [["build"]],
+  push: [["push"]],
+  check: [["check"]],
+  test: [["test"]],
+  upgrade: [
+    ["deps", "upgrade"],
+    ["toolchain", "upgrade"],
+  ],
+} as const satisfies Partial<Record<OpKind, readonly (readonly string[])[]>>;
 
-export type HandoffOp = (typeof HANDOFF_OPS)[number];
+export type HandoffOp = keyof typeof HANDOFF_COMMANDS;
 
-export function isHandoffOp(name: string): name is HandoffOp {
-  return (HANDOFF_OPS as readonly string[]).includes(name);
+export const HANDOFF_OPS = Object.keys(HANDOFF_COMMANDS) as HandoffOp[];
+
+/**
+ * The hand-off op a command runs, from its words. `"exact"`: a resolved
+ * command path (`["deps", "upgrade"]`), which must be one of the list's —
+ * never a command nested under one. `"prefix"`: a shell call's positional
+ * words, which run on past the path (`["deps", "upgrade", "npm"]`). Null when
+ * it runs none.
+ */
+export function handoffOpOf(
+  words: readonly string[],
+  match: "exact" | "prefix",
+): HandoffOp | null {
+  for (const op of HANDOFF_OPS) {
+    const paths: readonly (readonly string[])[] = HANDOFF_COMMANDS[op];
+    if (
+      paths.some(
+        (path) =>
+          (match === "prefix" || path.length === words.length) &&
+          path.every((word, i) => words[i] === word),
+      )
+    )
+      return op;
+  }
+  return null;
 }
 
 /**

@@ -25,17 +25,25 @@ const INSTANT_FLAGS = new Set(["--list", "--help", "-h", "--version", "-V"]);
 /** Shell-level detach: looks like backgrounding, produces no tracked task. */
 const SHELL_DETACH = new Set(["nohup", "setsid", "disown"]);
 
-/** Every long op the command runs, in order (a chain can run several). */
-export function longOpsIn(parsed: ShellParseResult): string[] {
-  const ops: string[] = [];
+/**
+ * The positional words of every CLI call that does real work (no instant
+ * flag), in order: `./equin deps upgrade --only x` → `["deps", "upgrade", "x"]`.
+ */
+export function cliWordsIn(parsed: ShellParseResult): string[][] {
+  const out: string[][] = [];
   for (const call of parsed.calls) {
     if (call.name !== CLI_NAME) continue;
-    const sub = call.args.find((a) => !a.startsWith("-"));
-    if (!sub || !LONG_OPS.has(sub)) continue;
     if (call.args.some((a) => INSTANT_FLAGS.has(a))) continue;
-    ops.push(sub);
+    out.push(call.args.filter((a) => !a.startsWith("-")));
   }
-  return ops;
+  return out;
+}
+
+/** Every long op the command runs, in order (a chain can run several). */
+export function longOpsIn(parsed: ShellParseResult): string[] {
+  return cliWordsIn(parsed)
+    .map((words) => words[0])
+    .filter((sub): sub is string => sub !== undefined && LONG_OPS.has(sub));
 }
 
 /** The ops a foreground call is moved to the background for, rather than refused. */

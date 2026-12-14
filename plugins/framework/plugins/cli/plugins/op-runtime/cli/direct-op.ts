@@ -260,13 +260,15 @@ type GrantPool = "cpu" | "e2e";
 
 /**
  * How one kind is admitted: a `cpu` share of the kind of work it is (its memory
- * reservation is what that work was measured to peak at — `holderReserve`) or
- * an `e2e` slot. `optional` marks a kind its caller may run unadmitted
- * (`DirectOpOptions.admitted`).
+ * reservation is what that work was measured to peak at — `holderReserve`), an
+ * `e2e` slot, or `none`: a kind that is recorded and never admitted, `why`
+ * saying so (its body is handed `null`). `optional` marks a kind its caller may
+ * run unadmitted (`DirectOpOptions.admitted`).
  */
 type OpAdmission =
   | { pool: "cpu"; work: HolderWork; optional?: true }
-  | { pool: "e2e"; optional?: undefined };
+  | { pool: "e2e"; optional?: undefined }
+  | { pool: "none"; why: string; optional?: undefined };
 
 /**
  * Which pool each kind's grant comes from. A `Record` over every kind, so a
@@ -287,6 +289,10 @@ const OP_POOL = {
   e2e: { pool: "e2e" },
   script: { pool: "cpu", work: "script", optional: true },
   project: { pool: "cpu", work: "project" },
+  upgrade: {
+    pool: "none",
+    why: "an orchestrator: every check, test and build it spawns is an op of its own that takes its own grant — one held here would be held idle for hours, and its children would queue behind it",
+  },
 } as const satisfies Record<OpKind, OpAdmission>;
 
 /**
@@ -296,10 +302,14 @@ const OP_POOL = {
  * `./equin check` it spawns acquires its own grant).
  */
 export type OpGrant<K extends OpKind> = (typeof OP_POOL)[K] extends {
-  optional: true;
+  pool: "none";
 }
-  ? Grant | null
-  : Grant;
+  ? null
+  : (typeof OP_POOL)[K] extends {
+        optional: true;
+      }
+    ? Grant | null
+    : Grant;
 
 function admissionFor(kind: OpKind): OpAdmission {
   return OP_POOL[kind];
@@ -642,6 +652,8 @@ export async function withDirectOp<K extends OpKind>(
         // Recorded, not admitted: no slot to wait for, none to hold.
         return await runUnder(null);
       }
+      // A kind that is never admitted (`pool: "none"`): recorded only.
+      if (admission.pool === "none") return await runUnder(null);
       if (inherited) return await runUnder(inherited);
       const priority: Priority = opportunistic
         ? "low"

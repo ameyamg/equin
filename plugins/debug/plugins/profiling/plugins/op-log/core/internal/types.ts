@@ -180,6 +180,7 @@ export interface OutcomeByKind {
   e2e: "success" | "failed" | "error";
   script: "success" | "failed" | "error";
   project: "success" | "failed" | "error";
+  upgrade: "success" | "failed" | "error";
 }
 
 /** Any outcome a writer may stamp on a terminal record. */

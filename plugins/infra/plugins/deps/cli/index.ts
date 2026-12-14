@@ -42,7 +42,7 @@ export default defineCliCommand({
     }),
     defineCliCommand<
       [string | undefined],
-      { only?: string; skipCooldown?: boolean }
+      { only?: string; skipCooldown?: boolean; putBack?: boolean }
     >({
       name: "upgrade",
       description:
@@ -51,7 +51,9 @@ export default defineCliCommand({
         "releases have — twice — is a regression, which puts every lock back. With no updater named, every " +
         "updater moves at once behind ONE baseline and ONE candidate run (receipt deps-upgrade.json); naming one " +
         "moves only it (deps-upgrade-<updater>.json). Receipts land in the worktree data dir. Refuses to run in " +
-        "the main checkout. Takes about as long as two full check + test runs.",
+        "the main checkout. Takes about as long as two full check + test runs; in an agent's call it hands itself off " +
+        "at the call's limit (`./equin await upgrade`). The moves are journaled before they are made: a run that dies " +
+        "(killed, SIGKILL included) has them put back by its guard, or by the next run.",
       arguments: [
         {
           name: "[updater]",
@@ -69,6 +71,11 @@ export default defineCliCommand({
           flags: "--skip-cooldown",
           description:
             "Take the newest releases even inside their cooldown (npm, uv, cargo: 3 days public) — for an update wanted now. The gates still prove every move; the receipt records it.",
+        },
+        {
+          flags: "--put-back",
+          description:
+            "Only put back what a run that died left in this checkout (its journal), then exit. What the run's put-back guard runs on its own.",
         },
       ],
       run: () => import("./internal/upgrade"),

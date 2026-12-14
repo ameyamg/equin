@@ -13,6 +13,9 @@ recording — and the whole lifecycle of a **direct op**.
 
 `check`, `test` and a script run (`./equin run <script>`; kind `e2e` for an
 `e2e/` script, `script` for any other) are the same op shape: nothing to lock but the host CPU grant.
+`upgrade` (`./equin deps upgrade`) is NEVER admitted (`OP_POOL`'s `pool:
+"none"`, with its `why`): an orchestrator whose every check, test and build is
+an op taking its own grant — its body gets `null`, and it is recorded only.
 `script` is the one kind whose admission is OPTIONAL (`OP_POOL`): always a
 marker and an op-log record, and a `cpu` share only when its caller found the
 script heavy (`framework/cli/run`, from that script's own measured peaks).
@@ -281,6 +284,7 @@ the shared Playwright harness.
     - `framework/cli/run`
     - `framework/cli/test`
     - `framework/tooling/e2e-harness`
+    - `infra/deps/updates`
 - Exemptions:
   - Exempts itself from:
     - `watcher-safety/no-raw-fs-watch` — `cli/admission-valve.ts` (sanctioned)

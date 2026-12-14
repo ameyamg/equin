@@ -273,7 +273,7 @@ over it with Install / Remove row actions. An identity that cannot be derived
 
 ## CLI
 
-`./equin deps list | install <id> [--json] | remove <id> | upgrade [<updater>] [--only a,b] [--skip-cooldown]`.
+`./equin deps list | install <id> [--json] | remove <id> | upgrade [<updater>] [--only a,b] [--skip-cooldown] [--put-back]`.
 `list`, `install` and `remove` import the `deps/` barrel directly — the
 declarations are a generated registry and the engine is host-only code, so no
 backend is booted and nothing needs to have been built (`install` passes
@@ -309,7 +309,27 @@ module eval).
   confirmed regressions; what passes is proven by the full gates and lands
   (`partial`), each culprit is named with what it broke. Every exit that lands
   nothing puts the files back and runs each updater's `sync` (npm: `bun
-  install` + `regen-generated`), so the installs match the files again. Design:
+  install` + `regen-generated`), so the installs match the files again.
+  **A kill too** (`updates/cli/internal/put-back.ts`): a run holds the
+  checkout's upgrade lock (`worktreeArtifacts.depsUpgradeLock`, a kernel
+  flock — one run per checkout) for its life, journals the files' bytes
+  (`depsUpgradePutBack`) before its first move, and starts a put-back guard
+  (`updates/scripts/put-back-guard.ts`, double-forked so it is re-parented
+  to launchd: no group signal or process-tree kill of the run reaches it)
+  blocked on that lock. The kernel wakes the guard however the run ends,
+  SIGKILL included; a journal of that run still there means the moves are in
+  place. Holding the lock, it puts the bytes back itself with plain fs
+  (`journal-files.ts` — nothing boots on the candidate's tree, which may be
+  what broke), marks the journal `restored`, then runs `./equin deps upgrade
+  --put-back` on the restored tree (each updater's `sync`, the receipt closed
+  `aborted`, the journal removed); a run that died before its first move only
+  has its receipt closed. Logged to `deps-upgrade.put-back.log`. The next run also puts
+  a journal back before anything else (a reboot took the guard too). On
+  2026-12-14 a run killed at the 2 h call limit left 12 files moved and its
+  receipt `running`, restored by hand. **An `upgrade` op**: the run writes
+  an op marker and op-log record (no host grant: every gate it spawns takes
+  its own) and is a hand-off op (`cli/call-handoff`), so an agent's call
+  hands it off at its limit and `./equin await upgrade` reads its verdict. Design:
   `research/2026-10-16-global-deps-upgrade-always-reaches-a-verdict.md`. The
   runner takes a SELECTION of updaters: `./equin
   deps upgrade` with no updater moves every one behind one baseline
@@ -507,6 +527,7 @@ torch.
 - Cli:
   - Uses:
     - `framework/server-core.runExec`
+    - `infra/deps/updates.putBackThisWorktree`
     - `infra/deps/updates.upgradeThisWorktree`
     - `infra/jobs/supervised-job.cliExecContext`
 - Cross-plugin:

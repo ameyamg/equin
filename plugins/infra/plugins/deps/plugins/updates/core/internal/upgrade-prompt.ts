@@ -143,7 +143,9 @@ First, the holds to review (listed above, per updater): \`./equin deps upgrade\`
      checked and when.
    Also delete any hold whose release a newer one has already moved past — it holds nothing any more.
 
-1. Run \`./equin deps upgrade\` (in the background — it runs the full check and test suites at least twice).
+1. Run \`./equin deps upgrade\` (in the background — it runs the full check and test suites at least twice; at the
+   call's time limit it hands itself off still running, and \`./equin await upgrade\` gives its verdict). A run that
+   dies has its moves put back on its own — never restore the files by hand.
    With no updater named it moves EVERY updater together, behind one baseline: it compares every check, test, the
    web build (\`./equin build --hermetic\`) and the moved inputs' smoke tests on the current releases against the new
    ones. When something regresses it narrows the batch down on its own (a lockstep group is never split), keeps every

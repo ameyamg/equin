@@ -1,7 +1,7 @@
 // The closed set of ops a worktree runs that hold a live marker and land a
-// durable op-log record: build, push, check, test, e2e, script, project. Every kind but
-// `script` always takes a host grant (op-runtime's `OP_POOL`; a `script` only
-// when it was measured heavy) and reads as the conversation working
+// durable op-log record: build, push, check, test, e2e, script, project, upgrade.
+// Every kind but `script` and `upgrade` always takes a host grant (op-runtime's
+// `OP_POOL`; a `script` only when it was measured heavy, an `upgrade` never) and reads as the conversation working
 // (`readsAsWorking` below).
 //
 // Declared ONCE, as data, here in the worktree plugin's web-safe core — the
@@ -45,6 +45,17 @@ export const OP_KINDS = {
     label: "Script",
     progressive: "Running a script",
     readsAsWorking: false,
+  },
+  // `./equin deps upgrade` (and its `toolchain upgrade` alias): the gated
+  // dependency upgrade. An orchestrator — it spawns `check` / `test` /
+  // `build --hermetic` ops that take host grants of their own, and holds none
+  // itself (op-runtime's `OP_POOL`). An op so it can be handed off past an
+  // agent call's limit and awaited (`cli/call-handoff`): its gates alone ran
+  // past the 2 h limit on a contended host (2026-12-14).
+  upgrade: {
+    label: "Dependency upgrade",
+    progressive: "Upgrading dependencies",
+    readsAsWorking: true,
   },
   // A registered external project's command (its check, its build), run by
   // `./equin project-exec` under a host grant (`conversations/workspace/repo/

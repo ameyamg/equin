@@ -572,6 +572,24 @@ export const worktreeArtifacts = {
   depsUpgradeBatch: (name: Namespace): AppPath =>
     joinAppPath(worktreeDataDir(name), "deps-upgrade.json"),
   /**
+   * The kernel flock a `./equin deps upgrade` (or its put-back) holds in
+   * this checkout for its whole life: one at a time, and a dead one's lock is
+   * free the instant it dies. Never unlinked: the fd is the lock.
+   */
+  depsUpgradeLock: (name: Namespace): AppPath =>
+    joinAppPath(worktreeDataDir(name), "deps-upgrade.lock"),
+  /**
+   * The upgrade's put-back journal: the bytes of every file its updaters may
+   * rewrite, written before the first move and removed once the moves landed
+   * or the files are back. Present with its lock free = a run died with its
+   * moves in place, and the files are put back from it.
+   */
+  depsUpgradePutBack: (name: Namespace): AppPath =>
+    joinAppPath(worktreeDataDir(name), "deps-upgrade.put-back.json"),
+  /** What the put-back guard's `./equin deps upgrade --put-back` printed. */
+  depsUpgradePutBackLog: (name: Namespace): AppPath =>
+    joinAppPath(worktreeDataDir(name), "deps-upgrade.put-back.log"),
+  /**
    * One check run's full, untruncated transcript. ALWAYS id-keyed (like
    * `runTranscript`, unlike `buildStatus` directly above), and for a reason that
    * is the mirror image of the receipt's.
