@@ -100,8 +100,8 @@ describe("data-view list row shape", () => {
     expect(line?.textContent).toContain("alpha · todo");
   });
 
-  it("stacks the subtitle under the title at lines: 2", () => {
-    const { getByText } = renderList({ lines: 2 });
+  it("stacks the subtitle under the title when line 2 holds a field", () => {
+    const { getByText } = renderList();
 
     const title = getByText("alpha");
     const subtitle = getByText("todo");
@@ -120,7 +120,7 @@ describe("data-view list row shape", () => {
   });
 
   it("leaves an empty subtitle value out of the run, in both shapes", () => {
-    for (const options of [undefined, { lines: 2 }]) {
+    for (const options of [{ lines: 1 }, undefined]) {
       const { container, queryByText } = renderList(options, {
         ...ROW,
         status: "",
@@ -134,7 +134,7 @@ describe("data-view list row shape", () => {
 
   it("stacks a two-line row's trailing fields in one right-aligned column", () => {
     const { getByText } = renderList(
-      { lines: 2 },
+      undefined,
       ROW,
       { status: "line2", when: "trail", name: "title" },
       [

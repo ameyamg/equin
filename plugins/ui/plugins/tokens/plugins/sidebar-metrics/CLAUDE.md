@@ -12,6 +12,12 @@ like every other label; a theme that wants different sidebar text sets the
 `type-scale:closed-role-ladder` check now fails if any token group other than
 type-scale declares a font size, line height or weight.
 
+A section heading (`SidebarGroupLabel`) takes its case and tracking from
+`sidebarHeadingCase` (`none` | `upper`, read by a style query) and
+`sidebarHeadingTracking` (`tracking-sidebar-heading`; unset by default, so the
+heading inherits its letter spacing). Its size and weight stay the `label`
+role's.
+
 Every default equals the value the sidebar had when these were hard-coded, so a
 theme that leaves this group out paints the old sidebar pixel for pixel. The
 padding and gap defaults are `var(--space-sm)`, so a density preset still moves

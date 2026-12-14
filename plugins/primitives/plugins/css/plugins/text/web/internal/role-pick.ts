@@ -72,6 +72,7 @@ const roleStepVar = defineScriptVar({
 /** The fallback rung itself: what an unset scope (no `--role-pick`) draws. */
 const FALLBACK_CLASS: Record<PickRung, string> = {
   display: "text-display",
+  headline: "text-headline",
   title: "text-title",
   heading: "text-heading",
   subheading: "text-subheading",
@@ -88,6 +89,7 @@ const FALLBACK_CLASS: Record<PickRung, string> = {
 
 const FALLBACK_COMPACT_CLASS: Record<PickRung, string> = {
   display: "text-display-compact",
+  headline: "text-headline-compact",
   title: "text-title-compact",
   heading: "text-heading-compact",
   subheading: "text-subheading-compact",

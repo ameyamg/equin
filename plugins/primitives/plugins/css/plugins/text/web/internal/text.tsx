@@ -36,9 +36,11 @@ export type TextTone =
 export type TruncateSide = "end" | "start";
 
 const VARIANT_CLASS: Record<TextVariant, string> = {
-  // The landing/marketing headline rung — the one role above `title`. Bold and
+  // The landing/marketing headline rung — the largest role, above `headline`. Bold and
   // tightly tracked; a page has at most one.
   display: "text-display",
+  // An app page's title: the heading naming what the page shows.
+  headline: "text-headline",
   title: "text-title",
   heading: "text-heading",
   subheading: "text-subheading",
@@ -75,6 +77,7 @@ const VARIANT_CLASS: Record<TextVariant, string> = {
  */
 const COMPACT_VARIANT_CLASS: Record<TextVariant, string> = {
   display: "text-display-compact",
+  headline: "text-headline-compact",
   title: "text-title-compact",
   heading: "text-heading-compact",
   subheading: "text-subheading-compact",

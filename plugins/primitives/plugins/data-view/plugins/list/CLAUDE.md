@@ -166,8 +166,9 @@ container here would make each chip its own leaf and take the truncation with it
 
 ### One or two lines (`options.lines`)
 
-`lines` defaults to **2 when the placement puts a field on `line2`**, else 1;
-a surface may pin either.
+A row is **2 lines exactly when the placement puts a field on `line2`**, else
+1. A surface may flatten it (`lines: 1`); there is no `lines: 2` — a second
+line with nothing placed on it has no spelling.
 
 `lines: 1` puts the title, its marks and any `line2` run on the row's own line
 (`Row` composes `Line`: each `<Text>` ellipsizes on its own, an empty `<Fill>`

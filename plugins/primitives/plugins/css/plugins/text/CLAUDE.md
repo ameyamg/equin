@@ -43,6 +43,7 @@ A theme resizes every variant by setting role tokens (or `fontScale`).
 | Variant      | kind      | size      | line-height | weight            | tracking | Replaces                  |
 | ------------ | --------- | --------- | ----------- | ----------------- | -------- | ------------------------- |
 | `display`    | role      | 3rem      | 3.25rem     | 700               | -0.035em | `text-5xl font-bold`      |
+| `headline`   | role      | 1.75rem   | 2.25rem     | 700 (token)       | -0.02em  | a page title's borrowed `display` / `title` |
 | `title`      | role      | 1.25rem   | 1.75rem     | 600               | -0.01em  | `text-xl font-semibold`   |
 | `heading`    | role      | 1.125rem  | 1.625rem    | 600               | -0.005em | `text-lg font-semibold`   |
 | `subheading` | role      | 1rem      | 1.5rem      | 600               | 0        | `text-base font-semibold` |
@@ -62,9 +63,17 @@ A theme resizes every variant by setting role tokens (or `fontScale`).
 `as` swaps the host element (default `span`). `cn(variant, tone, className)` —
 caller `className` wins last, so layout margins/truncation compose on top.
 
-`display` is the landing/marketing headline rung — the one role above `title`,
-and the only one sized for a page whose whole job is a single sentence. App
-chrome never reaches for it; a page has at most one.
+`display` is the landing/marketing headline rung — the largest role, and the
+only one sized for a page whose whole job is a single sentence (a hero, a
+record's masthead). App chrome never reaches for it; a page has at most one.
+
+`headline` is an app page's title: the one heading that names what the page
+shows (an inbox, a list, a dashboard), between `display` and `title`. Before it
+existed, page titles borrowed `display` (48px, sized for a hero) or `title` (a
+card's title), so a theme could not size its page titles without resizing
+heroes or every card title. Its weight is a token (`fontWeightHeadline`,
+default bold), as display's. A page that also has a hero sizes the hero apart
+through a sub-theme over `fontSizeDisplay`, not a third rung.
 
 `code` is monospaced text, block AND inline (log viewers, code blocks, an inline
 `code` span, math source). It has its own tokens (`fontSizeCode` /
@@ -284,8 +293,8 @@ to reconcile them; they never needed reconciling.
     - `textVariantClass`
     - `useTextVariantClass`
 - Cross-plugin:
-  - Uses tokens: 46 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/type-scale` ×38
+  - Uses tokens: 49 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/type-scale` ×41
     - `ui/tokens/color-palette` ×6
     - `ui/tokens/font-family` ×2
   - Imported by: 505 plugins — full list in [REFERENCE.md](./REFERENCE.md)

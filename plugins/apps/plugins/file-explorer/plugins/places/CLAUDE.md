@@ -57,8 +57,9 @@
     - `ui/tokens/sidebar-metrics --sidebar-icon-size`
     - `ui/tokens/sidebar-metrics --sidebar-rail`
     - `ui/tokens/sidebar-metrics --sidebar-row-pad-x`
-    - `ui/tokens/sidebar-palette --sidebar-accent`
     - `ui/tokens/sidebar-palette --sidebar-accent-foreground`
+    - `ui/tokens/sidebar-palette --sidebar-active`
+    - `ui/tokens/sidebar-palette --sidebar-active-foreground`
     - `ui/tokens/sidebar-palette --sidebar-foreground`
     - `ui/tokens/sidebar-palette --sidebar-primary`
     - `ui/tokens/type-scale --font-scale`

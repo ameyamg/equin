@@ -24,6 +24,12 @@ export const TYPE_ROLES = {
   // The display rung's weight is a token (default: bold) so a theme can set a
   // lighter headline (a document title) without re-weighting anything else.
   display: { weight: "token", compact: "title" },
+  // An app page's title: the one heading that names what the page shows (an
+  // inbox, a list, a dashboard) — between the landing or masthead headline
+  // (`display`) and a card's or section's `title`. Its own role so a theme
+  // sizes page titles without resizing heroes or card titles. Weight is a
+  // token (default: bold), as display's.
+  headline: { weight: "token", compact: "title" },
   title: { weight: "semibold", compact: "heading" },
   heading: { weight: "semibold", compact: "subheading" },
   subheading: { weight: "semibold", compact: "body" },

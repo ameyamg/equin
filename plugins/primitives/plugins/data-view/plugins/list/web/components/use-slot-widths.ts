@@ -299,8 +299,20 @@ function trailingBudget(cell: HTMLElement): number | null {
   const line = cell.parentElement;
   if (line === null) return null;
   const kids = [...line.children];
-  const body = kids.find((k) => k.hasAttribute(LIST_BODY_ATTR));
+  // The body is the line's child carrying the attribute, or a box-less
+  // (`display: contents`) wrapper around it — `<Text pick>` scopes its pick on
+  // such a wrapper where CSS if() is missing. Its index is the wrapper's, its
+  // left edge the attributed element's (the wrapper has no box).
+  const body = kids.find(
+    (k) =>
+      k.hasAttribute(LIST_BODY_ATTR) ||
+      (getComputedStyle(k).display === "contents" &&
+        k.querySelector(`:scope > [${LIST_BODY_ATTR}]`) !== null),
+  );
   if (body === undefined) return null;
+  const bodyBox = body.hasAttribute(LIST_BODY_ATTR)
+    ? body
+    : body.querySelector(`:scope > [${LIST_BODY_ATTR}]`)!;
   const lineBox = line.getBoundingClientRect();
   if (lineBox.width === 0) return null;
   const lineStyle = getComputedStyle(line);
@@ -321,5 +333,5 @@ function trailingBudget(cell: HTMLElement): number | null {
   const between = kids
     .slice(kids.indexOf(body), kids.indexOf(cell))
     .filter(inFlow).length;
-  return end - body.getBoundingClientRect().left - between * gap;
+  return end - bodyBox.getBoundingClientRect().left - between * gap;
 }

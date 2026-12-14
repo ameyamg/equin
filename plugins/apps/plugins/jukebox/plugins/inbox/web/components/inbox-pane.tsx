@@ -123,7 +123,7 @@ function InboxHeader(): ReactNode {
   return (
     <Stack gap="md">
       <Stack gap="xs">
-        <Text as="h1" variant="display">
+        <Text as="h1" variant="headline">
           Inbox
         </Text>
         <Text variant="body" tone="muted">

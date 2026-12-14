@@ -98,7 +98,6 @@ export function DeliveriesSource({
         detailOnActivate: true,
         detailExclusive: true,
         openTint: true,
-        lines: 2 as const,
         frame: "section" as const,
       },
     }),

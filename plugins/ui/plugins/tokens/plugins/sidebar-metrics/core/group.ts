@@ -46,6 +46,20 @@ export const sidebarMetricsGroup = defineTokenGroup("sidebar-metrics", {
     default: "var(--sidebar-row-height)",
     label: "Sidebar rail glyph box",
   },
+  // A section heading's case and tracking (`SidebarGroupLabel`: "Tags",
+  // "Views"). Case `none` keeps the words as written; `upper` sets them in
+  // capitals. Tracking defaults to `initial` (UNSET: the heading inherits its
+  // letter spacing, as it always did); a theme with small-caps heads sets
+  // `upper` and a tracking (`0.08em`). Its size and weight stay the role's.
+  sidebarHeadingCase: {
+    default: "none",
+    label: "Sidebar heading case",
+    values: ["upper", "none"] as const,
+  },
+  sidebarHeadingTracking: {
+    default: "initial",
+    label: "Sidebar heading tracking",
+  },
   // The brand heading the sidebar (`AppShell.Brand`'s header form): the
   // launcher mark's size, the gap after the launcher, and the app name
   // button's inline padding. Defaults = the 24px mark, `2xs` gap and `md`

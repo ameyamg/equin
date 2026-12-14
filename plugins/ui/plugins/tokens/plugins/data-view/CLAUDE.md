@@ -34,7 +34,8 @@ Parts (default rung / emphasis): `viewChip` caption / parent · `search` caption
 `create` control · `cardTitle` label · `cardSubtitle` caption · `cardToken`
 caption · `cardTokenNumeric` code · `groupLabel` group · `groupCount` code ·
 `columnHeader` 3xs / medium · `titleCell` caption · `titleCellSubtitle` caption
-· `cell` caption (families all `role`). Inside a compact (`xs`) region a pick
+· `cell` caption · `listTitle` label (a list row's title, one-line or stacked)
+(families all `role`). Inside a compact (`xs`) region a pick
 steps to its rung's compact form like `<Text variant>` — a grid table cell's
 consumer must account for that.
 
@@ -143,6 +144,7 @@ The pane's shared content inset is not here: it is density's `contentInset`
     - `primitives/data-table`
     - `primitives/data-view`
     - `primitives/data-view/gallery`
+    - `primitives/data-view/list`
     - `primitives/data-view/masonry`
     - `primitives/data-view/table`
     - `primitives/data-view/view-core`

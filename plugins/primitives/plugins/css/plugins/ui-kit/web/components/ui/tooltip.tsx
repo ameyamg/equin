@@ -21,6 +21,7 @@ import type { RenderDeferredTrigger } from "./deferred-trigger";
  */
 type TooltipTypeRole =
   | "display"
+  | "headline"
   | "title"
   | "heading"
   | "subheading"
@@ -45,6 +46,7 @@ type TooltipTypeRole =
  */
 const TOOLTIP_ROLE_CLASS: Record<TooltipTypeRole, string> = {
   display: "[@container_style(--tooltip-role:display)]:text-display",
+  headline: "[@container_style(--tooltip-role:headline)]:text-headline",
   title: "[@container_style(--tooltip-role:title)]:text-title",
   heading: "[@container_style(--tooltip-role:heading)]:text-heading",
   subheading: "[@container_style(--tooltip-role:subheading)]:text-subheading",

@@ -117,7 +117,6 @@ export function SetsList({
       density="compact"
       title="Icon sets"
       rowActivation={(r) => () => onToggle(r.family.id)}
-      viewOptions={{ list: { lines: 2 } }}
       emptyState={<>No icon set.</>}
     />
   );

@@ -36,6 +36,19 @@ export const sidebarPaletteGroup = defineTokenGroup("sidebar-palette", {
     darkDefault: "oklch(0.88 0 0)",
     label: "Sidebar accent text",
   },
+  // The current row (a nav row's `data-active`, a sidebar list's active
+  // entry): its fill and its text. Defaults = the hover pair, so the current
+  // row and a hovered one look alike, as they always did; a theme that marks
+  // the current view apart from a hovered one (an accent wash under a grey
+  // hover) sets these.
+  sidebarActive: {
+    default: "var(--sidebar-accent)",
+    label: "Sidebar current row",
+  },
+  sidebarActiveForeground: {
+    default: "var(--sidebar-accent-foreground)",
+    label: "Sidebar current row text",
+  },
   // The nav icons' colour at rest. `currentColor` (the default) paints them in
   // the row's text colour, as they always were; a theme can quiet them. A
   // hovered or active row paints its icon in its own text colour either way.

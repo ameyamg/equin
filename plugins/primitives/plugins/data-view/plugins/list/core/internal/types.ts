@@ -104,14 +104,18 @@ export interface ListViewOptions<TRow> {
    */
   renderLeading?: (row: TRow) => ReactNode;
   /**
-   * Row shape: 2 stacks the `line2` slot under the title — adjacent text
-   * terms on one line, each chip group on a line of its own — with the
-   * trailing fields as one right-aligned column beside them; 1 puts
-   * everything on the title's line, the trailing fields in aligned slots.
-   * Default: 2 when the placement puts anything on line 2 (the record recipe
-   * sends prose and identifiers there), else 1.
+   * Row shape. A row is two lines exactly when its placement puts something
+   * on line 2 (the record recipe sends prose and identifiers there): the
+   * `line2` slot stacked under the title — adjacent text terms on one line,
+   * each chip group on a line of its own — with the trailing fields as one
+   * right-aligned column beside them. Otherwise it is one line: everything
+   * on the title's line, the trailing fields in aligned slots.
+   *
+   * `1` flattens a row that has a line 2 onto the title's line. There is no
+   * `2`: a second line is derived from what is placed on it, so a row with
+   * nothing there cannot draw an empty one.
    */
-  lines?: 1 | 2;
+  lines?: 1;
   /**
    * Row density. Default follows the surface's `DataViewProps.density`:
    * "sm" when the surface declared itself compact, "md" otherwise. Set it here

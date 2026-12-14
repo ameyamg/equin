@@ -16,6 +16,7 @@ import {
   type RefObject,
 } from "react";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { DATA_VIEW_PICKS } from "@plugins/ui/plugins/tokens/plugins/data-view/core";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { revealElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
@@ -963,9 +964,11 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
     };
   }, [layout, placement]);
   // A row is two lines when its placement puts anything on line 2 (prose, an
-  // identifier under a record's title), one otherwise; a surface may pin
-  // either (`ListViewOptions.lines`).
-  const lines = options.lines ?? (terms.subtitleFields.length > 0 ? 2 : 1);
+  // identifier under a record's title), one otherwise; a surface may only
+  // flatten it (`ListViewOptions.lines: 1`) — never ask for a second line
+  // with nothing on it.
+  const lines: 1 | 2 =
+    options.lines === 1 || terms.subtitleFields.length === 0 ? 1 : 2;
   // The trailing slots' shared widths, as CSS variables on the list root.
   const {
     rootRef: slotRootRef,
@@ -1869,6 +1872,25 @@ function renderTrailing(
 }
 
 /**
+ * A list title's words dressed by the row (`rowTone`, the surface's
+ * `labelClassName`): an inline box INSIDE the title's `<Text pick>`. The
+ * title's type is the theme's pick (`listTitle`), applied in the role-pick
+ * layer above the utilities, so a row's class on the `<Text>` itself (a
+ * per-row weight, the full rung in a compact list) would lose to it; on the
+ * words inside, it wins, as it did when the title was `variant="label"`.
+ * Nothing to dress → no box.
+ */
+function RowDressed({
+  className,
+  children,
+}: {
+  className: string | undefined;
+  children: ReactNode;
+}): ReactNode {
+  return className ? <span className={className}>{children}</span> : children;
+}
+
+/**
  * The trailing fields of a STACKED row: one right-aligned column, a field per
  * line, beside the stacked title and subtitle lines — so a two-line row reads
  * as two columns (what it is, what state it is in) rather than as a line of
@@ -2348,16 +2370,18 @@ function listRowNode(
               <Line className="gap-xs">
                 {titleField ? (
                   <Text
-                    variant="label"
-                    className={cn("text-foreground", toneClass)}
+                    pick={DATA_VIEW_PICKS.listTitle}
+                    className="text-foreground"
                   >
-                    <FieldCell
-                      field={titleField}
-                      row={row}
-                      resolveCell={config.resolveCell}
-                      resolveEditor={config.resolveEditor}
-                      display="inline"
-                    />
+                    <RowDressed className={toneClass}>
+                      <FieldCell
+                        field={titleField}
+                        row={row}
+                        resolveCell={config.resolveCell}
+                        resolveEditor={config.resolveEditor}
+                        display="inline"
+                      />
+                    </RowDressed>
                   </Text>
                 ) : null}
                 {marks}
@@ -2402,20 +2426,22 @@ function listRowNode(
             ? wrapWhileOpen(
                 open && detail != null,
                 <Text
-                  variant="label"
-                  className={cn("text-foreground", toneClass)}
+                  pick={DATA_VIEW_PICKS.listTitle}
+                  className="text-foreground"
                   data-list-body=""
                 >
                   {/* `display="inline"` here, not `"block"`: a block cell asks for
                   `w-full`, which in a flex line means the whole row rather
                   than the cell it means in the stacked shape. */}
-                  <FieldCell
-                    field={titleField}
-                    row={row}
-                    resolveCell={config.resolveCell}
-                    resolveEditor={config.resolveEditor}
-                    display="inline"
-                  />
+                  <RowDressed className={toneClass}>
+                    <FieldCell
+                      field={titleField}
+                      row={row}
+                      resolveCell={config.resolveCell}
+                      resolveEditor={config.resolveEditor}
+                      display="inline"
+                    />
+                  </RowDressed>
                 </Text>,
               )
             : null}

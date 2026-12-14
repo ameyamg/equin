@@ -43,6 +43,13 @@ export const typeScaleGroup = defineTokenGroup("type-scale", {
     default: "var(--font-weight-bold)",
     label: "Font weight display",
   },
+  // The headline rung: an app page's title (the heading naming what the page
+  // shows), between display and title.
+  fontSizeHeadline: { default: "1.75rem", label: "Font size headline" },
+  fontWeightHeadline: {
+    default: "var(--font-weight-bold)",
+    label: "Font weight headline",
+  },
   fontSizeTitle: { default: "1.25rem", label: "Font size title" },
   fontSizeHeading: { default: "1.125rem", label: "Font size heading" },
   fontSizeSubheading: { default: "1rem", label: "Font size subheading" },
@@ -50,6 +57,7 @@ export const typeScaleGroup = defineTokenGroup("type-scale", {
   fontSizeLabel: { default: "0.8125rem", label: "Font size label" },
   fontSizeCaption: { default: "0.75rem", label: "Font size caption" },
   lineHeightDisplay: { default: "3.25rem", label: "Line height display" },
+  lineHeightHeadline: { default: "2.25rem", label: "Line height headline" },
   lineHeightTitle: { default: "1.75rem", label: "Line height title" },
   lineHeightHeading: { default: "1.625rem", label: "Line height heading" },
   lineHeightSubheading: { default: "1.5rem", label: "Line height subheading" },

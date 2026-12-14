@@ -31,6 +31,7 @@ const PICKED_PARTS = {
   titleCellSubtitle: "caption",
   cell: "caption",
   cellNumeric: "caption",
+  listTitle: "label",
 } as const satisfies Record<string, PickRung>;
 
 export type DataViewPickedPart = keyof typeof PICKED_PARTS;
@@ -308,6 +309,23 @@ export const dataViewGroup = defineTokenGroup("data-view", {
   cellNumericFamily: {
     default: "role",
     label: "Numeric cell family",
+    values: PICK_FAMILIES,
+  },
+  // A list row's title (the list view's title field, on one line or over
+  // its subtitle lines): the label it always was.
+  listTitleRole: {
+    default: "label",
+    label: "List title type role",
+    values: PICK_RUNGS,
+  },
+  listTitleEmphasis: {
+    default: "role",
+    label: "List title emphasis",
+    values: PICK_EMPHASES,
+  },
+  listTitleFamily: {
+    default: "role",
+    label: "List title family",
     values: PICK_FAMILIES,
   },
 

@@ -68,7 +68,7 @@ function ExplorePane(): ReactNode {
         loading: () => <Loading variant="rows" count={8} />,
         ready: ({ explore: e, tags: t }) => (
           <Stack gap="xl">
-            <Text as="h1" variant="title">
+            <Text as="h1" variant="headline">
               Your taste, mapped
             </Text>
             <Headline explore={e} />
@@ -138,15 +138,16 @@ function Headline({ explore }: { explore: Explore }): ReactNode {
 }
 
 /**
- * A count's shade: one hue (the chart ramp's middle step) mixed into the
- * empty cell's surface, darker for more. Square-root scaled, so a genre's
+ * A count's shade: the theme's one-hue chart colour (`--chart-hue`, the
+ * accent unless the theme sets it) mixed into the empty cell's surface,
+ * darker for more. Square-root scaled, so a genre's
  * quiet years still read against its one busy one; an empty cell is the bare
  * surface.
  */
 function shade(count: number, max: number): string {
   if (count === 0 || max === 0) return "var(--muted)";
   const pct = Math.round(18 + 82 * Math.sqrt(count / max));
-  return `color-mix(in oklab, var(--chart-3) ${pct}%, var(--muted))`;
+  return `color-mix(in oklab, var(--chart-hue) ${pct}%, var(--muted))`;
 }
 
 function Heatmap({

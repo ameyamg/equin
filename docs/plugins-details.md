@@ -7360,8 +7360,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/sidebar-metrics --sidebar-icon-size`
               - `ui/tokens/sidebar-metrics --sidebar-rail`
               - `ui/tokens/sidebar-metrics --sidebar-row-pad-x`
-              - `ui/tokens/sidebar-palette --sidebar-accent`
               - `ui/tokens/sidebar-palette --sidebar-accent-foreground`
+              - `ui/tokens/sidebar-palette --sidebar-active`
+              - `ui/tokens/sidebar-palette --sidebar-active-foreground`
               - `ui/tokens/sidebar-palette --sidebar-foreground`
               - `ui/tokens/sidebar-palette --sidebar-primary`
               - `ui/tokens/type-scale --font-scale`
@@ -9304,7 +9305,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.Icon`
           - Cross-plugin:
             - Uses tokens:
-              - `ui/tokens/chart --chart-3`
+              - `ui/tokens/chart --chart-hue`
               - `ui/tokens/color-palette --foreground`
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/shape --radius`
@@ -63451,8 +63452,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textVariantClass`
               - `useTextVariantClass`
           - Cross-plugin:
-            - Uses tokens: 46 vars — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `ui/tokens/type-scale` ×38
+            - Uses tokens: 49 vars — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `ui/tokens/type-scale` ×41
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
             - Imported by: 505 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
@@ -63800,19 +63801,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 423 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 430 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×115
               - `ui/tokens/density` ×97
               - `ui/tokens/color-palette` ×71
-              - `ui/tokens/type-scale` ×44
+              - `ui/tokens/type-scale` ×47
               - `ui/tokens/shape` ×18
               - `ui/tokens/overlay` ×16
-              - `ui/tokens/sidebar-metrics` ×13
+              - `ui/tokens/sidebar-metrics` ×14
               - `ui/tokens/shadow` ×12
               - `ui/tokens/categorical` ×11
-              - `ui/tokens/sidebar-palette` ×9
+              - `ui/tokens/sidebar-palette` ×11
               - `ui/tokens/material` ×7
-              - `ui/tokens/chart` ×5
+              - `ui/tokens/chart` ×6
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
             - Imported by: 535 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
@@ -81166,6 +81167,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ChartTokenValues`
             - Exports (values): `chartGroup`
           - Cross-plugin:
+            - Uses tokens: `ui/tokens/color-palette --primary-text`
             - Tokens used by:
               - `apps/deploy/analytics/dashboard`
               - `apps/jukebox/explore`
@@ -81251,14 +81253,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 616 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 617 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×153
               - `conversations` ×95
               - `primitives` ×90
               - `debug` ×45
               - `page` ×34
+              - `ui` ×28
               - `plugin-meta` ×27
-              - `ui` ×27
               - `tasks` ×20
               - `reports` ×18
               - `fields` ×15
@@ -81367,6 +81369,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/data-table`
               - `primitives/data-view`
               - `primitives/data-view/gallery`
+              - `primitives/data-view/list`
               - `primitives/data-view/masonry`
               - `primitives/data-view/table`
               - `primitives/data-view/view-core`

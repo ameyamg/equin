@@ -46,7 +46,6 @@ export function UpcomingSource({
         // The title is an island (its own tooltip when cut short) whose
         // presses stay the row's.
         bodyControls: true,
-        lines: 2 as const,
         frame: "section" as const,
       },
     }),

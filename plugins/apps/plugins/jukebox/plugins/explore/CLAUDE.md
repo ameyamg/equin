@@ -35,7 +35,7 @@
     - `ui/icons.Icon`
 - Cross-plugin:
   - Uses tokens:
-    - `ui/tokens/chart --chart-3`
+    - `ui/tokens/chart --chart-hue`
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --muted`
     - `ui/tokens/shape --radius`

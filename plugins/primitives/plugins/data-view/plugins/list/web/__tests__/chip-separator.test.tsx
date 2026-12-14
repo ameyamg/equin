@@ -109,7 +109,7 @@ describe("data-view list subtitle separators", () => {
   });
 
   it("gives the chip a line of its own in the stacked shape", () => {
-    const { getByText } = renderList({ lines: 2 });
+    const { getByText } = renderList();
 
     // Stacked, the run breaks around the chip: text, the chip, text — each
     // its own line, so none of them carries a separator.

@@ -2406,8 +2406,9 @@ don't re-add either.)
 
 ### Single-line list rows are the default
 
-`ListViewOptions.lines`: `1` | `2` — default `2` when the placement puts a
-field on `line2`, else `1`.
+`ListViewOptions.lines?: 1` — a row is two lines exactly when the placement
+puts a field on `line2`, else one; `1` flattens it (no `2`: an empty second
+line has no spelling).
 
 - At `1` the title and subtitle are sibling truncating leaves of the row's
   `Line`, an empty `<Fill>` before the rigid trailing cell.

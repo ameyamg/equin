@@ -58,7 +58,7 @@ const GROUP_OPTIONS = [
 /** A place's tone: the sidebar's muted text, full on hover; the active place is full. */
 function tone(r: PlaceRow, activeId: string | undefined): string {
   return r.id === activeId
-    ? "text-sidebar-accent-foreground"
+    ? "text-sidebar-active-foreground"
     : // The row's own hover group (`Row`'s action anchor), never a bare
       // `group` an outer surface may also carry.
       "text-sidebar-foreground group-hover/row-actions:text-sidebar-accent-foreground";
@@ -139,15 +139,16 @@ const NAV_ICON_GAP = {
 } as CSSProperties;
 
 /**
- * The active place wears the sidebar's hover wash, not the app's selection
- * fill (that is the tree's accent-soft blue).
+ * The active place wears the sidebar's current-row fill (`sidebarActive`, the
+ * hover wash unless a theme sets it), not the app's selection fill (that is
+ * the tree's accent-soft blue).
  */
 const selectedVar = defineScriptVar({
   name: "--selected",
   reach: "subtree",
   why: "the color-palette token every selected row below inherits; overridden here for the list's rows",
 });
-const SIDEBAR_SELECTION = selectedVar.style("var(--sidebar-accent)");
+const SIDEBAR_SELECTION = selectedVar.style("var(--sidebar-active)");
 
 /**
  * The Places sidebar: the places of every `FileExplorer.Places` source as a

@@ -96,7 +96,6 @@ export function TripsSource({
         detailExclusive: true,
         ...(openRowId === undefined ? {} : { openRowId }),
         openTint: true,
-        lines: 2 as const,
         frame: "section" as const,
       },
     }),
