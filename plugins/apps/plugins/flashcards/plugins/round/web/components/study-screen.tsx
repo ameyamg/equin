@@ -1,6 +1,12 @@
 import type { Preset } from "@plugins/apps/plugins/flashcards/plugins/presets/core";
 import type { GenerationRow } from "@plugins/apps/plugins/flashcards/plugins/generate/web";
-import { useState, type ReactElement } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject,
+} from "react";
 import type {
   CardId,
   CardJson,
@@ -26,6 +32,7 @@ import type {
   NodeRow,
   PlacementRow,
 } from "@plugins/apps/plugins/flashcards/plugins/selector/web";
+import { useMediaQuery } from "@plugins/primitives/plugins/dom/plugins/render-mode/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { gestureOf } from "@plugins/primitives/plugins/link-gesture/web";
 import { PLAIN_GESTURE } from "@plugins/primitives/plugins/link-gesture/core";
@@ -385,18 +392,18 @@ export function StudyScreen({
               />
             ) : (
               <>
-            <CardView
-              key={state.nextSeq}
-              data={data}
-              cardId={cardId}
-              revealed={revealed}
-              onReveal={reveal}
+                <CardView
+                  key={state.nextSeq}
+                  data={data}
+                  cardId={cardId}
+                  revealed={revealed}
+                  onReveal={reveal}
                   onHide={hide}
-              asking={side?.kind === "ask"}
-              onAsk={toggleAsk}
-            />
-            {revealed ? (
-              <div className="fc-answers">
+                  asking={side?.kind === "ask"}
+                  onAsk={toggleAsk}
+                />
+                {revealed ? (
+                  <div className="fc-answers">
                     {OFFERED_ANSWERS.map((a) => (
                       <button
                         key={a}
@@ -410,19 +417,19 @@ export function StudyScreen({
                         <small>{rest(a)}</small>
                       </button>
                     ))}
-              </div>
-            ) : (
-              <div className="fc-answers" data-one="">
-                <button
-                  type="button"
-                  className="fc-ab"
-                  data-answer="show"
-                  onClick={reveal}
-                >
-                  Show answer
-                </button>
-              </div>
-            )}
+                  </div>
+                ) : (
+                  <div className="fc-answers" data-one="">
+                    <button
+                      type="button"
+                      className="fc-ab"
+                      data-answer="show"
+                      onClick={reveal}
+                    >
+                      Show answer
+                    </button>
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -558,6 +565,7 @@ function CardView({
   /** Null: no thread for this card here (a past card looked back at). */
   onAsk: (() => void) | null;
 }): ReactElement {
+  const { ref, shown, turned } = useFlip(revealed);
   const { deck, view } = data;
   const card = data.cards.get(cardId);
   if (card === undefined)
@@ -584,12 +592,14 @@ function CardView({
     // The card is the reveal's large target; Space / Enter and the Show
     // answer button are its keyboard and button forms.
     <div
+      ref={ref}
       className="fc-card"
       data-revealed={revealed ? "" : undefined}
+      data-turned={turned ? "" : undefined}
       data-hideable={revealed && onHide !== null ? "" : undefined}
       onClick={revealed ? undefined : onReveal}
     >
-      {revealed ? (
+      {shown ? (
         // Where the card comes from, once its answer is out: before, the
         // section could give it away.
         <div className="fc-card-meta">
@@ -608,7 +618,7 @@ function CardView({
           ) : null}
         </div>
       ) : null}
-      {revealed && onHide !== null ? (
+      {shown && onHide !== null ? (
         // Shown on hover: a reveal clicked by mistake is taken back.
         <button
           type="button"
@@ -621,7 +631,7 @@ function CardView({
         </button>
       ) : null}
       {face(from, "card")}
-      {revealed ? (
+      {shown ? (
         <div className="fc-ans">
           {face(to, "answer")}
           {others.length > 0 ? (
@@ -629,7 +639,7 @@ function CardView({
           ) : null}
         </div>
       ) : null}
-      {revealed && onAsk !== null ? (
+      {shown && onAsk !== null ? (
         <AskButton
           cardId={cardId}
           turn={{ roundId: view.round.id, seq: data.state.nextSeq }}
@@ -639,4 +649,71 @@ function CardView({
       ) : null}
     </div>
   );
+}
+
+const FLIP_HALF_MS = 170;
+const perspective = (deg: number) => `perspective(1600px) rotateY(${deg}deg)`;
+
+/**
+ * The card turning over: when `revealed` changes, the face on screen turns
+ * away to its edge, the other side is drawn (`shown` follows `revealed`
+ * there), and it turns in. Revealing turns it one way, hiding the other.
+ * Under reduced motion `shown` follows at once. `turned`: the card has turned
+ * at least once, so its entrance animation is not replayed.
+ */
+function useFlip(revealed: boolean): {
+  ref: RefObject<HTMLDivElement | null>;
+  shown: boolean;
+  turned: boolean;
+} {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(revealed);
+  const [turned, setTurned] = useState(false);
+  const outRef = useRef<Animation | null>(null);
+  const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", true);
+  // Half one: the face on screen turns to its edge, then the other is drawn.
+  useEffect(() => {
+    const el = ref.current;
+    if (revealed === shown || el === null || reduced) return;
+    const sign = revealed ? -1 : 1;
+    const out = el.animate(
+      [{ transform: perspective(0) }, { transform: perspective(90 * sign) }],
+      {
+        duration: FLIP_HALF_MS,
+        easing: "cubic-bezier(0.5, 0, 0.9, 0.5)",
+        fill: "forwards",
+      },
+    );
+    outRef.current = out;
+    out.onfinish = () => {
+      setTurned(true);
+      setShown(revealed);
+    };
+    return () => {
+      out.onfinish = null;
+      // Still turning away (revealed changed back): let it go. Finished: it
+      // holds the card at its edge until half two takes over.
+      if (out.playState !== "finished") {
+        out.cancel();
+        outRef.current = null;
+      }
+    };
+  }, [revealed, shown, reduced]);
+  // Half two: the side now drawn turns in from its edge.
+  useEffect(() => {
+    const out = outRef.current;
+    const el = ref.current;
+    if (out === null || el === null) return;
+    outRef.current = null;
+    const sign = shown ? 1 : -1;
+    el.animate(
+      [{ transform: perspective(90 * sign) }, { transform: perspective(0) }],
+      {
+        duration: FLIP_HALF_MS * 1.4,
+        easing: "cubic-bezier(0.2, 0.7, 0.3, 1)",
+      },
+    );
+    out.cancel();
+  }, [shown]);
+  return { ref, shown: reduced ? revealed : shown, turned };
 }

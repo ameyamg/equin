@@ -8077,7 +8077,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Slots: `roundPane.Actions`
             - Slot contributors: `roundPane.Actions` ← `primitives.pane`
             - Contributes: `Pane.Register` "flashcards-round"
-            - Uses: 30 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md)
+            - Uses: 31 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md)
               - `primitives/pane` ×6
               - `apps/flashcards/ask` ×4
               - `apps/flashcards/selector` ×4
@@ -8088,6 +8088,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.useLive`
               - `primitives/css/center.Center`
               - `primitives/css/scroll.Scroll`
+              - `primitives/dom/render-mode.useMediaQuery`
               - `primitives/link-gesture.gestureOf`
               - `primitives/loading.Loading`
               - `primitives/shortcuts.useSurfaceShortcuts`
@@ -66123,9 +66124,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live`
         - **`render-mode`** — Reading the browser while rendering, safely in both modes: useBrowserValue({ name, read, subscribe?, staticValue? }) (live: useSyncExternalStore, re-read on every change; static: staticValue, or a loud NoStaticValueError), useMediaQuery(query, staticValue), useViewportSize(staticValue), and useOwnedElement(name, create) — a DOM node a component mints once, which has no static form. The one place a render-time read of window / document / navigator / matchMedia happens (dom-access-safety/no-render-time-dom).
           - Cross-plugin:
-            - Imported by: 29 plugins — full list in [`plugins/primitives/plugins/dom/plugins/render-mode/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/render-mode/REFERENCE.md)
+            - Imported by: 30 plugins — full list in [`plugins/primitives/plugins/dom/plugins/render-mode/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/render-mode/REFERENCE.md)
               - `primitives` ×14
-              - `apps` ×4
+              - `apps` ×5
               - `companions/panel`
               - `conversations/conversation-view/jsonl-viewer/steady-reveal`
               - `debug/timeline`

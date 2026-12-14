@@ -92,6 +92,9 @@
 /* Revealed, the card keeps room at its foot (the mock's .card.rv, where the
    ask-about-this-card button will stand). */
 .fc-card[data-revealed] { padding-top: 50px; padding-bottom: 54px; cursor: default; animation: none; }
+/* Turned over once (revealed, or hidden again): its entrance is not replayed —
+   the flip (study-screen useFlip) is its motion now. */
+.fc-card[data-turned] { animation: none; }
 
 /* .meta: revealed, where the card comes from — its deck (the known-share
    fill's square), its sections, and the way it asked */
