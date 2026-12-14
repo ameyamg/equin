@@ -10,10 +10,7 @@ import { isProcessAlive } from "@plugins/packages/plugins/process-alive/core";
 import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import {
-  setEnv,
-  unsetEnv,
-} from "@plugins/infra/plugins/launcher/plugins/env-names/core";
+import { setEnv } from "@plugins/infra/plugins/launcher/plugins/env-names/core";
 import { AWAIT_EXIT } from "@plugins/framework/plugins/cli/plugins/await/core";
 import { isCallLimitSignal, type HandoffOp } from "../core";
 import { wallNow } from "@plugins/packages/plugins/deadline/core";
@@ -99,8 +96,9 @@ export async function runHandedOff(
   const statusPath = join(logDir, "status.json");
   const pidPath = join(logDir, "wrapper.pid");
   const writeFd = adoptFd(openSync(logPath, "a"));
+  // No call deadline in it: the mapper took it before calling this
+  // (`takeCallDeadline`), so nothing below the op hands off again.
   const env = { ...process.env };
-  unsetEnv("CALL_DEADLINE", env);
   setEnv("OP_HANDED_OFF", String(owner), env);
   // A session leader of its own, so the whole op is one process group to stop.
   const starter = spawn(

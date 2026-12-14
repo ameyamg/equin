@@ -141,7 +141,7 @@ export const RUNTIME_WITHHELD_ENV = {
   OP_SCOPE_REEXEC:
     "`<pid>:<unit>` — a heavy command re-executed (same pid) into its own op scope, set for that re-exec only, so the new image can tell it already entered one and never loops; read only when the pid is the reader's own (cli/bin register-commands.ts, packages/systemd-scope heavyCommandScope)",
   CALL_DEADLINE:
-    "the instant (epoch ms) an agent's Bash call — foreground or background — is cut off at its time limit; the call-deadline PreToolUse guard exports it into that one command, the CLI mapper runs a hand-off op off the call when it is set, and the hand-off takes it out of the env of the op it starts (cli/call-handoff)",
+    "the instant (epoch ms) an agent's Bash call — foreground or background — is cut off at its time limit; the call-deadline PreToolUse guard exports it into that one command, every `./equin` command takes it out of its own env as it starts (takeCallDeadline), so nothing it spawns inherits it, and the CLI mapper runs a top-level hand-off op off the call when it was set (cli/call-handoff)",
   TEST_HEARTBEAT:
     "the file a bun:test process stamps with its awake clock every 30 s, set by `./equin test` for the runner it spawns so it can tell a run whose event loop stopped (cli/test run.ts, test/bun-preload.ts)",
   TEST_DOM_FILES:

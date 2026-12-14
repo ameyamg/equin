@@ -40778,7 +40778,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isForegroundOp`
               - `isHandoffOp`
           - Cli:
-            - Exports (values): `runHandedOff`
+            - Exports (values):
+              - `runHandedOff`
+              - `takeCallDeadline`
         - **`check`** — `./equin check` — run the repo validation checks (all, a named subset, or one scope). The only in-process caller of runChecks(): `build` and `push` each spawn it as a subprocess, so their `checks ✓` is one claim.
           - Cli:
             - Uses:

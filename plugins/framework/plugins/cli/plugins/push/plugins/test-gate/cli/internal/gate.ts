@@ -10,10 +10,7 @@ import {
   spawnCaptured,
   spawnPassthrough,
 } from "@plugins/infra/plugins/spawn/core";
-import {
-  envEntries,
-  unsetEnv,
-} from "@plugins/infra/plugins/launcher/plugins/env-names/core";
+import { envEntries } from "@plugins/infra/plugins/launcher/plugins/env-names/core";
 import { openRecordStore } from "@plugins/plugin-meta/plugins/plugin-records/cli";
 import {
   testDigests,
@@ -94,8 +91,9 @@ async function runTests(
   files: readonly string[],
 ): Promise<{ ran: true } | { ran: false; why: string }> {
   console.log(`\n$ (${root}) ./${CLI_NAME} test <${files.length} files>`);
-  // Never the call hand-off: the gate waits for the verdict itself, and
-  // a handed-off run would exit before it had one.
+  // Never the call hand-off: the gate waits for the verdict itself. No call
+  // deadline reaches this env — every `./equin` command takes it as it starts
+  // (call-handoff `takeCallDeadline`).
   // The gate judges each failure against main itself (and prints main's
   // report for it): the run need not print its own standing lines too.
   // Its runs are the push gate's in Debug → Tests (`origin: push`): a gate
@@ -104,7 +102,6 @@ async function runTests(
     ...process.env,
     ...envEntries({ TEST_NO_STANDING: "1", TEST_ORIGIN: "push" }),
   };
-  unsetEnv("CALL_DEADLINE", env);
   const { exitCode } = await spawnPassthrough(
     [join(root, CLI_NAME), "test", ...files],
     { cwd: root, env },
