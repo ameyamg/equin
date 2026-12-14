@@ -20,8 +20,8 @@ export default [
     rule: "rail/no-rail-in-feature",
     paths: ["plugins/notifications/web/components/notifications-panel.tsx"],
     kind: "debt",
-    task: "task-1796601557-bo8xit",
+    task: "task-1797255882-t7oywu",
     reason:
-      "Its host (a popover, a dialog or a companion panel) is not a `Part.Panel` yet, so a strip or a list inside it still reaches or follows the host's rail by hand. Goes when the host stands on the panel part.",
+      "The bell popover stands on the menu part (task-1797255854-rvnqd7), and its header's two sideways chip strips still step out to the panel's edge by hand (the rail's bleed class, which reads the part's edge): no part spells a sideways strip that runs edge to edge inside a header. Goes with the last feature uses of the rail.",
   },
 ] satisfies Exemptions;

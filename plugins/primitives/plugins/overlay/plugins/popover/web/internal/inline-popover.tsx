@@ -7,7 +7,7 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import type {
   PopoverWidth,
-  PopoverPadding,
+  PopoverHeldPadding,
   PopoverMaxHeight,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import {
@@ -22,36 +22,43 @@ type ContentPositionerProps = Pick<
 >;
 
 /**
- * How the popover's content meets its edges. Two arms, and a popover is on
- * exactly one (stating both is a type error):
+ * How the popover's content meets its edges: a `layout`, by what the content
+ * is. No layout takes a step.
  *
- * - **On the part** (`layout`): the popover draws a `Part.Panel` itself
+ * - `flow` / `fill`: the popover draws a `Part.Panel` itself
  *   (`skin="popover"`), as `PaneChrome layout` draws a pane's `Part.Pane`.
- *   The content states no inset: `flow` pads to the theme's popover inset on
- *   every side; `fill` pays none on either axis, for one child that runs edge
- *   to edge (a list, a code block, a picker with its own chrome). `header`
- *   and `footer` are the panel's bars: they do not scroll, their content
- *   stands on the popover's text edge, their hairline on its edge.
- * - **The old body** (`padding`, `rows`): the popover pads by a step the call
- *   site picks. Kept for the sites not moved yet (research/2026-11-27-global-
- *   surface-parts.md, "Popover pilot"); nothing new is written on it.
+ *   `flow` pads to the theme's popover inset on every side; `fill` pays none
+ *   on either axis, for one child that runs edge to edge (a list, a code
+ *   block, a picker with its own chrome). `header` and `footer` are the
+ *   panel's bars: they do not scroll, their content stands on the popover's
+ *   text edge, their hairline on its edge.
+ * - `rows`: the content is a list of rows (`Row` pills, menu rows). The
+ *   popup is ui-kit's rows body, a menu's (`PopoverContent layout="rows"`):
+ *   it stands on the fill edge, so a row's hover fill sits `xs` from the
+ *   panel's edge, and `header`, `footer` and loose text line up with the
+ *   rows' text. The strips are sticky inside the one scroller.
+ * - `snug`: the same `xs` inset around content that is not menu rows (a
+ *   picker that draws its own rows): no text indent.
+ * - left out: ui-kit's padded popover body (`PopoverContent`'s own `flow`):
+ *   `flow`'s pixels with no bars and no scroller of its own. One site, held
+ *   on it: the UI-context chip, whose host closes when a click moves focus
+ *   onto a part's scrolling body (task-1796736900-5c9r5j). Write `flow`.
+ *
+ * `padding` (+ `rows`) is the held arm: a step that is no layout's, kept by
+ * the sites that cannot take a layout without moving their pixels
+ * (`PopoverHeldPadding`). Debt: nothing new is written on it.
  */
 type InlinePopoverBody =
   | {
-      /**
-       * The popover is a `Part.Panel`: `flow` (padded) or `fill` (edge to
-       * edge). Optional in the type so a wrapper can forward its own
-       * optional `layout`; left out, the popover is on the old body.
-       */
-      layout?: PanelLayout;
+      layout?: PanelLayout | "rows" | "snug";
       padding?: never;
       rows?: never;
     }
   | {
       layout?: undefined;
-      /** Padding role forwarded to PopoverContent; default `panel`. */
-      padding?: PopoverPadding;
-      /** The content is padded rows: publish the text rail (see `OverlayPanel`). */
+      /** Held: a step that is no layout's (see `PopoverHeldPadding`). */
+      padding: PopoverHeldPadding;
+      /** Held: the content is padded rows (the rail's text rail). */
       rows?: boolean;
     };
 
@@ -111,18 +118,17 @@ export function InlinePopover({
       ) : (
         triggerNode
       )}
-      {layout === undefined ? (
+      {layout === undefined || layout === "rows" || layout === "snug" ? (
         <PopoverContent
           align={align}
           side={side}
           width={width}
-          padding={padding}
           maxHeight={maxHeight}
           finalFocus={finalFocus}
           resetOnClose={resetOnClose}
           header={header}
           footer={footer}
-          rows={rows}
+          {...(padding !== undefined ? { padding, rows } : { layout })}
           className={contentClassName}
         >
           {children}

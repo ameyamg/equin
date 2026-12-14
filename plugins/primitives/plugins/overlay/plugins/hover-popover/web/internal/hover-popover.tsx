@@ -5,7 +5,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   type PopoverMaxHeight,
-  type PopoverPadding,
+  type PopoverBody,
   type PopoverWidth,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import {
@@ -46,7 +46,7 @@ export interface HoverPopoverApi {
   close(): void;
 }
 
-export interface HoverPopoverProps extends ContentPositionerProps {
+interface HoverPopoverBase extends ContentPositionerProps {
   /**
    * The trigger control. Its own click is left alone — "click acts, hover
    * previews" — so a trigger that navigates keeps navigating. The one
@@ -70,13 +70,15 @@ export interface HoverPopoverProps extends ContentPositionerProps {
   closeDelay?: number;
   /** Width role forwarded to PopoverContent; default size-to-content. */
   width?: PopoverWidth;
-  /** Padding role forwarded to PopoverContent; default `md`. */
-  padding?: PopoverPadding;
   /** Max-height comfort cap forwarded to PopoverContent; default `viewport`. */
   maxHeight?: PopoverMaxHeight;
   /** Extra classes forwarded to PopoverContent (never width / padding / max-height). */
   contentClassName?: ClassName;
 }
+
+/** What the panel's content is (`layout`; a held site states a step): see
+ *  ui-kit's `PopoverBody`. */
+export type HoverPopoverProps = HoverPopoverBase & PopoverBody;
 
 /**
  * A popover revealed by HOVER rather than by click: the pointer resting on the
@@ -104,7 +106,9 @@ export function HoverPopover({
   align = "start",
   sideOffset,
   width,
+  layout,
   padding,
+  rows,
   maxHeight,
   contentClassName,
 }: HoverPopoverProps) {
@@ -218,7 +222,7 @@ export function HoverPopover({
         align={align}
         sideOffset={sideOffset}
         width={width}
-        padding={padding}
+        {...(padding !== undefined ? { padding, rows } : { layout })}
         maxHeight={maxHeight}
         className={contentClassName}
         // A hover card belongs beside its trigger, on a phone too: a tap

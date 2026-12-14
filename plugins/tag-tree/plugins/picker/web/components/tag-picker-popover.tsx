@@ -78,8 +78,8 @@ export function TagPickerPopover(
       onOpenChange={setOpen}
       trigger={trigger}
       width="picker"
-      // Menu parity: the panel declares no inset, the popover owns it.
-      padding="xs"
+      // The menu part's inset; the tree draws its own rows.
+      layout="snug"
       maxHeight="xl"
       resetOnClose
     >

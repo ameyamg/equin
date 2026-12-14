@@ -3374,6 +3374,70 @@
  * header 8px (research/2026-12-07-global-one-spacing-system-rail-deletion.md,
  * the 2026-12-14 note: a move held for a decision). */
 @utility part-listbox { --part-text-indent-start: 0px; --part-text-indent-end: 0px; } /* twmerge: standalone -- a listbox's text-indent declaration; it composes with `part-menu`. */
+/* THE POPOVER BODIES: what `part-menu` is to a menu, for the hosts that float
+ * a popover (`OverlayPanel surface`: `PopoverContent` and what is built on it,
+ * the caret surface, the floating action). Stylesheet contracts for the same
+ * reason (`Part.Panel` is built on ui-kit), with the same rule: the body pays
+ * its own distance once, says it through the edge protocol, and PUBLISHES NO
+ * RAIL (the rail's variables go back to `initial`; those lines go with the
+ * rail, the plan's task 10). A host picks one by what its content IS, never
+ * by a step (research/2026-12-07-global-one-spacing-system-rail-deletion.md,
+ * the 2026-12-14 note on popovers):
+ *
+ *   part-popover   loose content (a form, text, a picker): the body stands on
+ *                  `text`, the theme's popover inset (`--popover-pad`, density
+ *                  group) on every side. What `rail-panel` was.
+ *   part-bare      one child that is a complete surface or runs edge to edge
+ *                  (a control panel, a colour picker, a list with its own
+ *                  gutter): the body pays nothing and nothing is owed. What
+ *                  `rail-none` was. (`Part.Panel layout="fill"` owes its text
+ *                  distance instead: a host moves to that, and accepts its
+ *                  move, one at a time.)
+ *   part-menu      rows (above): a popover whose content is a list of rows.
+ *   part-capsule   a pill capsule around one line of controls (the floating
+ *                  action bar): the `2xs` step, so a control's rounded end
+ *                  echoes the capsule's.
+ *
+ * `--part-out-block-*` as on the menu body: these are padded scrollers too
+ * (their strips, their fades and a search field reach across the block
+ * padding). `--part-out-fill-*` is 0 as in every region nothing steps out to
+ * `fill` in. The same merge group as the rail's region classes. */
+@utility part-popover {
+  /* twmerge: sg-rail */
+  padding-block: var(--popover-pad);
+  padding-inline: var(--popover-pad) var(--popover-pad);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--popover-pad); --part-out-edge-end: var(--popover-pad);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--popover-pad); --part-out-block-end: var(--popover-pad);
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
+@utility part-bare {
+  /* twmerge: sg-rail */
+  padding-block: 0px;
+  padding-inline: 0px 0px;
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: 0px; --part-out-edge-end: 0px;
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: 0px; --part-out-block-end: 0px;
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
+@utility part-capsule {
+  /* twmerge: sg-rail */
+  padding-block: var(--space-2xs);
+  padding-inline: var(--space-2xs) var(--space-2xs);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-2xs); --part-out-edge-end: var(--space-2xs);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--space-2xs); --part-out-block-end: var(--space-2xs);
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
 /* THE STRIP: `part-at-edge-text` is the `edge` placement with the `text` one
  * (the plan's reading of `rail-band`): the box steps out to the region's edge
  * and pads back what it stepped out by PLUS the row host's text indent
@@ -3382,19 +3446,25 @@
  * footer, and a sheet's top strip. Outside a row host it is
  * `part-at-edge-pad`.
  * It reads the step-out on itself, so it says `inherit` for it and its
- * children are told (the child rule below): nothing to step out by, nothing
- * owed, no text indent. Same `px` membership as the other two placements; never pair it with
+ * children are told (the child rule below): the strip's own padding to step
+ * out by, nothing owed, no text indent. Same `px` membership as the other two placements; never pair it with
  * a width utility. */
 @utility part-at-edge-text {
   /* twmerge: extend px */
   --part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit; --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-strip-start: calc(var(--part-out-edge-start) + var(--part-text-indent-start, 0px)); --part-strip-end: calc(var(--part-out-edge-end) + var(--part-text-indent-end, 0px));
   margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end));
   width: calc(100% + var(--part-out-edge-start) + var(--part-out-edge-end));
-  padding-inline: calc(var(--part-out-edge-start) + var(--part-text-indent-start, 0px)) calc(var(--part-out-edge-end) + var(--part-text-indent-end, 0px));
+  padding-inline: var(--part-strip-start) var(--part-strip-end);
 }
+/* The strip's content box is a small region of its own: its edge is the
+ * strip's padding away (`--part-strip-*`, said on the strip because an
+ * element cannot read a distance and redeclare it at once), so a child that
+ * must reach the panel's edge (a sideways-scrolling chip strip) steps out of
+ * the strip's padding exactly. Nothing is owed in it and it is no row host. */
 @layer base {
   :where(.part-at-edge-text) > * {
-    --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: 0px; --part-owed-end: 0px; --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+    --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--part-strip-start); --part-out-edge-end: var(--part-strip-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-text-indent-start: 0px; --part-text-indent-end: 0px;
   }
 }
 /* `part-owed-floor` publishes what a box placed here still OWES, in the surface
@@ -4044,6 +4114,14 @@
      popover, menu, select, dialog and floating surface. */
   [data-overlay-panel] [data-theme-scope] {
     @apply surface-roles-overlay;
+    }
+  /* …and it stands in that panel's region: inside a panel that is a part
+     (it publishes no rail) the scope root's floor above would read "no rail"
+     as "no surface" and owe the chrome pad. What is owed there is what the
+     panel's region says, unchanged by a theme boundary. */
+  [data-overlay-panel]:where(.part-menu, .part-popover, .part-bare, .part-capsule) [data-theme-scope] {
+    --part-owed-start: inherit;
+    --part-owed-end: inherit;
     }
   body {
     @apply bg-background;

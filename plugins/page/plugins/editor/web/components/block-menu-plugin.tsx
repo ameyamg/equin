@@ -233,7 +233,6 @@ export function BlockMenuPlugin({ blockId }: { blockId: string }) {
         caret={menu}
         open={surfaceOpen}
         width="sm"
-        padding="xs"
         maxHeight="lg"
       >
         {listed.kind === "loading" ? (

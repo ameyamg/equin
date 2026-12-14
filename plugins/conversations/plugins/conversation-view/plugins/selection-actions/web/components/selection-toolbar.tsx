@@ -63,6 +63,7 @@ function SelectionToolbarFor({ composer }: { composer: PromptComposer }) {
   return (
     <FloatingSurface
       open={!!selection}
+      layout="snug"
       anchor={selection?.anchor ?? null}
       side="top"
       align="center"

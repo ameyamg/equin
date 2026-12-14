@@ -176,7 +176,9 @@ function FitPanel({
         style={{ ...floatingStyles, display: open ? undefined : "none" }}
         inert={!open}
         aria-hidden={!open}
-        padding="xs"
+          // The menu part's inset around the relocated widgets, which are no
+          // menu rows: no text indent, no rail.
+          surface="listbox"
         // Invisible until placed. Closed, the panel has no reference, so its
         // styles sit at the viewport origin; opening shows it in that same
         // commit, and Floating UI's first measurement lands a commit later —

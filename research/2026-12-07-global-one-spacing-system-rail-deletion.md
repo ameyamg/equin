@@ -870,3 +870,159 @@ Nothing in the pushed part. Two moves were found and not taken:
 - Popovers hold the search fields and the `InlinePopover` rows: the
   behaviour script has a `searchField` fact that no host has exercised yet.
 - `--part-out-fill-*` is still read by nobody in a menu.
+
+## 2026-12-14: task 6, second host family: popovers and the floating action bar (task-1797255854-rvnqd7)
+
+### What was built
+
+A popover's body is a LAYOUT chosen by what the content is, never a step.
+`surface-parts` imports ui-kit, so, as for menus, the parts are stylesheet
+contracts in ui-kit's `app.css` that `OverlayPanel surface` draws:
+
+| layout (`PopoverBody`) | `OverlayPanel surface` | class | was |
+| --- | --- | --- | --- |
+| `flow` (default) | `popover` | `part-popover`: the theme's popover pad on every side | `padding="panel"` / no prop |
+| `fill` | `bare` | `part-bare`: no inset | `padding="none"` |
+| `rows` | `menu` | `part-menu` | `padding="xs"` + `rows` |
+| `snug` | `listbox` | `part-menu part-listbox` (text indent 0) | `padding="xs"` without `rows` |
+| (the pill floating action bar) | `capsule` | `part-capsule`: `2xs` | `FloatingAction pad="2xs"` |
+
+Each pays its pad, says it as out-edge and `--part-out-block-*`, owes 0, is
+`closed`, and sets every `--rail-*` to `initial`. Hosts on a layout:
+`PopoverContent`, `HoverPopover`, `FloatingSurface`, `CaretTriggerMenu`
+(always `rows`), `InlinePopover` with no `layout` / `rows` / `snug` (its
+`flow` / `fill` still draw `Part.Panel`), `DatePickerPopover` (no `padding`
+prop any more), `FloatingAction` (no `pad` prop: pill = capsule, else bare),
+adaptive-bar's overflow panel (`surface="listbox"`). `padding="none" | "xs" |
+"md" | "panel"` and `pad` no longer exist on them (type errors);
+`POPOVER_PADDING` lost `xs`.
+
+`part-at-edge-text` (the header / footer strips, a sheet's top strip) now
+makes its children a region on the strip's own padding (out-edge = the
+strip's pad, owed 0; it was 0): the bell popover's header holds a sideways
+chip strip that steps out to the panel edge, which `rail-band-region` gave it
+on the rail. `padders-reset` learned that answer. A theme scope inside a
+panel on a part inherits what is owed (it fell on the chrome pad through the
+floor chain: no site in a menu today, `options-pill` in a popover).
+
+Probes: `css-swap.ts --triggers` (the crawl left `aria-haspopup="dialog"`
+out); `edge-parity.ts` and `rail-readers.ts` treat every panel on a part as
+they treated the menu part, and `rail-readers` no longer counts `rail-bleed`
+(the protocol's `part-at-edge-pad` under its old name) as a rail reader; new
+`ui-kit/e2e/popover-behaviour.ts`.
+
+### Held: sites still on a `padding` step
+
+`PopoverHeldPadding` (`2xs` | `sm` | `lg`, with `rows`) is a typed arm for
+the sites no layout fits without moving pixels. They still pad with
+`rail-<step>` and publish the rail. Not moved, not pushed; each needs a
+decision (which layout, so how many px):
+
+| site | step now | nearest layout | move |
+| --- | --- | --- | --- |
+| Settings scope tabs (`scope-tabs.tsx`) | 2xs + rows | rows | +2 |
+| DataView collapsed view switcher | 2xs | rows / snug | +2 |
+| row-actions' popup | 2xs | snug | +2 |
+| conversation preprompt chip, status badge | sm | flow | +4 |
+| Pages: date mention, inline math node and caret, appearance popover, link card (edit) | sm | flow | +4 |
+| Pages: page-link block, prototype block; task decisions block | sm + rows | rows | −4 (and text indent) |
+| Sonata track mixer (2 popovers) | sm | flow / rows | +4 / −4 |
+| app launcher (`HoverPopover`) | sm | flow | +4 |
+| website Improve panel | lg | flow | −12 |
+| tooltip card (`TooltipCardContent`) | sm | not a popover host; its own decision | |
+
+Also held, as a move of 8px on a phone sheet's header and on empty states:
+making the tag pickers (`snug` today) `rows`.
+
+### The UI-context chip
+
+Not moved onto `InlinePopover layout="flow"` (the `Part.Panel`, whose body is
+a click-focusable scroller): task-1796736900-5c9r5j is not started, and the
+task said not to work around it. With no `layout` it stands on ui-kit's
+`part-popover` (same pixels, no scroller added) and publishes no rail.
+
+### What the dialog task (task-1797255862-cmxnir) must know
+
+- `OverlayPanel`'s rail arm (`padding`, `rows`, `POPOVER_PADDING`: `none`,
+  `2xs`, `sm`, `md`, `lg`, `panel`) is now used by: `DialogContent` (`lg`),
+  `BottomSheet` (default `panel`; callers pass `lg` and `none`), the tooltip
+  card (`sm`), the ui-kit rail exhibit (`md`, a rail fixture: goes with the
+  rail) and the held popovers above. `SheetTop` keeps both arms for the same
+  reason.
+- A strip's children are a region now: a `part-at-edge-pad` child of a
+  header reaches the panel edge. `menu-field` in a header reads the strip's
+  pad as its room at the sides.
+- `useRailGuard` stands down on every panel on a part: nothing checks a
+  popover's children at run time any more (it did, in dev, on the rail).
+- `rail/no-unowned-overlay` matches nothing on the popover hosts any more
+  (`padding="none"` is a type error; `layout="fill"` is a layout and is not
+  gated). Its six disables became comments; search-suggestions' debt
+  (task-1794239361-kagy27) is now only a comment.
+- Feature rail classes inside popovers stay as debt (entries retargeted to
+  task-1797255882-t7oywu): the bell header's two `rail-bleed` chip strips (no
+  part spells a sideways strip that runs edge to edge in a header) and the
+  build popover's `rail-follow` strip (also drawn in the Builds pane). Both
+  already read the protocol.
+- css-swap cannot judge a box whose rule this change rewrote for the same
+  class name (`.part-at-edge-text > *`): it reports the bell's chip strip as
+  moved (clipped 12px each side under main's sheet). Compare two deploys for
+  such a box.
+
+### Proof (this build against main's stylesheets and main's deploy)
+
+`rail:tokens-only-shrink`: 115 → 114 (`POPOVER_PADDING` lost `xs`; the rest
+of the rail arm serves the dialog, the sheet and the held sites). `app.css`,
+not counted, gains 27 `--rail-*: initial` declarations (three bodies).
+
+- `css-swap.ts`, popovers actually opened, final build: 16 hand-written
+  states of popovers a crawl cannot reach (Pages' tag picker, `/` `@` `[[`
+  caret menus and link card; Home's Change category; a conversation's
+  Artifacts, health report and bell; Prototypes' options, colour option and
+  size chip; Image Studio's reference and cost popovers; the path bar's
+  suggestions; the website's Learn menu), the adaptive-bar overflow panel at
+  800px, a crawl of `aria-haspopup="dialog"` triggers on 7 apps (71 states)
+  and the same on a 390px touch phone (38 states), 7 states of floating
+  actions at rest, hovered and open. 0 elements differ, except one element in
+  the 5 bell states: the header's chip strip, clipped 12px each side under
+  main's sheet (the rule this change rewrote; see above). On main's own
+  deploy the strip, its first chip, the title, the list and the first row sit
+  at the same offsets in the panel as on the build (boxes read on both).
+  A first build (before `snug`) was crawled wider: 117 popover states on 12
+  apps and 202 menu / context-menu states on 15 apps, same result.
+- On the first build: `edge-parity.ts`, 15 states: 0 unexpected.
+  `rail-readers.ts`, the 15 states and a crawl of 166: no rail reader inside a panel on a part beside
+  the bell's chip strip (a protocol reader under its old name; the script no
+  longer counts it).
+- By eye, an independent agent, 142 pairs (pixel diff, then a look at every
+  difference): nothing differs inside a popover except the bell's strip clip;
+  the rest is animation behind the popup or 1-6 anti-aliasing pixels. One
+  pair (a Settings view menu) was shot with the page 6px apart; its second
+  shot is identical.
+- Behaviour, `popover-behaviour.ts` on build and main, 1400x900 and a 330px
+  high window, 38 popovers opened on both: focus on open, a press on the
+  padding and on plain text (stays open), typing in a search field (6), a
+  nested popup opened and closed alone by Escape (13), wheel scroll (24 in the
+  short window), Tab, Escape and focus return: the same records. End and
+  Home flipped from run to run on both deploys until the script waited for
+  the scroll to settle; then 20 popovers in the short window, two runs per
+  deploy: the same on all four.
+- An independent review of the diff against the merge-base: nothing blocking;
+  its six should-fix items are applied or recorded here (the `snug` layout
+  came from it and from the phone crawl).
+
+### Not opened, not checked
+
+- Mail's recipients suggestions (compose writes a draft), the url-paste caret
+  menu (needs a paste), the conversation selection toolbar (no scripted
+  selection), a DataView tags editor (no editable tags field found), the
+  desktop shelf's peek, Sonata's scrubber preview, the app launcher's hover
+  panel on a part (it is held), `TemplateChipBar` open beyond one click.
+- The hand-written states were not run on the phone; the phone crawl opened
+  38 popovers (one tag picker among them).
+- `popover-behaviour.ts` drives click-opened `PopoverContent` hosts only: no
+  caret surface, hover popover or floating action; kept scroll across a
+  reload was not driven. It types only in search / filter fields.
+- `edge-parity` does not measure inside a panel on a part (there is no rail
+  there to compare with).
+- `scroll-fade-verify.ts` was not run (it writes; it failed on a popover of
+  the previous task's build already).

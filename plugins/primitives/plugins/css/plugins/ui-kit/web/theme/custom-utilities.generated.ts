@@ -198,6 +198,7 @@ export const CUSTOM_UTILITY_REGISTRY = [
   { classes: ["part-at-edge-pad"], extend: "px" },
   { classes: ["part-menu"], group: "sg-rail", excludes: ["p", "px", "py", "pt", "pr", "pb", "pl"], under: [] },
   { classes: ["part-listbox"], standalone: true, reason: "a listbox's text-indent declaration; it composes with `part-menu`." },
+  { classes: ["part-popover", "part-bare", "part-capsule"], group: "sg-rail", excludes: ["p", "px", "py", "pt", "pr", "pb", "pl"], under: [] },
   { classes: ["part-at-edge-text"], extend: "px" },
   { classes: ["part-owed-floor"], standalone: true, reason: "two custom properties, no box property; composes with everything." },
   { classes: ["bleed-stop"], standalone: true, reason: "one custom property, no box property; composes with everything." },

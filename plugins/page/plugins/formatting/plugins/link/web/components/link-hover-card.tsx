@@ -61,7 +61,9 @@ export function LinkHoverCard({
       side="bottom"
       align="start"
       width="xl"
-      padding={editing ? "sm" : "xs"}
+      // Viewing: one line on the snug inset. Editing: a form on
+      // a held `sm` step (a move to the popover inset waits for a decision).
+      {...(editing ? { padding: "sm" as const } : { layout: "snug" as const })}
       onDismiss={onClose}
     >
       <div data-link-hover-card={editing ? "edit" : "view"} {...surfaceProps}>

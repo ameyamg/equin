@@ -110,7 +110,7 @@ export function InlineDatePlugin(_: BlockTextPluginProps) {
   );
 
   return (
-    <CaretTriggerMenu caret={caret} open={surfaceOpen} width="lg" padding="xs">
+    <CaretTriggerMenu caret={caret} open={surfaceOpen} width="lg">
       <Stack gap="none">
         {/* eslint-disable-next-line data-view/no-adhoc-row-list -- caret typeahead menu (transient chrome) */}
         {options.map((option, i) => (

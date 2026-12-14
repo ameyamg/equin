@@ -118,8 +118,7 @@ export type PopoverWidth =
 // step) and the default of `PopoverContent` / `OverlayPanel`: a call site that
 // says nothing about padding is padded as its theme pads popovers. A named step
 // is a call site's own decision (a menu's `xs`, a dialog's `lg`) and keeps it.
-export type PopoverPadding =
-  "none" | "2xs" | "xs" | "sm" | "md" | "lg" | "panel";
+export type PopoverPadding = "none" | "2xs" | "sm" | "md" | "lg" | "panel";
 
 export const POPOVER_WIDTH: Record<PopoverWidth, string> = {
   content: "",
@@ -150,31 +149,70 @@ export const POPOVER_WIDTH: Record<PopoverWidth, string> = {
   "4xl": "w-[40rem] max-w-(--available-width)",
 };
 
-// A padding role is ONE `rail-<step>` class, not a padding class plus a
-// hand-written co-publication of its value. Applying an inset IS opening a region
-// (the rail contract, in app.css): `rail-<step>` pads AND publishes the four
-// `--rail-*` vars in the same declaration, so the number exists exactly once and a
-// descendant can read the panel's real inset. The pair that used to be spelled
-// `p-<step> [--scroll-pad:…]` here is now a property of the shared contract rather
-// than of this file.
+// HOW A POPOVER'S CONTENT MEETS ITS EDGES is a layout, chosen by what the
+// content is, never a step (research/2026-12-07-global-one-spacing-system-
+// rail-deletion.md, the 2026-12-14 note on popovers). Each is a part `OverlayPanel` draws
+// (`surface`, app.css "THE POPOVER BODIES"): it pays its own distance, says
+// it through the surface parts' edge protocol, and publishes no rail.
 //
-// The reason the value must be readable to CSS is unchanged. `scroll-edge-fade`
-// (app.css) is the one consumer today: its sticky edge strips resolve their insets
-// against the panel's CONTENT box, so without the value they park `padding-block`
-// short of the panel's inner edges — and scrolled content, which does pass through
-// that padding strip, re-emerges UNFADED there. It now reads `--rail-block-start` /
-// `--rail-block-end` per edge, which is strictly better than the single
-// `--scroll-pad` it replaced: one value for both edges was silently wrong the
-// moment a role's block padding stopped being symmetric.
-//
-// Every step publishes, `none` included: custom properties INHERIT, so a `none`
-// panel whose class published nothing would pick up an ENCLOSING panel's inset and
-// offset its fade past its own edge. `rail-none` publishes zeros like every other
-// step, so that hole cannot be reopened one role at a time.
+//   flow   loose content (a form, text, a picker): the theme's popover inset
+//          on every side. The default.
+//   fill   one child that is a complete surface or runs edge to edge (a
+//          control panel, a colour picker, a list with its own gutter): no
+//          inset on either axis.
+//   rows   a list of rows (`Row` pills, menu rows): the body stands on the
+//          fill edge, so a row's hover fill sits `xs` from the panel's edge
+//          and the header, the footer and loose text line up with the rows'
+//          text.
+//   snug   the same `xs` inset around content that is NOT menu rows (a
+//          toolbar, a caption, a list that draws its own rows): no text
+//          indent, so its strips and loose text stay on the fill edge.
+//          What `padding="xs"` without `rows` was; a list among them that
+//          should be `rows` is an 8px move of its sheet header and empty
+//          states, held like the steps below.
+export type PopoverLayout = "flow" | "fill" | "rows" | "snug";
+
+export const POPOVER_LAYOUT_SURFACE = {
+  flow: "popover",
+  fill: "bare",
+  rows: "menu",
+  snug: "listbox",
+} as const satisfies Record<PopoverLayout, string>;
+
+// THE HELD STEPS. A popover that pads by a step that is no layout's (`sm`,
+// `2xs`, `lg`) cannot take a layout without moving its pixels, and a move in an app is the
+// user's to approve. Until then such a site keeps its step, on the rail
+// (`rail-<step>`, with `rows` for its text rail). Debt, shrink-only: nothing
+// new is written on it. `none`, `xs`, `md` and `panel` are gone: they are
+// `fill`, `rows` / `snug` and `flow`.
+export type PopoverHeldPadding = "2xs" | "sm" | "lg";
+
+/** A popover host's body props: a `layout`, or (held sites) a step. */
+export type PopoverBody =
+  | {
+      /** What the content is (see `PopoverLayout`); default `flow`. */
+      layout?: PopoverLayout;
+      padding?: never;
+      rows?: never;
+    }
+  | {
+      layout?: undefined;
+      /** Held: a step that is no layout's (see `PopoverHeldPadding`). */
+      padding: PopoverHeldPadding;
+      /** Held: the content is padded rows (the rail's text rail). */
+      rows?: boolean;
+    };
+
+// The rail arm of `OverlayPanel`: one `rail-<step>` class per padding role,
+// for the hosts not on a part yet (the dialog, the bottom sheet, the tooltip
+// card, the held popovers above). `rail-<step>` pads AND publishes the rail in
+// one declaration. Every step publishes, `none` (a bottom sheet's)
+// included: custom properties inherit, so a panel that published nothing
+// would pick up an enclosing panel's inset. `xs` is gone: a list of rows is
+// the `rows` layout.
 export const POPOVER_PADDING: Record<PopoverPadding, string> = {
   none: "rail-none",
   "2xs": "rail-2xs",
-  xs: "rail-xs",
   sm: "rail-sm",
   md: "rail-md",
   lg: "rail-lg",

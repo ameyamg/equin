@@ -10,7 +10,6 @@ import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/c
 import {
   cn,
   OverlayPanel,
-  type PopoverPadding,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import {
   layoutHeightPx,
@@ -98,6 +97,9 @@ export interface FloatingActionProps extends Omit<
   /**
    * The panel's corners: `rounded` (the default, the popover's corner role) or `pill`
    * (fully rounded ends — a capsule around a single row of controls).
+   * The shape is also the part the panel stands on (`OverlayPanel surface`):
+   * `rounded` pays no inset (`bare`: the content brings its own), a `pill`
+   * is the capsule part, the `2xs` step around its controls.
    */
   shape?: "rounded" | "pill";
   className?: string;
@@ -105,7 +107,7 @@ export interface FloatingActionProps extends Omit<
    * SIZING ONLY — the panel's collapsed→open morph (`max-w-*` / `max-h-*` /
    * `w-*`), which the primitive animates but deliberately does not size, since
    * the open extent is a per-call-site measurement. The panel's LAYOUT is the
-   * props above (`direction` / `triggerAt` / `align` / `gap` / `pad`), and this
+   * props above (`direction` / `triggerAt` / `align` / `gap`), and this
    * field cannot take it back: its `ClassName` brand means the value comes out
    * of `cn()`, so `no-adhoc-layout` reads its tokens and rejects any flow,
    * alignment, positioning or clipping class written here.
@@ -130,8 +132,6 @@ export interface FloatingActionProps extends Omit<
   align?: StackAlign;
   /** Gap between the trigger and the content, from the spacing ramp. */
   gap?: SpaceStep;
-  /** Padding inside the panel — the popover's own padding role (its rail). */
-  pad?: PopoverPadding;
   closeDelay?: number;
   anchor?: FloatingAnchor;
   /**
@@ -184,7 +184,6 @@ function FloatingActionPanel({
   triggerAt = "start",
   align,
   gap,
-  pad = "none",
   variant = "outlined",
   shape = "rounded",
   closeDelay,
@@ -327,14 +326,14 @@ function FloatingActionPanel({
           ref={panelRef}
           // THE popover panel — the one every popover, menu and floating
           // surface renders — so the open panel's paint (`--popover`, its ring,
-          // radius and shadow roles) and its padding rail are the theme's, never
+          // radius and shadow roles) and its inset (a part's) are the theme's, never
           // a lookalike of it. It is not a scroller here (`scroll={false}`): the
           // panel owns its overflow, clipping the morph below.
           scroll={false}
           // The morph below animates the panel's size itself; a size tween
           // of the same box would fight it.
           motion={false}
-          padding={pad}
+          surface={shape === "pill" ? "capsule" : "bare"}
           // Content is inert until it is revealed (open AND at rest): closed,
           // invisible (FadeIn) panel items must not be pointer- or
           // Tab-reachable; opening, they are still clipped at their collapsed

@@ -16,7 +16,8 @@ import {
   cn,
   OverlayPanel,
   type PopoverWidth,
-  type PopoverPadding,
+  POPOVER_LAYOUT_SURFACE,
+  type PopoverBody,
   type PopoverMaxHeight,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { ViewportOverlay } from "@plugins/primitives/plugins/css/plugins/viewport-overlay/web";
@@ -64,7 +65,7 @@ interface VirtualAnchor {
   contextElement?: Element;
 }
 
-export interface FloatingSurfaceProps {
+interface FloatingSurfaceBase {
   /** Whether the surface is shown. Returns `null` when false (or `anchor` is null). */
   open: boolean;
   /** The caret/selection rect or virtual element the surface anchors to. */
@@ -72,10 +73,6 @@ export interface FloatingSurfaceProps {
   children: React.ReactNode;
   /** Width role (default `"content"` — size to content). */
   width?: PopoverWidth;
-  /** Padding role (default `"xs"`). */
-  padding?: PopoverPadding;
-  /** The content is padded rows: publish the text rail (see `OverlayPanel`'s `rows`). */
-  rows?: boolean;
   /**
    * Max-height COMFORT CAP on top of the unconditional viewport fit (default
    * `"viewport"` — fit the space Floating UI measured, and nothing tighter).
@@ -113,6 +110,14 @@ export interface FloatingSurfaceProps {
   onPointerLeave?: PointerEventHandler<HTMLDivElement>;
 }
 
+/**
+ * The body is a LAYOUT chosen by what the content is (`flow`, the default: the
+ * theme's popover inset; `fill`: no inset, the content is a complete surface;
+ * `rows`: a list of menu rows), or — held, each one a pixel move waiting for a
+ * decision — a `padding` step on the rail. See `PopoverBody`.
+ */
+export type FloatingSurfaceProps = FloatingSurfaceBase & PopoverBody;
+
 /** A DOMRect anchor is wrapped into a virtual element; a virtual element passes through. */
 function toVirtualElement(anchor: FloatingAnchor): VirtualAnchor {
   if (anchor instanceof DOMRect) {
@@ -134,8 +139,9 @@ export function FloatingSurface({
   anchor,
   children,
   width = "content",
-  padding = "xs",
-  rows = false,
+  layout,
+  padding,
+  rows,
   maxHeight = "viewport",
   scroll = true,
   side = "bottom",
@@ -250,8 +256,9 @@ export function FloatingSurface({
         ref={setFloatingEl}
         style={floatingStyles}
         width={width}
-        padding={padding}
-        rows={rows}
+        {...(padding === undefined
+          ? { surface: POPOVER_LAYOUT_SURFACE[layout ?? "flow"] }
+          : { padding, rows })}
         maxHeight={maxHeight}
         scroll={scroll}
         onPointerEnter={onPointerEnter}

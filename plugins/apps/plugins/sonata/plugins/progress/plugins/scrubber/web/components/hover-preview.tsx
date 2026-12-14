@@ -72,6 +72,7 @@ export function HoverPreview({
   return (
     <FloatingSurface
       open
+      layout="snug"
       anchor={{
         getBoundingClientRect: () => {
           const track = trackRef.current;

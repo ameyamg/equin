@@ -171,8 +171,7 @@ function ArtifactsReady({
     <InlinePopover
       align="end"
       width="picker"
-      padding="xs"
-      rows
+      layout="rows"
       header={<ArtifactsHeader />}
       maxHeight="xl"
       open={open}

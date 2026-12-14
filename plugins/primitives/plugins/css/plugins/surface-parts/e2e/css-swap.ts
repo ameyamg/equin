@@ -37,7 +37,8 @@
 // `--crawl /app,/app2` (with or without `--states`) opens popups itself: on
 // each path, and on each screen its sidebar leads to (`--max-links`), every
 // popup trigger (`[aria-haspopup]`, one per label, `--max-triggers`) is
-// clicked, and a right click is tried on the first list row, the first tree
+// clicked (`--triggers` replaces that selector: popovers, `aria-haspopup=
+// "dialog"`, are left out by default), and a right click is tried on the first list row, the first tree
 // row and the first tab. Each popup that holds a `--hosts` element (a
 // selector; default: any menu or listbox host) is compared open, then
 // scrolled when it scrolls, then with each of its submenus open. The report
@@ -97,6 +98,12 @@ if ((statesFile === "" && crawl.length === 0) || base === "")
 const hosts = arg(
   "hosts",
   '[data-slot="dropdown-menu-content"], [data-slot="select-content"]',
+);
+/** What the crawl clicks. The default leaves popovers (`dialog`) out: pass
+ *  `--triggers '[aria-haspopup="dialog"]:not([disabled])'` to crawl them. */
+const triggerSelector = arg(
+  "triggers",
+  '[aria-haspopup]:not([aria-haspopup="false"]):not([aria-haspopup="dialog"]):not([disabled]):not([aria-disabled="true"])',
 );
 const maxTriggers = numArg("max-triggers", 30);
 const maxLinks = numArg("max-links", 12);
@@ -467,10 +474,8 @@ await withBrowser(async (h) => {
   async function triggers(path: string, done: Set<string>): Promise<void> {
     for (let i = 0; i < maxTriggers; i += 1) {
       const next = await page.evaluate(
-        (seen) => {
-          for (const el of document.querySelectorAll(
-            '[aria-haspopup]:not([aria-haspopup="false"]):not([aria-haspopup="dialog"]):not([disabled]):not([aria-disabled="true"])',
-          )) {
+        ({ seen, triggerSelector }) => {
+          for (const el of document.querySelectorAll(triggerSelector)) {
             if (el.getClientRects().length === 0) continue;
             const label = (
               el.getAttribute("aria-label") ??
@@ -495,7 +500,7 @@ await withBrowser(async (h) => {
           }
           return null;
         },
-        [...done, ...globalDone],
+        { seen: [...done, ...globalDone], triggerSelector },
       );
       if (next === null) return;
       (next.key.startsWith("global|") ? globalDone : done).add(next.key);

@@ -7,10 +7,11 @@ import { usePopupOpenMirror } from "@plugins/primitives/plugins/css/plugins/ui-k
 import { useFrameFocusDismiss } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/frame-focus-dismiss";
 import { useHoldDragDismiss } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/hold-drag-dismiss";
 import { OverlayPanel } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/overlay-panel";
-import type {
-  PopoverWidth,
-  PopoverPadding,
-  PopoverMaxHeight,
+import {
+  POPOVER_LAYOUT_SURFACE,
+  type PopoverWidth,
+  type PopoverBody,
+  type PopoverMaxHeight,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/popover-width";
 import { usePortalContainer } from "@plugins/primitives/plugins/overlay/plugins/portal-host/web";
 import { usePopupAnchorAtRest } from "@plugins/primitives/plugins/overlay/plugins/popup-open/web";
@@ -236,7 +237,8 @@ function PopoverContent({
   anchor,
   collisionAvoidance,
   width = "content",
-  padding = "panel",
+  layout,
+  padding,
   maxHeight = "viewport",
   header,
   footer,
@@ -267,8 +269,6 @@ function PopoverContent({
     className?: string;
     /** Closed width role; default size-to-content. */
     width?: PopoverWidth;
-    /** Padding role; default `panel` — the theme's popover inset (`md` unless a theme sets `popoverPad`). */
-    padding?: PopoverPadding;
     /**
      * Max-height COMFORT CAP on top of the unconditional viewport fit; default
      * `viewport` (fit the space Floating UI measured, and nothing tighter).
@@ -278,8 +278,6 @@ function PopoverContent({
     header?: React.ReactNode;
     /** Optional sticky footer strip under the content (see `OverlayPanel`). */
     footer?: React.ReactNode;
-    /** The content is padded rows: publish the text rail (see `OverlayPanel`). */
-    rows?: boolean;
     /**
      * `"content"`: the content is a surface part that brings its own inset,
      * strips and scroller (see `OverlayPanel`'s `scroll`). For a host that
@@ -305,7 +303,7 @@ function PopoverContent({
      * the focus (see `PhoneForm`).
      */
     phone?: PhoneForm;
-  }) {
+  } & PopoverBody) {
   // Portaled content escapes the originating window's DOM subtree to
   // document.body, so it no longer matches that window's [data-theme-scope]
   // block. Re-stamp the scope here (flowing through React context, which
@@ -375,11 +373,14 @@ function PopoverContent({
             render={
               <OverlayPanel
                 width={width}
-                padding={padding}
                 maxHeight={maxHeight}
                 header={header}
                 footer={footer}
-                rows={rows}
+                // On a part by what the content is (`layout`), unless the
+                // site is one of the held ones that still states a step.
+                {...(padding === undefined
+                  ? { surface: POPOVER_LAYOUT_SURFACE[layout ?? "flow"] }
+                  : { padding, rows })}
                 {...(scroll ? { scroll } : {})}
                 {...(sheet ? { sheet: "popup" as const } : {})}
                 className={className}

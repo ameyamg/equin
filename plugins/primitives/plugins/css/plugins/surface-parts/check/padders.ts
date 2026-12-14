@@ -26,7 +26,15 @@
 //     its content edge is not the region's and it cannot redeclare what it
 //     reads): it declares both `inherit`, and the stylesheet holds a child
 //     rule `:where(… .<name> …) > * { … }` that names the utility and resets
-//     both distances of that side to `0px`.
+//     both distances of that side to `0px`;
+//   - its CHILDREN ARE A REGION ON ITS PADDING (a strip, `part-at-edge-text`:
+//     it steps out by the distance it reads on itself and pads by a distance
+//     of its own, which its content box republishes): it declares both
+//     `inherit`, its padding on that side is, to the letter,
+//     `var(--part-strip-<side>)`, and the child rule that names it says
+//     `--part-out-fill-<side>: 0px; --part-out-edge-<side>:
+//     var(--part-strip-<side>)`. The distance the children read is the
+//     padding the strip applied.
 
 type Side = "start" | "end";
 const SIDES: readonly Side[] = ["start", "end"];
@@ -229,10 +237,13 @@ function topLevel(css: string, at: number): boolean {
 }
 
 /**
- * The class names whose children reset a side's step-out distances: named in
- * a `:where(.a, .b) > * { … }` rule that declares both distances `0px`.
+ * The class names named in a `:where(.a, .b) > * { … }` rule that declares a
+ * side's fill distance `0px` and its edge distance `value(side)`.
  */
-function childResets(css: string): Record<Side, Set<string>> {
+function childRules(
+  css: string,
+  value: (side: Side) => string,
+): Record<Side, Set<string>> {
   const out: Record<Side, Set<string>> = { start: new Set(), end: new Set() };
   // The whole selector, at the start of a rule: no prefix that would scope
   // the reset to some hosts, and never nested under another selector.
@@ -249,12 +260,23 @@ function childResets(css: string): Record<Side, Set<string>> {
     for (const side of SIDES) {
       if (
         declares(block, `--part-out-fill-${side}`, ["0px"]) &&
-        declares(block, `--part-out-edge-${side}`, ["0px"])
+        declares(block, `--part-out-edge-${side}`, [value(side)])
       )
         for (const name of names) out[side].add(name);
     }
   }
   return out;
+}
+
+/** The class names whose children reset a side's step-out distances. */
+function childResets(css: string): Record<Side, Set<string>> {
+  return childRules(css, () => "0px");
+}
+
+/** The class names whose children are told the strip's own padding is the
+ *  distance to their region's edge on a side. */
+function childStripRegions(css: string): Record<Side, Set<string>> {
+  return childRules(css, (side) => `var(--part-strip-${side})`);
 }
 
 /** Whether a block resets or publishes the step-out distances of a side,
@@ -264,8 +286,14 @@ function answersFor(
   block: Block,
   side: Side,
   resetByChildren: boolean,
+  stripRegion: boolean,
 ): boolean {
+  const i = side === "start" ? 0 : 1;
   return (
+    (stripRegion &&
+      declares(block, `--part-out-fill-${side}`, ["inherit"]) &&
+      declares(block, `--part-out-edge-${side}`, ["inherit"]) &&
+      inlinePair(block, "padding")?.[i] === `var(--part-strip-${side})`) ||
     (declares(block, `--part-out-fill-${side}`, ["0px"]) &&
       declares(block, `--part-out-edge-${side}`, [
         "0px",
@@ -346,6 +374,7 @@ function padsInline(block: Block): boolean {
 export function paddersWithoutReset(css: string): string[] {
   const code = withoutComments(css);
   const byChildren = childResets(code);
+  const strips = childStripRegions(code);
   return utilities(code)
     .filter(({ name, blocks }) =>
       blocks.some((block) => {
@@ -353,7 +382,12 @@ export function paddersWithoutReset(css: string): string[] {
         return SIDES.some(
           (side) =>
             padded.has(side) &&
-            !answersFor(block, side, byChildren[side].has(name)),
+            !answersFor(
+              block,
+              side,
+              byChildren[side].has(name),
+              strips[side].has(name),
+            ),
         );
       }),
     )

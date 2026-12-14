@@ -35,8 +35,8 @@ export default [
       "web/components/build-popover-content.tsx",
     ],
     kind: "debt",
-    task: "task-1796601557-bo8xit",
+    task: "task-1797255882-t7oywu",
     reason:
-      "Its host (a popover, a dialog or a companion panel) is not a `Part.Panel` yet, so a strip or a list inside it still reaches or follows the host's rail by hand. Goes when the host stands on the panel part.",
+      "The build popover stands on the panel part; its controls strip and the deployment chain are also drawn in the Builds pane, where they pay the pane's edge by hand (the rail's follow class, which reads the part's owed distance: 0 in the popover). Goes with the last feature uses of the rail.",
   },
 ] satisfies Exemptions;

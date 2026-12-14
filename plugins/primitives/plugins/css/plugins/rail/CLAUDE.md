@@ -86,8 +86,9 @@ own rail class adds the host's row pad, and every nested region reads its own,
 initial, 0px — so the text rail resets one level down by construction, with no
 specificity or source-order contest on the host. A two-part inset that already
 publishes the sum (`cp-panel`) sets its text rail to its rail. Hosts:
-`OverlayPanel` / `PopoverContent` / `InlinePopover` with `rows`, `Column
-inset`. Menus and listboxes are no longer among them: their panel is the menu
+the popovers held on a `padding` step with `rows` (`PopoverBody`'s held
+arm), `Column inset`. Menus, listboxes and popovers of rows
+(`layout="rows"`) are no longer among them: their panel is the menu
 part (`part-menu`), which publishes no rail and says its rows' text indent as
 `--part-text-indent-*` (ui-kit's `CLAUDE.md`, "A menu's panel takes no
 padding").
@@ -215,11 +216,10 @@ nothing was applied on its box and it steps out by nothing.
 Three narrow rules, each naming its replacement
 (research/2026-11-09-global-surface-owned-inset.md):
 
-- `rail/no-unowned-overlay` — `padding="none"` on an overlay host. Give the
-  panel a step; strips go in its `header` / `footer`, mid-content rules in a
-  `Band`. A child that is itself a complete surface (the control panel's
-  `cp-*`, a colour picker card, the folder browser) keeps `none` behind a
-  per-site disable saying so.
+- `rail/no-unowned-overlay` — `padding="none"` on an overlay host. On the
+  popover hosts the spelling is gone (a type error: a child that is itself a
+  complete surface is `layout="fill"`, a layout like the others and not
+  gated); the rule still reaches a hand-written `OverlayPanel`.
 - `rail/no-adhoc-band` — one element with a top/bottom border and a `px-*` /
   `py-*`. A strip whose inline inset is the rail's (`rail-band`, `rail-bleed`,
   `part-at-text`, `rail-follow`) is not ad hoc.

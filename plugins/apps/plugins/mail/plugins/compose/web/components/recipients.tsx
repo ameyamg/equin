@@ -456,6 +456,7 @@ function RecipientField({
             open={people.length > 0 || (suggest.kind === "failed" && !closed)}
             anchor={anchor}
             width="anchor"
+            layout="snug"
             maxHeight="md"
           >
             {suggest.kind === "failed" ? (

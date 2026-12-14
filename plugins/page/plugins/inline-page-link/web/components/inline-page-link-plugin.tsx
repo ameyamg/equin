@@ -118,7 +118,6 @@ function InlinePageLinkMenu({ caret }: { caret: CaretQuery }) {
       caret={caret}
       open={surfaceOpen}
       width="lg"
-      padding="xs"
       maxHeight="md"
     >
       {matchResource(pageOptionsResult, {

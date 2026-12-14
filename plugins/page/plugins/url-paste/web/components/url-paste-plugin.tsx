@@ -452,7 +452,7 @@ export function UrlPastePlugin({ block, editor }: BlockTextPluginProps) {
   );
 
   return (
-    <CaretTriggerMenu caret={caret} open={surfaceOpen} width="sm" padding="xs">
+    <CaretTriggerMenu caret={caret} open={surfaceOpen} width="sm">
       {/* eslint-disable-next-line data-view/no-adhoc-row-list -- Transient caret-menu
           chrome, not a collection of domain records: up to four fixed choices
           whose index IS the keyboard commit key. Same shape as the `/` menu's rows. */}

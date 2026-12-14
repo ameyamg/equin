@@ -379,11 +379,23 @@ async function probe(page: Page): Promise<Report> {
       // no rail number to compare with. A box that still reads the rail
       // there (a band, a bleed) lands on its fallback: counted, and the run
       // fails (`MENU_RAIL_READER`).
-      const inMenu = el.closest(".part-menu") !== null;
+      // The same for every floating panel on a part (`part-popover`,
+      // `part-bare`, `part-capsule`), except under something inside it that
+      // publishes the rail again (a surface part's region).
+      const inMenu =
+        el.closest(".part-menu, .part-popover, .part-bare, .part-capsule") !==
+          null &&
+        getComputedStyle(el).getPropertyValue("--rail-start").trim() === "";
       const parent = el.parentElement ?? el;
       const cl = el.classList;
       if (inMenu) {
-        if (!cl.contains("part-at-edge-pad") && isRailStrip(cl))
+        // `rail-bleed` is `part-at-edge-pad` under its old name: it reads
+        // the protocol, not the rail.
+        if (
+          !cl.contains("part-at-edge-pad") &&
+          !cl.contains("rail-bleed") &&
+          isRailStrip(cl)
+        )
           railReadersInMenu += 1;
         continue;
       }

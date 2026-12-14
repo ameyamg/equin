@@ -2,13 +2,20 @@ import {
   FloatingSurface,
   type FloatingSurfaceProps,
 } from "@plugins/primitives/plugins/overlay/plugins/floating-surface/web";
+import type { PopoverHeldPadding } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { caretAnchor } from "../internal/caret-anchor";
 import type { CaretQuery } from "../internal/use-caret-trigger";
 
 export interface CaretTriggerMenuProps extends Pick<
   FloatingSurfaceProps,
-  "width" | "padding" | "maxHeight" | "children"
+  "width" | "maxHeight" | "children"
 > {
+  /**
+   * Held: a step of the rail instead of the menu part's inset. Each use is a
+   * pixel move waiting for a decision (see `PopoverBody`); a trigger menu
+   * passes nothing.
+   */
+  padding?: PopoverHeldPadding;
   /** The `useCaretQuery` handle — supplies the reposition seed, dismissal, and id. */
   caret: CaretQuery;
   /** The surface's visibility — wire the menu's `surfaceOpen`. */
@@ -31,14 +38,17 @@ export function CaretTriggerMenu({
   caret,
   open,
   children,
+  padding,
   ...rest
 }: CaretTriggerMenuProps) {
   return (
     <FloatingSurface
       open={open}
-      // A trigger menu is a list of menu rows: its strips and empty states sit
-      // on the rows' text edge.
-      rows
+      // A trigger menu is a list of menu rows: it stands on the menu part, its
+      // strips and empty states on the rows' text edge.
+      {...(padding === undefined
+        ? { layout: "rows" as const }
+        : { padding, rows: true })}
       // Fall back to the editor's root rect when the live caret rect is all-zero
       // — a collapsed caret in an EMPTY block yields no usable rect (the gutter-+
       // draft flow opens on a fresh empty block). Anchoring to the block's own

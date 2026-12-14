@@ -99,8 +99,9 @@ interface OverlayPanelBaseProps extends Passthrough<HTMLDivElement> {
    * `"content"`: the panel still fits the viewport (and `maxHeight` applies),
    * but its content brings the scroller: a surface part (`Part.Panel`), whose
    * bars stay and whose body scrolls and fades. The panel is then a clamped
-   * column that pays no inset and draws no strip of its own: `padding`,
-   * `rows`, `header` and `footer` do not apply (the part owns all four).
+   * column that pays no inset and draws no strip of its own: `surface`,
+   * `padding`, `rows`, `header` and `footer` do not apply (the part owns
+   * them).
    * Written by a host that draws the part (`InlinePopover layout`), never by
    * feature code.
    */
@@ -149,24 +150,49 @@ interface OverlayPanelBaseProps extends Passthrough<HTMLDivElement> {
 }
 
 /**
+ * The part a floating panel stands on, by what its content IS (app.css,
+ * "THE MENU BODY" and "THE POPOVER BODIES"). None takes a step:
+ *
+ * - `menu`: rows (a menu, a popover whose content is a list of rows). The
+ *   body stands on the fill edge, `xs` from the panel's; rows bring their own
+ *   text in, and the header, the footer and loose text line up with it.
+ * - `listbox`: `menu` with no text indent (`SelectContent`, and the `snug`
+ *   popover layout: the `xs` inset around content that is not menu rows).
+ * - `popover`: loose content (a form, text, a picker). The body stands on the
+ *   text edge, the theme's popover inset from the panel's on every side.
+ * - `bare`: one child that is a complete surface or runs edge to edge (a
+ *   control panel, a colour picker, a surface part). The body pays nothing.
+ * - `capsule`: a pill around one line of controls (the floating action bar).
+ */
+export type OverlayPanelSurface =
+  "menu" | "listbox" | "popover" | "bare" | "capsule";
+
+const SURFACE_PART: Record<OverlayPanelSurface, string> = {
+  menu: "part-menu",
+  listbox: "part-menu part-listbox",
+  popover: "part-popover",
+  bare: "part-bare",
+  capsule: "part-capsule",
+};
+
+/**
  * Who states the panel's inset. Two arms, one per spacing system, for as long
  * as both exist (research/2026-12-07-global-one-spacing-system-rail-deletion.md):
  *
- * - `surface="menu"`: the panel is the MENU PART. Its body stands on the menu's
- *   fill edge and says how far in the rows' text is (`part-menu`, app.css);
- *   rows, separators, the header and loose children find their edge through
- *   the surface parts' edge protocol, and the panel publishes no rail. It takes no
- *   `padding` and no `rows`: a menu's inset is the part's. Written by the menu
- *   host (`DropdownMenuContent`).
- * - `surface="listbox"`: the same part, for `SelectContent`, with no text
- *   indent (`part-listbox`): a listbox's strip stands on the fill edge, as it
- *   did on the rail.
+ * - `surface`: the panel is a PART ({@link OverlayPanelSurface}). Its body
+ *   says where its edges are through the surface parts' edge protocol; rows,
+ *   separators, the header and footer strips and loose children find their
+ *   edge through it, and the panel publishes no rail. It takes no `padding`
+ *   and no `rows`: the inset is the part's. Written by a host
+ *   (`DropdownMenuContent`, `SelectContent`, `PopoverContent`,
+ *   `FloatingSurface`, `FloatingAction`), never by feature code.
  * - otherwise the panel is a rail region: `padding` picks its step and `rows`
- *   says its content is padded rows. The popover, dialog and caret-surface
- *   hosts, until each stands on a part.
+ *   says its content is padded rows. The dialog and sheet hosts, the tooltip
+ *   card, and the popovers whose step is not a part's (held: moving each onto
+ *   a part moves its pixels), until each stands on a part.
  */
 type OverlayPanelInsetProps =
-  | { surface: "menu" | "listbox"; padding?: never; rows?: never }
+  | { surface: OverlayPanelSurface; padding?: never; rows?: never }
   | {
       surface?: undefined;
       /** Padding role; default `panel` — the theme's popover inset (`md` unless a theme sets `popoverPad`). */
@@ -214,7 +240,7 @@ export function OverlayPanel({
   // role to one `rail-<step>`), so the panel is the publisher and the guard
   // belongs on its own box — the rail is measured from the publisher's PADDING
   // box, which for this bordered surface is one pixel inside its border box.
-  // On the menu part the panel publishes no rail and the guard stands down by
+  // On a part the panel publishes no rail and the guard stands down by
   // itself (it returns before measuring where no rail is published).
   const railRef = useRailGuard<HTMLDivElement>("OverlayPanel");
   // The node, for the size watch, beside the fade's, the rail's and the
@@ -297,12 +323,13 @@ export function OverlayPanel({
               sheet === "popup" &&
                 "sheet-motion data-open:sheet-enter data-ending-style:sheet-exit [--available-height:calc(0.85*(100dvh-var(--keyboard-inset)))]",
             ],
-        surfacePart !== undefined
-          ? ["part-menu", surfacePart === "listbox" && "part-listbox"]
-          : [
-              POPOVER_PADDING[part ? "none" : padding],
-              rows && !part && "rail-rows",
-            ],
+        // A surface part as the content pays its own inset: the panel around
+        // it pays nothing and is no rail region either.
+        part
+          ? SURFACE_PART.bare
+          : surfacePart !== undefined
+            ? SURFACE_PART[surfacePart]
+            : [POPOVER_PADDING[padding], rows && "rail-rows"],
         scroll &&
           POPOVER_MAX_HEIGHT[sheet === undefined ? maxHeight : "viewport"],
         scroll === true &&
@@ -333,7 +360,7 @@ export function OverlayPanel({
                 // A sheet's top strip: the grabber, then the header.
                 <SheetTop
                   header={part ? undefined : header}
-                  surface={surfacePart}
+                  surface={surfacePart !== undefined}
                 />
               )}
               {sheet === undefined && !part && header != null && (
@@ -354,9 +381,9 @@ export function OverlayPanel({
                 // its title. The inner `rail-band-region` republishes the strip's
                 // padding as the rail, so a child can bleed to the panel edge (a
                 // sideways-scrolling chip strip).
-                // On the menu part the strip reads the edge protocol alone
-                // (`part-at-edge-text`: out to the edge, back in to `text`),
-                // and nothing inside it steps out or owes.
+                // On a part the strip reads the edge protocol alone
+                // (`part-at-edge-text`: out to the edge, back in to `text`);
+                // its content box is a region on the strip's own padding.
                 <div
                   className={cn(
                     "sticky z-raised my-overlay-header pin-overlay-top border-b bg-popover py-sm",

@@ -73,7 +73,7 @@ export function TagsEditor(props: CellEditorProps): ReactNode {
         else setOpen(true);
       }}
       width="picker"
-      padding="xs"
+      layout="snug"
       maxHeight="xl"
       trigger={
         <Clip className="whitespace-nowrap">

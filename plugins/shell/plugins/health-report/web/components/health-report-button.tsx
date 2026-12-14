@@ -123,10 +123,8 @@ function HealthReportTrigger({
     <InlinePopover
       align="end"
       width="2xl"
-      // The rows are padded pills on the `xs` rail; the header's verdict sits
-      // on their text rail.
-      padding="xs"
-      rows
+      // The rows are padded pills; the header's verdict sits on their text.
+      layout="rows"
       header={<HealthReportHeader />}
       // A row writes its verdict out: no tooltip repeating it.
       tooltip={row ? undefined : label}

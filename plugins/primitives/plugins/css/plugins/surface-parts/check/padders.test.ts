@@ -91,6 +91,27 @@ describe("paddersWithoutReset", () => {
     ).toEqual(["unstepped"]);
   });
 
+  test("a strip whose children are a region on its padding", () => {
+    const KEEP =
+      "--part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit;";
+    const REGION =
+      "--part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--part-strip-start); --part-out-edge-end: var(--part-strip-end);";
+    const STRIP = `@utility strip { ${KEEP} --part-strip-start: 1rem; --part-strip-end: 1rem; margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end)); padding-inline: var(--part-strip-start) var(--part-strip-end); }`;
+    expect(
+      paddersWithoutReset(
+        `${STRIP}\n@layer base { :where(.strip) > * { ${REGION} } }`,
+      ),
+    ).toEqual([]);
+    // No child rule republishes the padding.
+    expect(paddersWithoutReset(STRIP)).toEqual(["strip"]);
+    // The children are told a distance the strip does not pad by.
+    expect(
+      paddersWithoutReset(
+        `${STRIP.replace("padding-inline: var(--part-strip-start) var(--part-strip-end)", "padding-inline: 2rem 2rem")}\n:where(.strip) > * { ${REGION} }`,
+      ),
+    ).toEqual(["strip"]);
+  });
+
   test("a box whose children reset answers with inherit", () => {
     const KEEP =
       "--part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit;";

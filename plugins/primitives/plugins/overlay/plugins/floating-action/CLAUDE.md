@@ -22,7 +22,7 @@ so it fades in on open.
 
 The panel is the primitive's flex box, so its flow is stated as roles it owns:
 `direction` (`row` | `col`), `triggerAt` (`start` | `end`), `align`, `gap` from
-the spacing ramp, and `pad` — the popover's own padding role. `triggerAt="end"` is the reversal: the trigger is
+the spacing ramp. It takes no inset: a pill is a capsule (the `2xs` around one line of controls, `part-capsule`), any other shape pays nothing (`part-bare`). `triggerAt="end"` is the reversal: the trigger is
 always the first DOM child, and reversing also flips where a clamped panel packs
 its items — which is what keeps the trigger flush against a bottom-anchored
 panel's bottom edge while the content is revealed above it. Stating that as
@@ -54,7 +54,7 @@ The morphing panel renders ui-kit's `OverlayPanel` — the one panel every
 popover, menu, select and floating surface renders — with `scroll={false}` (it
 owns its overflow: it clips its own morph). So the open panel wears the theme's
 overlay surface (`--popover`, `--popover-border` ring, `rounded-popover`,
-`shadow-popover`) and its padding rail, and cannot drift from a popover's look.
+`shadow-popover`) and stands on a panel part, and cannot drift from a popover's look.
 Collapsed, the `variant` lays its resting look over that paint (`ghost`:
 nothing; `outlined`: a translucent chip); open, the popover paint is the whole
 look, and the transition animates between the two. `glass` is the exception:
@@ -164,7 +164,6 @@ global action bar's `e2e/focus-restore.ts` checks this in Chromium.
     - `primitives/css/spacing.StackDirection`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.OverlayPanel`
-    - `primitives/css/ui-kit.PopoverPadding`
     - `primitives/dom/element-size.layoutHeightPx`
     - `primitives/dom/element-size.layoutWidthPx`
     - `primitives/dom/element-size.useResizeObserver`

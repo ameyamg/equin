@@ -60,7 +60,7 @@ export default createRule({
     schema: [],
     messages: {
       unowned:
-        "`padding=\"none\"` on `{{host}}` hands the panel's inset back to its content, so each child picks its own and the text edges stop lining up. Give the panel a step (`xs` for a menu-like list, the default `panel` otherwise), drop the children's own padding, put the top/bottom strips in the panel's `header` / `footer` props and a rule in mid-content in a `<Band>` (primitives/css/column). A child that is itself a complete surface keeps `none` behind a per-site disable saying so.",
+        "`padding=\"none\"` on `{{host}}` hands the panel's inset back to its content, so each child picks its own and the text edges stop lining up. Give the panel a step, drop the children's own padding, put the top/bottom strips in the panel's `header` / `footer` props and a rule in mid-content in a `<Band>` (primitives/css/column). A child that is itself a complete surface keeps `none` behind a per-site disable saying so.",
     },
   },
   defaultOptions: [],

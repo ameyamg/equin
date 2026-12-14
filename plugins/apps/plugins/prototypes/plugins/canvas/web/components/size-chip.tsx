@@ -172,7 +172,6 @@ export function SizeChip({ layout, noWholePage }: SizeChipProps): ReactElement {
               side="top"
               align="end"
               sideOffset={10}
-              padding="panel"
               aria-label="Size and zoom"
               className="w-[300px] max-w-(--available-width)"
             >

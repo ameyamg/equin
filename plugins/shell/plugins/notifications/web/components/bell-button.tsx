@@ -148,10 +148,9 @@ export function BellButton() {
       }
       align="end"
       width="xl"
-      // A menu-like list: the `xs` rail, rows publishing the text rail the
-      // header's title and the section labels sit on.
-      padding="xs"
-      rows
+      // A menu-like list: the header's title and the section labels sit on
+      // the rows' text.
+      layout="rows"
       header={
         open ? (
           <NotificationsHeader

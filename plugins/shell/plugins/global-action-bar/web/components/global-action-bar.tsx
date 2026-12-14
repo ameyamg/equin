@@ -445,8 +445,8 @@ export function FloatingActionBarHost() {
     // The bar is chrome wherever it is mounted: floating over the app it still
     // wears the chrome's fixed theme, exactly as the docked strip does inside
     // the tab bar. `none` because the floating panel paints its own card: a
-    // glass capsule (pill, `2xs` = 2px padding around the 32px `md` controls,
-    // so 36px tall) that is there collapsed and open alike.
+    // glass capsule (a pill pads the `2xs` step, 2px, around the 32px `md`
+    // controls, so 36px tall) that is there collapsed and open alike.
     <Theme name={chromeThemeScope} surface="none">
       <FloatingBar>
         {(growFrom, dragging, rowRoomPx) => (
@@ -467,7 +467,6 @@ export function FloatingActionBarHost() {
             suppressed={dragging}
             variant="glass"
             shape="pill"
-            pad="2xs"
             // No gap between the trigger and the reveal strip: the strip carries
             // its own 2px lead on the side facing the dot.
             gap="none"

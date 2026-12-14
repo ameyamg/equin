@@ -45,8 +45,13 @@ originates inside it) and the `data-open:` / `data-closed:` animation variants
 ```
 
 - **`open`** / **`anchor`** — returns `null` when `open` is false or `anchor` is null.
-- **`width`** / **`padding`** / **`maxHeight`** — the shared `ui-kit` role maps
-  (defaults `content` / `xs` / `viewport`). The surface always fits the viewport
+- **`width`** / **`maxHeight`** — the shared `ui-kit` role maps
+  (defaults `content` / `viewport`). **`layout`** — what the content is:
+  `flow` (default, the theme's popover inset), `fill` (no inset), `rows` (a
+  list of menu rows: the menu part), `snug` (the same `xs` inset around
+  content that is not menu rows). No step: `padding` exists only as
+  the held arm of `PopoverBody` (`2xs` / `sm` / `lg`, each a pixel move
+  waiting for a decision). The surface always fits the viewport
   and scrolls internally; `maxHeight` is only a comfort cap on top of that.
 - **`side`** / **`align`** / **`sideOffset`** — preferred placement (defaults
   `bottom` / `start` / `4`); flips on collision.
@@ -84,8 +89,9 @@ needs the surface element.
     - `primitives/css/ui-kit.availableWidthVar`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.OverlayPanel`
+    - `primitives/css/ui-kit.POPOVER_LAYOUT_SURFACE`
+    - `primitives/css/ui-kit.PopoverBody`
     - `primitives/css/ui-kit.PopoverMaxHeight`
-    - `primitives/css/ui-kit.PopoverPadding`
     - `primitives/css/ui-kit.PopoverWidth`
     - `primitives/css/viewport-overlay.ViewportOverlay`
   - Exports (types): `FloatingSurfaceProps`

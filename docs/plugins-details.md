@@ -63720,8 +63720,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `DetentSheetProps`
               - `MenuRowAction`
               - `OverlayPanelProps`
+              - `OverlayPanelSurface`
               - `PhoneForm`
               - `PopoverAnchorLostFault`
+              - `PopoverBody`
+              - `PopoverHeldPadding`
+              - `PopoverLayout`
               - `PopoverMaxHeight`
               - `PopoverPadding`
               - `PopoverWidth`
@@ -63792,6 +63796,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MenuSurfaceProvider`
               - `OverlayPanel`
               - `Popover`
+              - `POPOVER_LAYOUT_SURFACE`
               - `POPOVER_MAX_HEIGHT`
               - `POPOVER_PADDING`
               - `POPOVER_WIDTH`
@@ -68679,7 +68684,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.StackDirection`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.OverlayPanel`
-              - `primitives/css/ui-kit.PopoverPadding`
               - `primitives/dom/element-size.layoutHeightPx`
               - `primitives/dom/element-size.layoutWidthPx`
               - `primitives/dom/element-size.useResizeObserver`
@@ -68718,8 +68722,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.availableWidthVar`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.OverlayPanel`
+              - `primitives/css/ui-kit.POPOVER_LAYOUT_SURFACE`
+              - `primitives/css/ui-kit.PopoverBody`
               - `primitives/css/ui-kit.PopoverMaxHeight`
-              - `primitives/css/ui-kit.PopoverPadding`
               - `primitives/css/ui-kit.PopoverWidth`
               - `primitives/css/viewport-overlay.ViewportOverlay`
             - Exports (types): `FloatingSurfaceProps`
@@ -68776,9 +68781,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Web:
             - Uses:
               - `primitives/css/ui-kit.Popover`
+              - `primitives/css/ui-kit.PopoverBody`
               - `primitives/css/ui-kit.PopoverContent`
               - `primitives/css/ui-kit.PopoverMaxHeight`
-              - `primitives/css/ui-kit.PopoverPadding`
               - `primitives/css/ui-kit.PopoverTrigger`
               - `primitives/css/ui-kit.PopoverWidth`
               - `primitives/dom/input-mode.isFingerPointer`

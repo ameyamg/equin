@@ -343,6 +343,7 @@ export function PathBar({
         open={showPanel}
         anchor={anchor}
         width="anchor"
+        layout="snug"
         maxHeight="md"
       >
         {state.invalid && (

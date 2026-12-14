@@ -149,6 +149,7 @@ rail's follower chain, `--part-end` = `--rail-edge`):
 | a part region (`flow`, `page`) | out-edge = its text distance, out-fill = its row pad, owed 0 |
 | a `fill` body, a `Full`'s children | out 0, owed = the surface's text distance |
 | a menu's body (`part-menu`, ui-kit's `app.css`: `OverlayPanel surface="menu"` behind `DropdownMenuContent`, its submenus and the context menus; `surface="listbox"` behind `SelectContent`, which adds `part-listbox`: text indent 0) | out-edge = its fill distance (`xs`), out-fill 0, owed 0, `--part-end: closed`; **no rail** (it sets the rail's variables to `initial`). Beside the protocol: `--part-out-block-*` (its block padding: what its strips, fades and a search field reach across) and `--part-text-indent-*` (the row pad: how far in the rows' text is) |
+| a popover's body on a stylesheet part (ui-kit's `app.css`, behind `PopoverContent`, `HoverPopover`, `FloatingSurface`, `InlinePopover` with no `layout` or `layout="rows"`, `FloatingAction`): `part-popover` (the `flow` layout: the theme's popover pad on every side), `part-bare` (the `fill` layout: no inset), `part-menu` (the `rows` layout; with `part-listbox`, text indent 0, the `snug` layout and adaptive-bar's overflow panel), `part-capsule` (the pill floating action bar: `2xs`) | out-edge = its pad, out-fill 0, owed 0, `--part-end: closed`, `--part-out-block-*` = its block pad, text indent 0 (the row pad in `part-menu`); **no rail** |
 | a paying rail class (`rail-<step>`, `rail-x-<step>`, `rail-x-pane`, `rail-panel`, `rail-document`, `rail-band-region`) | out-edge = its rail, out-fill 0, owed 0 |
 | an owing rail class (`rail-owe-<step>`, `rail-owe-sidebar`), a grid table's rows | out 0, owed = its rail |
 | the control panel (`cp-panel`, an inline `cp-group`) | out-edge = its rail, each side its own |
@@ -167,9 +168,9 @@ primitives off the rail one family at a time):
 | a box pinned beside a sideways-scrolling table (`scroll.css`) | out-edge |
 | the `edge` placement with its pad, `part-at-edge-pad` (below): a menu's separator, the strips of the command palette and of a listbox, DataView's pinned toolbar band and its fade (the mask spans the surface; the follower inside pays what is owed) | out-edge |
 | the control panel's cancellers: `cp-row`, `cp-rule`, `cp-setting` (they step out to `--cp-panel-pad` short of the edge and pad by their own number; their children reset the distances, a child rule), a band's rule (`cp-band`), a menu's search field (`menu-field`: its room at the sides) | out-edge |
-| a menu's header and footer strips, a sheet's top strip over a menu (`part-at-edge-text`, ui-kit's `app.css`): out to the edge, back in by the step-out plus the row host's text indent | out-edge, `--part-text-indent-*` |
+| a menu's or a popover's header and footer strips, a sheet's top strip over one (`part-at-edge-text`, ui-kit's `app.css`): out to the edge, back in by the step-out plus the row host's text indent. Its children are a region on that padding (out-edge = the strip's pad, owed 0), so a child can step out to the panel's edge (the bell popover's sideways chip strips) | out-edge, `--part-text-indent-*` |
 | in a menu: the sticky strips' pin, the edge fades, a search field's room above itself (`menu-field`), loose text (`rail-text-indent`: `Placeholder`, `Loading`'s text) — each reads the rail's variable first (the hosts still on the rail), then the menu body's | `--part-out-block-*`, `--part-text-indent-*` |
-| still on the rail: bands (`rail-band`: its padding is the text rail, tasks 6 and 7), the popover, dialog and caret-surface hosts and their text rail (task 6), `Placeholder` and `Loading`'s text variant outside a menu | |
+| still on the rail: bands (`rail-band`: its padding is the text rail, tasks 6 and 7), the dialog and bottom-sheet hosts, the tooltip card and the popovers held on a `padding` step (`PopoverHeldPadding`: each a pixel move waiting for a decision) and their text rail (task 6), `Placeholder` and `Loading`'s text variant outside a menu | |
 
 **The placements.** A primitive or a declared local part that must stand on an
 edge writes a placement class; feature code never does (lint
@@ -374,6 +375,10 @@ the rule is counted nowhere: do not use one (use a shared component, else declar
   (`skin="popover"`) inside a popup that only floats, sizes and clamps it
   (`PopoverContent scroll="content"`), so a popover cannot be on the part
   without its clamp. `layout` excludes `padding` and `rows` (type errors).
+  With no `layout`, or `layout="rows"` / `"snug"` (the menu part's inset),
+  the popup stands on ui-kit's stylesheet part instead (no `Part.Panel`, so
+  no click-focusable scroller): where the UI-context chip's popover stands
+  until task-1796736900-5c9r5j lets it take `layout="flow"`.
   The skin: the theme's popover pad on every side (`partPopoverPad`, default
   the density group's `popoverPad`), bars padded as a popover's strips were
   (`partPopoverBarPadY`), no scrollbar gutter reserved, and the body paints

@@ -137,8 +137,8 @@ export function ControlPanelPopover({
         width="content"
         className="cp-surface"
         maxHeight={maxHeight}
-        // eslint-disable-next-line rail/no-unowned-overlay -- `cp-surface` / `cp-panel` is the control panel's own region owner and publishes its rail
-        padding="none"
+        // `cp-surface` / `cp-panel` is the control panel's own region owner.
+        layout="fill"
       >
         <ControlPanel aria-label={label}>
           <ControlPanelHostProvider host={POPOVER_HOST}>

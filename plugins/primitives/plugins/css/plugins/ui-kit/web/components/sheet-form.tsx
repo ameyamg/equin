@@ -177,9 +177,9 @@ export function SheetTop({
   className,
 }: {
   header?: ReactNode;
-  /** The panel is the menu part (`OverlayPanel surface`): the strip reads the
-   *  edge protocol, not the rail. */
-  surface?: "menu" | "listbox";
+  /** The panel is a part (`OverlayPanel surface`): the strip reads the edge
+   *  protocol, not the rail. */
+  surface?: boolean;
   className?: string;
 }) {
   const host = useContext(SheetHostContext)?.host ?? null;
@@ -242,7 +242,7 @@ export function SheetTop({
         // Pinned at the panel's true top edge, through its block padding
         // (`pin-overlay-top`), and bled up through it (`mt-overlay-edge`).
         "sticky z-raised touch-none pin-overlay-top mt-overlay-edge bg-popover",
-        surface !== undefined ? "part-at-edge-text" : "rail-band",
+        surface ? "part-at-edge-text" : "rail-band",
         // The header's room below it (`my-overlay-header`; its top half is
         // the strip's own bleed, said again).
         header != null && "my-overlay-header border-b pb-sm",
@@ -253,9 +253,7 @@ export function SheetTop({
         <div className="h-[5px] w-[38px] rounded-full bg-border" />
       </div>
       {header != null && (
-        <div className={surface !== undefined ? undefined : "rail-band-region"}>
-          {header}
-        </div>
+        <div className={surface ? undefined : "rail-band-region"}>{header}</div>
       )}
     </div>
   );

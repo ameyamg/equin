@@ -62,7 +62,7 @@ export function WebsiteLearnMenu() {
     <HoverPopover
       label="Learn"
       align="center"
-      padding="xs"
+      layout="snug"
       trigger={
         <Button
           variant="ghost"

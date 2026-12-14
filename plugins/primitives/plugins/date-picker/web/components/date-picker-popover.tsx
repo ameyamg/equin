@@ -25,7 +25,6 @@ export interface DatePickerPopoverProps extends DatePickerPanelProps {
   align?: InlinePopoverProps["align"];
   side?: InlinePopoverProps["side"];
   width?: InlinePopoverProps["width"];
-  padding?: InlinePopoverProps["padding"];
   tooltip?: InlinePopoverProps["tooltip"];
 }
 
@@ -45,7 +44,6 @@ export function DatePickerPopover({
   align,
   side,
   width,
-  padding,
   tooltip,
   onChange,
   onClear,
@@ -70,7 +68,6 @@ export function DatePickerPopover({
       align={align}
       side={side}
       width={width}
-      padding={padding}
       tooltip={tooltip}
     >
       <DatePickerPanel

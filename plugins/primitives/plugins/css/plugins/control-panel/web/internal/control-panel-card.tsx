@@ -88,8 +88,8 @@ export function ControlPanelCard({
         align={align}
         side={side}
         width="settings"
-        // eslint-disable-next-line rail/no-unowned-overlay -- `cp-card` / `cp-panel` is the control panel's own region owner and publishes its rail
-        padding="none"
+        // `cp-card` / `cp-panel` is the control panel's own region owner.
+        layout="fill"
         className="cp-card"
         initialFocus={(openType) =>
           openType === "keyboard" ? true : headRef.current

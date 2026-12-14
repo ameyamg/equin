@@ -467,7 +467,7 @@ function ReferencePill({
       >
         <Icon icon={referenceIcon} />
       </PopoverTrigger>
-      <PopoverContent side="top" align="start" padding="panel">
+      <PopoverContent side="top" align="start">
         <Stack gap="xs">
           <UploadDropzone
             accept="image/*"
@@ -591,7 +591,7 @@ function Cost({
       >
         {figure}
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" padding="panel">
+      <PopoverContent side="top" align="end">
         <div className="studio-costcard">
           {groups.map(({ provider, variants: mine }) => (
             <Fragment key={provider.entry.id}>

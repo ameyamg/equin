@@ -354,12 +354,31 @@ phone sheet's header stays on the fill edge, where it stood on the rail; debt,
 see the class's comment).
 Rows, separators, the header strip and loose children find their edge through
 the surface parts' edge protocol; the panel publishes no rail
-([`surface-parts`](../surface-parts/CLAUDE.md), "The edge protocol"). The
-popover, dialog and caret-surface hosts are still rail regions (`padding`,
-`rows`) until each stands on a part.
+([`surface-parts`](../surface-parts/CLAUDE.md), "The edge protocol").
 
-Four props, all optional, all visual: `width` · `padding` · `maxHeight` ·
-`header`. **Two things are invariants, not props** — a call site cannot forget
+**A popover's panel takes a layout, not a step.** `PopoverContent`,
+`HoverPopover` and `FloatingSurface` take `layout` (`PopoverBody`), chosen by
+what the content IS: `flow` (the default: loose content on the theme's
+popover inset, `part-popover`), `fill` (one child that is a complete surface
+or runs edge to edge, `part-bare`) or `rows` (a list of menu rows: the menu
+part, so the header and loose text line up with the rows' text), or `snug`
+(the same `xs` inset around content that is not menu rows — a toolbar, a
+caption, a picker drawing its own rows: no text indent). Each is an
+`OverlayPanel surface`, publishes its edges through the edge protocol and no
+rail. `FloatingAction` takes nothing: a pill is `part-capsule`, any other
+shape `part-bare`. `InlinePopover`'s `flow` / `fill` draw a `Part.Panel`
+instead (surface-parts). The header and footer strips of a panel on a part
+are `part-at-edge-text`, and their children are a region on the strip's
+padding, so a child can step out to the panel's edge.
+
+Held, and typed as such: `padding` (`PopoverHeldPadding`: `2xs` · `sm` · `lg`,
+with `rows`) keeps a popover on the rail at a step no layout has. Each site is
+a pixel move waiting for a decision; a new popover never writes one. The
+dialog, the bottom sheet and the tooltip card are still rail regions
+(`OverlayPanel padding`) until each stands on a part.
+
+Four props, all optional, all visual: `width` · `surface` (or, on the rail
+arm, `padding`) · `maxHeight` · `header`. **Two things are invariants, not props** — a call site cannot forget
 them, which is the whole point (a per-surface panel is how `PopoverContent`
 shipped with no height clamp at all while its four siblings each had a different
 one):
@@ -625,8 +644,12 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `DetentSheetProps`
     - `MenuRowAction`
     - `OverlayPanelProps`
+    - `OverlayPanelSurface`
     - `PhoneForm`
     - `PopoverAnchorLostFault`
+    - `PopoverBody`
+    - `PopoverHeldPadding`
+    - `PopoverLayout`
     - `PopoverMaxHeight`
     - `PopoverPadding`
     - `PopoverWidth`
@@ -697,6 +720,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `MenuSurfaceProvider`
     - `OverlayPanel`
     - `Popover`
+    - `POPOVER_LAYOUT_SURFACE`
     - `POPOVER_MAX_HEIGHT`
     - `POPOVER_PADDING`
     - `POPOVER_WIDTH`
