@@ -2,10 +2,13 @@ import { useRef, useState, type ReactElement, type ReactNode } from "react";
 import type {
   CardId,
   CardJson,
+  DeckFields,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import {
-  useCardKindParts,
-  type CardKindParts,
+  FieldView,
+  useDeckModel,
+  useFieldTypeParts,
+  type FieldTypeParts,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import { useEndpointMutation } from "@plugins/infra/plugins/endpoints/web";
 import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
@@ -60,8 +63,8 @@ const SUGGESTIONS_AFTER = 2;
 /** The card a thread is about, as the round has it. */
 export interface AskCard {
   readonly id: CardId;
-  /** The card kind's id (the deck's). */
-  readonly kind: string;
+  /** The deck's fields. */
+  readonly fields: DeckFields;
   readonly payload: CardJson;
 }
 
@@ -90,13 +93,17 @@ export function AskThread({
    */
   barBand?: boolean;
 }): ReactElement {
-  const parts = useCardKindParts(card.kind);
+  const model = useDeckModel(card.fields);
+  const partsOf = useFieldTypeParts();
   const rows = useCardMessages(card.id);
-  if (parts === null)
-    throw new Error(`flashcards ask: no card kind ${card.kind} here`);
-  const ask = parts.kind.ask;
+  const ask = model.ask;
+  // The parts of the type the agent's rows are written in, if the deck has them.
+  const parts = ask.lines === null ? null : partsOf(ask.lines.type);
   const name = ask.name(card.payload);
-  const Glyph = parts.CardGlyph;
+  const glyph =
+    ask.glyph !== null && model.fills(card.payload, null).has(ask.glyph.id)
+      ? ask.glyph
+      : null;
   return (
     <>
       <div
@@ -104,9 +111,14 @@ export function AskThread({
         data-bar-band={barBand ? "" : undefined}
       >
         <span className="fc-ask-ttl">
-          {Glyph === undefined ? null : (
+          {glyph === null ? null : (
             <span className="fc-ask-glyph">
-              <Glyph payload={card.payload} />
+              <FieldView
+                model={model}
+                field={glyph}
+                card={{ payload: card.payload, derived: null }}
+                size="glyph"
+              />
             </span>
           )}
           <b className="fc-ask-title">{name}</b>
@@ -198,11 +210,12 @@ function Thread({
   name,
 }: {
   card: AskCard;
-  parts: CardKindParts;
+  parts: FieldTypeParts | null;
   turn: Turn;
   rows: readonly AskMessageRow[];
   name: string;
 }): ReactElement {
+  const model = useDeckModel(card.fields);
   const { current, past } = splitThreads(rows, turn);
   const ask = useEndpointMutation(askCardEndpoint);
   const toast = useToast();
@@ -229,7 +242,7 @@ function Thread({
   const asked = new Set(
     rows.flatMap((m) => (m.role === "user" && m.text !== null ? [m.text] : [])),
   );
-  const suggestions = parts.kind.ask
+  const suggestions = model.ask
     .suggestions(card.payload)
     .filter((q) => !asked.has(q))
     .slice(0, current.length === 0 ? SUGGESTIONS_FIRST : SUGGESTIONS_AFTER);
@@ -382,7 +395,7 @@ function PastThread({
   parts,
 }: {
   messages: readonly AskMessageRow[];
-  parts: CardKindParts;
+  parts: FieldTypeParts | null;
 }): ReactElement {
   const { open, triggerProps, contentProps } = useCollapsible();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -436,7 +449,7 @@ function Message({
   parts,
 }: {
   message: AskMessageRow;
-  parts: CardKindParts;
+  parts: FieldTypeParts | null;
 }): ReactElement {
   if (message.role === "user")
     return <div className="fc-ask-me">{message.text}</div>;
@@ -505,15 +518,15 @@ function FailedReply({
   );
 }
 
-/** A written reply: its paragraphs (bold and italic drawn), bullets and the kind's rows. */
+/** A written reply: its paragraphs (bold and italic drawn), bullets and the deck's rows. */
 function Reply({
   reply,
   parts,
 }: {
   reply: AskReply;
-  parts: CardKindParts;
+  parts: FieldTypeParts | null;
 }): ReactElement {
-  const Line = parts.AskLine;
+  const Line = parts?.AskLine;
   return (
     <>
       {reply.blocks.map((b, i) => {

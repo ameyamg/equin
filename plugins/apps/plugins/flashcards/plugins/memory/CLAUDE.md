@@ -111,9 +111,11 @@ the direction is a deck setting.
     - `apps/flashcards/decks._flashcardsDecks`
     - `apps/flashcards/decks._flashcardsNodes`
     - `apps/flashcards/decks._flashcardsPlacements`
+    - `apps/flashcards/decks.fieldTypeOf`
     - `database.db`
     - `database/sql-column.parsedJson`
     - `database/sql-column.parsedText`
+    - `database/sql-projection.parsed`
     - `ids.idColumn`
     - `ids.IdKinds`
     - `ids.idRef`

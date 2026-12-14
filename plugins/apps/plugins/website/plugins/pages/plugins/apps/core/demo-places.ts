@@ -61,6 +61,6 @@ export const APP_DEMO_PLACES: Readonly<Record<string, AppDemoPlace>> = {
   // nothing until used).
   party: { home: "/keyboard-party", shot: "/keyboard-party" },
   // Demo's decks: Toki Pona a few rounds in, Portuguese for the Lisbon trip,
-  // World capitals with its flags.
+  // World flags (a real flag per country).
   flashcards: { home: "/flashcards", shot: "/flashcards" },
 };

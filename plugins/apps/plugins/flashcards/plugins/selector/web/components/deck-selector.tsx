@@ -6,7 +6,7 @@ import {
   type DeckId,
   type NodeId,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
-import { useCardKindParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
+import { useFieldTypeParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import type { DeckProgress } from "@plugins/apps/plugins/flashcards/plugins/memory/core";
 import { useEndpointMutation } from "@plugins/infra/plugins/endpoints/web";
 import { NumberStepper } from "@plugins/primitives/plugins/css/plugins/number-stepper/web";
@@ -27,18 +27,23 @@ interface SettingsBody {
   roundSize?: number;
 }
 
-/** Saves part of what the user chose on a deck (the rest is kept). */
+/**
+ * Saves part of what the user chose on a deck (the rest is kept). Sent with
+ * `mutate`, never awaited: a refused save is shown to the user by the
+ * mutation layer's own error toast ("Couldn't save your change", with the
+ * server's words), and the live deck read keeps showing what is saved.
+ */
 function useDeckSettingsSave(deckId: DeckId) {
   const settings = useEndpointMutation(updateDeckSettingsEndpoint);
-  return (body: SettingsBody) =>
-    settings.mutateAsync({ params: { deckId }, body });
+  return (body: SettingsBody): void =>
+    settings.mutate({ params: { deckId }, body });
 }
 
 /**
  * What a round of the deck asks (the prototype's `selector()`): the section
  * deck's presets (saved selections) as chips, the section tree as tri-state
- * boxes with each section's known bar, then — for a kind
- * that draws its faces as chips — the faces shown and recalled. The one
+ * boxes with each section's known bar, then — for a deck with more than two
+ * faces — the faces shown and recalled. The one
  * control for it, on a deck card at home and in the round's settings pane;
  * every choice is saved on the deck as it is made.
  */
@@ -71,43 +76,55 @@ export function DeckSelector({
         nodes={nodes}
         picked={picked}
         presets={presets}
-        onPick={(next) => void save({ pickedNodeIds: [...next] as NodeId[] })}
+        onPick={(next) => save({ pickedNodeIds: [...next] as NodeId[] })}
       />
       <SectionPicker
-        kind={deck.kind}
+        fields={deck.fields}
         nodes={nodes}
         picked={picked}
         progress={progress}
         generations={generations}
         examples={examples}
-        onPick={(next) => void save({ pickedNodeIds: [...next] as NodeId[] })}
+        onPick={(next) => save({ pickedNodeIds: [...next] as NodeId[] })}
       />
       <DeckFaces deck={deck} onSave={save} />
     </>
   );
 }
 
-/** The Show / Recall pickers, for a kind that draws its faces as chips. */
+/**
+ * The Show / Recall pickers, for a deck with more than two faces: the face
+ * fields its cards fill, each drawn as its type's sample (else its label).
+ */
 function DeckFaces({
   deck,
   onSave,
 }: {
   deck: DeckRow;
-  onSave: (body: SettingsBody) => Promise<unknown>;
+  onSave: (body: SettingsBody) => void;
 }): ReactNode {
-  const parts = useCardKindParts(deck.kind);
-  if (parts?.FaceChip === undefined) return null;
+  const partsOf = useFieldTypeParts();
+  const faces = deck.fields.fields.filter((f) => f.role === "face");
+  if (faces.length <= 2) return null;
+  const filled = new Set(deck.filledFields);
   return (
     <FacePicker
-      faces={parts.kind.faces}
-      Chip={parts.FaceChip}
+      faces={faces.filter((f) => filled.has(f.id))}
+      chipOf={(f) => {
+        const Sample = partsOf(f.type)?.Sample;
+        return Sample !== undefined ? (
+          <Sample field={f} />
+        ) : (
+          <span>{f.label}</span>
+        );
+      }}
       show={deck.showFaces}
       recall={deck.recallFaces}
       onChange={(next) => {
         const problem = directionProblem(next);
         if (problem !== null)
           throw new Error(`face picker made no direction: ${problem}`);
-        void onSave({
+        onSave({
           showFaces: [...next.show],
           recallFaces: [...next.recall],
         });
@@ -140,7 +157,7 @@ export function RoundSizeStepper({
       max={ROUND_SIZE_MAX}
       step={SIZE_STEP}
       label="Cards per round"
-      onChange={(roundSize) => void save({ roundSize })}
+      onChange={(roundSize) => save({ roundSize })}
     />
   );
 }

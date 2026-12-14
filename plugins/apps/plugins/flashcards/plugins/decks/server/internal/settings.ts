@@ -6,12 +6,12 @@ import {
   directionProblem,
   updateDeckSettingsEndpoint,
 } from "../../core";
-import { cardKindOf } from "./card-kinds";
 import { _flashcardsDecks, _flashcardsNodes } from "./tables";
 
 /**
  * `updateDeckSettingsEndpoint`: the fields sent replace the deck's, after
- * checking them against the deck (its sections, its kind's faces). One
+ * checking them against the deck (its sections, its face fields — data on
+ * the deck, so no field type's plugin is needed to check them). One
  * transaction holding the deck's row, so two tabs' changes never mix into a
  * direction neither chose.
  */
@@ -22,7 +22,7 @@ export const handleUpdateDeckSettings = implement(
     return db.transaction(async (tx) => {
       const [deck] = await tx
         .select({
-          kind: _flashcardsDecks.kind,
+          fields: _flashcardsDecks.fields,
           showFaces: _flashcardsDecks.showFaces,
           recallFaces: _flashcardsDecks.recallFaces,
         })
@@ -32,13 +32,9 @@ export const handleUpdateDeckSettings = implement(
       if (deck === undefined) throw new HttpError(404, `No deck ${deckId}`);
 
       if (body.showFaces !== undefined || body.recallFaces !== undefined) {
-        const kind = cardKindOf(deck.kind);
-        if (kind === null)
-          throw new HttpError(
-            409,
-            `no card kind "${deck.kind}" here: its faces cannot be checked`,
-          );
-        const faces = new Set(kind.kind.faces.map((f) => f.id));
+        const faces = new Set(
+          deck.fields.fields.filter((f) => f.role === "face").map((f) => f.id),
+        );
         const direction = {
           show: body.showFaces ?? deck.showFaces,
           recall: body.recallFaces ?? deck.recallFaces,
@@ -49,7 +45,7 @@ export const handleUpdateDeckSettings = implement(
         if (unknown.length > 0)
           throw new HttpError(
             400,
-            `no face ${unknown.join(", ")} on a ${kind.kind.label} card`,
+            `no face ${unknown.join(", ")} on this deck's cards`,
           );
         const problem = directionProblem(direction);
         if (problem !== null)

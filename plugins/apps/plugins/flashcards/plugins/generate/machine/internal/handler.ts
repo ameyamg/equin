@@ -3,7 +3,7 @@ import { db } from "@plugins/database/server";
 import {
   _flashcardsDecks,
   _flashcardsNodes,
-  cardKindOf,
+  generatorOf,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/server";
 import { nodeIdKind } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import { HttpError } from "@plugins/infra/plugins/endpoints/core";
@@ -19,7 +19,7 @@ export const handleGenerateMore = implementMachine(
       .select({
         deckId: _flashcardsNodes.deckId,
         notes: _flashcardsNodes.notes,
-        kind: _flashcardsDecks.kind,
+        fields: _flashcardsDecks.fields,
       })
       .from(_flashcardsNodes)
       .innerJoin(
@@ -33,8 +33,11 @@ export const handleGenerateMore = implementMachine(
         400,
         "This section has no notes to write cards from: only a lesson does.",
       );
-    if (cardKindOf(node.kind)?.generate === undefined)
-      throw new HttpError(400, `No card kind here writes ${node.kind} cards.`);
+    const by = node.fields.generate?.by;
+    if (by === undefined)
+      throw new HttpError(400, "This deck writes no cards of its own.");
+    if (generatorOf(by) === null)
+      throw new HttpError(400, `No generator ${by} here.`);
     if ((await generateMoreJob.inFlight([nodeId])).has(nodeId))
       return { kind: "running" as const };
     await markRunning(nodeId, node.deckId);

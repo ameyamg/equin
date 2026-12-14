@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { INTERVIEW_FORMAT_ID, interviewToDocument } from "./interview-format";
-import { qaKind } from "./kind";
+import { compileDeck } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import { GENERIC_FIELD_TYPES } from "@plugins/apps/plugins/flashcards/plugins/field-types/core";
+import { QA_DECK } from "./deck";
+
+const qaDeck = compileDeck(QA_DECK, (id) =>
+  GENERIC_FIELD_TYPES.find((t) => t.id === id),
+);
 
 // A made-up file in the interview-flashcards/v2 shape: two domains, a node
 // holding cards of its own and a child, one card with a figure.
@@ -109,7 +115,7 @@ describe("interviewToDocument", () => {
     };
     for (const s of r.document.sections) walk(s);
     expect(all).toHaveLength(4);
-    for (const p of all) expect(qaKind.checkPayload(p).ok).toBe(true);
+    for (const p of all) expect(qaDeck.checkCard(p).ok).toBe(true);
   });
 
   test("a file cut short is refused, never a smaller deck", () => {

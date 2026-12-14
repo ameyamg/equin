@@ -1,24 +1,27 @@
-import type { DeckDocument } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
-import type { QaPayload } from "@plugins/apps/plugins/flashcards/plugins/qa/core";
+import type {
+  DeckDocument,
+  DeckFields,
+} from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import type { QaCard } from "@plugins/apps/plugins/flashcards/plugins/qa/core";
 
-// Demo's Flashcards: two question & answer decks. "Portuguese for Lisbon" is
-// the European Portuguese (never Brazilian) Demo is learning for the spring
-// trip to Lisbon — greetings, the café, getting around, numbers and time,
-// shopping and eating out — each card the English asked, the Portuguese
-// recalled, and a pronunciation hint with a usage note. "World capitals" is a
-// geography deck: capitals by continent (the country's flag drawn on reveal)
-// and flags by continent (the flag IS the question). Only flags simple
-// geometry draws faithfully are drawn — official proportions as the viewBox,
-// official colours as literal fills — by the small generators below.
+// Demo's Flashcards, as data: "Portuguese for Lisbon" is the European
+// Portuguese (never Brazilian) Demo is learning for the spring trip to Lisbon
+// — greetings, the café, getting around, numbers and time, shopping and
+// eating out — a question & answer deck, each card the English asked, the
+// Portuguese recalled, and a pronunciation hint with a usage note. "World
+// flags" is a geography deck of its own fields: each country's real flag
+// (flag-icons' drawing, vendored with its MIT licence in
+// `data/flashcards/flags/`), its name and its capital, one section per
+// continent.
 
-/** One card, checked against the kind's payload type. */
-const qa = (card: QaPayload): QaPayload => card;
+/** One card, checked against the question & answer deck's card type. */
+const qa = (card: QaCard): QaCard => card;
 
 // ---------------------------------------------------------------------------
 // Portuguese for Lisbon
 // ---------------------------------------------------------------------------
 
-const GREETINGS: QaPayload[] = [
+const GREETINGS: QaCard[] = [
   qa({
     question: "Hello",
     answer: "Olá",
@@ -98,7 +101,7 @@ const GREETINGS: QaPayload[] = [
   }),
 ];
 
-const CAFE: QaPayload[] = [
+const CAFE: QaCard[] = [
   qa({
     question: "An espresso (the Lisbon word)",
     answer: "Uma bica",
@@ -167,7 +170,7 @@ const CAFE: QaPayload[] = [
   }),
 ];
 
-const GETTING_AROUND: QaPayload[] = [
+const GETTING_AROUND: QaCard[] = [
   qa({
     question: "Where is…? (a place)",
     answer: "Onde fica…?",
@@ -242,7 +245,7 @@ const GETTING_AROUND: QaPayload[] = [
   }),
 ];
 
-const NUMBERS_AND_TIME: QaPayload[] = [
+const NUMBERS_AND_TIME: QaCard[] = [
   qa({
     question: "One, two, three",
     answer: "Um (uma), dois (duas), três",
@@ -308,7 +311,7 @@ const NUMBERS_AND_TIME: QaPayload[] = [
   }),
 ];
 
-const SHOPPING_AND_EATING_OUT: QaPayload[] = [
+const SHOPPING_AND_EATING_OUT: QaCard[] = [
   qa({
     question: "A table for two, please",
     answer: "Uma mesa para dois, por favor",
@@ -426,747 +429,543 @@ export const PORTUGUESE_DECK: { name: string; document: DeckDocument } = {
 };
 
 // ---------------------------------------------------------------------------
-// Flags: small generators over official proportions and colours
+// World flags
 // ---------------------------------------------------------------------------
 
-/** A number as the SVG writes it: at most two decimals. */
-const n = (v: number): string => String(Math.round(v * 100) / 100);
-
-const svg = (w: number, h: number, body: string): string =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(w)} ${n(h)}">${body}</svg>`;
-
-const rect = (x: number, y: number, w: number, h: number, fill: string) =>
-  `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${fill}"/>`;
-
-const circle = (cx: number, cy: number, r: number, fill: string) =>
-  `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="${fill}"/>`;
-
-/** Stripes as [colour, weight] pairs, across the flag's height or width. */
-type Band = readonly [colour: string, weight: number];
-
-/** Horizontal stripes, top to bottom, sized by their weights. */
-function horizontalBands(w: number, h: number, bands: readonly Band[]): string {
-  const total = bands.reduce((s, [, weight]) => s + weight, 0);
-  let y = 0;
-  return bands
-    .map(([colour, weight]) => {
-      const height = (h * weight) / total;
-      const r = rect(0, y, w, height, colour);
-      y += height;
-      return r;
-    })
-    .join("");
-}
-
-/** Vertical stripes, hoist to fly, sized by their weights. */
-function verticalBands(w: number, h: number, bands: readonly Band[]): string {
-  const total = bands.reduce((s, [, weight]) => s + weight, 0);
-  let x = 0;
-  return bands
-    .map(([colour, weight]) => {
-      const width = (w * weight) / total;
-      const r = rect(x, 0, width, h, colour);
-      x += width;
-      return r;
-    })
-    .join("");
-}
-
-const horizontalFlag = (w: number, h: number, bands: readonly Band[]) =>
-  svg(w, h, horizontalBands(w, h, bands));
-
-const verticalFlag = (w: number, h: number, bands: readonly Band[]) =>
-  svg(w, h, verticalBands(w, h, bands));
-
-/** One arm pair of a Nordic cross: the vertical bar at x, the horizontal at y, t thick. */
-type CrossBar = { colour: string; x: number; y: number; t: number };
-
-/** A Nordic cross flag: a field and one or two crosses drawn over it, outer first. */
-function nordicCross(
-  w: number,
-  h: number,
-  field: string,
-  crosses: readonly CrossBar[],
-) {
-  return svg(
-    w,
-    h,
-    rect(0, 0, w, h, field) +
-      crosses
-        .map(
-          (c) =>
-            rect(c.x, 0, c.t, h, c.colour) + rect(0, c.y, w, c.t, c.colour),
-        )
-        .join(""),
-  );
-}
+/** World flags' field ids: its faces' ids and its cards' payload keys. */
+export const WORLD_FLAGS_FIELDS = {
+  flag: "flag",
+  country: "country",
+  capital: "capital",
+  note: "note",
+} as const;
 
 /**
- * A five-pointed star's ten vertices around (cx, cy), outer radius r. With
- * `towards`, one point aims at that point; otherwise one points straight up.
+ * World flags' fields: a country's flag (its real SVG, drawn as an image in
+ * its own colours), its name and its capital — three faces, so the deck
+ * has a Show / Recall picker — and a note folded behind Explain (a capital
+ * that is a common trap, a look-alike flag). Shown the flag, recall the
+ * country and its capital. A card is the same card by its country.
  */
-function starPoints(
-  cx: number,
-  cy: number,
-  r: number,
-  towards?: { x: number; y: number },
-) {
-  const inner = r * (Math.sin(Math.PI / 10) / Math.sin((3 * Math.PI) / 10));
-  const first =
-    towards === undefined
-      ? -Math.PI / 2
-      : Math.atan2(towards.y - cy, towards.x - cx);
-  const points: string[] = [];
-  for (let k = 0; k < 10; k++) {
-    const angle = first + (k * Math.PI) / 5;
-    const radius = k % 2 === 0 ? r : inner;
-    points.push(
-      `${n(cx + radius * Math.cos(angle))},${n(cy + radius * Math.sin(angle))}`,
-    );
-  }
-  return points.join(" ");
+export const WORLD_FLAGS_DECK: DeckFields = {
+  fields: [
+    {
+      id: WORLD_FLAGS_FIELDS.flag,
+      label: "Flag",
+      type: "image",
+      role: "face",
+      required: true,
+    },
+    {
+      id: WORLD_FLAGS_FIELDS.country,
+      label: "Country",
+      type: "text",
+      role: "face",
+      required: true,
+      options: { look: "prompt" },
+    },
+    {
+      id: WORLD_FLAGS_FIELDS.capital,
+      label: "Capital",
+      type: "text",
+      role: "face",
+      required: true,
+      options: { look: "prompt" },
+    },
+    {
+      id: WORLD_FLAGS_FIELDS.note,
+      label: "Note",
+      type: "text",
+      role: "extra",
+      fold: "Explain",
+    },
+  ],
+  identity: [WORLD_FLAGS_FIELDS.country],
+  summary: [WORLD_FLAGS_FIELDS.country, WORLD_FLAGS_FIELDS.capital],
+  chip: [WORLD_FLAGS_FIELDS.country],
+  defaultDirection: {
+    show: [WORLD_FLAGS_FIELDS.flag],
+    recall: [WORLD_FLAGS_FIELDS.country, WORLD_FLAGS_FIELDS.capital],
+  },
+};
+
+/** A World flags card's payload. */
+export interface WorldFlagCard {
+  flag: { svg: string; alt: string };
+  country: string;
+  capital: string;
+  note?: string;
 }
 
-const star = (
-  cx: number,
-  cy: number,
-  r: number,
-  fill: string,
-  towards?: { x: number; y: number },
-) => `<polygon points="${starPoints(cx, cy, r, towards)}" fill="${fill}"/>`;
-
-/** USA, 19:10 (in thousandths of the height): 13 stripes, 50 stars in 9 rows of 6 and 5. */
-function usaFlag(): string {
-  const W = 1900;
-  const H = 1000;
-  const stripe = H / 13;
-  let body = rect(0, 0, W, H, "#B22234");
-  for (let k = 1; k < 13; k += 2)
-    body += rect(0, k * stripe, W, stripe, "#FFFFFF");
-  body += rect(0, 0, 760, 7 * stripe, "#3C3B6E");
-  const stars: string[] = [];
-  for (let row = 0; row < 9; row++) {
-    const even = row % 2 === 0;
-    for (let col = 0; col < (even ? 6 : 5); col++) {
-      const x = 63 * (even ? 2 * col + 1 : 2 * col + 2);
-      stars.push(`<polygon points="${starPoints(x, 54 * (row + 1), 30.8)}"/>`);
-    }
-  }
-  return svg(W, H, `${body}<g fill="#FFFFFF">${stars.join("")}</g>`);
-}
-
-/** China, 3:2 on a 30 × 20 grid: the big star, and four small ones each pointing at it. */
-function chinaFlag(): string {
-  const big = { x: 5, y: 5 };
-  const yellow = "#FFFF00";
-  const small = [
-    [10, 2],
-    [12, 4],
-    [12, 7],
-    [10, 9],
-  ] as const;
-  return svg(
-    30,
-    20,
-    rect(0, 0, 30, 20, "#EE1C25") +
-      star(big.x, big.y, 3, yellow) +
-      small.map(([x, y]) => star(x, y, 1, yellow, big)).join(""),
-  );
-}
-
-/**
- * Turkey, 3:2, in hundredths of the height G = 600 (the flag law's
- * construction): outer crescent circle at G/2 from the hoist, diameter G/2;
- * inner circle G/16 further, diameter 2G/5; the star's circle (diameter G/4)
- * starts G/3 past the inner circle's hoist edge, one point towards the hoist.
- */
-function turkeyFlag(): string {
-  const red = "#E30A17";
-  const white = "#FFFFFF";
-  const G = 600;
-  const outerX = G / 2;
-  const innerX = outerX + G / 16;
-  const innerR = G / 5;
-  const starR = G / 8;
-  const starX = innerX - innerR + G / 3 + starR;
-  return svg(
-    900,
-    600,
-    rect(0, 0, 900, 600, red) +
-      circle(outerX, 300, G / 4, white) +
-      circle(innerX, 300, innerR, red) +
-      star(starX, 300, starR, white, { x: 0, y: 300 }),
-  );
-}
-
-/** Greece, 3:2 on a 27 × 18 grid: nine stripes, a white cross in a 5-stripe blue canton. */
-function greeceFlag(): string {
-  const blue = "#0D5EAF";
-  const white = "#FFFFFF";
-  let body = rect(0, 0, 27, 18, blue);
-  for (let k = 1; k < 9; k += 2) body += rect(0, k * 2, 27, 2, white);
-  body +=
-    rect(0, 0, 10, 10, blue) +
-    rect(4, 0, 2, 10, white) +
-    rect(0, 4, 10, 2, white);
-  return svg(27, 18, body);
-}
-
-type Flag = { svg: string; alt: string };
-
-/** Every flag drawn, by country. */
-const FLAGS = {
-  // Europe
-  France: {
-    svg: verticalFlag(900, 600, [
-      ["#0055A4", 1],
-      ["#FFFFFF", 1],
-      ["#EF4135", 1],
-    ]),
-    alt: "Flag of France: vertical blue, white and red stripes",
-  },
-  Italy: {
-    svg: verticalFlag(900, 600, [
-      ["#009246", 1],
-      ["#FFFFFF", 1],
-      ["#CE2B37", 1],
-    ]),
-    alt: "Flag of Italy: vertical green, white and red stripes",
-  },
-  Germany: {
-    svg: horizontalFlag(1000, 600, [
-      ["#000000", 1],
-      ["#DD0000", 1],
-      ["#FFCE00", 1],
-    ]),
-    alt: "Flag of Germany: horizontal black, red and gold stripes",
-  },
-  Ireland: {
-    svg: verticalFlag(1200, 600, [
-      ["#169B62", 1],
-      ["#FFFFFF", 1],
-      ["#FF883E", 1],
-    ]),
-    alt: "Flag of Ireland: vertical green, white and orange stripes",
-  },
-  Belgium: {
-    svg: verticalFlag(900, 780, [
-      ["#000000", 1],
-      ["#FDDA24", 1],
-      ["#EF3340", 1],
-    ]),
-    alt: "Flag of Belgium: vertical black, yellow and red stripes, nearly square",
-  },
-  Netherlands: {
-    svg: horizontalFlag(900, 600, [
-      ["#AE1C28", 1],
-      ["#FFFFFF", 1],
-      ["#21468B", 1],
-    ]),
-    alt: "Flag of the Netherlands: horizontal red, white and blue stripes",
-  },
-  Austria: {
-    svg: horizontalFlag(900, 600, [
-      ["#C8102E", 1],
-      ["#FFFFFF", 1],
-      ["#C8102E", 1],
-    ]),
-    alt: "Flag of Austria: horizontal red, white and red stripes",
-  },
-  Poland: {
-    svg: horizontalFlag(800, 500, [
-      ["#FFFFFF", 1],
-      ["#DC143C", 1],
-    ]),
-    alt: "Flag of Poland: white over red",
-  },
-  Ukraine: {
-    svg: horizontalFlag(900, 600, [
-      ["#0057B7", 1],
-      ["#FFD700", 1],
-    ]),
-    alt: "Flag of Ukraine: blue over yellow",
-  },
-  Russia: {
-    svg: horizontalFlag(900, 600, [
-      ["#FFFFFF", 1],
-      ["#0039A6", 1],
-      ["#D52B1E", 1],
-    ]),
-    alt: "Flag of Russia: horizontal white, blue and red stripes",
-  },
-  Hungary: {
-    svg: horizontalFlag(1200, 600, [
-      ["#CD2A3E", 1],
-      ["#FFFFFF", 1],
-      ["#436F4D", 1],
-    ]),
-    alt: "Flag of Hungary: horizontal red, white and green stripes",
-  },
-  Estonia: {
-    svg: horizontalFlag(1100, 700, [
-      ["#0072CE", 1],
-      ["#000000", 1],
-      ["#FFFFFF", 1],
-    ]),
-    alt: "Flag of Estonia: horizontal blue, black and white stripes",
-  },
-  Lithuania: {
-    svg: horizontalFlag(1000, 600, [
-      ["#FDB913", 1],
-      ["#006A44", 1],
-      ["#C1272D", 1],
-    ]),
-    alt: "Flag of Lithuania: horizontal yellow, green and red stripes",
-  },
-  Sweden: {
-    svg: nordicCross(16, 10, "#006AA7", [
-      { colour: "#FECC00", x: 5, y: 4, t: 2 },
-    ]),
-    alt: "Flag of Sweden: a yellow Nordic cross on blue",
-  },
-  Norway: {
-    svg: nordicCross(22, 16, "#BA0C2F", [
-      { colour: "#FFFFFF", x: 6, y: 6, t: 4 },
-      { colour: "#00205B", x: 7, y: 7, t: 2 },
-    ]),
-    alt: "Flag of Norway: a blue Nordic cross edged in white on red",
-  },
-  Denmark: {
-    svg: nordicCross(37, 28, "#C8102E", [
-      { colour: "#FFFFFF", x: 12, y: 12, t: 4 },
-    ]),
-    alt: "Flag of Denmark: a white Nordic cross on red",
-  },
-  Finland: {
-    svg: nordicCross(18, 11, "#FFFFFF", [
-      { colour: "#002F6C", x: 5, y: 4, t: 3 },
-    ]),
-    alt: "Flag of Finland: a blue Nordic cross on white",
-  },
-  Iceland: {
-    svg: nordicCross(25, 18, "#02529C", [
-      { colour: "#FFFFFF", x: 7, y: 7, t: 4 },
-      { colour: "#DC1E35", x: 8, y: 8, t: 2 },
-    ]),
-    alt: "Flag of Iceland: a red Nordic cross edged in white on blue",
-  },
-  Switzerland: {
-    svg: svg(
-      32,
-      32,
-      rect(0, 0, 32, 32, "#DA291C") +
-        rect(13, 6, 6, 20, "#FFFFFF") +
-        rect(6, 13, 20, 6, "#FFFFFF"),
-    ),
-    alt: "Flag of Switzerland: a white cross on a square red field",
-  },
-  Greece: {
-    svg: greeceFlag(),
-    alt: "Flag of Greece: nine blue and white stripes, a white cross on a blue square in the corner",
-  },
-  // Asia
-  Japan: {
-    svg: svg(
-      900,
-      600,
-      rect(0, 0, 900, 600, "#FFFFFF") + circle(450, 300, 180, "#BC002D"),
-    ),
-    alt: "Flag of Japan: a red disc on white",
-  },
-  China: {
-    svg: chinaFlag(),
-    alt: "Flag of China: one large and four small yellow stars on red",
-  },
-  Vietnam: {
-    svg: svg(
-      30,
-      20,
-      rect(0, 0, 30, 20, "#DA251D") + star(15, 10, 6, "#FFFF00"),
-    ),
-    alt: "Flag of Vietnam: a yellow star on red",
-  },
-  Thailand: {
-    svg: horizontalFlag(900, 600, [
-      ["#A51931", 1],
-      ["#F4F5F8", 1],
-      ["#2D2A4A", 2],
-      ["#F4F5F8", 1],
-      ["#A51931", 1],
-    ]),
-    alt: "Flag of Thailand: red, white, a double-width blue, white and red stripes",
-  },
-  Indonesia: {
-    svg: horizontalFlag(900, 600, [
-      ["#CE1126", 1],
-      ["#FFFFFF", 1],
-    ]),
-    alt: "Flag of Indonesia: red over white",
-  },
-  Bangladesh: {
-    svg: svg(
-      1000,
-      600,
-      rect(0, 0, 1000, 600, "#006A4E") + circle(450, 300, 200, "#F42A41"),
-    ),
-    alt: "Flag of Bangladesh: a red disc, set towards the hoist, on green",
-  },
-  Laos: {
-    svg: svg(
-      900,
-      600,
-      horizontalBands(900, 600, [
-        ["#CE1126", 1],
-        ["#002868", 2],
-        ["#CE1126", 1],
-      ]) + circle(450, 300, 120, "#FFFFFF"),
-    ),
-    alt: "Flag of Laos: a white disc on a blue band between two red stripes",
-  },
-  Turkey: {
-    svg: turkeyFlag(),
-    alt: "Flag of Turkey: a white crescent and star on red",
-  },
-  // Africa
-  Nigeria: {
-    svg: verticalFlag(1200, 600, [
-      ["#008751", 1],
-      ["#FFFFFF", 1],
-      ["#008751", 1],
-    ]),
-    alt: "Flag of Nigeria: vertical green, white and green stripes",
-  },
-  Botswana: {
-    svg: horizontalFlag(36, 24, [
-      ["#75AADB", 9],
-      ["#FFFFFF", 1],
-      ["#000000", 4],
-      ["#FFFFFF", 1],
-      ["#75AADB", 9],
-    ]),
-    alt: "Flag of Botswana: light blue with a black stripe edged in white across the middle",
-  },
-  Mali: {
-    svg: verticalFlag(900, 600, [
-      ["#14B53A", 1],
-      ["#FCD116", 1],
-      ["#CE1126", 1],
-    ]),
-    alt: "Flag of Mali: vertical green, yellow and red stripes",
-  },
-  Mauritius: {
-    svg: horizontalFlag(900, 600, [
-      ["#EA2839", 1],
-      ["#1A206D", 1],
-      ["#FFD500", 1],
-      ["#00A551", 1],
-    ]),
-    alt: "Flag of Mauritius: horizontal red, blue, yellow and green stripes",
-  },
-  Gabon: {
-    svg: horizontalFlag(800, 600, [
-      ["#009E60", 1],
-      ["#FCD116", 1],
-      ["#3A75C4", 1],
-    ]),
-    alt: "Flag of Gabon: horizontal green, yellow and blue stripes",
-  },
-  // Americas
-  "United States": {
-    svg: usaFlag(),
-    alt: "Flag of the United States: thirteen red and white stripes, fifty white stars on a blue canton",
-  },
-  Colombia: {
-    svg: horizontalFlag(900, 600, [
-      ["#FCD116", 2],
-      ["#003893", 1],
-      ["#CE1126", 1],
-    ]),
-    alt: "Flag of Colombia: a wide yellow stripe over blue and red",
-  },
-  Chile: {
-    svg: svg(
-      1500,
-      1000,
-      rect(0, 0, 1500, 500, "#FFFFFF") +
-        rect(0, 500, 1500, 500, "#D52B1E") +
-        rect(0, 0, 500, 500, "#0039A6") +
-        star(250, 250, 125, "#FFFFFF"),
-    ),
-    alt: "Flag of Chile: white over red, a white star on a blue square in the corner",
-  },
-  Peru: {
-    svg: verticalFlag(900, 600, [
-      ["#D91023", 1],
-      ["#FFFFFF", 1],
-      ["#D91023", 1],
-    ]),
-    alt: "Flag of Peru: vertical red, white and red stripes",
-  },
-  // Oceania
-  Palau: {
-    svg: svg(
-      800,
-      500,
-      rect(0, 0, 800, 500, "#4AADD6") + circle(350, 250, 150, "#FFDE00"),
-    ),
-    alt: "Flag of Palau: a yellow disc, set towards the hoist, on light blue",
-  },
-} satisfies Record<string, Flag>;
-
-type FlagCountry = keyof typeof FLAGS;
-
-// ---------------------------------------------------------------------------
-// World capitals
-// ---------------------------------------------------------------------------
-
-type Continent = "Europe" | "Asia" | "Africa" | "Americas" | "Oceania";
-const CONTINENTS: readonly Continent[] = [
+/** World flags' sections, in order: one per continent. */
+export const CONTINENTS = [
   "Europe",
   "Asia",
   "Africa",
   "Americas",
   "Oceania",
-];
+] as const;
+type Continent = (typeof CONTINENTS)[number];
 
-/** A country, its capital, and a note when the capital is a common trap. */
-type Capital = {
+/**
+ * A country: its ISO 3166-1 alpha-2 code (its flag is
+ * `data/flashcards/flags/<code>.svg`, flag-icons' 4×3 drawing), what the
+ * flag shows in words (the image's alt), and a note when the capital is a
+ * common trap or the flag has a look-alike.
+ */
+interface Country {
+  continent: Continent;
+  code: string;
   country: string;
   capital: string;
-  continent: Continent;
+  flag: string;
   note?: string;
-};
+}
 
-const CAPITALS: readonly Capital[] = [
-  { continent: "Europe", country: "Portugal", capital: "Lisbon" },
-  { continent: "Europe", country: "Spain", capital: "Madrid" },
-  { continent: "Europe", country: "the United Kingdom", capital: "London" },
-  { continent: "Europe", country: "France", capital: "Paris" },
-  { continent: "Europe", country: "Italy", capital: "Rome" },
-  { continent: "Europe", country: "Germany", capital: "Berlin" },
-  { continent: "Europe", country: "Ireland", capital: "Dublin" },
-  { continent: "Europe", country: "Belgium", capital: "Brussels" },
+const COUNTRIES: readonly Country[] = [
+  // Europe
   {
     continent: "Europe",
-    country: "the Netherlands",
-    capital: "Amsterdam",
-    note: "Amsterdam is the capital by the constitution; the government and parliament sit in The Hague.",
+    code: "pt",
+    country: "Portugal",
+    capital: "Lisbon",
+    flag: "green at the hoist, red beyond, the national arms on the line between",
   },
-  { continent: "Europe", country: "Austria", capital: "Vienna" },
-  { continent: "Europe", country: "Poland", capital: "Warsaw" },
-  { continent: "Europe", country: "Ukraine", capital: "Kyiv" },
-  { continent: "Europe", country: "Sweden", capital: "Stockholm" },
-  { continent: "Europe", country: "Norway", capital: "Oslo" },
-  { continent: "Europe", country: "Denmark", capital: "Copenhagen" },
-  { continent: "Europe", country: "Finland", capital: "Helsinki" },
-  { continent: "Europe", country: "Iceland", capital: "Reykjavík" },
   {
     continent: "Europe",
+    code: "es",
+    country: "Spain",
+    capital: "Madrid",
+    flag: "red, a double-width yellow and red stripes, the coat of arms towards the hoist",
+  },
+  {
+    continent: "Europe",
+    code: "gb",
+    country: "United Kingdom",
+    capital: "London",
+    flag: "the Union Jack: red and white crosses over a white-edged red saltire on blue",
+  },
+  {
+    continent: "Europe",
+    code: "fr",
+    country: "France",
+    capital: "Paris",
+    flag: "vertical blue, white and red stripes",
+  },
+  {
+    continent: "Europe",
+    code: "it",
+    country: "Italy",
+    capital: "Rome",
+    flag: "vertical green, white and red stripes",
+  },
+  {
+    continent: "Europe",
+    code: "de",
+    country: "Germany",
+    capital: "Berlin",
+    flag: "horizontal black, red and gold stripes",
+  },
+  {
+    continent: "Europe",
+    code: "ie",
+    country: "Ireland",
+    capital: "Dublin",
+    flag: "vertical green, white and orange stripes",
+    note: "Ivory Coast's flag has the same colours in reverse: orange at the hoist.",
+  },
+  {
+    continent: "Europe",
+    code: "be",
+    country: "Belgium",
+    capital: "Brussels",
+    flag: "vertical black, yellow and red stripes",
+  },
+  {
+    continent: "Europe",
+    code: "nl",
+    country: "Netherlands",
+    capital: "Amsterdam",
+    flag: "horizontal red, white and blue stripes",
+    note: "Amsterdam is the capital by the constitution; the government and parliament sit in The Hague. Luxembourg's flag is the same, with a lighter blue and a longer shape.",
+  },
+  {
+    continent: "Europe",
+    code: "at",
+    country: "Austria",
+    capital: "Vienna",
+    flag: "horizontal red, white and red stripes",
+  },
+  {
+    continent: "Europe",
+    code: "pl",
+    country: "Poland",
+    capital: "Warsaw",
+    flag: "white over red",
+    note: "Upside down it would be Indonesia's (or Monaco's): red over white.",
+  },
+  {
+    continent: "Europe",
+    code: "ua",
+    country: "Ukraine",
+    capital: "Kyiv",
+    flag: "blue over yellow",
+  },
+  {
+    continent: "Europe",
+    code: "ru",
+    country: "Russia",
+    capital: "Moscow",
+    flag: "horizontal white, blue and red stripes",
+    note: "Slovenia, Slovakia and Serbia use the same colours, each with a coat of arms.",
+  },
+  {
+    continent: "Europe",
+    code: "hu",
+    country: "Hungary",
+    capital: "Budapest",
+    flag: "horizontal red, white and green stripes",
+  },
+  {
+    continent: "Europe",
+    code: "ee",
+    country: "Estonia",
+    capital: "Tallinn",
+    flag: "horizontal blue, black and white stripes",
+  },
+  {
+    continent: "Europe",
+    code: "lt",
+    country: "Lithuania",
+    capital: "Vilnius",
+    flag: "horizontal yellow, green and red stripes",
+  },
+  {
+    continent: "Europe",
+    code: "se",
+    country: "Sweden",
+    capital: "Stockholm",
+    flag: "a yellow Nordic cross on blue",
+  },
+  {
+    continent: "Europe",
+    code: "no",
+    country: "Norway",
+    capital: "Oslo",
+    flag: "a blue Nordic cross edged in white on red",
+  },
+  {
+    continent: "Europe",
+    code: "dk",
+    country: "Denmark",
+    capital: "Copenhagen",
+    flag: "a white Nordic cross on red",
+  },
+  {
+    continent: "Europe",
+    code: "fi",
+    country: "Finland",
+    capital: "Helsinki",
+    flag: "a blue Nordic cross on white",
+    note: "The blue cross is the Nordic one, set towards the hoist, like Sweden's and Denmark's.",
+  },
+  {
+    continent: "Europe",
+    code: "is",
+    country: "Iceland",
+    capital: "Reykjavík",
+    flag: "a red Nordic cross edged in white on blue",
+  },
+  {
+    continent: "Europe",
+    code: "ch",
     country: "Switzerland",
     capital: "Bern",
+    flag: "a white cross on red",
     note: "Not Zurich or Geneva: Bern is the federal city, where the government sits.",
   },
-  { continent: "Europe", country: "Greece", capital: "Athens" },
-  { continent: "Europe", country: "Hungary", capital: "Budapest" },
-  { continent: "Asia", country: "Japan", capital: "Tokyo" },
-  { continent: "Asia", country: "China", capital: "Beijing" },
-  { continent: "Asia", country: "South Korea", capital: "Seoul" },
-  { continent: "Asia", country: "India", capital: "New Delhi" },
-  { continent: "Asia", country: "Thailand", capital: "Bangkok" },
+  {
+    continent: "Europe",
+    code: "gr",
+    country: "Greece",
+    capital: "Athens",
+    flag: "nine blue and white stripes, a white cross on a blue square in the corner",
+  },
+  // Asia
   {
     continent: "Asia",
+    code: "jp",
+    country: "Japan",
+    capital: "Tokyo",
+    flag: "a red disc on white",
+    note: "Bangladesh's disc is red on green, and set towards the hoist; Palau's is yellow on blue.",
+  },
+  {
+    continent: "Asia",
+    code: "cn",
+    country: "China",
+    capital: "Beijing",
+    flag: "one large and four small yellow stars on red",
+  },
+  {
+    continent: "Asia",
+    code: "kr",
+    country: "South Korea",
+    capital: "Seoul",
+    flag: "a red and blue taegeuk circled by four black trigrams on white",
+  },
+  {
+    continent: "Asia",
+    code: "in",
+    country: "India",
+    capital: "New Delhi",
+    flag: "horizontal saffron, white and green stripes, a navy-blue wheel in the middle",
+  },
+  {
+    continent: "Asia",
+    code: "th",
+    country: "Thailand",
+    capital: "Bangkok",
+    flag: "red, white, a double-width blue, white and red stripes",
+  },
+  {
+    continent: "Asia",
+    code: "vn",
     country: "Vietnam",
     capital: "Hanoi",
+    flag: "a yellow star on red",
     note: "Not Ho Chi Minh City (Saigon), the largest city: Hanoi, in the north.",
   },
   {
     continent: "Asia",
-    country: "Indonesia",
-    capital: "Jakarta",
-    note: "A new capital, Nusantara on Borneo, is being built, but Jakarta remains the capital for now.",
+    code: "la",
+    country: "Laos",
+    capital: "Vientiane",
+    flag: "a white disc on a blue band between two red stripes",
   },
-  { continent: "Asia", country: "Bangladesh", capital: "Dhaka" },
   {
     continent: "Asia",
+    code: "id",
+    country: "Indonesia",
+    capital: "Jakarta",
+    flag: "red over white",
+    note: "A new capital, Nusantara on Borneo, is being built, but Jakarta remains the capital for now. Monaco's flag is the same red over white, only squarer; Poland's is white over red.",
+  },
+  {
+    continent: "Asia",
+    code: "bd",
+    country: "Bangladesh",
+    capital: "Dhaka",
+    flag: "a red disc, set towards the hoist, on green",
+    note: "The disc sits slightly towards the hoist, so it looks centred when the flag flies.",
+  },
+  {
+    continent: "Asia",
+    code: "tr",
     country: "Turkey",
     capital: "Ankara",
+    flag: "a white crescent and star on red",
     note: "Not Istanbul, the largest city: Ankara has been the capital since 1923.",
   },
-  { continent: "Africa", country: "Egypt", capital: "Cairo" },
+  // Africa
   {
     continent: "Africa",
+    code: "eg",
+    country: "Egypt",
+    capital: "Cairo",
+    flag: "horizontal red, white and black stripes, a golden eagle in the middle",
+  },
+  {
+    continent: "Africa",
+    code: "ma",
     country: "Morocco",
     capital: "Rabat",
+    flag: "a green five-pointed star outline on red",
     note: "Not Casablanca or Marrakesh: Rabat, on the Atlantic coast.",
   },
-  { continent: "Africa", country: "Kenya", capital: "Nairobi" },
   {
     continent: "Africa",
+    code: "ke",
+    country: "Kenya",
+    capital: "Nairobi",
+    flag: "black, red and green stripes edged in white, a Maasai shield and spears in the middle",
+  },
+  {
+    continent: "Africa",
+    code: "ng",
     country: "Nigeria",
     capital: "Abuja",
+    flag: "vertical green, white and green stripes",
     note: "Not Lagos, the largest city: Abuja has been the capital since 1991.",
   },
   {
     continent: "Africa",
+    code: "za",
     country: "South Africa",
     capital: "Pretoria",
+    flag: "a green Y edged in white and gold, a black triangle at the hoist, red above and blue below",
     note: "South Africa has three: Pretoria (government), Cape Town (parliament) and Bloemfontein (courts).",
   },
-  { continent: "Africa", country: "Ethiopia", capital: "Addis Ababa" },
-  { continent: "Africa", country: "Botswana", capital: "Gaborone" },
+  {
+    continent: "Africa",
+    code: "et",
+    country: "Ethiopia",
+    capital: "Addis Ababa",
+    flag: "horizontal green, yellow and red stripes, a yellow star on a blue disc",
+  },
+  {
+    continent: "Africa",
+    code: "bw",
+    country: "Botswana",
+    capital: "Gaborone",
+    flag: "light blue with a black stripe edged in white across the middle",
+  },
+  {
+    continent: "Africa",
+    code: "ml",
+    country: "Mali",
+    capital: "Bamako",
+    flag: "vertical green, yellow and red stripes",
+    note: "Guinea's flag has the same colours reversed: red at the hoist.",
+  },
+  {
+    continent: "Africa",
+    code: "mu",
+    country: "Mauritius",
+    capital: "Port Louis",
+    flag: "horizontal red, blue, yellow and green stripes",
+  },
+  {
+    continent: "Africa",
+    code: "ga",
+    country: "Gabon",
+    capital: "Libreville",
+    flag: "horizontal green, yellow and blue stripes",
+  },
+  // Americas
   {
     continent: "Americas",
-    country: "the United States",
+    code: "us",
+    country: "United States",
     capital: "Washington, D.C.",
+    flag: "thirteen red and white stripes, fifty white stars on a blue canton",
   },
   {
     continent: "Americas",
+    code: "ca",
     country: "Canada",
     capital: "Ottawa",
+    flag: "a red maple leaf on a white square between two red bands",
     note: "Not Toronto or Montreal: Ottawa, in Ontario on the border with Quebec.",
   },
-  { continent: "Americas", country: "Mexico", capital: "Mexico City" },
   {
     continent: "Americas",
+    code: "mx",
+    country: "Mexico",
+    capital: "Mexico City",
+    flag: "vertical green, white and red stripes, an eagle on a cactus in the middle",
+  },
+  {
+    continent: "Americas",
+    code: "br",
     country: "Brazil",
     capital: "Brasília",
+    flag: "a yellow diamond on green, a starry blue globe in it",
     note: "Not Rio de Janeiro: Brasília, a planned city, has been the capital since 1960.",
   },
-  { continent: "Americas", country: "Argentina", capital: "Buenos Aires" },
-  { continent: "Americas", country: "Chile", capital: "Santiago" },
-  { continent: "Americas", country: "Colombia", capital: "Bogotá" },
-  { continent: "Americas", country: "Peru", capital: "Lima" },
+  {
+    continent: "Americas",
+    code: "ar",
+    country: "Argentina",
+    capital: "Buenos Aires",
+    flag: "light blue, white and light blue stripes, a golden sun in the middle",
+  },
+  {
+    continent: "Americas",
+    code: "cl",
+    country: "Chile",
+    capital: "Santiago",
+    flag: "white over red, a white star on a blue square in the corner",
+    note: "Texas's state flag is similar, but its blue runs the whole height of the hoist.",
+  },
+  {
+    continent: "Americas",
+    code: "co",
+    country: "Colombia",
+    capital: "Bogotá",
+    flag: "a wide yellow stripe over blue and red",
+  },
+  {
+    continent: "Americas",
+    code: "pe",
+    country: "Peru",
+    capital: "Lima",
+    flag: "vertical red, white and red stripes",
+  },
+  // Oceania
   {
     continent: "Oceania",
+    code: "au",
     country: "Australia",
     capital: "Canberra",
+    flag: "blue, the Union Jack in the corner, a large white star below it and the Southern Cross",
     note: "Not Sydney or Melbourne: Canberra was built as a compromise between the two.",
   },
   {
     continent: "Oceania",
+    code: "nz",
     country: "New Zealand",
     capital: "Wellington",
+    flag: "blue, the Union Jack in the corner, four red stars edged in white",
     note: "Not Auckland, the largest city: Wellington, at the south of the North Island.",
   },
-  { continent: "Oceania", country: "Fiji", capital: "Suva" },
+  {
+    continent: "Oceania",
+    code: "fj",
+    country: "Fiji",
+    capital: "Suva",
+    flag: "light blue, the Union Jack in the corner, the shield of Fiji in the fly",
+  },
+  {
+    continent: "Oceania",
+    code: "pw",
+    country: "Palau",
+    capital: "Ngerulmud",
+    flag: "a yellow disc, set towards the hoist, on light blue",
+    note: "Not Koror, the largest town: Ngerulmud, on Babeldaob, since 2006.",
+  },
 ];
 
-/** The drawn flag of a country, when there is one ("the Netherlands" → Netherlands). */
-const flagOf = (country: string): Flag | undefined =>
-  (FLAGS as Record<string, Flag>)[country.replace(/^the /, "")];
+/** The flag files World flags reads: `flags/<code>.svg` in `data/flashcards/`, one per country. */
+export const WORLD_FLAG_FILES: readonly string[] = COUNTRIES.map(
+  (c) => `flags/${c.code}.svg`,
+);
 
-const capitalCard = (c: Capital): QaPayload => {
-  const flag = flagOf(c.country);
-  return qa({
-    question: `Capital of ${c.country}?`,
-    answer: c.capital,
-    ...(flag === undefined ? {} : { figure: { ...flag, side: "answer" } }),
-    ...(c.note === undefined ? {} : { explanation: c.note }),
+/**
+ * World flags: one card per country — its real flag (from `flagSvg`, the
+ * file `flags/<code>.svg` holds), its name, its capital and a note — in one
+ * section per continent.
+ */
+export function worldFlagsDeck(flagSvg: (file: string) => string): {
+  name: string;
+  document: DeckDocument;
+} {
+  const card = (c: Country): WorldFlagCard => ({
+    flag: {
+      svg: flagSvg(`flags/${c.code}.svg`),
+      alt: `Flag of ${c.country}: ${c.flag}`,
+    },
+    country: c.country,
+    capital: c.capital,
+    ...(c.note === undefined ? {} : { note: c.note }),
   });
-};
-
-/** The continent each drawn flag is asked under. */
-const FLAG_CONTINENT: Record<FlagCountry, Continent> = {
-  France: "Europe",
-  Italy: "Europe",
-  Germany: "Europe",
-  Ireland: "Europe",
-  Belgium: "Europe",
-  Netherlands: "Europe",
-  Austria: "Europe",
-  Poland: "Europe",
-  Ukraine: "Europe",
-  Russia: "Europe",
-  Hungary: "Europe",
-  Estonia: "Europe",
-  Lithuania: "Europe",
-  Sweden: "Europe",
-  Norway: "Europe",
-  Denmark: "Europe",
-  Finland: "Europe",
-  Iceland: "Europe",
-  Switzerland: "Europe",
-  Greece: "Europe",
-  Japan: "Asia",
-  China: "Asia",
-  Vietnam: "Asia",
-  Thailand: "Asia",
-  Indonesia: "Asia",
-  Bangladesh: "Asia",
-  Laos: "Asia",
-  Turkey: "Asia",
-  Nigeria: "Africa",
-  Botswana: "Africa",
-  Mali: "Africa",
-  Mauritius: "Africa",
-  Gabon: "Africa",
-  "United States": "Americas",
-  Colombia: "Americas",
-  Chile: "Americas",
-  Peru: "Americas",
-  Palau: "Oceania",
-};
-
-/** What tells a flag from its look-alike, for the flags that have one. */
-const FLAG_NOTES: Partial<Record<FlagCountry, string>> = {
-  Indonesia:
-    "Monaco's flag is the same red over white, only squarer; Poland's is white over red.",
-  Poland: "Upside down it would be Indonesia's (or Monaco's): red over white.",
-  Ireland:
-    "Ivory Coast's flag has the same colours in reverse: orange at the hoist.",
-  Russia:
-    "Slovenia, Slovakia and Serbia use the same colours, each with a coat of arms.",
-  Netherlands:
-    "Luxembourg's is the same, with a lighter blue and a longer shape.",
-  Japan:
-    "Bangladesh's disc is red on green, and set towards the hoist; Palau's is yellow on blue.",
-  Bangladesh:
-    "The disc sits slightly towards the hoist, so it looks centred when the flag flies.",
-  Mali: "Guinea's flag has the same colours reversed: red at the hoist.",
-  Chile:
-    "Texas's state flag is similar, but its blue runs the whole height of the hoist.",
-  Finland:
-    "The blue cross is the Nordic one, set towards the hoist, like Sweden's and Denmark's.",
-};
-
-const flagCard = (country: FlagCountry): QaPayload => {
-  const note = FLAG_NOTES[country];
-  return qa({
-    key: `flag:${country.toLowerCase().replace(/\s+/g, "-")}`,
-    question: "Whose flag is this?",
-    answer: country === "United States" ? "The United States" : country,
-    figure: { ...FLAGS[country], side: "question" },
-    ...(note === undefined ? {} : { explanation: note }),
-  });
-};
-
-const FLAG_COUNTRIES = Object.keys(FLAGS) as FlagCountry[];
-
-export const CAPITALS_DECK: { name: string; document: DeckDocument } = {
-  name: "World capitals",
-  document: {
-    sections: [
-      {
-        title: "Capitals",
-        notes:
-          "The capital of each country, by continent; the flag appears with the answer.",
-        sections: CONTINENTS.map((continent) => ({
-          title: continent,
-          cards: CAPITALS.filter((c) => c.continent === continent).map(
-            capitalCard,
-          ),
-        })),
-      },
-      {
-        title: "Flags",
-        notes: "Name the country from its flag alone.",
-        sections: CONTINENTS.map((continent) => ({
-          title: continent,
-          cards: FLAG_COUNTRIES.filter(
-            (c) => FLAG_CONTINENT[c] === continent,
-          ).map(flagCard),
-        })).filter((s) => s.cards.length > 0),
-      },
-    ],
-  },
-};
+  return {
+    name: "World flags",
+    document: {
+      sections: CONTINENTS.map((continent) => ({
+        title: continent,
+        cards: COUNTRIES.filter((c) => c.continent === continent).map(card),
+      })),
+    },
+  };
+}

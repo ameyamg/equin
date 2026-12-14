@@ -104,6 +104,7 @@ whose app surface still stands).
 - Cross-plugin:
   - Imported by:
     - `apps/flashcards/qa`
+    - `apps/flashcards/round`
     - `apps/prototypes/canvas`
     - `apps/prototypes/compare`
     - `apps/prototypes/files`

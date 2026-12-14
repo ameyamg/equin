@@ -1,27 +1,40 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { defineCardKind, deckIdKind, type CardJson } from "../../core";
+import {
+  compileDeck,
+  defineFieldType,
+  deckIdKind,
+  type CardJson,
+  type DeckFields,
+} from "../../core";
 import { applyOps, type DeckOp } from "./ops";
 import { pickAfterWrite, type DeckState } from "./state";
 
-const kind = defineCardKind({
-  id: "test",
-  label: "Test",
-  faces: [
-    { id: "front", label: "Front" },
-    { id: "back", label: "Back" },
-  ],
-  defaultDirection: { show: ["front"], recall: ["back"] },
-  payload: z.object({ front: z.string().min(1), back: z.string() }),
-  payloadHelp: "{ front, back }",
-  identity: (p) => p.front,
-  summary: (p) => `${p.front} — ${p.back}`,
+const textType = defineFieldType<string>({
+  id: "text",
+  label: "Text",
+  value: z.string(),
+  help: "a string",
+  text: (v) => v,
 });
+const FIELDS: DeckFields = {
+  fields: [
+    { id: "front", label: "Front", type: "text", role: "face", required: true },
+    { id: "back", label: "Back", type: "text", role: "face", required: true },
+  ],
+  identity: ["front"],
+  summary: ["front", "back"],
+  chip: ["front"],
+  defaultDirection: { show: ["front"], recall: ["back"] },
+};
+const kind = compileDeck(FIELDS, (id) =>
+  id === "text" ? textType : undefined,
+);
 
 const empty = (): DeckState => ({
   id: deckIdKind.mint(),
   name: "Deck",
-  kind: "test",
+  fields: FIELDS,
   nodes: new Map(),
   cards: new Map(),
   placements: new Map(),
@@ -33,7 +46,7 @@ function run(state: DeckState, ops: DeckOp[]) {
   const derived = new Map<number, CardJson | null>();
   ops.forEach((op, i) => {
     if (op.op !== "add_card" && op.op !== "edit_card") return;
-    const c = kind.checkPayload(op.payload);
+    const c = kind.checkCard(op.payload);
     if (!c.ok) throw new Error(c.problems.join());
     payloads.set(i, c.payload);
     derived.set(i, null);

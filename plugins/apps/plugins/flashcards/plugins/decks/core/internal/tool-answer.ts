@@ -96,7 +96,8 @@ function readRefusal(text: string): DeckToolRefusal | null {
 export interface DeckListEntry {
   name: string;
   id: string;
-  kind: string;
+  /** Its faces, by label (an old answer: its card kind). */
+  faces: string;
   cards: number;
 }
 
@@ -131,11 +132,12 @@ export type ReadDeckAnswer =
       kind: "deck";
       name: string;
       id: string;
-      cardKind: string;
+      /** The deck's faces, by label (`English, sitelen pona, …`); an old answer's card kind. */
+      faces: string;
       cards: number;
       sections: number;
-      /** What the deck's kind says of its payload — its lines verbatim; null when the kind is not here. */
-      kindHelp: string | null;
+      /** The deck's payload in words — its lines verbatim; null in an old answer whose card kind was not there. */
+      payloadHelp: string | null;
       /** Past the listing limit: how many cards the read covers, counted per section only. */
       countedOnly: number | null;
       tree: readonly ReadDeckSection[];
@@ -155,11 +157,11 @@ export function formatReadDeckAnswer(answer: ReadDeckAnswer): string {
   switch (answer.kind) {
     case "decks":
       if (answer.decks.length === 0)
-        return 'No decks yet. Create one with `flashcards_write_deck({ deck: "<name>", create: { kind }, ops })`.';
+        return 'No decks yet. Create one with `flashcards_write_deck({ deck: "<name>", create: { template } or { fields }, ops })`.';
       return [
         `${answer.decks.length} decks:`,
         ...answer.decks.map(
-          (d) => `- "${d.name}" ${d.id} — ${d.kind}, ${d.cards} cards`,
+          (d) => `- "${d.name}" ${d.id} — ${d.faces}, ${d.cards} cards`,
         ),
       ].join("\n");
     case "no-deck":
@@ -170,10 +172,10 @@ export function formatReadDeckAnswer(answer: ReadDeckAnswer): string {
       return `Refused: ${answer.message}`;
     case "deck": {
       const lines = [
-        `Deck "${answer.name}" ${answer.id} — kind \`${answer.cardKind}\`, ${answer.cards} cards, ${answer.sections} sections.`,
-        answer.kindHelp === null
-          ? `(No card kind \`${answer.cardKind}\` here: payloads shown raw.)`
-          : oneLine(answer.kindHelp),
+        `Deck "${answer.name}" ${answer.id} — faces \`${answer.faces}\`, ${answer.cards} cards, ${answer.sections} sections.`,
+        answer.payloadHelp === null
+          ? "(A field type of this deck is not here: payloads shown raw.)"
+          : `Payload: ${oneLine(answer.payloadHelp)}`,
       ];
       if (answer.countedOnly !== null)
         lines.push(
@@ -200,7 +202,7 @@ export function formatReadDeckAnswer(answer: ReadDeckAnswer): string {
 }
 
 const DECK_HEADER =
-  /^Deck "(.*)" (\S+) — kind `([^`]*)`, (\d+) cards, (\d+) sections\.$/;
+  /^Deck "(.*)" (\S+) — (?:kind|faces) `([^`]*)`, (\d+) cards, (\d+) sections\.$/;
 const SECTION_LINE = /^((?: {2})*)- (\S+) "(.*)" \((\d+) cards\)$/;
 const CARD_LINE =
   /^ *· (\S+) (.*?)( \[generated\])?(?: \(also in ((?:"[^"]*"(?:, )?)+)\))?$/;
@@ -214,7 +216,7 @@ export function readReadDeckAnswer(text: string): ReadReadDeckAnswer {
     for (const line of text.split("\n").slice(1)) {
       const m = /^- "(.*)" (\S+) — (.*), (\d+) cards$/.exec(line);
       if (!m) return { kind: "text", text };
-      decks.push({ name: m[1]!, id: m[2]!, kind: m[3]!, cards: Number(m[4]) });
+      decks.push({ name: m[1]!, id: m[2]!, faces: m[3]!, cards: Number(m[4]) });
     }
     return { kind: "decks", decks };
   }
@@ -234,7 +236,7 @@ export function readReadDeckAnswer(text: string): ReadReadDeckAnswer {
   const head = text.slice(0, blank).split("\n");
   const header = DECK_HEADER.exec(head[0]!);
   if (!header) return { kind: "text", text };
-  const cardKind = header[3]!;
+  const faces = header[3]!;
   let countedOnly: number | null = null;
   const helpLines: string[] = [];
   for (const line of head.slice(1)) {
@@ -244,7 +246,7 @@ export function readReadDeckAnswer(text: string): ReadReadDeckAnswer {
   }
   const unknownKind =
     helpLines.join("\n") ===
-    `(No card kind \`${cardKind}\` here: payloads shown raw.)`;
+    "(A field type of this deck is not here: payloads shown raw.)";
 
   const tree: ReadDeckSection[] = [];
   const body = text.slice(blank + 2);
@@ -292,10 +294,12 @@ export function readReadDeckAnswer(text: string): ReadReadDeckAnswer {
     kind: "deck",
     name: header[1]!,
     id: header[2]!,
-    cardKind,
+    faces,
     cards: Number(header[4]),
     sections: Number(header[5]),
-    kindHelp: unknownKind ? null : helpLines.join("\n"),
+    payloadHelp: unknownKind
+      ? null
+      : helpLines.join("\n").replace(/^Payload: /, ""),
     countedOnly,
     tree,
   };

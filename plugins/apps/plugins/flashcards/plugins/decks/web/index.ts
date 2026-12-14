@@ -5,18 +5,25 @@ import { Flashcards } from "./slots";
 
 export {
   Flashcards,
-  useCardKindParts,
-  useCardKinds,
-  type CardKindParts,
+  useDeckModel,
+  useFieldTypeParts,
+  type FieldFaceProps,
+  type FieldTypeParts,
 } from "./slots";
+export {
+  CardChip,
+  CardFace,
+  FieldView,
+  type CardOf,
+} from "./components/card-face";
 
 export default {
   description:
-    "Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds).",
+    "Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.FieldType — every field type's renderer, dispatched on the type id (with its picker sample, section example and ask rows beside it) — and the one card composition every view draws a card with: CardFace (a face, its attachments above it, at answer size its extras folded under it, one fold open at a time), FieldView and CardChip. useDeckModel compiles a deck's fields against the field types here.",
   contributions: [
     IdKinds.Kind({ kind: deckIdKind }),
     IdKinds.Kind({ kind: nodeIdKind }),
     IdKinds.Kind({ kind: cardIdKind }),
   ],
-  slots: { cardKind: Flashcards.CardKind },
+  slots: { fieldType: Flashcards.FieldType },
 } satisfies PluginDefinition;

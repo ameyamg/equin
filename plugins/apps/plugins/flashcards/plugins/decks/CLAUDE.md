@@ -6,25 +6,29 @@ content is never shipped in the repo. Agents edit them through two MCP tools
 
 ## Model
 
-- `flashcards_decks` — a deck: name (unique), `kind` (a card kind id), and
-  what the user last chose to study (picked nodes, shown / recalled faces,
-  round size, mode).
+- `flashcards_decks` — a deck: name (unique), `fields` (what its cards are:
+  `DeckFieldsSchema`, below), `filled_fields` (the fields at least one card
+  fills, kept by every write — the face picker offers only these), and what
+  the user last chose to study (picked nodes, shown / recalled faces, round
+  size, mode).
 - `flashcards_nodes` — the section tree (groups, lessons, topics): parent,
   title, fractional `rank` among siblings, `example`, `notes`.
-- `flashcards_cards` — a card: `payload` (authored, checked by its kind) and
-  `derived` (computed by the kind's writer on write, where it runs — Toki Pona's
-  sitelen sitelen SVG), `origin` (`authored` | `generated`).
+- `flashcards_cards` — a card: `payload` (authored, one value per written
+  field, checked by the deck's fields) and `derived` (the write-computed
+  fields' values, made on write — Toki Pona's sitelen sitelen SVG),
+  `origin` (`authored` | `generated`).
 - `flashcards_placements` — (card, node) at a `rank` among the node's cards.
   **A card can sit in several sections and stays ONE card** (one id, so one
   memory per direction): answering it in one section counts in all.
-  A kind's `identity(payload)` keeps a deck from holding the same card twice:
+  The deck's `identity` keeps it from holding the same card twice:
   adding one the deck holds is refused, naming the card to `place_card`.
 
 The deck's direction is its shown and recalled faces; `directionKey` (core)
 spells it once (`sitelen-pona,word>english`) — memory is kept per direction.
 `updateDeckSettingsEndpoint` (`PATCH /api/flashcards/decks/:deckId/settings`)
 changes what the user chose: picked sections (the deck's own), faces (its
-kind's, a real direction), round size, last mode.
+face fields, a real direction — read from the deck's fields alone, so it
+works on a host without some field type), round size, last mode.
 
 A deck never rests with nothing picked while it holds sections: every write
 ends with `pickAfterWrite` — the picks it keeps (a deleted section's pick
@@ -36,34 +40,52 @@ Live reads: `flashcards.decks` (whole set, oldest first), `flashcards.nodes` and
 `flashcards.placements` (whole set per `deckId`), `flashcards.cards` (window
 by `deckId`, or `{ ids }`).
 
-## Card kinds are code, decks are data
+## Field types are code, a deck's fields are data
 
-`defineCardKind` (core) declares a kind: faces, default direction, payload
-schema + `payloadHelp`, `identity`, `summary`. A kind plugin contributes:
+A deck declares its fields (`DeckFieldsSchema`, core `fields.ts`): each
+`{ id, label, type, role, required?, source?, attachTo?, fold?, options? }`,
+its `role` one of `face` (a side a round can show or ask), `attachment`
+(drawn above the face it `attachTo`), `extra` (under the answer, in its
+`fold`), `meta` (kept, not drawn); then `identity`, `summary`, `chip`,
+`defaultDirection`, and optional `ask`, `generate` and `example`. Ready-made
+fields are templates (`FlashcardsServer.Template`: qa's `question-answer`,
+toki-pona's `toki-pona`); an agent may also write its own.
 
-- web: `Flashcards.CardKind({ match: kind.id, kind, component })` — a
-  dispatch slot drawing one face (`CardFaceProps`: kind, face, payload,
-  derived, size `card` | `answer` | `chip`); `useCardKinds()` lists kinds.
-- server: `FlashcardsServer.CardKind({ kind })` from the kind's portable
-  `server/` half — a complete list, so every host serving decks knows every
-  kind (the browser-host coverage guard fails the build of a host booting
-  the decks without one of its contributors; report-1797006037-r5ds35: the
-  demo answered a Toki Pona deck's settings save with a 409 when the kind
-  lived in `machine/` only).
-- where it can run (often `machine/`): `FlashcardsServer.CardKindWriter({
-  kind, derive?, generate? })` — what the kind computes when its cards are
-  written. `derive` takes a write's payloads at once; throw
-  `CardKindUnavailableError` when it cannot run at all (the write is
-  refused, nothing written). `generate` writes more cards for a lesson ("10
-  more", the `generate` plugin); only for a kind whose core declares
-  `generates`. A host without the writer writes the kind's cards with
-  nothing derived. `cardKindOf(id)` joins the two (`ServerCardKind`).
+`compileDeck(fields, typeOf)` (core) turns them into a `DeckModel` against
+the field types a runtime has — `checkCard`, `identity`, `summary`,
+`fills`, `valueOf`, `payloadHelp`, `ask` — and throws `DeckFieldsError`
+when a field names a type not here or the fields do not hold together
+(`checkDeckFields`). Server: `deckModelOf(fields)`; web:
+`useDeckModel(fields)`. Nothing in core, the tools, home, the round or the
+ask thread names a field type.
 
-Optional `ask` (core) and the web parts `CardGlyph` / `AskLine` say how a
-kind's cards are talked about in the round's ask thread (the `ask` plugin's
-CLAUDE.md); every field has a generic default.
+A field type (`defineFieldType`, core) is a plugin's: its value check, its
+help for an agent, its text, whether it is computed (`render`: drawn from
+its `source`; `write`: made on write and stored in `derived`). A type
+plugin contributes:
 
-Consumers (tools, home, round, ask) name no kind.
+- server (portable): `FlashcardsServer.FieldType({ type })`; for a
+  write-computed type, `FlashcardsServer.FieldDerive({ type, derive })`
+  (partial: may live in `machine/`) — `derive` takes a write's source
+  values at once; when it is not on the host the write is refused
+  (`DeriveUnavailableError`), or, for a fixture (`missingDerive: "skip"`),
+  the field is left unfilled. A deck's `generate.by` names a
+  `FlashcardsServer.Generator` ("10 more", partial).
+- web: `Flashcards.FieldType({ match: type.id, parts, component })` — a
+  dispatch slot drawing one value (`FieldFaceProps`: field, value, source,
+  size), with optional `Sample` (the face picker's chip), `Example` (a
+  section's example in the picker) and `AskLine` (the ask thread's rows).
+
+**One card composition.** `CardFace` (web) draws a face of a card: the face,
+the filled attachments above it, and at answer size the extras under it, one
+fold per `fold` word (in deck order, one open at a time). `CardChip` draws a
+card in a list (its `chip` fields, inline); `FieldView` one field.
+
+**Faces a card fills.** A card need not fill every face: a round asks one
+of its direction's (shown × recalled) pairs the card fills both of
+(`facePairs`), and a card filling none is left out of a round
+(memory's `askableCards`). The Show / Recall picker shows when the deck has
+more than two face fields, and lists those in `filled_fields`.
 
 ## Tools
 
@@ -71,7 +93,7 @@ Consumers (tools, home, round, ask) name no kind.
   or name): its tree with each card's id and summary, marked with the other
   sections holding it; `node` narrows to a subtree. Past 400 cards, counts
   only.
-- `flashcards_write_deck({ deck, create?: { kind }, ops })` — ops in order
+- `flashcards_write_deck({ deck, create?: { template } | { fields }, ops })` — ops in order
   (`add_node`, `edit_node`, `move_node`, `delete_node`, `add_card { payload,
   nodes[] }`, `edit_card`, `place_card`, `unplace_card`, `delete_card`,
   `rename_deck`). Sections are named by id, `$ref` (set by an earlier op of
@@ -85,17 +107,17 @@ Consumers (tools, home, round, ask) name no kind.
   `machine/` half: it reads a file on this computer) — a whole deck from a
   **source-format file** or a **deck document**. A file with a top-level
   `"format"` field is converted by the `FlashcardsServer.SourceFormat`
-  contribution of that id (`DeckSourceFormat`, core: `{ id, kind, label,
-  toDocument }`, pure, owned and tested by the kind's plugin — qa's
+  contribution of that id (`DeckSourceFormat`, core: `{ id, fields, label,
+  toDocument }`, pure, owned and tested by its plugin — qa's
   `interview-flashcards/v2`), so an agent imports the user's file as is and
-  keeps no converter of its own; the format's `kind` must be the deck's.
+  keeps no converter of its own; a deck it creates gets the format's fields.
   Otherwise the file is a deck document
   (`DeckDocumentSchema`, core: `{ sections: [{ title, example?, notes?,
   sections?, cards?: [payload…] }] }`). The way in for a deck too big for
   ops (thousands of cards: an agent cannot write them as tool arguments).
   Importing makes the deck exactly the document (`server/internal/sync.ts`,
   pure, tested): sections matched by title path (sibling titles must
-  differ), cards by their kind's `identity` — a matched card keeps its id,
+  differ), cards by the deck's `identity` — a matched card keeps its id,
   so its memory; its derived data is kept while its payload is unchanged
   and derived again otherwise (only those are derived). What the document
   no longer holds is removed — **only when the call says how many**:
@@ -131,12 +153,12 @@ shown as its sections and card counts against the deck now).
 
 ## Plugin reference
 
-- Description: Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds). Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); FlashcardsServer.CardKind, every card kind a deck may be (its payload check, identity and faces — on every host), and FlashcardsServer.CardKindWriter, what a kind computes when its cards are written, where that can run (derived data, generated cards); the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
+- Description: Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.FieldType — every field type's renderer, dispatched on the type id (with its picker sample, section example and ask rows beside it) — and the one card composition every view draws a card with: CardFace (a face, its attachments above it, at answer size its extras folded under it, one fold open at a time), FieldView and CardChip. useDeckModel compiles a deck's fields against the field types here. Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); the field-type registries — FlashcardsServer.FieldType (portable: a deck's cards and faces are checked on every host), FieldDerive (a write-computed field's maker, partial), Generator (“10 more”, partial), Template (a ready-made deck's fields) and SourceFormat; the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
 - Web:
-  - Slots: `Flashcards.CardKind`
+  - Slots: `Flashcards.FieldType`
   - Slot contributors:
-    - `Flashcards.CardKind` ← `apps.flashcards.qa`
-    - `Flashcards.CardKind` ← `apps.flashcards.toki-pona`
+    - `Flashcards.FieldType` ← `apps.flashcards.field-types`
+    - `Flashcards.FieldType` ← `apps.flashcards.toki-pona`
   - Contributes:
     - `IdKinds.Kind` "fccard"
     - `IdKinds.Kind` "fcdeck"
@@ -145,11 +167,17 @@ shown as its sections and card counts against the deck now).
     - `ids.IdKinds`
     - `primitives/css/text.Text`
     - `primitives/slot-render.defineDispatchSlot`
-  - Exports (types): `CardKindParts`
+  - Exports (types):
+    - `CardOf`
+    - `FieldFaceProps`
+    - `FieldTypeParts`
   - Exports (values):
+    - `CardChip`
+    - `CardFace`
+    - `FieldView`
     - `Flashcards`
-    - `useCardKindParts`
-    - `useCardKinds`
+    - `useDeckModel`
+    - `useFieldTypeParts`
 - Server:
   - Contributes:
     - `ids.kind` "fccard"
@@ -177,18 +205,21 @@ shown as its sections and card counts against the deck now).
     - `network/live.serveCollection`
   - DB schema: `plugins/apps/plugins/flashcards/plugins/decks/server/internal/tables.ts`
   - Exports (types):
-    - `CardKindWriterSpec`
     - `CardState`
+    - `DeckCreate`
     - `DeckOp`
     - `DeckState`
+    - `DeckTemplate`
     - `DeriveResult`
+    - `DeriveValue`
+    - `FieldDerive`
     - `GenerateAnswer`
     - `GenerateInput`
+    - `Generator`
     - `ImportDeckInput`
     - `ImportDeckOutcome`
     - `NodeState`
     - `RefusedCard`
-    - `ServerCardKind`
     - `WriteDeckInput`
     - `WriteDeckOutcome`
   - Exports (values):
@@ -196,11 +227,15 @@ shown as its sections and card counts against the deck now).
     - `_flashcardsDecks`
     - `_flashcardsNodes`
     - `_flashcardsPlacements`
-    - `cardKindOf`
-    - `CardKindUnavailableError`
+    - `CreateSchema`
     - `deckChanges`
-    - `deriveAll`
+    - `deckModelOf`
+    - `decksHelp`
+    - `deriveCards`
+    - `DeriveUnavailableError`
+    - `fieldTypeOf`
     - `FlashcardsServer`
+    - `generatorOf`
     - `importDeck`
     - `readDeckState`
     - `sourceFormatOf`
@@ -242,25 +277,28 @@ shown as its sections and card counts against the deck now).
     - `packages/list-bound.cappedRecord`
   - Exports (types):
     - `CardAsk`
-    - `CardAskSpec`
-    - `CardFace`
-    - `CardFaceProps`
     - `CardId`
     - `CardJson`
-    - `CardKind`
-    - `CardKindSpec`
     - `CardOrigin`
     - `DeckChangeCount`
     - `DeckChanges`
     - `DeckDocument`
     - `DeckDocumentSection`
+    - `DeckField`
+    - `DeckFields`
     - `DeckId`
     - `DeckListEntry`
+    - `DeckModel`
     - `DeckSnapshot`
     - `DeckSourceFormat`
     - `DeckToolRefusal`
     - `Direction`
     - `DirectionKey`
+    - `FieldRole`
+    - `FieldSize`
+    - `FieldType`
+    - `FieldTypeLookup`
+    - `FieldTypeSpec`
     - `ImportDeckAnswer`
     - `NodeId`
     - `PayloadCheck`
@@ -272,6 +310,7 @@ shown as its sections and card counts against the deck now).
     - `ReadWriteDeckAnswer`
     - `RoundMode`
     - `SourceConversion`
+    - `ValueCheck`
     - `WriteDeckAnswer`
   - Exports (values):
     - `CARD_ORIGINS`
@@ -280,19 +319,27 @@ shown as its sections and card counts against the deck now).
     - `CardJsonSchema`
     - `CARDS_PER_DECK_MAX`
     - `cardsEntityRef`
+    - `checkDeckFields`
+    - `compileDeck`
     - `DECK_DOCUMENT_BOUNDS`
     - `DECK_HISTORY_SOURCE`
     - `DeckDocumentSchema`
     - `deckFields`
+    - `DeckFieldSchema`
+    - `DeckFieldsError`
+    - `DeckFieldsSchema`
     - `deckIdKind`
     - `DECKS_MAX`
     - `decksEntityRef`
     - `DeckSnapshotSchema`
-    - `defineCardKind`
+    - `defineFieldType`
     - `describeDeckChanges`
     - `directionKey`
     - `directionProblem`
+    - `facePairs`
     - `FACES_MAX`
+    - `FIELD_ROLES`
+    - `FIELDS_MAX`
     - `flashcardsCards`
     - `flashcardsDecks`
     - `flashcardsNodes`
@@ -315,8 +362,12 @@ shown as its sections and card counts against the deck now).
     - `ROUND_SIZE_MAX`
     - `updateDeckSettingsEndpoint`
 - Cross-plugin:
+  - Uses tokens:
+    - `ui/tokens/color-palette --foreground`
+    - `ui/tokens/color-palette --muted-foreground`
   - Imported by:
     - `apps/flashcards/ask`
+    - `apps/flashcards/field-types`
     - `apps/flashcards/fixtures`
     - `apps/flashcards/generate`
     - `apps/flashcards/home`
@@ -328,6 +379,8 @@ shown as its sections and card counts against the deck now).
     - `apps/flashcards/toki-pona`
     - `apps/flashcards/tool-cards`
     - `apps/website/demos/workspace/story`
+- Exemptions:
+  - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/card-face.css` (local-part)
 - Machine:
   - Register: `mcpTool('flashcards_import_deck')`
 

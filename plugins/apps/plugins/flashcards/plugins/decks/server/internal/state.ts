@@ -7,9 +7,11 @@ import {
   type CardId,
   type CardJson,
   type CardOrigin,
+  type DeckFields,
   type DeckId,
   type NodeId,
 } from "../../core";
+import { deckModelOf, filledFieldsOf } from "./registries";
 import {
   _flashcardsCards,
   _flashcardsDecks,
@@ -51,7 +53,8 @@ export interface PlacementState {
 export interface DeckState {
   id: DeckId;
   name: string;
-  kind: string;
+  /** What the deck's cards are (`DeckFieldsSchema`); a write never changes them. */
+  fields: DeckFields;
   nodes: Map<NodeId, NodeState>;
   cards: Map<CardId, CardState>;
   /** Keyed by `placementKey(cardId, nodeId)`. */
@@ -65,7 +68,7 @@ export function cloneState(s: DeckState): DeckState {
   return {
     id: s.id,
     name: s.name,
-    kind: s.kind,
+    fields: s.fields,
     nodes: new Map([...s.nodes].map(([k, v]) => [k, { ...v }])),
     cards: new Map([...s.cards].map(([k, v]) => [k, { ...v }])),
     placements: new Map([...s.placements].map(([k, v]) => [k, { ...v }])),
@@ -82,7 +85,7 @@ export async function loadDeckState(
     .select({
       id: _flashcardsDecks.id,
       name: _flashcardsDecks.name,
-      kind: _flashcardsDecks.kind,
+      fields: _flashcardsDecks.fields,
     })
     .from(_flashcardsDecks)
     .where(eq(_flashcardsDecks.id, id));
@@ -121,7 +124,7 @@ export async function loadDeckState(
   return {
     id: deck.id,
     name: deck.name,
-    kind: deck.kind,
+    fields: deck.fields,
     nodes: new Map(nodes.map((n) => [n.id, n])),
     cards: new Map(cards.map((c) => [c.id, c])),
     placements: new Map(
@@ -303,18 +306,26 @@ export async function writeDeckState(
   diff.placements.added = newP.length;
 
   // The pick follows the content: never a deleted section, never nothing on
-  // a deck that has sections.
+  // a deck that has sections. The filled fields too: the face pickers offer
+  // only the faces some card fills.
   const [deck] = await tx
-    .select({ picked: _flashcardsDecks.pickedNodeIds })
+    .select({
+      picked: _flashcardsDecks.pickedNodeIds,
+      filled: _flashcardsDecks.filledFields,
+    })
     .from(_flashcardsDecks)
     .where(eq(_flashcardsDecks.id, deckId));
   if (deck === undefined)
     throw new Error(`flashcards: deck ${deckId} gone inside its own write`);
   const picked = pickAfterWrite(deck.picked, after);
-  if (!sameJson(picked, deck.picked))
+  const filled = filledFieldsOf(
+    deckModelOf(after.fields),
+    after.cards.values(),
+  );
+  if (!sameJson(picked, deck.picked) || !sameJson(filled, deck.filled))
     await tx
       .update(_flashcardsDecks)
-      .set({ pickedNodeIds: picked })
+      .set({ pickedNodeIds: picked, filledFields: filled })
       .where(eq(_flashcardsDecks.id, deckId));
   return diff;
 }

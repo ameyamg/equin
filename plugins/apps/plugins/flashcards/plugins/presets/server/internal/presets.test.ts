@@ -53,7 +53,22 @@ beforeAll(async () => {
   t = await createMigratedTestDb({ prefix: "flashcards_presets_test" });
   db = t.db as unknown as Db;
   const deck = {
-    kind: "toki-pona",
+    // Presets never read the fields: any valid deck's.
+    fields: {
+      fields: [
+        {
+          id: "english",
+          label: "English",
+          type: "text",
+          role: "face" as const,
+        },
+        { id: "word", label: "Word", type: "text", role: "face" as const },
+      ],
+      identity: ["word"],
+      summary: ["word"],
+      chip: ["word"],
+      defaultDirection: { show: ["word"], recall: ["english"] },
+    },
     showFaces: ["word"],
     recallFaces: ["english"],
   };
@@ -73,9 +88,13 @@ beforeAll(async () => {
       rank: "a",
     },
   ]);
-  await db
-    .insert(_flashcardsCards)
-    .values(cards.map((id, i) => ({ id, deckId, payload: { toki: `w${i}` } })));
+  await db.insert(_flashcardsCards).values(
+    cards.map((id, i) => ({
+      id,
+      deckId,
+      payload: { word: `w${i}`, english: `e${i}` },
+    })),
+  );
   await db.insert(_flashcardsPlacements).values([
     { cardId: cards[0]!, nodeId: first, deckId, rank: "a" },
     { cardId: cards[1]!, nodeId: first, deckId, rank: "b" },

@@ -2,12 +2,12 @@ import { count } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import {
   type CardId,
-  type CardKind,
+  type DeckFields,
   type NodeId,
   type ReadDeckAnswer,
   type ReadDeckSection,
 } from "../../core";
-import { cardKindOf } from "./card-kinds";
+import { deckModelOf } from "./registries";
 import { loadDeckState, type NodeState } from "./state";
 import { _flashcardsCards, _flashcardsDecks } from "./tables";
 import { findDeck } from "./write";
@@ -18,21 +18,20 @@ export const READ_CARDS_MAX = 400;
 const byRank = <T extends { rank: string }>(a: T, b: T) =>
   a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0;
 
-/** Every kind's payload, in words. */
-export function kindLines(kinds: readonly CardKind[]): string[] {
-  return kinds.map(
-    (k) =>
-      `- \`${k.id}\` (${k.label}) — faces: ${k.faces.map((f) => `\`${f.id}\``).join(", ")}. Payload: ${k.payloadHelp}`,
-  );
-}
+/** A deck's faces in words (`English, sitelen pona, …`): what the deck list names it by. */
+export const facesLabel = (fields: DeckFields) =>
+  fields.fields
+    .filter((f) => f.role === "face")
+    .map((f) => f.label)
+    .join(", ");
 
-/** `flashcards_read_deck` with no deck: every deck, its kind and size. */
+/** `flashcards_read_deck` with no deck: every deck, its faces and size. */
 export async function readDeckList(): Promise<ReadDeckAnswer> {
   const decks = await db
     .select({
       id: _flashcardsDecks.id,
       name: _flashcardsDecks.name,
-      kind: _flashcardsDecks.kind,
+      fields: _flashcardsDecks.fields,
     })
     .from(_flashcardsDecks)
     .orderBy(_flashcardsDecks.name);
@@ -49,7 +48,7 @@ export async function readDeckList(): Promise<ReadDeckAnswer> {
     decks: decks.map((d) => ({
       name: d.name,
       id: d.id,
-      kind: d.kind,
+      faces: facesLabel(d.fields),
       cards: sizes.get(d.id) ?? 0,
     })),
   };
@@ -64,7 +63,7 @@ export async function readDeck(
   if (found === null) return { kind: "no-deck", deck: deckRef };
   const state = await loadDeckState(db, found.id, { lock: false });
   if (state === null) return { kind: "no-deck", deck: deckRef };
-  const kind = cardKindOf(state.kind)?.kind ?? null;
+  const model = deckModelOf(state.fields);
   const children = new Map<NodeId | null, NodeState[]>();
   for (const n of state.nodes.values()) {
     const list = children.get(n.parentId) ?? [];
@@ -100,10 +99,7 @@ export async function readDeck(
   roots.forEach(walk);
   const listCards = covered.size <= READ_CARDS_MAX;
 
-  const summary = (id: CardId) => {
-    const c = state.cards.get(id)!;
-    return kind === null ? JSON.stringify(c.payload) : kind.summary(c.payload);
-  };
+  const summary = (id: CardId) => model.summary(state.cards.get(id)!.payload);
   const tree: ReadDeckSection[] = [];
   const render = (n: NodeState, depth: number) => {
     const own = cardsIn.get(n.id) ?? [];
@@ -132,10 +128,10 @@ export async function readDeck(
     kind: "deck",
     name: state.name,
     id: state.id,
-    cardKind: state.kind,
+    faces: facesLabel(state.fields),
     cards: state.cards.size,
     sections: state.nodes.size,
-    kindHelp: kind === null ? null : kindLines([kind]).join("\n"),
+    payloadHelp: model.payloadHelp,
     countedOnly: listCards ? null : covered.size,
     tree,
   };

@@ -7,7 +7,7 @@
 //   ./equin run plugins/apps/plugins/prototypes/plugins/compare/e2e/compare-diff.ts … --scene ask-toki
 //
 // What it does, on the worktree database only (openDeployDb refuses main):
-//   1. the Toki Pona deck (the oldest of its kind with a picked section) forgets every round, answer,
+//   1. the Toki Pona deck (the oldest with a Toki Pona text field and a picked section) forgets every round, answer,
 //      card memory and ask thread;
 //   2. starts that round (size 10, as the mock), renames it to
 //      COMPARE_ROUND with seed 1, so a miss goes back the same gap every run,
@@ -164,7 +164,9 @@ const db = openDeployDb();
 
 const [deck] = await db.query<{ id: string; name: string }>(
   `select id, name from flashcards_decks
-    where kind = 'toki-pona' and jsonb_array_length(picked_node_ids) > 0
+    where exists (select 1 from jsonb_array_elements(fields->'fields') f
+                  where f->>'type' = 'toki-pona-text')
+      and jsonb_array_length(picked_node_ids) > 0
     order by created_at limit 1`,
 );
 if (deck === undefined)

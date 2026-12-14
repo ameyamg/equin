@@ -147,7 +147,7 @@ const exists = (
 const imported = await callTool(CONVERSATION, "flashcards_import_deck", {
   deck: DECK,
   file,
-  ...(exists ? {} : { create: { kind: "question-answer" } }),
+  ...(exists ? {} : { create: { template: "question-answer" } }),
 });
 r.ok(
   "imported",

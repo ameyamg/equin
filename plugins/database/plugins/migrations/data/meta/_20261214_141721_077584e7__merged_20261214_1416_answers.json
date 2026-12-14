@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "answers": [
+    {
+      "key": "column:flashcards_decks.fields",
+      "entityType": "column",
+      "entityName": "fields",
+      "action": "create"
+    },
+    {
+      "key": "column:flashcards_decks.filled_fields",
+      "entityType": "column",
+      "entityName": "filled_fields",
+      "action": "create"
+    }
+  ]
+}

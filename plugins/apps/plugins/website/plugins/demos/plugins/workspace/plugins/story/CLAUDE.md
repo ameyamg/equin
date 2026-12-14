@@ -16,8 +16,8 @@
     - `conversations/agents` ×2
     - `page/editor` ×2
     - `apps/flashcards/decks.DeckDocumentSchema`
-    - `apps/flashcards/qa.qaKind`
-    - `apps/flashcards/toki-pona.tokiPonaKind`
+    - `apps/flashcards/qa.QA_DECK`
+    - `apps/flashcards/toki-pona.TOKI_PONA_DECK`
     - `apps/places/places-core.placeIdKind`
     - `apps/sonata/library.songIdKind`
     - `conversations/model-provider.ConversationModelSchema`

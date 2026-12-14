@@ -198,6 +198,7 @@ export {
   TooltipCardContent,
   TooltipProvider,
   WithTooltip,
+  hasTooltip,
   type WithTooltipProps,
   type Tooltipped,
   type TooltipSide,

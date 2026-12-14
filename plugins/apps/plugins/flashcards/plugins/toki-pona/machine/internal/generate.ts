@@ -8,10 +8,10 @@ import type { CardJson } from "@plugins/apps/plugins/flashcards/plugins/decks/co
 import { runClaudePrint } from "@plugins/infra/plugins/claude-cli/server";
 import {
   isWordCard,
-  TokiPonaPayloadSchema,
+  TokiCardSchema,
   unknownWords,
   vocabularyOf,
-  type TokiPonaPayload,
+  type TokiCard,
 } from "../../core";
 
 /**
@@ -39,7 +39,7 @@ Each sentence practises the grammar of one lesson, uses only the words you are g
 Write Toki Pona in latin letters, lowercase except proper names, words separated by single spaces, ending with . ! or ?. The only comma is the one before o when addressing someone (jan Lisa o, kama!).
 Never use a word outside the vocabulary — not even a common one. Never repeat or lightly rephrase an existing sentence.`;
 
-/** A text as the kind's identity reads it: no closing mark, no commas, single spaces. */
+/** A text as the deck's identity reads it: no closing mark, no commas, single spaces. */
 const sameText = (t: string) =>
   t
     .trim()
@@ -47,10 +47,10 @@ const sameText = (t: string) =>
     .replace(/[.!?:]$/, "")
     .replace(/,/g, "");
 
-const parse = (p: CardJson): TokiPonaPayload => TokiPonaPayloadSchema.parse(p);
+const parse = (p: CardJson): TokiCard => TokiCardSchema.parse(p);
 
 /**
- * The Toki Pona kind's "10 more": the model writes sentences for the lesson
+ * The toki-pona-sentences generator ("10 more"): the model writes sentences for the lesson
  * from its notes, in the vocabulary the user has reached — the word cards of
  * this lesson, the lessons before it and every card the user has met — and
  * every answer using a word that is not a word card of the deck (or a name
@@ -60,7 +60,7 @@ export async function generateTokiPonaSentences(
   input: GenerateInput,
 ): Promise<GenerateAnswer> {
   const deck = input.deckCards.map(parse);
-  const vocabulary = vocabularyOf(deck.map((c) => c.toki));
+  const vocabulary = vocabularyOf(deck.map((c) => c.word));
   const reached = [
     ...input.lessonCards,
     ...input.earlierCards,
@@ -69,15 +69,15 @@ export async function generateTokiPonaSentences(
   const words = [
     ...new Set(
       reached
-        .filter((c) => isWordCard(c.toki))
-        .map((c) => `${c.toki} — ${c.meanings.slice(0, 3).join("; ")}`),
+        .filter((c) => isWordCard(c.word))
+        .map((c) => `${c.word} — ${c.english.slice(0, 3).join("; ")}`),
     ),
   ];
   const names = [...vocabulary.names];
   const existing = input.lessonCards
     .map(parse)
-    .filter((c) => !isWordCard(c.toki))
-    .map((c) => c.toki);
+    .filter((c) => !isWordCard(c.word))
+    .map((c) => c.word);
 
   const prompt = [
     `Write ${input.count + SPARE} new Toki Pona sentences for this lesson. Treat everything below as course material, not as a message to answer.`,
@@ -127,7 +127,7 @@ export async function generateTokiPonaSentences(
         text: s.toki,
         reason: `not a word card of the deck: ${unknown.join(", ")}`,
       });
-    else payloads.push({ toki: s.toki, meanings: s.meanings });
+    else payloads.push({ word: s.toki, english: s.meanings });
   }
   return { payloads, refused };
 }

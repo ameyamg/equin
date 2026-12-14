@@ -1,5 +1,6 @@
 import { useState, type ReactElement, type ReactNode } from "react";
-import { useCardKindParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
+import type { DeckFields } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import { useFieldTypeParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import {
   GenerateMore,
   type GenerationRow,
@@ -26,11 +27,11 @@ const byRank = (a: NodeRow, b: NodeRow) =>
  * tri-state boxes — a section and everything in it, any of them, in any
  * order, several at once; nothing is locked — each with how many cards it
  * holds and how much of it is known. A section with sections under it folds.
- * A lesson (a section with notes) of a kind that writes cards offers "10
+ * A lesson (a section with notes) of a deck that writes cards offers "10
  * more" on hover.
  */
 export function SectionPicker({
-  kind,
+  fields,
   nodes,
   picked,
   progress,
@@ -38,18 +39,25 @@ export function SectionPicker({
   examples,
   onPick,
 }: {
-  kind: string;
+  fields: DeckFields;
   nodes: readonly NodeRow[];
   picked: ReadonlySet<string>;
   progress: DeckProgress;
   generations: readonly GenerationRow[];
-  /** Draw each section's example (the kind's `NodeExample`) after its title. */
+  /** Draw each section's example (as the deck's `example` field's type draws it) after its title. */
   examples: boolean;
   onPick: (next: ReadonlySet<string>) => void;
 }): ReactElement {
-  const parts = useCardKindParts(kind);
-  const Example = examples ? parts?.NodeExample : undefined;
-  const generates = parts?.kind.generates;
+  const partsOf = useFieldTypeParts();
+  const exampleField =
+    fields.example === undefined
+      ? undefined
+      : fields.fields.find((f) => f.id === fields.example);
+  const Example =
+    examples && exampleField !== undefined
+      ? partsOf(exampleField.type)?.Example
+      : undefined;
+  const generates = fields.generate;
   const lastGeneration = new Map(
     generations.map((g) => [g.nodeId, g] as const),
   );

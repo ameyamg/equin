@@ -7,13 +7,15 @@ import {
   type ReactElement,
   type RefObject,
 } from "react";
-import type {
-  CardId,
-  CardJson,
+import {
+  facePairs,
+  type CardId,
+  type CardJson,
+  type DeckModel,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import {
-  Flashcards,
-  useCardKindParts,
+  CardFace,
+  useDeckModel,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import {
   OFFERED_ANSWERS,
@@ -115,18 +117,21 @@ function memoryBefore(
 
 /**
  * Which face a card shows and which it asks for: one of the round's
- * direction's (shown × recalled) pairs, picked by the card's place in the
- * round, so the same card asks the same way on a reload.
+ * direction's (shown × recalled) pairs the card fills both faces of, picked
+ * by the card's place in the round, so the same card asks the same way on a
+ * reload. A card filling every face picks among all the pairs, in the
+ * direction's order.
  */
-function facesOf(
-  round: RoundView["round"],
+export function facesOf(
+  round: Pick<RoundView["round"], "id" | "show" | "recall" | "items">,
   cardId: CardId,
+  filled: ReadonlySet<string>,
 ): { from: string; to: string } {
-  const pairs = round.show.flatMap((from) =>
-    round.recall.map((to) => ({ from, to })),
-  );
+  const pairs = facePairs(round, filled);
   if (pairs.length === 0)
-    throw new Error(`flashcards round ${round.id} has no direction`);
+    throw new Error(
+      `flashcards round ${round.id}: card ${cardId} fills no pair of its direction`,
+    );
   const i = Math.max(0, round.items.indexOf(cardId));
   return pairs[(i * 5 + 1) % pairs.length]!;
 }
@@ -303,7 +308,11 @@ export function StudyScreen({
   const ask: AskTarget | null =
     revealed && looked === null && card !== undefined
       ? {
-          card: { id: cardId, kind: data.deck.kind, payload: card.payload },
+          card: {
+            id: cardId,
+            fields: data.deck.fields,
+            payload: card.payload,
+          },
           turn: { roundId: view.round.id, seq: state.nextSeq },
           last: lastAnswerOf({ missedThisRound: missed, memory }),
         }
@@ -572,21 +581,18 @@ function CardView({
     throw new Error(
       `flashcards round ${view.round.id}: card ${cardId} not read`,
     );
-  const kind = useCardKindParts(deck.kind)?.kind;
-  const { from, to } = facesOf(view.round, cardId);
-  const faces = kind?.faces ?? [];
-  const others = faces.map((f) => f.id).filter((f) => f !== from && f !== to);
-  const labelOf = (f: string) => faces.find((x) => x.id === f)?.label ?? f;
+  const model: DeckModel = useDeckModel(deck.fields);
+  const filled = model.fills(card.payload, card.derived);
+  const { from, to } = facesOf(view.round, cardId, filled);
+  const faces = model.faces;
+  // The card's other faces, small: those it fills.
+  const others = faces
+    .map((f) => f.id)
+    .filter((f) => f !== from && f !== to && filled.has(f));
+  const labelOf = (f: string) => model.field(f).label;
   const sections = sectionsOf(data, cardId);
   const face = (f: string, size: "card" | "answer" | "chip") => (
-    <Flashcards.CardKind.Dispatch
-      key={f}
-      kind={deck.kind}
-      face={f}
-      payload={card.payload}
-      derived={card.derived}
-      size={size}
-    />
+    <CardFace key={f} model={model} face={f} card={card} size={size} />
   );
   return (
     // The card is the reveal's large target; Space / Enter and the Show
@@ -610,7 +616,7 @@ function CardView({
           {sections.length > 0 ? (
             <span className="fc-card-section">{sections.join(" · ")}</span>
           ) : null}
-          {/* A kind with one way to ask (question → answer) has no direction worth naming. */}
+          {/* A deck with one way to ask (question → answer) has no direction worth naming. */}
           {faces.length > 2 ? (
             <span className="fc-card-dir">
               {labelOf(from)} → {labelOf(to)}

@@ -8,7 +8,7 @@ import {
   type SourceConversion,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
-import { qaKind } from "./kind";
+import { QA_DECK } from "./deck";
 
 /** The `"format"` field of the files this reads. */
 export const INTERVIEW_FORMAT_ID = "interview-flashcards/v2";
@@ -215,7 +215,7 @@ const samePath = (a: readonly string[], b: readonly string[]) =>
 /** The `interview-flashcards/v2` source format: question & answer cards. */
 export const interviewFormat: DeckSourceFormat = {
   id: INTERVIEW_FORMAT_ID,
-  kind: qaKind.id,
+  fields: QA_DECK,
   label:
     "an interview deck: `domains` (the tree: area, sub-area, each node's `cardIds`) and `cards` (`id`, `front`, `answer`, `explanation`, `details`, `figure`…); a card's `id` is its key",
   toDocument: interviewToDocument,

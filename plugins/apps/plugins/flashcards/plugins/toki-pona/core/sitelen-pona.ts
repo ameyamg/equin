@@ -35,7 +35,7 @@ export const PROPER_NAME_RE = /^[AEIOUJKLMNPSTW][aeioujklmnpstw]*$/;
  *   glyph before it, which reads as part of that glyph. `.` `!` `?` `:`
  *   draw as sitelen pona punctuation and are kept.
  *
- * `toki` is a checked payload's text (`TokiPonaPayloadSchema`).
+ * `toki` is checked Toki Pona text (`TokiTextSchema`).
  */
 export function sitelenPonaText(toki: string): string {
   return toki

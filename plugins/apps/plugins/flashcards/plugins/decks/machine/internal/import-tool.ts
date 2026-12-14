@@ -6,8 +6,10 @@ import {
   DeckDocumentSchema,
   formatImportDeckAnswer,
   type DeckDocument,
+  type DeckFields,
 } from "../../core";
 import {
+  CreateSchema,
   deckChanges,
   importDeck,
   sourceFormatOf,
@@ -41,7 +43,7 @@ function nesting(value: unknown): number {
 const ISSUES_SHOWN = 20;
 
 type Read =
-  | { ok: true; document: DeckDocument; kind?: string }
+  | { ok: true; document: DeckDocument; fields?: DeckFields }
   | { ok: false; problems: readonly string[] };
 
 /**
@@ -74,7 +76,7 @@ function readDocument(json: unknown): Read {
       throw new Error(
         `flashcards: source format ${source.id} made no deck document: ${doc.error.message}`,
       );
-    return { ok: true, document: doc.data, kind: source.kind };
+    return { ok: true, document: doc.data, fields: source.fields };
   }
   const doc = DeckDocumentSchema.safeParse(json);
   if (!doc.success)
@@ -106,23 +108,26 @@ export const importDeckTool = Mcp.tool({
   name: "flashcards_import_deck",
   description: `Make a Flashcards deck exactly the content of a file on this computer, in ONE transaction and one history version (restorable). For a whole deck or a big change: thousands of cards go through one call, never through \`flashcards_write_deck\` ops.
 
-The file (\`file\`: an absolute path) is either a deck document or a file in a source format the app reads (below), named by its top-level \`"format"\` field — import such a file AS IS: never convert it yourself. A deck document is \`{ "sections": [Section, …] }\`, Section = \`{ "title", "example"?, "notes"?, "sections"?: [Section, …], "cards"?: [payload, …] }\` — the section tree in order, each section's cards as payloads of the deck's card kind (\`flashcards_write_deck\` lists each kind's payload). A card in two sections is written in both, with the same payload.
+The file (\`file\`: an absolute path) is either a deck document or a file in a source format the app reads (below), named by its top-level \`"format"\` field — import such a file AS IS: never convert it yourself. A deck document is \`{ "sections": [Section, …] }\`, Section = \`{ "title", "example"?, "notes"?, "sections"?: [Section, …], "cards"?: [payload, …] }\` — the section tree in order, each section's cards as payloads of the deck (\`{ fieldId: value }\`: \`flashcards_read_deck\` says a deck's payload; \`flashcards_write_deck\` lists the templates and field types). A card in two sections is written in both, with the same payload.
 
-Importing again keeps progress: a section is matched by its title path (sibling titles must differ), a card by its kind's identity (a question & answer card: its \`key\`, else its question) — a matched card keeps its id and the user's memory of it, its payload replaced. Whatever the file no longer holds is removed — and a removed card's memory is deleted with it, which restoring the deck's history does NOT bring back (the card returns, unlearned). So an import removes cards only when \`removeCards\` is exactly how many it removes: without it, an import that would remove any is refused, naming the count and the cards. Pass \`removeCards\` only when the user's file really dropped those cards (an empty or cut-short file removes everything it lost). The answer counts what was added, changed, removed and kept. Any refused payload refuses the whole import, naming the section and card: then nothing is written. \`create: { kind }\` creates the deck \`deck\` names.`,
+Importing again keeps progress: a section is matched by its title path (sibling titles must differ), a card by its deck's identity fields (a question & answer card: its \`key\`, else its question) — a matched card keeps its id and the user's memory of it, its payload replaced. Whatever the file no longer holds is removed — and a removed card's memory is deleted with it, which restoring the deck's history does NOT bring back (the card returns, unlearned). So an import removes cards only when \`removeCards\` is exactly how many it removes: without it, an import that would remove any is refused, naming the count and the cards. Pass \`removeCards\` only when the user's file really dropped those cards (an empty or cut-short file removes everything it lost). The answer counts what was added, changed, removed and kept. Any refused payload refuses the whole import, naming the section and card: then nothing is written. \`create\` creates the deck \`deck\` names: \`{ template }\` or \`{ fields }\` — or \`{}\` for a source-format file, whose format gives the fields.`,
   liveDescription: async () => {
     const formats = sourceFormats();
     if (formats.length === 0) return "Source formats here: none.";
     return [
       "Source formats here (the file's `format` field):",
-      ...formats.map((f) => `- \`${f.id}\` (${f.kind} cards): ${f.label}`),
+      ...formats.map(
+        (f) =>
+          `- \`${f.id}\` (faces: ${f.fields.fields
+            .filter((x) => x.role === "face")
+            .map((x) => x.label)
+            .join(", ")}): ${f.label}`,
+      ),
     ].join("\n");
   },
   inputSchema: {
     deck: z.string().min(1),
-    create: z
-      .object({ kind: z.string().min(1) })
-      .optional()
-      .describe("Create the deck `deck` names, of this card kind."),
+    create: CreateSchema,
     file: z
       .string()
       .min(1)
@@ -166,7 +171,7 @@ Importing again keeps progress: a section is matched by its title path (sibling 
       deck: input.deck,
       ...(input.create === undefined ? {} : { create: input.create }),
       document: read.document,
-      ...(read.kind === undefined ? {} : { documentKind: read.kind }),
+      ...(read.fields === undefined ? {} : { formatFields: read.fields }),
       removeCards: input.removeCards ?? 0,
       by: "flashcards_import_deck",
     });

@@ -1,15 +1,8 @@
-/* A Toki Pona card's faces, sized as the prototype draws them
-   (proto-1796941087-qzib19: .f-en / .f-word / .f-sp / .f-ss, the answer's
-   .ans and the "also" chips). A long face is a phrase or a sentence. */
+/* The Toki Pona field types' faces, sized as the prototype draws them
+   (proto-1796941087-qzib19: .f-word / .f-sp / .f-ss, the answer's .ans and
+   the "also" chips; English is a generic text-list). A long face is a phrase
+   or a sentence. */
 
-.fc-tp-english {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: clamp(24px, 3.6vw, 32px);
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
 .fc-tp-word {
   font-family: var(--font-serif);
   font-style: italic;
@@ -36,7 +29,6 @@
 .fc-tp-face[data-size="answer"].fc-tp-sitelen-sitelen svg { height: 120px; }
 .fc-tp-face[data-size="answer"].fc-tp-sitelen-sitelen[data-long] svg { height: 190px; }
 
-.fc-tp-face[data-size="chip"].fc-tp-english,
 .fc-tp-face[data-size="chip"].fc-tp-word { font: 500 14px/1.3 var(--font-sans); }
 .fc-tp-face[data-size="chip"].fc-tp-word { font-style: italic; }
 .fc-tp-face[data-size="chip"].fc-tp-sitelen-pona { font-size: 26px; color: var(--foreground); }

@@ -1,13 +1,43 @@
 import { expect, test } from "bun:test";
-import type { DeckDocumentSection } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
-import { DeckDocumentSchema } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
-  figureProblem,
-  QaPayloadSchema,
-} from "@plugins/apps/plugins/flashcards/plugins/qa/core";
-import { CAPITALS_DECK, PORTUGUESE_DECK } from "./flashcards";
+  compileDeck,
+  DeckDocumentSchema,
+  type DeckDocumentSection,
+  type DeckFields,
+} from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import { GENERIC_FIELD_TYPES } from "@plugins/apps/plugins/flashcards/plugins/field-types/core";
+import { QA_DECK } from "@plugins/apps/plugins/flashcards/plugins/qa/core";
+import {
+  CONTINENTS,
+  PORTUGUESE_DECK,
+  WORLD_FLAG_FILES,
+  WORLD_FLAGS_DECK,
+  worldFlagsDeck,
+  type WorldFlagCard,
+} from "./flashcards";
 
-const DECKS = [PORTUGUESE_DECK, CAPITALS_DECK];
+/** The demo's `data/flashcards/` folder, where World flags' flags are. */
+const DATA = join(import.meta.dir, "../../../../data/flashcards");
+const FLAGS = worldFlagsDeck((file) => readFileSync(join(DATA, file), "utf8"));
+
+const DECKS: {
+  name: string;
+  fields: DeckFields;
+  sections: readonly DeckDocumentSection[];
+}[] = [
+  {
+    name: PORTUGUESE_DECK.name,
+    fields: QA_DECK,
+    sections: PORTUGUESE_DECK.document.sections,
+  },
+  {
+    name: FLAGS.name,
+    fields: WORLD_FLAGS_DECK,
+    sections: FLAGS.document.sections,
+  },
+];
 
 function cardsOf(sections: readonly DeckDocumentSection[]): unknown[] {
   return sections.flatMap((s) => [
@@ -17,45 +47,43 @@ function cardsOf(sections: readonly DeckDocumentSection[]): unknown[] {
 }
 
 for (const deck of DECKS) {
+  const model = compileDeck(deck.fields, (id) =>
+    GENERIC_FIELD_TYPES.find((t) => t.id === id),
+  );
+
   test(`${deck.name}: the document and every card parse`, () => {
-    expect(DeckDocumentSchema.safeParse(deck.document).success).toBe(true);
-    const problems = cardsOf(deck.document.sections).flatMap((card) => {
-      const parsed = QaPayloadSchema.safeParse(card);
-      return parsed.success
+    expect(
+      DeckDocumentSchema.safeParse({ sections: deck.sections }).success,
+    ).toBe(true);
+    const problems = cardsOf(deck.sections).flatMap((card) => {
+      const checked = model.checkCard(card);
+      return checked.ok
         ? []
         : [
-            `${JSON.stringify((card as { question: string }).question)}: ${parsed.error.message}`,
+            `${JSON.stringify(card).slice(0, 80)}: ${checked.problems.join("; ")}`,
           ];
     });
     expect(problems).toEqual([]);
   });
 
   test(`${deck.name}: no two cards share an identity`, () => {
-    const ids = cardsOf(deck.document.sections).map((card) => {
-      const p = QaPayloadSchema.parse(card);
-      return p.key ?? p.question;
+    const ids = cardsOf(deck.sections).map((card) => {
+      const checked = model.checkCard(card);
+      if (!checked.ok) throw new Error(checked.problems.join("; "));
+      return model.identity(checked.payload);
     });
     const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
     expect(dupes).toEqual([]);
   });
-
-  test(`${deck.name}: every figure is an allowed, small figure`, () => {
-    for (const card of cardsOf(deck.document.sections)) {
-      const figure = QaPayloadSchema.parse(card).figure;
-      if (figure === undefined) continue;
-      expect({ alt: figure.alt, problem: figureProblem(figure.svg) }).toEqual({
-        alt: figure.alt,
-        problem: null,
-      });
-      expect(figure.svg.length).toBeLessThan(20_000);
-    }
-  });
 }
 
-test("every flag question draws its flag above the question", () => {
-  const flags = cardsOf(CAPITALS_DECK.document.sections)
-    .map((c) => QaPayloadSchema.parse(c))
-    .filter((c) => c.key?.startsWith("flag:"));
-  expect(flags.length).toBeGreaterThan(30);
-  for (const card of flags) expect(card.figure?.side).toBe("question");
+test("World flags: one section per continent, a real flag on every country (the image type's size cap is checked by the parse test above)", () => {
+  expect(FLAGS.document.sections.map((s) => s.title)).toEqual([...CONTINENTS]);
+  const cards = cardsOf(FLAGS.document.sections) as WorldFlagCard[];
+  expect(cards.length).toBe(WORLD_FLAG_FILES.length);
+  for (const card of cards) {
+    expect(card.flag.svg.startsWith("<svg")).toBe(true);
+  }
+  const spain = cards.find((c) => c.country === "Spain");
+  expect(spain?.flag.svg).toContain('id="flag-icons-es"');
 });

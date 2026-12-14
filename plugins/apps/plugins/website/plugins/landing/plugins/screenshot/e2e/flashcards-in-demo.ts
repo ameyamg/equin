@@ -9,8 +9,9 @@
  *  2. plays a Toki Pona round: a card draws (a Toki Pona face), reveals,
  *     and the Ask bubble says asking needs the computer; a few answers are
  *     recorded by the worker;
- *  3. plays a World capitals round until a revealed card draws its flag
- *     (a qa figure, fixed colours, at a real size);
+ *  3. plays a World flags round: its first card asks a flag (the deck's
+ *     default Show), drawn as an image at a real size, and revealed names
+ *     the country and its capital;
  *
  * and asserts, throughout, the demo's rule (`internal/page-origin.ts`): no
  * page-origin `/api/…` request from inside the demo, no page socket, no page
@@ -57,11 +58,9 @@ const OUT = arg("out") ?? "/tmp/demo-flashcards";
 /** Drive the standalone website's live demo (the `website` composition) instead of main's `/about`. */
 const SITE = flag("site");
 
-const DECKS = ["Portuguese for Lisbon", "Toki Pona", "World capitals"];
+const DECKS = ["Portuguese for Lisbon", "Toki Pona", "World flags"];
 /** How long an app swap, a worker read or a round's start gets. */
 const RENDER_TIMEOUT_MS = 30_000;
-/** The most World capitals cards turned before one must show its flag. */
-const FLAG_WITHIN = 8;
 const CARD = ".fc-card";
 const HOME_MARKER = '[data-app-embed="flashcards"] .fc-deck';
 
@@ -188,26 +187,31 @@ await withBrowser(async (h) => {
     (n) => n >= segsBefore + 3,
   );
 
-  // ── 3. a World capitals round: a revealed card draws its flag ───────────
+  // ── 3. a World flags round: a flag asked, then country and capital ─────
   await backHome();
-  await play("World capitals");
-  let flagged = false;
-  for (let i = 0; i < FLAG_WITHIN && !flagged; i++) {
-    await page
-      .locator(`${CARD}:not([data-revealed])`)
-      .first()
-      .waitFor({ timeout: RENDER_TIMEOUT_MS });
-    await reveal();
-    // Drawn at a real size: a figure's box that collapsed draws nothing.
-    flagged = await page
-      .locator(`${CARD} .fc-qa-figure svg`)
-      .evaluateAll((svgs) =>
-        svgs.some((svg) => svg.getBoundingClientRect().width > 100),
-      );
-    if (!flagged) await page.keyboard.press("3");
-  }
-  r.ok(`a capital's flag is drawn within ${FLAG_WITHIN} cards`, flagged);
-  await snap(page, OUT, "3-capital-flag");
+  await play("World flags");
+  await renders(
+    "the question is a flag, drawn at a real size",
+    () =>
+      page
+        .locator(`${CARD}:not([data-revealed]) img.fc-image`)
+        .evaluateAll((imgs) =>
+          imgs.some(
+            (img) =>
+              (img as HTMLImageElement).complete &&
+              img.getBoundingClientRect().width > 100,
+          ),
+        ),
+    (drawn) => drawn,
+  );
+  await snap(page, OUT, "3-flag-question");
+  await reveal();
+  await renders(
+    "revealed, the card names the country and its capital",
+    () => page.locator(`${CARD}[data-revealed] .fc-text`).count(),
+    (n) => n >= 2,
+  );
+  await snap(page, OUT, "3-flag-revealed");
 
   // ── assertions ──────────────────────────────────────────────────────────
   page.off("websocket", onSocket);

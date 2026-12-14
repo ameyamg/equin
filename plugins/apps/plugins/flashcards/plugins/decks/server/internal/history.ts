@@ -8,7 +8,7 @@ import {
   type CardJson,
   type DeckSnapshot,
 } from "../../core";
-import { cardKindOf, deriveAll } from "./card-kinds";
+import { deckModelOf, deriveCards } from "./registries";
 import {
   loadDeckState,
   placementKey,
@@ -20,7 +20,7 @@ import {
 function snapshotOf(s: DeckState): DeckSnapshot {
   return {
     name: s.name,
-    kind: s.kind,
+    fields: s.fields,
     nodes: [...s.nodes.values()],
     cards: [...s.cards.values()].map((c) => ({
       id: c.id,
@@ -35,8 +35,8 @@ function snapshotOf(s: DeckState): DeckSnapshot {
  * Every write through `flashcards_write_deck` is a version of its deck
  * (`history/engine`), so an agent's edit can be seen and undone from the
  * deck's history. Never coalesced: each write is an agent's deliberate tool
- * call. A version holds the deck's content — not its study settings, not what
- * a kind derives (the sitelen sitelen SVGs): a restore keeps a card's derived
+ * call. A version holds the deck's content and fields — not its study
+ * settings, not what a derive makes (the sitelen sitelen SVGs): a restore keeps a card's derived
  * data when its payload is unchanged and derives it again otherwise. Ids are
  * kept, so a card the restore keeps keeps its memory; one it removes takes
  * its memory with it.
@@ -59,22 +59,18 @@ export const deckHistorySource = defineHistorySource({
       throw new Error(
         `flashcards: cannot restore ${entityId}, the deck no longer exists`,
       );
-    if (snap.kind !== current.kind)
+    if (!sameJson(snap.fields, current.fields))
       throw new Error(
-        `flashcards: the version is a ${snap.kind} deck, the deck is now ${current.kind}`,
+        "flashcards: the version's deck had other fields than the deck has now",
       );
-    const kind = cardKindOf(current.kind);
-    if (kind === null)
-      throw new Error(
-        `flashcards: no card kind ${current.kind} here to restore with`,
-      );
+    const model = deckModelOf(current.fields);
     // Derive, before the transaction, every card whose payload the restore changes.
     const changed = snap.cards.filter((c) => {
       const now = current.cards.get(c.id);
       return now === undefined || !sameJson(now.payload, c.payload);
     });
-    const results = await deriveAll(
-      kind,
+    const results = await deriveCards(
+      model,
       changed.map((c) => c.payload),
     );
     const derived = new Map<CardId, CardJson | null>();
@@ -94,7 +90,7 @@ export const deckHistorySource = defineHistorySource({
       const after: DeckState = {
         id,
         name: snap.name,
-        kind: snap.kind,
+        fields: snap.fields,
         nodes: new Map(snap.nodes.map((n) => [n.id, { ...n }])),
         cards: new Map(
           snap.cards.map((c) => {

@@ -1,6 +1,6 @@
 import type {
-  CardKind,
   DeckDocument,
+  DeckFields,
   RoundMode,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import type { Answer } from "@plugins/apps/plugins/flashcards/plugins/memory/core";
@@ -23,13 +23,20 @@ export interface FlashcardsFixtureDeck {
   /** The deck's name (unique). */
   readonly name: string;
   /**
-   * The deck's card kind — its core; the host must declare it
-   * (`FlashcardsServer.CardKind`), else the fixture is refused.
+   * The deck's fields (a template's, e.g. `TOKI_PONA_DECK`). A field made on
+   * the computer is left unfilled where the host has no computer (Toki
+   * Pona's sitelen sitelen picture on the website's demo).
    */
-  readonly kind: CardKind;
+  readonly fields: DeckFields;
   /** The sections in order, each with its cards' payloads. */
   readonly document: DeckDocument;
-  /** Rounds played on it, in order, after it is written. */
+  /**
+   * The sections a round draws from, by top-level section title, saved on
+   * the deck as the selector saves them. Absent: what the import picks (the
+   * first section with cards).
+   */
+  readonly picked?: readonly string[];
+  /** Rounds played on it, in order, after it is written (and picked). */
   readonly rounds?: readonly FlashcardsFixtureRound[];
 }
 

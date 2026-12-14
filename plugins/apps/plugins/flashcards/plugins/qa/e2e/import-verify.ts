@@ -148,7 +148,7 @@ const t0 = performance.now();
 const first = await callTool("flashcards_import_deck", {
   deck: DECK,
   file: fileA,
-  create: { kind: "question-answer" },
+  create: { template: "question-answer" },
 });
 r.note(`import A (${Math.round(performance.now() - t0)} ms): ${first}`);
 r.ok("A imported whole", first.includes("790 sections and 2990 cards"), first);
@@ -262,7 +262,7 @@ const interviewFile = write("interview.json", {
 const interview = await callTool("flashcards_import_deck", {
   deck: INTERVIEW_DECK,
   file: interviewFile,
-  create: { kind: "question-answer" },
+  create: { template: "question-answer" },
 });
 r.ok(
   "an interview-flashcards/v2 file imports as is",

@@ -33,8 +33,18 @@ describe("flashcards_read_deck answer", () => {
     {
       kind: "decks",
       decks: [
-        { name: "Toki Pona", id: "fcdeck-1", kind: "toki-pona", cards: 120 },
-        { name: 'Say "hi", ok', id: "fcdeck-2", kind: "qa", cards: 0 },
+        {
+          name: "Toki Pona",
+          id: "fcdeck-1",
+          faces: "English, word",
+          cards: 120,
+        },
+        {
+          name: 'Say "hi", ok',
+          id: "fcdeck-2",
+          faces: "Question, Answer",
+          cards: 0,
+        },
       ],
     },
     { kind: "no-deck", deck: "Nope" },
@@ -44,10 +54,10 @@ describe("flashcards_read_deck answer", () => {
       kind: "deck",
       name: "Toki Pona",
       id: "fcdeck-1",
-      cardKind: "toki-pona",
+      faces: "English, sitelen pona, word",
       cards: 3,
       sections: 2,
-      kindHelp: "- `toki-pona` (Toki Pona) — faces: `word`. Payload: …",
+      payloadHelp: '`{ "word" }` — `word` (word, face, required): …',
       countedOnly: null,
       tree: [
         {
@@ -87,10 +97,10 @@ describe("flashcards_read_deck answer", () => {
       kind: "deck",
       name: "Interview",
       id: "fcdeck-3",
-      cardKind: "gone",
+      faces: "gone",
       cards: 2990,
       sections: 0,
-      kindHelp: null,
+      payloadHelp: null,
       countedOnly: 2990,
       tree: [],
     },

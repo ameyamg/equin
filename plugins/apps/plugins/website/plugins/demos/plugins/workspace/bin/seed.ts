@@ -140,7 +140,8 @@ import {
  *    Mail cache, which fills on the visitor's first open. Each received
  *    message's sort is given with it (the demo has no model to ask);
  * 12. Demo's Flashcards (`../core`'s `demoFlashcards`, the Toki Pona course
- *    read from `../data/flashcards/`), through Flashcards' fixture writer
+ *    and World flags' flags read from `../data/flashcards/`), through
+ *    Flashcards' fixture writer
  *    (`writeFlashcardsFixture`): each deck through the import path (Toki
  *    Pona's cards in sitelen pona only: no sitelen sitelen pictures, which
  *    this host has no renderer for), then a few rounds played through the round endpoints on the
@@ -159,7 +160,7 @@ export interface DemoSeedData {
   beforeAfter: Readonly<Record<string, Uint8Array>>;
   /** `data/images/`: Demo's generated images (Image Studio), name → bytes. */
   images: Readonly<Record<string, Uint8Array>>;
-  /** `data/flashcards/`: the Toki Pona course exported from main, name → bytes. */
+  /** `data/flashcards/`: the Toki Pona course exported from main and World flags' flags, path → bytes. */
   flashcards: Readonly<Record<string, Uint8Array>>;
 }
 
@@ -310,19 +311,9 @@ export async function seed(
     readData: (path) => demoDataFile(data, path),
   });
   await settleJobQueue();
-  await writeFlashcardsFixture(demoFlashcards(tokiPonaCourse(data)), host);
+  await writeFlashcardsFixture(demoFlashcards(data.flashcards), host);
   await settleJobQueue();
   await arrangeDemoApps();
-}
-
-/** `data/flashcards/toki-pona.json`, which `scripts/export-toki-pona.ts` writes. */
-function tokiPonaCourse(data: DemoSeedData): Uint8Array {
-  const bytes = data.flashcards["toki-pona.json"];
-  if (bytes === undefined)
-    throw new Error(
-      "[demo seed] no data/flashcards/toki-pona.json: run scripts/export-toki-pona.ts",
-    );
-  return bytes;
 }
 
 /** The app rail's order (`config/apps-core/app.jsonc`): the launcher, the gallery and the rail all read it. */

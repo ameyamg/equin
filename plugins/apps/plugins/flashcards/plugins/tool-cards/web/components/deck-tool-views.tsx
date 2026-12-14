@@ -188,7 +188,7 @@ export function ReadDeckView({ event, input }: ToolViewProps<ReadDeckInput>) {
                   {d.name}
                 </Fill>
                 <Badge variant="muted" className={rigidClass()}>
-                  {d.kind}
+                  {d.faces}
                 </Badge>
                 <Text variant="caption" tone="muted" className={rigidClass()}>
                   {plural(d.cards, "card")}
@@ -214,9 +214,9 @@ export function ReadDeckView({ event, input }: ToolViewProps<ReadDeckInput>) {
               {answer.countedOnly} cards read: counted per section, not listed.
             </Text>
           )}
-          {answer.kindHelp === null && (
+          {answer.payloadHelp === null && (
             <Text as="p" variant="caption" tone="muted">
-              No card kind {answer.cardKind} here: cards shown raw.
+              A field type of this deck is not here: cards shown raw.
             </Text>
           )}
           {answer.tree.length === 0 ? (
@@ -270,12 +270,29 @@ export function ReadDeckView({ event, input }: ToolViewProps<ReadDeckInput>) {
 // ─── flashcards_write_deck ───────────────────────────────────────────────
 
 const OpSchema = z.looseObject({ op: z.string() });
+
+/** A tool call's `create`, as its card draws it (an older call's `kind` too). */
+const CreateInputSchema = z.looseObject({
+  template: z.string().optional(),
+  fields: z.looseObject({ fields: z.array(z.unknown()) }).optional(),
+  kind: z.string().optional(),
+});
+
+/** What a call's `create` makes, in words. */
+function createWords(create: z.infer<typeof CreateInputSchema>): string {
+  if (create.template !== undefined)
+    return `Creates a ${create.template} deck.`;
+  if (create.fields !== undefined)
+    return `Creates a deck of ${plural(create.fields.fields.length, "field")}.`;
+  if (create.kind !== undefined) return `Creates a ${create.kind} deck.`;
+  return "Creates the deck.";
+}
 type OpInput = z.infer<typeof OpSchema>;
 
 /** `flashcards_write_deck`'s input, as its card draws it. */
 export const WriteDeckInputSchema = z.looseObject({
   deck: z.string(),
-  create: z.looseObject({ kind: z.string() }).optional(),
+  create: CreateInputSchema.optional(),
   ops: z.array(OpSchema),
 });
 export type WriteDeckInput = z.infer<typeof WriteDeckInputSchema>;
@@ -319,7 +336,7 @@ export function WriteDeckView({ event, input }: ToolViewProps<WriteDeckInput>) {
         {written !== null && <ChangeLines changes={written.changes} />}
         {input.create !== undefined && (
           <Text as="p" variant="caption" tone="muted">
-            Creates a {input.create.kind} deck.
+            {createWords(input.create)}
           </Text>
         )}
         {input.ops.length > 0 && (
@@ -372,7 +389,7 @@ export function WriteDeckView({ event, input }: ToolViewProps<WriteDeckInput>) {
 /** `flashcards_import_deck`'s input, as its card draws it. */
 export const ImportDeckInputSchema = z.looseObject({
   deck: z.string(),
-  create: z.looseObject({ kind: z.string() }).optional(),
+  create: CreateInputSchema.optional(),
   file: z.string(),
   removeCards: z.number().optional(),
 });
@@ -424,8 +441,7 @@ export function ImportDeckView({
         {(input.create !== undefined || input.removeCards !== undefined) && (
           <Text as="p" variant="caption" tone="muted">
             {[
-              input.create !== undefined &&
-                `Creates a ${input.create.kind} deck.`,
+              input.create !== undefined && createWords(input.create),
               input.removeCards !== undefined &&
                 `Allowed to remove ${plural(input.removeCards, "card")}.`,
             ]

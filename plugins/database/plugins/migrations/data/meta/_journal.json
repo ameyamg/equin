@@ -4264,6 +4264,20 @@
       "tag": "20261211_172051_294849e6__merged_20261211_1720",
       "hash": "294849e6",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "when": 1797010737000,
+      "tag": "20261211_173857_5847b3e8__flashcards_kinds_to_fields",
+      "hash": "5847b3e8",
+      "breakpoints": true
+    },
+    {
+      "version": "7",
+      "when": 1797257841000,
+      "tag": "20261214_141721_077584e7__merged_20261214_1416",
+      "hash": "077584e7",
+      "breakpoints": true
     }
   ]
 }

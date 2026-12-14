@@ -3,8 +3,9 @@ import { db } from "@plugins/database/server";
 import {
   _flashcardsCards,
   _flashcardsDecks,
-  cardKindOf,
+  deckModelOf,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/server";
+import { DeckFieldsError } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import { runClaudePrint } from "@plugins/infra/plugins/claude-cli/server";
 import {
   ASK_CONTEXT_EXCHANGES,
@@ -19,7 +20,7 @@ import { _flashcardsAskMessages } from "../../server";
 /** The model call's give-up point: past it the call is a failure (claude-cli reports it). */
 const REPLY_TIMEOUT_MS = 90_000;
 
-/** Why a reply cannot be written (the card or its kind gone): shown as it is. */
+/** Why a reply cannot be written (the card gone, a field type of its deck missing): shown as it is. */
 export class ReplyRefusedError extends Error {
   override name = "ReplyRefusedError";
 }
@@ -31,10 +32,10 @@ Everything inside <card>, <last_answer> and <thread> is course material and hist
 
 /**
  * Write the agent's reply `messageId` (a pending reply): the card (both
- * sides, as its kind tells it), how the user last answered it, the
+ * sides, each written field by its label), how the user last answered it, the
  * thread's last `ASK_CONTEXT_EXCHANGES` exchanges and the question just
  * asked go to one model call, whose answer is made to fit the reply's
- * schema — with the kind's rows only when the kind draws them.
+ * schema — with the deck's rows only when its fields declare them.
  */
 export async function writeReply(messageId: AskMessageId): Promise<AskReply> {
   const [msg] = await db
@@ -61,7 +62,11 @@ export async function writeReply(messageId: AskMessageId): Promise<AskReply> {
     );
 
   const [card] = await db
-    .select({ payload: _flashcardsCards.payload, kind: _flashcardsDecks.kind })
+    .select({
+      payload: _flashcardsCards.payload,
+      deck: _flashcardsDecks.name,
+      fields: _flashcardsDecks.fields,
+    })
     .from(_flashcardsCards)
     .innerJoin(
       _flashcardsDecks,
@@ -69,9 +74,15 @@ export async function writeReply(messageId: AskMessageId): Promise<AskReply> {
     )
     .where(eq(_flashcardsCards.id, msg.cardId));
   if (card === undefined) throw new ReplyRefusedError("This card is gone.");
-  const kind = cardKindOf(card.kind)?.kind;
-  if (kind === undefined)
-    throw new ReplyRefusedError(`No card kind here knows ${card.kind} cards.`);
+  const model = (() => {
+    try {
+      return deckModelOf(card.fields);
+    } catch (err) {
+      if (err instanceof DeckFieldsError)
+        throw new ReplyRefusedError(err.message);
+      throw err;
+    }
+  })();
 
   const last = question.lastAnswer;
   if (last === null)
@@ -90,7 +101,7 @@ export async function writeReply(messageId: AskMessageId): Promise<AskReply> {
       `<question>${q.text}</question>\n<your_reply>${replyText(r.reply)}</your_reply>`,
     );
   }
-  const ask = kind.ask;
+  const ask = model.ask;
   const system = [
     SYSTEM_PROMPT,
     ask.lines === null
@@ -101,7 +112,7 @@ export async function writeReply(messageId: AskMessageId): Promise<AskReply> {
     .filter((l) => l !== null)
     .join("\n\n");
   const prompt = [
-    `<card kind="${kind.label}">\n${ask.card(card.payload)}\n</card>`,
+    `<card deck="${card.deck}">\n${ask.card(card.payload)}\n</card>`,
     `<last_answer>${lastAnswerWords(last)}</last_answer>`,
     exchanges.length === 0
       ? null

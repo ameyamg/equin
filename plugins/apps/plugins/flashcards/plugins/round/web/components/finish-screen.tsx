@@ -1,6 +1,9 @@
 import type { ReactElement } from "react";
 import type { RoundMode } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
-import { useCardKindParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
+import {
+  CardChip,
+  useDeckModel,
+} from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import { RoundSizeStepper } from "@plugins/apps/plugins/flashcards/plugins/selector/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import {
@@ -25,7 +28,7 @@ const checkIcon = symbol("check");
  */
 export function FinishScreen({ data }: { data: RoundData }): ReactElement {
   const { view, deck, progress, state } = data;
-  const parts = useCardKindParts(deck.kind);
+  const model = useDeckModel(deck.fields);
   const start = useStartRound();
   const back = roundPane.useBack();
   const go = (mode: RoundMode) => start(deck.id, mode, deck.roundSize);
@@ -62,7 +65,6 @@ export function FinishScreen({ data }: { data: RoundData }): ReactElement {
       sub: `${progress.picked.known} known, resting`,
     },
   ];
-  const Chip = parts?.CardChip;
   return (
     <Scroll className="fc-round-main">
       <div className="fc-done">
@@ -89,13 +91,7 @@ export function FinishScreen({ data }: { data: RoundData }): ReactElement {
                 throw new Error(`flashcards round: card ${id} not read`);
               return (
                 <span key={id} className="fc-missed-card">
-                  {Chip !== undefined ? (
-                    <Chip payload={card.payload} derived={card.derived} />
-                  ) : parts !== null ? (
-                    parts.kind.summary(card.payload)
-                  ) : (
-                    id
-                  )}
+                  <CardChip model={model} card={card} />
                 </span>
               );
             })}

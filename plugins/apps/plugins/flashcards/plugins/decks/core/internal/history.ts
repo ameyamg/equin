@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { CardJsonSchema } from "./entity";
+import { CardJsonSchema } from "./card-json";
+import { DeckFieldsSchema } from "./fields";
 import { cardIdKind, nodeIdKind } from "./id-kinds";
 
 /** The `history/engine` source a deck's versions are recorded under (entity id: the deck id). */
@@ -14,7 +15,7 @@ export const DECK_HISTORY_SOURCE = "flashcards-deck";
  */
 export const DeckSnapshotSchema = z.object({
   name: z.string(),
-  kind: z.string(),
+  fields: DeckFieldsSchema,
   nodes: z.array(
     z.object({
       id: nodeIdKind.schema,

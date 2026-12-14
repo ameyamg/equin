@@ -1,39 +1,25 @@
 # qa
 
-The question & answer card kind (`question-answer`): interview / study
-cards, drawn as the prototype `proto-1796941087-qzib19` draws its ML cards
-(scenes `card-ml`, `card-ml-curve`, `card-ml-plain`).
+Question & answer decks: the `question-answer` template (`QA_DECK`, core)
+and the `interview-flashcards/v2` source format. No field type and no
+drawing of its own — its cards are drawn by the generic types
+(`field-types`) through decks' `CardFace`, as the prototype
+`proto-1796941087-qzib19` draws its ML cards (scenes `card-ml`,
+`card-ml-curve`, `card-ml-plain`).
 
-- **The card shows the question alone** — no section, term, difficulty or
-  corner mark. One direction only (question → answer): the kind draws no
-  `FaceChip`, so the deck has no Show / Recall picker.
-- **Revealed:** the figure (when the card has one) above the answer — one
-  marked line or 2 to 8 bullets — then two quiet words, *Explain* (the
-  plain-language `explanation`) and *Details* (expert `details` and the
-  `related` terms), folded and opened one at a time, so the revealed side
-  stays the answer. `difficulty`, `tags` and `term` are kept in the payload
-  and not drawn.
-- **Marked text** (`core/marked.ts`): an answer's only markup is `<b>`,
-  `<br>` and five entities. It is parsed into runs and drawn as React nodes,
-  never as HTML; any other `<` is refused on write.
-- **Formulas** (`core/math.ts`): LaTeX between `\( … \)` (inline) or
-  `\[ … \]` (its own line) in the question, answer, explanation and
-  details, drawn by KaTeX (`page/math/render`'s `KatexMath`, lazy-loaded).
-  Never `$ … $`: the cards talk about money. Inside a formula the TeX is
-  read as written (no marks, no entities); a formula in `<b>` is drawn
-  `\boldsymbol`. Unpaired, nested or empty delimiters are refused on write.
-- **Figures** (`core/figure.ts`): inline `<svg>` drawings of shapes and
-  text, coloured by `--ink --muted --line --fill --far --accent --surface
-  --good --bad` (mapped onto the theme's tokens in `qa-face.css`), or by
-  fixed colours where the thing drawn has its own (a flag). Drawn above the
-  answer on reveal; `side: "question"` draws it above the question instead,
-  when the picture is what is asked ("whose flag is this?"). Drawn as
-  markup, so an allow-list is checked on every write and again before
-  drawing: elements and attributes by name; every value in a closed grammar
-  (plain characters, no `&` reference, only colour and transform functions —
-  nothing to fetch); `class` only the label styles `k` / `a`; `style` only
-  paint declarations. The figure box clips what it paints, so nothing leaves
-  the card.
+- **Fields:** `question` (text, face, required), `answer` (marked, face,
+  required), `figure` (figure, attached to the answer), `question-figure`
+  (figure, attached to the question — "whose flag is this?"), `explanation`
+  (text, fold *Explain*), `details` and `related` (text, text-list, fold
+  *Details*), and `key`, `term`, `difficulty`, `tags` kept and not drawn.
+  `QaCard` (core) is the payload as a TypeScript type, for code that writes
+  cards (the website demo's decks).
+- **The card shows the question alone** (with its `question-figure` above
+  it). Two faces, so no Show / Recall picker. **Revealed:** the figure above
+  the answer, then the two folds, opened one at a time.
+- **Formulas** in the question, answer, explanation and details: LaTeX
+  `\( … \)` / `\[ … \]`, drawn by KaTeX — the `text` and `marked` field
+  types' (`field-types` CLAUDE.md).
 - **Identity:** `key` (the card's id in the source it was imported from),
   else the question — what `flashcards_import_deck` matches a card by, so a
   re-import keeps its memory even when its question is reworded.
@@ -44,15 +30,16 @@ tree, each node's `cardIds` — and `cards`) is read as is: `core/interview-form
 (tested on a made-up fixture) converts it — one section per tree node in the
 tree's order, a card's `id` its `key`, its `front` the question — and refuses a
 file whose tree and cards disagree (a card missing, listed twice, at another
-path, or a `cardCount` off), so a cut-short file is never a smaller deck. To
-re-import an updated file: `flashcards_import_deck({ deck: "Interview", file:
-"<the file>" })`; unchanged cards keep their progress, and if the file dropped
-cards the call is refused naming them — pass `removeCards: <n>` only when the
-user means it. The user's file is private: never copy it into the repo. Any
-other source: write a deck document in scratch (or add a source format
-here). The e2e `e2e/import-verify.ts` (auto; it deletes its decks) imports a
-generated 2,990-card deck, re-imports it edited, checks what is kept and that
-removals must be stated, then imports a small interview file.
+path, or a `cardCount` off), so a cut-short file is never a smaller deck. A
+deck it creates gets `QA_DECK`. To re-import an updated file:
+`flashcards_import_deck({ deck: "Interview", file: "<the file>" })`;
+unchanged cards keep their progress, and if the file dropped cards the call
+is refused naming them — pass `removeCards: <n>` only when the user means
+it. The user's file is private: never copy it into the repo. Any other
+source: write a deck document in scratch (or add a source format here). The
+e2e `e2e/import-verify.ts` (auto; it deletes its decks) imports a generated
+2,990-card deck, re-imports it edited, checks what is kept and that removals
+must be stated, then imports a small interview file.
 
 `e2e/ml-sample.ts` seeds the build's "ML interview" deck from the
 prototype's own sample cards (read from its `index.html`) for the compare
@@ -62,16 +49,10 @@ scenes `home-ml` and `card-ml*`, and clears its memory.
 
 ## Plugin reference
 
-- Description: The question & answer card kind, web half: the question alone on the card; on reveal, the figure (an allow-listed inline SVG coloured by the theme) above the answer (a line or bullets, bold and line breaks drawn from parsed runs, never as HTML), then Explain (plain words) and Details (expert notes and related terms), folded, one open at a time. No face picker: the kind asks one way. The question & answer card kind, server half: the kind a deck may be (its payload checked on every write — the answer's marks, the figure's allow-list); it derives nothing; and the interview-flashcards/v2 source format flashcards_import_deck reads as is (the tree and its cards converted to a deck document, a card's id its key).
-- Web:
-  - Contributes: `Flashcards.CardKind` "question-answer" → `QaFace`
-  - Uses:
-    - `apps/flashcards/decks.Flashcards`
-    - `page/math/render.KatexMath`
-    - `primitives/css/text.Text`
+- Description: Question & answer decks, server half: the question-answer template (`create: { template: "question-answer" }` — a question, a marked answer, figures above either, Explain and Details folded, a key, term, difficulty and tags kept) and the interview-flashcards/v2 source format flashcards_import_deck reads as is (the tree and its cards converted to a deck document, a card's id its key; a deck it creates gets the template's fields).
 - Server:
   - Contributes:
-    - `flashcards.card-kind` "question-answer"
+    - `flashcards.template` "question-answer"
     - `flashcards.source-format` "interview-flashcards/v2"
   - Uses: `apps/flashcards/decks.FlashcardsServer`
 - Core:
@@ -79,51 +60,21 @@ scenes `home-ml` and `card-ml*`, and clears its memory.
     - `apps/flashcards/decks.CARDS_PER_DECK_MAX`
     - `apps/flashcards/decks.DeckDocumentSection`
     - `apps/flashcards/decks.DeckSourceFormat`
-    - `apps/flashcards/decks.defineCardKind`
     - `apps/flashcards/decks.NODES_PER_DECK_MAX`
     - `apps/flashcards/decks.PLACEMENTS_PER_DECK_MAX`
     - `apps/flashcards/decks.SourceConversion`
     - `packages/list-bound.cappedList`
-  - Exports (types):
-    - `MarkedParse`
-    - `MarkedRun`
-    - `MathSegment`
-    - `MathSplit`
-    - `QaFigure`
-    - `QaPayload`
+  - Exports (types): `QaCard`
   - Exports (values):
-    - `BULLETS_MAX`
-    - `FIGURE_VARIABLES`
-    - `figureMarkup`
-    - `figureProblem`
     - `INTERVIEW_FORMAT_ID`
     - `interviewFormat`
     - `interviewPayload`
     - `interviewToDocument`
-    - `markedPlainText`
-    - `parseMarked`
-    - `QA_FACES`
-    - `QaFigureSchema`
-    - `qaKind`
-    - `QaPayloadSchema`
-    - `RELATED_MAX`
-    - `splitMath`
-    - `TAGS_MAX`
+    - `QA_DECK`
+    - `QA_FIELDS`
 - Cross-plugin:
-  - Uses tokens:
-    - `ui/tokens/color-palette --border`
-    - `ui/tokens/color-palette --card`
-    - `ui/tokens/color-palette --destructive`
-    - `ui/tokens/color-palette --foreground`
-    - `ui/tokens/color-palette --info`
-    - `ui/tokens/color-palette --meter-fill`
-    - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --primary`
-    - `ui/tokens/color-palette --success`
-    - `ui/tokens/font-family --font-sans`
-    - `ui/tokens/font-family --font-serif`
-  - Imported by: `apps/website/demos/workspace/story`
-- Exemptions:
-  - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/qa-face.css` (local-part)
+  - Imported by:
+    - `apps/flashcards/round`
+    - `apps/website/demos/workspace/story`
 
 <!-- AUTOGENERATED:END -->

@@ -14,8 +14,9 @@ const FaceIds = z.array(z.string().min(1)).min(1).max(FACES_MAX);
  * Change what the user chose to study on a deck — every field optional, the
  * rest kept: the picked sections, the faces shown and recalled (the deck's
  * current direction, which memory and progress follow), the round size and
- * the last mode. Refused (400) when a section is not the deck's, a face is not
- * its kind's, or the direction is not one (an empty side, a face on both).
+ * the last mode. Refused (400) when a section is not the deck's, a face is
+ * not one of the deck's faces, or the direction is not one (an empty side, a
+ * face on both).
  */
 export const updateDeckSettingsEndpoint = defineEndpoint({
   route: "PATCH /api/flashcards/decks/:deckId/settings",

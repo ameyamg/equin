@@ -1,8 +1,9 @@
 // Exports the Toki Pona course from main's database into the demo's
 // `data/flashcards/toki-pona.json` (story's `demoFlashcards` reads it): the
 // deck's section tree in order (title, example, notes) and each section's
-// cards as payloads in their order. Not the cards' sitelen sitelen pictures:
-// the demo's course shows sitelen pona only (the user's decision).
+// cards as payloads in their order, in the deck's fields (`{ word, english }`).
+// Not the cards' sitelen sitelen pictures: the demo's course shows sitelen pona
+// only (the user's decision).
 // Re-run when the course changes on main, then build: a new snapshot ships.
 //
 // Usage: ./equin run plugins/apps/plugins/website/plugins/demos/plugins/workspace/scripts/export-toki-pona.ts [database]
@@ -14,10 +15,17 @@ import { spawnSync } from "node:child_process";
 import { libpqEnvSync } from "@plugins/database/core";
 import { LEGACY_IDS } from "@plugins/framework/plugins/product-name/core";
 import { pgClientBin } from "@plugins/database/plugins/client-tools/server";
-import { tokiPonaKind } from "@plugins/apps/plugins/flashcards/plugins/toki-pona/core";
-import type {
-  DeckDocument,
-  DeckDocumentSection,
+import {
+  sitelenPonaType,
+  sitelenSitelenType,
+  TOKI_PONA_DECK,
+  tokiPonaTextType,
+} from "@plugins/apps/plugins/flashcards/plugins/toki-pona/core";
+import { GENERIC_FIELD_TYPES } from "@plugins/apps/plugins/flashcards/plugins/field-types/core";
+import {
+  compileDeck,
+  type DeckDocument,
+  type DeckDocumentSection,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 
 const DECK = "Toki Pona";
@@ -66,9 +74,30 @@ const row = JSON.parse(out.stdout) as Row;
 if (row.nodes.length === 0)
   throw new Error(`no deck "${DECK}" in database ${database}`);
 
+/**
+ * A card in the deck's fields. A database not yet migrated from card kinds
+ * (main, until the fields change lands there) holds `{ toki, meanings }`:
+ * read as `{ word, english }`, the data migration's own rename.
+ */
+const inFields = (payload: unknown): unknown => {
+  if (typeof payload !== "object" || payload === null || !("toki" in payload))
+    return payload;
+  const { toki, meanings, ...rest } = payload as Record<string, unknown>;
+  return { ...rest, word: toki, english: meanings };
+};
+for (const c of row.cards) c.payload = inFields(c.payload);
 const cards = new Map(row.cards.map((c) => [c.id, c]));
+const TYPES = [
+  ...GENERIC_FIELD_TYPES,
+  tokiPonaTextType,
+  sitelenPonaType,
+  sitelenSitelenType,
+];
+const model = compileDeck(TOKI_PONA_DECK, (id) =>
+  TYPES.find((t) => t.id === id),
+);
 for (const c of row.cards) {
-  const checked = tokiPonaKind.checkPayload(c.payload);
+  const checked = model.checkCard(c.payload);
   if (!checked.ok)
     throw new Error(`card ${c.id}: ${checked.problems.join("; ")}`);
 }

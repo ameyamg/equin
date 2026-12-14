@@ -1,0 +1,76 @@
+/* The generic field types' faces, sized as the prototype draws its cards
+   (proto-1796941087-qzib19: .f-q / .f-en, .f-word, .ans .f-a, .ans ul, .fig).
+   The mock's custom properties are the Flashcards theme's tokens. */
+
+/* text and text-list: a prompt (a question, the meanings) or a word. */
+.fc-text[data-look="prompt"] {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(24px, 3.6vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.fc-text[data-look="word"] {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(30px, 5vw, 44px);
+}
+.fc-text[data-size="chip"] { font: 500 14px/1.3 var(--font-sans); }
+.fc-text[data-look="word"][data-size="chip"] { font-style: italic; }
+/* A card named in a list (the finish screen). */
+.fc-text-inline { font: 500 14px/1.3 var(--font-sans); letter-spacing: normal; }
+/* A list in a fold: its label, then its items. */
+.fc-list-extra span { color: var(--foreground); font-weight: 600; margin-right: 6px; }
+
+/* marked: an answer as a line or bullets. */
+.fc-marked-a { font-size: 17px; line-height: 1.55; text-align: left; }
+.fc-marked-bullets { margin: 0; padding-left: 20px; text-align: left; font-size: 16px; line-height: 1.5; }
+.fc-marked-bullets li { margin: 5px 0; }
+:is(.fc-marked-a, .fc-marked-bullets)[data-size="chip"] { font-size: 14px; }
+
+/* figure: the figure's variables (renamed --fig-*, figureMarkup) are the theme's. */
+.fc-figure {
+  --fig-ink: var(--foreground);
+  --fig-muted: var(--muted-foreground);
+  --fig-line: var(--border);
+  --fig-surface: var(--card);
+  --fig-fill: var(--meter-fill);
+  --fig-far: var(--info);
+  --fig-accent: var(--primary);
+  --fig-good: var(--success);
+  --fig-bad: var(--destructive);
+  margin: 0 0 18px;
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  color: var(--fig-ink);
+  /* A figure paints inside its own box (labels a little past its edges):
+     no transform or size takes it over the card or the page. */
+  overflow: clip;
+  overflow-clip-margin: 12px;
+}
+.fc-figure svg { overflow: visible; max-width: 100%; max-height: 480px; height: auto; }
+/* A drawing that states no width (only its viewBox, as a flag does) would
+   collapse to nothing in the centred column: it takes a picture's width. */
+.fc-figure svg:not([width]) { width: 240px; }
+.fc-figure text { font: 500 11px var(--font-sans); fill: var(--fig-muted); }
+.fc-figure text.k { fill: var(--fig-ink); font-weight: 700; }
+.fc-figure text.a { fill: var(--fig-accent); font-weight: 700; }
+/* On the card (a figure that is the question, above it): smaller, so the
+   question stays in view. */
+.fc-figure[data-size="card"] svg { max-height: 200px; }
+
+/* image: any SVG, isolated, in its own colours (a flag). */
+.fc-image { display: block; max-width: 100%; height: auto; width: 240px; margin: 0 0 18px; }
+.fc-image[data-size="card"] { width: 280px; max-height: 200px; margin: 0; }
+.fc-image[data-size="chip"] { width: 48px; margin: 0; }
+.fc-image[data-size="inline"] { width: 22px; margin: 0; display: inline-block; vertical-align: middle; }
+
+/* Formulas (KaTeX), in text and marked: a display formula is its own centred
+   line, scrolled sideways rather than over the card. */
+.fc-math .katex { font-size: 1.05em; }
+.fc-math .katex-display { margin: 0.4em 0; overflow-x: auto; overflow-y: hidden; }

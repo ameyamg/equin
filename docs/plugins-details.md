@@ -7422,10 +7422,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`ask`** — Ask an agent about a card, web half: AskButton — the faint chat bubble in a revealed card's corner (an accent dot when the card was asked about on an earlier turn) — and AskThread, the thread the round's side pane holds: the card's glyph and name, a strip with the card and how the user last answered it, earlier threads folded (open in place), this turn's messages (the agent's replies as paragraphs, bullets and the kind's own rows, three dots while one is written, a failure said with Retry), suggestions fitted to the card by its kind (four, two after a reply, never one asked already; one ending in … fills the field) and the field (/ focuses it, Esc leaves it). Where asking is unavailable (a host without the computer: the website's demo) the bubble, the field and Retry are drawn disabled with the reason. Ask an agent about a card, the record: flashcards_ask_messages (a card's threads — one per turn of the card in a round, so answering the card ends its thread — each question and the agent's reply: pending, done, or failed with why), served live per card as flashcards.ask-messages, and the fcask id kind. Portable: a host without the computer (the website's demo) still reads the threads; asking and the reply are the machine half's.
           - Web:
             - Contributes: `IdKinds.Kind` "fcask"
-            - Uses: 22 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/ask/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/ask/REFERENCE.md)
+            - Uses: 24 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/ask/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/ask/REFERENCE.md)
+              - `apps/flashcards/decks` ×4
               - `primitives/css/ui-kit` ×3
               - `primitives/dom/auto-scroll` ×3
-              - `apps/flashcards/decks` ×2
               - `infra/endpoints` ×2
               - `primitives/collapsible` ×2
               - `ids.IdKinds`
@@ -7535,12 +7535,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `presets`
           - Exemptions:
             - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/ask.css` (local-part)
-        - **`decks`** — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds). Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); FlashcardsServer.CardKind, every card kind a deck may be (its payload check, identity and faces — on every host), and FlashcardsServer.CardKindWriter, what a kind computes when its cards are written, where that can run (derived data, generated cards); the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
+        - **`decks`** — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.FieldType — every field type's renderer, dispatched on the type id (with its picker sample, section example and ask rows beside it) — and the one card composition every view draws a card with: CardFace (a face, its attachments above it, at answer size its extras folded under it, one fold open at a time), FieldView and CardChip. useDeckModel compiles a deck's fields against the field types here. Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); the field-type registries — FlashcardsServer.FieldType (portable: a deck's cards and faces are checked on every host), FieldDerive (a write-computed field's maker, partial), Generator (“10 more”, partial), Template (a ready-made deck's fields) and SourceFormat; the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
           - Web:
-            - Slots: `Flashcards.CardKind`
+            - Slots: `Flashcards.FieldType`
             - Slot contributors:
-              - `Flashcards.CardKind` ← `apps.flashcards.qa`
-              - `Flashcards.CardKind` ← `apps.flashcards.toki-pona`
+              - `Flashcards.FieldType` ← `apps.flashcards.field-types`
+              - `Flashcards.FieldType` ← `apps.flashcards.toki-pona`
             - Contributes:
               - `IdKinds.Kind` "fccard"
               - `IdKinds.Kind` "fcdeck"
@@ -7549,11 +7549,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ids.IdKinds`
               - `primitives/css/text.Text`
               - `primitives/slot-render.defineDispatchSlot`
-            - Exports (types): `CardKindParts`
+            - Exports (types):
+              - `CardOf`
+              - `FieldFaceProps`
+              - `FieldTypeParts`
             - Exports (values):
+              - `CardChip`
+              - `CardFace`
+              - `FieldView`
               - `Flashcards`
-              - `useCardKindParts`
-              - `useCardKinds`
+              - `useDeckModel`
+              - `useFieldTypeParts`
           - Server:
             - Contributes:
               - `ids.kind` "fccard"
@@ -7581,18 +7587,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.serveCollection`
             - DB schema: `plugins/apps/plugins/flashcards/plugins/decks/server/internal/tables.ts`
             - Exports (types):
-              - `CardKindWriterSpec`
               - `CardState`
+              - `DeckCreate`
               - `DeckOp`
               - `DeckState`
+              - `DeckTemplate`
               - `DeriveResult`
+              - `DeriveValue`
+              - `FieldDerive`
               - `GenerateAnswer`
               - `GenerateInput`
+              - `Generator`
               - `ImportDeckInput`
               - `ImportDeckOutcome`
               - `NodeState`
               - `RefusedCard`
-              - `ServerCardKind`
               - `WriteDeckInput`
               - `WriteDeckOutcome`
             - Exports (values):
@@ -7600,11 +7609,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `_flashcardsDecks`
               - `_flashcardsNodes`
               - `_flashcardsPlacements`
-              - `cardKindOf`
-              - `CardKindUnavailableError`
+              - `CreateSchema`
               - `deckChanges`
-              - `deriveAll`
+              - `deckModelOf`
+              - `decksHelp`
+              - `deriveCards`
+              - `DeriveUnavailableError`
+              - `fieldTypeOf`
               - `FlashcardsServer`
+              - `generatorOf`
               - `importDeck`
               - `readDeckState`
               - `sourceFormatOf`
@@ -7646,25 +7659,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `packages/list-bound.cappedRecord`
             - Exports (types):
               - `CardAsk`
-              - `CardAskSpec`
-              - `CardFace`
-              - `CardFaceProps`
               - `CardId`
               - `CardJson`
-              - `CardKind`
-              - `CardKindSpec`
               - `CardOrigin`
               - `DeckChangeCount`
               - `DeckChanges`
               - `DeckDocument`
               - `DeckDocumentSection`
+              - `DeckField`
+              - `DeckFields`
               - `DeckId`
               - `DeckListEntry`
+              - `DeckModel`
               - `DeckSnapshot`
               - `DeckSourceFormat`
               - `DeckToolRefusal`
               - `Direction`
               - `DirectionKey`
+              - `FieldRole`
+              - `FieldSize`
+              - `FieldType`
+              - `FieldTypeLookup`
+              - `FieldTypeSpec`
               - `ImportDeckAnswer`
               - `NodeId`
               - `PayloadCheck`
@@ -7676,6 +7692,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ReadWriteDeckAnswer`
               - `RoundMode`
               - `SourceConversion`
+              - `ValueCheck`
               - `WriteDeckAnswer`
             - Exports (values):
               - `CARD_ORIGINS`
@@ -7684,19 +7701,27 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CardJsonSchema`
               - `CARDS_PER_DECK_MAX`
               - `cardsEntityRef`
+              - `checkDeckFields`
+              - `compileDeck`
               - `DECK_DOCUMENT_BOUNDS`
               - `DECK_HISTORY_SOURCE`
               - `DeckDocumentSchema`
               - `deckFields`
+              - `DeckFieldSchema`
+              - `DeckFieldsError`
+              - `DeckFieldsSchema`
               - `deckIdKind`
               - `DECKS_MAX`
               - `decksEntityRef`
               - `DeckSnapshotSchema`
-              - `defineCardKind`
+              - `defineFieldType`
               - `describeDeckChanges`
               - `directionKey`
               - `directionProblem`
+              - `facePairs`
               - `FACES_MAX`
+              - `FIELD_ROLES`
+              - `FIELDS_MAX`
               - `flashcardsCards`
               - `flashcardsDecks`
               - `flashcardsNodes`
@@ -7719,8 +7744,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ROUND_SIZE_MAX`
               - `updateDeckSettingsEndpoint`
           - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --muted-foreground`
             - Imported by:
               - `apps/flashcards/ask`
+              - `apps/flashcards/field-types`
               - `apps/flashcards/fixtures`
               - `apps/flashcards/generate`
               - `apps/flashcards/home`
@@ -7732,11 +7761,88 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/toki-pona`
               - `apps/flashcards/tool-cards`
               - `apps/website/demos/workspace/story`
+          - Exemptions:
+            - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/card-face.css` (local-part)
           - Machine:
             - Register: `mcpTool('flashcards_import_deck')`
-        - **`fixtures`** — Flashcards fixtures, server half: writeFlashcardsFixture writes each deck through the decks' import path (importDeck: every payload checked by the deck's kind as the host declares it — a kind it does not declare refuses the seed —, deriving what the host's writer derives (a browser host has no Toki Pona writer: its cards get no sitelen sitelen picture), one transaction, one history version), then plays the deck's rounds through the round endpoints on the given host, each queue head answered until the queue is empty. Derives nothing else.
+        - **`field-types`** — The generic Flashcards field types, web half: text (its LaTeX formulas drawn by KaTeX) and text-list (a prompt — the card's serif — or a word, larger in italics; a list joined by "; ", in a fold after its label), marked (an answer as a line or bullets, bold, line breaks and formulas drawn from parsed runs, never as HTML), figure (an allow-listed inline SVG coloured by the theme, smaller on the card than under the answer), image (any SVG as an <img> of a data URL: isolated, in its own colours — a flag), key and number (never drawn on a card). The generic Flashcards field types, server half: text, text-list, marked, figure, image, key and number declared to FlashcardsServer.FieldType, so a deck's cards are checked against them on every host (nothing is derived).
+          - Web:
+            - Contributes:
+              - `Flashcards.FieldType` "text" → `TextFace`
+              - `Flashcards.FieldType` "text-list" → `TextListFace`
+              - `Flashcards.FieldType` "marked" → `MarkedFace`
+              - `Flashcards.FieldType` "figure" → `FigureFace`
+              - `Flashcards.FieldType` "image" → `ImageFace`
+              - `Flashcards.FieldType` "key" → `KeyFace`
+              - `Flashcards.FieldType` "number" → `NumberFace`
+            - Uses:
+              - `apps/flashcards/decks.Flashcards`
+              - `page/math/render.KatexMath`
+            - Exports (values): `TextListFace`
+          - Server:
+            - Contributes:
+              - `flashcards.field-type` "figure"
+              - `flashcards.field-type` "image"
+              - `flashcards.field-type` "key"
+              - `flashcards.field-type` "marked"
+              - `flashcards.field-type` "number"
+              - `flashcards.field-type` "text"
+              - `flashcards.field-type` "text-list"
+            - Uses: `apps/flashcards/decks.FlashcardsServer`
+          - Core:
+            - Uses:
+              - `apps/flashcards/decks.defineFieldType`
+              - `packages/list-bound.cappedList`
+            - Exports (types):
+              - `FigureValue`
+              - `ImageValue`
+              - `MarkedParse`
+              - `MarkedRun`
+              - `MathSegment`
+              - `MathSplit`
+              - `TextLook`
+            - Exports (values):
+              - `BULLETS_MAX`
+              - `FIGURE_VARIABLES`
+              - `figureMarkup`
+              - `figureProblem`
+              - `figureType`
+              - `FigureValueSchema`
+              - `GENERIC_FIELD_TYPES`
+              - `IMAGE_BYTES_MAX`
+              - `imageType`
+              - `ImageValueSchema`
+              - `keyType`
+              - `markedPlainText`
+              - `markedType`
+              - `numberType`
+              - `parseMarked`
+              - `plainText`
+              - `splitMath`
+              - `TEXT_LIST_MAX`
+              - `TEXT_LOOKS`
+              - `textListType`
+              - `textLookOf`
+              - `textType`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --border`
+              - `ui/tokens/color-palette --card`
+              - `ui/tokens/color-palette --destructive`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --info`
+              - `ui/tokens/color-palette --meter-fill`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --primary`
+              - `ui/tokens/color-palette --success`
+              - `ui/tokens/font-family --font-sans`
+              - `ui/tokens/font-family --font-serif`
+          - Exemptions:
+            - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/field-faces.css` (local-part)
+        - **`fixtures`** — Flashcards fixtures, server half: writeFlashcardsFixture writes each deck through the decks' import path (importDeck: every payload checked by the deck's fields, one transaction, one history version), a field made on the computer left unfilled where the host has none (Toki Pona's sitelen sitelen picture on a browser host), then plays the deck's rounds through the round endpoints on the given host, each queue head answered until the queue is empty. Derives nothing else.
           - Server:
             - Uses:
+              - `apps/flashcards/decks._flashcardsNodes`
               - `apps/flashcards/decks.importDeck`
               - `apps/flashcards/memory.loadRoundView`
               - `database.db`
@@ -7870,9 +7976,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/decks._flashcardsDecks`
               - `apps/flashcards/decks._flashcardsNodes`
               - `apps/flashcards/decks._flashcardsPlacements`
+              - `apps/flashcards/decks.fieldTypeOf`
               - `database.db`
               - `database/sql-column.parsedJson`
               - `database/sql-column.parsedText`
+              - `database/sql-projection.parsed`
               - `ids.idColumn`
               - `ids.IdKinds`
               - `ids.idRef`
@@ -8013,16 +8121,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `savePresetEndpoint`
           - Cross-plugin:
             - Imported by: `apps/flashcards/selector`
-        - **`qa`** — The question & answer card kind, web half: the question alone on the card; on reveal, the figure (an allow-listed inline SVG coloured by the theme) above the answer (a line or bullets, bold and line breaks drawn from parsed runs, never as HTML), then Explain (plain words) and Details (expert notes and related terms), folded, one open at a time. No face picker: the kind asks one way. The question & answer card kind, server half: the kind a deck may be (its payload checked on every write — the answer's marks, the figure's allow-list); it derives nothing; and the interview-flashcards/v2 source format flashcards_import_deck reads as is (the tree and its cards converted to a deck document, a card's id its key).
-          - Web:
-            - Contributes: `Flashcards.CardKind` "question-answer" → `QaFace`
-            - Uses:
-              - `apps/flashcards/decks.Flashcards`
-              - `page/math/render.KatexMath`
-              - `primitives/css/text.Text`
+        - **`qa`** — Question & answer decks, server half: the question-answer template (`create: { template: "question-answer" }` — a question, a marked answer, figures above either, Explain and Details folded, a key, term, difficulty and tags kept) and the interview-flashcards/v2 source format flashcards_import_deck reads as is (the tree and its cards converted to a deck document, a card's id its key; a deck it creates gets the template's fields).
           - Server:
             - Contributes:
-              - `flashcards.card-kind` "question-answer"
+              - `flashcards.template` "question-answer"
               - `flashcards.source-format` "interview-flashcards/v2"
             - Uses: `apps/flashcards/decks.FlashcardsServer`
           - Core:
@@ -8030,63 +8132,33 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/decks.CARDS_PER_DECK_MAX`
               - `apps/flashcards/decks.DeckDocumentSection`
               - `apps/flashcards/decks.DeckSourceFormat`
-              - `apps/flashcards/decks.defineCardKind`
               - `apps/flashcards/decks.NODES_PER_DECK_MAX`
               - `apps/flashcards/decks.PLACEMENTS_PER_DECK_MAX`
               - `apps/flashcards/decks.SourceConversion`
               - `packages/list-bound.cappedList`
-            - Exports (types):
-              - `MarkedParse`
-              - `MarkedRun`
-              - `MathSegment`
-              - `MathSplit`
-              - `QaFigure`
-              - `QaPayload`
+            - Exports (types): `QaCard`
             - Exports (values):
-              - `BULLETS_MAX`
-              - `FIGURE_VARIABLES`
-              - `figureMarkup`
-              - `figureProblem`
               - `INTERVIEW_FORMAT_ID`
               - `interviewFormat`
               - `interviewPayload`
               - `interviewToDocument`
-              - `markedPlainText`
-              - `parseMarked`
-              - `QA_FACES`
-              - `QaFigureSchema`
-              - `qaKind`
-              - `QaPayloadSchema`
-              - `RELATED_MAX`
-              - `splitMath`
-              - `TAGS_MAX`
+              - `QA_DECK`
+              - `QA_FIELDS`
           - Cross-plugin:
-            - Uses tokens:
-              - `ui/tokens/color-palette --border`
-              - `ui/tokens/color-palette --card`
-              - `ui/tokens/color-palette --destructive`
-              - `ui/tokens/color-palette --foreground`
-              - `ui/tokens/color-palette --info`
-              - `ui/tokens/color-palette --meter-fill`
-              - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --primary`
-              - `ui/tokens/color-palette --success`
-              - `ui/tokens/font-family --font-sans`
-              - `ui/tokens/font-family --font-serif`
-            - Imported by: `apps/website/demos/workspace/story`
-          - Exemptions:
-            - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/qa-face.css` (local-part)
+            - Imported by:
+              - `apps/flashcards/round`
+              - `apps/website/demos/workspace/story`
         - **`round`** — The Flashcards round (/flashcards/round/<roundId>), chromeless and full-surface: the study screen — close, one progress segment per card (right first try, cleared after a miss, or shaky), the settings button; a bare card revealed by a click or Space; Again (red, back in a few cards) / Shaky (yellow, right but unsure: a shorter rest) / Good (green), each saying how long it will rest (the FSRS scheduler's own rule); keys 1 / ←, 2 / ↓, 3 / → / Space, S or , for settings, Esc, none shown — a missed card coming back a few cards later until answered right, the queue replayed from the stored answers so a reload resumes; the side pane (one content at a time, settings for now: the deck's selector as on home and the cards per round); and the finish screen — cards done, the ones that took more than one try, Continue with a free-form count and New cards / Mix / Rehearse (the last one marked, Enter starts it), misses first, Home. useStartRound starts a round and opens it (home's Play, Continue).
           - Web:
             - Slots: `roundPane.Actions`
             - Slot contributors: `roundPane.Actions` ← `primitives.pane`
             - Contributes: `Pane.Register` "flashcards-round"
-            - Uses: 31 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md)
+            - Uses: 32 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md)
               - `primitives/pane` ×6
               - `apps/flashcards/ask` ×4
               - `apps/flashcards/selector` ×4
+              - `apps/flashcards/decks` ×3
               - `primitives/css/ui-kit` ×3
-              - `apps/flashcards/decks` ×2
               - `network/live/live-state` ×2
               - `infra/endpoints.useEndpointMutation`
               - `network/live.useLive`
@@ -8124,7 +8196,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`selector`** — What a Flashcards round asks, picked on a deck — one control for home's deck card and the round's settings pane: DeckSelector (the section tree as tri-state boxes, each section with its card count and known bar, any of them at once; then the kind's Show / Recall faces as chips, every press a direction; above the tree the deck's presets as chips — a selection saved under a name with its known share, pressed to pick it again, the one the selection is filled, and Save as preset for a selection that is none) and RoundSizeStepper (cards per round), each choice saved on the deck as it is made; and the deck reads both screens share (useDecks, useDeckDetail: a deck's sections, placements, progress and presets, live; presetOf: the preset a selection is).
           - Web:
             - Uses:
-              - `apps/flashcards/decks.useCardKindParts`
+              - `apps/flashcards/decks.useFieldTypeParts`
               - `apps/flashcards/generate.GenerateMore`
               - `apps/flashcards/generate.GenerationRow`
               - `apps/flashcards/generate.useGenerations`
@@ -8197,9 +8269,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/home`
               - `apps/flashcards/isle-building`
               - `apps/flashcards/round`
-        - **`toki-pona`** — The Toki Pona card kind, web half: its faces — English (its meanings together), sitelen pona (the latin text in the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API), sitelen sitelen (the server-rendered SVG, coloured by the theme) and the word — its face chips ("pona" in each face, for the Show / Recall pickers), a lesson's example in sitelen pona, a card named in a list (its glyph and its text), and its parts of the round's ask thread: the card's glyph in the thread's head and a reply's row (the sentence in sitelen pona, its words and English, and a play button reading it aloud with the browser's speech synthesis in an Italian voice). The Toki Pona card kind, server half: the kind a deck may be (its payload checked on every write, its faces checked by the deck settings) on every host that serves decks — the website's demo included. Its sitelen sitelen picture and its generated sentences are the machine half's (FlashcardsServer.CardKindWriter): on a host without the computer its cards are written without a picture and show sitelen pona.
+        - **`toki-pona`** — The Toki Pona field types, web half: toki-pona-text (the word in the serif's italics; its sample "pona" in italics; its ask rows — the sentence in sitelen pona, its words and English, and a play button reading it aloud with the browser's speech synthesis in an Italian voice), sitelen-pona (drawn from its source by the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API; a lesson's example in glyphs, a card's glyph in lists and the ask head) and sitelen-sitelen (the server-rendered SVG, coloured by the theme). The Toki Pona field types, server half (every host): toki-pona-text, sitelen-pona and sitelen-sitelen declared to FlashcardsServer.FieldType, so a Toki Pona deck's cards and faces are checked anywhere (the picture itself is made by the machine/ half), and the toki-pona template (`create: { template: "toki-pona" }`).
           - Web:
-            - Contributes: `Flashcards.CardKind` "toki-pona" → `TokiPonaFace`
+            - Contributes:
+              - `Flashcards.FieldType` "toki-pona-text" → `TokiPonaTextFace`
+              - `Flashcards.FieldType` "sitelen-pona" → `SitelenPonaFace`
+              - `Flashcards.FieldType` "sitelen-sitelen" → `SitelenSitelenFace`
             - Uses:
               - `apps/flashcards/decks.Flashcards`
               - `primitives/css/text.Text`
@@ -8207,28 +8282,33 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.Icon`
           - Server:
             - Contributes:
-              - `flashcards.card-kind` "toki-pona"
-              - `flashcards.card-kind-writer` "toki-pona"
+              - `flashcards.field-type` "sitelen-pona"
+              - `flashcards.field-type` "sitelen-sitelen"
+              - `flashcards.field-type` "toki-pona-text"
+              - `flashcards.template` "toki-pona"
+              - `flashcards.field-derive` "sitelen-sitelen"
+              - `flashcards.generator` "toki-pona-sentences"
             - Uses: `apps/flashcards/decks.FlashcardsServer`
           - Core:
             - Uses:
-              - `apps/flashcards/decks.defineCardKind`
-              - `packages/list-bound.cappedList`
+              - `apps/flashcards/decks.DeckFields`
+              - `apps/flashcards/decks.defineFieldType`
             - Exports (types):
-              - `TokiPonaDerived`
-              - `TokiPonaPayload`
+              - `TokiCard`
               - `Vocabulary`
             - Exports (values):
               - `isWordCard`
-              - `MEANINGS_MAX`
               - `sitelenPonaText`
-              - `TOKI_FACES`
-              - `TokiPonaDerivedSchema`
-              - `tokiPonaKind`
-              - `TokiPonaPayloadSchema`
+              - `sitelenPonaType`
+              - `sitelenSitelenType`
+              - `TOKI_FIELDS`
+              - `TOKI_PONA_DECK`
+              - `TOKI_PONA_SENTENCES`
+              - `TokiCardSchema`
+              - `tokiPonaTextType`
+              - `TokiTextSchema`
               - `unknownWords`
               - `vocabularyOf`
-              - `wordsOfText`
           - Deps:
             - Uses:
               - `infra/deps.defineDep`
@@ -13909,6 +13989,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `apps/flashcards/qa`
+          - `apps/flashcards/round`
           - `apps/prototypes/canvas`
           - `apps/prototypes/compare`
           - `apps/prototypes/files`
@@ -18168,8 +18249,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `conversations/agents` ×2
                       - `page/editor` ×2
                       - `apps/flashcards/decks.DeckDocumentSchema`
-                      - `apps/flashcards/qa.qaKind`
-                      - `apps/flashcards/toki-pona.tokiPonaKind`
+                      - `apps/flashcards/qa.QA_DECK`
+                      - `apps/flashcards/toki-pona.TOKI_PONA_DECK`
                       - `apps/places/places-core.placeIdKind`
                       - `apps/sonata/library.songIdKind`
                       - `conversations/model-provider.ConversationModelSchema`
@@ -33251,8 +33332,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SqlColumnError` — A column value that disagrees with the schema the column decodes through.
     - **`sql-projection`** — Mapped raw-SQL projections: `parsed` / `nullable` turn a schema or a column into the decoder drizzle's `.mapWith()` derives a projection's type from, so a `sql` expression selected as a value can no longer declare a type nothing produces.
       - Cross-plugin:
-        - Imported by: 23 plugins — full list in [`plugins/database/plugins/sql-projection/REFERENCE.md`](../plugins/database/plugins/sql-projection/REFERENCE.md)
-          - `apps` ×6
+        - Imported by: 24 plugins — full list in [`plugins/database/plugins/sql-projection/REFERENCE.md`](../plugins/database/plugins/sql-projection/REFERENCE.md)
+          - `apps` ×7
           - `conversations` ×4
           - `infra` ×3
           - `tasks` ×2
@@ -42762,8 +42843,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `waitForNotBusy`
                   - `waitForScreenReady`
               - Cross-plugin:
-                - Imported by: 79 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
-                  - `apps` ×26
+                - Imported by: 80 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
+                  - `apps` ×27
                   - `primitives` ×14
                   - `conversations` ×11
                   - `page` ×8
@@ -58298,7 +58379,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
             - Imported by:
-              - `apps/flashcards/qa`
+              - `apps/flashcards/field-types`
               - `page/math/equation`
               - `page/math/inline`
     - **`numbered-list`** — Numbered-list block type for the page editor. Numbered-list block type: registers its `data` schema at the server write boundary.
@@ -63370,8 +63451,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 506 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×148
+            - Imported by: 505 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×147
               - `conversations` ×90
               - `primitives` ×52
               - `debug` ×40
@@ -63487,6 +63568,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.controlsGapClassFor`
               - `primitives/css/ui-kit.ControlSize`
               - `primitives/css/ui-kit.DensityControlled`
+              - `primitives/css/ui-kit.hasTooltip`
               - `primitives/css/ui-kit.Tooltipped`
               - `primitives/css/ui-kit.useControlSize`
               - `primitives/css/ui-kit.WithTooltip`
@@ -63609,6 +63691,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `DropdownMenuSubContent`
               - `DropdownMenuSubTrigger`
               - `DropdownMenuTrigger`
+              - `hasTooltip`
               - `iconSizeFor`
               - `Input`
               - `isPointerModality`
@@ -81144,8 +81227,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 615 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×152
+            - Tokens used by: 616 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×153
               - `conversations` ×95
               - `primitives` ×90
               - `debug` ×45

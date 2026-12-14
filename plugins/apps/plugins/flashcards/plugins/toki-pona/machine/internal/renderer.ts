@@ -5,7 +5,7 @@ import {
   requestDep,
 } from "@plugins/infra/plugins/deps/server";
 import { withDeadline } from "@plugins/packages/plugins/deadline/core";
-import { CardKindUnavailableError } from "@plugins/apps/plugins/flashcards/plugins/decks/server";
+import { DeriveUnavailableError } from "@plugins/apps/plugins/flashcards/plugins/decks/server";
 import { SITELEN_WASM_FILE, sitelenSitelenRendererDep } from "../../deps";
 import { instantiateSitelen, type SitelenRenderer } from "./sitelen-wasm";
 
@@ -24,7 +24,7 @@ async function readyRenderer() {
   const now = await readyNow(sitelenSitelenRendererDep);
   if (now.kind === "ready") return now.ready;
   if (now.kind === "failed")
-    throw new CardKindUnavailableError(
+    throw new DeriveUnavailableError(
       "the sitelen sitelen renderer failed to install (Debug → Dependencies, `sitelen-sitelen-renderer`); nothing was written",
     );
   // Absent or installing: ask for it and wait for that install to end.
@@ -39,13 +39,13 @@ async function readyRenderer() {
     settled,
     INSTALL_WAIT_MS,
     () =>
-      new CardKindUnavailableError(
+      new DeriveUnavailableError(
         "the sitelen sitelen renderer (4 MB) is still being installed: nothing was written, call again in a minute",
       ),
   );
   const after = await readyNow(sitelenSitelenRendererDep);
   if (after.kind !== "ready")
-    throw new CardKindUnavailableError(
+    throw new DeriveUnavailableError(
       `the sitelen sitelen renderer is not installed (${after.kind}): nothing was written`,
     );
   return after.ready;

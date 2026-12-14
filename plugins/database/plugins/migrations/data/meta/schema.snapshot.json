@@ -1,6 +1,6 @@
 {
-  "id": "42b1c934-e32f-4dae-bb97-ce6b9cdf9927",
-  "prevId": "08966063-d341-45d8-9344-789b82cc4f01",
+  "id": "e52a0f59-af0f-4b7c-aa22-48d99716162f",
+  "prevId": "42b1c934-e32f-4dae-bb97-ce6b9cdf9927",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5218,11 +5218,18 @@
           "primaryKey": false,
           "notNull": true
         },
-        "kind": {
-          "name": "kind",
-          "type": "text",
+        "fields": {
+          "name": "fields",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "filled_fields": {
+          "name": "filled_fields",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "picked_node_ids": {
           "name": "picked_node_ids",

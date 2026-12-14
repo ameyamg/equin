@@ -668,6 +668,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `DropdownMenuSubContent`
     - `DropdownMenuSubTrigger`
     - `DropdownMenuTrigger`
+    - `hasTooltip`
     - `iconSizeFor`
     - `Input`
     - `isPointerModality`

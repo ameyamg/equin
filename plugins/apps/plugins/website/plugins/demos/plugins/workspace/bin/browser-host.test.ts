@@ -87,6 +87,7 @@ import { db } from "@plugins/database/server";
 import {
   _flashcardsCards,
   _flashcardsDecks,
+  _flashcardsNodes,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/server";
 import { _flashcardsMemory } from "@plugins/apps/plugins/flashcards/plugins/memory/server";
 import { pruneChangelog } from "@plugins/network/plugins/live/plugins/live-state-snapshot/server/testing";
@@ -1611,7 +1612,7 @@ describe.if(IN_CHILD)("the demo's browser host", () => {
   test("Demo's decks hold their cards, Toki Pona's in sitelen pona only, and some memory", async () => {
     const decks = await db.select().from(_flashcardsDecks);
     expect(decks.map((d) => d.name).sort()).toEqual(
-      ["Portuguese for Lisbon", "Toki Pona", "World capitals"].sort(),
+      ["Portuguese for Lisbon", "Toki Pona", "World flags"].sort(),
     );
     const cards = await db.select().from(_flashcardsCards);
     const tokiPona = decks.find((d) => d.name === "Toki Pona")!;
@@ -1625,8 +1626,35 @@ describe.if(IN_CHILD)("the demo's browser host", () => {
     expect(
       tokiCards.filter((c) => remembered.has(c.id)).length,
     ).toBeGreaterThan(0);
-    const capitals = decks.find((d) => d.name === "World capitals")!;
-    expect(cards.some((c) => c.deckId === capitals.id)).toBe(true);
+    // World flags: a real flag on every country (Spain's included), every
+    // continent picked, its picker offered the flag, country and capital.
+    const flags = decks.find((d) => d.name === "World flags")!;
+    const flagCards = cards.filter((c) => c.deckId === flags.id);
+    expect(flagCards.length).toBe(55);
+    for (const c of flagCards) {
+      const p = c.payload as { flag: { svg: string }; country: string };
+      expect(p.flag.svg.startsWith("<svg")).toBe(true);
+    }
+    const spain = flagCards.find(
+      (c) => (c.payload as { country: string }).country === "Spain",
+    )!;
+    expect((spain.payload as { flag: { svg: string } }).flag.svg).toContain(
+      "flag-icons-es",
+    );
+    const continents = await db
+      .select({ id: _flashcardsNodes.id })
+      .from(_flashcardsNodes)
+      .where(sql`${_flashcardsNodes.deckId} = ${flags.id}`);
+    expect([...flags.pickedNodeIds].sort()).toEqual(
+      continents.map((n) => n.id).sort(),
+    );
+    expect(flags.showFaces).toEqual(["flag"]);
+    expect(flags.recallFaces).toEqual(["country", "capital"]);
+    expect(flags.filledFields).toEqual(
+      expect.arrayContaining(["flag", "country", "capital"]),
+    );
+    // Toki Pona's cards have no sitelen sitelen: its picker offers none.
+    expect(tokiPona.filledFields).not.toContain("sitelen-sitelen");
   });
 
   test("every seeded deck's settings save here: its card kind is on this host", async () => {

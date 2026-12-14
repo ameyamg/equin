@@ -2,8 +2,9 @@ import { eq } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import {
   _flashcardsNodes,
-  cardKindOf,
-  deriveAll,
+  deckModelOf,
+  deriveCards,
+  generatorOf,
   readDeckState,
   writeDeck,
   type DeckState,
@@ -18,8 +19,8 @@ import type {
 import { GENERATE_COUNT } from "../../core";
 
 /**
- * Why a lesson's generation cannot run (no such lesson any more, a kind that
- * writes none, …): shown on the button as it is, never retried.
+ * Why a lesson's generation cannot run (no such lesson any more, a deck no
+ * generator here writes for, …): shown on the button as it is, never retried.
  */
 export class GenerationRefusedError extends Error {
   override name = "GenerationRefusedError";
@@ -32,10 +33,11 @@ export interface GenerationOutcome {
 }
 
 /**
- * Write `GENERATE_COUNT` more cards for the lesson `nodeId`: its deck's kind
- * writes them (its writer's `generate`, joined by `cardKindOf`) from the lesson, the cards before it
- * and the ones the user has met; each answer is then checked here as any
- * write is — the kind's payload schema, not a card the deck already holds
+ * Write `GENERATE_COUNT` more cards for the lesson `nodeId`: the generator its
+ * deck names (`fields.generate.by`, a `FlashcardsServer.Generator`) writes
+ * them from the lesson, the cards before it and the ones the user has met;
+ * each answer is then checked here as any write is — the deck's fields, not a
+ * card the deck already holds
  * (nor twice in the answer), its derived data renders — and the first
  * `GENERATE_COUNT` that pass are added to the lesson as `generated` cards, in
  * one deck write (one history version).
@@ -51,11 +53,15 @@ export async function generateForLesson(
   const node = deck.nodes.get(nodeId);
   if (node === undefined)
     throw new GenerationRefusedError("This section is gone.");
-  const kind = cardKindOf(deck.kind);
-  if (kind?.generate === undefined)
+  const by = deck.fields.generate?.by;
+  const generator = by === undefined ? null : generatorOf(by);
+  if (generator === null)
     throw new GenerationRefusedError(
-      `No card kind here writes ${deck.kind} cards.`,
+      by === undefined
+        ? "This deck writes no cards of its own."
+        : `No generator ${by} here.`,
     );
+  const model = deckModelOf(deck.fields);
 
   const payloadsOf = (ids: Iterable<CardId>) =>
     [...ids].flatMap((id) => {
@@ -63,7 +69,7 @@ export async function generateForLesson(
       return c === undefined ? [] : [c.payload];
     });
   const met = await metCardIds(deck);
-  const answer = await kind.generate({
+  const answer = await generator.generate({
     count: GENERATE_COUNT,
     lesson: { title: node.title, notes: node.notes, example: node.example },
     lessonCards: payloadsOf(cardsIn(deck, [nodeId])),
@@ -75,18 +81,18 @@ export async function generateForLesson(
 
   const refused: RefusedCard[] = [...answer.refused];
   const held = new Set(
-    [...deck.cards.values()].map((c) => kind.kind.identity(c.payload)),
+    [...deck.cards.values()].map((c) => model.identity(c.payload)),
   );
   const passed: CardJson[] = [];
   for (const raw of answer.payloads) {
     if (passed.length === GENERATE_COUNT) break;
     const text = JSON.stringify(raw);
-    const checked = kind.kind.checkPayload(raw);
+    const checked = model.checkCard(raw);
     if (!checked.ok) {
       refused.push({ text, reason: checked.problems.join("; ") });
       continue;
     }
-    const identity = kind.kind.identity(checked.payload);
+    const identity = model.identity(checked.payload);
     if (held.has(identity)) {
       refused.push({ text: identity, reason: "already in the deck" });
       continue;
@@ -94,14 +100,14 @@ export async function generateForLesson(
     held.add(identity);
     passed.push(checked.payload);
   }
-  // Derived here first, so one card the kind cannot render is dropped alone
+  // Derived here first, so one card that cannot be rendered is dropped alone
   // rather than refusing the whole write (the write derives them again).
-  const derived = await deriveAll(kind, passed);
+  const derived = await deriveCards(model, passed);
   const written = passed.filter((p, i) => {
     const r = derived[i]!;
     if (!r.ok)
       refused.push({
-        text: kind.kind.identity(p),
+        text: model.identity(p),
         reason: r.problems.join("; "),
       });
     return r.ok;

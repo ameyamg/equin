@@ -60,20 +60,19 @@ sentence as its placeholder, no suggestions are offered, and a failed
 reply's Retry is disabled with it as its tooltip (the mutation's
 `unavailable` arm).
 
-## What a card kind gives
+## What a deck gives
 
-All optional, through the card-kind contract (decks), so the round names no
-kind:
+All optional, through the deck's fields (`ask` in `DeckFields`, decks), so
+the round names no field type:
 
-- core `ask` in `defineCardKind`: `card` (both sides, for the agent;
-  default the payload's JSON), `name` (the head and the placeholder),
-  `line` (the strip; both default to `summary`), `suggestions(payload)`
-  (default `GENERIC_ASK_SUGGESTIONS` — a card may bring its own by reading
-  them off its payload), `lines: { what }` (rows the agent may answer),
-  `guidance`.
-- web `Flashcards.CardKind` parts: `CardGlyph` (the mark before the name in
-  the head) and `AskLine` (one row of a `lines` block; `big` when it stands
-  alone).
+- `ask.name` (the head and the placeholder) and `ask.line` (the strip) —
+  field ids, both defaulting to the deck's `summary`; `ask.glyph` (a field
+  drawn before the name, at `glyph` size); `ask.suggestions` (a field whose
+  type's `askSuggestions` reads questions off its value; default
+  `GENERIC_ASK_SUGGESTIONS`); `ask.lines: { what, type }` (rows the agent
+  may answer, each drawn by that field type's web `AskLine`, `big` when it
+  stands alone); `ask.guidance`. The agent is given the card's every filled
+  field, by label.
 
 Toki Pona: word / sentence suggestions, rows of sentences in sitelen pona
 with their words, English and a play button.
@@ -95,10 +94,10 @@ close button.
 - Description: Ask an agent about a card, web half: AskButton — the faint chat bubble in a revealed card's corner (an accent dot when the card was asked about on an earlier turn) — and AskThread, the thread the round's side pane holds: the card's glyph and name, a strip with the card and how the user last answered it, earlier threads folded (open in place), this turn's messages (the agent's replies as paragraphs, bullets and the kind's own rows, three dots while one is written, a failure said with Retry), suggestions fitted to the card by its kind (four, two after a reply, never one asked already; one ending in … fills the field) and the field (/ focuses it, Esc leaves it). Where asking is unavailable (a host without the computer: the website's demo) the bubble, the field and Retry are drawn disabled with the reason. Ask an agent about a card, the record: flashcards_ask_messages (a card's threads — one per turn of the card in a round, so answering the card ends its thread — each question and the agent's reply: pending, done, or failed with why), served live per card as flashcards.ask-messages, and the fcask id kind. Portable: a host without the computer (the website's demo) still reads the threads; asking and the reply are the machine half's.
 - Web:
   - Contributes: `IdKinds.Kind` "fcask"
-  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps/flashcards/decks` ×4
     - `primitives/css/ui-kit` ×3
     - `primitives/dom/auto-scroll` ×3
-    - `apps/flashcards/decks` ×2
     - `infra/endpoints` ×2
     - `primitives/collapsible` ×2
     - `ids.IdKinds`

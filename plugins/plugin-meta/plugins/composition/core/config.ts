@@ -745,9 +745,9 @@ export const compositionsConfig = defineConfig({
               "!media.image-gen.providers.runware.**",
               // Flashcards, on Demo's decks: the Toki Pona course (main's, in
               // sitelen pona only — the sitelen sitelen renderer is the Toki
-              // Pona kind's machine/ half, which a browser host never boots),
-              // Portuguese for the Lisbon trip and World capitals
-              // with its flags. Rounds play in the worker; Ask and "10 more"
+              // Pona plugin's machine/ half, which a browser host never boots),
+              // Portuguese for the Lisbon trip and World flags (each country's
+              // real flag). Rounds play in the worker; Ask and "10 more"
               // call Claude, so they need the computer and say so.
               "apps.flashcards.**",
               // The OS menu-bar panel and its sections: a page the native

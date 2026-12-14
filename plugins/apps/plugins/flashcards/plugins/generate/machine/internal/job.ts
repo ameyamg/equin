@@ -2,7 +2,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import {
-  CardKindUnavailableError,
+  DeriveUnavailableError,
   type RefusedCard,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/server";
 import {
@@ -32,7 +32,7 @@ export const generateMoreJob = defineJob({
   name: "flashcards.generate-more",
   description:
     "Writes more cards for a flashcards lesson when the user asks for them: a model writes them from the lesson's notes and the words the user already met, and only the ones that pass the deck's checks are added.",
-  // seconds: one model call bounded by the kind's own timeoutMs, then one
+  // seconds: one model call bounded by the generator's own timeoutMs, then one
   // deck write.
   hold: "seconds",
   input: z.object({ nodeId: nodeIdKind.schema }),
@@ -74,7 +74,7 @@ function shownFailure(err: unknown): string | null {
   // report by claude-cli.
   if (err instanceof ClaudeCliError)
     return `The model call failed: ${err.message}`;
-  if (err instanceof CardKindUnavailableError) return err.message;
+  if (err instanceof DeriveUnavailableError) return err.message;
   if (err instanceof GenerationRefusedError) return err.message;
   return null;
 }

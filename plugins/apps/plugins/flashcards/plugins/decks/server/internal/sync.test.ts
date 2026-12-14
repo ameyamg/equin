@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { defineCardKind, deckIdKind, type DeckDocument } from "../../core";
+import {
+  compileDeck,
+  defineFieldType,
+  deckIdKind,
+  type DeckDocument,
+  type DeckFields,
+} from "../../core";
 import type { DeckState } from "./state";
 import {
   flattenDocument,
@@ -9,28 +15,32 @@ import {
   type FlatDocument,
 } from "./sync";
 
-const kind = defineCardKind({
-  id: "test",
-  label: "Test",
-  faces: [
-    { id: "front", label: "Front" },
-    { id: "back", label: "Back" },
-  ],
-  defaultDirection: { show: ["front"], recall: ["back"] },
-  payload: z.object({
-    key: z.string(),
-    front: z.string().min(1),
-    back: z.string(),
-  }),
-  payloadHelp: "{ key, front, back }",
-  identity: (p) => p.key,
-  summary: (p) => p.front,
+const textType = defineFieldType<string>({
+  id: "text",
+  label: "Text",
+  value: z.string(),
+  help: "a string",
+  text: (v) => v,
 });
+const FIELDS: DeckFields = {
+  fields: [
+    { id: "key", label: "Key", type: "text", role: "meta", required: true },
+    { id: "front", label: "Front", type: "text", role: "face", required: true },
+    { id: "back", label: "Back", type: "text", role: "face", required: true },
+  ],
+  identity: ["key"],
+  summary: ["front"],
+  chip: ["front"],
+  defaultDirection: { show: ["front"], recall: ["back"] },
+};
+const kind = compileDeck(FIELDS, (id) =>
+  id === "text" ? textType : undefined,
+);
 
 const empty = (): DeckState => ({
   id: deckIdKind.mint(),
   name: "Deck",
-  kind: "test",
+  fields: FIELDS,
   nodes: new Map(),
   cards: new Map(),
   placements: new Map(),

@@ -1,28 +1,12 @@
 import type { ReactElement } from "react";
-import type { CardJson } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import { speechSupport } from "@plugins/primitives/plugins/dom/plugins/speech-synthesis/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import { sitelenPonaText, TokiPonaPayloadSchema } from "../../core";
+import { sitelenPonaText } from "../../core";
 import { declareNasinNanpa } from "../internal/font";
 import "./toki-pona-ask.css";
 
 const speakerIcon = symbol("volume-up");
-
-/**
- * The card's mark before its name in the ask thread's head (the
- * prototype's `.pane-head .ttl .sp`): its text in sitelen pona, at the
- * head's size.
- */
-export function TokiPonaCardGlyph({
-  payload,
-}: {
-  payload: CardJson;
-}): ReactElement {
-  declareNasinNanpa();
-  const card = TokiPonaPayloadSchema.parse(payload);
-  return <span className="fc-tp-glyph">{sitelenPonaText(card.toki)}</span>;
-}
 
 /**
  * What a model wrote as Toki Pona, made drawable: only latin letters,

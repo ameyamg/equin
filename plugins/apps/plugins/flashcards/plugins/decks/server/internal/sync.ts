@@ -3,7 +3,7 @@ import {
   DECK_DOCUMENT_BOUNDS,
   type CardId,
   type CardJson,
-  type CardKind,
+  type DeckModel,
   type DeckDocument,
   type DeckDocumentSection,
   type NodeId,
@@ -27,7 +27,7 @@ interface FlatSection {
   notes: string | null;
 }
 
-/** A document checked against the deck's kind: what an import makes the deck. */
+/** A document checked against the deck's fields: what an import makes the deck. */
 export interface FlatDocument {
   /** In document order (a parent before its children). */
   sections: FlatSection[];
@@ -48,14 +48,14 @@ const pathLabel = (path: string) => (JSON.parse(path) as string[]).join(" › ")
 const PROBLEMS_SHOWN = 30;
 
 /**
- * Check a deck document against the deck's kind: every payload parsed by
- * the kind, sibling titles unique (a section is named by its title path), a
+ * Check a deck document against the deck's fields: every payload checked by
+ * them, sibling titles unique (a section is named by its title path), a
  * card met twice (the same identity) the same both times, the deck's bounds
  * held. Pure.
  */
 export function flattenDocument(
   doc: DeckDocument,
-  kind: CardKind,
+  model: DeckModel,
 ): FlattenResult {
   const problems: string[] = [];
   const sections: FlatSection[] = [];
@@ -86,13 +86,13 @@ export function flattenDocument(
       });
       const here: string[] = [];
       for (const [i, raw] of (s.cards ?? []).entries()) {
-        const checked = kind.checkPayload(raw);
+        const checked = model.checkCard(raw);
         if (!checked.ok) {
           for (const p of checked.problems)
             problems.push(`${pathLabel(path)}, card ${i + 1}: ${p}`);
           continue;
         }
-        const identity = kind.identity(checked.payload);
+        const identity = model.identity(checked.payload);
         const earlier = cards.get(identity);
         if (earlier === undefined) cards.set(identity, checked.payload);
         else if (!sameJson(earlier, checked.payload))
@@ -166,11 +166,11 @@ function pathsOf(state: DeckState): Map<string, NodeId> {
 export function payloadsToDerive(
   before: DeckState,
   doc: FlatDocument,
-  kind: CardKind,
+  model: DeckModel,
 ): Map<string, CardJson> {
   const stored = new Map<string, CardJson>();
   for (const c of before.cards.values())
-    stored.set(kind.identity(c.payload), c.payload);
+    stored.set(model.identity(c.payload), c.payload);
   const out = new Map<string, CardJson>();
   for (const [identity, payload] of doc.cards) {
     const was = stored.get(identity);
@@ -200,19 +200,19 @@ const REMOVED_SHOWN = 10;
 export function syncToDocument(
   before: DeckState,
   doc: FlatDocument,
-  kind: CardKind,
+  model: DeckModel,
   derived: ReadonlyMap<string, CardJson | null>,
   { removeCards }: { removeCards: number },
 ): SyncResult {
   const nodeByPath = pathsOf(before);
   const cardByIdentity = new Map<string, CardId>();
   for (const c of before.cards.values())
-    cardByIdentity.set(kind.identity(c.payload), c.id);
+    cardByIdentity.set(model.identity(c.payload), c.id);
 
   const after: DeckState = {
     id: before.id,
     name: before.name,
-    kind: before.kind,
+    fields: before.fields,
     nodes: new Map(),
     cards: new Map(),
     placements: new Map(),
@@ -278,7 +278,7 @@ export function syncToDocument(
   if (removed.length !== removeCards) {
     const named = removed
       .slice(0, REMOVED_SHOWN)
-      .map((c) => `  - ${kind.summary(c.payload)}`);
+      .map((c) => `  - ${model.summary(c.payload)}`);
     if (removed.length > REMOVED_SHOWN)
       named.push(`  - … and ${removed.length - REMOVED_SHOWN} more`);
     return {

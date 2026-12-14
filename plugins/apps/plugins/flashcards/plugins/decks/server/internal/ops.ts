@@ -8,7 +8,7 @@ import {
   PLACEMENTS_PER_DECK_MAX,
   type CardId,
   type CardJson,
-  type CardKind,
+  type DeckModel,
   type NodeId,
 } from "../../core";
 import {
@@ -125,7 +125,7 @@ export const DeckOpSchema = z.discriminatedUnion("op", [
     ref: LocalRefSchema.optional(),
     payload: z
       .record(z.string(), z.unknown())
-      .describe("The card, in its kind's payload shape."),
+      .describe("The card, in the deck's payload shape (its fields)."),
     nodes: z
       .array(NodeRefSchema)
       .min(1)
@@ -218,7 +218,7 @@ function rankAmong<T extends { rank: string }>(
  */
 export function applyOps(
   before: DeckState,
-  kind: CardKind,
+  model: DeckModel,
   ops: readonly DeckOp[],
   payloads: PayloadByOp,
   derived: DerivedByOp,
@@ -228,7 +228,7 @@ export function applyOps(
   const cardRefs = new Map<string, CardId>();
   const identities = new Map<string, CardId>();
   for (const c of s.cards.values())
-    identities.set(kind.identity(c.payload), c.id);
+    identities.set(model.identity(c.payload), c.id);
 
   const node = (ref: string): NodeState => {
     let id: NodeId | undefined;
@@ -324,7 +324,7 @@ export function applyOps(
     s.placements.set(placementKey(cardId, nodeId), p);
   };
   const setIdentity = (cardId: CardId, payload: CardJson) => {
-    const id = kind.identity(payload);
+    const id = model.identity(payload);
     const holder = identities.get(id);
     if (holder !== undefined && holder !== cardId)
       throw new OpRefused(
@@ -335,7 +335,7 @@ export function applyOps(
   const deleteCard = (cardId: CardId) => {
     const c = s.cards.get(cardId);
     if (c === undefined) return;
-    identities.delete(kind.identity(c.payload));
+    identities.delete(model.identity(c.payload));
     s.cards.delete(cardId);
     for (const [k, p] of s.placements)
       if (p.cardId === cardId) s.placements.delete(k);
@@ -440,7 +440,7 @@ export function applyOps(
           const id = card(op.card);
           const c = s.cards.get(id)!;
           const payload = checked(i);
-          identities.delete(kind.identity(c.payload));
+          identities.delete(model.identity(c.payload));
           setIdentity(id, payload);
           c.payload = payload;
           c.derived = derivedOf(i);

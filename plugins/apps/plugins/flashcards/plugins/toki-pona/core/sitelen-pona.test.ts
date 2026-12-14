@@ -1,6 +1,23 @@
 import { describe, expect, test } from "bun:test";
-import { tokiPonaKind } from "./kind";
+import { compileDeck } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import { textListType } from "@plugins/apps/plugins/flashcards/plugins/field-types/core";
+import {
+  sitelenPonaType,
+  sitelenSitelenType,
+  TOKI_PONA_DECK,
+  tokiPonaTextType,
+} from "./fields";
 import { sitelenPonaText } from "./sitelen-pona";
+
+const types = [
+  textListType,
+  tokiPonaTextType,
+  sitelenPonaType,
+  sitelenSitelenType,
+];
+const tokiDeck = compileDeck(TOKI_PONA_DECK, (id) =>
+  types.find((t) => t.id === id),
+);
 
 describe("sitelen pona text", () => {
   test("a proper name is written in its name box, one glyph per letter", () => {
@@ -26,9 +43,9 @@ describe("sitelen pona text", () => {
     expect(sitelenPonaText("ni: a")).toBe("ni: a");
   });
 
-  test("a name of letters Toki Pona does not have is refused by the payload", () => {
+  test("a name of letters Toki Pona does not have is refused by the card check", () => {
     for (const toki of ["jan Bob", "ma Kanada", "jan Lisa, jan Ti"])
-      expect(tokiPonaKind.checkPayload({ toki, meanings: ["x"] }).ok).toBe(
+      expect(tokiDeck.checkCard({ word: toki, english: ["x"] }).ok).toBe(
         toki === "jan Lisa, jan Ti",
       );
   });

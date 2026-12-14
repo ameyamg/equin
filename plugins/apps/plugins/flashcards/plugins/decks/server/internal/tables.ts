@@ -23,6 +23,7 @@ const decks = defineEntity(decksEntityRef, {
   primaryKey: "id",
   columns: {
     pickedNodeIds: { default: [] },
+    filledFields: { default: [] },
     roundSize: { default: 10 },
     lastMode: { default: "mix" },
     createdAt: { default: defaultNow() },

@@ -3,17 +3,17 @@
 "10 more" on a lesson: more cards written by a model, checked like any
 write, added to the lesson as `origin: generated` cards.
 
-- **Who writes what.** Generic here; the card kind writes the cards. A kind
-  that can declares `generates: { what }` in core (the page offers the
-  button) and `generate(input)` in its writer (`FlashcardsServer.CardKindWriter`,
-  decks; joined by `cardKindOf`, which refuses a `generate` without
-  `generates`; the machine half's `onReady` reports a kind declaring
-  `generates` with no `generate` here). The input: the lesson (title,
-  notes, example), its cards, the cards of the lessons ranked before it, the
-  cards the user has met (any `flashcards_memory` row), every card of the
-  deck. The kind answers payloads and the ones it refused (Toki Pona: any
-  word that is not a word card of the deck, `toki-pona` CLAUDE.md).
-- **Checked again here** (`generateForLesson`): the kind's payload schema,
+- **Who writes what.** Generic here; a generator writes the cards. A deck
+  that offers "10 more" names one in its fields (`generate: { by, what }`:
+  the page offers the button), and the generator is a
+  `FlashcardsServer.Generator({ id, generate })` (decks; partial — it calls a
+  model on the computer, so it lives in a `machine/` half). The input: the
+  lesson (title, notes, example), its cards, the cards of the lessons ranked
+  before it, the cards the user has met (any `flashcards_memory` row), every
+  card of the deck. The generator answers payloads and the ones it refused
+  (Toki Pona's sentences: any word that is not a word card of the deck,
+  `toki-pona` CLAUDE.md).
+- **Checked again here** (`generateForLesson`): the deck's field checks,
   not a card the deck holds (identity) nor twice in the answer, renders
   (`deriveAll`, so one unrenderable card is dropped alone); the first
   `GENERATE_COUNT` that pass are written in ONE `writeDeck` (one history
@@ -31,7 +31,7 @@ write, added to the lesson as `origin: generated` cards.
   the user pressed a button and is looking at it, so the limit is said at once
   rather than leaving "writing…" up for hours.
 - **Desktop only.** The endpoint is `needsMachine` ("Writing more cards"):
-  a kind's writer is a model call on the computer (Toki Pona's lives in its
+  a generator is a model call on the computer (Toki Pona's lives in its
   `machine/` half). `server/` holds what any host serves — the table and the
   live `flashcards.generations` read; `machine/` holds the handler
   (`implementMachine`), the `flashcards.generate-more` job and

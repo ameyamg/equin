@@ -14,10 +14,17 @@ import { type TestDb } from "@plugins/database/plugins/db-test-fixture/server/te
 import { createMigratedTestDb } from "@plugins/database/plugins/db-test-fixture/plugins/migrated/server/testing";
 import {
   cardIdKind,
+  compileDeck,
   deckIdKind,
   nodeIdKind,
   type CardId,
+  type DeckFields,
+  type FieldTypeLookup,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import {
+  textListType,
+  textType,
+} from "@plugins/apps/plugins/flashcards/plugins/field-types/core";
 import {
   _flashcardsCards,
   _flashcardsDecks,
@@ -26,12 +33,40 @@ import {
 } from "@plugins/apps/plugins/flashcards/plugins/decks/server";
 import { roundState } from "../../core";
 import { rate } from "../../core/internal/scheduler";
-import { answerCard, finishRound, startRound, type Db } from "./rounds";
+import {
+  answerCard,
+  askableCards,
+  finishRound,
+  startRound as startRoundWith,
+  type Db,
+} from "./rounds";
 import {
   _flashcardsAnswers,
   _flashcardsMemory,
   _flashcardsRounds,
 } from "./tables";
+
+/** A three-face deck of plain text fields (the suite boots no registry). */
+const FIELDS: DeckFields = {
+  fields: [
+    { id: "english", label: "English", type: "text-list", role: "face" },
+    { id: "sitelen-pona", label: "sitelen pona", type: "text", role: "face" },
+    { id: "word", label: "Toki Pona", type: "text", role: "face" },
+  ],
+  identity: ["word"],
+  summary: ["word"],
+  chip: ["word"],
+  defaultDirection: { show: ["word", "sitelen-pona"], recall: ["english"] },
+};
+const TYPES = [textType, textListType];
+const typeOf: FieldTypeLookup = (id) => TYPES.find((t) => t.id === id);
+const payloadOf = (w: string) => ({
+  word: w,
+  "sitelen-pona": w,
+  english: [`${w} in English`],
+});
+const startRound = (...args: Parameters<typeof startRoundWith>) =>
+  startRoundWith(args[0], args[1], args[2], args[3], args[4], typeOf);
 
 let t: TestDb;
 let db: Db;
@@ -49,7 +84,7 @@ beforeAll(async () => {
   await db.insert(_flashcardsDecks).values({
     id: deckId,
     name: "Toki",
-    kind: "toki-pona",
+    fields: FIELDS,
     showFaces: ["word", "sitelen-pona"],
     recallFaces: ["english"],
     pickedNodeIds: [lesson],
@@ -59,7 +94,9 @@ beforeAll(async () => {
     .values({ id: lesson, deckId, parentId: null, title: "Lesson", rank: "a" });
   await db
     .insert(_flashcardsCards)
-    .values(cards.map((id, i) => ({ id, deckId, payload: { toki: `w${i}` } })));
+    .values(
+      cards.map((id, i) => ({ id, deckId, payload: payloadOf(`w${i}`) })),
+    );
   await db.insert(_flashcardsPlacements).values(
     cards.map((cardId, i) => ({
       cardId,
@@ -178,7 +215,7 @@ describe("rounds on a real database", () => {
     await db.insert(_flashcardsDecks).values({
       id: other,
       name: "Change",
-      kind: "toki-pona",
+      fields: FIELDS,
       showFaces: ["word", "sitelen-pona"],
       recallFaces: ["english"],
       pickedNodeIds: [node],
@@ -190,11 +227,13 @@ describe("rounds on a real database", () => {
       title: "L",
       rank: "a",
     });
-    await db
-      .insert(_flashcardsCards)
-      .values(
-        own.map((id, i) => ({ id, deckId: other, payload: { toki: `c${i}` } })),
-      );
+    await db.insert(_flashcardsCards).values(
+      own.map((id, i) => ({
+        id,
+        deckId: other,
+        payload: payloadOf(`c${i}`),
+      })),
+    );
     await db.insert(_flashcardsPlacements).values(
       own.map((cardId, i) => ({
         cardId,
@@ -314,5 +353,37 @@ describe("rounds on a real database", () => {
       .from(_flashcardsRounds)
       .where(and(eq(_flashcardsRounds.deckId, deckId)));
     expect(open.filter((r) => r.finishedAt === null)).toEqual([]);
+  });
+});
+
+describe("askableCards", () => {
+  const model = compileDeck(FIELDS, typeOf);
+  const [a, b, c] = [0, 1, 2].map(() => cardIdKind.mint());
+  const keys = [
+    { id: a!, payloadKeys: ["word", "english"], derivedKeys: [] },
+    { id: b!, payloadKeys: ["word"], derivedKeys: [] },
+    { id: c!, payloadKeys: ["sitelen-pona", "english"], derivedKeys: [] },
+  ];
+
+  test("keeps the cards filling both faces of a pair, in order", () => {
+    expect(
+      askableCards(
+        model,
+        { show: ["word", "sitelen-pona"], recall: ["english"] },
+        [c!, b!, a!],
+        keys,
+      ),
+    ).toEqual([c!, a!]);
+  });
+
+  test("a card filling no pair of the direction is left out", () => {
+    expect(
+      askableCards(
+        model,
+        { show: ["word"], recall: ["english"] },
+        [a!, b!, c!],
+        keys,
+      ),
+    ).toEqual([a!]);
   });
 });

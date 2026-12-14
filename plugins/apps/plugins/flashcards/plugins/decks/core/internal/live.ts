@@ -17,7 +17,8 @@ export const flashcardsDecks = liveCollection("flashcards.decks", {
     pick: [
       "id",
       "name",
-      "kind",
+      "fields",
+      "filledFields",
       "pickedNodeIds",
       "showFaces",
       "recallFaces",

@@ -58,23 +58,31 @@ export function PresetBar({
     setNaming(false);
     setDraft("");
   };
-  const submit = async () => {
+  // `mutate`, never awaited: a refused save is shown by the mutation layer's
+  // error toast; a full deck answers `too-many`, said here.
+  const submit = () => {
     const name = draft.trim();
     if (name === "") return;
-    const res = await save.mutateAsync({
-      params: { deckId },
-      body: { name, nodeIds: [...picked] as Preset["nodeIds"] },
-    });
-    if (res.kind === "too-many") {
-      toast({
-        type: "flashcards-presets-full",
-        category: "other",
-        title: "Not saved",
-        description: `A deck holds at most ${PRESETS_PER_DECK_MAX} presets: delete one first.`,
-      });
-      return;
-    }
-    leave();
+    save.mutate(
+      {
+        params: { deckId },
+        body: { name, nodeIds: [...picked] as Preset["nodeIds"] },
+      },
+      {
+        onSuccess: (res) => {
+          if (res.kind === "too-many") {
+            toast({
+              type: "flashcards-presets-full",
+              category: "other",
+              title: "Not saved",
+              description: `A deck holds at most ${PRESETS_PER_DECK_MAX} presets: delete one first.`,
+            });
+            return;
+          }
+          leave();
+        },
+      },
+    );
   };
 
   return (
@@ -120,7 +128,7 @@ export function PresetBar({
           className="fc-preset-form"
           onSubmit={(e) => {
             e.preventDefault();
-            void submit();
+            submit();
           }}
         >
           <Input

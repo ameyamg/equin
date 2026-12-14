@@ -1,6 +1,7 @@
 import {
   cn,
   controlsGapClassFor,
+  hasTooltip,
   type ControlSize,
   type DensityControlled,
   type Tooltipped,
@@ -106,6 +107,12 @@ export interface ToggleChipProps
   trailing?: React.ReactNode;
   /** Element to render. Default "button"; pass "a" for link-style chips. */
   as?: React.ElementType;
+  /**
+   * Refuses presses. A disabled chip with a `tooltip` keeps it (as Button
+   * does): it is disabled through `aria-disabled`, presses swallowed, instead
+   * of the native attribute, which drops every pointer event — so hovering it
+   * still says why it cannot be pressed.
+   */
   disabled?: boolean;
   className?: string;
   children: React.ReactNode;
@@ -130,6 +137,8 @@ export function ToggleChip({
   // Auto toggle semantics for plain buttons; defer to the caller's role
   // (e.g. SegmentedControl's role="radio" + aria-checked) when one is supplied.
   const ariaPressed = isButton && rest.role === undefined ? active : undefined;
+  const disabledWithTooltip =
+    isButton && disabled === true && hasTooltip(rest.tooltip);
   return (
     <Badge
       as={As}
@@ -141,7 +150,7 @@ export function ToggleChip({
         active ? VARIANT_CLASS[variant].active : VARIANT_CLASS[variant].inactive
       }
       type={isButton ? "button" : undefined}
-      disabled={isButton ? disabled : undefined}
+      disabled={isButton && !disabledWithTooltip ? disabled : undefined}
       aria-pressed={ariaPressed}
       data-slot="toggle-chip"
       // eslint-disable-next-line control-size/no-adhoc-density -- ToggleChip IS the density-deriving primitive: control-xs/control-sm here is the height it maps from ambient density (chipSizeForDensity), applied to the composed Badge shell — not a per-instance consumer override.
@@ -149,13 +158,17 @@ export function ToggleChip({
         // ToggleChip's identity over the shared chip shell: a control that
         // matches the buttons beside it — at `md`, the small button's height,
         // inline padding and gap — with hover/disabled transitions.
-        "transition-colors disabled:pointer-events-none disabled:opacity-50",
+        "transition-colors [&:disabled]:pointer-events-none disabled:opacity-50 disabled:cursor-default",
         effectiveSize === "sm" && "control-xs p-chip text-2xs",
         effectiveSize === "md" &&
           "control-sm px-control-sm gap-control-sm text-caption",
         className,
       )}
       {...rest}
+      {...(disabledWithTooltip && {
+        "aria-disabled": true,
+        onClick: (e: React.MouseEvent) => e.preventDefault(),
+      })}
     >
       {children}
     </Badge>

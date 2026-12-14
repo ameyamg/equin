@@ -62,6 +62,7 @@ filter rule reads as "custom").
     - `primitives/css/ui-kit.controlsGapClassFor`
     - `primitives/css/ui-kit.ControlSize`
     - `primitives/css/ui-kit.DensityControlled`
+    - `primitives/css/ui-kit.hasTooltip`
     - `primitives/css/ui-kit.Tooltipped`
     - `primitives/css/ui-kit.useControlSize`
     - `primitives/css/ui-kit.WithTooltip`

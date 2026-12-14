@@ -19,7 +19,7 @@ const BulletsSchema = z.object({
 });
 const LinesSchema = z.object({
   type: z.literal("lines"),
-  /** Rows the card's kind draws (`CardKindParts.AskLine`). */
+  /** Rows the deck draws (its `ask.lines` type's `FieldTypeParts.AskLine`). */
   lines: cappedList(
     z.object({ text: z.string().min(1).max(300), gloss: z.string().max(300) }),
     { max: REPLY_ITEMS_MAX },

@@ -7,17 +7,22 @@ import {
   type DeckChanges,
   DECKS_MAX,
   deckIdKind,
+  checkDeckFields,
+  DeckFieldsSchema,
   type CardJson,
   type DeckDocument,
+  type DeckFields,
   type DeckId,
+  type DeckModel,
 } from "../../core";
 import {
-  CardKindUnavailableError,
-  cardKindIds,
-  cardKindOf,
-  deriveAll,
-  type ServerCardKind,
-} from "./card-kinds";
+  deckModelOf,
+  deriveCards,
+  DeriveUnavailableError,
+  fieldTypeOf,
+  templateOf,
+  templates,
+} from "./registries";
 import { flattenDocument, payloadsToDerive, syncToDocument } from "./sync";
 import { applyOps, type DeckOp } from "./ops";
 import {
@@ -37,7 +42,7 @@ export function readDeckState(id: DeckId): Promise<DeckState | null> {
 /** A deck as the tools find it: by id, or by its (unique) name. */
 export async function findDeck(
   ref: string,
-): Promise<{ id: DeckId; name: string; kind: string } | null> {
+): Promise<{ id: DeckId; name: string; fields: DeckFields } | null> {
   const where = deckIdKind.is(ref)
     ? eq(_flashcardsDecks.id, deckIdKind.parse(ref))
     : eq(_flashcardsDecks.name, ref);
@@ -45,16 +50,26 @@ export async function findDeck(
     .select({
       id: _flashcardsDecks.id,
       name: _flashcardsDecks.name,
-      kind: _flashcardsDecks.kind,
+      fields: _flashcardsDecks.fields,
     })
     .from(_flashcardsDecks)
     .where(where);
   return row ?? null;
 }
 
+/**
+ * What a new deck's cards are: a template's fields (`{ template: "toki-pona" }`)
+ * or fields written out (`{ fields }`). An import of a source-format file may
+ * name neither: the format's fields are taken.
+ */
+export interface DeckCreate {
+  template?: string | undefined;
+  fields?: DeckFields | undefined;
+}
+
 export interface WriteDeckInput {
   deck: string;
-  create?: { kind: string };
+  create?: DeckCreate;
   ops: readonly DeckOp[];
   /** Who writes, as the history version's label starts (default the tool's name). */
   by?: string;
@@ -90,23 +105,24 @@ export function deckChanges(diff: DeckDiff, created: boolean): DeckChanges {
 }
 
 /**
- * `flashcards_write_deck`'s work: check every payload with the deck's kind,
- * derive what the kind derives, then apply the ops in ONE transaction holding
- * the deck's row, and record the result as a version of the deck's history.
+ * `flashcards_write_deck`'s work: check every payload with the deck's fields,
+ * derive its write-computed fields, then apply the ops in ONE transaction
+ * holding the deck's row, and record the result as a version of the deck's
+ * history.
  */
 export async function writeDeck(
   input: WriteDeckInput,
 ): Promise<WriteDeckOutcome> {
-  const target = await resolveTarget(input.deck, input.create);
+  const target = await resolveTarget(input.deck, input.create, null);
   if (target.kind === "refused") return target;
-  const kind = target.serverKind;
+  const model = target.model;
 
   // Check, then derive, every payload the ops write — before any row is touched.
   const problems: string[] = [];
   const payloads = new Map<number, CardJson>();
   for (const [i, op] of input.ops.entries()) {
     if (op.op !== "add_card" && op.op !== "edit_card") continue;
-    const checked = kind.kind.checkPayload(op.payload);
+    const checked = model.checkCard(op.payload);
     if (checked.ok) payloads.set(i, checked.payload);
     else
       for (const p of checked.problems)
@@ -117,12 +133,12 @@ export async function writeDeck(
   const order = [...payloads.keys()];
   let results;
   try {
-    results = await deriveAll(
-      kind,
+    results = await deriveCards(
+      model,
       order.map((i) => payloads.get(i)!),
     );
   } catch (err) {
-    if (err instanceof CardKindUnavailableError) return refused(err.message);
+    if (err instanceof DeriveUnavailableError) return refused(err.message);
     throw err;
   }
   const derived = new Map<number, CardJson | null>();
@@ -140,7 +156,7 @@ export async function writeDeck(
     input.deck,
     input.by ?? "flashcards_write_deck",
     (before) => {
-      const applied = applyOps(before, kind.kind, input.ops, payloads, derived);
+      const applied = applyOps(before, model, input.ops, payloads, derived);
       return applied.ok
         ? { ok: true, state: applied.state, refs: applied.refs }
         : applied;
@@ -148,19 +164,59 @@ export async function writeDeck(
   );
 }
 
-/** The deck a write targets (found, or to create) and its kind, or why there is none. */
+/** The deck a write targets (found, or to create) and its compiled fields, or why there is none. */
 type Target =
   | {
       kind: "target";
-      serverKind: ServerCardKind;
-      found: { id: DeckId; name: string; kind: string } | null;
-      kindId: string;
+      model: DeckModel;
+      found: { id: DeckId; name: string; fields: DeckFields } | null;
     }
   | Refused;
 
+/** The templates here, as a refusal names them. */
+const templateList = () =>
+  templates()
+    .map((t) => `\`${t.id}\``)
+    .join(", ") || "none";
+
+/** The fields a `create` gives a new deck, or why it gives none. */
+function fieldsOfCreate(
+  create: DeckCreate,
+  formatFields: DeckFields | null,
+): { ok: true; fields: DeckFields } | Refused {
+  if (create.template !== undefined && create.fields !== undefined)
+    return refused("`create` takes `template` or `fields`, not both");
+  if (create.template !== undefined) {
+    const t = templateOf(create.template);
+    return t === null
+      ? refused(
+          `no template "${create.template}" here (templates: ${templateList()})`,
+        )
+      : { ok: true, fields: t.fields };
+  }
+  if (create.fields !== undefined) {
+    const parsed = DeckFieldsSchema.safeParse(create.fields);
+    if (!parsed.success)
+      return refused(
+        ...parsed.error.issues.map(
+          (i) => `create.fields.${i.path.join(".")}: ${i.message}`,
+        ),
+      );
+    const problems = checkDeckFields(parsed.data, fieldTypeOf);
+    return problems.length > 0
+      ? refused(...problems.map((p) => `create.fields: ${p}`))
+      : { ok: true, fields: parsed.data };
+  }
+  if (formatFields !== null) return { ok: true, fields: formatFields };
+  return refused(
+    `\`create\` needs \`template\` (templates: ${templateList()}) or \`fields\``,
+  );
+}
+
 async function resolveTarget(
   deck: string,
-  create: { kind: string } | undefined,
+  create: DeckCreate | undefined,
+  formatFields: DeckFields | null,
 ): Promise<Target> {
   const found = await findDeck(deck);
   if (create !== undefined && found !== null)
@@ -169,17 +225,18 @@ async function resolveTarget(
     );
   if (create === undefined && found === null)
     return refused(
-      `no deck "${deck}": pass \`create: { kind }\` to create it (kinds: ${cardKindIds().join(", ") || "none"})`,
+      `no deck "${deck}": pass \`create: { template }\` (templates: ${templateList()}) or \`create: { fields }\` to create it`,
     );
   if (create !== undefined && deckIdKind.is(deck))
     return refused("a new deck's `deck` is its name, not an id");
-  const kindId = found?.kind ?? create!.kind;
-  const kind = cardKindOf(kindId);
-  if (kind === null)
-    return refused(
-      `no card kind "${kindId}" here (kinds: ${cardKindIds().join(", ") || "none"})`,
-    );
-  return { kind: "target", serverKind: kind, found, kindId };
+  let fields: DeckFields;
+  if (found !== null) fields = found.fields;
+  else {
+    const made = fieldsOfCreate(create!, formatFields);
+    if (!("ok" in made)) return made;
+    fields = made.fields;
+  }
+  return { kind: "target", model: deckModelOf(fields), found };
 }
 
 /** What a write makes of the deck's content, or why it is refused. */
@@ -200,7 +257,7 @@ async function commitDeck(
   by: string,
   change: (before: DeckState) => Change,
 ): Promise<WriteDeckOutcome> {
-  const { found, kindId, serverKind: kind } = target;
+  const { found, model } = target;
   const outcome = await db
     .transaction(async (tx) => {
       let before: DeckState | null;
@@ -211,11 +268,12 @@ async function commitDeck(
           throw new Error("flashcards: count() answered no row");
         if (decks.n >= DECKS_MAX) return refused(`at most ${DECKS_MAX} decks`);
         const id = deckIdKind.mint();
-        const dir = kind.kind.defaultDirection;
+        const dir = model.fields.defaultDirection;
         await tx.insert(_flashcardsDecks).values({
           id,
           name: deckName,
-          kind: kindId,
+          fields: model.fields,
+          filledFields: [],
           showFaces: [...dir.show],
           recallFaces: [...dir.recall],
         });
@@ -265,13 +323,13 @@ async function commitDeck(
 
 export interface ImportDeckInput {
   deck: string;
-  create?: { kind: string };
+  create?: DeckCreate;
   document: DeckDocument;
   /**
-   * The card kind the document's cards are, when it says (a source format's):
-   * a deck of another kind is refused.
+   * The fields of the source format the document was converted from: what a
+   * deck the import creates gets when `create` names none.
    */
-  documentKind?: string;
+  formatFields?: DeckFields;
   /**
    * How many of the deck's cards this import removes — 0 when it must remove
    * none. Any other count refuses the import, naming the cards
@@ -280,6 +338,13 @@ export interface ImportDeckInput {
   removeCards: number;
   /** Who imports, as the history version's label starts. */
   by: string;
+  /**
+   * `skip`: a write-computed field whose derive this host has not is left
+   * unfilled instead of refusing the import — a fixture's, on a host without
+   * the computer (a browser host's seed; Toki Pona's sitelen sitelen renderer
+   * is machine/ only, so its cards are written without a picture).
+   */
+  missingDerive?: "refuse" | "skip";
 }
 
 export type ImportDeckOutcome =
@@ -293,38 +358,39 @@ export type ImportDeckOutcome =
 
 /**
  * `flashcards_import_deck`'s work: make the deck exactly `document`
- * (`syncToDocument`): every payload checked by the deck's kind and derived
+ * (`syncToDocument`): every payload checked by the deck's fields and derived
  * before the transaction (only those new or changed), then one transaction
  * and one history version, like any write.
  */
 export async function importDeck(
   input: ImportDeckInput,
 ): Promise<ImportDeckOutcome> {
-  const target = await resolveTarget(input.deck, input.create);
+  const target = await resolveTarget(
+    input.deck,
+    input.create,
+    input.formatFields ?? null,
+  );
   if (target.kind === "refused") return target;
-  const kind = target.serverKind;
-  if (input.documentKind !== undefined && input.documentKind !== target.kindId)
-    return refused(
-      `the file's cards are ${input.documentKind} cards; deck "${input.deck}" is a ${target.kindId} deck`,
-    );
-  const flat = flattenDocument(input.document, kind.kind);
+  const model = target.model;
+  const flat = flattenDocument(input.document, model);
   if (!flat.ok) return refused(...flat.problems);
   const current =
     target.found === null ? null : await readDeckState(target.found.id);
   const toDerive = payloadsToDerive(
-    current ?? emptyState(),
+    current ?? emptyState(model.fields),
     flat.doc,
-    kind.kind,
+    model,
   );
   const identities = [...toDerive.keys()];
   let results;
   try {
-    results = await deriveAll(
-      kind,
+    results = await deriveCards(
+      model,
       identities.map((i) => toDerive.get(i)!),
+      { missing: input.missingDerive ?? "refuse" },
     );
   } catch (err) {
-    if (err instanceof CardKindUnavailableError) return refused(err.message);
+    if (err instanceof DeriveUnavailableError) return refused(err.message);
     throw err;
   }
   const derived = new Map<string, CardJson | null>();
@@ -339,7 +405,7 @@ export async function importDeck(
 
   let kept = 0;
   const outcome = await commitDeck(target, input.deck, input.by, (before) => {
-    const synced = syncToDocument(before, flat.doc, kind.kind, derived, {
+    const synced = syncToDocument(before, flat.doc, model, derived, {
       removeCards: input.removeCards,
     });
     if (!synced.ok) return synced;
@@ -356,11 +422,11 @@ export async function importDeck(
 }
 
 /** A deck with nothing in it: what a deck the import creates holds before. */
-function emptyState(): DeckState {
+function emptyState(fields: DeckFields): DeckState {
   return {
     id: deckIdKind.mint(),
     name: "",
-    kind: "",
+    fields,
     nodes: new Map(),
     cards: new Map(),
     placements: new Map(),

@@ -1,17 +1,18 @@
 export {
-  MEANINGS_MAX,
-  TOKI_FACES,
-  TokiPonaDerivedSchema,
-  TokiPonaPayloadSchema,
-  tokiPonaKind,
-  type TokiPonaDerived,
-  type TokiPonaPayload,
-} from "./kind";
+  sitelenPonaType,
+  sitelenSitelenType,
+  TOKI_FIELDS,
+  TOKI_PONA_DECK,
+  TOKI_PONA_SENTENCES,
+  TokiCardSchema,
+  tokiPonaTextType,
+  TokiTextSchema,
+  type TokiCard,
+} from "./fields";
 export { sitelenPonaText } from "./sitelen-pona";
 export {
   isWordCard,
   unknownWords,
   vocabularyOf,
-  wordsOfText,
   type Vocabulary,
 } from "./vocabulary";

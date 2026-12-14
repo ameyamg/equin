@@ -1,0 +1,158 @@
+import { useState, type ReactElement, type ReactNode } from "react";
+import type { CardJson, DeckField, DeckModel, FieldSize } from "../../core";
+import { Flashcards } from "../slots";
+import "./card-face.css";
+
+/** One card, as every card view is given it. */
+export interface CardOf {
+  readonly payload: CardJson;
+  readonly derived: CardJson | null;
+}
+
+/** One field of a card, drawn by its type (`Flashcards.FieldType`). */
+export function FieldView({
+  model,
+  field,
+  card,
+  size,
+}: {
+  model: DeckModel;
+  field: DeckField;
+  card: CardOf;
+  size: FieldSize;
+}): ReactElement {
+  return (
+    <Flashcards.FieldType.Dispatch
+      type={field.type}
+      field={field}
+      value={model.valueOf(field, card.payload, card.derived)}
+      source={model.sourceOf(field, card.payload)}
+      size={size}
+    />
+  );
+}
+
+/**
+ * One face of a card (the round's card, its answer, a small "also" face):
+ * the face's field, with the attachments the card fills for it drawn above
+ * it and — at answer size — the deck's extras folded under it, one fold open
+ * at a time. A face with neither is the field alone, no box of its own.
+ */
+export function CardFace({
+  model,
+  face,
+  card,
+  size,
+}: {
+  model: DeckModel;
+  face: string;
+  card: CardOf;
+  size: "card" | "answer" | "chip";
+}): ReactElement {
+  const field = model.field(face);
+  const view = (f: DeckField, s: FieldSize) => (
+    <FieldView key={f.id} model={model} field={f} card={card} size={s} />
+  );
+  if (size === "chip") return view(field, size);
+  const filled = model.fills(card.payload, card.derived);
+  const attachments = model.fields.fields.filter(
+    (f) => f.role === "attachment" && f.attachTo === face && filled.has(f.id),
+  );
+  const extras =
+    size === "answer"
+      ? model.fields.fields.filter((f) => f.role === "extra")
+      : [];
+  if (attachments.length === 0 && extras.length === 0) return view(field, size);
+  return (
+    <div className="fc-face" data-size={size}>
+      {attachments.map((a) => view(a, size))}
+      {view(field, size)}
+      {extras.length > 0 ? (
+        <Folds extras={extras} filled={filled} view={view} />
+      ) : null}
+    </div>
+  );
+}
+
+/** The extras, one fold per `fold` word (in the deck's order), each opened by its word. */
+function Folds({
+  extras,
+  filled,
+  view,
+}: {
+  extras: readonly DeckField[];
+  filled: ReadonlySet<string>;
+  view: (f: DeckField, s: FieldSize) => ReactElement;
+}): ReactNode {
+  const [open, setOpen] = useState<string | null>(null);
+  const folds: { word: string; fields: DeckField[] }[] = [];
+  for (const f of extras) {
+    const word = f.fold!;
+    const at = folds.find((x) => x.word === word);
+    if (at === undefined) folds.push({ word, fields: [f] });
+    else at.fields.push(f);
+  }
+  const shown = folds.filter((x) => x.fields.some((f) => filled.has(f.id)));
+  if (shown.length === 0) return null;
+  const opened = shown.find((x) => x.word === open);
+  return (
+    <div className="fc-more">
+      <div className="fc-folds">
+        {shown.map((x) => (
+          <button
+            key={x.word}
+            type="button"
+            className="fc-fold"
+            aria-expanded={open === x.word}
+            onClick={(e) => {
+              setOpen((cur) => (cur === x.word ? null : x.word));
+              // Space and Enter belong to the round (reveal / Right), not to this button.
+              e.currentTarget.blur();
+            }}
+          >
+            {x.word}
+          </button>
+        ))}
+      </div>
+      {opened === undefined ? null : (
+        <div
+          className="fc-fold-body"
+          data-single={opened.fields.length === 1 ? "" : undefined}
+        >
+          {opened.fields
+            .filter((f) => filled.has(f.id))
+            .map((f) => view(f, "extra"))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A card named in a list of cards (the finish screen's "took more than one
+ * try"): the deck's `chip` fields the card fills, inline.
+ */
+export function CardChip({
+  model,
+  card,
+}: {
+  model: DeckModel;
+  card: CardOf;
+}): ReactElement {
+  const filled = model.fills(card.payload, card.derived);
+  return (
+    <>
+      {model.fields.chip
+        .filter((id) => filled.has(id))
+        .map((id) => (
+          <FieldView
+            key={id}
+            model={model}
+            field={model.field(id)}
+            card={card}
+            size="inline"
+          />
+        ))}
+    </>
+  );
+}

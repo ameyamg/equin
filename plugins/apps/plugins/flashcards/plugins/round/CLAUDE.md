@@ -25,7 +25,7 @@ its queue is empty (every card answered right) or it was stopped.
 
 - Revealed, the card's top row says where it comes from (the mock's
   `.meta`, first drawn in its v2): the deck, the sections the card sits in,
-  and — for a kind with more than two faces — the direction it asked.
+  and — for a deck with more than two faces — the direction it asked.
   Hidden before: a section can give the answer away.
 - A past card can be looked back at (prototype scene `card-review`): each
   cleared segment is a button. It shows the card revealed under a strip
@@ -36,8 +36,11 @@ its queue is empty (every card answered right) or it was stopped.
   had before (a later answer after a miss only changes the segment). Space / Enter / Esc go back; 1 / 2 / 3 change. The thread and
   its A key are the current card's, off while looking back. An answer logged
   before changes were recorded is a plain segment.
-- A card asks one (shown, recalled) pair of the round's direction, picked by
-  its place in the round, so it asks the same way after a reload.
+- A card asks one (shown, recalled) pair of the round's direction — among
+  the pairs it fills both faces of (`facePairs`) — picked by its place in
+  the round (`(index × 5 + 1) mod pairs`), so it asks the same way after a
+  reload. A revealed card's other faces are the ones it fills. The card is
+  drawn by decks' `CardFace`: the round names no field type.
 - The answer buttons say what each does by the scheduler's own rule
   (FSRS: `restAfter`, `restLabel`), in red / yellow / green: Again "in a few
   cards" / "next"; Shaky "rests …" (shorter than Good, and the card is
@@ -85,6 +88,15 @@ threads written with fixed replies (an earlier, finished round for
 interview-deck scenes (`ask-ml`, `ask-past`, `ask-dot`) are checked on Toki
 Pona cards.
 
+## Pixels across the fields refactor
+
+`e2e/fields-pixels.ts` captured 52 scenes (home, rounds, finish screens, the
+ask thread, the Toki Pona faces exhibit) before card kinds became deck
+fields, and compares a build against them (`--compare <dir>`): every scene
+must differ by 0 px. It seeds two question & answer decks (qa's fields)
+when they are missing, and waits for every finite animation to end before
+each shot.
+
 ## Flows
 
 `e2e/round-verify.ts` plays the app end to end with keys only: Play from
@@ -101,12 +113,12 @@ screen, then each of New cards / Mix / Rehearse with the miss first.
   - Slots: `roundPane.Actions`
   - Slot contributors: `roundPane.Actions` ← `primitives.pane`
   - Contributes: `Pane.Register` "flashcards-round"
-  - Uses: 31 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 32 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×6
     - `apps/flashcards/ask` ×4
     - `apps/flashcards/selector` ×4
+    - `apps/flashcards/decks` ×3
     - `primitives/css/ui-kit` ×3
-    - `apps/flashcards/decks` ×2
     - `network/live/live-state` ×2
     - `infra/endpoints.useEndpointMutation`
     - `network/live.useLive`

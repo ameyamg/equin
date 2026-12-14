@@ -10,11 +10,17 @@ import {
 } from "@plugins/fields/plugins/text/plugins/config/core";
 import { idKindField } from "@plugins/ids/core";
 import { entityRef } from "@plugins/infra/plugins/entities/core";
-import {
-  cappedList,
-  cappedRecord,
-} from "@plugins/packages/plugins/list-bound/core";
+import { cappedList } from "@plugins/packages/plugins/list-bound/core";
 import { cardIdKind, deckIdKind, nodeIdKind } from "./id-kinds";
+import { CardJsonSchema, FACES_MAX } from "./card-json";
+import { DeckFieldsSchema, FIELDS_MAX } from "./fields";
+
+export {
+  CARD_JSON_KEYS_MAX,
+  CardJsonSchema,
+  FACES_MAX,
+  type CardJson,
+} from "./card-json";
 
 /** The most decks one instance holds (the decks set is read whole). */
 export const DECKS_MAX = 100;
@@ -26,8 +32,6 @@ export const CARDS_PER_DECK_MAX = 10000;
 export const PLACEMENTS_PER_DECK_MAX = 20000;
 /** The most cards one round asks (a deck's round size is at most this). */
 export const ROUND_SIZE_MAX = 200;
-/** The most faces a card kind declares. */
-export const FACES_MAX = 8;
 
 /** Which cards a round is built from: never seen, ready to rehearse, or both. */
 export const ROUND_MODES = ["new", "mix", "rehearse"] as const;
@@ -40,28 +44,21 @@ export type CardOrigin = (typeof CARD_ORIGINS)[number];
 const FaceIdsSchema = cappedList(z.string().min(1), { max: FACES_MAX });
 
 /**
- * A card's kind-specific JSON: its authored `payload` (checked by its kind's
- * schema on every write) and its `derived` data (what the kind computes from
- * the payload on the server when the card is written — Toki Pona's sitelen
- * sitelen SVG). Stored as a plain object; only the kind reads inside it.
- */
-/** The most top-level keys a card's payload or derived object holds. */
-export const CARD_JSON_KEYS_MAX = 32;
-export const CardJsonSchema = cappedRecord(z.unknown(), {
-  max: CARD_JSON_KEYS_MAX,
-});
-export type CardJson = z.infer<typeof CardJsonSchema>;
-
-/**
- * One deck (`flashcards_decks`). `kind` is the card kind every card of the
- * deck is (a `Flashcards.CardKind` id). The rest is what the user last chose
+ * One deck (`flashcards_decks`). `fields` are what its cards are (each
+ * field of a field type, `DeckFieldsSchema`); `filledFields` the fields at
+ * least one of its cards fills (kept by every write — the face pickers offer
+ * only these). The rest is what the user last chose
  * to study, kept with the deck: the picked nodes, the faces shown and
  * recalled (the deck's current direction), the round size and mode.
  */
 export const deckFields = {
   id: idKindField(deckIdKind),
   name: textField({ label: "Name", primary: true }),
-  kind: textField({ label: "Card kind" }),
+  fields: jsonField({ label: "Fields", schema: DeckFieldsSchema }),
+  filledFields: jsonField({
+    label: "Filled fields",
+    schema: cappedList(z.string().min(1), { max: FIELDS_MAX }),
+  }),
   pickedNodeIds: jsonField({
     label: "Picked sections",
     schema: cappedList(nodeIdKind.schema, { max: NODES_PER_DECK_MAX }),

@@ -1,4 +1,5 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { z } from "zod";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { HttpError } from "@plugins/infra/plugins/endpoints/server";
 import {
@@ -6,13 +7,20 @@ import {
   _flashcardsDecks,
   _flashcardsNodes,
   _flashcardsPlacements,
+  fieldTypeOf,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/server";
 import {
+  compileDeck,
   directionKey,
+  facePairs,
   type CardId,
   type DeckId,
+  type DeckModel,
+  type Direction,
+  type FieldTypeLookup,
   type RoundMode,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import { parsed } from "@plugins/database/plugins/sql-projection/server";
 import {
   ANSWERS_PER_ROUND_MAX,
   buildRound,
@@ -61,13 +69,55 @@ async function memoryOf(
 export type StartRoundOutcome =
   { kind: "started"; roundId: RoundId } | { kind: "nothing-to-ask" };
 
-/** `startRoundEndpoint`'s work, in one transaction holding the deck's row. */
+/** A card's filled keys, as read for a round's draw (`askableCards`). */
+export interface CardKeys {
+  readonly id: CardId;
+  readonly payloadKeys: readonly string[];
+  readonly derivedKeys: readonly string[];
+}
+
+const KeysSchema = z.array(z.string());
+
+/**
+ * The cards of `cards` (in order) a round of `direction` can ask: those
+ * filling both faces of at least one of its (shown, recalled) pairs. A card
+ * filling none (a deck whose cards fill different faces) is left out rather
+ * than drawn with nothing to show.
+ */
+export function askableCards(
+  model: DeckModel,
+  direction: Direction,
+  cards: readonly CardId[],
+  keys: readonly CardKeys[],
+): CardId[] {
+  const presence = (ks: readonly string[]) =>
+    Object.fromEntries(ks.map((k) => [k, true]));
+  const ok = new Set(
+    keys
+      .filter(
+        (k) =>
+          facePairs(
+            direction,
+            model.fills(presence(k.payloadKeys), presence(k.derivedKeys)),
+          ).length > 0,
+      )
+      .map((k) => k.id),
+  );
+  return cards.filter((id) => ok.has(id));
+}
+
+/**
+ * `startRoundEndpoint`'s work, in one transaction holding the deck's row.
+ * `typeOf` reads the deck's field types (this host's registry; a suite passes
+ * its own).
+ */
 export async function startRound(
   db: Db,
   deckId: DeckId,
   mode: RoundMode,
   size: number,
   now: Date = new Date(),
+  typeOf: FieldTypeLookup = fieldTypeOf,
 ): Promise<StartRoundOutcome> {
   return db.transaction(async (tx) => {
     const [deck] = await tx
@@ -75,6 +125,7 @@ export async function startRound(
         pickedNodeIds: _flashcardsDecks.pickedNodeIds,
         showFaces: _flashcardsDecks.showFaces,
         recallFaces: _flashcardsDecks.recallFaces,
+        fields: _flashcardsDecks.fields,
       })
       .from(_flashcardsDecks)
       .where(eq(_flashcardsDecks.id, deckId))
@@ -108,7 +159,32 @@ export async function startRound(
         .orderBy(desc(_flashcardsRounds.startedAt))
         .limit(1),
     ]);
-    const cards = deckOrder(nodes, placements, new Set(deck.pickedNodeIds));
+    const picked = deckOrder(nodes, placements, new Set(deck.pickedNodeIds));
+    // Only the field names each card fills: a card's values (a whole SVG)
+    // are not needed to know which faces it can show.
+    const keys =
+      picked.length === 0
+        ? []
+        : await tx
+            .select({
+              id: _flashcardsCards.id,
+              payloadKeys:
+                sql`array(select jsonb_object_keys(${_flashcardsCards.payload}))::text[]`.mapWith(
+                  parsed(KeysSchema, "flashcards.cards.payload keys"),
+                ),
+              derivedKeys:
+                sql`case when jsonb_typeof(${_flashcardsCards.derived}) = 'object' then array(select jsonb_object_keys(${_flashcardsCards.derived})) else '{}' end::text[]`.mapWith(
+                  parsed(KeysSchema, "flashcards.cards.derived keys"),
+                ),
+            })
+            .from(_flashcardsCards)
+            .where(inArray(_flashcardsCards.id, [...picked]));
+    const cards = askableCards(
+      compileDeck(deck.fields, typeOf),
+      { show: deck.showFaces, recall: deck.recallFaces },
+      picked,
+      keys,
+    );
     const seed = newSeed();
     const items = buildRound({
       mode,

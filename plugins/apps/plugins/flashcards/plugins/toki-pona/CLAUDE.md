@@ -1,14 +1,21 @@
 # toki-pona
 
-The Toki Pona card kind.
+Toki Pona for Flashcards: three field types, a template and a generator.
 
-- Payload `{ toki, meanings[] }`: `toki` is any Toki Pona text — a word, a
-  phrase (`loje laso`) or a sentence; `meanings` its English meanings (1–12),
-  shown together on the English face. Answers are self-graded: nothing is
-  matched against them. Identity (one card per deck): the text without its
-  closing mark and commas.
-- Faces: `english`, `sitelen-pona`, `sitelen-sitelen`, `word`; a new deck
-  shows sitelen pona + word and recalls English.
+- **`toki-pona-text`** — any Toki Pona text: a word, a phrase (`loje
+  laso`) or a sentence, in latin letters. Its identity text drops the
+  closing mark and commas (one card per deck); its ask suggestions are a
+  word's or a sentence's.
+- **`sitelen-pona`** — computed when drawn, from its field's `source` (a
+  `toki-pona-text` field): the font below.
+- **`sitelen-sitelen`** — computed when written, from its `source`: the
+  `machine/` half's derive (`FlashcardsServer.FieldDerive`), stored in the
+  card's `derived` under the field's id.
+- **`TOKI_PONA_DECK`** (core; the `toki-pona` template): `word`
+  (toki-pona-text), `english` (text-list, its meanings shown together),
+  `sitelen-pona` and `sitelen-sitelen` (both from `word`) — four faces; a
+  new deck shows sitelen pona + word and recalls English. Answers are
+  self-graded: nothing is matched against them.
 
 ## sitelen pona: a font shipped with the plugin
 
@@ -29,10 +36,7 @@ pona punctuation.
 
 ## sitelen sitelen: rendered on write, stored with the card
 
-The kind itself is the `server/` half's `FlashcardsServer.CardKind`, so every
-host serving decks knows it (the website's demo saves a Toki Pona deck's
-settings and writes its cards). The `machine/` half's writer
-(`FlashcardsServer.CardKindWriter`) renders each written card with
+The `machine/` half's derive renders each written card's picture with
 olafjanssen/sitelen-sitelen-renderer (MIT): its wasm is the
 `sitelen-sitelen-renderer` dependency (`deps/`, a pinned 4 MB download,
 installed on first use; a write waits up to 45 s for it, then is refused).
@@ -51,20 +55,21 @@ stored cards only when they are written again: an `edit_card` with the same
 payload derives the picture anew.
 
 A card written where the renderer does not run has no picture (`derived`
-null): the website's demo boots no `machine/` half, so the Toki Pona course
-its seed writes through `flashcards/fixtures` carries sitelen pona only, as
-does any card written there. The face then draws nothing among a revealed card's other faces, and a
-muted "No sitelen sitelen picture" where it is the face asked.
+null): the website's demo writes its Toki Pona course through
+`flashcards/fixtures` on a host without the derive, so its cards carry
+sitelen pona only. The round offers only the faces a card fills (the deck's
+`filled_fields` for the picker), and the face draws a muted "No sitelen
+sitelen picture" should it ever be asked.
 
 ## In the round's ask thread
 
-`ask` in the kind (core): the agent is told the text and its meanings;
-the head names the card by its text (`CardGlyph`: its sitelen pona before
-it), the strip shows its English; a word card suggests "Use it in a
+`ask` in `TOKI_PONA_DECK`: the agent is told the card's word and English;
+the head names the card by its word (its sitelen pona — the `glyph` field —
+before it), the strip shows its English; a word card suggests "Use it in a
 sentence", "Other meanings?", "How is the glyph drawn?", "Easy to confuse
 with?", a phrase or sentence "Break it down", "Why this word order?", "Say it
 another way", "Make it a question". The agent may answer `lines` (Toki Pona
-and its English), drawn by `AskLine`: the sentence in sitelen pona, its words
+and its English), drawn by `toki-pona-text`'s `AskLine`: the sentence in sitelen pona, its words
 in italics over their English, and a play button — the browser's speech
 synthesis (`primitives/dom/speech-synthesis`) in an Italian voice at 0.85×,
 since Toki Pona's letters read as in Italian; disabled where the browser
@@ -72,7 +77,8 @@ cannot speak. A row alone in its block draws the glyphs large.
 
 ## "10 more" sentences (`machine/internal/generate.ts`)
 
-The kind's `generate` (see the `generate` plugin): one Sonnet call
+The `toki-pona-sentences` generator (`FlashcardsServer.Generator`, named by
+the template's `generate.by`; see the `generate` plugin): one Sonnet call
 (`runClaudePrint` with a zod `output`) asked for 16 sentences for the lesson
 from its notes and example, its existing sentences (never repeated), and the
 vocabulary the user has reached — the word cards of this lesson, the lessons
@@ -88,9 +94,12 @@ Exhibit: `flashcards-toki-pona/faces` (every face at every size).
 
 ## Plugin reference
 
-- Description: The Toki Pona card kind, web half: its faces — English (its meanings together), sitelen pona (the latin text in the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API), sitelen sitelen (the server-rendered SVG, coloured by the theme) and the word — its face chips ("pona" in each face, for the Show / Recall pickers), a lesson's example in sitelen pona, a card named in a list (its glyph and its text), and its parts of the round's ask thread: the card's glyph in the thread's head and a reply's row (the sentence in sitelen pona, its words and English, and a play button reading it aloud with the browser's speech synthesis in an Italian voice). The Toki Pona card kind, server half: the kind a deck may be (its payload checked on every write, its faces checked by the deck settings) on every host that serves decks — the website's demo included. Its sitelen sitelen picture and its generated sentences are the machine half's (FlashcardsServer.CardKindWriter): on a host without the computer its cards are written without a picture and show sitelen pona.
+- Description: The Toki Pona field types, web half: toki-pona-text (the word in the serif's italics; its sample "pona" in italics; its ask rows — the sentence in sitelen pona, its words and English, and a play button reading it aloud with the browser's speech synthesis in an Italian voice), sitelen-pona (drawn from its source by the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API; a lesson's example in glyphs, a card's glyph in lists and the ask head) and sitelen-sitelen (the server-rendered SVG, coloured by the theme). The Toki Pona field types, server half (every host): toki-pona-text, sitelen-pona and sitelen-sitelen declared to FlashcardsServer.FieldType, so a Toki Pona deck's cards and faces are checked anywhere (the picture itself is made by the machine/ half), and the toki-pona template (`create: { template: "toki-pona" }`).
 - Web:
-  - Contributes: `Flashcards.CardKind` "toki-pona" → `TokiPonaFace`
+  - Contributes:
+    - `Flashcards.FieldType` "toki-pona-text" → `TokiPonaTextFace`
+    - `Flashcards.FieldType` "sitelen-pona" → `SitelenPonaFace`
+    - `Flashcards.FieldType` "sitelen-sitelen" → `SitelenSitelenFace`
   - Uses:
     - `apps/flashcards/decks.Flashcards`
     - `primitives/css/text.Text`
@@ -98,28 +107,33 @@ Exhibit: `flashcards-toki-pona/faces` (every face at every size).
     - `ui/icons.Icon`
 - Server:
   - Contributes:
-    - `flashcards.card-kind` "toki-pona"
-    - `flashcards.card-kind-writer` "toki-pona"
+    - `flashcards.field-type` "sitelen-pona"
+    - `flashcards.field-type` "sitelen-sitelen"
+    - `flashcards.field-type` "toki-pona-text"
+    - `flashcards.template` "toki-pona"
+    - `flashcards.field-derive` "sitelen-sitelen"
+    - `flashcards.generator` "toki-pona-sentences"
   - Uses: `apps/flashcards/decks.FlashcardsServer`
 - Core:
   - Uses:
-    - `apps/flashcards/decks.defineCardKind`
-    - `packages/list-bound.cappedList`
+    - `apps/flashcards/decks.DeckFields`
+    - `apps/flashcards/decks.defineFieldType`
   - Exports (types):
-    - `TokiPonaDerived`
-    - `TokiPonaPayload`
+    - `TokiCard`
     - `Vocabulary`
   - Exports (values):
     - `isWordCard`
-    - `MEANINGS_MAX`
     - `sitelenPonaText`
-    - `TOKI_FACES`
-    - `TokiPonaDerivedSchema`
-    - `tokiPonaKind`
-    - `TokiPonaPayloadSchema`
+    - `sitelenPonaType`
+    - `sitelenSitelenType`
+    - `TOKI_FIELDS`
+    - `TOKI_PONA_DECK`
+    - `TOKI_PONA_SENTENCES`
+    - `TokiCardSchema`
+    - `tokiPonaTextType`
+    - `TokiTextSchema`
     - `unknownWords`
     - `vocabularyOf`
-    - `wordsOfText`
 - Deps:
   - Uses:
     - `infra/deps.defineDep`

@@ -96,9 +96,13 @@ never name it. Rendered by `<DemoScope scenario><AppEmbed app route/></DemoScope
   it when the course changes), in sitelen pona only: no sitelen sitelen
   pictures (the user's decision), which this host could not render anyway —
   two rounds into its first words;
-  Portuguese for the Lisbon trip, one round in; and World capitals, its
-  flags drawn as figures, those of the Flags section on the question side;
-  the two written in `story`'s `core/internal/flashcards.ts`). How each app's data is written is that
+  Portuguese for the Lisbon trip, one round in; and World flags — a deck of
+  its own fields (flag, an `image`; country; capital; a note folded behind
+  Explain), one card per country, one section per continent, every
+  continent picked, shown the flag and recalling the country and capital —
+  its flags flag-icons' 4×3 SVGs (MIT, `lipis/flag-icons`), vendored with
+  their licence in `data/flashcards/flags/` (`<iso code>.svg`); the two
+  written in `story`'s `core/internal/flashcards.ts`). How each app's data is written is that
   app's fixture writer: `apps/pages/fixtures`' `writePageTree`,
   `apps/prototypes/fixtures`' `writePrototypeFixture`,
   `apps/sonata/fixtures`' `writeSongFixtures` and `apps/places/fixtures`'

@@ -11,7 +11,7 @@
 - Cross-plugin:
   - Uses tokens: `ui/tokens/color-palette --destructive`
   - Imported by:
-    - `apps/flashcards/qa`
+    - `apps/flashcards/field-types`
     - `page/math/equation`
     - `page/math/inline`
 
