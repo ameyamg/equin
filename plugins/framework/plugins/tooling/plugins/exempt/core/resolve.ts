@@ -43,6 +43,29 @@ const base = {
   reason: z.string().trim().min(1, "reason is required"),
 };
 
+const triedSchema = z.union([
+  z
+    .object({
+      part: z.string().min(1),
+      lacks: z
+        .string()
+        .trim()
+        .min(1, "say what the tried part lacks for this shape"),
+    })
+    .strict(),
+  z
+    .object({
+      part: z.string().min(1),
+      fits: z
+        .string()
+        .regex(
+          /^task-\S+$/,
+          "a part that fits names the task moving the file onto it (task-…)",
+        ),
+    })
+    .strict(),
+]);
+
 const exemptionSchema = z.discriminatedUnion("kind", [
   z.object({ ...base, kind: z.literal("sanctioned") }).strict(),
   z
@@ -70,6 +93,27 @@ const exemptionSchema = z.discriminatedUnion("kind", [
         .min(1),
       kind: z.literal("local-part"),
       part: z.string().trim().min(1, "a local part names its shape"),
+      // No flaw: the manifest's type already refuses an empty list and an
+      // entry with both or neither of lacks / fits; a manifest is also loaded
+      // by a process that never ran tsc on it (lint, checks), so the loader
+      // states the same shape rather than trusting it.
+      tried: z
+        .array(triedSchema)
+        .min(
+          1,
+          "a local part names the shared parts it tried (`tried`), at least one",
+        )
+        .superRefine((tried, ctx) => {
+          const seen = new Set<string>();
+          for (const t of tried) {
+            if (seen.has(t.part))
+              ctx.addIssue({
+                code: "custom",
+                message: `tried names ${t.part} twice`,
+              });
+            seen.add(t.part);
+          }
+        }),
     })
     .strict(),
 ]);
@@ -119,7 +163,12 @@ export function resolveManifest(
         case "debt":
           return { ...common, kind: "debt", task: e.task };
         case "local-part":
-          return { ...common, kind: "local-part", part: e.part };
+          return {
+            ...common,
+            kind: "local-part",
+            part: e.part,
+            tried: e.tried,
+          };
         case "sanctioned":
           return { ...common, kind: "sanctioned" };
       }

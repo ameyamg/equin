@@ -218,7 +218,7 @@ export const debtOnlyShrinks: Check = {
       return {
         ok: false,
         message: `${added.length} exemption(s) from the spacing and rail rules cover what the merge base ${base.slice(0, 10)} did not exempt:\n    ${added.map(describeExemption).join("\n    ")}`,
-        hint: 'These exemptions only shrink: an entry may be narrowed or deleted, never added or widened. New feature code states no inset and no rail class: put it in a surface (PaneChrome layout, Part.Panel, Part.Card) and draw its content with a shared component (a DataView view, Grid, Scroll, hover reveal, IconButton), or, last, declare the one component that needs its own spacing a local part (`kind: "local-part"`, `part: "<Name>"`, its file) in the plugin\'s exempt/index.ts. A local part is for padding only: for rail/no-rail-in-feature no new entry of any kind is accepted. See plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md.',
+        hint: 'These exemptions only shrink: an entry may be narrowed or deleted, never added or widened. New feature code states no inset and no rail class: put it in a surface (PaneChrome layout, Part.Panel, Part.Card) and draw its content with a shared component (a DataView view, Grid, Scroll, hover reveal, IconButton), or, last, declare the one component that needs its own spacing a local part (`kind: "local-part"`, `part: "<Name>"`, `tried`, its file) in the plugin\'s exempt/index.ts. A local part is for padding only: for rail/no-rail-in-feature no new entry of any kind is accepted. See plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md.',
       };
     } finally {
       await rm(dir, { recursive: true, force: true });

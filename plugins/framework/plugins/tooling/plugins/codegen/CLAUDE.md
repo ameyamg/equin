@@ -234,7 +234,7 @@ wrapper fixpoint reads.
 
 - Description: Plugin doc generation and registry codegen
 - Core:
-  - Uses: 173 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 175 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `plugin-meta/parse-utils` ×19
     - `config_v2` ×15
     - `framework/plugin-id` ×13
@@ -258,6 +258,7 @@ wrapper fixpoint reads.
     - `framework/list-catalog` ×2
     - `framework/server-core` ×2
     - `framework/tooling/collected-dir/discovery` ×2
+    - `framework/tooling/exempt` ×2
     - `framework/tooling/lint` ×2
     - `framework/tooling/web-artifacts` ×2
     - `network/live/resource-protocol` ×2
@@ -325,6 +326,7 @@ wrapper fixpoint reads.
     - `collectExemptRuleIds`
     - `collectFieldEagerBarrels`
     - `collectIconManifest`
+    - `collectSharedParts`
     - `collectTokenGroups`
     - `collectTokenGroupVars`
     - `collectUtilityDecls`
@@ -363,6 +365,7 @@ wrapper fixpoint reads.
     - `generatePluginDocs`
     - `generatePluginRegistry`
     - `generateServerContributors`
+    - `generateSharedParts`
     - `generateSpaceRamp`
     - `generateStaticHosts`
     - `generateTokenGroupVars`
@@ -410,6 +413,7 @@ wrapper fixpoint reads.
     - `renderPluginClaudeMd`
     - `renderPluginReferenceMd`
     - `renderServerContributors`
+    - `renderSharedParts`
     - `renderSpaceRamp`
     - `renderStaticHostFile`
     - `renderTokenGroupVarsManifest`
@@ -430,6 +434,8 @@ wrapper fixpoint reads.
     - `setDefaultOriginAnnotationsPreparer`
     - `setDefaultOriginDefaults`
     - `setDefaultOriginDefaultsPreparer`
+    - `SHARED_PARTS_REL_PATH`
+    - `sharedPartsPath`
     - `spaceRampManifestPath`
     - `tokenGroupVarsManifestPath`
     - `webListEntriesPath`

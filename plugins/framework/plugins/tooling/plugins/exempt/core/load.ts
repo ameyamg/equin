@@ -1,4 +1,5 @@
 import { resolveManifest } from "./resolve";
+import { SHARED_PART_UMBRELLAS } from "./shared-parts";
 import type { ResolvedExemption } from "./types";
 
 /**
@@ -117,6 +118,36 @@ export function ruleIdProblems(
     } else if (e.kind !== "sanctioned" && live.noDebt.has(e.rule)) {
       problems.push(
         `${e.manifest} exempts "${e.path}" from ${e.rule} as ${e.kind === "debt" ? "debt" : "a local part"}, but its owner declares it sanctioned-only (noDebt) — fix the violation, or, if this is a permanent home of the idiom, declare it kind: "sanctioned" with its reason`,
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * The problems with local parts' `tried` names against the shared parts on
+ * disk (`sharedPartsIn` over the run's file set): a name no plugin of the
+ * shared umbrellas carries. The manifest's type refuses the same names at tsc
+ * from the generated union; this reads the tree itself, so a part deleted
+ * since the last build is reported even before the union is regenerated.
+ *
+ * No flaw: the union is the type-level rung; this is the same rule read by a
+ * process (the check runner) that loads manifests without type-checking them.
+ */
+export function triedPartProblems(
+  exemptions: readonly ResolvedExemption[],
+  sharedParts: ReadonlySet<string>,
+): string[] {
+  const problems: string[] = [];
+  const reported = new Set<string>();
+  for (const e of exemptions) {
+    if (e.kind !== "local-part") continue;
+    for (const t of e.tried) {
+      const key = `${e.manifest}\0${e.part}\0${t.part}`;
+      if (sharedParts.has(t.part) || reported.has(key)) continue;
+      reported.add(key);
+      problems.push(
+        `${e.manifest} says local part ${e.part} tried "${t.part}", which is no shared part (a plugin with a web barrel under ${SHARED_PART_UMBRELLAS.map((u) => `plugins/${u}`).join(" or ")}, named by its path without the plugins/ segments)`,
       );
     }
   }

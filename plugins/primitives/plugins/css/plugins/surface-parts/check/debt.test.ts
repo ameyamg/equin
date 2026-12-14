@@ -35,6 +35,7 @@ describe("the spacing rules' ratchet", () => {
       ...held,
       kind: "local-part",
       part: "Block",
+      tried: [{ part: "primitives/css/grid", lacks: "l" }],
       path: "web/block.tsx",
       target: `${held.target}/web/block.tsx`,
     };
@@ -81,6 +82,7 @@ describe("manifestsAbove", () => {
       rule: "rail/no-rail-in-feature",
       kind: "local-part",
       part: "Strip",
+      tried: [{ part: "primitives/css/grid", lacks: "l" }],
     };
     expect(
       heldExemptions([railPart], new Set(["rail/no-rail-in-feature"])),

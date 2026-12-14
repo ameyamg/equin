@@ -5,8 +5,17 @@ export type {
   Exemptions,
   ResolvedExemption,
   LocalPartExemption,
+  ResolvedTriedPart,
   SanctionedExemption,
+  TriedPart,
 } from "./types";
+export type { SharedPart } from "./shared-parts.generated";
+export {
+  SHARED_PART_BARREL_GLOBS,
+  SHARED_PART_UMBRELLAS,
+  sharedPartOfBarrel,
+  sharedPartsIn,
+} from "./shared-parts";
 export type { ExemptableRuleId } from "./rule-ids.generated";
 export {
   FILE_CATEGORIES,
@@ -29,6 +38,7 @@ export {
   isLintRuleId,
   loadExemptions,
   ruleIdProblems,
+  triedPartProblems,
 } from "./load";
 export type { ManifestSource } from "./load";
 export {

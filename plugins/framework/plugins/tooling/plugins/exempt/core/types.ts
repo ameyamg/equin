@@ -1,4 +1,5 @@
 import type { DebtableRuleId, ExemptableRuleId } from "./rule-ids.generated";
+import type { SharedPart } from "./shared-parts.generated";
 
 /**
  * One exemption, as a plugin declares it in its own `exempt/index.ts`: these
@@ -40,12 +41,31 @@ export interface DebtExemption extends ExemptionBase {
  * of local parts is one filter (`./equin exempt list --local-parts`), not a
  * reason prefix lost among the sanctioned entries. `part` names the shape, so
  * the same shape declared in several apps can be seen (and promoted).
+ *
+ * `tried` is the claim that the shape is missing, made checkable: the shared
+ * parts this file was weighed against, each with what it lacks — or, when one
+ * does fit, the task moving the file onto it. A name that is no shared part is
+ * a tsc error (`SharedPart`, generated from the plugin tree), and the list
+ * cannot be empty.
  */
 export interface LocalPartExemption extends ExemptionBase {
   kind: "local-part";
   /** The part's name: the shape, in a word or two (`Block`, `DeviceFrame`). */
   part: string;
+  /** The shared parts tried, at least one. */
+  tried: readonly [TriedPart, ...TriedPart[]];
 }
+
+/**
+ * One shared part a local part was weighed against. Either it `lacks`
+ * something this shape needs (what, in a sentence: a reviewer reads it, and
+ * the part's owner reads the census of them to see what to add), or it
+ * `fits` and the file is debt toward it: the task that moves the file onto
+ * the part.
+ */
+export type TriedPart =
+  | { part: SharedPart; lacks: string; fits?: never }
+  | { part: SharedPart; fits: `task-${string}`; lacks?: never };
 
 export type ExemptionKind = Exemption["kind"];
 
@@ -60,7 +80,19 @@ export type Exemptions = readonly Exemption[];
 export type ResolvedExemption =
   | (ResolvedBase & { kind: "sanctioned" })
   | (ResolvedBase & { kind: "debt"; task: string })
-  | (ResolvedBase & { kind: "local-part"; part: string });
+  | (ResolvedBase & {
+      kind: "local-part";
+      part: string;
+      tried: readonly ResolvedTriedPart[];
+    });
+
+/**
+ * A {@link TriedPart} as loaded. `part` is a string here: the loader checks the
+ * entry's shape, `exempt:manifests-valid` checks the name against the parts on
+ * disk (as it does rule ids against the live rules).
+ */
+export type ResolvedTriedPart =
+  { part: string; lacks: string } | { part: string; fits: string };
 
 interface ResolvedBase {
   /** The rule id exactly as declared (validated against the live rule set by `exempt:manifests-valid`). */

@@ -5,9 +5,13 @@ import type {
 } from "@plugins/framework/plugins/tooling/core";
 import {
   EXEMPT_RULE_IDS_REL_PATH,
+  SHARED_PARTS_REL_PATH,
+  collectSharedParts,
   formatGenerated,
   renderExemptRuleIds,
+  renderSharedParts,
   exemptRuleIdsPath,
+  sharedPartsPath,
 } from "@plugins/framework/plugins/tooling/plugins/codegen/core";
 import { listAllChecks } from "@plugins/framework/plugins/tooling/plugins/checks/plugins/registry/core";
 import {
@@ -22,6 +26,7 @@ import {
   isLintRuleId,
   loadExemptions,
   ruleIdProblems,
+  triedPartProblems,
   type ResolvedExemption,
 } from "@plugins/framework/plugins/tooling/plugins/exempt/core";
 
@@ -40,6 +45,26 @@ const ruleIdsInSync: Check = {
     return {
       ok: false,
       message: `${EXEMPT_RULE_IDS_REL_PATH} is ${actual === null ? "missing" : "out of sync with the live rule set"}`,
+      hint: "Run `./equin build` (it regenerates the union) and commit the file.",
+    };
+  },
+};
+
+const sharedPartsInSync: Check = {
+  id: "exempt:shared-parts-in-sync",
+  description:
+    "exempt/core/shared-parts.generated.ts (the SharedPart union a local part's `tried` is typed with) is exactly the plugins with a web barrel under plugins/primitives and plugins/ui",
+  async run(ctx: CheckContext): Promise<CheckResult> {
+    const repo = await ctx.repo();
+    const actual = await repo.read(SHARED_PARTS_REL_PATH);
+    const expected = await formatGenerated({
+      file: sharedPartsPath(repo.root),
+      content: renderSharedParts(repo),
+    });
+    if (actual === expected) return { ok: true };
+    return {
+      ok: false,
+      message: `${SHARED_PARTS_REL_PATH} is ${actual === null ? "missing" : "out of sync with the shared parts on disk"}`,
       hint: "Run `./equin build` (it regenerates the union) and commit the file.",
     };
   },
@@ -104,22 +129,25 @@ async function manifestProblems(ctx: CheckContext): Promise<string[]> {
     ...checks.flatMap((c) => Object.keys(c.exemptable ?? {})),
   ]);
   problems.push(...ruleIdProblems(exemptions, { ...lint, known }));
+  problems.push(
+    ...triedPartProblems(exemptions, new Set(collectSharedParts(repo))),
+  );
   return problems;
 }
 
 const manifestsValid: Check = {
   id: "exempt:manifests-valid",
   description:
-    "Every exempt/index.ts entry is valid: a reasoned (and, for debt, tasked) entry naming a live, non-closed rule (and, for debt, one not declared noDebt), for an existing path inside its own plugin (a linted one, for a lint rule), declared once",
+    "Every exempt/index.ts entry is valid: a reasoned (and, for debt, tasked; for a local part, naming the shared parts it tried) entry naming a live, non-closed rule (and, for debt, one not declared noDebt), for an existing path inside its own plugin (a linted one, for a lint rule), declared once",
   async run(ctx: CheckContext): Promise<CheckResult> {
     const problems = await manifestProblems(ctx);
     if (problems.length === 0) return { ok: true };
     return {
       ok: false,
       message: `${problems.length} exemption problem(s):\n    ${problems.join("\n    ")}`,
-      hint: 'Fix or delete the named entries in their exempt/index.ts. A path is relative to its own plugin (a file, a directory for its subtree, or "."); a rule id is a contributed lint rule `<ns>/<rule>` or an id a check declares `exemptable`.',
+      hint: 'Fix or delete the named entries in their exempt/index.ts. A path is relative to its own plugin (a file, a directory for its subtree, or "."); a rule id is a contributed lint rule `<ns>/<rule>` or an id a check declares `exemptable`; a local part\'s `tried` names shared parts by plugin path (`primitives/css/grid`, `primitives/hover-reveal`).',
     };
   },
 };
 
-export default [ruleIdsInSync, manifestsValid];
+export default [ruleIdsInSync, sharedPartsInSync, manifestsValid];

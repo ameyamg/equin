@@ -118,8 +118,8 @@ export default function buildRule({
           "A block that must reach the surface's edge (a DataView, a table, media) goes in `Part.Full`; a state in place of a pane's whole body goes in `Part.StandIn`. " +
           "Inside a surface, content lands on the text edge by doing nothing, and the space between blocks is the container's `gap` (`<Stack gap>`). " +
           'Draw content with a shared component first: records as cards or rows are a DataView (gallery: cover, title, line2, hover actions, a primary round action; list; masonry), a card grid is `<Grid minCellWidth>`, a sideways strip `<Scroll axis="x">`, hover controls `useHoverReveal` / `hoverRevealTarget`, a round icon button `<IconButton shape="pill">` (more: the exhibits catalog and each plugin\'s CLAUDE.md reference). ' +
-          "Only a component none of them draws that needs an inset of its own (a row, a note, a tile) is a local part, its reason naming what was tried: " +
-          'a file of its own, declared in this plugin\'s exempt/index.ts (`kind: "local-part"`, `part: "<Name>"`). ' +
+          "Only a component none of them draws that needs an inset of its own (a row, a note, a tile) is a local part, naming what was tried in `tried`: " +
+          'a file of its own, declared in this plugin\'s exempt/index.ts (`kind: "local-part"`, `part: "<Name>"`, and `tried`: the shared parts you weighed, each with what it lacks). ' +
           "Do not write a `rail-*` class to get the inset back: the rail is private to primitives (rail/no-rail-in-feature). " +
           "Recipes to copy: the `surface-parts/recipe-*` exhibits. See plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md.",
       },

@@ -88,7 +88,7 @@ floats over the label.
 - **The body of a popover, menu, sidebar or floating card** is a `Part.Panel`; **a card** is a `Part.Card` (`SectionCard` and `detail-sections` draw one).
 - **Inside a surface, content is written by the app**: it lands on the surface's text edge by doing nothing, and the space between blocks is the container's `gap` (`<Stack gap>`). Draw content with a shared component first: records as cards or rows are a DataView (gallery, list, masonry), plus `Grid minCellWidth`, `Scroll axis="x"`, hover reveal, `IconButton shape="pill"` (surface-parts CLAUDE.md, "Shared content first").
 - **A block that must reach the surface's edge** (a DataView, a table, media between other content) goes in `<Part.Full>`. **A state in place of a pane's whole body** (`Loading`, a `Placeholder`, an error block) goes in `<Part.StandIn>`.
-- **A component no shared one draws that needs an inset of its own** (a row, a note, a tile) is a local part, the last resort: a file of its own, declared in the plugin's `exempt/index.ts` (`kind: "local-part"`).
+- **A component no shared one draws that needs an inset of its own** (a row, a note, a tile) is a local part, the last resort: a file of its own, declared in the plugin's `exempt/index.ts` (`kind: "local-part"`, with `tried`: the shared parts weighed, each with what it lacks).
 
 ```tsx
 // WRONG — feature code opening a region by hand around a DataView.

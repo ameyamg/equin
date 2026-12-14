@@ -235,6 +235,13 @@ export {
   renderExemptRuleIds,
 } from "./exempt-rule-ids-gen";
 export {
+  SHARED_PARTS_REL_PATH,
+  collectSharedParts,
+  generateSharedParts,
+  renderSharedParts,
+  sharedPartsPath,
+} from "./shared-parts-gen";
+export {
   CLAUDE_SETTINGS_REL_PATH,
   claudeSettingsPath,
   generateClaudeSettings,

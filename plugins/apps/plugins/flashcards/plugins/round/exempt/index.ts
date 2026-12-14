@@ -6,6 +6,21 @@ export default [
     paths: ["web/components/round.css"],
     kind: "local-part",
     part: "RoundScreen",
+    tried: [
+      {
+        part: "primitives/css/surface-parts",
+        lacks:
+          "the round is chromeless and full-surface: a 680px study column with its own top bar and a side pane sliding in at the right, which no pane layout draws",
+      },
+      {
+        part: "primitives/css/grid",
+        fits: "task-1797263045-20zmxb",
+      },
+      {
+        part: "primitives/hover-reveal",
+        fits: "task-1797258522-lto6gy",
+      },
+    ],
     reason:
       "The round (prototype proto-1796941087-qzib19, .study / .card / .answers / .pane / .done): a chromeless full-surface screen — a 680px study column with its own top bar, a bare card inset from its rounded edges with a dashed rule over the answer, a grid of three answer buttons, a 400px side pane sliding in at the right, and the centred finish column — none of which a shared surface part draws.",
   },

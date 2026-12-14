@@ -61,15 +61,28 @@ const run: CliAction<
       for (const e of sorted) {
         console.log(`    ${e.path} [${describeKind(e)}]`);
         console.log(`      ${e.reason}`);
+        if (e.kind === "local-part") {
+          for (const t of e.tried) {
+            console.log(
+              "fits" in t
+                ? `      tried ${t.part}: fits — ${t.fits} moves it there`
+                : `      tried ${t.part}: lacks ${t.lacks}`,
+            );
+          }
+        }
       }
     }
     console.log("");
   }
   const count = (kind: ResolvedExemption["kind"]): number =>
     selected.filter((e) => e.kind === kind).length;
+  // A local part a shared part fits is debt toward that part, whatever its kind.
+  const fitting = selected.filter(
+    (e) => e.kind === "local-part" && e.tried.some((t) => "fits" in t),
+  ).length;
   console.log(
     `${selected.length} exemption${selected.length === 1 ? "" : "s"} across ${rules.size} rule${rules.size === 1 ? "" : "s"}` +
-      ` (${count("debt")} debt, ${count("local-part")} local parts, ${count("sanctioned")} sanctioned)`,
+      ` (${count("debt")} debt, ${count("local-part")} local parts — ${fitting} of them a shared part fits —, ${count("sanctioned")} sanctioned)`,
   );
 };
 

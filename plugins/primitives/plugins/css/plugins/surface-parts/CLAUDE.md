@@ -298,9 +298,11 @@ Three ways through, in this order:
    component (**Shared content first**, above).
 2. **Declare a local part, last.** A component no shared one draws that needs
    an inset of its own (a row, a note, a tile) is a file of its own, exempted in the plugin's
-   `exempt/index.ts` with `kind: "local-part"` and `part: "<Name>"` (for both
-   rule ids when it has a stylesheet). `./equin exempt list --local-parts` is
-   the census.
+   `exempt/index.ts` with `kind: "local-part"`, `part: "<Name>"` and `tried`
+   — the shared parts weighed, each with what it `lacks` or the task it
+   `fits` (for both rule ids when it has a stylesheet; see
+   [`exempt`](../../../../../framework/plugins/tooling/plugins/exempt/CLAUDE.md)).
+   `./equin exempt list --local-parts` is the census.
 3. **Debt, for an app not migrated yet.** `kind: "debt"` entries (generated
    2026-11-30, all naming task-1795999952-4462c1) cover what an app wrote
    before the lint; inside one nothing is linted. `surface-parts:debt-only-shrinks`

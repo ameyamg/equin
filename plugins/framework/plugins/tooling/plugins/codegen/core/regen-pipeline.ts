@@ -25,6 +25,7 @@ import { assertPreBarrelManifestsFresh } from "./pre-barrel-guard";
 import { assertSlotsDeclared } from "./slot-declaration-guard";
 import { syncPluginPackageNames } from "./package-names";
 import { generateExemptRuleIds } from "./exempt-rule-ids-gen";
+import { generateSharedParts } from "./shared-parts-gen";
 import { generateClaudeSettings } from "./claude-settings-gen";
 import { generateSymbolNames } from "./symbol-names-gen";
 
@@ -213,6 +214,8 @@ export async function regenerateRegistryCodegen({
  *   - config-origins: after everything above — depends on every config_v2
  *     directive registered above.
  *   - override legends: reads the same descriptor set as the origins.
+ *   - shared parts: the `SharedPart` union local-part exemptions are typed
+ *     with, read off the file set; type-only, so its place is free.
  *   - exempt rule ids: after the guard is disarmed — it imports every lint
  *     barrel and every check module (the live rule set), none of which is a
  *     plugin runtime barrel, and nothing in this pipeline reads its output.
@@ -301,6 +304,10 @@ export async function regenerateManifestCodegen({
   }
   await onStep("exemptRuleIds", "exempt rule-id union", () =>
     generateExemptRuleIds({ root }),
+  );
+  // Type-only: no barrel and no manifest reads it at run time.
+  await onStep("sharedParts", "shared-part union", () =>
+    generateSharedParts({ pass }),
   );
   await onStep("claudeSettings", "claude settings protections", () =>
     generateClaudeSettings({ root }),

@@ -6,7 +6,8 @@ import {
   isInAnyCategory,
   isInCategory,
 } from "./file-category";
-import { ruleIdProblems } from "./load";
+import { ruleIdProblems, triedPartProblems } from "./load";
+import { sharedPartsIn } from "./shared-parts";
 import { createExemptionIndex } from "./matcher";
 import { covers, manifestPathError, resolveManifest } from "./resolve";
 
@@ -58,6 +59,8 @@ describe("resolveManifest", () => {
     expect(out[0]!.manifest).toBe("plugins/infra/plugins/jobs/exempt/index.ts");
   });
 
+  const TRIED = [{ part: "primitives/css/grid", lacks: "l" }];
+
   it("a local part names its shape", () => {
     const part = resolveManifest(P, [
       {
@@ -65,10 +68,15 @@ describe("resolveManifest", () => {
         paths: ["web/block.tsx"],
         kind: "local-part",
         part: "Block",
+        tried: TRIED,
         reason: "r",
       },
     ]);
-    expect(part[0]).toMatchObject({ kind: "local-part", part: "Block" });
+    expect(part[0]).toMatchObject({
+      kind: "local-part",
+      part: "Block",
+      tried: TRIED,
+    });
     expect(() =>
       resolveManifest(P, [
         { rule: "x/y", paths: ["a.ts"], kind: "local-part", reason: "r" },
@@ -81,6 +89,7 @@ describe("resolveManifest", () => {
           paths: ["a.ts"],
           kind: "local-part",
           part: " ",
+          tried: TRIED,
           reason: "r",
         },
       ]),
@@ -94,11 +103,94 @@ describe("resolveManifest", () => {
             paths: [path],
             kind: "local-part",
             part: "Block",
+            tried: TRIED,
             reason: "r",
           },
         ]),
       ).toThrow("a local part names its file");
     }
+  });
+
+  it("a local part names the shared parts it tried, each lacking something or fitting with a task", () => {
+    const entry = (tried: unknown) => [
+      {
+        rule: "x/y",
+        paths: ["web/block.tsx"],
+        kind: "local-part",
+        part: "Block",
+        tried,
+        reason: "r",
+      },
+    ];
+    expect(() => resolveManifest(P, entry(undefined))).toThrow();
+    expect(() => resolveManifest(P, entry([]))).toThrow(
+      "names the shared parts it tried",
+    );
+    expect(() =>
+      resolveManifest(P, entry([{ part: "primitives/css/grid", lacks: " " }])),
+    ).toThrow("say what the tried part lacks");
+    expect(() =>
+      resolveManifest(
+        P,
+        entry([{ part: "primitives/css/grid", fits: "soon" }]),
+      ),
+    ).toThrow("names the task");
+    expect(() =>
+      resolveManifest(
+        P,
+        entry([{ part: "primitives/css/grid", lacks: "l", fits: "task-1" }]),
+      ),
+    ).toThrow();
+    expect(() =>
+      resolveManifest(
+        P,
+        entry([...TRIED, { part: "primitives/css/grid", fits: "task-1" }]),
+      ),
+    ).toThrow("tried names primitives/css/grid twice");
+    expect(
+      resolveManifest(
+        P,
+        entry([{ part: "primitives/css/grid", fits: "task-1" }]),
+      )[0],
+    ).toMatchObject({
+      tried: [{ part: "primitives/css/grid", fits: "task-1" }],
+    });
+  });
+
+  it("a tried name must be a shared part on disk", () => {
+    const [e] = resolveManifest(P, [
+      {
+        rule: "x/y",
+        paths: ["web/block.tsx"],
+        kind: "local-part",
+        part: "Block",
+        tried: [...TRIED, { part: "primitives/nope", lacks: "l" }],
+        reason: "r",
+      },
+    ]);
+    const problems = triedPartProblems([e!], new Set(["primitives/css/grid"]));
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('"primitives/nope", which is no shared part');
+  });
+
+  it("a shared part is a plugin with a web barrel under primitives or ui", () => {
+    expect(
+      sharedPartsIn([
+        "plugins/primitives/plugins/css/plugins/grid/web/index.ts",
+        "plugins/primitives/plugins/data-view/plugins/masonry/web/index.ts",
+        "plugins/primitives/plugins/hover-reveal/web/index.tsx",
+        "plugins/ui/plugins/logo/web/index.ts",
+        "plugins/primitives/web/index.ts",
+        "plugins/primitives/plugins/rank/core/index.ts",
+        "plugins/apps/plugins/places/web/index.ts",
+        "plugins/primitives/plugins/css/plugins/grid/web/internal/grid.tsx",
+      ]),
+    ).toEqual([
+      "primitives/css/grid",
+      "primitives/data-view/masonry",
+      "primitives/hover-reveal",
+      "ui/logo",
+    ]);
   });
 
   it("requires a task on debt and a reason on both kinds", () => {

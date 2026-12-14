@@ -42445,7 +42445,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - **`unscoped-highlight-pseudo`**
         - **`codegen`** — Plugin doc generation and registry codegen
           - Core:
-            - Uses: 173 symbols — full list in [`plugins/framework/plugins/tooling/plugins/codegen/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/codegen/REFERENCE.md)
+            - Uses: 175 symbols — full list in [`plugins/framework/plugins/tooling/plugins/codegen/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/codegen/REFERENCE.md)
               - `plugin-meta/parse-utils` ×19
               - `config_v2` ×15
               - `framework/plugin-id` ×13
@@ -42469,6 +42469,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `framework/list-catalog` ×2
               - `framework/server-core` ×2
               - `framework/tooling/collected-dir/discovery` ×2
+              - `framework/tooling/exempt` ×2
               - `framework/tooling/lint` ×2
               - `framework/tooling/web-artifacts` ×2
               - `network/live/resource-protocol` ×2
@@ -42536,6 +42537,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `collectExemptRuleIds`
               - `collectFieldEagerBarrels`
               - `collectIconManifest`
+              - `collectSharedParts`
               - `collectTokenGroups`
               - `collectTokenGroupVars`
               - `collectUtilityDecls`
@@ -42574,6 +42576,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `generatePluginDocs`
               - `generatePluginRegistry`
               - `generateServerContributors`
+              - `generateSharedParts`
               - `generateSpaceRamp`
               - `generateStaticHosts`
               - `generateTokenGroupVars`
@@ -42621,6 +42624,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `renderPluginClaudeMd`
               - `renderPluginReferenceMd`
               - `renderServerContributors`
+              - `renderSharedParts`
               - `renderSpaceRamp`
               - `renderStaticHostFile`
               - `renderTokenGroupVarsManifest`
@@ -42641,6 +42645,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `setDefaultOriginAnnotationsPreparer`
               - `setDefaultOriginDefaults`
               - `setDefaultOriginDefaultsPreparer`
+              - `SHARED_PARTS_REL_PATH`
+              - `sharedPartsPath`
               - `spaceRampManifestPath`
               - `tokenGroupVarsManifestPath`
               - `webListEntriesPath`
@@ -42865,6 +42871,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by:
               - `framework/tooling/checks`
+              - `framework/tooling/codegen`
               - `framework/tooling/lint`
           - Core:
             - Exports (types):
@@ -42879,7 +42886,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `LocalPartExemption`
               - `ManifestSource`
               - `ResolvedExemption`
+              - `ResolvedTriedPart`
               - `SanctionedExemption`
+              - `SharedPart`
+              - `TriedPart`
             - Exports (values):
               - `categoryGlobs`
               - `covers`
@@ -42899,6 +42909,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resolveManifest`
               - `resolveTarget`
               - `ruleIdProblems`
+              - `SHARED_PART_BARREL_GLOBS`
+              - `SHARED_PART_UMBRELLAS`
+              - `sharedPartOfBarrel`
+              - `sharedPartsIn`
+              - `triedPartProblems`
         - **`format`** — The repo's byte-format authority: the prettier allowlist, the hardcoded options, and the merge-base changed-file set that build / format / format-clean all share.
           - Core:
             - Uses:
@@ -61790,8 +61805,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/overlay/floating-action` (0 debt)
           - `primitives/overlay/surface-overlay` (0 debt)
       - Core:
-        - Exports (types): `UnanchoredHas`
-        - Exports (values): `unanchoredHas`
+        - Exports (types):
+          - `HandBuiltShape`
+          - `HandBuiltShapeHit`
+          - `HandBuiltShapeId`
+          - `UnanchoredHas`
+        - Exports (values):
+          - `cssRules`
+          - `findHandBuiltShapes`
+          - `HAND_BUILT_SHAPES`
+          - `unanchoredHas`
       - Plugins:
         - **`activity-ring`** — Activity ring around a status dot: <ActivityRing state> draws a spinning arc on a faint track while background work runs and a broken destructive ring when it failed; null renders the child alone with no reserved box. Sized from the ambient ControlSize's status-dot token, so it scales with the dot it wraps.
           - Web:
