@@ -9767,8 +9767,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SERVER_CHANGED_BY`
           - Cross-plugin:
             - Uses tokens:
-              - `ui/tokens/color-palette --background`
-              - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/density --space-md`
               - `ui/tokens/density --space-sm`

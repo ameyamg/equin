@@ -109,7 +109,7 @@ export function PlayerBar(): ReactNode {
               <VideoCard />
             </Stack>
           ) : null}
-          <Bar tier="subpane" className="border-t border-border bg-background">
+          <Bar tier="subpane">
             <Line className="w-full gap-md">
               <button
                 type="button"
@@ -277,7 +277,7 @@ function IdleBar({ transport }: { transport: JukeboxTransport }): ReactNode {
     limit: 100,
   });
   return (
-    <Bar tier="subpane" className="border-t border-border bg-background">
+    <Bar tier="subpane">
       <Line className="w-full gap-md">
         <Fill>
           <Text variant="caption" tone="muted">
