@@ -36,6 +36,25 @@ const at = (day: number, hour = 12) =>
   new Date(2026, 11, day, hour, 0).toISOString();
 
 describe("groupParcels", () => {
+  test("a shop's notice naming the last mile's number joins that carrier's updates", () => {
+    const parcels = groupParcels([
+      mail("shipped", 3, {
+        step: 2,
+        order: "11727",
+        tracking: "YT2634401001443522",
+        carrier: "YunExpress",
+        lastMile: { carrier: "Colissimo", tracking: "6A08463215122" },
+      }),
+      mail("delivered", 8, {
+        step: 4,
+        tracking: "6A 0846 3215 122",
+        carrier: "Colissimo",
+      }),
+    ]);
+    expect(parcels).toHaveLength(1);
+    expect(parcels[0]?.detail.step).toBe(4);
+  });
+
   test("the shop's confirmation, its shipping notice and the carrier's update are one parcel", () => {
     const parcels = groupParcels([
       mail("carrier", 8, {

@@ -192,6 +192,17 @@ function factSchemaOf<
       order: short(60).optional(),
       tracking: short(60).optional(),
       /**
+       * The carrier that delivers it in the end and its own tracking
+       * number, when the mail names one besides `tracking` (a shop's
+       * "Tracking: YT… / Last mile: Colissimo 6A…"): the last-mile
+       * carrier's mails name only its own number, so without this the
+       * shop's mails and the carrier's are two parcels (WisdPi's JetKVM
+       * and its Colissimo updates, thread 1a25e810c8d35aee, 2026-12-14).
+       */
+      lastMile: z
+        .object({ carrier: short(60).optional(), tracking: short(60) })
+        .optional(),
+      /**
        * What the order cost, when the mail says (a shop's confirmation
        * does). Carried here so a confirmation of goods to ship is a
        * delivery at step 1 with nothing lost: with the amount only on

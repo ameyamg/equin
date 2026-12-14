@@ -58,11 +58,14 @@ function normalizedId(raw: string | undefined): string | null {
   return id.length >= ID_MIN_LENGTH ? id : null;
 }
 
-/** The identifiers a delivery fact names. */
+/** The identifiers a delivery fact names: its tracking numbers (the last mile's too) and its order number. */
 export function parcelKeysOf(fact: MailDeliveryFact): ParcelKey[] {
   const keys: ParcelKey[] = [];
-  const tracking = normalizedId(fact.tracking);
-  if (tracking !== null) keys.push(`t:${tracking}`);
+  for (const raw of [fact.tracking, fact.lastMile?.tracking]) {
+    const tracking = normalizedId(raw);
+    if (tracking !== null && !keys.includes(`t:${tracking}`))
+      keys.push(`t:${tracking}`);
+  }
   const order = normalizedId(fact.order);
   if (order !== null) keys.push(`o:${order}`);
   return keys;

@@ -26,7 +26,9 @@ naming its order or tracking number.
 
 ## Parcels (`groupParcels`)
 
-- A delivery mail's keys are its tracking (`t:`) and order (`o:`) numbers,
+- A delivery mail's keys are its tracking (`t:`) numbers — the last-mile
+  carrier's too (`lastMile`: a shop's notice naming "YunExpress YT…, last
+  mile Colissimo 6A…" joins Colissimo's own updates) — and order (`o:`) numbers,
   normalized to upper-case letters and digits, four or more. Mails sharing
   any key are one parcel (union-find). A mail with no key is a parcel of its
   own. **Never by subject**.
