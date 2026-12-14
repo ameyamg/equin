@@ -73,7 +73,7 @@ const run: CliAction<
         console.log(
           `"${name}" moved from ${out.from}: ${out.tables} tables, ${out.rows} rows identical ` +
             `(recomputed, not compared: ${out.recomputed.join(", ") || "none"}). ` +
-            `Original kept as "${out.backup}" (--revert / --drop-backup).`,
+            `Original kept as "${out.backup}", stamped verified (--revert / --drop-backup).`,
         );
     }
   } finally {

@@ -96,7 +96,12 @@ The same lists, in the order every worktree already shows:
     The move never drops the original.
   - **`--drop-backup` refuses** unless the name is a moved database: on the
     declared locale, accepting connections, with as many tables as the
-    original.
+    original. *Changed 2026-12-14:* a table count stops matching after the
+    first migration, so it refused main's drop a week on. The move now stamps
+    the kept original's database comment, once the verify passed, with the oid
+    of the copy taking the name (a rename keeps it). `--drop-backup` requires
+    that stamp and that the database under the name has that oid, plus the
+    locale and connection checks; today's schema is not compared.
   - **Verify** runs under a 30 min statement bound, not the 60 s default.
   - **`--revert`** can be re-run if it stopped half-way.
   - **Reviewed** by an independent agent. Its four findings are fixed: the
@@ -285,3 +290,15 @@ Unchanged from "The swap on main" above, with the target read `b | C.UTF-8`:
 4. Rollback while the original is kept: `./equin db relocale singularity
    --main --revert` (~1 s plus restart; writes since the swap are lost). After
    a week: `--drop-backup`, then task-1796484725-evkv67 (strict boot check).
+5. **Main's D44 backup has no stamp** (stamps came after it). It was checked by
+   hand on 2026-12-14, read-only: `singularity` is oid 296392616, builtin
+   `C.UTF-8`, created 2026-12-06 21:26:35 UTC (the D44 swap).
+   `rl_0b7e063a4a58__relocale_old` is oid 123135, libc `en_US.UTF-8`, with no
+   comment. To drop it, first confirm that `singularity` still has that oid
+   (`SELECT oid FROM pg_database WHERE datname = 'singularity'`). Then write
+   the stamp the move would have written, on the durable cluster (socket
+   `~/.equin/postgres/socket`, port 5433, database `postgres`, with the
+   vendored `psql`):
+   `COMMENT ON DATABASE "rl_0b7e063a4a58__relocale_old" IS '{"relocaleVerified":1,"of":"singularity","movedOid":296392616,"tables":0,"rows":0,"verifiedAt":"2026-12-06T21:26:00Z"}'`
+   (tables/rows 0: the D44 run's counts were not recorded). Then run
+   `./equin db relocale singularity --main --drop-backup`.

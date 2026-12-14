@@ -34,6 +34,15 @@ import { withPoolerHeld } from "./pooler-hold";
 // name in the window finds no database, so no write can land in the copy's
 // source after its dump started. Main's database was imported from a system
 // Postgres on libc en_US.UTF-8 (D40, dec-1796305243-hjo6ik).
+//
+// The kept original carries the move's VERIFIED STAMP as its database comment
+// (`RelocaleStamp`): written once every table compared equal, naming the oid
+// of the copy about to take the name. A rename keeps a database's oid, so
+// "the database under the name is the copy this move verified" stays a fact
+// for as long as both exist, whatever migrations run on it afterwards — which
+// is what `dropLocaleMoveBackup` asks, instead of comparing against today's
+// schema (2026-12-13: a week of migrations made the old table-count
+// comparison refuse forever).
 
 /** The kept original's name: within 63 bytes whatever the namespace's length. */
 export function relocaleBackupName(name: string): string {
@@ -211,16 +220,59 @@ const DbFacts = z.object({
   provider: z.string(),
   locale: z.string().nullable(),
   allowconn: z.boolean(),
+  comment: z.string().nullable(),
 });
 
 /** `name`'s catalog row, or null when no database has that name. */
 async function dbFacts(c: DatabaseCluster, name: string) {
   const rows = await queryRows(await getAdminPool(c), {
-    sql: "SELECT oid, datlocprovider AS provider, datlocale AS locale, datallowconn AS allowconn FROM pg_database WHERE datname = $1",
+    sql: "SELECT oid, datlocprovider AS provider, datlocale AS locale, datallowconn AS allowconn, shobj_description(oid, 'pg_database') AS comment FROM pg_database WHERE datname = $1",
     params: [name],
     row: DbFacts,
   });
   return rows[0] ?? null;
+}
+
+/**
+ * What a move writes on the kept original once the copy compared equal: the
+ * namespace it was moved for, the oid of the copy that takes its name (a
+ * rename keeps it), and what was compared.
+ */
+const RelocaleStamp = z.object({
+  relocaleVerified: z.literal(1),
+  of: z.string(),
+  movedOid: z.number().int(),
+  tables: z.number().int(),
+  rows: z.number().int(),
+  verifiedAt: z.string(),
+});
+type RelocaleStamp = z.infer<typeof RelocaleStamp>;
+
+/** The stamp in a database comment; null when there is no comment. Throws on a comment that is not one. */
+function parseRelocaleStamp(comment: string | null): RelocaleStamp | null {
+  if (comment === null) return null;
+  let json: unknown;
+  try {
+    json = JSON.parse(comment);
+  } catch (err) {
+    if (!(err instanceof SyntaxError)) throw err;
+    throw new Error(
+      `its comment is not a relocale stamp: ${JSON.stringify(comment.slice(0, 200))}`,
+      { cause: err },
+    );
+  }
+  return RelocaleStamp.parse(json);
+}
+
+async function setComment(
+  c: DatabaseCluster,
+  db: string,
+  comment: string | null,
+  what: string,
+) {
+  const value =
+    comment === null ? "NULL" : `'${comment.replaceAll("'", "''")}'`;
+  await runDatabaseDdl(c, what, `COMMENT ON DATABASE "${db}" IS ${value}`);
 }
 
 const dropDb = (c: DatabaseCluster, db: string, what: string) =>
@@ -415,6 +467,23 @@ export async function moveDatabaseToDeclaredLocale(
         for (const v of a.hashes.values()) n += v.n;
         return { rows: n, tables: a.hashes.size, recomputed: a.recomputed };
       });
+      const copyFacts = await dbFacts(c, copy);
+      if (copyFacts === null)
+        throw new Error(`relocale ${name}: its copy "${copy}" vanished`);
+      const stamp: RelocaleStamp = {
+        relocaleVerified: 1,
+        of: name,
+        movedOid: copyFacts.oid,
+        tables,
+        rows,
+        verifiedAt: new Date().toISOString(),
+      };
+      await setComment(
+        c,
+        backup,
+        JSON.stringify(stamp),
+        `relocale ${name}: stamp the kept original verified`,
+      );
       const placeholderOid = placeholder;
       await timed("publish", async () => {
         await dropPlaceholder(c, name, placeholderOid);
@@ -441,6 +510,17 @@ export async function moveDatabaseToDeclaredLocale(
       const ph = placeholder;
       try {
         await allSteps([
+          // The original had no comment (refused above), so a stamp on it is
+          // this move's and goes with the copy it names.
+          async () => {
+            if (await databaseExists(c, backup))
+              await setComment(
+                c,
+                backup,
+                null,
+                `relocale ${name}: clear the stamp`,
+              );
+          },
           async () => {
             if (ph !== null) await dropPlaceholder(c, name, ph);
           },
@@ -497,6 +577,8 @@ export async function revertLocaleMove(held: HeldBackend): Promise<void> {
         );
       await renameAwayFromStragglers(c, name, rejected);
     }
+    // The stamp names the copy being dropped; the original goes back as it was.
+    await setComment(c, backup, null, `relocale ${name}: clear the stamp`);
     await renameDatabase(c, backup, name, `relocale ${name}: revert`);
     if (await databaseExists(c, rejected))
       await dropDb(c, rejected, `relocale ${name}: drop the reverted copy`);
@@ -504,45 +586,48 @@ export async function revertLocaleMove(held: HeldBackend): Promise<void> {
 }
 
 /**
- * Drop a move's kept original — only once the move landed: `name` exists, is
- * on the declared locale, accepts connections, and holds as many tables as
- * the original. Anything else may mean the original is the only copy.
+ * Drop a move's kept original — only once the move landed: the original
+ * carries this move's verified stamp, and the database under `name` is the
+ * very copy the stamp names (same oid), on the declared locale and accepting
+ * connections. What its schema became since is not compared: migrations run
+ * on it. An original with no stamp (a move made before stamps, or one that
+ * never reached its verify) is kept.
  */
 export async function dropLocaleMoveBackup(name: Namespace): Promise<boolean> {
   const c = await namespaceCluster(name);
   const backup = relocaleBackupName(name);
-  if (!(await databaseExists(c, backup))) return false;
+  const kept = await dbFacts(c, backup);
+  if (kept === null) return false;
+  let stamp: RelocaleStamp | null;
+  try {
+    stamp = parseRelocaleStamp(kept.comment);
+  } catch (err) {
+    throw new Error(
+      `relocale ${name}: "${backup}" ${err instanceof Error ? err.message : String(err)}; kept.`,
+      { cause: err },
+    );
+  }
+  if (stamp === null)
+    throw new Error(
+      `relocale ${name}: "${backup}" carries no verified stamp (a move made before stamps, or one that never reached its verify); kept.`,
+    );
+  if (stamp.of !== name)
+    throw new Error(
+      `relocale ${name}: "${backup}"'s stamp is for "${stamp.of}"; kept.`,
+    );
   const moved = await dbFacts(c, name);
+  if (moved === null || moved.oid !== stamp.movedOid)
+    throw new Error(
+      `relocale ${name}: "${name}" is not the copy verified on ${stamp.verifiedAt} (oid ${moved?.oid ?? "none"}, stamped ${stamp.movedOid}); "${backup}" may be the only copy and is kept.`,
+    );
   if (
-    moved === null ||
     moved.provider !== "b" ||
     moved.locale !== DATABASE_LOCALE.builtinLocale ||
     !moved.allowconn
   )
     throw new Error(
-      `relocale ${name}: "${name}" is not a moved database on the declared locale; "${backup}" may be the only copy and is kept.`,
-    );
-  const [a, b] = await Promise.all([
-    tableCount(c, backup),
-    tableCount(c, name),
-  ]);
-  if (a !== b)
-    throw new Error(
-      `relocale ${name}: "${name}" has ${b} tables and the kept original ${a}; kept.`,
+      `relocale ${name}: "${name}" is not on the declared locale or refuses connections; "${backup}" is kept.`,
     );
   await dropDb(c, backup, `relocale ${name}: drop the kept original`);
   return true;
-}
-
-async function tableCount(c: DatabaseCluster, db: string): Promise<number> {
-  const pool = await openShortLivedClient(c, db);
-  try {
-    const r = await queryOne(pool, {
-      sql: "SELECT count(*) AS n FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' AND n.nspname NOT IN ('pg_catalog', 'information_schema')",
-      row: z.object({ n: z.coerce.number() }),
-    });
-    return r.n;
-  } finally {
-    await pool.end();
-  }
 }

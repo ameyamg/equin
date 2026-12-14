@@ -67,7 +67,9 @@ export default defineCliCommand({
         {
           flags: "--drop-backup",
           description:
-            "Drop the kept original, once the moved database is verified.",
+            "Drop the kept original: only when it carries the move's verified stamp " +
+            "and the database under [target] is the very copy that stamp names (same oid). " +
+            "Migrations since the move do not matter.",
         },
         {
           flags: "--main",
