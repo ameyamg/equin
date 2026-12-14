@@ -52,6 +52,48 @@ Every run keeps its record in `~/.equin/logs/install/<run>/` (`latest` is the
 newest): the full log, the events, and after a pause what Fix with Claude and
 Report issue use. How it works: [`plugins/installer`](../plugins/installer/CLAUDE.md).
 
+## Windows (experimental, through WSL 2)
+
+equin has no native Windows install. It runs in Ubuntu under WSL 2 (Windows
+Subsystem for Linux), on the Linux install path. This is **experimental**: it
+has not been tried on a real Windows machine yet.
+
+1. In PowerShell, run `wsl --install`, then restart if it asks. It installs
+   Ubuntu on WSL 2, with systemd on.
+2. Open **Ubuntu** from the Start menu and create your Linux user when it asks.
+   Don't use `root`: equin refuses to run as root.
+3. Check that systemd is on: `ls /run/systemd/system` should list files. If it
+   says "No such file or directory", add these lines to `/etc/wsl.conf`
+   (`sudo nano /etc/wsl.conf`), run `wsl --shutdown` in PowerShell, and open
+   Ubuntu again:
+   ```ini
+   [boot]
+   systemd=true
+   ```
+4. In Ubuntu, run the one-line install above. Keep equin in your Linux home
+   (the default, `~/equin`), never under `/mnt/c` or another Windows drive:
+   file locks and change notifications don't work there.
+5. Open the address it prints, `http://equin.localhost:<port>`, in your Windows
+   browser.
+
+Newer releases of the installer check these for you and stop with the fix
+(WSL 1 instead of 2, systemd off, a folder on a Windows drive, root). An older
+release skips those checks, so the steps above still matter.
+
+**Not verified yet** on a real WSL 2 machine:
+
+- Whether equin keeps running once the Ubuntu window is closed, and after
+  Windows restarts. If the page no longer loads, open Ubuntu and run
+  `cd ~/equin && ./equin start`.
+- The menu-bar icon (it would show through WSLg, WSL's Linux desktop support).
+- Windows browsers reaching `*.localhost` addresses served from WSL.
+
+**Something went wrong?** When a step fails, the installer pauses and offers
+**Report issue**, a prefilled GitHub issue (`--report` prints that link again
+later). Otherwise, [open an issue](https://github.com/equinai/equin/issues) and
+say it is on Windows (WSL 2). How the installer handles WSL:
+[`plugins/installer`](../plugins/installer/CLAUDE.md#windows-through-wsl-2-experimental).
+
 ## Install, step by step
 
 What [`install.sh`](../install.sh) does. One pass, in order, on macOS (Linux

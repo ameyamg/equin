@@ -83,6 +83,8 @@ If a step fails, fix it and run the installer again. When it is done, give me th
 
 Then open the address the installer prints — `http://equin.localhost:<port>`, where the port is 8700 unless something else holds it (then the next free one up to 8709); `./equin url` prints it again. And start your first wish.
 
+On Windows (**experimental**): run the same command inside Ubuntu under WSL 2 (`wsl --install` in PowerShell), in your Linux home rather than `/mnt/c`, then open the printed address in your Windows browser. Steps and known gaps: [Windows setup](docs/setup.md#windows-experimental-through-wsl-2).
+
 ## 💬 Community
 
 Questions, ideas, or something you built with equin? Come say hi on [Discord](https://discord.gg/QYE8qSsfSQ).
