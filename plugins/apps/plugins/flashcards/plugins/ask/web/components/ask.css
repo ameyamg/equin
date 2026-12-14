@@ -123,6 +123,21 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+/* A question of the turn on screen: its rewind button shows on hover. */
+.fc-ask-me-row { align-self: flex-end; max-width: 85%; display: flex; align-items: center; gap: 6px; }
+.fc-ask-me-row .fc-ask-me { max-width: none; min-width: 0; }
+.fc-ask-rewind {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.fc-ask-rewind svg { width: 16px; height: 16px; }
+.fc-ask-rewind:hover { background: var(--muted); color: var(--foreground); }
 /* .m-ai */
 .fc-ask-ai { font-size: 14.5px; line-height: 1.55; animation: fc-ask-fade-in 0.3s; }
 .fc-ask-ai p { margin: 0 0 8px; }

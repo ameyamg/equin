@@ -44,6 +44,17 @@ Claude usage limit is said at once, not waited out) and shown with Retry
 ask: `busy` while another reply of its thread is pending); anything unexpected throws
 (reported) and `onDead` writes it.
 
+## Rewind
+
+Hovering a question of the turn on screen shows a rewind button: the
+question and every message after it in its thread are deleted
+(`POST /api/flashcards/ask/:messageId/rewind`, under the round's lock like an
+ask; `over` once the turn is over, so an earlier thread is never rewritten),
+and the question goes back into the field to be edited and asked again. The
+web hides the rewound messages at once. A reply still being written is
+rewound too: its job finds its row gone and writes nothing. Not offered while a
+question is being sent, nor on a host without the computer.
+
 ## Desktop only
 
 Both endpoints are `needsMachine` ("Asking about a card"): the reply is a
@@ -94,12 +105,13 @@ close button.
 - Description: Ask an agent about a card, web half: AskButton — the faint chat bubble in a revealed card's corner (an accent dot when the card was asked about on an earlier turn) — and AskThread, the thread the round's side pane holds: the card's glyph and name, a strip with the card and how the user last answered it, earlier threads folded (open in place), this turn's messages (the agent's replies as paragraphs, bullets and the kind's own rows, three dots while one is written, a failure said with Retry), suggestions fitted to the card by its kind (four, two after a reply, never one asked already; one ending in … fills the field) and the field (/ focuses it, Esc leaves it). Where asking is unavailable (a host without the computer: the website's demo) the bubble, the field and Retry are drawn disabled with the reason. Ask an agent about a card, the record: flashcards_ask_messages (a card's threads — one per turn of the card in a round, so answering the card ends its thread — each question and the agent's reply: pending, done, or failed with why), served live per card as flashcards.ask-messages, and the fcask id kind. Portable: a host without the computer (the website's demo) still reads the threads; asking and the reply are the machine half's.
 - Web:
   - Contributes: `IdKinds.Kind` "fcask"
-  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 26 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/flashcards/decks` ×4
     - `primitives/css/ui-kit` ×3
     - `primitives/dom/auto-scroll` ×3
     - `infra/endpoints` ×2
     - `primitives/collapsible` ×2
+    - `primitives/hover-reveal` ×2
     - `ids.IdKinds`
     - `network/live/live-state.ResourceErrorInline`
     - `network/live.useLive`
@@ -140,6 +152,7 @@ close button.
   - Routes:
     - `POST /api/flashcards/rounds/:roundId/ask`
     - `POST /api/flashcards/ask/:messageId/retry`
+    - `POST /api/flashcards/ask/:messageId/rewind`
 - Core:
   - Uses:
     - `apps/flashcards/decks.cardIdKind`
@@ -188,6 +201,7 @@ close button.
     - `replySchemaFor`
     - `replyText`
     - `retryReplyEndpoint`
+    - `rewindThreadEndpoint`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --background`

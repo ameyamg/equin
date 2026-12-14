@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import { _flashcardsCards } from "@plugins/apps/plugins/flashcards/plugins/decks/server";
 import {
@@ -19,6 +19,7 @@ import {
   askMessageIdKind,
   lastAnswerOf,
   retryReplyEndpoint,
+  rewindThreadEndpoint,
   type AskMessageId,
 } from "../../core";
 import { askReplyJob } from "./job";
@@ -44,15 +45,9 @@ export const handleAskCard = implementMachine(
         .where(eq(_flashcardsRounds.id, roundId))
         .for("update");
       if (round === undefined) throw new HttpError(404, `No round ${roundId}`);
-      const view = await loadRoundView(tx, roundId);
-      const gone = new Set(view.goneCardIds);
-      const state = roundState(view.round, view.answers, (id) => !gone.has(id));
-      if (
-        view.round.finishedAt !== null ||
-        state.nextSeq !== body.seq ||
-        state.queue[0] !== body.cardId
-      )
-        return { kind: "over" as const };
+      const turn = await currentTurn(tx, roundId, body.seq, body.cardId);
+      if (turn === null) return { kind: "over" as const };
+      const { view, state } = turn;
       const [card] = await tx
         .select({ id: _flashcardsCards.id })
         .from(_flashcardsCards)
@@ -114,6 +109,30 @@ export const handleAskCard = implementMachine(
 );
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * The round's view and replayed state when the card is still the head of
+ * its queue at answer seq `seq` (its turn is on screen), else null (the card
+ * was answered, or the round finished — a stale tab). The caller holds the
+ * round's row lock.
+ */
+async function currentTurn(
+  tx: Tx,
+  roundId: RoundId,
+  seq: number,
+  cardId: typeof m.$inferSelect.cardId,
+) {
+  const view = await loadRoundView(tx, roundId);
+  const gone = new Set(view.goneCardIds);
+  const state = roundState(view.round, view.answers, (id) => !gone.has(id));
+  if (
+    view.round.finishedAt !== null ||
+    state.nextSeq !== seq ||
+    state.queue[0] !== cardId
+  )
+    return null;
+  return { view, state };
+}
 
 /** One thread's messages, in order. */
 function threadOf(
@@ -190,6 +209,58 @@ export const handleRetryReply = implementMachine(
       if (updated.length === 0) return { kind: "not-failed" as const };
       await askReplyJob.enqueue({ messageId: id }, { tx });
       return { kind: "started" as const };
+    });
+  },
+);
+
+/**
+ * The thread rewound to a question of the turn on screen: under its round's
+ * row lock (so the turn cannot end, nor a question be asked, meanwhile), the
+ * question and every message after it in its thread are deleted. A reply of
+ * theirs still being written finds its row gone and writes nothing.
+ */
+export const handleRewindThread = implementMachine(
+  rewindThreadEndpoint,
+  async ({ params }) => {
+    const id: AskMessageId = askMessageIdKind.parse(params.messageId);
+    return db.transaction(async (tx) => {
+      const [msg] = await tx
+        .select({
+          roundId: m.roundId,
+          turn: m.turn,
+          cardId: m.cardId,
+          role: m.role,
+        })
+        .from(m)
+        .where(eq(m.id, id));
+      if (msg === undefined || msg.role !== "user")
+        return { kind: "over" as const };
+      const [round] = await tx
+        .select({ id: _flashcardsRounds.id })
+        .from(_flashcardsRounds)
+        .where(eq(_flashcardsRounds.id, msg.roundId))
+        .for("update");
+      if (round === undefined)
+        throw new HttpError(404, `No round ${msg.roundId}`);
+      if ((await currentTurn(tx, msg.roundId, msg.turn, msg.cardId)) === null)
+        return { kind: "over" as const };
+      // Read again under the lock: the question may have gone meanwhile.
+      const [question] = await tx
+        .select({ pos: m.pos })
+        .from(m)
+        .where(eq(m.id, id));
+      if (question === undefined) return { kind: "over" as const };
+      await tx
+        .delete(m)
+        .where(
+          and(
+            eq(m.roundId, msg.roundId),
+            eq(m.turn, msg.turn),
+            eq(m.cardId, msg.cardId),
+            gte(m.pos, question.pos),
+          ),
+        );
+      return { kind: "rewound" as const };
     });
   },
 );

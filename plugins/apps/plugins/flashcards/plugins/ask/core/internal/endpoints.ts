@@ -45,3 +45,21 @@ export const retryReplyEndpoint = defineEndpoint({
     z.object({ kind: z.literal("busy") }),
   ]),
 });
+
+/**
+ * Rewind the thread to question `messageId`: it and every message after it
+ * in its thread are deleted (a reply still being written included — its job
+ * then finds its row gone and writes nothing), so the question can be asked
+ * again, edited. `over`: its card's turn is over (answered, or the round
+ * finished — an earlier thread is never rewritten), or it is not a question
+ * (any more). Desktop-only, as asking is: rewinding is the first half of
+ * asking again.
+ */
+export const rewindThreadEndpoint = defineEndpoint({
+  route: "POST /api/flashcards/ask/:messageId/rewind",
+  needsMachine: { feature: "Asking about a card" },
+  response: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("rewound") }),
+    z.object({ kind: z.literal("over") }),
+  ]),
+});

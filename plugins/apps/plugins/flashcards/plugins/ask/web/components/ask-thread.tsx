@@ -12,6 +12,10 @@ import {
 } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import { useEndpointMutation } from "@plugins/infra/plugins/endpoints/web";
 import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
+import {
+  hoverRevealGroup,
+  hoverRevealTarget,
+} from "@plugins/primitives/plugins/hover-reveal/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import {
   Button,
@@ -40,6 +44,7 @@ import {
   askCardEndpoint,
   inlineRuns,
   retryReplyEndpoint,
+  rewindThreadEndpoint,
   type AskReply,
   type LastAnswer,
 } from "../../core";
@@ -55,6 +60,7 @@ const closeIcon = symbol("close");
 const eyeIcon = symbol("visibility");
 const chevronIcon = symbol("chevron-right");
 const sendIcon = symbol("arrow-upward");
+const rewindIcon = symbol("undo");
 
 /** How many suggestions an empty thread offers, and how many stay after a reply. */
 const SUGGESTIONS_FIRST = 4;
@@ -216,8 +222,13 @@ function Thread({
   name: string;
 }): ReactElement {
   const model = useDeckModel(card.fields);
-  const { current, past } = splitThreads(rows, turn);
+  // The messages a rewind removed, hidden at once until the live read drops them.
+  const [rewound, setRewound] = useState<ReadonlySet<string>>(new Set());
+  const split = splitThreads(rows, turn);
+  const past = split.past;
+  const current = split.current.filter((m) => !rewound.has(m.id));
   const ask = useEndpointMutation(askCardEndpoint);
+  const rewind = useEndpointMutation(rewindThreadEndpoint);
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -297,6 +308,43 @@ function Thread({
       );
   };
 
+  // Rewind to a question: it and what follows go, and it comes back in the
+  // field to be edited and asked again. Not while a question is being sent
+  // (it has no row yet), nor where nothing can be asked.
+  const canRewind = rewind.kind !== "unavailable" && shownSending === null;
+  const rewindTo = (message: AskMessageRow) => {
+    if (rewind.kind === "unavailable") return;
+    const ids = current.filter((m) => m.pos >= message.pos).map((m) => m.id);
+    const unhide = () =>
+      setRewound((prev) => {
+        const next = new Set(prev);
+        for (const id of ids) next.delete(id);
+        return next;
+      });
+    setRewound((prev) => new Set([...prev, ...ids]));
+    // The last question sent is stored by now (`canRewind`): its placeholder
+    // must not come back once the thread is shorter than when it was sent.
+    setSending(null);
+    setDraft(message.text ?? "");
+    focusElement(inputRef.current, { reveal: true });
+    void rewind.mutateAsync({ params: { messageId: message.id } }).then(
+      (res) => {
+        if (res.kind === "rewound") return;
+        unhide();
+        toast({
+          type: "flashcards-ask-refused",
+          category: "other",
+          title: "Not rewound",
+          description: refusedWords.over,
+        });
+      },
+      (err: unknown) => {
+        unhide();
+        throw err;
+      },
+    );
+  };
+
   return (
     <>
       <Scroll
@@ -311,7 +359,13 @@ function Thread({
         {count > 0 ? (
           <div className="fc-ask-msgs">
             {current.map((m) => (
-              <Message key={m.id} message={m} parts={parts} />
+              <Message
+                key={m.id}
+                message={m}
+                parts={parts}
+                rewindable={canRewind}
+                onRewind={rewindTo}
+              />
             ))}
             {shownSending === null ? null : (
               <>
@@ -418,12 +472,23 @@ function PastThread({
       <FoldMotion {...contentProps} onOpened={reveal}>
         <div className="fc-ask-msgs">
           {messages.map((m) => (
-            <Message key={m.id} message={m} parts={parts} />
+            <Message
+              key={m.id}
+              message={m}
+              parts={parts}
+              rewindable={false}
+              onRewind={noRewind}
+            />
           ))}
         </div>
       </FoldMotion>
     </div>
   );
+}
+
+/** An earlier thread is never rewound. */
+function noRewind(): void {
+  throw new Error("flashcards ask: an earlier thread has no rewind");
 }
 
 /** Why a question was not asked, in words. */
@@ -447,12 +512,32 @@ function Waiting(): ReactElement {
 function Message({
   message,
   parts,
+  rewindable,
+  onRewind,
 }: {
   message: AskMessageRow;
   parts: FieldTypeParts | null;
+  /** A question of the turn on screen: shown on hover, rewinds the thread to it. */
+  rewindable: boolean;
+  onRewind: (message: AskMessageRow) => void;
 }): ReactElement {
   if (message.role === "user")
-    return <div className="fc-ask-me">{message.text}</div>;
+    return !rewindable ? (
+      <div className="fc-ask-me">{message.text}</div>
+    ) : (
+      <div className={cn("fc-ask-me-row", hoverRevealGroup)}>
+        <button
+          type="button"
+          className={cn("fc-ask-rewind", hoverRevealTarget)}
+          aria-label="Rewind to this question"
+          title="Rewind: remove this question and what follows, and edit it"
+          onClick={() => onRewind(message)}
+        >
+          <Icon icon={rewindIcon} />
+        </button>
+        <div className="fc-ask-me">{message.text}</div>
+      </div>
+    );
   if (message.state === "pending")
     return (
       <div className="fc-ask-ai">

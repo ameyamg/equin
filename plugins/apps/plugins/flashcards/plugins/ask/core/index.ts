@@ -16,6 +16,7 @@ export {
   askCardEndpoint,
   QUESTION_MAX_CHARS,
   retryReplyEndpoint,
+  rewindThreadEndpoint,
 } from "./internal/endpoints";
 export {
   AskReplySchema,
