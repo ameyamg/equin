@@ -9,6 +9,7 @@ import agentsShot from "../shots/app-agents.jpg";
 import chordShot from "../shots/app-chord.jpg";
 import desktopShot from "../shots/app-desktop.jpg";
 import filesShot from "../shots/app-files.jpg";
+import flashcardsShot from "../shots/app-flashcards.jpg";
 import imagesShot from "../shots/app-images.jpg";
 import isleShot from "../shots/app-isle.jpg";
 import mailShot from "../shots/app-mail.jpg";
@@ -37,6 +38,7 @@ const SHOTS: Readonly<Record<string, ImportedImage>> = {
   isle: isleShot,
   party: partyShot,
   images: imagesShot,
+  flashcards: flashcardsShot,
 };
 
 /** The catalog (core/), each app with its screenshot. */
