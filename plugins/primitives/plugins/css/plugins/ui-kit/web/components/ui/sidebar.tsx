@@ -734,6 +734,16 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/**
+ * A sidebar section head's case and tracking (sidebar-metrics
+ * `sidebarHeadingCase` — read by a container style query — and
+ * `sidebarHeadingTracking`), for every head the sidebar draws: a pane
+ * section's (`SidebarGroupLabel`) and a nav group's (reorder's header node).
+ * Defaults change nothing (case `none`, tracking unset).
+ */
+const SIDEBAR_HEADING_CLASS =
+  "[@container_style(--sidebar-heading-case:upper)]:uppercase tracking-sidebar-heading";
+
 function SidebarGroupLabel({
   className,
   render,
@@ -745,7 +755,8 @@ function SidebarGroupLabel({
       {
         // eslint-disable-next-line spacing/no-adhoc-spacing -- KEPT: -mt-8 only in icon-collapsed mode pulls the h-8 label out of flow (animated via transition-[margin]) so the rail closes up; variant-conditional on a group data attribute, not expressible as container gap/padding
         className: cn(
-          "flex h-8 shrink-0 items-center rounded-md px-sm text-label text-sidebar-foreground/70 [@container_style(--sidebar-heading-case:upper)]:uppercase tracking-sidebar-heading transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-ring [&>svg]:size-4 [&>svg]:shrink-0",
+          SIDEBAR_HEADING_CLASS,
+          "flex h-8 shrink-0 items-center rounded-md px-sm text-label text-sidebar-foreground/70 transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-ring [&>svg]:size-4 [&>svg]:shrink-0",
           className,
         ),
       },
@@ -1057,6 +1068,7 @@ export {
   SidebarGroupAction,
   SidebarGroupContent,
   SidebarGroupLabel,
+  SIDEBAR_HEADING_CLASS,
   SidebarHeader,
   SidebarInput,
   SidebarInset,

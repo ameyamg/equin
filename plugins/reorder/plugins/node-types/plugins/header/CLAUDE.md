@@ -27,8 +27,11 @@ Contributes one `ReorderNodes.NodeType(...)` to the `reorder.node-type` registry
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/row.SectionHeaderRow`
     - `primitives/css/spacing.Inset`
+    - `primitives/css/text.rolePickClass`
+    - `primitives/css/text.rolePickScope`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.cn`
+    - `primitives/css/ui-kit.SIDEBAR_HEADING_CLASS`
     - `primitives/css/ui-kit.SidebarMenu`
     - `primitives/css/ui-kit.SidebarRailRule`
     - `primitives/css/ui-kit.useInSidebarPanel`

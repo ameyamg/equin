@@ -18,6 +18,7 @@ and the field registry (188 modules).
     - `plugin-meta/token-usage`
     - `ui/theme-engine`
     - `ui/tokens/data-view`
+    - `ui/tokens/sidebar-metrics`
 - Core:
   - Exports (values): `tokenVarName`
 

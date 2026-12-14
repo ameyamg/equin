@@ -5,8 +5,15 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
+  cn,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { type ComponentType, type ReactNode } from "react";
+import {
+  rolePickClass,
+  rolePickScope,
+} from "@plugins/primitives/plugins/css/plugins/text/web";
+import { SIDEBAR_HEADING_PICKS } from "@plugins/ui/plugins/tokens/plugins/sidebar-metrics/core";
+import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import {
   useCollapsible,
   CollapsibleChevron,
@@ -47,16 +54,29 @@ export function SidebarPaneSection({
       {/* In the icon rail the heading is a hairline (its words, "+" and
           fold are the peek's). */}
       <SidebarRailRule />
-      <SidebarGroupLabel
-        // eslint-disable-next-line layout/no-adhoc-layout -- shrink-0 keeps the label row rigid inside shadcn SidebarGroup's flex column
-        className="group/label shrink-0 cursor-pointer gap-sm select-none hover:text-sidebar-foreground"
-        {...triggerControlProps}
+      {/* The heading's type is the theme's pick (sidebar-metrics
+          `sidebarHeading…`; unset, the `label` rung SidebarGroupLabel
+          draws). Its scope sits on a box-less parent: the style-query
+          fallback (engines without CSS `if()`) reads the parent's vars. */}
+      <span
+        className="contents"
+        style={rolePickScope(SIDEBAR_HEADING_PICKS.section)}
       >
-        <Icon icon={icon} className="size-4" />
-        {title}
-        {LabelExtra && <LabelExtra />}
-        <CollapsibleChevron open={open} className="ml-auto size-4" />
-      </SidebarGroupLabel>
+        <SidebarGroupLabel
+          className={cn(
+            rolePickClass(SIDEBAR_HEADING_PICKS.section.fallback),
+            // The label row stays rigid inside SidebarGroup's flex column.
+            rigidClass(),
+            "group/label cursor-pointer gap-sm select-none hover:text-sidebar-foreground",
+          )}
+          {...triggerControlProps}
+        >
+          <Icon icon={icon} className="size-4" />
+          {title}
+          {LabelExtra && <LabelExtra />}
+          <CollapsibleChevron open={open} className="ml-auto size-4" />
+        </SidebarGroupLabel>
+      </span>
       <FoldMotion
         {...contentProps}
         // eslint-disable-next-line layout/no-adhoc-layout -- the fold box is the section's flexible cell in SidebarGroup's flex column (the fold caps its height, so its siblings take the room back as it closes); the body inside fills it

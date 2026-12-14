@@ -158,6 +158,7 @@ export {
   SidebarGroupAction,
   SidebarGroupContent,
   SidebarGroupLabel,
+  SIDEBAR_HEADING_CLASS,
   SidebarHeader,
   SidebarInput,
   SidebarInset,

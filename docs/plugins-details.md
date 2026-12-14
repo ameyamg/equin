@@ -61315,12 +61315,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slot contributors:
           - `AppShell.Framing` ← `ui.sidebar-framing`
           - `AppShell.Brand` ← `apps-core.app-launcher`
-        - Uses: 46 symbols — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
-          - `primitives/css/ui-kit` ×18
+        - Uses: 49 symbols — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
+          - `primitives/css/ui-kit` ×19
           - `primitives/pane` ×5
           - `primitives/collapsible` ×3
           - `primitives/css/spacing` ×2
           - `primitives/css/status-dot` ×2
+          - `primitives/css/text` ×2
           - `primitives/slot-render` ×2
           - `ui/icons` ×2
           - `primitives/avatar.Avatar`
@@ -63469,14 +63470,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×41
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 505 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 507 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×147
               - `conversations` ×90
-              - `primitives` ×52
+              - `primitives` ×53
               - `debug` ×40
               - `page` ×26
               - `tasks` ×22
-              - `ui` ×18
+              - `ui` ×19
               - `plugin-meta` ×15
               - `fields` ×13
               - `auth` ×10
@@ -63759,6 +63760,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SheetTitle`
               - `SheetTrigger`
               - `Sidebar`
+              - `SIDEBAR_HEADING_CLASS`
               - `SidebarContent`
               - `SidebarFooter`
               - `SidebarGroup`
@@ -72338,8 +72340,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/rigid.rigidClass`
               - `primitives/css/row.SectionHeaderRow`
               - `primitives/css/spacing.Inset`
+              - `primitives/css/text.rolePickClass`
+              - `primitives/css/text.rolePickScope`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.cn`
+              - `primitives/css/ui-kit.SIDEBAR_HEADING_CLASS`
               - `primitives/css/ui-kit.SidebarMenu`
               - `primitives/css/ui-kit.SidebarRailRule`
               - `primitives/css/ui-kit.useInSidebarPanel`
@@ -81117,6 +81122,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `plugin-meta/token-usage`
               - `ui/theme-engine`
               - `ui/tokens/data-view`
+              - `ui/tokens/sidebar-metrics`
           - Core:
             - Exports (values): `tokenVarName`
     - **`theme-toggle`** — Light/dark controls: the Dark mode and Match system switches inside the quick-theme popover (editing the scheme of the focused app's scope, or the global setting when no app fills the surface). Its Color mode customizer section is the `customizer` child.
@@ -81966,7 +81972,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/theme-engine/theme-customizer.useTokenGroupEditor`
               - Cross-plugin:
                 - Uses tokens: `ui/tokens/density --space-sm`
-        - **`sidebar-metrics`** — Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap — no type: the nav label is the `label` role). Its customizer section is the `customizer` child.
+        - **`sidebar-metrics`** — Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap, and the section heads' case, tracking and type pick — no type size: the nav label is the `label` role). Its customizer section is the `customizer` child.
           - Web:
             - Contributes: `ThemeEngine.TokenGroup` "Sidebar Metrics"
             - Uses:
@@ -81974,9 +81980,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/theme-engine.ThemeEngine`
             - Exports (values): `sidebarRowPadXVar`
           - Core:
-            - Uses: `ui/theme-engine.defineTokenGroup`
+            - Uses:
+              - `primitives/css/text.PICK_EMPHASES`
+              - `primitives/css/text.PICK_FAMILIES`
+              - `primitives/css/text.PICK_RUNGS`
+              - `primitives/css/text.PickRung`
+              - `primitives/css/text.RolePart`
+              - `ui/theme-engine.defineTokenGroup`
+              - `ui/theme-engine/token-var-name.tokenVarName`
             - Exports (types): `SidebarMetricsTokenValues`
-            - Exports (values): `sidebarMetricsGroup`
+            - Exports (values):
+              - `SIDEBAR_HEADING_PICKS`
+              - `sidebarMetricsGroup`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/density --chrome-bar-h`
@@ -82005,6 +82020,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/shell`
               - `apps/pages/content-search`
               - `apps/pages/shell`
+              - `primitives/app-shell`
+              - `reorder/node-types/header`
               - `ui/tokens/sidebar-metrics/customizer`
           - Plugins:
             - **`customizer`** — Customizer section for the sidebar metrics token group.

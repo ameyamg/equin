@@ -74,7 +74,7 @@ exactly this (`plugins/apps/plugins/website/plugins/shell/web/internal/theme.ts`
   - **`scrollbar`** [1 sub-plugin] — Scrollbar token group (the thumb and track colours of the native scrollbar, `auto` by default). Its customizer section is the `customizer` child.
   - **`shadow`** [1 sub-plugin] — Shadow token group (the shadow-2xs…2xl tiers). Its param-driven customizer section is the `customizer` child.
   - **`shape`** [1 sub-plugin] — Shape token group (border radius, base spacing). Its customizer section is the `customizer` child.
-  - **`sidebar-metrics`** [1 sub-plugin] — Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap — no type: the nav label is the `label` role). Its customizer section is the `customizer` child.
+  - **`sidebar-metrics`** [1 sub-plugin] — Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap, and the section heads' case, tracking and type pick — no type size: the nav label is the `label` role). Its…
   - **`sidebar-palette`** [1 sub-plugin] — Sidebar palette token group. Its customizer section is the `customizer` child.
   - **`spend-palette`** [1 sub-plugin] — Spend colour token group: --spend-1…5 (a spend breakdown's parts, in order) and --spend-rest (the folded remainder). Its customizer section is the `customizer` child.
   - **`surface-parts`** [1 sub-plugin] — Surface parts token group (the distances, heights, radius and fills of Part.Pane and Part.Card; every default reproduces what real screens drew before the parts reached them). Its customizer section…

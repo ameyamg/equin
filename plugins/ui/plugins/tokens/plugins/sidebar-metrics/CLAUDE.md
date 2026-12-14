@@ -12,11 +12,28 @@ like every other label; a theme that wants different sidebar text sets the
 `type-scale:closed-role-ladder` check now fails if any token group other than
 type-scale declares a font size, line height or weight.
 
-A section heading (`SidebarGroupLabel`) takes its case and tracking from
-`sidebarHeadingCase` (`none` | `upper`, read by a style query) and
-`sidebarHeadingTracking` (`tracking-sidebar-heading`; unset by default, so the
-heading inherits its letter spacing). Its size and weight stay the `label`
-role's.
+A sidebar draws two kinds of section head, and both read the same heading
+tokens: a pane section's (`SidebarGroupLabel`, drawn by app-shell's
+`SidebarPaneSection`: "Tags", "Sites") and a nav group's (the layout's header
+node in a sidebar, reorder's `HeaderBox`: "Views", "More").
+
+- Case and tracking: `sidebarHeadingCase` (`none` | `upper`, read by a style
+  query) and `sidebarHeadingTracking` (`tracking-sidebar-heading`; unset by
+  default, so the head inherits its letter spacing), applied as ui-kit's
+  `SIDEBAR_HEADING_CLASS`. A picked rung with its own tracking (display,
+  headline, title, heading) keeps it: the pick's layer outranks the utility.
+- Type: a pick, in the shape of DataView's per-part picks —
+  `sidebarHeadingRole` (a rung of the closed ladder), `sidebarHeadingEmphasis`
+  (a shared weight, default `role` = the rung's own) and `sidebarHeadingFamily`
+  (default `role`). Names, never sizes, so the ladder stays closed. The role
+  defaults to `initial` (unset): each head keeps the rung it always drew —
+  `label` for a pane section's, `group` for a nav group's. A theme that sets
+  it gives both the same type. `SIDEBAR_HEADING_PICKS.section` / `.group`
+  (core) are the two `RolePart`s; each site puts `rolePickScope` on the head's
+  parent (the style-query fallback reads the parent's vars) and
+  `rolePickClass` on the head. ui-kit's `SidebarGroupLabel` cannot apply the
+  pick itself — text web imports ui-kit — so it keeps `text-label`, the
+  fallback a bare use draws.
 
 Every default equals the value the sidebar had when these were hard-coded, so a
 theme that leaves this group out paints the old sidebar pixel for pixel. The
@@ -35,7 +52,7 @@ agent manager's conversation rows and view switcher) sizes it with the same
 
 ## Plugin reference
 
-- Description: Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap — no type: the nav label is the `label` role). Its customizer section is the `customizer` child.
+- Description: Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap, and the section heads' case, tracking and type pick — no type size: the nav label is the `label` role). Its customizer section is the `customizer` child.
 - Web:
   - Contributes: `ThemeEngine.TokenGroup` "Sidebar Metrics"
   - Uses:
@@ -43,9 +60,18 @@ agent manager's conversation rows and view switcher) sizes it with the same
     - `ui/theme-engine.ThemeEngine`
   - Exports (values): `sidebarRowPadXVar`
 - Core:
-  - Uses: `ui/theme-engine.defineTokenGroup`
+  - Uses:
+    - `primitives/css/text.PICK_EMPHASES`
+    - `primitives/css/text.PICK_FAMILIES`
+    - `primitives/css/text.PICK_RUNGS`
+    - `primitives/css/text.PickRung`
+    - `primitives/css/text.RolePart`
+    - `ui/theme-engine.defineTokenGroup`
+    - `ui/theme-engine/token-var-name.tokenVarName`
   - Exports (types): `SidebarMetricsTokenValues`
-  - Exports (values): `sidebarMetricsGroup`
+  - Exports (values):
+    - `SIDEBAR_HEADING_PICKS`
+    - `sidebarMetricsGroup`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/density --chrome-bar-h`
@@ -74,6 +100,8 @@ agent manager's conversation rows and view switcher) sizes it with the same
     - `apps/mail/shell`
     - `apps/pages/content-search`
     - `apps/pages/shell`
+    - `primitives/app-shell`
+    - `reorder/node-types/header`
     - `ui/tokens/sidebar-metrics/customizer`
 - Sub-plugins:
   - **`customizer`** — Customizer section for the sidebar metrics token group.

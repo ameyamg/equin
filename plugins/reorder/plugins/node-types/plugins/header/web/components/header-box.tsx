@@ -1,5 +1,6 @@
 import {
   cn,
+  SIDEBAR_HEADING_CLASS,
   SidebarMenu,
   SidebarRailRule,
   useInSidebarPanel,
@@ -10,7 +11,12 @@ import {
   FoldMotion,
   useCollapsible,
 } from "@plugins/primitives/plugins/collapsible/web";
-import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import {
+  rolePickClass,
+  rolePickScope,
+  Text,
+} from "@plugins/primitives/plugins/css/plugins/text/web";
+import { SIDEBAR_HEADING_PICKS } from "@plugins/ui/plugins/tokens/plugins/sidebar-metrics/core";
 import { Inset } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
@@ -47,9 +53,10 @@ export function HeaderBox({
   });
 
   // In a sidebar panel the group is a QUIET section head, not one more nav
-  // row: the label alone, set as the sidebar's own group heads ("Queue 6"),
-  // starting on the rows' rail, its chevron trailing it and shown on hover or
-  // while the group is shut. Its members fold in below with no frame — a
+  // row: the label alone, set as a sidebar section head (the theme's
+  // sidebar heading pick, case and tracking — as a pane section's), starting
+  // on the rows' rail, its chevron trailing it and shown on hover or while
+  // the group is shut. Its members fold in below with no frame — a
   // "More" that tucks secondary nav entries away.
   if (inSidebar) {
     // In the sidebar's icon rail the head is a hairline between the glyphs:
@@ -57,9 +64,17 @@ export function HeaderBox({
     return (
       <>
         <SidebarRailRule />
-        <SidebarMenu>
+        {/* A sidebar section head like a pane section's: the theme's
+            sidebar heading pick (unset, the `group` rung it always drew),
+            case and tracking. The pick's scope sits on the menu, the head's
+            parent, which the style-query fallback reads. */}
+        <SidebarMenu style={rolePickScope(SIDEBAR_HEADING_PICKS.group)}>
           <SectionHeaderRow
             variant="group"
+            className={cn(
+              rolePickClass(SIDEBAR_HEADING_PICKS.group.fallback),
+              SIDEBAR_HEADING_CLASS,
+            )}
             disclosure="trailing"
             open={open}
             onClick={toggle}

@@ -1,4 +1,12 @@
+import {
+  PICK_EMPHASES,
+  PICK_FAMILIES,
+  PICK_RUNGS,
+  type PickRung,
+  type RolePart,
+} from "@plugins/primitives/plugins/css/plugins/text/core";
 import { defineTokenGroup } from "@plugins/ui/plugins/theme-engine/core";
+import { tokenVarName } from "@plugins/ui/plugins/theme-engine/plugins/token-var-name/core";
 
 /**
  * The sizes of the app-shell sidebar's chrome: how wide the panel is, and the
@@ -6,7 +14,9 @@ import { defineTokenGroup } from "@plugins/ui/plugins/theme-engine/core";
  * gap). NOT its type: a nav row's label is the `label` role (`text-label`,
  * type-scale), so it follows the theme's role ladder and `--font-scale` like
  * every other label — this group declares no font size, line height or weight
- * (the `type-scale:closed-role-ladder` check fails on one).
+ * (the `type-scale:closed-role-ladder` check fails on one). A section heading's
+ * type is a PICK (`sidebarHeading…`): a rung, a shared weight and a family by
+ * name, never a size, as DataView's per-part picks are.
  *
  * Every default is the value the sidebar had before these were tokens, so a
  * theme that says nothing about this group paints today's sidebar exactly. The
@@ -46,11 +56,14 @@ export const sidebarMetricsGroup = defineTokenGroup("sidebar-metrics", {
     default: "var(--sidebar-row-height)",
     label: "Sidebar rail glyph box",
   },
-  // A section heading's case and tracking (`SidebarGroupLabel`: "Tags",
-  // "Views"). Case `none` keeps the words as written; `upper` sets them in
-  // capitals. Tracking defaults to `initial` (UNSET: the heading inherits its
-  // letter spacing, as it always did); a theme with small-caps heads sets
-  // `upper` and a tracking (`0.08em`). Its size and weight stay the role's.
+  // A section heading's case and tracking — every section head the sidebar
+  // draws: a pane section's (`SidebarGroupLabel`: "Tags", "Sites") and a nav
+  // group's (the layout's header node: "Views", "More"). Case `none` keeps
+  // the words as written; `upper` sets them in capitals. Tracking defaults to
+  // `initial` (UNSET: the heading inherits its letter spacing, as it always
+  // did); a theme with small-caps heads sets `upper` and a tracking
+  // (`0.08em`). A picked rung that carries its own tracking (display,
+  // headline, title, heading) keeps it: the pick outranks this utility.
   sidebarHeadingCase: {
     default: "none",
     label: "Sidebar heading case",
@@ -59,6 +72,27 @@ export const sidebarMetricsGroup = defineTokenGroup("sidebar-metrics", {
   sidebarHeadingTracking: {
     default: "initial",
     label: "Sidebar heading tracking",
+  },
+  // A section heading's type, picked (`SIDEBAR_HEADING_PICKS`): its rung,
+  // its weight (`role` = the rung's own) and its family (`role` = the rung's
+  // own). The rung defaults to `initial` (UNSET): each head keeps the rung it
+  // always drew — `label` for a pane section's, `group` for a nav group's. A
+  // theme that sets it gives every section head the same type (small
+  // semibold heads: `caption` + `semibold`).
+  sidebarHeadingRole: {
+    default: "initial",
+    label: "Sidebar heading type role",
+    values: PICK_RUNGS,
+  },
+  sidebarHeadingEmphasis: {
+    default: "role",
+    label: "Sidebar heading emphasis",
+    values: PICK_EMPHASES,
+  },
+  sidebarHeadingFamily: {
+    default: "role",
+    label: "Sidebar heading family",
+    values: PICK_FAMILIES,
   },
   // The brand heading the sidebar (`AppShell.Brand`'s header form): the
   // launcher mark's size, the gap after the launcher, and the app name
@@ -89,3 +123,27 @@ export const sidebarMetricsGroup = defineTokenGroup("sidebar-metrics", {
 export type SidebarMetricsTokenValues = {
   [K in keyof typeof sidebarMetricsGroup.schema]: string;
 };
+
+/**
+ * The sidebar section heads' type picks (`sidebarHeadingRole` / `Emphasis` /
+ * `Family`), one per kind of head, each with the rung it draws while the role
+ * is unset — for `rolePickScope` + `rolePickClass` (text web) on the head, in
+ * the shape of `DATA_VIEW_PICKS`. No step token: a sidebar head draws the
+ * rung it names (it was never a compact-stepping variant).
+ *
+ * - `section` — a pane section's heading (app-shell `SidebarPaneSection`, on
+ *   ui-kit's `SidebarGroupLabel`): `label`.
+ * - `group` — a nav group's head (the layout's header node in a sidebar:
+ *   reorder's `HeaderBox`): `group`.
+ */
+const sidebarHeadingPick = (fallback: PickRung): RolePart => ({
+  role: tokenVarName("sidebarHeadingRole"),
+  emphasis: tokenVarName("sidebarHeadingEmphasis"),
+  family: tokenVarName("sidebarHeadingFamily"),
+  fallback,
+});
+
+export const SIDEBAR_HEADING_PICKS = {
+  section: sidebarHeadingPick("label"),
+  group: sidebarHeadingPick("group"),
+} as const satisfies Record<string, RolePart>;

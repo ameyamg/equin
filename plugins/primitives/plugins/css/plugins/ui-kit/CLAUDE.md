@@ -718,6 +718,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `SheetTitle`
     - `SheetTrigger`
     - `Sidebar`
+    - `SIDEBAR_HEADING_CLASS`
     - `SidebarContent`
     - `SidebarFooter`
     - `SidebarGroup`
