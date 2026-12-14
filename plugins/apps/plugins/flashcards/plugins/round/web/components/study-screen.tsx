@@ -42,6 +42,7 @@ const closeIcon = symbol("close");
 const settingsIcon = symbol("tune");
 const chevronIcon = symbol("chevron-right");
 const checkIcon = symbol("check");
+const hideIcon = symbol("undo");
 
 /** Everything a round's screens read, loaded. */
 export interface RoundData {
@@ -169,6 +170,11 @@ export function StudyScreen({
   const [now] = useState(() => new Date());
   const revealed = revealedSeq === state.nextSeq;
   const reveal = () => setRevealedSeq(state.nextSeq);
+  /** Undo a reveal clicked by mistake: the card is asked again, its thread put away. */
+  const hide = () => {
+    setSide((cur) => (cur?.kind === "ask" ? null : cur));
+    setRevealedSeq(null);
+  };
   const answer = (a: Answer) => {
     if (!revealed) return;
     // The thread is the card's turn: answering puts it away with the card.
@@ -385,6 +391,7 @@ export function StudyScreen({
               cardId={cardId}
               revealed={revealed}
               onReveal={reveal}
+                  onHide={hide}
               asking={side?.kind === "ask"}
               onAsk={toggleAsk}
             />
@@ -489,6 +496,7 @@ function LookBack({
         cardId={looked.cardId}
         revealed
         onReveal={onBack}
+        onHide={null}
         asking={false}
         onAsk={null}
       />
@@ -535,6 +543,7 @@ function CardView({
   cardId,
   revealed,
   onReveal,
+  onHide,
   asking,
   onAsk,
 }: {
@@ -542,6 +551,8 @@ function CardView({
   cardId: CardId;
   revealed: boolean;
   onReveal: () => void;
+  /** Null: the answer stays out (a past card looked back at). */
+  onHide: (() => void) | null;
   /** Whether the card's thread is open beside it. */
   asking: boolean;
   /** Null: no thread for this card here (a past card looked back at). */
@@ -575,6 +586,7 @@ function CardView({
     <div
       className="fc-card"
       data-revealed={revealed ? "" : undefined}
+      data-hideable={revealed && onHide !== null ? "" : undefined}
       onClick={revealed ? undefined : onReveal}
     >
       {revealed ? (
@@ -595,6 +607,18 @@ function CardView({
             </span>
           ) : null}
         </div>
+      ) : null}
+      {revealed && onHide !== null ? (
+        // Shown on hover: a reveal clicked by mistake is taken back.
+        <button
+          type="button"
+          className="fc-icon-btn fc-card-hide"
+          aria-label="Hide the answer"
+          title="Hide the answer"
+          onClick={onHide}
+        >
+          <Icon icon={hideIcon} />
+        </button>
       ) : null}
       {face(from, "card")}
       {revealed ? (
