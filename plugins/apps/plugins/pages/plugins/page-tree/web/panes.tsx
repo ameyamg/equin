@@ -587,7 +587,10 @@ function BlockBody({
  * click-below-the-page — the caret goes to the last block when it is an empty
  * text block, else a fresh one is appended. It grows to fill the scroller (its
  * parent is `min-h-full`), so a short page is click-to-edit all the way down
- * rather than only in the editor's own thin trailing padding. The rule itself
+ * rather than only in the editor's own thin trailing padding. On a long page
+ * it keeps a third of the viewport below the last block (Notion's room to
+ * write on), so scrolled to the end the last line never sits on the pane's
+ * bottom edge. The rule itself
  * is the editor's (`focusEnd`), shared with its in-list trailing zone.
  */
 function TrailingClickZone({
@@ -600,7 +603,7 @@ function TrailingClickZone({
     // reaches the page's end through the blocks themselves.
     <div
       aria-hidden
-      className={cn(growClass(), "cursor-text pb-2xl")}
+      className={cn(growClass(), "min-h-[30vh] cursor-text")}
       onClick={() => body.current?.focusEnd()}
     />
   );
