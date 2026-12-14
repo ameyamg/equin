@@ -167,6 +167,14 @@ export interface Semaphore {
     max: number;
     holders: SlotHolder[];
   };
+
+  /**
+   * Raise the cap by `by` (a non-negative integer) and hand the new room to
+   * the queue at once — for a gate over a resource that widened (a host share
+   * that took more slots). A cap never shrinks: a lowered one would leave
+   * admitted weight above it.
+   */
+  grow(by: number): void;
 }
 
 /**
@@ -182,9 +190,11 @@ export interface Semaphore {
  * happen to be in flight.
  */
 export function createSemaphore(
-  max: number,
+  initialMax: number,
   gateOpts: SemaphoreOptions = {},
 ): Semaphore {
+  /** The cap: `initialMax`, raised only by `grow`. */
+  let max = initialMax;
   if (!Number.isInteger(max) || max < 1) {
     throw new Error(
       `createSemaphore: max must be a positive integer, got ${max}`,
@@ -555,6 +565,15 @@ export function createSemaphore(
         .map((h) => ({ label: h.label, heldMs: now - h.since }))
         .sort((a, b) => b.heldMs - a.heldMs);
       return { active, queued: waiters.length, max, holders };
+    },
+    grow(by: number): void {
+      if (!Number.isInteger(by) || by < 0) {
+        throw new Error(
+          `semaphore.grow: by must be a non-negative integer, got ${by}`,
+        );
+      }
+      max += by;
+      admitWaiters();
     },
   };
 }

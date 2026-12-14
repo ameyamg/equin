@@ -39,7 +39,8 @@ not the checkout or the cache.
   `git diff-files` each, ~0.2 s); only what must change — a start, restart,
   renewal or stop — runs one checkout at a time. Asked one after the other,
   ~45 retained checkouts held the job's slot 7–10 s per pass (2026-11-19).
-- `listRunningDaemons()` (one `ps`: pid → throttled), `listFsmonitorDaemons()`
+- `listRunningDaemons()` (one `ps`, then one usage read each: pid → throttled,
+  executable, footprint), `listFsmonitorDaemons()`
   (+ one `lsof`: each daemon's socket names its git dir; best effort).
 
 Callers: main's own checkout is turned on and kept on by the reconcile below
@@ -203,6 +204,22 @@ Who reads it: the human's git, a push's merge, and code that asks
 from a main slot (`main-slots`), and main's edited-files reads are of agent
 checkouts; a traced daemon on the repo root answered ~3 queries in 18 minutes
 besides the probe's own.
+
+## A daemon's memory only grows: restarted past 512 MB
+
+git's daemon interns every path it is told changed (`strintern`) in a string
+pool it never frees, so its footprint follows every distinct path its tree
+ever touched, for its whole life. An agent checkout's daemon stays at 3–25 MB.
+Main's hears every agent checkout's churn (above): it grew 0.5–2.4 GB a day
+and was reset only by a reboot — 5.3 GB on 2026-11-30, 8.5 GB on 2026-12-14
+(80 % swapped or compressed), the largest single process on a 64 GB host that
+paged for hours that day while agent ops held 12–17 GB (task-1797271755).
+
+So `listRunningDaemons` reads each daemon's physical footprint
+(`packages/proc-rusage`), and a daemon past `DAEMON_FOOTPRINT_BOUND_BYTES`
+(512 MB) is restarted like a throttled one — by the next reconcile pass or
+ensure — and its token renewed (one full `git status`). For main that is about
+a restart a day; for an agent's, never.
 
 ## Not here, on purpose
 

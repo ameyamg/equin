@@ -9,7 +9,9 @@ callers can make the gate observable — e.g. record a profiler span — without
 coupling this primitive to a profiler. `stats()` returns a zero-cost occupancy
 snapshot (`{ active, queued, max }` — `active` is held weight) so a gate owner can
 expose a gauge — e.g. sample occupancy into a flight recorder — again without
-profiler coupling.
+profiler coupling. `grow(by)` raises `max` and admits queued callers into the
+new room at once (a gate over a resource that widened — host-admission's
+growing grant); a cap never shrinks.
 
 `opts.weight` (default 1) is how many of the `max` units one caller occupies, for
 a gate whose callers are NOT all the same size — `host-admission`'s grant, where a

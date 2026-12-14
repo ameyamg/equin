@@ -467,9 +467,32 @@ holds (a build keeps background-lane slots for tens of minutes), not the code.
 the returned `slots` in an in-process `createSemaphore(slots)`
 (`packages/semaphore`), and hands the caller a `Grant`:
 
-- `grant.units` — slots actually held (always `>= 1`, so a 1-unit grant merely
+- `grant.units` — slots held NOW (always `>= 1`, so a 1-unit grant merely
   serializes the holder's children — no starvation branch, no `min > 1` acquire
-  that would livelock two builds each holding one slot).
+  that would livelock two builds each holding one slot). It can grow (below):
+  read it when sizing a fan-out, not once at the start.
+- **A share grows while its runs queue.** An elastic share admitted narrow used
+  to keep that width for its whole life: on 2026-12-14 a full `./equin test`
+  granted 1 slot during a minute of paging ran one file at a time for 37–44
+  min (10.5 min at 6), long after the host calmed — and over the month before,
+  32 of 40 test holds of ≥ 10 min (and 11 builds, 5 checks) ran at 1 unit
+  (task-1797271755). So while any `grant.run` waits for a unit, `withPoolGrant`
+  follows the fleet (`followFleetAdmission`: every reading written, every
+  holder marker published or released — a holder leaving frees a slot without
+  moving the window; its marker goes a few awaits before its slots, so a grow
+  that loses that race waits for the next reading, ≤ 30 s) and asks the share
+  for more
+  (`HostShare.grow`: only free slots of the lane's current window, never more
+  slots held in the lane than the window holds — a holder parked above a
+  window that shrank counts — only while nobody waits for the pool, up to
+  `max`); the grant's semaphore admits the queued runs into them and the
+  holder marker is published again at its new units under the SAME identity
+  (pid + `since`, `republishCpuHolder`; the old one removed first), so the
+  sampler's ledger records one holder that grew, not a truncated narrow hold
+  that would bias its work's reservation low. A holder
+  that sizes its fan-out once from `grant.units` queues nothing and never
+  grows. A share never shrinks (its children hold their units); an inherited
+  grant (`inheritedGrant`, a nested op) never grows — its parent's share does.
 - **Elastic by default, rigid on request.** A share is elastic: under load it
   comes back with fewer than `max` units and the holder narrows to fit (a
   batched type-check worker picks its one-unit profile, `typeCheckProfileFor`).

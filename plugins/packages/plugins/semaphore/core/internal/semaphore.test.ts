@@ -35,6 +35,30 @@ describe("createSemaphore", () => {
     expect(peak).toBe(3);
   });
 
+  test("grow raises the cap and admits queued bodies into it at once", async () => {
+    const sem = createSemaphore(1);
+    let active = 0;
+    let open!: () => void;
+    const gate = new Promise<void>((r) => {
+      open = r;
+    });
+    const tasks = Array.from({ length: 4 }, () =>
+      sem.run(async () => {
+        active++;
+        await gate;
+      }),
+    );
+    await tick();
+    expect(active).toBe(1);
+    sem.grow(2);
+    await tick();
+    expect(active).toBe(3);
+    expect(sem.stats()).toMatchObject({ max: 3, queued: 1 });
+    expect(() => sem.grow(-1)).toThrow(/non-negative integer/);
+    open();
+    await Promise.all(tasks);
+  });
+
   test("admits queued waiters in FIFO order", async () => {
     const sem = createSemaphore(1);
     const order: number[] = [];

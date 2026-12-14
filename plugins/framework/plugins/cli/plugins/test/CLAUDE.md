@@ -51,7 +51,11 @@ told it was wrong.
 ## One bun:test process per test file
 
 bun:test runs every file in a process of its own (`runBunFiles`, `cli/run.ts`),
-`<units>` at a time. A file is the unit a suite owns, and a process is the only
+each one `grant.run` of one unit: `<units>` at a time, and more as the grant
+grows — the files not started yet wait in the grant, which takes the slots the
+host frees (host-admission's growing share; the run prints `now N at a time`).
+Sized once at the start, a full suite granted 1 slot during a minute of paging
+ran one file at a time for 37–44 min (2026-12-14; 10.5 min at 6). A file is the unit a suite owns, and a process is the only
 boundary that scopes everything a suite can leave behind: module state and
 process-wide registries, `globalThis` / `window`, `process.env`, signal
 handlers, and the processes it spawned. When files shared one process, each of

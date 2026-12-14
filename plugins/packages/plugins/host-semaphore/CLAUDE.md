@@ -237,6 +237,12 @@ additional free slots up to `max` with a single non-blocking sweep, returning a
   when the window moves or it is cancelled. Only the `background` lane at `normal`
   priority may ask for `min > 1` (one gatherer per pool keeps the wait-for graph
   acyclic), and a `min` above the lane's window throws instead of waiting for ever.
+- `grow(max, capacity?)` takes more free slots of the lane's window (narrowed by
+  `capacity`), up to the share's `max`, WITHOUT waiting — and only while nobody
+  waits for the pool (every class line empty, and no `normal` demand for a
+  `low` share), so a share never grows into a slot someone is queued for.
+  `slots` reads the count after it. host-admission's grant calls it while its
+  own runs queue, so a holder admitted narrow widens once the host frees up.
 - `release()` is idempotent: it closes the held fds (flock auto-release) and reaps
   the winner children if any were spawned. Trade-off: the whole share is held until
   `release`, so there is some tail waste once only the slowest unit is left —

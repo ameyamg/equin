@@ -92,8 +92,26 @@ import { armAwakeDeadline } from "@plugins/packages/plugins/deadline/core";
 // (single-flight) share it.
 
 export interface HostShare {
-  /** Slots actually held — always >= the requested min (default 1), never > the requested max. */
+  /**
+   * Slots held now — always >= the requested min (default 1), never > the
+   * requested max. Read it again after `grow`: a grown share holds more.
+   */
   readonly slots: number;
+  /**
+   * Take more free slots of the lane's window, up to `max` held, WITHOUT
+   * waiting, never leaving more slots held in the lane (by anyone) than the
+   * window holds — and only while nobody waits for this pool: every class line is
+   * empty and, for a `low` share, no `normal` acquire announces demand. So a
+   * share grows only into slots no one is queued for; a holder admitted
+   * narrow (a busy host) widens once the host frees up, instead of keeping
+   * its first width for its whole run. `capacity` is the window as it stands
+   * now (`AcquireHooks.capacity`'s value; omitted: every slot of the lane).
+   *
+   * Resolves to the slots held after it (unchanged when nothing was free, or
+   * once the share is released). Never past the max the share was acquired
+   * with: a larger `max` throws.
+   */
+  grow(max: number, capacity?: number): Promise<number>;
   /** Idempotent. Closes local fds and reaps the winner child (if one was spawned). */
   release(): Promise<void>;
   /**
@@ -870,6 +888,34 @@ export function createHostSemaphore(opts: {
     return kept;
   }
 
+  // A grow's sweep (`HostShare.grow`): the capacity counts every slot held in
+  // the lane, so a holder parked above a window that has since shrunk
+  // (paging) still counts against it — an index-only sweep of the window
+  // would see its low slots free and grow the lane past the window. One pass
+  // over the lane's whole `range`: every slot that does not lock is held
+  // (this share's own included — flock conflicts across descriptions), and
+  // of the free ones inside `window` it keeps at most `limit`, and at most
+  // what leaves the held count within the window's size. The rest close at
+  // once.
+  async function sweepWithin(
+    limit: number,
+    range: number[],
+    window: ReadonlySet<number>,
+  ): Promise<OwnedFd[]> {
+    if (limit <= 0) return [];
+    const opened = await openAll(range.map(slotFile));
+    const locked = opened.map((slot) => flockTry(slot.fd));
+    const busy = locked.filter((got) => !got).length;
+    const room = Math.min(limit, window.size - busy);
+    const kept: OwnedFd[] = [];
+    for (const [i, slot] of opened.entries()) {
+      if (locked[i] && kept.length < room && window.has(range[i]!))
+        kept.push(slot);
+      else slot.close();
+    }
+    return kept;
+  }
+
   // Fan out over the lane's `order` window: spawn one child per slot in that window,
   // take the FIRST to grant (any freed slot in the window wakes us), then SIGKILL and
   // reap the losers. Confining the children to `order` is what keeps a background
@@ -1398,11 +1444,55 @@ export function createHostSemaphore(opts: {
 
     hooks?.onAcquired?.(performance.now() - t0);
 
+    // Only while nobody waits: every class line of the pool empty, and no
+    // `normal` demand for a `low` share (`HostShare.grow`).
+    const lanes: readonly Lane[] = ["interactive", "background"];
+    const priorities: readonly Priority[] = ["normal", "low"];
+    const nobodyWaits = async (): Promise<boolean> => {
+      for (const l of lanes)
+        for (const p of priorities)
+          if (!(await lineFor(l, p).isEmpty())) return false;
+      return priority === "normal" || !(await demandPresent());
+    };
+    const grow = async (
+      growMax: number,
+      capacity: number = Number.POSITIVE_INFINITY,
+    ): Promise<number> => {
+      if (!Number.isInteger(growMax) || growMax < 1 || growMax > max) {
+        throw new Error(
+          `HostShare.grow: max must be an integer in 1..${max} (the share's max), got ${growMax}`,
+        );
+      }
+      const window = new Set(laneOrder(lane, checkCapacity(capacity)));
+      if (
+        released ||
+        Math.min(growMax, window.size) <= heldCount(held) ||
+        !(await nobodyWaits())
+      )
+        return heldCount(held);
+      const fds = await sweepWithin(
+        growMax - heldCount(held),
+        laneOrder(lane, Number.POSITIVE_INFINITY),
+        window,
+      );
+      // Released while the sweep's opens were in flight: never keep a slot
+      // for a share nobody will release again.
+      if (released) {
+        for (const fd of fds) fd.close();
+        return heldCount(held);
+      }
+      held.fds.push(...fds);
+      return heldCount(held);
+    };
+
     // slots = the winner children's slots (one per fan-out on the slow path) +
     // the fds we hold directly. Always >= min: the fast path keeps a sweep only
     // at `min` or more, and the slow path returns only once it holds `min`.
     return {
-      slots: heldCount(held),
+      get slots() {
+        return heldCount(held);
+      },
+      grow,
       release,
       releaseSlots,
     };

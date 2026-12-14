@@ -55367,6 +55367,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `framework/cli/build-progress`
           - `framework/cli/run`
           - `framework/tooling/checks/type-check/backstop`
+          - `infra/git/fsmonitor`
           - `infra/spawn`
           - `packages/sleep-clock`
       - Exemptions:

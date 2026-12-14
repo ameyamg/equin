@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 import { LSOF, PS } from "@plugins/infra/plugins/paths/server";
 import { spawnCaptured } from "@plugins/infra/plugins/spawn/core";
+import { readProcRusage } from "@plugins/packages/plugins/proc-rusage/core";
 
 /**
  * The socket a builtin fsmonitor daemon listens on, in its checkout's git dir
@@ -36,7 +37,7 @@ const DAEMON_COMMAND = /^(\S*?(?:^|\/)git) fsmonitor--daemon run(?:\s|$)/;
 const THROTTLED_PRI = 4;
 
 /** A running daemon, as `ps` shows it. */
-export interface RunningDaemon {
+export interface PsDaemon {
   /**
    * Started at background priority (darwinbg): a daemon inherits its
    * starter's tier, and a throttled one answers a busy machine's reads
@@ -53,11 +54,21 @@ export interface RunningDaemon {
   executable: string;
 }
 
+/** A running daemon: what `ps` shows, and the memory it holds. */
+export interface RunningDaemon extends PsDaemon {
+  /**
+   * Its physical footprint (`packages/proc-rusage`), or null when the kernel
+   * would not say (it exited after `ps` listed it; a host with no footprint).
+   * git's daemon interns every path it is told changed in a string pool it
+   * never frees (`strintern`), so a daemon grows with every distinct path its
+   * tree ever touched, for its whole life — see `DAEMON_FOOTPRINT_BOUND_BYTES`.
+   */
+  footprintBytes: number | null;
+}
+
 /** The daemons among `ps -axo pid=,pri=,command=` lines, by pid. */
-export function parseRunningDaemons(
-  psOutput: string,
-): Map<number, RunningDaemon> {
-  const out = new Map<number, RunningDaemon>();
+export function parseRunningDaemons(psOutput: string): Map<number, PsDaemon> {
+  const out = new Map<number, PsDaemon>();
   for (const line of psOutput.split("\n")) {
     const m = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line);
     const daemon = m ? DAEMON_COMMAND.exec(m[3]!) : null;
@@ -102,7 +113,10 @@ export function tokenDaemonPid(token: string | null): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** Every builtin fsmonitor daemon running on the machine, by pid (one `ps`). */
+/**
+ * Every builtin fsmonitor daemon running on the machine, by pid: one `ps`,
+ * then one usage-record read per daemon (a syscall each on macOS).
+ */
 export async function listRunningDaemons(
   signal?: AbortSignal,
 ): Promise<ReadonlyMap<number, RunningDaemon>> {
@@ -113,7 +127,16 @@ export async function listRunningDaemons(
   if (ps.timedOut || ps.exitCode !== 0) {
     throw new Error(`[fsmonitor] ps failed (${ps.ended}): ${ps.stderr.trim()}`);
   }
-  return parseRunningDaemons(ps.stdout);
+  const out = new Map<number, RunningDaemon>();
+  for (const [pid, daemon] of parseRunningDaemons(ps.stdout)) {
+    const usage = await readProcRusage(pid);
+    out.set(pid, {
+      ...daemon,
+      footprintBytes:
+        usage.kind === "read" ? usage.memory.physFootprintBytes : null,
+    });
+  }
+  return out;
 }
 
 /**

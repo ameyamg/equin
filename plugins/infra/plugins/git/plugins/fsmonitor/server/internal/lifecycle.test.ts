@@ -20,7 +20,9 @@ import {
   tokenDaemonPid,
 } from "./daemons";
 import {
+  DAEMON_FOOTPRINT_BOUND_BYTES,
   ensureCheckoutFsmonitor,
+  mustRestart,
   reconcileCheckoutFsmonitors,
   startCheckoutFsmonitor,
   stopCheckoutFsmonitor,
@@ -262,6 +264,27 @@ test("a daemon running throttled (auto-started from a background process) is res
   const now = (await daemonOf(wt.gitDir))!;
   expect((await listRunningDaemons()).get(now)?.throttled).toBe(false);
   expect(indexTokenPid(wt.gitDir)).toBe(now);
+  // Every listed daemon carries its footprint: a fresh one holds a few MB.
+  const footprint = (await listRunningDaemons()).get(now)?.footprintBytes;
+  expect(footprint).toBeGreaterThan(0);
+  expect(footprint!).toBeLessThan(DAEMON_FOOTPRINT_BOUND_BYTES);
+});
+
+test("a daemon grown past the footprint bound must restart; one the kernel would not measure need not", () => {
+  const want = { git: "git", executable: "/pinned/git" };
+  const daemon = {
+    throttled: false,
+    executable: "/pinned/git",
+    footprintBytes: 12 * 1024 * 1024,
+  };
+  expect(mustRestart(daemon, want)).toBe(false);
+  expect(
+    mustRestart(
+      { ...daemon, footprintBytes: DAEMON_FOOTPRINT_BOUND_BYTES + 1 },
+      want,
+    ),
+  ).toBe(true);
+  expect(mustRestart({ ...daemon, footprintBytes: null }, want)).toBe(false);
 });
 
 test("stop unsets the config first and stops the daemon; again finds nothing", async () => {

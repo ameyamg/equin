@@ -25,8 +25,11 @@ import { listMarkers, publishMarker, type HeldMarker } from "./markers";
 // millisecond must not share it (the second would read as already measured).
 let lastSince = 0;
 
-/** A published holder marker; `release()` unlinks it and drops its lock. */
-export type HeldCpuShare = HeldMarker;
+/**
+ * A published holder marker; `release()` unlinks it and drops its lock.
+ * `since` is the identity it was published under.
+ */
+export type HeldCpuShare = HeldMarker & { readonly since: number };
 
 /**
  * Publish this process's holder marker for one share and lock it until
@@ -36,12 +39,34 @@ export async function publishCpuHolder(
   marker: Omit<CpuHolderMarker, "v" | "pid">,
   dir: AppPath = cpuHoldersDir.path,
 ): Promise<HeldCpuShare> {
-  return await publishMarker(dir, CpuHolderMarkerSchema, {
+  const since = (lastSince = Math.max(marker.since, lastSince + 1));
+  const held = await publishMarker(dir, CpuHolderMarkerSchema, {
     v: 1,
     pid: process.pid,
     ...marker,
-    since: (lastSince = Math.max(marker.since, lastSince + 1)),
+    since,
   });
+  return { release: held.release, since };
+}
+
+/**
+ * Publish a grown share's marker again at its new `units`, under the SAME
+ * identity (pid + `since`), after its old marker was released — so the
+ * sampler reads one holder that grew, never a holder that ended and another
+ * that began (its narrow first minutes recorded as a whole hold), and never
+ * two markers of one share at once (read as a second share of the process,
+ * which is never recorded).
+ */
+export async function republishCpuHolder(
+  marker: Omit<CpuHolderMarker, "v" | "pid">,
+  dir: AppPath = cpuHoldersDir.path,
+): Promise<HeldCpuShare> {
+  const held = await publishMarker(dir, CpuHolderMarkerSchema, {
+    v: 1,
+    pid: process.pid,
+    ...marker,
+  });
+  return { release: held.release, since: marker.since };
 }
 
 /**

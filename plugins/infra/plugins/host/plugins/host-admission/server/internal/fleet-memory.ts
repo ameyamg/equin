@@ -125,96 +125,34 @@ export function fleetCapacity(
       return capacityOf(admission);
     },
     follow: async (onMove, onFail) => {
-      // `fs.watch` throws ENOENT on a missing directory, and the directory
-      // appears only with main's first reading — mint it so the watch hears it.
-      await mkdir(dirs.reading, { recursive: true });
-      await mkdir(dirs.holders, { recursive: true });
-      let stopped = false;
       // What was last handed out: the capacity (a move is a change of it) and
       // the admission's kind (measured ↔ unmeasured is news even at one
       // capacity — the unmeasured report rides it).
       let delivered:
         { capacity: number; kind: FleetAdmission["kind"] } | undefined;
-      let leaseEnd: ReturnType<typeof setTimeout> | undefined;
-      // Until the first evaluation has settled, its failure is the follow's
-      // own (thrown to the caller); after, a failed re-read fails the wait.
-      let starting = true;
-      const fail = (err: unknown): void => {
-        if (stopped) return;
-        stop();
-        onFail(err);
-      };
-      const evaluate = async (): Promise<void> => {
-        const admission = await readFleetAdmission(dirs);
-        if (stopped) return;
-        clearTimeout(leaseEnd);
-        // The lease ends with no write when the sampler has stopped: that
-        // instant is when admission turns unmeasured, so be there for it.
-        // Never later than one lease from now, so a reading stamped in the
-        // future cannot overflow the timer into a re-read loop. The lease is
-        // awake time and this timer runs through sleep, so after a nap it
-        // fires early: the re-read finds the lease still running and re-arms.
-        if (admission.kind === "measured")
-          leaseEnd = setTimeout(
-            () => reread.trigger(),
-            Math.min(
-              Math.max(0, admission.leaseLeftMs),
-              FLEET_MEMORY_LEASE_MS,
-            ) + 1,
-          ).unref();
-        const capacity = capacityOf(admission);
-        const previous = delivered;
-        if (previous?.capacity === capacity && previous.kind === admission.kind)
-          return;
-        delivered = { capacity, kind: admission.kind };
-        onAdmission(admission);
-        if (previous !== undefined && previous.capacity !== capacity)
-          onMove(capacity);
-      };
-      // Every evaluation, the first included, runs through this one coalescer:
-      // one at a time, so an older read can never land after a newer one and
-      // put back a window that has since moved.
-      const reread = createCoalescer({
-        name: "fleet-memory.reread",
-        run: () =>
-          evaluate().catch((err: unknown) => {
-            if (starting) throw err;
-            fail(err);
-          }),
-      });
-      // Not persistent: the watch must never keep a process alive on its own.
-      const watchers: FSWatcher[] = [
-        watch(dirs.reading, { persistent: false }, (_event, filename) => {
-          // A null filename is a platform edge: re-read, it costs one read.
-          if (filename === null || filename === FILENAME) reread.trigger();
-        }),
-        // A marker is renamed into place when its share is held and unlinked
-        // when released; a temp file being written is not news yet.
-        watch(dirs.holders, { persistent: false }, (_event, filename) => {
-          if (filename === null || !filename.endsWith(".tmp")) reread.trigger();
-        }),
-      ];
-      // Losing a watch would leave the waiter in a window nothing updates —
-      // the very defect this feed exists for. Fail the wait, loudly.
-      for (const w of watchers) w.on("error", fail);
-      function stop(): void {
-        stopped = true;
-        clearTimeout(leaseEnd);
-        for (const w of watchers) w.close();
-      }
-      // Armed before this first read, so no write falls between the two.
-      try {
-        await reread.run();
-      } catch (err) {
-        stop();
-        throw err;
-      } finally {
-        starting = false;
-      }
-      if (delivered === undefined)
+      const followed = await followFleetAdmission(
+        (admission) => {
+          const capacity = capacityOf(admission);
+          const previous = delivered;
+          if (
+            previous?.capacity === capacity &&
+            previous.kind === admission.kind
+          )
+            return;
+          delivered = { capacity, kind: admission.kind };
+          onAdmission(admission);
+          if (previous !== undefined && previous.capacity !== capacity)
+            onMove(capacity);
+        },
+        onFail,
+        dirs,
+      );
+      if (delivered === undefined) {
+        await followed.stop();
         throw new Error(
           "fleetCapacity: the first evaluation delivered nothing",
         );
+      }
       const latest = delivered;
       const follow: CapacityFollow = {
         // The latest delivered, read when the caller reads it: a write that
@@ -222,12 +160,113 @@ export function fleetCapacity(
         get capacity() {
           return (delivered ?? latest).capacity;
         },
-        stop: async () => {
-          stop();
-          await reread.settled();
-        },
+        stop: followed.stop,
       };
       return follow;
+    },
+  };
+}
+
+/** A running {@link followFleetAdmission}. */
+export interface FleetFollow {
+  /** Stop watching; resolves once no evaluation is in flight. */
+  stop(): Promise<void>;
+}
+
+/**
+ * Evaluate the admission at once and again at EVERY event that can move it —
+ * each write of the reading, each holder marker published or released, the
+ * reading's lease running out — handing each evaluation to `onEvaluate`,
+ * moved or not. A holder released frees a slot without moving the window,
+ * which only an evaluation of every event sees (`withHostGrant`'s growth).
+ *
+ * Push-based: one non-persistent `fs.watch` on the reading's directory (the
+ * reading is renamed into place, which the directory reports), one on the
+ * holder markers', and one timer for the lease's end — a deadline the reading
+ * itself names, not a poll. Evaluations run one at a time, so an older read
+ * never lands after a newer one. The first evaluation's failure is thrown;
+ * a later one, or a broken watch, stops the follow and goes to `onFail`.
+ */
+export async function followFleetAdmission(
+  onEvaluate: (admission: FleetAdmission) => void,
+  onFail: (err: unknown) => void,
+  dirs: FleetDirs = FLEET_DIRS,
+): Promise<FleetFollow> {
+  // `fs.watch` throws ENOENT on a missing directory, and the directory
+  // appears only with main's first reading — mint it so the watch hears it.
+  await mkdir(dirs.reading, { recursive: true });
+  await mkdir(dirs.holders, { recursive: true });
+  let stopped = false;
+  let leaseEnd: ReturnType<typeof setTimeout> | undefined;
+  // Until the first evaluation has settled, its failure is the follow's
+  // own (thrown to the caller); after, a failed re-read fails the follow.
+  let starting = true;
+  const fail = (err: unknown): void => {
+    if (stopped) return;
+    stop();
+    onFail(err);
+  };
+  const evaluate = async (): Promise<void> => {
+    const admission = await readFleetAdmission(dirs);
+    if (stopped) return;
+    clearTimeout(leaseEnd);
+    // The lease ends with no write when the sampler has stopped: that
+    // instant is when admission turns unmeasured, so be there for it.
+    // Never later than one lease from now, so a reading stamped in the
+    // future cannot overflow the timer into a re-read loop. The lease is
+    // awake time and this timer runs through sleep, so after a nap it
+    // fires early: the re-read finds the lease still running and re-arms.
+    if (admission.kind === "measured")
+      leaseEnd = setTimeout(
+        () => reread.trigger(),
+        Math.min(Math.max(0, admission.leaseLeftMs), FLEET_MEMORY_LEASE_MS) + 1,
+      ).unref();
+    onEvaluate(admission);
+  };
+  // Every evaluation, the first included, runs through this one coalescer:
+  // one at a time, so an older read can never land after a newer one and
+  // put back a window that has since moved.
+  const reread = createCoalescer({
+    name: "fleet-memory.reread",
+    run: () =>
+      evaluate().catch((err: unknown) => {
+        if (starting) throw err;
+        fail(err);
+      }),
+  });
+  // Not persistent: the watch must never keep a process alive on its own.
+  const watchers: FSWatcher[] = [
+    watch(dirs.reading, { persistent: false }, (_event, filename) => {
+      // A null filename is a platform edge: re-read, it costs one read.
+      if (filename === null || filename === FILENAME) reread.trigger();
+    }),
+    // A marker is renamed into place when its share is held and unlinked
+    // when released; a temp file being written is not news yet.
+    watch(dirs.holders, { persistent: false }, (_event, filename) => {
+      if (filename === null || !filename.endsWith(".tmp")) reread.trigger();
+    }),
+  ];
+  // Losing a watch would leave the follower in a window nothing updates —
+  // the very defect this exists for. Fail it, loudly.
+  for (const w of watchers) w.on("error", fail);
+  function stop(): void {
+    stopped = true;
+    clearTimeout(leaseEnd);
+    for (const w of watchers) w.close();
+  }
+  // Armed before this first read, so no write falls between the two.
+  try {
+    await reread.run();
+  } catch (err) {
+    stop();
+    throw err;
+  } finally {
+    starting = false;
+  }
+  return {
+    stop: async () => {
+      stop();
+      await reread.settled();
     },
   };
 }

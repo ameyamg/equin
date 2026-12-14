@@ -166,7 +166,7 @@ async function ensureMainInclude(
  * Never a throw — a missing pinned git costs the old unbounded wait, not the
  * reconcile (its stops, renewals and orphan sweep).
  */
-interface DaemonGit {
+export interface DaemonGit {
   git: string;
   executable: string | null;
 }
@@ -183,11 +183,31 @@ async function daemonGit(): Promise<DaemonGit> {
   };
 }
 
+/**
+ * The footprint past which a daemon is restarted. git's daemon interns every
+ * path it hears of in a string pool it never frees (`strintern`, git
+ * 2.50–2.56), so it grows with every distinct path its tree ever touched, for
+ * as long as it lives. An agent checkout's daemon stays at 3–25 MB; main's
+ * watches the repo root, which holds every agent checkout (`.claude/worktrees`,
+ * ignored by git but not by FSEvents: each install, build and test temp dir),
+ * and grew 0.5–2.4 GB a day until a reboot — 8.5 GB on 2026-12-14, 80 % of it
+ * swapped or compressed, the largest single process on a host that paged for
+ * hours that day (task-1797271755). A restart costs one token renewal (a full
+ * `git status` once); this bound makes it at most about daily for main and
+ * never for an agent's.
+ *
+ * No flaw of ours to design away: the pool is git's, and main's root holds the
+ * agent checkouts by layout (D12 keeps main's daemon on).
+ */
+export const DAEMON_FOOTPRINT_BOUND_BYTES = 512 * 1024 * 1024;
+
 /** Whether a running daemon must be restarted to serve reads well. */
-function mustRestart(d: RunningDaemon, want: DaemonGit): boolean {
+export function mustRestart(d: RunningDaemon, want: DaemonGit): boolean {
   return (
     d.throttled ||
-    (want.executable !== null && d.executable !== want.executable)
+    (want.executable !== null && d.executable !== want.executable) ||
+    (d.footprintBytes !== null &&
+      d.footprintBytes > DAEMON_FOOTPRINT_BOUND_BYTES)
   );
 }
 
@@ -419,7 +439,8 @@ async function tokenDaemon(
  *   (FSEvents dropped events) and issued a new token under the same pid, so
  *   the token needs renewing;
  * - `down`: no running daemon issued its token, or that daemon must be
- *   restarted (throttled, or run by another git than the pinned one),
+ *   restarted (throttled, run by another git than the pinned one, or
+ *   grown past {@link DAEMON_FOOTPRINT_BOUND_BYTES}),
  *   or it is not configured — start (or restart) it, then renew.
  */
 type OnState = "current" | "resynced" | "down";
@@ -446,7 +467,8 @@ async function onState(
 export interface FsmonitorEnsure {
   /**
    * `restarted`: the daemon ran throttled (started from a background-tier
-   * process — see `RunningDaemon.throttled`) or on another git than the
+   * process — see `RunningDaemon.throttled`), had grown past
+   * {@link DAEMON_FOOTPRINT_BOUND_BYTES}, or ran on another git than the
    * pinned `fsmonitor-git` (one a system git auto-started: its cookie wait is
    * unbounded), and was started again, pinned, at foreground.
    */
@@ -586,7 +608,7 @@ export interface FsmonitorCheckout {
 export interface FsmonitorReconcile {
   /** Checkouts wanted on (each now configured, with a daemon). */
   on: number;
-  /** Started, or restarted from a throttled daemon. */
+  /** Started, or restarted (throttled, unpinned or outgrown). */
   started: string[];
   renewed: string[];
   stopped: string[];

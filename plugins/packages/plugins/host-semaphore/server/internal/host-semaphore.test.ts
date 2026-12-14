@@ -1598,3 +1598,82 @@ describe("priority (AcquireHooks.priority)", () => {
     await (await normal).release();
   });
 });
+
+describe("HostShare.grow", () => {
+  test("takes the slots freed since, up to its max and the capacity", async () => {
+    const sem = createHostSemaphore({ slots: uniqueSlots("grow"), size: 4 });
+    const other = await sem.acquireShare(3);
+    const share = await sem.acquireShare(4);
+    expect(share.slots).toBe(1);
+    // Nothing free yet: unchanged.
+    expect(await share.grow(4)).toBe(1);
+    await other.release();
+    // The capacity bounds it: a window of 2 slots holds at most 2.
+    expect(await share.grow(4, 2)).toBe(2);
+    expect(share.slots).toBe(2);
+    // Up to its max.
+    expect(await share.grow(3)).toBe(3);
+    expect(share.slots).toBe(3);
+    await share.release();
+  });
+
+  test("takes nothing while anyone waits for the pool", async () => {
+    const sem = createHostSemaphore({
+      slots: uniqueSlots("grow-waiter"),
+      size: 2,
+    });
+    const other = await sem.acquireShare(1);
+    const share = await sem.acquireShare(2);
+    expect(share.slots).toBe(1);
+    // A third acquire queues behind `other`.
+    let waiterGot = 0;
+    const waiter = sem.acquireShare(1).then((s) => {
+      waiterGot = s.slots;
+      return s;
+    });
+    await sleep(100);
+    expect(waiterGot).toBe(0);
+    await other.release();
+    // The waiter is in line (or already took the slot): growth never barges.
+    expect(await share.grow(2)).toBe(1);
+    const w = await waiter;
+    expect(w.slots).toBe(1);
+    await w.release();
+    // Nobody waits now: the freed slot is the share's.
+    expect(await share.grow(2)).toBe(2);
+    await share.release();
+  });
+
+  test("a holder above a window that shrank still counts against it", async () => {
+    const sem = createHostSemaphore({
+      slots: uniqueSlots("grow-shrunk"),
+      size: 4,
+    });
+    // `other` takes slots 0–2, the share slot 3.
+    const other = await sem.acquireShare(3);
+    const share = await sem.acquireShare(4);
+    expect(share.slots).toBe(1);
+    await other.release();
+    // The window shrank to 1: slot 0 is free, but the share's own slot 3
+    // already fills it.
+    expect(await share.grow(4, 1)).toBe(1);
+    // A window of 3 leaves room for two more.
+    expect(await share.grow(4, 3)).toBe(3);
+    await share.release();
+  });
+
+  test("never past the max it was acquired with, and nothing once released", async () => {
+    const sem = createHostSemaphore({
+      slots: uniqueSlots("grow-max"),
+      size: 4,
+    });
+    const share = await sem.acquireShare(2);
+    expect(share.grow(3)).rejects.toThrow(/max must be/);
+    await share.release();
+    expect(await share.grow(2)).toBe(share.slots);
+    // Released: every slot is free for the next acquire.
+    const next = await sem.acquireShare(4);
+    expect(next.slots).toBe(4);
+    await next.release();
+  });
+});

@@ -93,9 +93,16 @@ interface Seen {
   samples: number;
 }
 
-/** A holder's identity across readings: its process and when it took its share. */
+/**
+ * A holder's identity across readings: its process and when it took its
+ * share. Not its units: a share that grows (host-admission's growing grant)
+ * publishes its marker again at its new units under the same `since`, and
+ * stays one holder — split at each growth, its first narrow minutes were
+ * recorded as a whole hold with a truncated peak, biasing its work's
+ * reservation low.
+ */
 function keyOf(m: CpuHolderMarker): string {
-  return `${m.pid}:${m.since}:${m.work}:${m.units}`;
+  return `${m.pid}:${m.since}:${m.work}`;
 }
 
 /**
@@ -136,6 +143,8 @@ export function createHolderLedger(deps: HolderLedgerDeps): {
         present.add(key);
         const seen = live.get(key);
         if (seen) {
+          // The latest marker: a grown share is recorded at its last units.
+          seen.marker = marker;
           seen.shared ||= shared;
           seen.peakBytes = Math.max(seen.peakBytes, peakBytes);
           seen.lastMs = now;

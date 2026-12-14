@@ -16,7 +16,11 @@ import {
   withDirectOp,
   type DirectOpFlight,
 } from "@plugins/framework/plugins/cli/plugins/op-runtime/cli";
-import { cpuBudget } from "@plugins/infra/plugins/host/plugins/host-admission/core";
+import {
+  cpuBudget,
+  type Grant,
+  type GrantShare,
+} from "@plugins/infra/plugins/host/plugins/host-admission/core";
 import {
   getWorktreeRoot,
   spawnCaptured,
@@ -169,7 +173,12 @@ async function runRunner(
 }
 
 /**
- * bun:test, ONE PROCESS PER TEST FILE, at most `lanes` at once.
+ * bun:test, ONE PROCESS PER TEST FILE, each one `grant.run` — so at most
+ * `grant.units` at once, and more as the grant grows: every file not yet
+ * running waits in the grant, and a grant whose runs wait takes slots the host
+ * frees (`withPoolGrant`). Sized once at the start, a run granted one slot
+ * during a minute of paging ran one file at a time for 37–44 min
+ * (2026-12-14, against 10.5 min at six).
  *
  * A file is the unit a test suite owns, and a process is the only boundary that
  * scopes everything a suite can leave behind: module state and process-wide
@@ -197,15 +206,16 @@ async function runBunFiles(
     env: Record<string, string | undefined>;
     scratch: string;
     reportPath: string;
-    lanes: number;
+    /** The run's grant: each file spends one unit of it. */
+    grant: Grant;
     samplePath: (index: number) => string;
     /** Counts each file's temp-dir churn (tmp-churn.ts); null where not watched. */
     churn: TmpChurnWatch | null;
   },
 ): Promise<RunnerRun> {
-  const lanes = Math.max(1, Math.min(o.lanes, files.length));
+  let width = Math.min(o.grant.units, files.length);
   console.log(
-    `\n── bun:test ── ${files.length} file${files.length === 1 ? "" : "s"}, one process each, ${lanes} at a time`,
+    `\n── bun:test ── ${files.length} file${files.length === 1 ? "" : "s"}, one process each, ${width} at a time`,
   );
   const dir = join(o.scratch, "bun-files");
   mkdirSync(dir, { recursive: true });
@@ -218,7 +228,16 @@ async function runBunFiles(
   let failing = 0;
   const progressEvery = Math.max(1, Math.ceil(files.length / 10));
 
-  const runOne = async (file: string, index: number): Promise<void> => {
+  const runOne = async (
+    file: string,
+    index: number,
+    share: GrantShare,
+  ): Promise<void> => {
+    const grown = Math.min(o.grant.units, files.length);
+    if (grown > width) {
+      width = grown;
+      console.log(`bun:test now ${width} at a time (the host freed slots)`);
+    }
     const report = join(dir, `${index}.xml`);
     const output = join(dir, `${index}.log`);
     const heartbeatPath = join(dir, `${index}.heartbeat`);
@@ -242,12 +261,12 @@ async function runBunFiles(
         {
           processGroup: "own",
           cwd: o.root,
-          // One unit each: `lanes` processes share the grant, so none may
+          // Its own unit only: the files share the grant, so none may
           // believe it holds all of it (a nested op would spend N² units).
           env: {
             ...o.env,
+            ...share.env(),
             ...tmpdirEnv(fileTmp),
-            [envName("HOST_GRANT")]: "1",
             [envName("TEST_HEARTBEAT")]: heartbeatPath,
           },
           outputPath: asAppPath(output),
@@ -295,25 +314,26 @@ async function runBunFiles(
       );
   };
 
-  // The first lane to throw stops every lane from taking another file; the
-  // files already running are waited out (the run's grant and scratch dir
-  // outlive none of them) and the first error is rethrown.
-  let next = 0;
-  const lanesDone = await Promise.allSettled(
-    Array.from({ length: lanes }, async () => {
-      while (next < files.length) {
-        const index = next++;
+  // Every file queues in the grant at once, in order. The first to throw
+  // stops every file not started yet; the files already running are waited
+  // out (the run's grant and scratch dir outlive none of them) and the first
+  // error is rethrown.
+  let stopped = false;
+  const filesDone = await Promise.allSettled(
+    files.map((file, index) =>
+      o.grant.run(async (share) => {
+        if (stopped) return;
         try {
-          await runOne(files[index]!, index);
+          await runOne(file, index, share);
         } catch (err) {
-          next = files.length;
+          stopped = true;
           throw err;
         }
-      }
-    }),
+      }),
+    ),
   );
-  for (const lane of lanesDone)
-    if (lane.status === "rejected") throw lane.reason;
+  for (const done of filesDone)
+    if (done.status === "rejected") throw done.reason;
   // One report for the run's record: the parser reads suites and cases by
   // tag, so the per-file documents concatenate (their XML declarations cut).
   writeFileSync(
@@ -643,9 +663,10 @@ const run: CliAction<[string[]], object> = async (paths) => {
   // command's own is which runners to spawn and what their exits mean.
   //
   // The grant is the elastic share (the run's fan-out, at most `cpuBudget().B`,
-  // is a ceiling; the acquire hands back what it could get, `>= 1`), and each
-  // runner in turn spends all of it: bun:test as that many concurrent
-  // one-file processes (`runBunFiles`), vitest as `--maxWorkers=<units>`.
+  // is a ceiling; the acquire hands back what it could get, `>= 1`, and the
+  // share grows toward it while bun:test files wait in it), and each runner
+  // in turn spends it: bun:test one unit per one-file process
+  // (`runBunFiles`), vitest as `--maxWorkers=<units>`.
   // The tree hash, before the op: the run-level single-flight is keyed on it, and
   // a duplicate must find the in-flight run before it queues for a host slot.
   const treeHash = await computeTreeHash(root);
@@ -674,96 +695,92 @@ const run: CliAction<[string[]], object> = async (paths) => {
     },
     // Every dir a test makes through `os.tmpdir()` lands in this run's own
     // scratch root, removed when the run ends — see run-tmpdir.ts.
-    // The runners are the run's whole work, one after the other: each is
-    // handed every unit of the grant, held for them until they are done.
+    // The runners are the run's whole work, one after the other, each
+    // spending the grant: bun:test one unit per file, vitest every unit the
+    // grant holds when it starts.
     (grant, ctx) =>
-      grant.run(
-        (share) =>
-          withRunTmpdir(async (scratch) => {
-            // Sealed: the declared allowlist, never the launching shell's
-            // whole environment (sealed-env.ts).
-            const env = {
-              ...sealedTestEnv(process.env),
-              ...share.env(),
-              ...tmpdirEnv(scratch),
-            };
-            // The run's machine-readable record, written before either runner starts
-            // so a killed run reads `running` rather than a previous run's verdict.
-            // `toolchain upgrade` compares two of these, before and after.
-            const { slug } = ctx;
-            const status: TestStatus = {
-              opId: ctx.opId,
-              pid: process.pid,
-              startedAt: new Date().toISOString(),
-              targets: runnerArgs,
-              status: "running",
-              finishedAt: null,
-              runners: [],
-            };
-            writeTestStatus(slug, status);
-            // Started before either runner, so no file's first paths are missed.
-            const churn = await watchTmpChurn(scratch);
-            if (churn === null)
-              console.log(
-                `(temp-dir churn is not counted on ${process.platform}: it measures macOS's FSEvents)`,
-              );
-            try {
-              const bunReport = worktreeArtifacts.testReport(
-                slug,
-                ctx.opId,
-                "bun",
-              );
-              const domReport = worktreeArtifacts.testReport(
-                slug,
-                ctx.opId,
-                "vitest",
-              );
+      withRunTmpdir(async (scratch) => {
+        // Sealed: the declared allowlist, never the launching shell's
+        // whole environment (sealed-env.ts). Each runner adds the share
+        // it was handed.
+        const env = {
+          ...sealedTestEnv(process.env),
+          ...tmpdirEnv(scratch),
+        };
+        // The run's machine-readable record, written before either runner starts
+        // so a killed run reads `running` rather than a previous run's verdict.
+        // `toolchain upgrade` compares two of these, before and after.
+        const { slug } = ctx;
+        const status: TestStatus = {
+          opId: ctx.opId,
+          pid: process.pid,
+          startedAt: new Date().toISOString(),
+          targets: runnerArgs,
+          status: "running",
+          finishedAt: null,
+          runners: [],
+        };
+        writeTestStatus(slug, status);
+        // Started before either runner, so no file's first paths are missed.
+        const churn = await watchTmpChurn(scratch);
+        if (churn === null)
+          console.log(
+            `(temp-dir churn is not counted on ${process.platform}: it measures macOS's FSEvents)`,
+          );
+        try {
+          const bunReport = worktreeArtifacts.testReport(slug, ctx.opId, "bun");
+          const domReport = worktreeArtifacts.testReport(
+            slug,
+            ctx.opId,
+            "vitest",
+          );
 
-              const bunRun =
-                bun.length > 0
-                  ? await runBunFiles(bun, {
-                      root,
-                      env,
-                      scratch,
-                      reportPath: bunReport,
-                      lanes: grant.units,
-                      churn,
-                      samplePath: (index) =>
-                        join(
-                          worktreeDataDir(slug),
-                          `test-wedged-${ctx.opId}-bun-${index}-sample.txt`,
-                        ),
-                    })
-                  : null;
-              const bunExit = bunRun?.exitCode ?? null;
-              // `bun x vitest` resolves the repo's own vitest and honors its
-              // `#!/usr/bin/env node` shebang — the same runtime `bun run test:dom`
-              // gives it. `vitest run` picks up the root `vitest.config.ts` from `cwd`.
-              // vitest has no exact-path argument: its files go in as the config's
-              // `include`, from a list in the run's scratch root.
-              const domList = join(scratch, "vitest-files.txt");
-              if (dom.length > 0)
-                writeFileSync(domList, formatDomTestFiles(dom));
-              // vitest's workers share one process pool, so its files share one
-              // TMPDIR and are counted together.
-              const domTmp = join(scratch, "vitest-tmp");
-              if (dom.length > 0) {
-                mkdirSync(domTmp);
-                churn?.track(
-                  "vitest-tmp",
-                  `vitest (${dom.length} file${dom.length === 1 ? "" : "s"}, one dir)`,
-                );
-              }
-              const domRun =
-                dom.length > 0
-                  ? await runRunner(
+          const bunRun =
+            bun.length > 0
+              ? await runBunFiles(bun, {
+                  root,
+                  env,
+                  scratch,
+                  reportPath: bunReport,
+                  grant,
+                  churn,
+                  samplePath: (index) =>
+                    join(
+                      worktreeDataDir(slug),
+                      `test-wedged-${ctx.opId}-bun-${index}-sample.txt`,
+                    ),
+                })
+              : null;
+          const bunExit = bunRun?.exitCode ?? null;
+          // `bun x vitest` resolves the repo's own vitest and honors its
+          // `#!/usr/bin/env node` shebang — the same runtime `bun run test:dom`
+          // gives it. `vitest run` picks up the root `vitest.config.ts` from `cwd`.
+          // vitest has no exact-path argument: its files go in as the config's
+          // `include`, from a list in the run's scratch root.
+          const domList = join(scratch, "vitest-files.txt");
+          if (dom.length > 0) writeFileSync(domList, formatDomTestFiles(dom));
+          // vitest's workers share one process pool, so its files share one
+          // TMPDIR and are counted together.
+          const domTmp = join(scratch, "vitest-tmp");
+          if (dom.length > 0) {
+            mkdirSync(domTmp);
+            churn?.track(
+              "vitest-tmp",
+              `vitest (${dom.length} file${dom.length === 1 ? "" : "s"}, one dir)`,
+            );
+          }
+          const domRun =
+            dom.length > 0
+              ? await grant.run(
+                  (share) =>
+                    runRunner(
                       "vitest",
                       [
                         process.execPath,
                         "x",
                         "vitest",
                         "run",
-                        `--maxWorkers=${grant.units}`,
+                        `--maxWorkers=${share.units}`,
                         // `default` first: naming any reporter replaces vitest's
                         // console output unless it is named too.
                         "--reporter=default",
@@ -773,108 +790,111 @@ const run: CliAction<[string[]], object> = async (paths) => {
                       root,
                       {
                         ...env,
+                        ...share.env(),
                         ...tmpdirEnv(domTmp),
                         [envName("TEST_DOM_FILES")]: domList,
                       },
-                    )
-                  : null;
-              const domExit = domRun?.exitCode ?? null;
+                    ),
+                  // Every unit the grant holds now (grown during bun:test
+                  // or not): vitest sizes its pool once.
+                  { units: grant.units },
+                )
+              : null;
+          const domExit = domRun?.exitCode ?? null;
 
-              // The summary names BOTH buckets, always — an empty one is stated, never
-              // implied by silence. That line is the whole reason this command exists:
-              // `bun test <plugin-dir>` is green and partial in exactly the case where
-              // this prints "no jsdom tests under this path".
-              const where = targets.length > 1 ? "these paths" : "this path";
-              const report = (
-                label: string,
-                exit: number | null,
-                count: number,
-                empty: string,
-              ) =>
-                console.log(
-                  exit === null
-                    ? `${label.padEnd(10)}${empty} under ${where}`
-                    : `${label.padEnd(10)}${count} ${count === 1 ? "file " : "files"}   exit ${exit}`,
-                );
-              console.log("");
-              report("bun:test", bunExit, bun.length, "no bun:test files");
-              report("vitest", domExit, dom.length, "no jsdom tests");
-              if (churn !== null) {
-                const counted = await churn.finish();
-                for (const line of tmpChurnLines(counted)) console.log(line);
-                status.tmpChurn = {
-                  complete: counted.complete,
-                  files: counted.entries,
-                };
-              }
+          // The summary names BOTH buckets, always — an empty one is stated, never
+          // implied by silence. That line is the whole reason this command exists:
+          // `bun test <plugin-dir>` is green and partial in exactly the case where
+          // this prints "no jsdom tests under this path".
+          const where = targets.length > 1 ? "these paths" : "this path";
+          const report = (
+            label: string,
+            exit: number | null,
+            count: number,
+            empty: string,
+          ) =>
+            console.log(
+              exit === null
+                ? `${label.padEnd(10)}${empty} under ${where}`
+                : `${label.padEnd(10)}${count} ${count === 1 ? "file " : "files"}   exit ${exit}`,
+            );
+          console.log("");
+          report("bun:test", bunExit, bun.length, "no bun:test files");
+          report("vitest", domExit, dom.length, "no jsdom tests");
+          if (churn !== null) {
+            const counted = await churn.finish();
+            for (const line of tmpChurnLines(counted)) console.log(line);
+            status.tmpChurn = {
+              complete: counted.complete,
+              files: counted.entries,
+            };
+          }
 
-              const failed = [
-                bunExit !== null && bunExit !== 0 ? "bun:test" : null,
-                domExit !== null && domExit !== 0 ? "vitest" : null,
-              ].filter((name): name is string => name !== null);
-              const harvested: HarvestRunner[] = [];
-              if (bunRun !== null) {
-                const r = runnerOutcome(
-                  "bun:test",
-                  bunRun.exitCode,
-                  bun,
-                  bunReport,
-                  bunRun,
-                );
-                status.runners.push(r.outcome);
-                // A wedged file's process was killed before it could report: it is
-                // left out of the per-file attribution, every other file kept.
-                const wedgedFiles = new Set(bunRun.wedgedFiles);
-                harvested.push({
-                  runner: "bun:test",
-                  files: bun.filter((file) => !wedgedFiles.has(file)),
-                  exitCode: bunRun.exitCode,
-                  wedged: false,
-                  report: r.report,
-                });
-              }
-              if (domRun !== null) {
-                const r = runnerOutcome(
-                  "vitest",
-                  domRun.exitCode,
-                  dom,
-                  domReport,
-                  domRun,
-                );
-                status.runners.push(r.outcome);
-                harvested.push({
-                  runner: "vitest",
-                  files: dom,
-                  exitCode: domRun.exitCode,
-                  wedged: domRun.wedged.length > 0,
-                  report: r.report,
-                });
-              }
-              status.status = failed.length === 0 ? "passed" : "failed";
-              status.finishedAt = new Date().toISOString();
-              writeTestStatus(slug, status);
-              // The harvest record, by the LEADER only: a run that joined an
-              // identical in-flight run (`testFlight`'s adopt) never gets here.
-              if (harvest.ok)
-                await finishHarvest({
-                  start: harvest.start,
-                  root,
-                  slug,
-                  opId: ctx.opId,
-                  treeHashBefore: treeHash,
-                  treeHashAfter: () => computeTreeHash(root),
-                  runners: harvested,
-                });
-              if (failed.length === 0) return "success";
-              console.error(`\nFAILED: ${failed.join(", ")}`);
-              await printStanding(root, slug, harvested);
-              return "failed";
-            } finally {
-              await churn?.stop();
-            }
-          }),
-        { units: grant.units },
-      ),
+          const failed = [
+            bunExit !== null && bunExit !== 0 ? "bun:test" : null,
+            domExit !== null && domExit !== 0 ? "vitest" : null,
+          ].filter((name): name is string => name !== null);
+          const harvested: HarvestRunner[] = [];
+          if (bunRun !== null) {
+            const r = runnerOutcome(
+              "bun:test",
+              bunRun.exitCode,
+              bun,
+              bunReport,
+              bunRun,
+            );
+            status.runners.push(r.outcome);
+            // A wedged file's process was killed before it could report: it is
+            // left out of the per-file attribution, every other file kept.
+            const wedgedFiles = new Set(bunRun.wedgedFiles);
+            harvested.push({
+              runner: "bun:test",
+              files: bun.filter((file) => !wedgedFiles.has(file)),
+              exitCode: bunRun.exitCode,
+              wedged: false,
+              report: r.report,
+            });
+          }
+          if (domRun !== null) {
+            const r = runnerOutcome(
+              "vitest",
+              domRun.exitCode,
+              dom,
+              domReport,
+              domRun,
+            );
+            status.runners.push(r.outcome);
+            harvested.push({
+              runner: "vitest",
+              files: dom,
+              exitCode: domRun.exitCode,
+              wedged: domRun.wedged.length > 0,
+              report: r.report,
+            });
+          }
+          status.status = failed.length === 0 ? "passed" : "failed";
+          status.finishedAt = new Date().toISOString();
+          writeTestStatus(slug, status);
+          // The harvest record, by the LEADER only: a run that joined an
+          // identical in-flight run (`testFlight`'s adopt) never gets here.
+          if (harvest.ok)
+            await finishHarvest({
+              start: harvest.start,
+              root,
+              slug,
+              opId: ctx.opId,
+              treeHashBefore: treeHash,
+              treeHashAfter: () => computeTreeHash(root),
+              runners: harvested,
+            });
+          if (failed.length === 0) return "success";
+          console.error(`\nFAILED: ${failed.join(", ")}`);
+          await printStanding(root, slug, harvested);
+          return "failed";
+        } finally {
+          await churn?.stop();
+        }
+      }),
   );
   // The tests ran and some failed — a verdict, told apart from a run that
   // could not be done (exit 1) for whoever supervises runs.

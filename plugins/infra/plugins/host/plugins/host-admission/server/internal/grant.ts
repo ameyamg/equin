@@ -11,6 +11,7 @@ import {
   E2eHolderMarkerSchema,
   FLEET_MEMORY_UNMEASURED_KIND,
   fleetMemoryUnmeasuredMessage,
+  admissionSlots,
   grantPriority,
   HOST_POOLS,
   laneCapacity,
@@ -31,9 +32,15 @@ import { fileReportFromProcess } from "@plugins/reports/plugins/outbox/plugins/f
 import {
   claimUnmeasuredEpisode,
   fleetCapacity,
+  followFleetAdmission,
   readFleetAdmission,
 } from "./fleet-memory";
-import { publishCpuHolder } from "./holders";
+import {
+  publishCpuHolder,
+  republishCpuHolder,
+  type HeldCpuShare,
+} from "./holders";
+import { createCoalescer } from "@plugins/packages/plugins/coalesce/core";
 import { listMarkers, publishMarker } from "./markers";
 import { e2eHoldersDir } from "../../data-dirs";
 
@@ -60,7 +67,7 @@ export const cpuPool = defineHostPool({
   holder: "inherit",
 });
 
-// Build a grant over a fixed unit count, backed by an in-process semaphore. Used
+// Build a grant over a unit count, backed by an in-process semaphore. Used
 // both by `withHostGrant` (after a host acquire) and `inheritedGrant` (the
 // units already held by the parent). The semaphore is what bounds a holder's
 // fan-out to `units`; nothing here touches flock.
@@ -69,15 +76,48 @@ export const cpuPool = defineHostPool({
 // exactly those units (`share.env()`), which this semaphore keeps from every
 // other spender until the body settles — so a child and its parent never spend
 // the same unit twice.
-function grantOfUnits(units: number, lane: Lane): Grant {
+//
+// `grow` raises the units (a host share that took more slots) and admits the
+// queued runs into them; `queued` is how many runs wait for a unit, and
+// `onQueued` hears each run that starts waiting — what a growing share
+// follows (`withPoolGrant`).
+interface GrowableGrant extends Grant {
+  grow(by: number): void;
+  queued(): number;
+}
+
+function grantOfUnits(
+  initialUnits: number,
+  lane: Lane,
+  onQueued?: () => void,
+): GrowableGrant {
+  let units = initialUnits;
   const sem = createSemaphore(units);
+  const queuedHook =
+    onQueued === undefined
+      ? undefined
+      : () => {
+          onQueued();
+          // Nothing to say at admission: the share grows on the queue's depth.
+          return () => undefined;
+        };
   return {
-    units,
+    get units() {
+      return units;
+    },
     lane,
     run: (fn, opts) => {
       const weight = spendOf(opts?.units, units);
-      return sem.run(() => fn(shareOf(weight, lane)), { weight });
+      return sem.run(() => fn(shareOf(weight, lane)), {
+        weight,
+        ...(queuedHook === undefined ? {} : { onQueued: queuedHook }),
+      });
     },
+    grow: (by) => {
+      units += by;
+      sem.grow(by);
+    },
+    queued: () => sem.stats().queued,
   };
 }
 
@@ -215,6 +255,21 @@ export async function withHostGrant<T>(
         (failed: unknown) => ({ failed }),
       );
   });
+  const markerOf = (units: number, since: number) => ({
+    work: opts.work,
+    units,
+    lane: opts.lane,
+    since,
+    ...(opts.weightBytes === undefined
+      ? {}
+      : { weightBytes: opts.weightBytes }),
+  });
+  // The share's live marker, and the `since` it was first published with —
+  // its identity, kept when it grows. Grown, the old marker goes first and
+  // the new one follows under the same identity (`republishCpuHolder`): for
+  // that moment the held slots are charged as unmarked, a whole quantum
+  // each (the safe side); two markers of one share are never live at once.
+  let held: HeldCpuShare | undefined;
   let result: T;
   try {
     result = await withPoolGrant(
@@ -222,23 +277,37 @@ export async function withHostGrant<T>(
       // A background acquire on a host whose background lane shares the
       // last slot is `low` there (`grantPriority`), so it never takes the
       // slot an interactive op is waiting for.
-      { ...opts, priority: grantPriority(opts.lane, opts.priority), capacity },
-      async (grant) => {
+      {
+        ...opts,
+        priority: grantPriority(opts.lane, opts.priority),
+        capacity,
+        growth: {
+          follow: (onCapacity, onFail) =>
+            followFleetAdmission(
+              (admission) =>
+                onCapacity(laneCapacity(admissionSlots(admission), opts.lane)),
+              onFail,
+            ),
+          onGrown: async (units) => {
+            if (held === undefined) return;
+            const { since } = held;
+            await held.release();
+            held = await republishCpuHolder(markerOf(units, since));
+          },
+        },
+      },
+      async (grant, { stopGrowth }) => {
         // Published once the slots are held and removed before they are
         // released, so a marker never claims slots nobody holds; between the
         // two, the slots are charged as unrecorded (a whole quantum each).
-        const held = await publishCpuHolder({
-          work: opts.work,
-          units: grant.units,
-          lane: opts.lane,
-          since: Date.now(),
-          ...(opts.weightBytes === undefined
-            ? {}
-            : { weightBytes: opts.weightBytes }),
-        });
+        // `publishCpuHolder` may move `since` to keep it unique per process;
+        // a regrown marker repeats the one it wrote (`held.since`).
+        held = await publishCpuHolder(markerOf(grant.units, Date.now()));
         try {
           return await fn(grant);
         } finally {
+          // No growth may publish a marker after this one is down.
+          await stopGrowth();
           await held.release();
         }
       },
@@ -330,11 +399,51 @@ function describeAdmission(admission: FleetAdmission, lane: Lane): string {
 }
 
 /**
+ * How a share grows while its grant's runs queue (`withPoolGrant`'s
+ * `growth`): the window to follow, and what to do once it grew.
+ */
+export interface ShareGrowth {
+  /**
+   * Hand `onCapacity` the pool slots this share may count on now, at once and
+   * again at every event that may have freed one (a reading written, a holder
+   * released); `onFail` hears a follow that broke.
+   */
+  follow(
+    onCapacity: (capacity: number) => void,
+    onFail: (err: unknown) => void,
+  ): Promise<{ stop(): Promise<void> }>;
+  /** The share now holds `units` (more than before). */
+  onGrown(units: number): Promise<void>;
+}
+
+/** What `withPoolGrant` hands its body beside the grant. */
+export interface PoolGrantControl {
+  /**
+   * Stop growing the share, once any growth in flight has settled — so a
+   * body that publishes what it holds (a holder marker) can take it down
+   * knowing no growth will publish it again. Idempotent; the grant ends with
+   * it anyway.
+   */
+  stopGrowth(): Promise<void>;
+}
+
+/**
  * `withHostGrant` over any pool's `acquireShare` — the grant logic without the
  * real host `cpu` pool, so a test can drive it against a share it controls. A
  * test that acquired the real pool instead waited on whatever the host's
  * background lane was running (a build holds its slots for tens of minutes),
  * and its pass/fail tracked host occupancy rather than the code.
+ *
+ * **A share grows while its runs queue** (with `growth`). An elastic share
+ * admitted narrow — the host paging for a minute — used to keep that width
+ * for its whole life: a full test suite granted 1 slot ran one file at a
+ * time for 37–44 min on 2026-12-14 (10.5 min at 6), long after the host had
+ * calmed (task-1797271755). So while any `grant.run` waits for a unit, each
+ * event that may have freed a slot (`growth.follow`) asks the share for more
+ * (`HostShare.grow`: only free slots of the window, only while nobody waits
+ * for the pool), up to `max`, and the grant admits the queued runs into
+ * them. A holder that sizes its fan-out once from `grant.units` queues
+ * nothing and never grows: only work that is waiting for a unit takes one.
  */
 export async function withPoolGrant<T>(
   pool: Pick<HostPool, "acquireShare">,
@@ -347,8 +456,10 @@ export async function withPoolGrant<T>(
     hooks?: GrantHooks;
     /** The pool slots this acquire may count on, followed while it waits (`AcquireHooks.capacity`). */
     capacity?: CapacityFeed;
+    /** Grow the share while the grant's runs queue. Absent: it keeps its first width. */
+    growth?: ShareGrowth;
   },
-  fn: (grant: Grant) => Promise<T>,
+  fn: (grant: Grant, control: PoolGrantControl) => Promise<T>,
 ): Promise<T> {
   const share = await pool.acquireShare(opts.max, {
     ...opts.hooks,
@@ -357,9 +468,67 @@ export async function withPoolGrant<T>(
     ...(opts.min === undefined ? {} : { min: opts.min }),
     ...(opts.capacity === undefined ? {} : { capacity: opts.capacity }),
   });
-  const grant = grantOfUnits(share.slots, opts.lane);
+  // A growth failure (a broken follow, a failed grow or marker write) stops
+  // the growing, is said on stderr the moment it happens, and is thrown once
+  // the grant is done — unless the body threw, whose error is the one the
+  // caller needs. Its follow reads the same files every acquire reads, so it
+  // breaks only on a broken host; never left as a rejection nobody awaits.
+  let growthFailed: { err: unknown } | undefined;
+  const failGrowth = (err: unknown): void => {
+    if (growthFailed) return;
+    growthFailed = { err };
+    growing = false;
+    console.error(
+      `[host-admission] the grant stopped growing and will fail once its work ends: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  };
+  let growing = false;
+  let capacityNow: number | undefined;
+  const growth = opts.growth;
+  const grower = createCoalescer({
+    name: "host-grant.grow",
+    run: async () => {
+      if (!growing || growth === undefined || capacityNow === undefined) return;
+      if (grant.queued() === 0 || grant.units >= opts.max) return;
+      try {
+        const before = grant.units;
+        const now = await share.grow(opts.max, capacityNow);
+        if (now <= before) return;
+        grant.grow(now - before);
+        await growth.onGrown(now);
+      } catch (err) {
+        failGrowth(err);
+      }
+    },
+  });
+  const grant = grantOfUnits(share.slots, opts.lane, () => {
+    if (growing) grower.trigger();
+  });
+  let follow: { stop(): Promise<void> } | undefined;
+  const stopGrowth = async (): Promise<void> => {
+    growing = false;
+    const f = follow;
+    follow = undefined;
+    await f?.stop();
+    await grower.settled();
+  };
   try {
-    return await withForegroundPriority(() => fn(grant));
+    // A share at its max (a rigid one, a one-unit ask) has nowhere to grow.
+    if (growth !== undefined && share.slots < opts.max) {
+      growing = true;
+      follow = await growth.follow((capacity) => {
+        capacityNow = capacity;
+        if (growing) grower.trigger();
+      }, failGrowth);
+    }
+    let result: T;
+    try {
+      result = await withForegroundPriority(() => fn(grant, { stopGrowth }));
+    } finally {
+      await stopGrowth();
+    }
+    if (growthFailed) throw growthFailed.err;
+    return result;
   } finally {
     await share.release();
   }

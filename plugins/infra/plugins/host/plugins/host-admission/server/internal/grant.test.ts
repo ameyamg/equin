@@ -34,6 +34,7 @@ function fakePool(slots: number) {
       calls.capacities.push(hooks?.capacity);
       return {
         slots,
+        grow: async () => slots,
         release: async () => {
           calls.released++;
         },
@@ -65,6 +66,160 @@ test("withPoolGrant grants the share's units, runs fn and releases the share", a
   expect(pool.calls.max).toEqual([3]);
   expect(pool.calls.lanes).toEqual(["background"]);
   expect(pool.calls.released).toBe(1);
+});
+
+// A share that grows by hand: `free` is how many more slots the pool has free
+// right now; `grow` takes up to its max of them, bounded by the capacity.
+function growablePool(initial: number) {
+  const state = { slots: initial, free: 0, released: false, grows: 0 };
+  return {
+    state,
+    acquireShare: async (max: number) => ({
+      get slots() {
+        return state.slots;
+      },
+      grow: async (growMax: number, capacity = Number.POSITIVE_INFINITY) => {
+        state.grows++;
+        expect(growMax).toBe(max);
+        const take = Math.max(
+          0,
+          Math.min(state.free, Math.min(growMax, capacity) - state.slots),
+        );
+        state.free -= take;
+        state.slots += take;
+        return state.slots;
+      },
+      release: async () => {
+        state.released = true;
+      },
+      releaseSlots: () => {},
+    }),
+  };
+}
+
+// A growth feed the test fires by hand (`withHostGrant`'s follows the fleet).
+function handGrowth() {
+  const listeners = new Set<(capacity: number) => void>();
+  const grown: number[] = [];
+  return {
+    grown,
+    fire: (capacity: number) => {
+      for (const l of listeners) l(capacity);
+    },
+    get following() {
+      return listeners.size;
+    },
+    growth: {
+      follow: async (onCapacity: (capacity: number) => void) => {
+        listeners.add(onCapacity);
+        onCapacity(9);
+        return {
+          stop: async () => {
+            listeners.delete(onCapacity);
+          },
+        };
+      },
+      onGrown: async (units: number) => {
+        grown.push(units);
+      },
+    },
+  };
+}
+
+const settle = () => new Promise<void>((r) => setTimeout(r, 10));
+
+test("a grant whose runs queue grows into slots the pool frees, up to its max", async () => {
+  const pool = growablePool(1);
+  const feed = handGrowth();
+  let running = 0;
+  let peak = 0;
+  let open!: () => void;
+  const gate = new Promise<void>((r) => {
+    open = r;
+  });
+  await withPoolGrant(
+    pool,
+    { lane: "background", priority: "normal", max: 3, growth: feed.growth },
+    async (g) => {
+      const runs = Array.from({ length: 6 }, () =>
+        g.run(async (share) => {
+          expect(share.units).toBe(1);
+          running++;
+          peak = Math.max(peak, running);
+          await gate;
+          running--;
+        }),
+      );
+      await settle();
+      expect(running).toBe(1);
+      // Two slots free up: the next event grows the share into them.
+      pool.state.free = 5;
+      feed.fire(9);
+      await settle();
+      expect(g.units).toBe(3);
+      expect(running).toBe(3);
+      expect(feed.grown).toEqual([3]);
+      open();
+      await Promise.all(runs);
+    },
+  );
+  expect(peak).toBe(3);
+  // Never past the max, the follow stopped, the share released.
+  expect(pool.state.slots).toBe(3);
+  expect(feed.following).toBe(0);
+  expect(pool.state.released).toBe(true);
+});
+
+test("a grant with nothing queued never grows, and a share at its max follows nothing", async () => {
+  const pool = growablePool(1);
+  const feed = handGrowth();
+  pool.state.free = 5;
+  await withPoolGrant(
+    pool,
+    { lane: "background", priority: "normal", max: 3, growth: feed.growth },
+    async (g) => {
+      await g.run(async () => {});
+      feed.fire(9);
+      await settle();
+      expect(g.units).toBe(1);
+    },
+  );
+  expect(pool.state.grows).toBe(0);
+  const full = growablePool(3);
+  const fullFeed = handGrowth();
+  await withPoolGrant(
+    full,
+    { lane: "background", priority: "normal", max: 3, growth: fullFeed.growth },
+    async () => expect(fullFeed.following).toBe(0),
+  );
+});
+
+test("a growth that fails is thrown once the grant is done", async () => {
+  const pool = growablePool(1);
+  const feed = handGrowth();
+  pool.state.free = 1;
+  const failing = {
+    ...feed.growth,
+    onGrown: async () => {
+      throw new Error("marker write failed");
+    },
+  };
+  let open!: () => void;
+  const gate = new Promise<void>((r) => {
+    open = r;
+  });
+  expect(
+    withPoolGrant(
+      pool,
+      { lane: "background", priority: "normal", max: 2, growth: failing },
+      async (g) => {
+        const runs = [1, 2].map(() => g.run(() => gate));
+        await settle();
+        open();
+        await Promise.all(runs);
+      },
+    ),
+  ).rejects.toThrow(/marker write failed/);
 });
 
 // A rigid share's floor reaches the pool, so a heavy holder whose peak cannot
