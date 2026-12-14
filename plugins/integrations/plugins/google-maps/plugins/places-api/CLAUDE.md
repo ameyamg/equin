@@ -146,6 +146,7 @@ is correct here — do not "fix" it later.
     - `apps/places/places-core`
     - `apps/places/places-map`
     - `apps/website/promo-film/seed`
+    - `auth/google-maps`
     - `integrations/google-maps/usage`
     - `page/place/google`
 - Machine:

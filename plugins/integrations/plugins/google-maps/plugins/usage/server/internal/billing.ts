@@ -2,43 +2,42 @@ import { month, quota } from "@plugins/integrations/plugins/billing/core";
 import { defineExternalService } from "@plugins/integrations/plugins/billing/server";
 import type { PlacesSku } from "@plugins/integrations/plugins/google-maps/plugins/places-api/core";
 import {
-  FREE_ALLOWANCE,
   isFreePlacesSku,
+  PLACES_SKU_BUDGETS,
   type BilledPlacesSku,
 } from "../../core";
 
 /** Google bills Places on Pacific time: its free allowances reset there. */
 const PLACES_MONTH = month("America/Los_Angeles");
 
-/** What each billed SKU is called on the billing page. */
-const SKU_LABEL: Record<BilledPlacesSku, string> = {
-  autocomplete: "Places Autocomplete",
-  "place-details-essentials": "Place Details Essentials",
-  "place-details-pro": "Place Details Pro",
-  "place-details-enterprise": "Place Details Enterprise",
-  "place-details-enterprise-atmosphere":
-    "Place Details Enterprise + Atmosphere",
-  "text-search-pro": "Text Search Pro",
-  "text-search-enterprise": "Text Search Enterprise",
-  "text-search-enterprise-atmosphere": "Text Search Enterprise + Atmosphere",
-  "place-photo": "Place Photos",
-};
-
 /**
  * A billed SKU's meter: its calls this Pacific-time month against Google's
- * free allowance. `allow-overage`: past it a call is billed, not refused —
- * the callers step down earlier, at the budgets the user set (`budgetRung`),
- * which may sit above the allowance; the first billed call files
- * `billing-overage`.
+ * free allowance. A SKU callers step down from warns (`billing-quota`) at its
+ * step-down line — the same declared count `withinBudget` / `budgetRung`
+ * read, so the warning means the step-down started and the readout says the
+ * same; one nothing steps down from warns at the default 80%, early enough
+ * to look before it is billed. `allow-overage`: past the allowance a call
+ * is billed, not refused (a caller that does not step down, or calls made
+ * with the key outside equin); the first billed call files `billing-overage`.
  */
-const skuQuota = (sku: BilledPlacesSku) =>
-  quota({
-    label: SKU_LABEL[sku],
+const skuQuota = (sku: BilledPlacesSku) => {
+  const b = PLACES_SKU_BUDGETS[sku];
+  return quota({
+    label: b.label,
     unit: "calls",
-    limit: FREE_ALLOWANCE[sku],
+    limit: b.allowance,
     period: PLACES_MONTH,
     onLimit: "allow-overage",
+    ...(b.stepDownAt === null
+      ? {}
+      : {
+          warnAt: {
+            units: b.stepDownAt,
+            why: "its callers now step down to a cheaper call until the month resets",
+          },
+        }),
   });
+};
 
 /** Why Google's IDs-only SKUs are free calls, not meters. */
 const IDS_ONLY_FREE =
@@ -48,8 +47,8 @@ const IDS_ONLY_FREE =
  * The Places API (New) as an external service, and its only client: every
  * call charges its SKU's meter (counted in `billing_counts` before it is
  * sent, so the count errs high), or — an IDs-only call — is sent as one of
- * its free calls. The budgets callers step down at read the same counts
- * (`mapsMonthUsage`, `mapsBudgetFor`).
+ * its free calls. Callers step down by the same counts held against the same
+ * declared step-down lines (`mapsMonthUsage`, `mapsBudgetFor`).
  */
 export const placesService = defineExternalService({
   id: "google-maps-places",
@@ -59,7 +58,7 @@ export const placesService = defineExternalService({
   consoleUrl: "https://console.cloud.google.com/google/maps-apis/metrics",
   cost: {
     uncounted:
-      "Billed per call past each SKU's free monthly allowance (its limits), to the Cloud billing account: equin steps down at the budgets the user set (budgetRung), which may sit above the allowance, and files billing-overage at the first billed call. No meter here prices that spend; it draws on the Developer Program credit (google-cloud-credit), and Cloud spend from the BigQuery export is phase 3.",
+      "Billed per call past each SKU's free monthly allowance (its limits), to the Cloud billing account: equin's callers step down at a SKU's declared step-down line under the allowance where they have one (budgetRung; the meter warns there, else at 80%), and billing-overage files at the first billed call. No meter here prices that spend; it draws on the Developer Program credit (google-cloud-credit), and Cloud spend from the BigQuery export is phase 3.",
   },
   limits: {
     meters: {

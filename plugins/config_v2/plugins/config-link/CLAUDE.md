@@ -95,7 +95,6 @@ and the editor.
     - `conversations/preprompts`
     - `debug/tests`
     - `hints/ask`
-    - `integrations/google-maps/usage`
     - `stats/commits`
     - `tasks/launch-options`
 - Exemptions:

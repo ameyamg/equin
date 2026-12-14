@@ -1,13 +1,11 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import { _billingCounts } from "@plugins/integrations/plugins/billing/server";
-import { getConfig } from "@plugins/config_v2/server";
 import { serveValue } from "@plugins/network/plugins/live/server";
 import {
   billingMonth,
   billingMonthOf,
   mapsMonthUsage,
-  mapsUsageConfig,
   withinBudget,
   type MapsBudget,
   type MapsMonthUsage,
@@ -76,14 +74,13 @@ export const mapsBudgetReads = {
 
 /**
  * Whether one more call of a SKU stays within a billing month's budget — the
- * server's own reading of the counts and the configured budgets, for a served
+ * server's own reading of the counts against each SKU's step-down line, for a served
  * value whose question pins the month (`MAPS_BILLING_MONTH`, place details).
  */
 export async function mapsBudgetFor(month: string): Promise<MapsBudget> {
   const usage = await loadMonthUsage(month);
-  const budgets = getConfig(mapsUsageConfig);
   return {
-    withinBudget: (sku) => withinBudget(usage, budgets, sku),
+    withinBudget: (sku) => withinBudget(usage, sku),
     resetsAt: usage.resetsAt,
   };
 }

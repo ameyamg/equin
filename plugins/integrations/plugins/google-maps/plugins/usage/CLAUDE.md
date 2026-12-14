@@ -10,9 +10,12 @@ own calls.
   ([`integrations/billing`](../../../billing/CLAUDE.md)), and its only
   client. Each billed SKU is a counted quota (its meter id
   `google-maps-places.<sku>`, counted in `billing_counts` per Pacific-time
-  month): its limit is Google's free monthly allowance (`FREE_ALLOWANCE`),
-  `allow-overage` — past it a call is billed, not refused, and the first
-  billed call files `billing-overage` (80% of it files `billing-quota`).
+  month): its limit is Google's free monthly allowance, `allow-overage` —
+  past it a call is billed, not refused, and the first billed call files
+  `billing-overage`. A SKU callers step down from warns (`billing-quota`,
+  the page's `warn` level) at its step-down line (its `warnAt`), so the
+  warning means "callers stepped down" and agrees with the readout; one
+  nothing steps down from warns at the default 80%.
   Google's IDs-only SKUs (`FREE_PLACES_SKUS`) are free and uncapped: they are
   the service's `freeCalls`, sent and never counted.
 - **`sendPlacesRequest(request, sku)`** — the `send` every server-side
@@ -22,13 +25,23 @@ own calls.
   CLI import goes through the same client (it boots the backend in exec
   mode).
 - **`MapsBudget`** — `{ withinBudget(sku), resetsAt }`, read live in the
-  browser (`useMapsBudget`) or once on the server (`mapsBudgetNow`). The
-  budgets are the `google-maps-usage` config (Settings → Config): each SKU's
-  free allowance minus a margin (calls made with the key outside the app; the
-  PT month). IDs-only SKUs are free without a cap. `BUDGET_FIELD` and
-  `FREE_ALLOWANCE` are `Record`s over every billed SKU, so a SKU added to
-  places-api is a type error here until it has a budget and an allowance (or
-  is declared free).
+  browser (`useMapsBudget`) or once on the server (`mapsBudgetNow`):
+  within budget while the month's count is below the SKU's `stepDownAt`.
+  Asked about a SKU with no step-down line, it throws.
+- **`PLACES_SKU_BUDGETS`** — every billed SKU's label, what calls it,
+  Google's free `allowance` and `stepDownAt`: the allowance minus a margin
+  (calls made with the key outside the app) for the five SKUs a ladder or
+  guard steps down from (Text Search Enterprise and Pro, Place Details
+  Enterprise and Enterprise + Atmosphere, Place Photo), `null` for the rest
+  (Autocomplete is the search's floor; saving a place and the monthly
+  refresh never step down). Declared, not configured: the meter's warn line
+  and the callers' step-down are this ONE value, so they cannot disagree
+  (task-1797265786-8dry9f — until then the budgets were the
+  `google-maps-usage` config, never changed from its defaults, while the
+  meter warned at 80% of the allowance, below them). A `Record` over every
+  billed SKU, so a SKU added to places-api is a type error here until it is
+  declared (or declared free). The ladders' tests ask `withinBudget` for
+  every SKU they name, so a ladder step with no line fails there.
 - **`budgetRung(ladder, floor, withinBudget)`** — a downgrade ladder as data:
   the first `{ rung, sku }` step still within budget, else the free floor.
   Readers: the Places search (`places-core`'s `searchRung`: Text Search
@@ -40,10 +53,12 @@ own calls.
 ## The readout
 
 Settings → Accounts → Google Maps → **Usage this month** (an `Auth.Integration`
-row; its badge: within budget / near / N downgraded): a DataView
-(`google-maps.usage`) of every budgeted SKU's calls against its budget,
-live, with the month's reset and Edit budgets (the config's pane, through
-`config-link`).
+row; its badge: within budget / near the free allowance / N stepped down /
+N billed): a DataView (`google-maps.usage`) of every billed SKU's calls
+against its step-down line (else its allowance), live, with the month's
+reset. Its states are the meter's lines: stepped down from `stepDownAt`, near
+from 80% of the allowance for a SKU with none, billed past the allowance
+(the overage — the billing page reads `limit` already at the allowance).
 
 A daily quota cap on the Places API in the Google Cloud console is still the
 hard stop if this count is ever wrong.
@@ -51,8 +66,8 @@ hard stop if this count is ever wrong.
 ## On the billing page
 
 Debug → Subscriptions & quotas lists each billed SKU's calls against Google's
-free allowance (the service's counted quotas); the budgets the callers step
-down at are this plugin's own (the readout above). Before 2026-12-14 the
+free allowance (the service's counted quotas), warning at each step-down
+line. Before 2026-12-14 the
 counts lived in this plugin's `google_maps_usage` table, read by a billing
 adapter against the budgets; a data migration moved them into
 `billing_counts` (IDs-only rows dropped: those calls are no longer counted)
@@ -63,41 +78,30 @@ Places called around its service's client).
 
 ## Plugin reference
 
-- Description: Registers the Google Maps usage budgets (per-SKU monthly call budgets inside Google's free allowance) for Settings → Config, and reads them against this month's live counts (useMapsBudget). Contributes the Google Maps 'Usage this month' row of Settings → Accounts: every billed Places SKU's calls against its budget, live, with the month's reset and a link to edit the budgets. Declares the Places API as the billing external service google-maps-places — one counted quota per billed SKU (its calls this Pacific-time month against Google's free allowance, allow-overage) and Google's IDs-only SKUs as free calls — and owns its only client: sendPlacesRequest(request, sku), the send every server-side PlacesClient carries, charges the SKU's meter in billing_counts before the call is sent (or sends an IDs-only call as a free call). Serves this month's counts live (google-maps.usage, read from billing_counts), which a caller holds against the per-SKU budgets (the google-maps-usage config: Google's free allowance minus a margin) to step down to a cheaper call before it is billed; mapsBudgetNow is the same check read on the server (for a caller with no live value, an agent's tool).
+- Description: Reads this month's live Places counts against each SKU's declared step-down line (useMapsBudget). Contributes the Google Maps 'Usage this month' row of Settings → Accounts: every billed Places SKU's calls against its step-down line and Google's free allowance, live, with the month's reset. Declares the Places API as the billing external service google-maps-places — one counted quota per billed SKU (its calls this Pacific-time month against Google's free allowance, allow-overage, warning at the SKU's declared step-down line) and Google's IDs-only SKUs as free calls — and owns its only client: sendPlacesRequest(request, sku), the send every server-side PlacesClient carries, charges the SKU's meter in billing_counts before the call is sent (or sends an IDs-only call as a free call). Serves this month's counts live (google-maps.usage, read from billing_counts), which a caller holds against each SKU's declared step-down line (PLACES_SKU_BUDGETS: Google's free allowance minus a margin — the same count its meter warns at) to step down to a cheaper call before it is billed; mapsBudgetNow is the same check read on the server (for a caller with no live value, an agent's tool).
 - Web:
-  - Contributes:
-    - `ConfigV2.WebRegister` "google-maps-usage"
-    - `Auth.Integration` "Usage this month"
+  - Contributes: `Auth.Integration` "Usage this month"
   - Uses:
     - `auth.Auth`
-    - `config_v2.ConfigV2`
-    - `config_v2.useConfigResult`
-    - `config_v2/config-link.useConfigLink`
     - `fields/date/format.useDateFormatter`
     - `network/live.useClockParam`
     - `network/live.useLive`
     - `network/live/live-state.foldResource`
     - `network/live/live-state.mapResource`
     - `network/live/live-state.ResourceResult`
-    - `network/live/live-state.useCombinedResources`
     - `primitives/css/badge.Badge`
     - `primitives/css/meter.Meter`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
-    - `primitives/css/ui-kit.Button`
     - `primitives/data-view.DataView`
     - `primitives/data-view.defineDataView`
     - `primitives/data-view.FieldDef`
-    - `primitives/link-gesture.activationProps`
   - Exports (values): `useMapsBudget`
 - Server:
   - Contributes:
-    - `ConfigV2.Register` "google-maps-usage"
     - `resource.declare` "google-maps.usage"
     - `external-services` "google-maps-places"
   - Uses:
-    - `config_v2.ConfigV2`
-    - `config_v2.getConfig`
     - `database.db`
     - `integrations/billing._billingCounts`
     - `integrations/billing.defineExternalService`
@@ -111,8 +115,6 @@ Places called around its service's client).
   - Resources: `google-maps.usage` (push, whole: one entry per Places SKU called this month — the closed PLACES_SKUS set)
 - Core:
   - Uses:
-    - `config_v2.defineConfig`
-    - `fields/int/config.intField`
     - `network/live.clockParam`
     - `network/live.liveValue`
     - `packages/list-bound.wholeRecord`
@@ -125,20 +127,18 @@ Places called around its service's client).
     - `FreePlacesSku`
     - `MapsBudget`
     - `MapsMonthUsage`
-    - `MapsUsageBudgets`
+    - `PlacesSkuBudget`
   - Exports (values):
     - `billingMonth`
     - `billingMonthOf`
-    - `budgetField`
     - `budgetRung`
-    - `FREE_ALLOWANCE`
     - `FREE_PLACES_SKUS`
     - `isFreePlacesSku`
     - `MAPS_BILLING_MONTH`
     - `mapsMonthUsage`
     - `MapsMonthUsageSchema`
-    - `mapsUsageConfig`
     - `monthCalls`
+    - `PLACES_SKU_BUDGETS`
     - `withinBudget`
 - Cross-plugin:
   - Imported by:

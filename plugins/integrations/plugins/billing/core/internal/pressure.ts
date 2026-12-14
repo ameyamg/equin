@@ -1,11 +1,22 @@
-import type { MeterDecl, Reading } from "./meters";
+import type { CountedQuotaDecl, MeterDecl, Reading } from "./meters";
 
 // How close a meter is to its edge — one pure reading shared by the server
 // (the reports a crossing files) and the browser (the page's tones), so the
 // two can never disagree.
 
-/** The share of a quota at which it warns. */
+/** The share of a quota at which it warns, unless it declares its own line (`warnAt`). */
 export const WARN_FRACTION = 0.8;
+
+/**
+ * The count at which a counted quota warns: its declared `warnAt` (the line
+ * its owner acts at), else ⌈{@link WARN_FRACTION}⌉ of its limit. The one
+ * reading of it — the level the page draws and the line a report files at.
+ */
+export function quotaWarnLine(
+  decl: Pick<CountedQuotaDecl, "limit" | "warnAt">,
+): number {
+  return decl.warnAt?.units ?? Math.ceil(decl.limit * WARN_FRACTION);
+}
 
 /**
  * How used up a reading is, 0 = untouched, 1 = at its edge (past 1: over).
@@ -40,7 +51,8 @@ export type MeterLevel = (typeof METER_LEVELS)[number];
 
 /**
  * A meter's level at `reading`: `limit` at or past its edge, `warn` from
- * {@link WARN_FRACTION}, else `ok` — read from what is used, never from a
+ * {@link WARN_FRACTION} (a client quota: from {@link quotaWarnLine}, its
+ * declared `warnAt` if any), else `ok` — read from what is used, never from a
  * quota's forecast: use comes in bursts (a few busy days of Place Photos put
  * a straight line past the cap on Dec 10 at 38% used, in a month that, like
  * the two before it, ended near 60%), so a forecast warned of a limit that
@@ -61,8 +73,18 @@ export function meterLevel(decl: MeterDecl, reading: Reading): MeterLevel {
     return p !== null && p >= 1 ? "warn" : "ok";
   const floor = floorLevel(decl, reading);
   if ((p !== null && p >= 1) || floor === "limit") return "limit";
-  if ((p !== null && p >= WARN_FRACTION) || floor === "warn") return "warn";
-  return "ok";
+  if (floor === "warn") return "warn";
+  // A client-counted quota warns at its warn line — a declared one is where
+  // its owner acts, so the page and the owner agree.
+  if (
+    decl.source === "counted" &&
+    decl.by === "client" &&
+    reading.kind === "quota"
+  )
+    return reading.limit > 0 && reading.used >= quotaWarnLine(decl)
+      ? "warn"
+      : "ok";
+  return p !== null && p >= WARN_FRACTION ? "warn" : "ok";
 }
 
 /** Where a balance stands against its meter's declared floor, if it declares one. */
@@ -84,20 +106,22 @@ function floorLevel(decl: MeterDecl, reading: Reading): MeterLevel {
 
 /**
  * The lines a counted quota can cross within one period, in count units:
- * `warn` at {@link WARN_FRACTION} of the limit, `limit` once it is all used,
+ * `warn` at its warn line ({@link quotaWarnLine}), `limit` once it is all used,
  * `overage` at the first unit past it (reachable only with `allow-overage`).
  */
 export const QUOTA_CROSSINGS = ["warn", "limit", "overage"] as const;
 export type QuotaCrossing = (typeof QUOTA_CROSSINGS)[number];
 
-function threshold(crossing: QuotaCrossing, limit: number): number {
+type QuotaLines = Pick<CountedQuotaDecl, "limit" | "warnAt">;
+
+function threshold(crossing: QuotaCrossing, quota: QuotaLines): number {
   switch (crossing) {
     case "warn":
-      return Math.ceil(limit * WARN_FRACTION);
+      return quotaWarnLine(quota);
     case "limit":
-      return limit;
+      return quota.limit;
     case "overage":
-      return limit + 1;
+      return quota.limit + 1;
     default:
       return crossing satisfies never;
   }
@@ -110,12 +134,12 @@ function threshold(crossing: QuotaCrossing, limit: number): number {
  * one that files its report.
  */
 export function quotaCrossings(
-  limit: number,
+  quota: QuotaLines,
   before: number,
   after: number,
 ): QuotaCrossing[] {
   return QUOTA_CROSSINGS.filter((c) => {
-    const t = threshold(c, limit);
+    const t = threshold(c, quota);
     return before < t && t <= after;
   });
 }

@@ -20899,7 +20899,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by: `auth/google`
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/google-setup.tsx` (debt)
-    - **`google-maps`** — Google Maps Platform API-key provider. The key is stored in the central auth token store (encrypted, shared across worktrees) and verified against the Places API before it is accepted.
+    - **`google-maps`** — Google Maps Platform API-key provider. The key is stored in the central auth token store (encrypted, shared across worktrees) and verified against the Places API before it is accepted, with a free IDs-only Text Search (no billed call, so none to count).
       - Central:
         - Uses: `auth.registerAuthProvider`
       - Cross-plugin:
@@ -23277,8 +23277,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`config_v2`** — Reactive useConfig hook for reading typed JSONC config in the browser. Typed JSONC config handles for server plugins: the registry over the user-layer store (the ConfigStore host service) and the committed layer (ConfigGitLayer), its live values and the scope routes.
   - Web:
     - Slots: `ConfigV2.WebRegister`
-    - Slot contributors: 123 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×123
+    - Slot contributors: 122 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×122
     - Uses:
       - `infra/endpoints.useEndpointMutation`
       - `network/live.useLive`
@@ -23552,7 +23552,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 187 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+    - Imported by: 186 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
       - `apps` ×57
       - `conversations` ×18
       - `debug` ×18
@@ -23566,7 +23566,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `primitives` ×4
       - `build` ×3
       - `fields` ×2
-      - `integrations` ×2
       - `plugin-meta` ×2
       - `shell` ×2
       - `stats` ×2
@@ -23574,6 +23573,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `code-explorer`
       - `companions/browser-extension/recorder`
       - `hints/ask`
+      - `integrations/gmail`
       - `map/google`
       - `media/image-gen/images`
       - `music/background`
@@ -23784,7 +23784,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/preprompts`
           - `debug/tests`
           - `hints/ask`
-          - `integrations/google-maps/usage`
           - `stats/commits`
           - `tasks/launch-options`
       - Exemptions:
@@ -39002,18 +39001,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `intField`
               - `intSample`
           - Cross-plugin:
-            - Imported by: 79 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
+            - Imported by: 78 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
               - `apps` ×28
               - `debug` ×14
               - `conversations` ×10
               - `infra` ×6
               - `tasks` ×6
               - `backup` ×4
-              - `integrations` ×2
               - `active-data`
               - `auth/privileged-access`
               - `build/run-ledger`
               - `fields/object/config`
+              - `integrations/github-events`
               - `media/image-gen/images`
               - `primitives/usage-rank`
               - `release`
@@ -51290,6 +51289,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PlanReading`
           - `QuotaCrossing`
           - `QuotaReading`
+          - `QuotaWarnAt`
           - `RateMeterDecl`
           - `RateWindow`
           - `ReadFailure`
@@ -51352,6 +51352,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `QUOTA_CROSSINGS`
           - `quotaCrossings`
           - `QuotaReadingSchema`
+          - `QuotaWarnAtSchema`
+          - `quotaWarnLine`
           - `rate`
           - `RateMeterDeclSchema`
           - `READ_FAILURES`
@@ -51976,6 +51978,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/places/places-core`
               - `apps/places/places-map`
               - `apps/website/promo-film/seed`
+              - `auth/google-maps`
               - `integrations/google-maps/usage`
               - `page/place/google`
           - Machine:
@@ -51991,41 +51994,30 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `placePhotoNames`
               - `placeRichDetails`
               - `searchText`
-        - **`usage`** — Registers the Google Maps usage budgets (per-SKU monthly call budgets inside Google's free allowance) for Settings → Config, and reads them against this month's live counts (useMapsBudget). Contributes the Google Maps 'Usage this month' row of Settings → Accounts: every billed Places SKU's calls against its budget, live, with the month's reset and a link to edit the budgets. Declares the Places API as the billing external service google-maps-places — one counted quota per billed SKU (its calls this Pacific-time month against Google's free allowance, allow-overage) and Google's IDs-only SKUs as free calls — and owns its only client: sendPlacesRequest(request, sku), the send every server-side PlacesClient carries, charges the SKU's meter in billing_counts before the call is sent (or sends an IDs-only call as a free call). Serves this month's counts live (google-maps.usage, read from billing_counts), which a caller holds against the per-SKU budgets (the google-maps-usage config: Google's free allowance minus a margin) to step down to a cheaper call before it is billed; mapsBudgetNow is the same check read on the server (for a caller with no live value, an agent's tool).
+        - **`usage`** — Reads this month's live Places counts against each SKU's declared step-down line (useMapsBudget). Contributes the Google Maps 'Usage this month' row of Settings → Accounts: every billed Places SKU's calls against its step-down line and Google's free allowance, live, with the month's reset. Declares the Places API as the billing external service google-maps-places — one counted quota per billed SKU (its calls this Pacific-time month against Google's free allowance, allow-overage, warning at the SKU's declared step-down line) and Google's IDs-only SKUs as free calls — and owns its only client: sendPlacesRequest(request, sku), the send every server-side PlacesClient carries, charges the SKU's meter in billing_counts before the call is sent (or sends an IDs-only call as a free call). Serves this month's counts live (google-maps.usage, read from billing_counts), which a caller holds against each SKU's declared step-down line (PLACES_SKU_BUDGETS: Google's free allowance minus a margin — the same count its meter warns at) to step down to a cheaper call before it is billed; mapsBudgetNow is the same check read on the server (for a caller with no live value, an agent's tool).
           - Web:
-            - Contributes:
-              - `ConfigV2.WebRegister` "google-maps-usage"
-              - `Auth.Integration` "Usage this month"
+            - Contributes: `Auth.Integration` "Usage this month"
             - Uses:
               - `auth.Auth`
-              - `config_v2.ConfigV2`
-              - `config_v2.useConfigResult`
-              - `config_v2/config-link.useConfigLink`
               - `fields/date/format.useDateFormatter`
               - `network/live.useClockParam`
               - `network/live.useLive`
               - `network/live/live-state.foldResource`
               - `network/live/live-state.mapResource`
               - `network/live/live-state.ResourceResult`
-              - `network/live/live-state.useCombinedResources`
               - `primitives/css/badge.Badge`
               - `primitives/css/meter.Meter`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
-              - `primitives/css/ui-kit.Button`
               - `primitives/data-view.DataView`
               - `primitives/data-view.defineDataView`
               - `primitives/data-view.FieldDef`
-              - `primitives/link-gesture.activationProps`
             - Exports (values): `useMapsBudget`
           - Server:
             - Contributes:
-              - `ConfigV2.Register` "google-maps-usage"
               - `resource.declare` "google-maps.usage"
               - `external-services` "google-maps-places"
             - Uses:
-              - `config_v2.ConfigV2`
-              - `config_v2.getConfig`
               - `database.db`
               - `integrations/billing._billingCounts`
               - `integrations/billing.defineExternalService`
@@ -52039,8 +52031,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Resources: `google-maps.usage` (push, whole: one entry per Places SKU called this month — the closed PLACES_SKUS set)
           - Core:
             - Uses:
-              - `config_v2.defineConfig`
-              - `fields/int/config.intField`
               - `network/live.clockParam`
               - `network/live.liveValue`
               - `packages/list-bound.wholeRecord`
@@ -52053,20 +52043,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `FreePlacesSku`
               - `MapsBudget`
               - `MapsMonthUsage`
-              - `MapsUsageBudgets`
+              - `PlacesSkuBudget`
             - Exports (values):
               - `billingMonth`
               - `billingMonthOf`
-              - `budgetField`
               - `budgetRung`
-              - `FREE_ALLOWANCE`
               - `FREE_PLACES_SKUS`
               - `isFreePlacesSku`
               - `MAPS_BILLING_MONTH`
               - `mapsMonthUsage`
               - `MapsMonthUsageSchema`
-              - `mapsUsageConfig`
               - `monthCalls`
+              - `PLACES_SKU_BUDGETS`
               - `withinBudget`
           - Cross-plugin:
             - Imported by:
@@ -63840,7 +63828,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×6
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 535 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Imported by: 534 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `apps` ×146
               - `primitives` ×119
               - `conversations` ×54
@@ -63858,11 +63846,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `config_v2` ×5
               - `reorder` ×5
               - `review` ×5
-              - `integrations` ×4
               - `active-data` ×3
               - `companions` ×3
               - `framework` ×3
               - `hints` ×3
+              - `integrations` ×3
               - `backup` ×2
               - `layouts` ×2
               - `reports` ×2
@@ -67660,7 +67648,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `onLinkFollowed`
           - `openInBrowserTab`
       - Cross-plugin:
-        - Imported by: 102 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
+        - Imported by: 101 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
           - `apps` ×27
           - `conversations` ×21
           - `primitives` ×21
@@ -67675,7 +67663,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `companions/browser-extension`
           - `config_v2/config-link`
           - `infra/claude-cli/sign-in`
-          - `integrations/google-maps/usage`
           - `layouts/full-pane`
           - `plugin-meta/plugin-view`
           - `review`

@@ -26,6 +26,8 @@ const CrossingSchema = z.object({
   resetsAt: z.string().nullable(),
   onLimit: z.enum(ON_LIMIT),
   consoleUrl: z.string(),
+  /** A declared warn line's meaning (`warnAt.why`); absent: the default 80% line. Rows filed before it existed have none. */
+  warnWhy: z.string().optional(),
 });
 type CrossingData = z.infer<typeof CrossingSchema>;
 
@@ -40,7 +42,7 @@ export function crossingReports(
   moves: readonly CountedMove[],
 ): ServerReport[] {
   return moves.flatMap((m) =>
-    quotaCrossings(m.decl.limit, m.before, m.after).map((crossing) => {
+    quotaCrossings(m.decl, m.before, m.after).map((crossing) => {
       const resetsAt = periodResetsAt(m.decl.period, m.periodKey);
       const data: CrossingData = {
         meter: m.meter,
@@ -53,6 +55,7 @@ export function crossingReports(
         resetsAt: resetsAt === null ? null : resetsAt.toISOString(),
         onLimit: m.decl.onLimit,
         consoleUrl: service.consoleUrl,
+        ...(m.decl.warnAt === undefined ? {} : { warnWhy: m.decl.warnAt.why }),
       };
       return {
         kind:
@@ -93,7 +96,10 @@ export function refusalReport(
 
 function headline(d: CrossingData): string {
   const what: Record<QuotaCrossing, string> = {
-    warn: `is at ${d.used} of ${d.limit} ${d.unit}`,
+    warn:
+      d.warnWhy === undefined
+        ? `is at ${d.used} of ${d.limit} ${d.unit}`
+        : `is at ${d.used} of ${d.limit} ${d.unit}: ${d.warnWhy}`,
     limit:
       d.onLimit === "block"
         ? `is at ${d.used} of ${d.limit} ${d.unit}: calls past the limit are refused`

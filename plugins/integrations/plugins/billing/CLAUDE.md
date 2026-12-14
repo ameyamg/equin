@@ -26,7 +26,11 @@ an undeclared host), and Cloud spend from BigQuery are phase 3.
   (`counted`, `live`, `manual`) and a `label` (what the page calls them).
   Declarable so far:
   - counted quotas the metered client counts, `quota({ label, unit, limit,
-    period, onLimit })` (`by: "client"`) with `onLimit` required;
+    period, onLimit, warnAt? })` (`by: "client"`) with `onLimit` required.
+    `warnAt: { units, why }` (below the limit) is the line the quota's owner
+    acts at — Places' step-down — so the warning sits where the action does
+    and its report says what it means; without it a quota warns at ⌈80%⌉
+    (`quotaWarnLine`, the one reading of it);
   - adapter meters, counted in the owner's own ledger and read by its
     adapter (`by: "adapter"`): `adaptedSpend({ label, period, ledger,
     billed })`, where
@@ -68,7 +72,8 @@ an undeclared host), and Cloud spend from BigQuery are phase 3.
   `ReadResult` failure, never a zero.
 - **`pressure` / `meterLevel(decl, reading)` / `quotaCrossings`** are pure
   and shared: the server's reports and the page's tones read the same
-  thresholds (warn at 80% used, or a live balance at its floor).
+  thresholds (warn at 80% used — a client quota's declared `warnAt`
+  instead — or a live balance at its floor).
   `meterLevel` takes the declaration — the floor is the meter's. A quota's
   `forecastAtReset` never sets its level: bursty use put a straight line past
   the cap at 38% used, so it is the page's pace line only.
@@ -301,7 +306,8 @@ Filed where the fact is born: the increment that crosses a line
 files once per meter and period; the fingerprint (meter × period × line)
 keeps any repeat on one row.
 
-- `billing-quota` (warning): the warn line (⌈80%⌉ of the limit) or the
+- `billing-quota` (warning): the warn line (`quotaWarnLine`: a declared
+  `warnAt`, its `why` in the headline, else ⌈80%⌉ of the limit) or the
   limit. A refused call files the limit line too, on the same fingerprint —
   so a multi-unit charge refused before the count reached the limit is
   reported, and later refusals count on that row.
@@ -466,6 +472,7 @@ report for the period; the next crossing line, or a refusal, still files.
     - `PlanReading`
     - `QuotaCrossing`
     - `QuotaReading`
+    - `QuotaWarnAt`
     - `RateMeterDecl`
     - `RateWindow`
     - `ReadFailure`
@@ -528,6 +535,8 @@ report for the period; the next crossing line, or a refusal, still files.
     - `QUOTA_CROSSINGS`
     - `quotaCrossings`
     - `QuotaReadingSchema`
+    - `QuotaWarnAtSchema`
+    - `quotaWarnLine`
     - `rate`
     - `RateMeterDeclSchema`
     - `READ_FAILURES`

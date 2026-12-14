@@ -70,6 +70,8 @@ export {
   type Reading,
   type ReadResult,
   type SpendReading,
+  QuotaWarnAtSchema,
+  type QuotaWarnAt,
 } from "./internal/meters";
 export { createRateWindow, type RateWindow } from "./internal/rate-window";
 export {
@@ -78,6 +80,7 @@ export {
   pressure,
   QUOTA_CROSSINGS,
   quotaCrossings,
+  quotaWarnLine,
   WARN_FRACTION,
   type MeterLevel,
   type QuotaCrossing,

@@ -1,14 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import { money } from "./money";
+import { month } from "./period";
 import {
   BalanceReadingSchema,
   live,
   manual,
+  quota,
   SpendReadingSchema,
   type BalanceReading,
   type QuotaReading,
 } from "./meters";
-import { meterLevel, pressure, quotaCrossings } from "./pressure";
+import {
+  meterLevel,
+  pressure,
+  quotaCrossings,
+  quotaWarnLine,
+} from "./pressure";
 
 const q = (
   used: number,
@@ -140,20 +147,74 @@ describe("a live balance's floor", () => {
 
 describe("quotaCrossings", () => {
   test("an increment crosses a line when before < line ≤ after", () => {
-    expect(quotaCrossings(100, 78, 79)).toEqual([]);
-    expect(quotaCrossings(100, 79, 80)).toEqual(["warn"]);
-    expect(quotaCrossings(100, 80, 81)).toEqual([]);
-    expect(quotaCrossings(100, 99, 100)).toEqual(["limit"]);
-    expect(quotaCrossings(100, 100, 101)).toEqual(["overage"]);
+    expect(quotaCrossings({ limit: 100 }, 78, 79)).toEqual([]);
+    expect(quotaCrossings({ limit: 100 }, 79, 80)).toEqual(["warn"]);
+    expect(quotaCrossings({ limit: 100 }, 80, 81)).toEqual([]);
+    expect(quotaCrossings({ limit: 100 }, 99, 100)).toEqual(["limit"]);
+    expect(quotaCrossings({ limit: 100 }, 100, 101)).toEqual(["overage"]);
   });
 
   test("one large increment crosses every line it jumps", () => {
-    expect(quotaCrossings(100, 0, 150)).toEqual(["warn", "limit", "overage"]);
+    expect(quotaCrossings({ limit: 100 }, 0, 150)).toEqual([
+      "warn",
+      "limit",
+      "overage",
+    ]);
   });
 
   test("the warn line rounds up: 80% of 3,000 is 2,400", () => {
-    expect(quotaCrossings(3000, 2399, 2400)).toEqual(["warn"]);
-    expect(quotaCrossings(5, 3, 4)).toEqual(["warn"]);
+    expect(quotaCrossings({ limit: 3000 }, 2399, 2400)).toEqual(["warn"]);
+    expect(quotaCrossings({ limit: 5 }, 3, 4)).toEqual(["warn"]);
+  });
+});
+
+describe("a declared warn line", () => {
+  const stepDown = quota({
+    label: "Text Search Pro",
+    unit: "calls",
+    limit: 5000,
+    period: month("UTC"),
+    onLimit: "allow-overage",
+    warnAt: { units: 4800, why: "callers step down" },
+  });
+
+  test("the level and the report line both read it, not 80%", () => {
+    expect(quotaWarnLine(stepDown)).toBe(4800);
+    expect(meterLevel(stepDown, q(4000, 5000))).toBe("ok");
+    expect(meterLevel(stepDown, q(4799, 5000))).toBe("ok");
+    expect(meterLevel(stepDown, q(4800, 5000))).toBe("warn");
+    expect(meterLevel(stepDown, q(5000, 5000))).toBe("limit");
+    expect(quotaCrossings(stepDown, 3999, 4000)).toEqual([]);
+    expect(quotaCrossings(stepDown, 4799, 4800)).toEqual(["warn"]);
+  });
+
+  test("a client quota without one warns at 80%", () => {
+    const plainQuota = quota({
+      label: "Emails",
+      unit: "emails",
+      limit: 100,
+      period: month("UTC"),
+      onLimit: "block",
+    });
+    expect(quotaWarnLine(plainQuota)).toBe(80);
+    expect(meterLevel(plainQuota, q(79, 100))).toBe("ok");
+    expect(meterLevel(plainQuota, q(80, 100))).toBe("warn");
+  });
+
+  test("a warn line at or past the limit, or not whole, is refused", () => {
+    const at = (units: number) => () =>
+      quota({
+        label: "x",
+        unit: "calls",
+        limit: 10,
+        period: month("UTC"),
+        onLimit: "block",
+        warnAt: { units, why: "w" },
+      });
+    expect(at(10)).toThrow(/below the limit/);
+    expect(at(0)).toThrow(/below the limit/);
+    expect(at(2.5)).toThrow(/below the limit/);
+    expect(at(9)).not.toThrow();
   });
 });
 

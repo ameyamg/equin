@@ -9,11 +9,7 @@ import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Meter } from "@plugins/primitives/plugins/css/plugins/meter/web";
 import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
-import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { useConfigLink } from "@plugins/config_v2/plugins/config-link/web";
-import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
-import { mapsUsageConfig } from "../../core";
 import { useUsageReadout } from "../internal/use-usage-rows";
 import {
   USAGE_STATES,
@@ -28,13 +24,15 @@ const NO_ROWS: UsageRow[] = [];
 
 const STATE_LABEL: Record<UsageState, string> = {
   ok: "Within budget",
-  near: "Near budget",
-  spent: "Spent",
+  near: "Near allowance",
+  "stepped-down": "Stepped down",
+  billed: "Billed",
 };
 const STATE_VARIANT = {
   ok: "success",
   near: "attention",
-  spent: "failed",
+  "stepped-down": "attention",
+  billed: "failed",
 } as const satisfies Record<UsageState, string>;
 
 const FIELDS: FieldDef<UsageRow>[] = [
@@ -49,16 +47,14 @@ const FIELDS: FieldDef<UsageRow>[] = [
         <Text variant="body" tone="strong" className="truncate">
           {r.label}
         </Text>
-        {r.description === undefined ? null : (
-          <Text
-            variant="caption"
-            tone="muted"
-            className="truncate"
-            title={r.description}
-          >
-            {r.description}
-          </Text>
-        )}
+        <Text
+          variant="caption"
+          tone="muted"
+          className="truncate"
+          title={r.description}
+        >
+          {r.description}
+        </Text>
       </Stack>
     ),
     width: "minmax(0,1fr)",
@@ -87,10 +83,11 @@ const FIELDS: FieldDef<UsageRow>[] = [
 ];
 
 /**
- * The Google Maps usage pane: this month's Places calls per SKU against their
- * budgets (Google's free allowance minus a margin), live, with when the month
- * resets and a link to the budgets' config. A spent SKU is one its callers
- * have stepped down from (the search drops ratings, a place card its summary).
+ * The Google Maps usage pane: this month's Places calls per SKU against its
+ * step-down line (Google's free allowance minus a margin, declared in
+ * `PLACES_SKU_BUDGETS`), live, with when the month resets. A stepped-down SKU
+ * is one its callers make a cheaper call in place of (the search drops
+ * ratings, a place card its summary); a billed one went past the allowance.
  */
 export function UsageReadout(): ReactElement {
   const readout = useUsageReadout();
@@ -104,14 +101,13 @@ export function UsageReadout(): ReactElement {
     error: () => null,
     ready: (d) => d.resetsAt,
   });
-  const configLink = useConfigLink();
   const fmt = useDateFormatter();
   return (
     <Stack gap="md">
       <Text variant="caption" tone="muted">
         {resets === null
           ? "Places calls this month against Google's free allowance."
-          : `Places calls this month against Google's free allowance · resets ${fmt.date(new Date(resets), { year: "never" })} (Pacific time). When a budget is spent its callers step down to a cheaper call instead of being billed.`}
+          : `Places calls this month against Google's free allowance · resets ${fmt.date(new Date(resets), { year: "never" })} (Pacific time). Near the allowance its callers step down to a cheaper call instead of being billed.`}
       </Text>
       <DataView<UsageRow>
         rows={rows}
@@ -121,39 +117,37 @@ export function UsageReadout(): ReactElement {
         views={["table", "list"]}
         defaultView="table"
         readiness={readout}
-        actions={
-          <Button
-            variant="outline"
-            {...activationProps(configLink(mapsUsageConfig))}
-          >
-            Edit budgets
-          </Button>
-        }
         emptyState="No Places calls are budgeted."
       />
     </Stack>
   );
 }
 
-/** Calls against the budget: a bar and `calls / budget`. */
+/** Calls against the step-down line (else the allowance): a bar and the counts. */
 function UsageMeter({ row }: { row: UsageRow }): ReactElement {
-  const fraction = row.budget === 0 ? 1 : row.calls / row.budget;
+  const fraction = row.calls / (row.stepDownAt ?? row.allowance);
   return (
     <Stack gap="2xs">
       <Meter
         // A non-zero count always shows a sliver.
         value={row.calls > 0 ? Math.max(fraction, 0.015) : 0}
-        label="Calls this month, of the budget"
+        label={
+          row.stepDownAt === null
+            ? "Calls this month, of the free allowance"
+            : "Calls this month, of the step-down line"
+        }
         tone={
-          row.state === "spent"
+          row.state === "billed"
             ? "destructive"
-            : row.state === "near"
-              ? "warning"
-              : "default"
+            : row.state === "ok"
+              ? "default"
+              : "warning"
         }
       />
       <Text variant="caption" tone="muted">
-        {`${row.calls.toLocaleString()} / ${row.budget.toLocaleString()}`}
+        {row.stepDownAt === null
+          ? `${row.calls.toLocaleString()} / ${row.allowance.toLocaleString()} free`
+          : `${row.calls.toLocaleString()} / ${row.stepDownAt.toLocaleString()} · free to ${row.allowance.toLocaleString()}`}
       </Text>
     </Stack>
   );

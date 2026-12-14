@@ -33,6 +33,19 @@ export type OnLimit = (typeof ON_LIMIT)[number];
 /** What a meter is called on the page ("Emails this month"). */
 const LabelSchema = z.string().trim().min(1);
 
+/**
+ * Where a counted quota warns, when its owner acts there: `units` (below the
+ * limit) and `why` — what happens from that count on, in words ("callers step
+ * down to cheaper calls"). The owner reads the same value to act, so the
+ * warning and the action cannot sit at different counts. Without it a quota
+ * warns at ⌈`WARN_FRACTION`⌉ of its limit (`quotaWarnLine`).
+ */
+export const QuotaWarnAtSchema = z.object({
+  units: z.number().int().positive(),
+  why: z.string().trim().min(1),
+});
+export type QuotaWarnAt = z.infer<typeof QuotaWarnAtSchema>;
+
 /** A counted quota: `limit` `unit`s per `period`, counted by the metered client. */
 export const CountedQuotaDeclSchema = z.object({
   kind: z.literal("quota"),
@@ -43,6 +56,7 @@ export const CountedQuotaDeclSchema = z.object({
   limit: z.number().int().positive(),
   period: PeriodSchema,
   onLimit: z.enum(ON_LIMIT),
+  warnAt: QuotaWarnAtSchema.optional(),
 });
 export type CountedQuotaDecl = z.infer<typeof CountedQuotaDeclSchema>;
 
@@ -79,8 +93,8 @@ const LedgerSchema = z.string().trim().min(1);
 
 /**
  * A quota equin counts in a ledger of its own, read by the owning plugin's
- * adapter (`BillingAdapter`): the count AND the limit come from it (Maps'
- * per-SKU budgets are a config the user edits), so neither is declared here.
+ * adapter (`BillingAdapter`): the count AND the limit come from it, so
+ * neither is declared here.
  * Nothing refuses a call at the limit through billing — the owner steps down
  * itself (Maps' `budgetRung`).
  */
@@ -180,7 +194,9 @@ export type MeterDecl = z.infer<typeof MeterDeclSchema>;
 
 /**
  * A quota equin counts itself: `limit` `unit`s per `period`. `onLimit` is
- * required — what a call past the limit does.
+ * required — what a call past the limit does. `warnAt` is the line its owner
+ * acts at, when it has one (below the limit); else it warns at
+ * ⌈`WARN_FRACTION`⌉ of the limit.
  */
 export function quota(spec: {
   label: string;
@@ -188,10 +204,20 @@ export function quota(spec: {
   limit: number;
   period: Period;
   onLimit: OnLimit;
+  warnAt?: QuotaWarnAt;
 }): CountedQuotaDecl {
   if (!Number.isSafeInteger(spec.limit) || spec.limit <= 0)
     throw new Error(
       `quota: limit must be a positive whole number of ${spec.unit}, got ${spec.limit}`,
+    );
+  if (
+    spec.warnAt !== undefined &&
+    (!Number.isSafeInteger(spec.warnAt.units) ||
+      spec.warnAt.units <= 0 ||
+      spec.warnAt.units >= spec.limit)
+  )
+    throw new Error(
+      `quota: warnAt must be a positive whole number of ${spec.unit} below the limit (${spec.limit}), got ${spec.warnAt.units}`,
     );
   // A zone Intl does not know throws here, where it is declared — not at the
   // first paid call.
@@ -205,6 +231,9 @@ export function quota(spec: {
     limit: spec.limit,
     period: spec.period,
     onLimit: spec.onLimit,
+    ...(spec.warnAt === undefined
+      ? {}
+      : { warnAt: QuotaWarnAtSchema.parse(spec.warnAt) }),
   };
 }
 
