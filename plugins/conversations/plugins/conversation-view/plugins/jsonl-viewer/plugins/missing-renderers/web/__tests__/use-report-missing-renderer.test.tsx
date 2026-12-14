@@ -53,9 +53,32 @@ const plugins = [
   },
 ] as unknown as LoadedPlugin[];
 
-function mount(names: string[]) {
-  render(
-    <PluginProvider plugins={plugins}>
+const BASH_ENTRY = {
+  list: "tools.tool",
+  plugin: "tools",
+  fact: { match: "Bash", component: { $code: true } },
+};
+
+/**
+ * `late`: the page's catalog also lists a renderer of a plugin that has not
+ * registered yet — the deferred tier still loading an app's tool card.
+ */
+function mount(names: string[], opts: { late?: boolean } = {}) {
+  const entries = opts.late
+    ? [
+        BASH_ENTRY,
+        {
+          list: "tools.tool",
+          plugin: "deferred-app",
+          fact: { match: "generate_image", component: { $code: true } },
+        },
+      ]
+    : [BASH_ENTRY];
+  return render(
+    <PluginProvider
+      plugins={plugins}
+      catalog={{ lists: [], entries, companionProviders: {} }}
+    >
       {names.map((name, i) => (
         <Tool.Dispatch key={i} name={name} />
       ))}
@@ -87,6 +110,13 @@ describe("useReportMissingRenderer", () => {
 
   it("sends nothing for a matched dispatch drawing the generic view", () => {
     mount(["Bash"]);
+    expect(state.calls).toEqual([]);
+  });
+
+  it("sends nothing while a renderer the page lists has not registered yet", () => {
+    // A transcript opened before the deferred tier brought the app's tool
+    // card in (conv-1797267406-tqq49k's flashcards_read_deck): no verdict.
+    mount(["generate_image", "Other"], { late: true });
     expect(state.calls).toEqual([]);
   });
 

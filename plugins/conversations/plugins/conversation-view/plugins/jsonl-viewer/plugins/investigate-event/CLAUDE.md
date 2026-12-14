@@ -12,9 +12,10 @@ value is the fix, not the diagnosis: a reader who hits a raw-JSON row wants that
 row to render properly next time, and everything needed to build that is already
 known at the click. Keep any future wording pointed at the outcome.
 
-**The entire gate is `useDispatchOutcome()?.matched === false`.** The action reads
+**The entire gate is `useDispatchOutcome()?.state === "fallback"`.** The action reads
 the outcome of the *nearest* enclosing `.Dispatch` and renders `null` whenever a
-contribution matched. That single rule covers every fallback surface — an
+contribution matched, or none has matched yet while the slot's contributors are
+still loading (`pending`: an app's tool card arriving with the deferred tier). That single rule covers every fallback surface — an
 unhandled event kind, an unhandled tool name (`SendMessage`, `Grep`, an
 un-rendered `mcp__*`), an unhandled attachment subtype — and any fallback added
 later, with zero wiring. Nesting resolves correctly by construction: a `Bash`

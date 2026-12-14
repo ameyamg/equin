@@ -174,8 +174,9 @@ function BlockRow(props: BlockProps) {
 }
 ```
 
-`.Dispatch` publishes whether it matched or fell through to `fallback`; a descendant reads
-`useDispatchOutcome()` (same barrel) → `{ slotId, key, matched } | null` for the **nearest**
+`.Dispatch` publishes whether it matched, fell through to `fallback`, or fell through while the
+slot's list is still loading (`pending`); a descendant reads
+`useDispatchOutcome()` (same barrel) → `{ slotId, key, state } | null` for the **nearest**
 enclosing `.Dispatch`. That is the sanctioned way to react to "nothing handled this". Do
 **not** hand-thread an `isFallback`/`trailing=` prop through each fallback component — it
 has to be re-wired for every one, and every new fallback starts out missing it. Contract:

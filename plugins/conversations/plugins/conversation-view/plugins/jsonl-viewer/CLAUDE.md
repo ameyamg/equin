@@ -90,7 +90,7 @@ do not duplicate it in `system`, `task-notification`, `meta-prompt`,
 
 **Never hand-place an investigate or raw-JSON affordance in a fallback
 renderer.** Both are `JsonlRowActions.Item` contributions, and the investigate
-one gates itself on `useDispatchOutcome()?.matched === false` — so it already
+one gates itself on `useDispatchOutcome()?.state === "fallback"` — so it already
 appears on *every* row whose nearest dispatch fell back (unhandled event kind,
 unhandled tool name, unhandled attachment subtype), including fallbacks written
 later. Passing one as your card's `trailing` renders it twice; the strip's copy
@@ -102,7 +102,7 @@ layers, so `kind: "unknown"` now falls through to the `EventRenderer` slot's own
 `fallback` (`UnknownEventRow`), which shows the raw payload in a
 `CollapsibleCard` and therefore carries the whole action strip. Do not
 re-contribute a renderer matching `"unknown"` — that would make the dispatch
-report `matched: true` and silently take the investigate action away from the
+report `state: "matched"` and silently take the investigate action away from the
 one row family that most needs it.
 
 **Render an image as a `ViewerThumbnail`** (`primitives/overlay/image-viewer`),

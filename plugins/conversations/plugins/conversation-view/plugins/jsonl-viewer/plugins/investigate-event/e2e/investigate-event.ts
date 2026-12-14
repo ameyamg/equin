@@ -3,7 +3,7 @@
  * handled, and nowhere else.
  *
  * The interesting assertion is the NEGATIVE one. The action gates on
- * `useDispatchOutcome()?.matched === false`, read from the *nearest* enclosing
+ * `useDispatchOutcome()?.state === "fallback"`, read from the *nearest* enclosing
  * dispatch — so a `Bash` card must stay clean even though the event-renderer
  * dispatch that wraps it also matched, and a `SendMessage` card must show one
  * even though its wrapping event row matched. Counting buttons globally would

@@ -42,7 +42,10 @@ export type { SlotItemOrientation } from "./internal/item-layout";
 export { useDispatchOutcome } from "./internal/dispatch-outcome";
 export { scopedOutDispatchSink } from "./internal/scoped-out-dispatch";
 export type { ScopedOutDispatchFault } from "./internal/scoped-out-dispatch";
-export type { DispatchOutcome } from "./internal/dispatch-outcome";
+export type {
+  DispatchOutcome,
+  DispatchState,
+} from "./internal/dispatch-outcome";
 export type {
   SlotItemAttrsFn,
   SlotItemBox,

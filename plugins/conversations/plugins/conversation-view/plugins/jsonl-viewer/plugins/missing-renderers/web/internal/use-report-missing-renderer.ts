@@ -33,7 +33,8 @@ export function useReportMissingRenderer(
   const fetchEndpoint = useFetchEndpoint();
   // No machine (the website's demo): no supervisor to tell.
   const { available } = useMachineAvailability(reportMissingRenderer);
-  const key = outcome && !outcome.matched ? outcome.key : null;
+  // `pending` is no verdict: the renderer may still be loading.
+  const key = outcome?.state === "fallback" ? outcome.key : null;
   useEffect(() => {
     if (key === null || !available) return;
     const id = `${kind}\0${key}`;

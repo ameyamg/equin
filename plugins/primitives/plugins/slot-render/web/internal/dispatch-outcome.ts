@@ -18,9 +18,21 @@ export interface DispatchOutcome {
   readonly slotId: string;
   /** The dispatch key for that render, i.e. `config.key(props)`. */
   readonly key: string;
-  /** True when a contribution matched; false when the slot's `fallback` rendered (or nothing did). */
-  readonly matched: boolean;
+  /** What handled this render — see {@link DispatchState}. */
+  readonly state: DispatchState;
 }
+
+/**
+ * - `matched` — a contribution handled it.
+ * - `fallback` — nothing on the page handles it: the slot's whole list has
+ *   registered, and the `fallback` rendered (or nothing did).
+ * - `pending` — nothing has handled it YET: the `fallback` rendered, but a
+ *   plugin the page's list catalog lists for this slot has not registered
+ *   (the deferred tier is still loading it), so this is no verdict. A reader
+ *   reacting to "nothing handles this" (a missing-renderer report, an "add a
+ *   renderer" action) waits for `fallback`.
+ */
+export type DispatchState = "matched" | "pending" | "fallback";
 
 /**
  * Internal — NOT barrel-exported. `.Dispatch` is the single writer; a consumer

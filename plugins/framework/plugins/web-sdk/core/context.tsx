@@ -22,6 +22,7 @@ import {
   catalogContributorsIn,
   catalogEntriesOf,
   indexCatalog,
+  type PageCatalog,
 } from "./catalog";
 import { useDeferredLoadComplete } from "./deferred-load-store";
 import {
@@ -311,12 +312,39 @@ export function useCompleteContributionsOf(
       slot._pluginId === undefined
     )
       return LOADING;
-    return catalogContributorsIn(catalog, slot, list, (id) =>
-      reader.keeps(slot, id),
-    )
+    return listIsWhole(reader, catalog, slot, list)
       ? { kind: "ready", list }
       : LOADING;
   }, [reader, catalog, slot, list, settled]);
+}
+
+// Whether a list is whole, per reader view, slot and registry list (stable
+// while the slot is unchanged; keyed by slot too, as an empty list may be one
+// array shared by every empty slot): `.Dispatch` asks it once per rendered row,
+// so a transcript's hundreds of tool rows share one answer per list change.
+const wholeByReader = new WeakMap<
+  PluginRegistryReader,
+  WeakMap<SlotHandle, WeakMap<readonly Contribution[], boolean>>
+>();
+
+function listIsWhole(
+  reader: PluginRegistryReader,
+  catalog: PageCatalog,
+  slot: SlotHandle,
+  list: readonly Contribution[],
+): boolean {
+  let bySlot = wholeByReader.get(reader);
+  if (bySlot === undefined) wholeByReader.set(reader, (bySlot = new WeakMap()));
+  let byList = bySlot.get(slot);
+  if (byList === undefined) bySlot.set(slot, (byList = new WeakMap()));
+  let whole = byList.get(list);
+  if (whole === undefined) {
+    whole = catalogContributorsIn(catalog, slot, list, (id) =>
+      reader.keeps(slot, id),
+    );
+    byList.set(list, whole);
+  }
+  return whole;
 }
 
 /**

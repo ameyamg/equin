@@ -37,7 +37,7 @@ import {
   useSlotItemMiddlewares,
   useSlotListMiddlewares,
 } from "./registry";
-import { DispatchOutcomeContext } from "./dispatch-outcome";
+import { DispatchOutcomeContext, type DispatchState } from "./dispatch-outcome";
 import { emitScopedOutDispatch } from "./scoped-out-dispatch";
 import { useSlotItemLayout } from "./item-layout";
 import type { SlotLayoutKind, SlotLayoutMark } from "./types";
@@ -809,11 +809,23 @@ export function defineDispatchSlot<
 
     // Publish the outcome to the subtree so a descendant can react to "nothing
     // handled this" without every fallback threading a prop by hand. Memo deps
-    // are the BOOLEAN `matched`, never `matchedIndex`: reordering contributions
-    // must not churn the value for consumers that only care whether anything
-    // matched at all. The provider wraps OUTSIDE `applyItemMiddlewares` so the
-    // outcome is still readable from inside an error-boundary fallback.
+    // are the `state`, never `matchedIndex`: reordering contributions must not
+    // churn the value for consumers that only care whether anything matched at
+    // all. The provider wraps OUTSIDE `applyItemMiddlewares` so the outcome is
+    // still readable from inside an error-boundary fallback.
     const matched = matchedIndex >= 0;
+    // A fallback is a verdict only once every plugin the page's catalog lists
+    // for this slot has registered: before that, the deferred tier may still
+    // be loading the contribution for this key (an app's tool card in a
+    // transcript opened in another app — conv-1797267406-tqq49k's
+    // flashcards_read_deck, reported missing for the beat before Flashcards'
+    // tool-cards registered).
+    const listComplete = slot.useComplete().kind === "ready";
+    const state: DispatchState = matched
+      ? "matched"
+      : listComplete
+        ? "fallback"
+        : "pending";
 
     // A fallback inside a scope, though the page holds a contribution for
     // this key that the scope dropped without its composition negating it:
@@ -844,8 +856,8 @@ export function defineDispatchSlot<
     }, [leftPlugin, scopeId, key]);
 
     const outcome = useMemo(
-      () => ({ slotId: slot.id, key, matched }),
-      [key, matched],
+      () => ({ slotId: slot.id, key, state }),
+      [key, state],
     );
 
     return createElement(

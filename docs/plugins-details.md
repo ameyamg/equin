@@ -70585,6 +70585,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DispatchOutcome`
           - `DispatchSlot`
           - `DispatchSlotConfig`
+          - `DispatchState`
           - `ItemsOnlySlot`
           - `MountComponent`
           - `MountSlot`

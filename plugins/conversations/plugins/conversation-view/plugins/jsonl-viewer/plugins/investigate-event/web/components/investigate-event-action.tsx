@@ -27,7 +27,8 @@ function useInvestigateEventAction(event: JsonlEvent): RowAction | null {
   const outcome = useDispatchOutcome();
   const conversationId = useJsonlConversationId();
   // Hooks first, guard second: the gate is a render decision, not a hook-order one.
-  if (!outcome || outcome.matched) return null;
+  // Only a verdict: `pending` means a renderer may still be loading.
+  if (outcome?.state !== "fallback") return null;
 
   const label = outcome.key;
   return {

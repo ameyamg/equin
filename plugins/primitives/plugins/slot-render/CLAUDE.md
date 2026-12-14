@@ -285,15 +285,23 @@ component is rendered from.
 this"* without every fallback component threading a prop by hand:
 
 ```ts
-const outcome = useDispatchOutcome(); // { slotId, key, matched } | null
-if (!outcome || outcome.matched) return null; // only render on a fallback
+const outcome = useDispatchOutcome(); // { slotId, key, state } | null
+if (outcome?.state !== "fallback") return null; // only render on a verdict
 ```
 
-- **`matched`** is `true` when a contribution matched, `false` when the slot's
-  `fallback` rendered (or nothing did). It is the whole point of the signal: the
-  fact was already known inside `.Dispatch` (`matchedIndex < 0`) and published
-  nowhere, so each fallback had to be wired up individually and every new one
-  started out missing the affordance.
+- **`state`** is `"matched"` when a contribution matched, `"fallback"` when the
+  slot's `fallback` rendered (or nothing did) and nothing on the page can still
+  handle the key, and `"pending"` when the fallback rendered but the slot's
+  list is not whole yet (`slot.useComplete()`: a plugin the page's list catalog
+  lists for the slot has not registered — the deferred tier is still loading
+  it). `pending` is no verdict: an app's tool card in a transcript opened in
+  another app loads with the deferred tier, a beat after the transcript draws,
+  and reporting that beat as "no renderer" filed false Missing renderers events
+  (conv-1797267406-tqq49k's `flashcards_read_deck`). A reader that reacts to
+  "nothing handles this" waits for `fallback`. It is the whole point of the
+  signal: the fact was already known inside `.Dispatch` (`matchedIndex < 0`)
+  and published nowhere, so each fallback had to be wired up individually and
+  every new one started out missing the affordance.
 - **`key`** is `config.key(props)` for that render, **`slotId`** the slot's id.
 - Outside any dispatch slot, `useDispatchOutcome()` returns `null`.
 
@@ -310,7 +318,7 @@ building belongs at that outer level.
 of the hottest paths in the app (the conversation transcript dispatches per event
 row), re-rendering every consumer for churn that says nothing new. Consumers that
 need the props already have them — they are rendered *by* the dispatch. For the
-same reason the memo depends on the **boolean** `matched`, not `matchedIndex`:
+same reason the memo depends on the `state`, not `matchedIndex`:
 reordering contributions must not churn the value.
 
 The provider wraps **outside** the item middlewares, so the outcome stays
@@ -385,6 +393,7 @@ the outcome too, with no separate code path.
     - `DispatchOutcome`
     - `DispatchSlot`
     - `DispatchSlotConfig`
+    - `DispatchState`
     - `ItemsOnlySlot`
     - `MountComponent`
     - `MountSlot`
