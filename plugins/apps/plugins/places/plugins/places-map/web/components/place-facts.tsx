@@ -207,11 +207,7 @@ function HoursTrigger({
   if (ctx === null)
     throw new Error("HoursTrigger outside its CollapsibleProvider");
   return (
-    <FactRowButton
-      expanded={ctx.open}
-      controls={ctx.contentId}
-      onClick={ctx.toggle}
-    >
+    <FactRowButton trigger={ctx.triggerControlProps}>
       <Icon icon={hoursIcon} className="size-5 text-muted-foreground" />
       <Fill>
         <Text variant="body">

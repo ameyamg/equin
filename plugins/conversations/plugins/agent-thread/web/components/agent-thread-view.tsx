@@ -15,7 +15,9 @@ import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import {
   CollapsibleChevron,
+  FoldMotion,
   useCollapsible,
+  type CollapsibleContentBindProps,
   type UseCollapsibleReturn,
 } from "@plugins/primitives/plugins/collapsible/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
@@ -355,23 +357,21 @@ export function AgentThreadView<D extends ThreadResultDef>(
         body={
           !open ? null : (
             // The positioning host for the jump-to-bottom pin — and, when the
-            // thread folds, the region its header's trigger controls.
-            <div
-              className="relative h-full min-h-0"
-              {...(folds
-                ? { id: collapsible.contentProps.id, role: "region" }
-                : {})}
-            >
-            <Scroll axis="y" ref={attachScroll} className="h-full">
-              <Stack gap="lg" className="min-h-full p-md">
-                {turns.length === 0 && trailing == null ? (
-                  <Center className={growClass()}>
-                    {state === "working" ? (
-                      <BouncingDots />
-                    ) : (
-                      <Text variant="caption" tone="muted">
-                        {state === "failed"
-                          ? "The agent ended before it started."
+            // thread folds, the region its header's trigger controls (the
+            // fold's box carries the region's id; it starts open, so it does
+            // not move yet — task A2 of
+            // research/2026-12-15-global-disclosure-fold-structural.md).
+            <ThreadBodyBox fold={folds ? collapsible.contentProps : null}>
+              <Scroll axis="y" ref={attachScroll} className="h-full">
+                <Stack gap="lg" className="min-h-full p-md">
+                  {turns.length === 0 && trailing == null ? (
+                    <Center className={growClass()}>
+                      {state === "working" ? (
+                        <BouncingDots />
+                      ) : (
+                        <Text variant="caption" tone="muted">
+                          {state === "failed"
+                            ? "The agent ended before it started."
                             : state === "ended"
                               ? "Ended before the agent said anything."
                               : "Nothing here yet."}
@@ -404,11 +404,34 @@ export function AgentThreadView<D extends ThreadResultDef>(
               // eslint-disable-next-line layout/no-adhoc-layout -- corner pin on an external Button (self-renders null when hidden), as in TranscriptView
               className="absolute bottom-2 right-2 z-nav"
             />
-          </div>
+            </ThreadBodyBox>
           )
         }
         footer={open ? composer : null}
       />
     </PromptComposerProvider>
+  );
+}
+
+/**
+ * The thread's body box: the positioning host for the jump-to-bottom pin and,
+ * when the thread folds, the region its header controls — a `FoldMotion` on
+ * the collapsible's content bag, which carries the region's id (never copied
+ * onto a box by hand).
+ */
+function ThreadBodyBox({
+  fold,
+  children,
+}: {
+  fold: CollapsibleContentBindProps | null;
+  children: ReactNode;
+}) {
+  const className = "relative h-full min-h-0";
+  return fold === null ? (
+    <div className={className}>{children}</div>
+  ) : (
+    <FoldMotion {...fold} className={className}>
+      {children}
+    </FoldMotion>
   );
 }

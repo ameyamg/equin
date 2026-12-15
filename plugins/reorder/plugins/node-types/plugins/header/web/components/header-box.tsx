@@ -47,10 +47,11 @@ export function HeaderBox({
   children: ReactNode;
 }) {
   const inSidebar = useInSidebarPanel();
-  const { open, toggle, triggerProps, contentProps } = useCollapsible({
-    open: !(payload.collapsed ?? false),
-    onOpenChange: (next) => onPatch({ collapsed: !next }),
-  });
+  const { open, triggerProps, triggerControlProps, contentProps } =
+    useCollapsible({
+      open: !(payload.collapsed ?? false),
+      onOpenChange: (next) => onPatch({ collapsed: !next }),
+    });
 
   // In a sidebar panel the group is a QUIET section head, not one more nav
   // row: the label alone, set as a sidebar section head (the theme's
@@ -76,9 +77,7 @@ export function HeaderBox({
               SIDEBAR_HEADING_CLASS,
             )}
             disclosure="trailing"
-            open={open}
-            onClick={toggle}
-            aria-controls={triggerProps["aria-controls"]}
+            trigger={triggerControlProps}
           >
             {payload.label || "Group"}
           </SectionHeaderRow>

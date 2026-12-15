@@ -1,7 +1,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import type { CollapsibleTriggerBag } from "@plugins/primitives/plugins/collapsible/web";
 import { SectionHeaderRow } from "../internal/section-header-row";
+
+/** A trigger bag as `useCollapsible` hands one out, its state held here. */
+function bag(open: boolean, onClick: () => void): CollapsibleTriggerBag {
+  const noop = () => {};
+  return {
+    "aria-expanded": open,
+    "aria-controls": "region",
+    onClick,
+    onPointerEnter: noop,
+    onPointerLeave: noop,
+    onFocus: noop,
+    onBlur: noop,
+  };
+}
 
 afterEach(cleanup);
 
@@ -15,9 +30,7 @@ function chevronOf(el: HTMLElement): SVGElement {
 describe("SectionHeaderRow — disclosure", () => {
   it("leads with the chevron by default, always visible", () => {
     render(
-      <SectionHeaderRow open onClick={() => {}}>
-        Queue
-      </SectionHeaderRow>,
+      <SectionHeaderRow trigger={bag(true, () => {})}>Queue</SectionHeaderRow>,
     );
     const button = screen.getByRole("button", { name: "Queue" });
     const chevron = chevronOf(button);
@@ -29,7 +42,7 @@ describe("SectionHeaderRow — disclosure", () => {
   it("trailing: puts the chevron after the label, hidden at rest", () => {
     const onClick = vi.fn();
     render(
-      <SectionHeaderRow open onClick={onClick} disclosure="trailing">
+      <SectionHeaderRow trigger={bag(true, onClick)} disclosure="trailing">
         <span>Queue</span>
         <span>6</span>
       </SectionHeaderRow>,
@@ -48,7 +61,7 @@ describe("SectionHeaderRow — disclosure", () => {
 
   it("trailing: reveals the chevron while the row is hovered", () => {
     render(
-      <SectionHeaderRow open onClick={() => {}} disclosure="trailing">
+      <SectionHeaderRow trigger={bag(true, () => {})} disclosure="trailing">
         Queue
       </SectionHeaderRow>,
     );
@@ -62,7 +75,7 @@ describe("SectionHeaderRow — disclosure", () => {
 
   it("trailing: keeps the chevron shown while the section is collapsed", () => {
     render(
-      <SectionHeaderRow open={false} onClick={() => {}} disclosure="trailing">
+      <SectionHeaderRow trigger={bag(false, () => {})} disclosure="trailing">
         Queue
       </SectionHeaderRow>,
     );
@@ -73,8 +86,7 @@ describe("SectionHeaderRow — disclosure", () => {
   it("rule: ruleClassName lands on the rule's box", () => {
     render(
       <SectionHeaderRow
-        open
-        onClick={() => {}}
+        trigger={bag(true, () => {})}
         disclosure="trailing"
         rule
         ruleClassName={cn("hidden")}
@@ -91,8 +103,7 @@ describe("SectionHeaderRow — disclosure", () => {
     const onPointerEnter = vi.fn();
     render(
       <SectionHeaderRow
-        open
-        onClick={() => {}}
+        trigger={bag(true, () => {})}
         disclosure="trailing"
         onPointerEnter={onPointerEnter}
       >
@@ -108,7 +119,7 @@ describe("SectionHeaderRow — disclosure none", () => {
   it("draws no chevron and reserves no box, but stays the disclosure control", () => {
     const onClick = vi.fn();
     render(
-      <SectionHeaderRow open={false} onClick={onClick} disclosure="none">
+      <SectionHeaderRow trigger={bag(false, onClick)} disclosure="none">
         Tracks
       </SectionHeaderRow>,
     );
@@ -122,8 +133,7 @@ describe("SectionHeaderRow — disclosure none", () => {
   it("mutes the label while collapsed, full strength while open", () => {
     const { rerender } = render(
       <SectionHeaderRow
-        open={false}
-        onClick={() => {}}
+        trigger={bag(false, () => {})}
         disclosure="none"
         variant="title"
       >
@@ -134,8 +144,7 @@ describe("SectionHeaderRow — disclosure none", () => {
     expect(button.className).toContain("text-muted-foreground");
     rerender(
       <SectionHeaderRow
-        open
-        onClick={() => {}}
+        trigger={bag(true, () => {})}
         disclosure="none"
         variant="title"
       >
@@ -152,8 +161,7 @@ describe("SectionHeaderRow — disclosure none", () => {
     const onAction = vi.fn();
     render(
       <SectionHeaderRow
-        open={false}
-        onClick={onClick}
+        trigger={bag(false, onClick)}
         disclosure="none"
         actions={
           <button type="button" onClick={onAction}>
@@ -184,7 +192,7 @@ describe("SectionHeaderRow — disclosure none", () => {
 describe("SectionHeaderRow — lead keeps the card behaviour", () => {
   it("does not mute a collapsed title", () => {
     render(
-      <SectionHeaderRow open={false} onClick={() => {}} variant="title">
+      <SectionHeaderRow trigger={bag(false, () => {})} variant="title">
         Tracks
       </SectionHeaderRow>,
     );
@@ -197,7 +205,7 @@ describe("SectionHeaderRow — lead keeps the card behaviour", () => {
 describe("SectionHeaderRow — end disclosure with a rule", () => {
   it("puts a faint, always-visible chevron at the far end that brightens on hover", () => {
     render(
-      <SectionHeaderRow open onClick={() => {}} disclosure="end">
+      <SectionHeaderRow trigger={bag(true, () => {})} disclosure="end">
         Queue
       </SectionHeaderRow>,
     );
@@ -217,7 +225,7 @@ describe("SectionHeaderRow — end disclosure with a rule", () => {
   it("rule: draws a decorative hairline after the label run, inside the control", () => {
     const onClick = vi.fn();
     render(
-      <SectionHeaderRow open onClick={onClick} disclosure="end" rule>
+      <SectionHeaderRow trigger={bag(true, onClick)} disclosure="end" rule>
         <span>Queue</span>
         <span>6</span>
       </SectionHeaderRow>,
@@ -238,10 +246,30 @@ describe("SectionHeaderRow — end disclosure with a rule", () => {
 
   it("draws no rule by default", () => {
     render(
-      <SectionHeaderRow open onClick={() => {}} disclosure="end">
+      <SectionHeaderRow trigger={bag(true, () => {})} disclosure="end">
         Queue
       </SectionHeaderRow>,
     );
     expect(document.querySelector('[data-slot="separator"]')).toBeNull();
+  });
+});
+
+describe("SectionHeaderRow — the trigger", () => {
+  it("takes its state, region and toggle from the trigger bag", () => {
+    const onClick = vi.fn();
+    render(
+      <SectionHeaderRow trigger={bag(false, onClick)}>Queue</SectionHeaderRow>,
+    );
+    const button = screen.getByRole("button", { name: "Queue" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.getAttribute("aria-controls")).toBe("region");
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("a collapsible header with no trigger and no Collapsible around it throws", () => {
+    expect(() => render(<SectionHeaderRow>Queue</SectionHeaderRow>)).toThrow(
+      /needs a `trigger`/,
+    );
   });
 });

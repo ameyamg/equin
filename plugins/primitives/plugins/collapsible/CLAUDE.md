@@ -51,7 +51,7 @@ a disclosure and stays a plain slice.
 ## `useCollapsible` hands out a trigger bag and a content bag
 
 `useCollapsible()` is for building your **own** trigger and content.
-`contentProps` (`open`, `id`, `role="region"`) goes on a `<FoldMotion>`, so the
+`contentProps` (`open`, `warm`, `fold`) goes on a `<FoldMotion>`, so the
 content folds and the trigger's `aria-controls` points at it:
 
 ```tsx
@@ -75,6 +75,47 @@ disagree about what the trigger does. Before the split, the only bag carried
 `type` and a host that owned its element had to hand-pick the three fields it
 could accept — which is how `sidebar-pane-section` used to read them one by one.
 
+### A trigger names only a fold the hook issued: the fold token
+
+`contentProps.fold` is an opaque **fold token** (`FoldToken`,
+`web/internal/fold-token.ts`), minted by the hook once per region. The
+region's id is never handed out on its own (`contentId` is gone, from the
+return and from the context): `FoldMotion` reads it off the token, so the box
+carrying the id — the one the trigger's `aria-controls` names — is always a
+`FoldMotion`, and it takes the `region` role with it. A box hand-built with an
+`id` / `role` cannot name the region any more; spread the bag. A reader that
+needs the trigger's attributes (a `Row`, a fact row) spreads the trigger bag
+(`triggerControlProps`, `CollapsibleTriggerBag`) — or picks fields from it,
+when it must leave the warm handlers out (the health report mounts a row's
+detail only once expanded).
+
+A mounted `FoldMotion` registers under its token (`registerFold`, with the
+open state it draws) while it is drawn — present, or warm. Nothing reads the
+registry yet: it is what the fold check (task A2 of
+`research/2026-12-15-global-disclosure-fold-structural.md`) reads on a
+closed→open flip to tell a region that folds from one nothing draws. A token
+the hook did not mint throws.
+
+### One trigger over several regions: `parts`
+
+`useCollapsible({ parts: ["nav", "pinned"] })` returns `partProps(key)`
+instead of `contentProps`: one content bag per region, each its own
+`<FoldMotion {...partProps("nav")}>`, while the trigger's `aria-controls`
+names them all (space-separated). Keys are the regions' identity: a part's id
+is minted once per key, so re-creating the `parts` array keeps it. A key not
+declared throws. Name the hook's return by its type (`UseCollapsibleReturn`,
+`UseCollapsiblePartsReturn<K>`), never `ReturnType<typeof useCollapsible>`:
+the hook is overloaded.
+
+### The compound context carries the bags
+
+`useCollapsibleContext()` (`CollapsibleCtx`) is `{ open, toggle,
+triggerControlProps, contentProps }`: a piece under a `<Collapsible>` that is
+the trigger spreads `triggerControlProps` (`SectionHeaderRow` does,
+`CollapsibleTrigger` does), the content is `CollapsibleContent` (a `FoldMotion`
+on `contentProps`). `open` is for chrome and for code that must know the state
+(the Claude sign-in remedy opens its row before signing in).
+
 ## `CollapsibleContent` folds with motion
 
 A flip of `open` after mount tweens the content's height and opacity (200 ms
@@ -90,7 +131,7 @@ A flip mid-tween reverses from the in-flight frame. Under
 `prefers-reduced-motion` the tween has no duration.
 
 The tween runs on a wrapper the primitive owns (`data-slot="collapsible-content"`,
-which carries the `id` / `role` / `data-state`); the caller's `className` and
+which carries the `id` / `role` (from the fold token) and `data-state`); the caller's `className` and
 props go on the box inside it. So padding, a border or a rule tweens down with
 the rest instead of the fold stopping at the padding and then jumping, and the
 wrapper clips only while it moves — a sticky header or a spilling popover inside
@@ -103,8 +144,10 @@ context, no `region` role — for a fold whose open state lives elsewhere: a
 flat list (closing a node removes sibling rows — the tree, a section of
 rows): those fold through `virtual-rows/row-fold` (`RowFoldColumn` /
 `useRowFold`), which moves rows by transform and clip instead of tweening a
-height that relays out every row below. `CollapsibleContent` is `FoldMotion` plus the context's state, id
-and role. Its props land on the moving box, so padding, borders and vertical
+height that relays out every row below. Given a `fold` token (spread from
+`contentProps` / `partProps`) it is a collapsible's region: its id and
+`region` role come from the token. `CollapsibleContent` is `FoldMotion` on
+the context's `contentProps`. Its props land on the moving box, so padding, borders and vertical
 margins go on a box INSIDE it; a sideways bleed (a negative inline margin) may
 sit on it. `onOpened` fires once an unfold has settled at full height — the
 moment the content's final layout is on screen, e.g. to scroll an action inside
@@ -240,13 +283,17 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `CollapsibleCtx`
     - `CollapsibleProps`
     - `CollapsibleProviderProps`
+    - `CollapsibleTriggerBag`
     - `CollapsibleTriggerControlProps`
     - `CollapsibleTriggerProps`
     - `CollapsibleWarmHandlers`
     - `ExpandAllButtonProps`
     - `FoldMotionProps`
+    - `FoldToken`
     - `PinnedFoldProps`
     - `UseCollapsibleOptions`
+    - `UseCollapsiblePartsOptions`
+    - `UseCollapsiblePartsReturn`
     - `UseCollapsibleReturn`
     - `UseExpandAllReturn`
   - Exports (values):

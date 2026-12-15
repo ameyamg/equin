@@ -3,6 +3,7 @@ import { Children, type ReactNode } from "react";
 import {
   FoldMotion,
   useCollapsible,
+  type UseCollapsibleReturn,
 } from "@plugins/primitives/plugins/collapsible/web";
 import { Card } from "@plugins/primitives/plugins/css/plugins/card/web";
 import { Overlay } from "@plugins/primitives/plugins/css/plugins/overlay/web";
@@ -357,7 +358,7 @@ export function TimelineLine({
   );
 }
 
-type Collapsible = ReturnType<typeof useCollapsible>;
+type Collapsible = UseCollapsibleReturn;
 
 function GhostRow({
   icon,

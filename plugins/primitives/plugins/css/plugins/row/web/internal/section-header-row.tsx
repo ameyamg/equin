@@ -9,6 +9,7 @@ import type React from "react";
 import {
   CollapsibleChevron,
   useCollapsibleContext,
+  type CollapsibleTriggerBag,
   type CollapsibleWarmHandlers,
 } from "@plugins/primitives/plugins/collapsible/web";
 import {
@@ -135,12 +136,13 @@ export interface SectionHeaderRowProps extends Passthrough {
    *  to its header. */
   focusRef?: React.Ref<RowFocus>;
   /**
-   * Rotates the chevron and feeds aria-expanded. Optional: when omitted, falls
-   * back to the surrounding <Collapsible> context.
+   * The disclosure this header triggers: `useCollapsible`'s
+   * `triggerControlProps` (its open state, the region it controls, the toggle
+   * and the warm-up of that region). Optional: when omitted, the surrounding
+   * <Collapsible>'s trigger bag. A header is never a trigger over a bare
+   * `open` + `onClick`: what it controls comes with what it toggles.
    */
-  open?: boolean;
-  /** Click handler. Optional: falls back to the collapsible context's toggle. */
-  onClick?: () => void;
+  trigger?: CollapsibleTriggerBag;
   /**
    * Typographic variant — see {@link SectionHeaderVariant}. Defaults to
    * `"eyebrow"`; a header showing DATA rather than a label wants `"value"`.
@@ -195,19 +197,15 @@ export interface SectionHeaderRowProps extends Passthrough {
 
 /**
  * Collapsible section header row. Drop-in for the eyebrow/title
- * <CollapsibleTrigger> pattern: when rendered inside a <Collapsible>, it reads
- * open/toggle/contentId from context (deliberate deviation from the plan's
- * "explicit open" stance — the real usage is the compound <Collapsible> +
- * <CollapsibleContent> pattern, so the header must integrate with context to
- * be a clean drop-in that preserves the aria-controls a11y wiring). Pass
- * explicit `open`/`onClick` for standalone use outside a Collapsible.
+ * <CollapsibleTrigger> pattern: inside a <Collapsible> it spreads the
+ * context's trigger bag; outside one, pass `trigger` — a `useCollapsible`'s
+ * `triggerControlProps` — so the region it controls always comes with it.
  *
  * `collapsible={false}` is the same row WITHOUT the disclosure affordance — the
  * one-line section header, where the row IS the section.
  */
 export function SectionHeaderRow({
-  open: openProp,
-  onClick: onClickProp,
+  trigger: triggerProp,
   variant = "eyebrow",
   actions,
   collapsible = true,
@@ -254,17 +252,22 @@ export function SectionHeaderRow({
     label
   );
   const ctx = useCollapsibleContext();
+  const trigger = triggerProp ?? ctx?.triggerControlProps;
+  if (collapsible && trigger === undefined)
+    throw new Error(
+      "SectionHeaderRow: a collapsible header needs a `trigger` (useCollapsible's triggerControlProps) or a surrounding <Collapsible> — or collapsible={false}",
+    );
   // Resting the pointer on (or focusing) the header warms its content, so the
-  // click that opens it does not first pay for mounting it
-  // (`CollapsibleCtx.warm`); leaving lets it go. Each collapsible path below
-  // lands these after the passthrough, composed with the caller's own
-  // handlers (read by name).
+  // click that opens it does not first pay for mounting it (the trigger bag's
+  // warm handlers); leaving lets it go. Each collapsible path below lands
+  // these after the passthrough, composed with the caller's own handlers
+  // (read by name).
   type WarmHandler =
     ((e: React.SyntheticEvent<HTMLElement>) => void) | undefined;
   const warmOn =
     (warmer: keyof CollapsibleWarmHandlers, caller: WarmHandler) =>
     (e: React.SyntheticEvent<HTMLElement>) => {
-      ctx?.warmHandlers[warmer]();
+      trigger?.[warmer]();
       caller?.(e);
     };
   const onWarmEnter = warmOn(
@@ -277,8 +280,9 @@ export function SectionHeaderRow({
   );
   const onWarmFocus = warmOn("onFocus", rest.onFocus as WarmHandler);
   const onWarmBlur = warmOn("onBlur", rest.onBlur as WarmHandler);
-  const open = openProp ?? ctx?.open ?? false;
-  const onClick = onClickProp ?? ctx?.toggle;
+  const open = trigger?.["aria-expanded"] ?? false;
+  const onClick = trigger?.onClick;
+  const controls = trigger?.["aria-controls"];
   const trailing = disclosure === "trailing";
   const lead = disclosure === "lead";
   // Called unconditionally (hooks), but only WIRED on the trailing path: a lead
@@ -334,7 +338,7 @@ export function SectionHeaderRow({
         // does not draw it (its section's SidebarRailRule stands for it).
         rail="none"
         aria-expanded={open}
-        aria-controls={ctx?.contentId}
+        aria-controls={controls}
         onClick={onClick}
         actionsAlwaysVisible
         actions={actions}
@@ -391,7 +395,7 @@ export function SectionHeaderRow({
         // does not draw it (its section's SidebarRailRule stands for it).
         rail="none"
         aria-expanded={open}
-        aria-controls={ctx?.contentId}
+        aria-controls={controls}
         onClick={onClick}
         actionsAlwaysVisible
         hover="muted"
@@ -445,7 +449,7 @@ export function SectionHeaderRow({
       // does not draw it (its section's SidebarRailRule stands for it).
       rail="none"
       aria-expanded={open}
-      aria-controls={ctx?.contentId}
+      aria-controls={controls}
       onClick={onClick}
       actionsAlwaysVisible
       actions={actions}

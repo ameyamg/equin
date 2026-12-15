@@ -24412,13 +24412,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `AgentThreadSlots.StepLabel` "TodoWrite" → `TodoWriteStepLabel`
           - `AgentThreadSlots.StepLabel` "AskUserQuestion" → `AskUserQuestionStepLabel`
           - `AgentThreadSlots.StepLabel` "^(Agent|Task)$" → `AgentStepLabel`
-        - Uses: 78 symbols — full list in [`plugins/conversations/plugins/agent-thread/REFERENCE.md`](../plugins/conversations/plugins/agent-thread/REFERENCE.md)
+        - Uses: 79 symbols — full list in [`plugins/conversations/plugins/agent-thread/REFERENCE.md`](../plugins/conversations/plugins/agent-thread/REFERENCE.md)
           - `conversations/conversation-view/pending-turn` ×10
           - `network/live/live-state` ×7
+          - `primitives/collapsible` ×5
           - `conversations/conversation-view/jsonl-viewer` ×4
           - `conversations/conversation-view` ×4
           - `infra/endpoints` ×4
-          - `primitives/collapsible` ×4
           - `conversations/conversation-view/user-message` ×2
           - `primitives/css/fill` ×2
           - `primitives/css/status-dot` ×2
@@ -27072,6 +27072,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `conversations/conversation-view/jsonl-viewer/row-actions.EventRowActions`
                   - `primitives/collapsible.FoldMotion`
                   - `primitives/collapsible.useCollapsible`
+                  - `primitives/collapsible.UseCollapsibleReturn`
                   - `primitives/css/card.Card`
                   - `primitives/css/center.Center`
                   - `primitives/css/fill.Fill`
@@ -61831,13 +61832,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CollapsibleCtx`
           - `CollapsibleProps`
           - `CollapsibleProviderProps`
+          - `CollapsibleTriggerBag`
           - `CollapsibleTriggerControlProps`
           - `CollapsibleTriggerProps`
           - `CollapsibleWarmHandlers`
           - `ExpandAllButtonProps`
           - `FoldMotionProps`
+          - `FoldToken`
           - `PinnedFoldProps`
           - `UseCollapsibleOptions`
+          - `UseCollapsiblePartsOptions`
+          - `UseCollapsiblePartsReturn`
           - `UseCollapsibleReturn`
           - `UseExpandAllReturn`
         - Exports (values):
@@ -63111,6 +63116,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Web:
             - Uses:
               - `primitives/collapsible.CollapsibleChevron`
+              - `primitives/collapsible.CollapsibleTriggerBag`
               - `primitives/collapsible.CollapsibleWarmHandlers`
               - `primitives/collapsible.useCollapsibleContext`
               - `primitives/css/fill.Fill`
@@ -64428,7 +64434,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 205 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 206 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×12
@@ -64440,6 +64446,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/control-panel` ×4
           - `primitives/css/sticky/stack` ×4
           - `primitives/rank-reorder` ×4
+          - `primitives/collapsible` ×3
           - `primitives/css/row` ×3
           - `primitives/css/spacing` ×3
           - `primitives/css/text` ×3
@@ -64448,7 +64455,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/loading` ×3
           - `primitives/row-actions` ×3
           - `config_v2` ×2
-          - `primitives/collapsible` ×2
           - `primitives/css/fill` ×2
           - `primitives/css/overlay` ×2
           - `primitives/css/status-dot` ×2
@@ -74833,9 +74839,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `HealthReport.Row` ×26
           - `HealthReport.Cause` ← `infra.health.internet`
         - Contributes: `ActionBar.Lead` → `HealthReportButton`
-        - Uses: 42 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+        - Uses: 43 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `primitives/slot-render` ×7
-          - `primitives/collapsible` ×4
+          - `primitives/collapsible` ×5
           - `network/live/live-state` ×3
           - `primitives/css/activity-ring` ×3
           - `primitives/css/ui-kit` ×3

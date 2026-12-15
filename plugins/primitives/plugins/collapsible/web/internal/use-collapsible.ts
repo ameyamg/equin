@@ -2,6 +2,7 @@ import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/c
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { createHoverIntent } from "@plugins/primitives/plugins/overlay/plugins/hover-popover/core";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { foldRegionId, mintFoldToken, type FoldToken } from "./fold-token";
 import { z } from "zod";
 import {
   defineKept,
@@ -21,6 +22,18 @@ export interface UseCollapsibleOptions {
    * (the owner of `open` keeps it).
    */
   keep?: string;
+}
+
+/**
+ * One trigger over several regions (Mail's sidebar "More": tucked entries in
+ * more than one list): each key names a region, `partProps(key)` is its
+ * content bag, and the trigger's `aria-controls` names them all. The keys are
+ * the regions' identity, so keep them stable.
+ */
+export interface UseCollapsiblePartsOptions<
+  K extends string,
+> extends UseCollapsibleOptions {
+  parts: readonly K[];
 }
 
 const keptOpen = defineKept({
@@ -56,18 +69,30 @@ export interface CollapsibleWarmHandlers {
 }
 
 /**
+ * The whole trigger: what makes a host the collapsible's trigger
+ * ({@link CollapsibleTriggerControlProps}) and what warms its content
+ * ({@link CollapsibleWarmHandlers}). `triggerControlProps`, and what
+ * `SectionHeaderRow`'s `trigger` takes.
+ */
+export type CollapsibleTriggerBag = CollapsibleTriggerControlProps &
+  CollapsibleWarmHandlers;
+
+/**
  * What makes a box the collapsible's content: the open state it folds on, and
- * the id / `region` role the trigger's `aria-controls` points at. Spread onto
- * `<FoldMotion>` — the content is never `{open && …}`, which drops the motion.
+ * the fold token the box registers under — `FoldMotion` reads the region's id
+ * off it, the one the trigger's `aria-controls` names, and takes the `region`
+ * role. Spread onto `<FoldMotion>` — the content is never `{open && …}`, which
+ * drops the motion. The id is not handed out: a trigger can only name a region
+ * the hook issued, and only a `FoldMotion` can be that region.
  */
 export interface CollapsibleContentBindProps {
   open: boolean;
   warm: boolean;
-  id: string;
-  role: "region";
+  fold: FoldToken;
 }
 
-export interface UseCollapsibleReturn {
+/** What every `useCollapsible` returns: the state and the trigger. */
+interface UseCollapsibleBase {
   /** For the trigger's chrome (a chevron, a label) — never to gate the
    *  content: that is `contentProps` on a `<FoldMotion>`. */
   open: boolean;
@@ -83,34 +108,83 @@ export interface UseCollapsibleReturn {
   warm: boolean;
   warmHandlers: CollapsibleWarmHandlers;
   /** {@link CollapsibleTriggerControlProps} — for a host that owns its element. */
-  triggerControlProps: CollapsibleTriggerControlProps & CollapsibleWarmHandlers;
+  triggerControlProps: CollapsibleTriggerBag;
   /**
    * The same semantics for a RAW `<button>` you render yourself, plus the
    * `type="button"` that keeps it from submitting a surrounding form. Derived
    * from `triggerControlProps` rather than written beside it, so the two can
    * never disagree about what the trigger does.
    */
-  triggerProps: CollapsibleTriggerControlProps &
-    CollapsibleWarmHandlers & { type: "button" };
+  triggerProps: CollapsibleTriggerBag & { type: "button" };
+  chevronClassName: ClassName;
+}
+
+export interface UseCollapsibleReturn extends UseCollapsibleBase {
   /**
    * {@link CollapsibleContentBindProps} — spread onto `<FoldMotion>` so the
    * content folds with motion: `<FoldMotion {...contentProps}>…</FoldMotion>`.
    */
   contentProps: CollapsibleContentBindProps;
-  contentId: string;
-  chevronClassName: ClassName;
+}
+
+export interface UseCollapsiblePartsReturn<
+  K extends string,
+> extends UseCollapsibleBase {
+  /** Region `key`'s content bag — spread onto its `<FoldMotion>`. Throws for
+   *  a key not in `parts`. */
+  partProps: (key: K) => CollapsibleContentBindProps;
 }
 
 /** How long the pointer rests on a trigger before its content warms. */
 const WARM_INTENT_MS = 100;
 
-export function useCollapsible({
-  defaultOpen = false,
-  open: controlledOpen,
-  onOpenChange,
-  keep,
-}: UseCollapsibleOptions = {}): UseCollapsibleReturn {
-  const contentId = useId();
+/** The single region's key, when no `parts` are declared. */
+const ONE_PART = "";
+
+// Name the return by its type (`UseCollapsibleReturn`), never by
+// `ReturnType<typeof useCollapsible>`: an overloaded hook has two.
+export function useCollapsible<K extends string>(
+  options: UseCollapsiblePartsOptions<K>,
+): UseCollapsiblePartsReturn<K>;
+export function useCollapsible(
+  options?: UseCollapsibleOptions,
+): UseCollapsibleReturn;
+export function useCollapsible(
+  options: UseCollapsibleOptions & { parts?: readonly string[] } = {},
+): UseCollapsibleReturn | UseCollapsiblePartsReturn<string> {
+  const {
+    defaultOpen = false,
+    open: controlledOpen,
+    onOpenChange,
+    keep,
+    parts,
+  } = options;
+  const baseId = useId();
+  // One token per region, minted once per key and kept for the hook's life,
+  // so a region's id is stable however often the caller re-creates `parts`.
+  const partsKey = parts === undefined ? null : parts.join("\u0000");
+  const [minted] = useState(() => new Map<string, FoldToken>());
+  const tokens = useMemo(() => {
+    const keys = partsKey === null ? [ONE_PART] : partsKey.split("\u0000");
+    const byKey = new Map<string, FoldToken>();
+    keys.forEach((key) => {
+      let token = minted.get(key);
+      if (token === undefined) {
+        // Numbered by how many were minted, never by position: a key
+        // added after another was dropped must not reuse its id.
+        token = mintFoldToken(
+          partsKey === null ? baseId : `${baseId}-${minted.size}`,
+        );
+        minted.set(key, token);
+      }
+      byKey.set(key, token);
+    });
+    return byKey;
+  }, [partsKey, minted, baseId]);
+  const controls = useMemo(
+    () => [...tokens.values()].map(foldRegionId).join(" "),
+    [tokens],
+  );
   const isControlled = controlledOpen !== undefined;
   const [internalOpen, setInternalOpen] = useKept(keptOpen, defaultOpen, {
     key: isControlled ? null : (keep ?? null),
@@ -148,25 +222,34 @@ export function useCollapsible({
   }, [open, isControlled, onOpenChange, setInternalOpen]);
 
   return useMemo(() => {
-    const triggerControlProps = {
+    const triggerControlProps: CollapsibleTriggerBag = {
       "aria-expanded": open,
-      "aria-controls": contentId,
+      "aria-controls": controls,
       onClick: toggle,
       ...warmHandlers,
     };
-    return {
+    const contentOf = (key: string): CollapsibleContentBindProps => {
+      const fold = tokens.get(key);
+      if (fold === undefined)
+        throw new Error(
+          `useCollapsible: no part "${key}" — declare it in \`parts\` (${[...tokens.keys()].join(", ")})`,
+        );
+      return { open, warm, fold };
+    };
+    const base: UseCollapsibleBase = {
       open,
       toggle,
       warm,
       warmHandlers,
       triggerControlProps,
       triggerProps: { type: "button" as const, ...triggerControlProps },
-      contentProps: { open, warm, id: contentId, role: "region" as const },
-      contentId,
       chevronClassName: cn(
         "transition-transform duration-200",
         open && "rotate-90",
       ),
     };
-  }, [open, toggle, warm, warmHandlers, contentId]);
+    return partsKey === null
+      ? { ...base, contentProps: contentOf(ONE_PART) }
+      : { ...base, partProps: contentOf };
+  }, [open, toggle, warm, warmHandlers, controls, tokens, partsKey]);
 }

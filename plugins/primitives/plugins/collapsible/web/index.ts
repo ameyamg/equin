@@ -22,13 +22,17 @@ export type {
 export {
   useCollapsible,
   type CollapsibleTriggerControlProps,
+  type CollapsibleTriggerBag,
   type CollapsibleContentBindProps,
   type CollapsibleWarmHandlers,
 } from "./internal/use-collapsible";
 export type {
   UseCollapsibleOptions,
+  UseCollapsiblePartsOptions,
   UseCollapsibleReturn,
+  UseCollapsiblePartsReturn,
 } from "./internal/use-collapsible";
+export type { FoldToken } from "./internal/fold-token";
 
 export { PinnedFold } from "./internal/pinned-fold";
 export type { PinnedFoldProps } from "./internal/pinned-fold";

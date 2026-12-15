@@ -496,7 +496,7 @@ function PartCard({
   "data-geo": geo,
 }: PartCardProps) {
   const depth = useContext(CardDepthContext);
-  const { open, toggle, triggerControlProps, contentProps } = useCollapsible(
+  const { open, triggerControlProps, contentProps } = useCollapsible(
     typeof collapsible === "object"
       ? collapsible
       : { defaultOpen: collapsible !== "closed" },
@@ -519,8 +519,10 @@ function PartCard({
         <SectionHeaderRow
           variant="title"
           className="part-card-head-row"
-          open={open}
-          onClick={toggle}
+          // What makes the row this card's trigger: its open state, the
+          // region it controls, the toggle and the warm-up of that region
+          // while the pointer rests on the head.
+          trigger={triggerControlProps}
           // Written at both rows, not hoisted: the row-actions lint follows
           // `actions` only into an `actions` attribute.
           actions={
@@ -533,14 +535,6 @@ function PartCard({
               </ControlSizeProvider>
             )
           }
-          // What makes the row this card's trigger, beside its click: the
-          // region it controls, and the warm-up of that region while the
-          // pointer rests on the head.
-          aria-controls={triggerControlProps["aria-controls"]}
-          onPointerEnter={triggerControlProps.onPointerEnter}
-          onPointerLeave={triggerControlProps.onPointerLeave}
-          onFocus={triggerControlProps.onFocus}
-          onBlur={triggerControlProps.onBlur}
         >
           {icon}
           {title}

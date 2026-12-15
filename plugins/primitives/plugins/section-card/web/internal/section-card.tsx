@@ -168,7 +168,7 @@ function InspectorSection({
   // body's presence — so the two can never drift into "a chevron over nothing"
   // or "a body with no way to open it".
   //
-  // The row reads `open` / `toggle` / `contentId` off the Collapsible context,
+  // The row spreads the Collapsible context's trigger bag (state, region, toggle),
   // so the chevron, the aria wiring, and the actions-as-sibling split (no
   // nested <button>) all come for free.
   const header = (

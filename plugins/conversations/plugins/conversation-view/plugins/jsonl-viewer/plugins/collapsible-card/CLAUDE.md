@@ -10,6 +10,7 @@
     - `conversations/conversation-view/jsonl-viewer/row-actions.EventRowActions`
     - `primitives/collapsible.FoldMotion`
     - `primitives/collapsible.useCollapsible`
+    - `primitives/collapsible.UseCollapsibleReturn`
     - `primitives/css/card.Card`
     - `primitives/css/center.Center`
     - `primitives/css/fill.Fill`

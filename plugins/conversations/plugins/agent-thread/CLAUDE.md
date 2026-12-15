@@ -196,13 +196,13 @@ waking a hibernated agent with nothing new to show. A refused resume is a toast.
     - `AgentThreadSlots.StepLabel` "TodoWrite" → `TodoWriteStepLabel`
     - `AgentThreadSlots.StepLabel` "AskUserQuestion" → `AskUserQuestionStepLabel`
     - `AgentThreadSlots.StepLabel` "^(Agent|Task)$" → `AgentStepLabel`
-  - Uses: 78 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 79 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations/conversation-view/pending-turn` ×10
     - `network/live/live-state` ×7
+    - `primitives/collapsible` ×5
     - `conversations/conversation-view/jsonl-viewer` ×4
     - `conversations/conversation-view` ×4
     - `infra/endpoints` ×4
-    - `primitives/collapsible` ×4
     - `conversations/conversation-view/user-message` ×2
     - `primitives/css/fill` ×2
     - `primitives/css/status-dot` ×2

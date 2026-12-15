@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { CollapsibleTriggerBag } from "@plugins/primitives/plugins/collapsible/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 
@@ -26,24 +27,19 @@ export function FactRow({ children }: { children: ReactNode }): ReactNode {
 
 /** A ruled fact row that is a button: it folds `FactRowDetail` out under it. */
 export function FactRowButton({
-  expanded,
-  controls,
-  onClick,
+  trigger,
   children,
 }: {
-  expanded: boolean;
-  /** The id of the body it folds. */
-  controls: string;
-  onClick: () => void;
+  /** The fold's trigger bag (`useCollapsible`'s `triggerControlProps`, or a
+   *  `<Collapsible>`'s): its state, the body it folds and its toggle. */
+  trigger: CollapsibleTriggerBag;
   children: ReactNode;
 }): ReactNode {
   return (
     <Line
       as="button"
       type="button"
-      aria-expanded={expanded}
-      aria-controls={controls}
-      onClick={onClick}
+      {...trigger}
       // eslint-disable-next-line rail/no-adhoc-band -- No flaw: this IS the local part that owns the strip (FactRow); its rule spans the card's text column on purpose, which a Band (rule on the region's edge) does not draw
       className="min-h-10 w-full gap-md border-t py-xs text-left first:border-t-0"
     >

@@ -165,10 +165,19 @@ wrapping the control. Address the control the way a user does
 (`getByRole("button", { name })`), not by clicking a `data-testid` you put on the
 row.
 
-## `SectionHeaderRow`: where the disclosure sits
+## `SectionHeaderRow`: what it triggers, and where the disclosure sits
 
-`SectionHeaderRow` is `Row` as a collapsible header. `disclosure` places its
-chevron:
+`SectionHeaderRow` is `Row` as a collapsible header. What it triggers is a
+**trigger bag**, never a bare `open` + `onClick`: under a `<Collapsible>` /
+`<CollapsibleProvider>` it spreads the context's `triggerControlProps`;
+outside one it takes `trigger={useCollapsible(…).triggerControlProps}`
+(`Part.Card`, the reorder header). The bag carries the open state
+(`aria-expanded`, the chevron), the region it controls (`aria-controls`, an
+id only the collapsible hands out), the toggle and the warm handlers
+(composed with a caller's own). A collapsible header with neither throws;
+`collapsible={false}` needs none.
+
+`disclosure` places its chevron:
 
 - **`"lead"`** (default) — before the label, always visible; a static header
   (`collapsible={false}`) keeps the chevron's box invisible so a mixed stack
@@ -227,6 +236,7 @@ genuine transient-chrome list escapes with
 - Web:
   - Uses:
     - `primitives/collapsible.CollapsibleChevron`
+    - `primitives/collapsible.CollapsibleTriggerBag`
     - `primitives/collapsible.CollapsibleWarmHandlers`
     - `primitives/collapsible.useCollapsibleContext`
     - `primitives/css/fill.Fill`

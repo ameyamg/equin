@@ -14,9 +14,11 @@ import {
 } from "react";
 import {
   useCollapsible,
-  type CollapsibleWarmHandlers,
+  type CollapsibleContentBindProps,
+  type CollapsibleTriggerBag,
   type UseCollapsibleOptions,
 } from "./use-collapsible";
+import { foldRegionId, registerFold, type FoldToken } from "./fold-token";
 import { foldTiming } from "../../core";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { startFold } from "./fold-clock";
@@ -28,14 +30,19 @@ import { renderMode } from "@plugins/primitives/plugins/dom/plugins/render-mode/
 
 const chevronRightIcon = symbol("chevron-right");
 
+/**
+ * What a compound collapsible publishes to the pieces under it: its state, and
+ * the two bags — the trigger's (spread on a host that owns its element: a
+ * `Row`, a `SectionHeaderRow`'s `trigger`) and the content's (spread on a
+ * `FoldMotion`). The region's id is inside them, never on its own: a trigger
+ * names the region the hook issued, and only a `FoldMotion` can be it.
+ */
 export interface CollapsibleCtx {
+  /** For the trigger's chrome — never to gate the content. */
   open: boolean;
   toggle: () => void;
-  /** See `UseCollapsibleReturn.warm`: a trigger drives it through
-   *  `warmHandlers`, and the content is mounted (hidden) while it holds. */
-  warm: boolean;
-  warmHandlers: CollapsibleWarmHandlers;
-  contentId: string;
+  triggerControlProps: CollapsibleTriggerBag;
+  contentProps: CollapsibleContentBindProps;
 }
 
 const CollapsibleContext = createContext<CollapsibleCtx | null>(null);
@@ -52,8 +59,8 @@ function useCtx() {
 /**
  * Reads the compound collapsible context WITHOUT throwing when absent.
  * Returns null outside a <Collapsible>. Lets context-aware components (e.g.
- * SectionHeaderRow) integrate with the compound pattern's open/toggle/aria
- * wiring while still working standalone. The raw Ctx stays private.
+ * SectionHeaderRow) spread the compound pattern's trigger bag while still
+ * working standalone. The raw Ctx stays private.
  */
 export function useCollapsibleContext(): CollapsibleCtx | null {
   return useContext(CollapsibleContext);
@@ -81,16 +88,16 @@ export function CollapsibleProvider({
   keep,
   children,
 }: CollapsibleProviderProps) {
-  const { open, toggle, warm, warmHandlers, contentId } = useCollapsible({
+  const { open, toggle, triggerControlProps, contentProps } = useCollapsible({
     defaultOpen,
     open: controlledOpen,
     onOpenChange,
     keep,
   });
 
-  const ctxValue = useMemo(
-    () => ({ open, toggle, warm, warmHandlers, contentId }),
-    [open, toggle, warm, warmHandlers, contentId],
+  const ctxValue = useMemo<CollapsibleCtx>(
+    () => ({ open, toggle, triggerControlProps, contentProps }),
+    [open, toggle, triggerControlProps, contentProps],
   );
 
   return <CollapsibleContext value={ctxValue}>{children}</CollapsibleContext>;
@@ -147,7 +154,7 @@ export function CollapsibleTrigger({
   onBlur,
   ...props
 }: CollapsibleTriggerProps) {
-  const { open, toggle, warmHandlers, contentId } = useCtx();
+  const { open, triggerControlProps: trigger } = useCtx();
 
   return (
     // Line container: single-line by contract (the `region-line` root already
@@ -157,23 +164,23 @@ export function CollapsibleTrigger({
         type="button"
         data-slot="collapsible-trigger"
         data-state={open ? "open" : "closed"}
-        aria-expanded={open}
-        aria-controls={contentId}
-        onClick={toggle}
+        aria-expanded={trigger["aria-expanded"]}
+        aria-controls={trigger["aria-controls"]}
+        onClick={trigger.onClick}
         onPointerEnter={(e) => {
-          warmHandlers.onPointerEnter();
+          trigger.onPointerEnter();
           onPointerEnter?.(e);
         }}
         onPointerLeave={(e) => {
-          warmHandlers.onPointerLeave();
+          trigger.onPointerLeave();
           onPointerLeave?.(e);
         }}
         onFocus={(e) => {
-          warmHandlers.onFocus();
+          trigger.onFocus();
           onFocus?.(e);
         }}
         onBlur={(e) => {
-          warmHandlers.onBlur();
+          trigger.onBlur();
           onBlur?.(e);
         }}
         // eslint-disable-next-line layout/no-adhoc-layout -- the trigger is a real <button> (needs type=button); Stack/Frame can't carry button-only attrs, so the flex row stays here
@@ -201,15 +208,9 @@ export function CollapsibleContent({
   children,
   ...props
 }: CollapsibleContentProps) {
-  const { open, warm, contentId } = useCtx();
+  const { contentProps } = useCtx();
   return (
-    <FoldMotion
-      open={open}
-      warm={warm}
-      data-slot="collapsible-content"
-      id={contentId}
-      role="region"
-    >
+    <FoldMotion {...contentProps} data-slot="collapsible-content">
       <div className={className} {...props}>
         {children}
       </div>
@@ -247,6 +248,14 @@ export interface FoldMotionProps extends ComponentProps<"div"> {
    * not exist yet, so a static render leaves it out, as a live page does.
    */
   kind?: "disclosure" | "state";
+  /**
+   * The collapsible region this box is: the token from `contentProps` /
+   * `partProps(key)` (spread them, never pass it by hand). The box takes the
+   * region's id — the one its trigger's `aria-controls` names — and the
+   * `region` role, and registers under the token while mounted. Absent, the
+   * box is a bare fold with no trigger (a tree node's children).
+   */
+  fold?: FoldToken;
 }
 
 /**
@@ -254,9 +263,10 @@ export interface FoldMotionProps extends ComponentProps<"div"> {
  * holds its children while `open` and tweens their height and opacity when
  * `open` flips — kept mounted (and `inert`) after a close until its fold-away
  * has run, then unmounted. `CollapsibleContent` is this box plus the context's
- * open state, id and `region` role; reach for `FoldMotion` directly when the
- * open state lives elsewhere and the box carries no `region` — a tree node's
- * children, opened by the tree's own expand model.
+ * `contentProps`; `<FoldMotion {...contentProps}>` is the same for a hook's
+ * own trigger. With no `fold`, it is a bare fold whose open state lives
+ * elsewhere and which carries no `region` — a tree node's children, opened by
+ * the tree's own expand model.
  *
  * The props land on the moving box, so keep padding and borders on a box
  * INSIDE it: the tween clips this box, and anything on it would stop the fold
@@ -268,10 +278,12 @@ export function FoldMotion({
   onOpened,
   onClosed,
   kind = "disclosure",
+  fold,
   children,
   ...props
 }: FoldMotionProps) {
   const { ref, present } = useFoldMotion(open, onOpened, onClosed);
+  useFoldRegistration(fold, open, present || warm);
   // A static render (HTML for robots, never hydrated) has no click to open a
   // fold with, so a closed disclosure's content is written into the markup,
   // hidden. A closed state is not content: it is left out, as live.
@@ -281,6 +293,9 @@ export function FoldMotion({
   return (
     <div
       {...props}
+      {...(fold === undefined
+        ? {}
+        : { id: foldRegionId(fold), role: "region" as const })}
       ref={ref}
       data-state={open ? "open" : "closed"}
       // Closed and still mounted: laid out nowhere. Static: the `hidden`
@@ -299,6 +314,23 @@ export function FoldMotion({
       {children}
     </div>
   );
+}
+
+/**
+ * Registers a mounted `FoldMotion` under its fold token, with the open state
+ * it draws (re-registered on each flip) — what the fold check (task A2) reads to tell a region that
+ * folds from one nothing draws. Registered while the box is drawn (present,
+ * or warm), so a fold that unmounted is not counted.
+ */
+function useFoldRegistration(
+  fold: FoldToken | undefined,
+  open: boolean,
+  drawn: boolean,
+) {
+  useLayoutEffect(() => {
+    if (fold === undefined || !drawn) return;
+    return registerFold(fold, { open });
+  }, [fold, drawn, open]);
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   CollapsibleChevron,
   CollapsibleContent,
   useCollapsibleContext,
+  type CollapsibleCtx,
 } from "@plugins/primitives/plugins/collapsible/web";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { RowActions } from "@plugins/primitives/plugins/row-actions/web";
@@ -272,6 +273,21 @@ function StaticRow({
   );
 }
 
+/**
+ * What makes a row the trigger of its `Collapsible`: its state, the region it
+ * controls and the toggle, out of the context's trigger bag — without the
+ * bag's warm handlers, which would mount a row's detail (hidden) on hover or
+ * focus: a detail here is mounted only while expanded (its reads run then).
+ */
+function disclosureOf(ctx: CollapsibleCtx) {
+  const { onClick, ...trigger } = ctx.triggerControlProps;
+  return {
+    onClick,
+    "aria-expanded": trigger["aria-expanded"],
+    "aria-controls": trigger["aria-controls"],
+  };
+}
+
 /** The clickable header of an expandable row: the whole row toggles its detail. */
 function ExpandTrigger({
   actions,
@@ -287,13 +303,7 @@ function ExpandTrigger({
     );
   }
   return (
-    <Row
-      onClick={ctx.toggle}
-      aria-expanded={ctx.open}
-      aria-controls={ctx.contentId}
-      actions={actions}
-      actionsAlwaysVisible
-    >
+    <Row {...disclosureOf(ctx)} actions={actions} actionsAlwaysVisible>
       {children}
       <CollapsibleChevron className="text-muted-foreground" />
     </Row>
@@ -464,14 +474,7 @@ function MoreTrigger({ count }: { count: number }) {
     ? "Show fewer checks"
     : `Show ${count} more ${count === 1 ? "check" : "checks"}`;
   return (
-    <Row
-      onClick={ctx.toggle}
-      aria-expanded={ctx.open}
-      aria-controls={ctx.contentId}
-      aria-label={label}
-      title={label}
-      size="sm"
-    >
+    <Row {...disclosureOf(ctx)} aria-label={label} title={label} size="sm">
       <Center className="w-full">
         <Icon
           icon={expandMoreIcon}
