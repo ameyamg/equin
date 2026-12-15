@@ -40,9 +40,9 @@ const chevronIcon = symbol("chevron-right");
 const deleteIcon = symbol("delete");
 const expandIcon = symbol("unfold-more");
 
-/** Folded: the first three lines, fading out. Open: the whole text, scrolling past a cap. */
-const FOLDED =
-  "max-h-[4.6lh] cursor-pointer [mask-image:linear-gradient(black_35%,transparent)]";
+/** Folded: the first three lines, fading out (the fold's peek). Open: the
+ *  whole text, scrolling past a cap. */
+const FOLDED_PEEK = "4.6lh";
 const OPEN = "max-h-96";
 
 /** What the block can do to itself where it is being composed. */
@@ -59,9 +59,11 @@ export interface PastedTextEditing {
 /**
  * A pasted block: a header (`› <icon> Pasted log · N lines`) over the text,
  * folded to its first three lines. A click on the header or the folded text
- * unfolds it, with motion: the three-line preview and the full text are two
- * folds swapping (the header is the collapsible's trigger). Copy shows on hover; with `editing` the text is editable, and
- * Delete and Expand (back to plain text) join Copy.
+ * unfolds it, with motion: one fold peeking (`FoldMotion`'s `peek`), so the
+ * folded preview is the text itself and its height tweens open and back (the
+ * header is the collapsible's trigger). Copy shows on hover; with `editing`
+ * the text is editable — folded too, the same editor throughout — and Delete
+ * and Expand (back to plain text) join Copy.
  *
  * The same block in the composer and in a sent message, so what was pasted
  * looks the same before and after it is sent.
@@ -133,29 +135,19 @@ export function PastedTextBlock({
           </Text>
         </Line>
       </Inset>
-      {/* A summary/full swap, two folds: the first lines fold away as the
-          whole text unfolds (the collapsible's region), and back. */}
-      <FoldMotion open={!open}>
-        <Inset x="sm" b="xs">
-          {/* A click on the folded text unfolds it, as the header does. */}
-          {/* A pointer shortcut: the header button is the keyboard's trigger. */}
-          <Clip axis="y" className={FOLDED} onClick={toggle}>
-            <Text
-              as="pre"
-              variant="code"
-              className="whitespace-pre-wrap break-words"
-            >
-              {body}
-            </Text>
-          </Clip>
-        </Inset>
-      </FoldMotion>
-      <FoldMotion {...contentProps}>
+      {/* One fold, peeking: folded, its first lines are the text itself
+          (editable while composing), and the unfold tweens the clamp open. */}
+      <FoldMotion {...contentProps} peek={FOLDED_PEEK}>
         <Inset x="sm" b="xs">
           <Scroll
             axis="y"
             keep={transient("a pasted block's own text: reopened at its top")}
-            className={OPEN}
+            className={cn(OPEN, !open && "cursor-pointer")}
+            // A pointer shortcut: a click on the folded text unfolds it, as
+            // the header does (the header button is the keyboard's trigger).
+            // While composing, the click also lands the caret where it fell:
+            // the same editor, unfolding around it.
+            onClick={open ? undefined : toggle}
             // Editable (inside the prompt editor): a press on the box around
             // its text field must not move the focus out of the editor to this
             // scroller. Read-only (a sent message): it takes the focus like any

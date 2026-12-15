@@ -394,4 +394,59 @@ describe("CollapsibleContent fold motion", () => {
     expect(observed).toBe(2);
     vi.unstubAllGlobals();
   });
+
+  it("a peek keeps its content live while closed and tweens the clamp, one element throughout", () => {
+    // Clamped inline to 4lh: 40px. Released: 120px. Pinned: 0.
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
+      function (this: HTMLElement) {
+        const max = this.style.maxHeight;
+        const height = max === "4lh" ? 40 : max === "" ? 120 : 0;
+        return { height, top: 0, bottom: height } as DOMRect;
+      },
+    );
+    const closed = vi.fn();
+    function Peek() {
+      const { triggerProps, contentProps } = useCollapsible();
+      return (
+        <>
+          <button {...triggerProps}>Peek</button>
+          <FoldMotion {...contentProps} peek="4lh" onClosed={closed}>
+            <textarea aria-label="body" defaultValue="text" />
+          </FoldMotion>
+        </>
+      );
+    }
+    render(<Peek />);
+    const editor = screen.getByLabelText("body");
+    const box = editor.parentElement!;
+    // Closed: drawn, live (not inert), at its clamp.
+    expect(box.getAttribute("data-state")).toBe("closed");
+    expect(box.hasAttribute("inert")).toBe(false);
+    expect(box.style.maxHeight).toBe("4lh");
+    expect(box.style.overflow).toBe("hidden");
+
+    fireEvent.click(screen.getByText("Peek"));
+    // Pinned at the clamp it rested at, not at 0.
+    expect(box.style.maxHeight).toBe("40px");
+    nextFrame();
+    expect(animations[0]!.keyframes).toEqual([
+      { maxHeight: "40px", opacity: 1 },
+      { maxHeight: "120px", opacity: 1 },
+    ]);
+    act(() => animations[0]!.onfinish!());
+
+    fireEvent.click(screen.getByText("Peek"));
+    nextFrame();
+    expect(animations[1]!.keyframes).toEqual([
+      { maxHeight: "120px", opacity: 1 },
+      { maxHeight: "40px", opacity: 1 },
+    ]);
+    act(() => animations[1]!.onfinish!());
+    // Settled closed: still mounted, the same editor, at its clamp.
+    expect(screen.getByLabelText("body")).toBe(editor);
+    expect(box.style.maxHeight).toBe("4lh");
+    expect(box.style.overflow).toBe("hidden");
+    expect(box.hasAttribute("inert")).toBe(false);
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
 });

@@ -23,15 +23,7 @@ async function renderBlock(submitMode: "enter" | "cmd-enter") {
       />
     </PluginProvider>,
   );
-  // The text is editable unfolded: open the block from its header.
-  const header = await waitFor(() => {
-    const el = container.querySelector<HTMLButtonElement>(
-      "button[aria-expanded]",
-    );
-    expect(el).not.toBeNull();
-    return el!;
-  });
-  fireEvent.click(header);
+  // Folded, as a block lands: its preview is the editor itself.
   const textarea = await waitFor(() => {
     const el = container.querySelector<HTMLTextAreaElement>(
       'textarea[aria-label="Pasted text"]',
@@ -63,5 +55,22 @@ describe("Enter inside a pasted block", () => {
     expect(onSubmit).not.toHaveBeenCalled();
     fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  test("folded, the text is the editor, and a toggle keeps the same one", async () => {
+    const { textarea } = await renderBlock("enter");
+    const header = textarea
+      .closest("[contenteditable=false]")!
+      .querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+    expect(header.getAttribute("aria-expanded")).toBe("false");
+    expect(textarea.closest("[inert]")).toBeNull();
+    fireEvent.click(header);
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(header);
+    expect(
+      header
+        .parentElement!.closest("[contenteditable=false]")!
+        .querySelector('textarea[aria-label="Pasted text"]'),
+    ).toBe(textarea);
   });
 });

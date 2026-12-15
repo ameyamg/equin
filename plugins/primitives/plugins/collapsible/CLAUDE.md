@@ -302,6 +302,20 @@ it, and a "show fewer" BELOW its rows stays under the pointer while the rows
 above it fold (anchoring the element before the box there left a scrolled
 reader looking at empty room: the health report's "v").
 
+## A fold that peeks: `peek`
+
+`<FoldMotion {...contentProps} peek="4.6lh">` keeps its content drawn and live
+while closed, clamped to that CSS length and fading out at its foot; opening
+and closing tween the clamp to the full height and back on the same element.
+For a preview that must be the content itself — a clamped editor (the pasted
+text block: folded, its first lines are still the textarea; no remount, so the
+caret and undo history survive a toggle). Closed, the clamp's overflow is
+`hidden`, not `clip`, so a caret moving below it scrolls the preview. Without
+`peek`, closed content is folded away and unmounted; a summary/full swap of
+two different contents is still two folds. The fold check sees a peek like any
+fold (mounted closed, it sees the flip). `expandable` clamps read-only content
+with its own Show more button.
+
 ## A head pinned over its fold: `PinnedFold`
 
 A header that pins while its body is open (a Mail message's header, an open

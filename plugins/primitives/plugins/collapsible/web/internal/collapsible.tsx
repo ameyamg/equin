@@ -248,7 +248,8 @@ export interface FoldMotionProps extends Omit<
    */
   onOpened?: () => void;
   /**
-   * Called once a fold-away has run, as the box unmounts — so an owner
+   * Called once a fold-away has run, as the box unmounts (a peek: as it
+   * settles at its clamp) — so an owner
    * keeping content drawn only for its fold-away (a row that left a list)
    * can let it go. Not called for content that starts closed.
    */
@@ -261,6 +262,18 @@ export interface FoldMotionProps extends Omit<
    * not exist yet, so a static render leaves it out, as a live page does.
    */
   kind?: "disclosure" | "state";
+  /**
+   * Closed, the content stays drawn and live, clamped to this height (a CSS
+   * length, e.g. `"4.6lh"`) and fading out at its foot: a preview that is the
+   * content itself, not a copy of it. A clamped editor folds this way — closed,
+   * its first lines are still the editor (click, caret, typing), and the
+   * unfold and fold-away tween the clamp to the full height and back on the
+   * same element, so nothing remounts and its caret and undo history survive a
+   * toggle. Absent: closed content is folded away entirely (and unmounted).
+   * With a peek, `warm` and a closed `kind` mean nothing: the content is
+   * always mounted. Read once per fold: a changed `peek` applies at the next.
+   */
+  peek?: string;
   /**
    * The collapsible region this box is: the token from `contentProps` /
    * `partProps(key)` (spread them, never pass it by hand). The box takes the
@@ -292,11 +305,19 @@ export function FoldMotion({
   onOpened,
   onClosed,
   kind = "disclosure",
+  peek,
   fold,
   children,
+  className,
+  style,
   ...props
 }: FoldMotionProps) {
-  const { ref, present, opened } = useFoldMotion(open, onOpened, onClosed);
+  const { ref, present, opened } = useFoldMotion(
+    open,
+    peek,
+    onOpened,
+    onClosed,
+  );
   useFoldRegistration(fold, open, opened);
   // A fold-away draws what was open: the children of the last render while
   // `open`, held until the fold-away has run, then let go. An owner that
@@ -305,9 +326,15 @@ export function FoldMotion({
   // nothing to fold — its first frame measured over the emptied box, the
   // content gone at once and everything below jumping up.
   const [openChildren, setOpenChildren] = useState<ReactNode>(children);
-  if (open ? openChildren !== children : !present && openChildren !== null)
+  // A peek is always drawn live, so it holds nothing.
+  if (
+    peek === undefined &&
+    (open ? openChildren !== children : !present && openChildren !== null)
+  )
     setOpenChildren(open ? children : null);
-  const drawn = open || !present ? children : openChildren;
+  // A peek is always drawn live: closed, it is the content, not a memory of it.
+  const drawn =
+    open || !present || peek !== undefined ? children : openChildren;
   // A static render (HTML for robots, never hydrated) has no click to open a
   // fold with, so a closed disclosure's content is written into the markup,
   // hidden. A closed state is not content: it is left out, as live.
@@ -317,6 +344,7 @@ export function FoldMotion({
   return (
     <div
       {...props}
+      className={cn(peek !== undefined && PEEK_FADE, className)}
       {...(fold === undefined
         ? {}
         : { id: foldRegionId(fold), role: "region" as const })}
@@ -327,18 +355,22 @@ export function FoldMotion({
       // what counts). Warm: an inline `display: none`, so no class on the box
       // can out-rank it.
       hidden={!present && staticRender ? true : undefined}
-      style={
-        present || staticRender
-          ? props.style
-          : { ...props.style, display: "none" }
-      }
+      style={present || staticRender ? style : { ...style, display: "none" }}
       // Folding away: still painted, no longer there for focus or a reader.
-      inert={!open}
+      // A peek stays live closed: its preview is the content.
+      inert={!open && peek === undefined}
     >
       {drawn}
     </div>
   );
 }
+
+/**
+ * A closed peek's foot fades out over its last lines. The clamp itself is
+ * inline, written by the fold (`useFoldMotion`) with the tween that moves it.
+ */
+const PEEK_FADE =
+  "data-[state=closed]:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_3lh),transparent)]";
 
 /**
  * Registers a mounted `FoldMotion` under its fold token — closed and cold
@@ -359,8 +391,9 @@ function useFoldRegistration(
 }
 
 /**
- * Tweens a box's height between 0 and its settled height when `open` flips,
- * keeping it mounted (`present`) until a close has finished. A flip mid-tween
+ * Tweens a box's height between 0 (or a `peek`'s clamp) and its settled
+ * height when `open` flips, keeping it mounted (`present`) until a close has
+ * finished — a peek for good, resting closed at its clamp. A flip mid-tween
  * starts from where the box is, so a quick double click reverses smoothly.
  * Under `prefers-reduced-motion` the tween has no duration — the same states,
  * no motion.
@@ -389,12 +422,15 @@ function useFoldRegistration(
  */
 function useFoldMotion(
   open: boolean,
+  peek: string | undefined,
   onOpened?: () => void,
   onClosed?: () => void,
 ) {
   const ref = useRef<HTMLDivElement>(null);
   const onOpenedRef = useLatestRef(onOpened);
   const onClosedRef = useLatestRef(onClosed);
+  // Read by a fold when it runs: a changed peek must not replay the last one.
+  const peekRef = useLatestRef(peek);
   /** The tween in flight, and the box it runs on. */
   const running = useRef<{ anim: Animation; el: HTMLElement } | null>(null);
   /** The box is pinned at a tween's first frame, waiting for its start. */
@@ -423,6 +459,7 @@ function useFoldMotion(
   useLayoutEffect(() => {
     const el = ref.current;
     if (motion === null || el === null) return;
+    const peek = peekRef.current;
     // Interrupted: start from the in-flight frame — a running tween's, or the
     // pinned first frame of one that has not started yet. Otherwise from the
     // far end. Only this box's own tween: a fold-away that unmounted its box
@@ -435,10 +472,13 @@ function useFoldMotion(
             height: el.getBoundingClientRect().height,
             opacity: Number(getComputedStyle(el).opacity),
           }
-        : {
-            height: motion.opening ? 0 : el.getBoundingClientRect().height,
-            opacity: motion.opening ? 0 : 1,
-          };
+        : peek !== undefined
+          ? // From where it rests: at its (inline) clamp, or open.
+            { height: el.getBoundingClientRect().height, opacity: 1 }
+          : {
+              height: motion.opening ? 0 : el.getBoundingClientRect().height,
+              opacity: motion.opening ? 0 : 1,
+            };
     prior?.cancel();
     running.current = null;
     el.style.overflow = "hidden";
@@ -452,7 +492,13 @@ function useFoldMotion(
       // Released first, so an unfold measures the size the box settles at.
       el.style.maxHeight = "";
       el.style.opacity = "";
-      const to = motion.opening ? el.getBoundingClientRect().height : 0;
+      // A peek folds away to its clamp.
+      const to = motion.opening
+        ? el.getBoundingClientRect().height
+        : peek !== undefined
+          ? heightAt(el, peek)
+          : 0;
+      const toOpacity = motion.opening || peek !== undefined ? 1 : 0;
       // An unfold follows its content: content that sizes itself after the
       // mount (a fitted iframe reporting its document's height, an image
       // loading) changes the far end mid-tween, so the tween retargets from
@@ -469,7 +515,7 @@ function useFoldMotion(
       const anim = el.animate(
         [
           { maxHeight: `${from.height}px`, opacity: from.opacity },
-          { maxHeight: `${to}px`, opacity: motion.opening ? 1 : 0 },
+          { maxHeight: `${to}px`, opacity: toOpacity },
         ],
         {
           duration: reduced ? 0 : timing.duration,
@@ -480,7 +526,8 @@ function useFoldMotion(
           // Without it the animation's effect drops the moment it finishes, a
           // commit before the unmount lands, and the full content paints for
           // one frame between the collapse and its removal.
-          fill: motion.opening ? "backwards" : "both",
+          // A peek is never unmounted: its inline clamp holds the far end.
+          fill: motion.opening || peek !== undefined ? "backwards" : "both",
         },
       );
       anim.startTime = startTime;
@@ -491,7 +538,7 @@ function useFoldMotion(
         // own from here (or given back, `startFold`).
         run.end();
         unfollow();
-        if (!motion.opening) {
+        if (!motion.opening && peek === undefined) {
           // Stays `running`: a reopen landing before the unmount must cancel
           // this held frame, and starts from it (height 0).
           setPresent(false);
@@ -499,6 +546,12 @@ function useFoldMotion(
           return;
         }
         running.current = null;
+        if (!motion.opening && peek !== undefined) {
+          // Settled at a peek: clamped and clipped, as it rests closed.
+          el.style.maxHeight = peek;
+          onClosedRef.current?.();
+          return;
+        }
         // Settled open: natural height again, and nothing clipped (a sticky
         // header or a spilling popover inside must not be cut by the fold).
         el.style.overflow = "";
@@ -578,10 +631,33 @@ function useFoldMotion(
       run.end();
       unfollow();
     };
-  }, [motion, onOpenedRef, onClosedRef, watch]);
+  }, [motion, peekRef, onOpenedRef, onClosedRef, watch]);
 
-  // Saw a flip to open while mounted: the unfold this fold drew.
-  return { ref, present, opened: motion?.opening === true };
+  // A peek that starts closed rests at its clamp: capped, its overflow hidden
+  // (not clipped: a caret moving below the clamp scrolls the preview). Inline,
+  // as the tween writes it, so a fold moves it and settles it the same way.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (peek === undefined || motion !== null || open || el === null) return;
+    el.style.maxHeight = peek;
+    el.style.overflow = "hidden";
+  }, [peek, motion, open]);
+
+  // Saw a flip to open while mounted: the unfold this fold drew. A peek is
+  // always present: closed, it rests at its clamp.
+  return {
+    ref,
+    present: present || peek !== undefined,
+    opened: motion?.opening === true,
+  };
+}
+
+/** The height a box has clamped to `maxHeight` (a peek's), read inline. */
+function heightAt(el: HTMLElement, maxHeight: string): number {
+  el.style.maxHeight = maxHeight;
+  const height = el.getBoundingClientRect().height;
+  el.style.maxHeight = "";
+  return height;
 }
 
 /**

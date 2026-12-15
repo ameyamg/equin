@@ -13,9 +13,10 @@ since both are a `TextEditor`. Design: prototype `proto-1795704843-weeth6`.
   `token-extension`'s `tokenizedSegments`, the same one the editor materializes.
 - **The block** (`PastedTextBlock`) has a header `› <icon> Pasted log · N lines`
   (log / code / JSON / text, read off the body by `pastedTextKind`). It is folded to
-  three faded lines and unfolds on click, with motion: the preview and the full
-  text are two folds swapping (`FoldMotion`), the header the trigger. While composing, the unfolded text is
-  an editable textarea. On hover it shows Copy, plus Delete and Expand (back to plain
+  three faded lines and unfolds on click, with motion: one fold peeking
+  (`FoldMotion`'s `peek`), the header the trigger. The folded preview is the
+  text itself, so while composing it is the editable textarea folded or not —
+  one instance, its caret and undo history kept across a toggle. On hover it shows Copy, plus Delete and Expand (back to plain
   text in place) while composing.
 - **On the wire** it is `<pasted_content>\n…\n</pasted_content>`, no
   attributes, so the agent reads it as pasted material. It is deliberately not Claude
