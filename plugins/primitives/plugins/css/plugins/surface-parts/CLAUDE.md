@@ -176,7 +176,7 @@ primitives off the rail one family at a time):
 | reader | reads |
 | --- | --- |
 | `Part.Full`, `Part.State` | out-edge, owed |
-| the `text` placement, `part-at-text` (below): DataView's bands, a table's rows, `Loading`'s skeletons, the sidebar's menus | owed |
+| the `text` placement, `part-at-text` (below): DataView's bands, a table's rows, `Loading`'s skeletons, the sidebar's menus, `PaneMessage` | owed |
 | DataTable: its box steps out by out-edge and hands `out-edge + owed` to its rows; an outline pill's and a soft box's margin; a nested section's guides; the closing rule under the last row | out-edge, owed, `--part-end` |
 | a box pinned beside a sideways-scrolling table (`scroll.css`) | out-edge |
 | the `edge` placement with its pad, `part-at-edge-pad` (below): a menu's separator, the strips of the command palette and of a listbox, DataView's pinned toolbar band and its fade (the mask spans the surface; the follower inside pays what is owed) | out-edge |
@@ -184,7 +184,6 @@ primitives off the rail one family at a time):
 | a menu's or a popover's header and footer strips, a sheet's top strip over one, and a `Band` (`part-at-edge-text`, ui-kit's `app.css`): out to the edge, back in by the step-out plus what is owed (a band in a `fill` body) plus the row host's text indent. Its children are a region on that padding (out-edge = the strip's pad, owed 0), so a child can step out to the panel's edge (the bell popover's sideways chip strips) | out-edge, owed, `--part-text-indent-*` |
 | a panel's sticky strips (their pin and their bleed through the block padding), a scroller's edge fades, a search field's room above itself (`menu-field`) | `--part-out-block-*`, and nothing of the rail |
 | loose text in a row host (`part-at-row-text`: `Placeholder`, `Loading`'s text). Every region says the indent: a menu body and `Column inset` (`part-column`) one row pad, every other region 0 | `--part-text-indent-*` |
-| still on the rail: `PaneMessage` (`rail-x-pane`, a publisher; no reader of the text rail is left) | |
 
 **The placements.** A primitive or a declared local part that must stand on an
 edge writes a placement class; feature code never does (lint

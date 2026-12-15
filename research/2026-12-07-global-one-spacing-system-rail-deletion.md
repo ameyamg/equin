@@ -1361,15 +1361,7 @@ collapsed.
   conversations one narrowed), and the two Pages files leave the spacing debt
   entry.
 
-### Held: `PaneMessage`
-
-`PaneMessage` (`rail-x-pane` to `part-at-text`) is written and not pushed:
-it is equal by construction in a `fill` body, a `Part.StandIn` and a `Full`
-(107 of its 108 sites; `--part-owed-*` there is the expression `rail-x-pane`
-pays), and moves one main-app site: the agent detail page's "Loading…"
-(`agent-detail.tsx`, a `page` pane with no stand-in) goes 16px left, from
-40px to 24px off the pane edge, onto the column's text edge. Sent to the
-user as D32; `rail-x-pane` stays until the answer.
+### `PaneMessage`: held here, pushed on 2026-12-16 (see the next note)
 
 ### Corners, with no site today (independent review, by reading)
 
@@ -1419,3 +1411,48 @@ user as D32; `rail-x-pane` stays until the answer.
   rail's chain; `parts.css` still mirrors the rail from a part region;
   `data-table.tsx` still publishes `--rail-owed-*`; `cp-panel` and
   `useRailGuard` (task 10 in the table above).
+
+## 2026-12-16: task 7, fourth push: `PaneMessage` (task-1797255872-td83zx; D32 = A, dec-1797306478-ejdmv2)
+
+`PaneMessage` wears `part-at-text` (the `text` placement) where it wore
+`rail-x-pane`: it pays what the pane's body still owes and opens no region.
+
+- **Moved, approved (D32):** the agent detail page (`agent-detail.tsx`, a
+  `page` pane, the two state arms that stand beside content with no
+  stand-in): "Loading…" and "This agent no longer exists." go 16px left, from
+  40px to 24px off the pane edge, onto the column's text edge, where the
+  page's error arm already stood. The second text shows only when an agent is
+  deleted while its page is open (a missing id by URL shows the router's
+  not-found state); not captured.
+- **Nothing else moved.** Independent review, every site read: 114
+  occurrences in 50 files; about 57 in a `Part.StandIn`, the others directly
+  in a `fill` body (through wrappers that leave what is owed alone), where
+  `--part-owed-*` is the expression `rail-x-pane` paid. Box dumps of the
+  messages on 25 missing-entity routes: identical on build and main.
+- `rail:tokens-only-shrink`: 75 to 74.
+
+### What still names the rail, for task-1797255882-t7oywu
+
+- **Primitives' source**: no region opener and no reader of task 7 is left.
+  What remains: `parts.css` (a part region mirrors the rail, 30 tokens);
+  `data-table.tsx` (publishes `--rail-owed-*`); the control panel (`cp-panel`,
+  `cp-group` and `useRailGuard`); the floors in `app.css` (`part-owed-floor`,
+  the `:root, [data-theme-scope]` floor: they read `--rail-owed`, then
+  `--rail-start`, then `--pane-inset`, then `--chrome-pad-x`); `railClass()`
+  and the rail plugin itself (lints, check, guard).
+- **Fixtures and probes**: the column, placeholder and loading exhibits and
+  `protocol-parity.tsx` (the only users of `rail-owe-*`, `rail-owe-sidebar`
+  and `rail-x-pane` now); `rail-readers.ts` (dead kinds: `band`,
+  `text-indent`, `pane-message`) and `edge-parity.ts`; the layout harness's
+  names (`railAlignment`, `railOverride`) and the oracle's dead `null` branch.
+- **Feature code**: the list in the note above (about 30 sites in about 21
+  files, each under a `rail/no-rail-in-feature` debt entry).
+- **`app.css`**: every `rail-*` utility and `--rail-*` variable. With no
+  reader: `--rail-text-*`, `--rail-row-pad` (beside the classes that say the
+  text indent from it), `rail-owe-*`, `rail-owe-sidebar`, `rail-x-pane`. The
+  parts added in task 7 (`part-column`, `part-inspector`,
+  `part-detail-stack`, `part-sidebar`) set every `--rail-*` to `initial`:
+  those lines go with the rail.
+- **Docs**: `css/rail/CLAUDE.md`, `surface-parts/CLAUDE.md` (the protocol
+  tables' rail rows, "The parts sit on the rail"), the `css` skill, `parts.css`'s
+  header comment, this plan.
