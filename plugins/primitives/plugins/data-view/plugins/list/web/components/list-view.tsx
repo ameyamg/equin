@@ -122,7 +122,7 @@ import {
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import type { Rank } from "@plugins/primitives/plugins/rank/core";
 import { VirtualRows } from "@plugins/primitives/plugins/virtual-rows/web";
-import { useRowFold } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
+import { RowFoldColumn } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
 import {
   useDataViewRowStop,
@@ -1483,14 +1483,22 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
               {(entry, index, drawn) => framedEntry(entry, group, index, drawn)}
             </VirtualRows>
           ) : (
-            <PlainRows
-              entries={entries}
+            // A section's rows below the windowing threshold: a plain
+            // column, folding as the windowed one does (`VirtualRows` runs
+            // the same `useRowFold`) — a row that leaves the list under the
+            // same `query` folds out and the rows below slide up.
+            <RowFoldColumn
+              items={entries}
+              getKey={entryKey}
+              openKeys={undefined}
               query={foldQuery}
               listedElsewhere={listed}
-              render={(entry, index, drawn) =>
+              gap="none"
+            >
+              {(entry, { index, drawn }) =>
                 framedEntry(entry, group, index, drawn)
               }
-            />
+            </RowFoldColumn>
           )}
         </SectionBody>
       </DropBackground>
@@ -2170,47 +2178,6 @@ function TreeChromeRow({
  */
 function wrapWhileOpen(open: boolean, title: ReactNode): ReactNode {
   return open ? <Stack gap="none">{title}</Stack> : title;
-}
-
-/**
- * A section's rows below the windowing threshold: a plain column, folding as
- * the windowed one does (`VirtualRows` runs the same `useRowFold`) — a row
- * that leaves the list under the same `query` folds out and the rows below
- * slide up, instead of jumping.
- */
-function PlainRows({
-  entries,
-  query,
-  listedElsewhere,
-  render,
-}: {
-  entries: readonly DataViewRowEntry<unknown>[];
-  query: string;
-  listedElsewhere: ReadonlySet<string>;
-  /** One row, its place in `drawn` — the rows drawn, those folding away
-   *  included (as `VirtualRows`' children). */
-  render: (
-    entry: DataViewRowEntry<unknown>,
-    index: number,
-    drawn: readonly DataViewRowEntry<unknown>[],
-  ) => ReactNode;
-}): ReactNode {
-  const fold = useRowFold({
-    items: entries,
-    getKey: entryKey,
-    openKeys: undefined,
-    query,
-    listedElsewhere,
-  });
-  return (
-    <Stack gap="none" {...fold.hostProps}>
-      {fold.items.map((entry, index) => (
-        <div key={entry.key} {...fold.rowProps(entry.key)}>
-          {render(entry, index, fold.items)}
-        </div>
-      ))}
-    </Stack>
-  );
 }
 
 const entryKey = (entry: DataViewRowEntry<unknown>): string => entry.key;

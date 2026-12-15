@@ -37647,8 +37647,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.Button`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/yield.yieldClass`
-              - `primitives/virtual-rows/row-fold.RowFoldProps`
-              - `primitives/virtual-rows/row-fold.useRowFold`
+              - `primitives/virtual-rows/row-fold.RowFoldColumn`
+              - `primitives/virtual-rows/row-fold.RowFoldTriggerProps`
               - `ui/icons.Icon`
           - Server:
             - Contributes: `trace-event-class` "spans"
@@ -63353,10 +63353,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 525 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 526 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×142
               - `conversations` ×84
-              - `primitives` ×61
+              - `primitives` ×62
               - `debug` ×39
               - `ui` ×33
               - `page` ×26
@@ -65298,7 +65298,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/element-size.useResizeObserverSet`
               - `primitives/dom/scroll-reveal.revealElement`
               - `primitives/icon-button.IconButton`
-              - `primitives/virtual-rows/row-fold.useRowFold`
+              - `primitives/virtual-rows/row-fold.RowFoldColumn`
               - `primitives/virtual-rows.VirtualRows`
               - `ui/icons.Icon`
             - Exports (types):
@@ -72257,17 +72257,27 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Exemptions:
         - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/virtual-rows.tsx` (sanctioned)
       - Plugins:
-        - **`row-fold`** — Disclosure motion for flat lists: useRowFold — given the rows and the open keys they were flattened under, rows a disclosure reveals grow in, rows it hides fold out (kept drawn until gone) and the rows below slide; given a query (what the rows are a window of), rows that only leave the list fold out too; any other change (scroll, search, live inserts, paging) lands as is. Owned by the flat renderers (VirtualRows, DataTable). Core: the pure disclosure diff; the fold timing is collapsible's (foldTiming), one clock for every fold.
+        - **`row-fold`** — Disclosure motion for flat lists: useRowFold — given the rows and the open keys they were flattened under, rows a disclosure reveals grow in, rows it hides fold out (kept drawn until gone) and the rows below slide; given a query (what the rows are a window of), rows that only leave the list fold out too; any other change (scroll, search, live inserts, paging) lands as is. Owned by the flat renderers (VirtualRows, DataTable). Core: the pure disclosure diff; the fold timing is collapsible's (foldTiming), one clock for every fold. RowFoldColumn draws a plain column that folds (host, row boxes, the rows folding away) and hands each row its disclosures' triggers (useRowFold().disclosure: aria-expanded read from openKeys — the only flat-list trigger); a fold read with no host or no marked rows throws.
           - Web:
             - Uses:
               - `primitives/collapsible.startFold`
               - `primitives/css/motion.prefersReducedMotion`
+              - `primitives/css/spacing.Stack`
             - Exports (types):
               - `RowFold`
+              - `RowFoldChromeProps`
+              - `RowFoldColumnProps`
+              - `RowFoldColumnRow`
+              - `RowFoldColumnRowBase`
+              - `RowFoldColumnRowWithDisclosures`
               - `RowFoldHostProps`
               - `RowFoldProps`
+              - `RowFoldTriggerProps`
+              - `RowFoldWithDisclosures`
               - `UseRowFoldOptions`
-            - Exports (values): `useRowFold`
+            - Exports (values):
+              - `RowFoldColumn`
+              - `useRowFold`
           - Cross-plugin:
             - Imported by:
               - `debug/trace/spans`

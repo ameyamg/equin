@@ -27,8 +27,8 @@ import {
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
-  useRowFold,
-  type RowFoldProps,
+  RowFoldColumn,
+  type RowFoldTriggerProps,
 } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 
 const chevronRightIcon = symbol("chevron-right");
@@ -118,13 +118,20 @@ export function SpansLane({ trace, onSelect }: TraceLaneProps): ReactElement {
     () => (tree.kind === "ok" ? flattenTree(tree.roots, collapsed) : []),
     [tree, collapsed],
   );
-  // A toggle folds the rows it reveals or hides: the fold reads the flips of
-  // the collapsed set (which side of it is "open" does not matter).
-  const foldKeys = useMemo(
-    () => new Set([...collapsed].map(String)),
-    [collapsed],
+  // The open disclosures the rows were flattened under: every span with
+  // children that is not collapsed. A toggle folds the rows it reveals or
+  // hides, and each chevron's `aria-expanded` is read from the same set.
+  const openKeys = useMemo(
+    () =>
+      tree.kind === "ok"
+        ? new Set(
+            [...tree.byId.values()]
+              .filter((n) => n.children.length > 0 && !collapsed.has(n.id))
+              .map((n) => String(n.id)),
+          )
+        : new Set<string>(),
+    [tree, collapsed],
   );
-  const fold = useRowFold({ items: rows, getKey: rowKey, openKeys: foldKeys });
   const tripId = useMemo(
     () => tripSpanId(trace.trigger.detail),
     [trace.trigger.detail],
@@ -164,11 +171,16 @@ export function SpansLane({ trace, onSelect }: TraceLaneProps): ReactElement {
           Collapse all
         </Button>
       </Stack>
-      <Stack gap="2xs" className="px-lg pb-sm" {...fold.hostProps}>
-        {fold.items.map(({ node, depth }) => (
+      <RowFoldColumn
+        items={rows}
+        getKey={rowKey}
+        openKeys={openKeys}
+        gap="2xs"
+        className="px-lg pb-sm"
+      >
+        {({ node, depth }, { disclosure }) => (
           <SpanRow
-            key={node.id}
-            fold={fold.rowProps(String(node.id))}
+            trigger={disclosure(String(node.id))}
             node={node}
             depth={depth}
             collapsed={collapsed.has(node.id)}
@@ -184,14 +196,14 @@ export function SpansLane({ trace, onSelect }: TraceLaneProps): ReactElement {
               onSelect?.(toSelection(node, byId, trace.wallTime, trace.atMs))
             }
           />
-        ))}
-      </Stack>
+        )}
+      </RowFoldColumn>
     </div>
   );
 }
 
 function SpanRow({
-  fold,
+  trigger,
   node,
   depth,
   collapsed,
@@ -199,8 +211,8 @@ function SpanRow({
   onToggle,
   onClick,
 }: {
-  /** The row's place in a fold (`useRowFold`). */
-  fold: RowFoldProps;
+  /** The chevron's trigger, from the fold (`RowFoldColumn`). */
+  trigger: RowFoldTriggerProps;
   node: SpanNode;
   depth: number;
   collapsed: boolean;
@@ -232,7 +244,6 @@ function SpanRow({
 
   return (
     <div
-      {...fold}
       className={cn("rounded-md", isTrip && "state-ring-thin outline-primary")}
     >
       <MultiSpanLane
@@ -241,6 +252,7 @@ function SpanRow({
             node={node}
             depth={depth}
             collapsed={collapsed}
+            trigger={trigger}
             onToggle={onToggle}
           />
         }
@@ -259,11 +271,13 @@ function TreeLabel({
   node,
   depth,
   collapsed,
+  trigger,
   onToggle,
 }: {
   node: SpanNode;
   depth: number;
   collapsed: boolean;
+  trigger: RowFoldTriggerProps;
   onToggle: () => void;
 }): ReactElement {
   const hasChildren = node.children.length > 0;
@@ -281,7 +295,7 @@ function TreeLabel({
           <button
             type="button"
             aria-label={collapsed ? "Expand" : "Collapse"}
-            aria-expanded={!collapsed}
+            {...trigger}
             className="text-muted-foreground hover:text-foreground"
             onClick={onToggle}
           >

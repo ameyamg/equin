@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
+import { Component, type ReactNode } from "react";
 import { useRowFold } from "../internal/use-row-fold";
+import { RowFoldColumn } from "../internal/row-fold-column";
 
 // What the CSSOM serializes `value` as: browsers (and jsdom since 31) write a
 // declared value back in its canonical form (`minmax(0px, 1fr)`, the shortest
@@ -402,5 +404,221 @@ describe("useRowFold", () => {
       rerender(<List items={["a", "c"]} openKeys={new Set()} />);
       expect(drawn()).toEqual(["a", "c"]);
     });
+  });
+});
+
+class Catch extends Component<
+  { children: ReactNode; onError: (err: Error) => void },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(err: Error) {
+    this.props.onError(err);
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** A list drawn without some of the fold's props: what the asserts catch. */
+function Unwired({
+  items,
+  openKeys,
+  host,
+  rows,
+}: {
+  items: string[];
+  openKeys: ReadonlySet<string>;
+  host: boolean;
+  rows: boolean;
+}) {
+  const fold = useRowFold({ items, getKey: (s) => s, openKeys });
+  return (
+    <div {...(host ? fold.hostProps : {})}>
+      {fold.items.map((item) => (
+        <div key={item} {...(rows ? fold.rowProps(item) : {})}>
+          {item}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+describe("useRowFold: a fold that is not drawn fails loudly", () => {
+  for (const [what, host, rows, message] of [
+    ["no host", false, true, /no element carries its hostProps/],
+    ["no marked rows", true, false, /no row of its host carries rowProps/],
+  ] as const) {
+    it(`throws on a fold with ${what}`, () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const errors: Error[] = [];
+      const ui = (items: string[], open: string[]) => (
+        <Catch onError={(err) => errors.push(err)}>
+          <Unwired
+            items={items}
+            openKeys={new Set(open)}
+            host={host}
+            rows={rows}
+          />
+        </Catch>
+      );
+      const { rerender } = render(ui(collapsed, []));
+      // Drawn as it is: nothing folds, nothing to check.
+      expect(errors).toEqual([]);
+      rerender(ui(expanded, ["a"]));
+      expect(errors.map((err) => err.message)).toEqual([
+        expect.stringMatching(message),
+      ]);
+    });
+  }
+
+  it("a render drawing no row owes no host (a table's empty label)", () => {
+    function EmptyLabel({
+      items,
+      open,
+    }: {
+      items: string[];
+      open: ReadonlySet<string>;
+    }) {
+      const fold = useRowFold({ items, getKey: (s) => s, openKeys: open });
+      return items.includes("a1") ? (
+        <div {...fold.hostProps}>
+          {fold.items.map((item) => (
+            <div key={item} {...fold.rowProps(item)} />
+          ))}
+        </div>
+      ) : (
+        <p>Nothing here</p>
+      );
+    }
+    const { rerender } = render(
+      <EmptyLabel items={expanded} open={new Set(["a"])} />,
+    );
+    expect(() =>
+      rerender(<EmptyLabel items={collapsed} open={new Set()} />),
+    ).not.toThrow();
+  });
+
+  it("chrome beside a window scrolled away is no failure (a table's header)", () => {
+    function Header({
+      items,
+      open,
+    }: {
+      items: string[];
+      open: ReadonlySet<string>;
+    }) {
+      const fold = useRowFold({ items, getKey: (s) => s, openKeys: open });
+      return (
+        <div {...fold.hostProps}>
+          <div {...fold.chromeProps}>Name</div>
+          <div aria-hidden />
+        </div>
+      );
+    }
+    const { rerender } = render(<Header items={collapsed} open={new Set()} />);
+    expect(() =>
+      rerender(<Header items={expanded} open={new Set(["a"])} />),
+    ).not.toThrow();
+  });
+
+  it("a host drawing nothing (a window scrolled away) is no failure", () => {
+    function Empty({
+      items,
+      open,
+    }: {
+      items: string[];
+      open: ReadonlySet<string>;
+    }) {
+      const fold = useRowFold({ items, getKey: (s) => s, openKeys: open });
+      return <div {...fold.hostProps} />;
+    }
+    const { rerender } = render(<Empty items={collapsed} open={new Set()} />);
+    expect(() =>
+      rerender(<Empty items={expanded} open={new Set(["a"])} />),
+    ).not.toThrow();
+  });
+});
+
+const NONE: string[] = [];
+
+describe("useRowFold().disclosure", () => {
+  it("reads aria-expanded from openKeys", () => {
+    function Probe({ open }: { open: ReadonlySet<string> }) {
+      const fold = useRowFold({
+        items: NONE,
+        getKey: (s) => s,
+        openKeys: open,
+      });
+      return (
+        <>
+          <button type="button" id="a" {...fold.disclosure("a")} />
+          <button type="button" id="b" {...fold.disclosure("b")} />
+        </>
+      );
+    }
+    const expandedOf = (id: string) =>
+      document.getElementById(id)!.getAttribute("aria-expanded");
+    const { rerender } = render(<Probe open={new Set(["a"])} />);
+    expect(expandedOf("a")).toBe("true");
+    expect(expandedOf("b")).toBe("false");
+    rerender(<Probe open={new Set()} />);
+    expect(expandedOf("a")).toBe("false");
+  });
+
+  it("a list with no openKeys hands out no trigger (tsc)", () => {
+    function Probe() {
+      const fold = useRowFold({
+        items: NONE,
+        getKey: (s) => s,
+        openKeys: undefined,
+      });
+      // @ts-expect-error — no disclosures, no trigger.
+      void fold.disclosure;
+      return null;
+    }
+    render(<Probe />);
+  });
+});
+
+describe("RowFoldColumn", () => {
+  function Tree({ items, open }: { items: string[]; open: string[] }) {
+    return (
+      <RowFoldColumn
+        items={items}
+        getKey={(s) => s}
+        openKeys={new Set(open)}
+        gap="none"
+      >
+        {(item, { disclosure }) => (
+          <button type="button" {...disclosure(item)}>
+            {item}
+          </button>
+        )}
+      </RowFoldColumn>
+    );
+  }
+  const expandedOf = (key: string) =>
+    row(key)!.querySelector("button")!.getAttribute("aria-expanded");
+
+  it("draws each row in its fold box, its trigger read from the open set", () => {
+    render(<Tree items={collapsed} open={[]} />);
+    expect(drawn()).toEqual(collapsed);
+    expect(host()).not.toBeNull();
+    expect(expandedOf("a")).toBe("false");
+  });
+
+  it("keeps the hidden rows drawn, inert, until the fold ends", () => {
+    const { rerender } = render(<Tree items={expanded} open={["a"]} />);
+    expect(expandedOf("a")).toBe("true");
+    rerender(<Tree items={collapsed} open={[]} />);
+    expect(drawn()).toEqual(expanded);
+    expect(row("a1")!.hasAttribute("inert")).toBe(true);
+    expect(expandedOf("a")).toBe("false");
+    nextFrame();
+    act(() => clock().onfinish!());
+    expect(drawn()).toEqual(collapsed);
   });
 });

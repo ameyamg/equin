@@ -475,7 +475,7 @@ conditional hook.
     - `primitives/dom/element-size.useResizeObserverSet`
     - `primitives/dom/scroll-reveal.revealElement`
     - `primitives/icon-button.IconButton`
-    - `primitives/virtual-rows/row-fold.useRowFold`
+    - `primitives/virtual-rows/row-fold.RowFoldColumn`
     - `primitives/virtual-rows.VirtualRows`
     - `ui/icons.Icon`
   - Exports (types):

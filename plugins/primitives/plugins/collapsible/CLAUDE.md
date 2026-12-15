@@ -98,9 +98,12 @@ settled-open content is never cut. Every collapsible therefore animates; there i
 no per-site opt-in to forget.
 
 `FoldMotion` is that tween on its own — `open` plus children, no collapsible
-context, no `region` role — for a fold whose open state lives elsewhere: the
-`tree` primitive folds a node's children with it, a `useExpandAll` list each
-row's diff. `CollapsibleContent` is `FoldMotion` plus the context's state, id
+context, no `region` role — for a fold whose open state lives elsewhere: a
+`useExpandAll` list each row's diff, an open fold row's members. Never in a
+flat list (closing a node removes sibling rows — the tree, a section of
+rows): those fold through `virtual-rows/row-fold` (`RowFoldColumn` /
+`useRowFold`), which moves rows by transform and clip instead of tweening a
+height that relays out every row below. `CollapsibleContent` is `FoldMotion` plus the context's state, id
 and role. Its props land on the moving box, so padding, borders and vertical
 margins go on a box INSIDE it; a sideways bleed (a negative inline margin) may
 sit on it. `onOpened` fires once an unfold has settled at full height — the

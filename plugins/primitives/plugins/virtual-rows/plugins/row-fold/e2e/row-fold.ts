@@ -7,9 +7,14 @@
 //   ./equin run plugins/primitives/plugins/virtual-rows/plugins/row-fold/e2e/row-fold.ts \
 //     --path /agents/tasks --row "Design" [--settle 2000] [--window 2500] [--out /tmp/fold] [--headed]
 //   ./equin run …/row-fold.ts --path /agents/all-conversations --group-by Model --group "<model>"
+//   ./equin run …/row-fold.ts --path /debug/traces/<id> --trigger "Collapse"
 //
 // --row is a tree row's label, matched exactly (a text node of the row reads
-// it whole). --group toggles the group header whose text starts with it;
+// it whole). --trigger finds a fold by its trigger, for a flat list that is
+// no tree: the first `aria-expanded` control inside a fold host
+// (`[data-row-fold-host]` — every flat-list trigger comes from
+// `useRowFold().disclosure`) whose accessible label or text is the given one,
+// matched exactly (--nth picks a later one). --group toggles the group header whose text starts with it;
 // --group-by first groups the view by that field (View settings) and puts it
 // back to None after. Works for any tree renderer (windowed or not, a nested table) and
 // for a lazy node: lines are `[data-tree-id]` rows and `[data-tree-placeholder]`
@@ -50,12 +55,15 @@ export const e2e = {
 } satisfies E2eScript;
 
 const USAGE =
-  "--path /agents/tasks (--row <label> | --group <label> [--group-by <field>])";
+  "--path /agents/tasks (--row <label> | --trigger <label> [--nth <n>] | --group <label> [--group-by <field>])";
 const url = requirePage(USAGE);
 const rowLabel = arg("row");
 const groupLabel = arg("group");
 const groupBy = arg("group-by");
-const label = rowLabel ?? groupLabel ?? requireArg("row", USAGE);
+const triggerLabel = arg("trigger");
+const nth = numArg("nth", 0);
+const label =
+  rowLabel ?? triggerLabel ?? groupLabel ?? requireArg("row", USAGE);
 const settle = numArg("settle", 2000);
 const windowMs = numArg("window", 2500);
 const out = arg("out");
@@ -108,10 +116,50 @@ async function setGroupBy(page: Page, field: string): Promise<void> {
   await page.keyboard.press("Escape");
 }
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /** The disclosure to toggle, and the element positions are measured from. */
 async function findTrigger(
   page: Page,
 ): Promise<{ trigger: Locator; hover: Locator }> {
+  if (triggerLabel !== undefined) {
+    const triggers = page.locator("[data-row-fold-host] [aria-expanded]");
+    const named = triggers.filter({
+      hasText: new RegExp(`^\\s*${escapeRegExp(triggerLabel)}\\s*$`),
+    });
+    const byLabel = page.locator(
+      `[data-row-fold-host] [aria-expanded][aria-label=${JSON.stringify(triggerLabel)}]`,
+    );
+    const trigger = byLabel.or(named).nth(nth);
+    try {
+      await trigger.waitFor({ timeout: ELEMENT_TIMEOUT_MS });
+    } catch (err) {
+      const names = await triggers.evaluateAll((els) =>
+        els
+          .slice(0, 40)
+          .map((el) =>
+            (el.getAttribute("aria-label") ?? el.textContent ?? "")
+              .replace(/\s+/g, " ")
+              .trim()
+              .slice(0, 40),
+          ),
+      );
+      console.log(
+        `no fold trigger reads "${triggerLabel}"; triggers here: ${names.join(" | ")}`,
+      );
+      throw err;
+    }
+    // Pinned by a mark of its own: its label may flip with the toggle
+    // ("Collapse" → "Expand"), and the second click must hit the same one.
+    await trigger.evaluate((el) => el.setAttribute("data-row-fold-probe", ""));
+    const pinned = page.locator("[data-row-fold-probe]");
+    // Hover the row the trigger sits in (its fold box), so a hover-revealed
+    // trigger stays shown.
+    const row = pinned.locator("xpath=ancestor::*[@data-row-fold][1]");
+    return { trigger: pinned, hover: (await row.count()) > 0 ? row : pinned };
+  }
   if (groupLabel !== undefined) {
     // A group header: the section's own `aria-expanded` trigger.
     const header = page

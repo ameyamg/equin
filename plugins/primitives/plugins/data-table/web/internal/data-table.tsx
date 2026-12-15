@@ -1072,6 +1072,10 @@ export function DataTable<TRow>({
               mask
               layer="raised"
               data-slot="data-table-header"
+              // No row of the fold: it stays where it is, and it does not
+              // count as an unmarked row of the grid (a windowed body
+              // scrolled away draws the header alone).
+              {...fold.chromeProps}
               data-part={parts?.headerRow}
               // eslint-disable-next-line layout/no-adhoc-layout -- sticky header is itself a full-span subgrid row inheriting the host's column tracks
               className={cn(

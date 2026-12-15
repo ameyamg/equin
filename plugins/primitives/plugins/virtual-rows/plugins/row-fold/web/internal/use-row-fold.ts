@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useMemo, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { foldTiming } from "@plugins/primitives/plugins/collapsible/core";
 import { startFold } from "@plugins/primitives/plugins/collapsible/web";
 import { prefersReducedMotion } from "@plugins/primitives/plugins/css/plugins/motion/web";
@@ -55,12 +55,29 @@ export interface RowFoldHostProps {
   "data-row-fold-host": string;
 }
 
+/** Spread on an element of the host's column that is no row (a table's
+ *  column header): the fold leaves it where it is, and the check that the
+ *  host's rows are marked does not count it. */
+export interface RowFoldChromeProps {
+  "data-row-fold-chrome": "";
+}
+
 /** Spread on each row's outermost element (in the host's one column). */
 export interface RowFoldProps {
   "data-row-fold": string;
   /** A hidden row folding away: still painted, no longer there for focus or
    *  a reader. */
   inert: boolean;
+}
+
+/**
+ * A flat-list disclosure trigger: spread on the control that opens and closes
+ * one open key. The only spelling of a flat-list trigger — it reads
+ * `openKeys`, the set the rows were flattened under, so the trigger cannot
+ * say "open" while the fold draws the rows closed.
+ */
+export interface RowFoldTriggerProps {
+  "aria-expanded": boolean;
 }
 
 export interface RowFold<T> {
@@ -71,6 +88,8 @@ export interface RowFold<T> {
    *  ref: the host already has its own refs, and nothing needs composing. */
   hostProps: RowFoldHostProps;
   rowProps: (key: string) => RowFoldProps;
+  /** Spread on what the host draws that is no row (`RowFoldChromeProps`). */
+  chromeProps: RowFoldChromeProps;
   /** Rows the fold in flight reveals or hides (0 when none) — how far past
    *  its window a windowed list must draw so the rows sliding through the
    *  viewport exist. */
@@ -96,6 +115,10 @@ export interface RowFold<T> {
  * ends, and under `prefers-reduced-motion` nothing folds at all. A disclosure
  * landing mid-fold ends the one in flight where it is.
  */
+export function useRowFold<T>(
+  options: UseRowFoldOptions<T> & { openKeys: ReadonlySet<string> },
+): RowFoldWithDisclosures<T>;
+export function useRowFold<T>(options: UseRowFoldOptions<T>): RowFold<T>;
 export function useRowFold<T>({
   items,
   getKey,
@@ -103,7 +126,7 @@ export function useRowFold<T>({
   isStandIn = NO_STAND_INS,
   query,
   listedElsewhere,
-}: UseRowFoldOptions<T>): RowFold<T> {
+}: UseRowFoldOptions<T>): RowFold<T> | RowFoldWithDisclosures<T> {
   const hostId = useId();
   // The last toggle's reveal, while it may still be arriving (`awaitedReveal`).
   const [seen, setSeen] = useState({
@@ -144,6 +167,10 @@ export function useRowFold<T>({
     () => new Set(disclosure?.hidden.map((row) => row.key)),
     [disclosure],
   );
+  // The disclosure in effect when a row was last marked (`rowProps` called
+  // while rendering it): a commit whose rows were drawn, read by the host
+  // check — a renderer drawing no rows (an empty table's label) owes no host.
+  const markedUnder = useRef<RowDisclosure<T> | null>(null);
 
   useLayoutEffect(() => {
     if (disclosure === null) return;
@@ -151,7 +178,18 @@ export function useRowFold<T>({
     const hostEl = document.querySelector<HTMLElement>(
       `[data-row-fold-host="${hostId}"]`,
     );
-    if (hostEl === null) return;
+    // No flaw: a renderer that places its own rows (a window, a grid) spreads
+    // `hostProps` itself — no component can own that placement for it. A plain
+    // column has `RowFoldColumn`, which spreads it. Rows drawn with no host
+    // would otherwise land as a jump, silently. A render that drew no row (a
+    // table showing its empty label in place of its grid) owes no host.
+    if (hostEl === null) {
+      if (markedUnder.current !== disclosure) return;
+      throw new Error(
+        `useRowFold: a fold was read but no element carries its hostProps (data-row-fold-host="${hostId}") — spread \`fold.hostProps\` on the rows' column, or draw it with RowFoldColumn`,
+      );
+    }
+    assertRowsMarked(hostEl);
     // The fold owns the geometry of what it moves: a row folding away keeps
     // the box it had at the commit for the whole tween, whatever its content
     // does meanwhile (`FrozenRows`).
@@ -239,15 +277,63 @@ export function useRowFold<T>({
     };
   }, [disclosure, hiddenKeys, hostId]);
 
-  return {
+  const fold: RowFold<T> = {
     items: drawn,
     hostProps: { "data-row-fold-host": hostId },
-    rowProps: (key) => ({ "data-row-fold": key, inert: hiddenKeys.has(key) }),
+    rowProps: (key) => {
+      markedUnder.current = disclosure;
+      return { "data-row-fold": key, inert: hiddenKeys.has(key) };
+    },
+    chromeProps: CHROME_PROPS,
     inFlight:
       disclosure === null
         ? 0
         : disclosure.revealed.size + disclosure.hidden.length,
   };
+  if (openKeys === undefined) return fold;
+  return {
+    ...fold,
+    disclosure: (key) => ({ "aria-expanded": openKeys.has(key) }),
+  };
+}
+
+/** A fold over a list that has disclosures (`openKeys` given). */
+export interface RowFoldWithDisclosures<T> extends RowFold<T> {
+  /**
+   * The trigger of the disclosure `key` names (a key of `openKeys`, in the
+   * owner's key space — a tree node's id, an attached-rows key): its
+   * `aria-expanded` read from `openKeys`. A fold over a list with no
+   * `openKeys` has none (tsc).
+   */
+  disclosure: (key: string) => RowFoldTriggerProps;
+}
+
+const CHROME_PROPS: RowFoldChromeProps = { "data-row-fold-chrome": "" };
+
+/**
+ * The host draws something, so its rows must be marked: a host with drawn
+ * children of which none of its own carries `rowProps` is a column whose
+ * rows were drawn without them — the fold would plan nothing and every row
+ * would jump. A host drawing nothing (a window scrolled away) is fine.
+ * Elements marked `aria-hidden` (a window's measuring probe, its spacers)
+ * or carrying `chromeProps` (a table's column header) are not rows.
+ *
+ * No flaw: a renderer that places its own rows (a window, a grid) spreads
+ * `rowProps` on the elements it places — no component can do it for it. A
+ * plain column has `RowFoldColumn`, which spreads them itself.
+ */
+function assertRowsMarked(hostEl: HTMLElement): void {
+  const drawsSomething = [...hostEl.children].some(
+    (el) =>
+      el.getAttribute("aria-hidden") !== "true" &&
+      !el.hasAttribute("data-row-fold-chrome"),
+  );
+  if (!drawsSomething) return;
+  for (const row of hostEl.querySelectorAll("[data-row-fold]"))
+    if (row.closest("[data-row-fold-host]") === hostEl) return;
+  throw new Error(
+    `useRowFold: a fold was read but no row of its host carries rowProps (data-row-fold) — spread \`fold.rowProps(key)\` on each row's outermost element, or draw the column with RowFoldColumn`,
+  );
 }
 
 /**

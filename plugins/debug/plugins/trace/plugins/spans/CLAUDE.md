@@ -55,8 +55,8 @@ flagged orphan roots (evicted <5 ms parent, or a detached child).
     - `primitives/css/ui-kit.Button`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/yield.yieldClass`
-    - `primitives/virtual-rows/row-fold.RowFoldProps`
-    - `primitives/virtual-rows/row-fold.useRowFold`
+    - `primitives/virtual-rows/row-fold.RowFoldColumn`
+    - `primitives/virtual-rows/row-fold.RowFoldTriggerProps`
     - `ui/icons.Icon`
 - Server:
   - Contributes: `trace-event-class` "spans"
