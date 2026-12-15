@@ -267,6 +267,12 @@ plugin ships the fixed build.
   - `startStream` completes the state (tree, stream) before
     `FSEventStreamStart`: upstream set it after, so a first callback could
     read a null tree.
+  - a `MustScanSubDirs` event (fseventsd dropped or coalesced events) is
+    reported as the batch's error only (the engine's `onLost`), never as an
+    event of its path. Upstream went on to the flag branches, which report a
+    path found on disk with no tree entry as a `create`: each drop handed JS
+    a made-up create of the stream's root, which the delivery-lag probe
+    timed from the root folder's last entry change (minutes of fake lag).
 - **`src/Event.hh`** (every backend's event list): a path whose events net
   to created **and** deleted is dropped only if it is gone. One there now
   was replaced — git rewrites a file as unlink + create — and is reported as

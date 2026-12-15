@@ -197,10 +197,16 @@ export function createStreamPool(host: StreamHost): StreamPool {
    * from before a stream opened, so an earlier incarnation's delete may arrive:
    * only a missing path or another inode is a dir gone. A stat that fails for
    * any reason but absence rejects here, unhandled — loud, never swallowed.
+   * A batch that reported dropped events (`lost`) may have dropped a dir's
+   * own going, so every dir is looked at.
    */
-  function checkGone(stream: Stream, events: parcel.Event[]): void {
+  function checkGone(
+    stream: Stream,
+    events: parcel.Event[],
+    lost: boolean,
+  ): void {
     const named = new Set(events.map((e) => e.path));
-    if (named.has(stream.real)) {
+    if (lost || named.has(stream.real)) {
       void inodeOf(stream.real).then(async (ino) => {
         if (ino === stream.ino || stream.closing !== null) return;
         // A stream whose root is gone deafens every other parcel stream of
@@ -213,13 +219,10 @@ export function createStreamPool(host: StreamHost): StreamPool {
     }
     for (const ride of stream.riders) {
       if (ride.off || ride.real === stream.real) continue;
-      let hit = false;
+      let hit = lost;
       for (const p of selfAndAncestors(ride.real)) {
-        if (p === stream.real) break;
-        if (named.has(p)) {
-          hit = true;
-          break;
-        }
+        if (hit || p === stream.real) break;
+        if (named.has(p)) hit = true;
       }
       if (!hit) continue;
       void inodeOf(ride.real).then((ino) => {
@@ -249,7 +252,7 @@ export function createStreamPool(host: StreamHost): StreamPool {
           deliver(stream, events);
           if (err)
             for (const ride of [...stream.riders]) ride.rider.onLost(err);
-          checkGone(stream, events);
+          checkGone(stream, events, err !== null);
         },
         depth === "children" ? { ignore: [/\//] } : undefined,
       );

@@ -173,6 +173,11 @@ files are only appended or rewritten (transcripts, logs) gets no FSEvents
 samples: fewer samples, never wrong ones. kqueue, inotify and
 `fs.watch` report each write and never set the mark.
 
+**A dropped-events notice is not an event.** fseventsd's `MustScanSubDirs`
+(events dropped for a stream) reaches the engine as the batch's error only
+(`onLost`); upstream parcel also reported it as a `create` of the stream's
+root, timed as root's ctime → arrival (the patched addon, `parcel-addon`).
+
 - `recordSpan("bg", "watch-delivery:<backend>", arrivedAt − writtenAt, { variant: watcher }, { latency: true, sampled, waits?, queue? })`:
   `sampled` because the probe takes at most one sample per instance every
   5 s: the label's count is how many instances heard something, not how much
