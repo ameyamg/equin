@@ -57,6 +57,8 @@
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-body`
     - `ui/tokens/type-scale --line-height-caption`
+- Exemptions:
+  - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/review-file-row.tsx` (debt)
 - Shared:
   - Exports (values): `reviewConfig`
 

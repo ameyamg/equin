@@ -8,4 +8,11 @@ export default [
     reason:
       "A layout primitive living outside `css/`: it owns the layout mechanics it spells.",
   },
+  {
+    rule: "collapsible/no-adhoc-disclosure-trigger",
+    paths: ["web/internal/use-disclosure-intent.ts"],
+    kind: "sanctioned",
+    reason:
+      "The floating action's hover disclosure: the primitive owns the panel it expands and its motion; aria-expanded is its root's state.",
+  },
 ] satisfies Exemptions;

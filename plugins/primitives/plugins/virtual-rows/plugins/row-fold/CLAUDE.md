@@ -197,6 +197,8 @@ starts with it, for a list inside a card closed on load (`--path /flashcards
     - `primitives/data-view/list`
     - `primitives/tree`
     - `primitives/virtual-rows`
+- Exemptions:
+  - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/internal/use-row-fold.ts` (sanctioned)
 - Core:
   - Exports (types):
     - `AwaitedReveal`

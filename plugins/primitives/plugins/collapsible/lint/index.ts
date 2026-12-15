@@ -1,3 +1,4 @@
+import noAdhocDisclosureTrigger from "./no-adhoc-disclosure-trigger";
 import noUnanimatedDisclosure from "./no-unanimated-disclosure";
 import type { LintContribution } from "@plugins/framework/plugins/tooling/plugins/lint/core";
 
@@ -11,10 +12,18 @@ import type { LintContribution } from "@plugins/framework/plugins/tooling/plugin
  * and unmounts with no fold motion — the content belongs in `FoldMotion` /
  * `CollapsibleContent`. A genuine exception is declared by the owning plugin in
  * its `exempt/index.ts`.
+ *
+ * `no-adhoc-disclosure-trigger` rejects a raw `aria-expanded` (attribute,
+ * object key, `setAttribute` / `toggleAttribute`, the reflected
+ * `ariaExpanded`) and a native `<details>`: a disclosure trigger
+ * comes only from the primitive that folds its content (`useCollapsible`'s
+ * trigger bags, `useRowFold().disclosure(key)`). A popup (`aria-haspopup`,
+ * `role="combobox"`) passes. The owners self-exempt per file, `sanctioned`.
  */
 export default {
   name: "collapsible",
   rules: {
+    "no-adhoc-disclosure-trigger": noAdhocDisclosureTrigger,
     "no-unanimated-disclosure": noUnanimatedDisclosure,
   },
 } satisfies LintContribution;

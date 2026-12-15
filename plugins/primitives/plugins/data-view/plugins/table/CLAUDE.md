@@ -257,6 +257,8 @@ see `data-view/CLAUDE.md` ("The rail") and `data-table/CLAUDE.md`.
     - `ui/tokens/density --tree-root-gap`
     - `ui/tokens/density --tree-row-gap`
     - `ui/tokens/shape --spacing`
+- Exemptions:
+  - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/nested-table-view.tsx` (sanctioned)
 - Core:
   - Exports (types): `TableViewOptions`
 

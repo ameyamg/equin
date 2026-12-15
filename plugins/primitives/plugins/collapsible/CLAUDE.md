@@ -48,6 +48,40 @@ its state nowhere — give it `useCollapsible`'s trigger props. A summary/full
 swap is two folds (`<FoldMotion {...contentProps}>` + `<FoldMotion open={!open}>`); a one-way inline "+N more" in a wrapping chip row is not
 a disclosure and stays a plain slice.
 
+## A trigger comes only from a fold primitive: no raw `aria-expanded`
+
+`aria-expanded` makes an element a disclosure trigger; written by hand it
+promises a fold nothing answers for (a trigger in a child and its gate in the
+parent escapes the data-flow rule above). `collapsible/no-adhoc-disclosure-trigger`
+is syntactic and rejects, anywhere but the files that own a trigger:
+
+- `aria-expanded` as a JSX attribute, on a host tag or a component;
+- `"aria-expanded"` as an object-literal key (a props bag built by hand);
+- `setAttribute` / `toggleAttribute("aria-expanded", …)` and the reflected `ariaExpanded` (assigned or as a key);
+- a native `<details>`.
+
+Take the trigger from the primitive that folds the content instead:
+`useCollapsible`'s `triggerProps` / `triggerControlProps` (block folds,
+below), or `useRowFold().disclosure(key)` / `RowFoldColumn` (rows that come and
+go in a flat list, `virtual-rows/row-fold`). A **popup** is not a fold and
+passes: the same element (or object) carries `aria-haspopup` (not `false` / `undefined`;
+a spread bag does not count) or `role="combobox"`. Never reported: Tailwind `aria-expanded:`
+variants, `[aria-expanded]` selectors, `getAttribute`, type members,
+destructuring and reads (`bag["aria-expanded"]`).
+
+The owners self-exempt per file as `sanctioned` in their own `exempt/index.ts`
+(this plugin's hook and compound, `css/row`'s `SectionHeaderRow`, row-fold,
+the data-view fold rows, the floating action's hover disclosure, the website
+iceberg's imperative scene). A feature site not migrated yet is `debt`, naming
+the task that moves it (`./equin exempt list`). No flaw: JSX takes any ARIA
+attribute on any element and the DOM lets any code set one, so no API can
+withhold `aria-expanded` — the primitives offer the right spelling and the
+rule refuses the other.
+
+`FoldMotion` and `CollapsibleContent` take no `id` / `role`: a region's id and
+role come only from its fold token, so no box can hand-name the region a
+trigger's `aria-controls` points at.
+
 ## `useCollapsible` hands out a trigger bag and a content bag
 
 `useCollapsible()` is for building your **own** trigger and content.
@@ -82,8 +116,8 @@ could accept — which is how `sidebar-pane-section` used to read them one by on
 region's id is never handed out on its own (`contentId` is gone, from the
 return and from the context): `FoldMotion` reads it off the token, so the box
 carrying the id — the one the trigger's `aria-controls` names — is always a
-`FoldMotion`, and it takes the `region` role with it. A box hand-built with an
-`id` / `role` cannot name the region any more; spread the bag. A reader that
+`FoldMotion`, and it takes the `region` role with it. `FoldMotion` takes no
+`id` / `role` prop, so no box can name the region by hand; spread the bag. A reader that
 needs the trigger's attributes (a `Row`, a fact row) spreads the trigger bag
 (`triggerControlProps`, `CollapsibleTriggerBag`) — or picks fields from it,
 when it must leave the warm handlers out (the health report mounts a row's
@@ -337,7 +371,32 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `reorder/node-types/header`
     - `shell/health-report`
 - Exemptions:
-  - Exempts itself from: `line/no-raw-single-line-provider` — `web/internal/collapsible.tsx` (sanctioned)
+  - Exempts itself from:
+    - `line/no-raw-single-line-provider` — `web/internal/collapsible.tsx` (sanctioned)
+    - `collapsible/no-adhoc-disclosure-trigger` — `web/internal/use-collapsible.ts`, `web/internal/collapsible.tsx` (sanctioned)
+  - Exempted by:
+    - `apps/deploy/analytics/dashboard` (1 debt)
+    - `apps/flashcards/decks` (1 debt)
+    - `apps/mail/reader` (1 debt)
+    - `apps/mail/threads` (1 debt)
+    - `apps/places/places-map` (1 debt)
+    - `apps/website/landing/contact` (1 debt)
+    - `apps/website/pages/foundations` (0 debt)
+    - `conversations/agent-thread` (1 debt)
+    - `conversations/conversation-view/jsonl-viewer/transcript-stats/context` (1 debt)
+    - `conversations/conversation-view/op-status` (1 debt)
+    - `page/code-block` (1 debt)
+    - `primitives/collapsible` (0 debt)
+    - `primitives/css/row` (0 debt)
+    - `primitives/data-view` (0 debt)
+    - `primitives/data-view/list` (0 debt)
+    - `primitives/data-view/table` (0 debt)
+    - `primitives/overlay/floating-action` (0 debt)
+    - `primitives/text-editor/pasted-text` (1 debt)
+    - `primitives/tree` (0 debt)
+    - `primitives/virtual-rows/row-fold` (0 debt)
+    - `review/code-review` (1 debt)
+    - `shell/health-report` (1 debt)
 - Core:
   - Exports (types): `FoldTiming`
   - Exports (values):

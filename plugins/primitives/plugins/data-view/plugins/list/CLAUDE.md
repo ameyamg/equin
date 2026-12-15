@@ -503,6 +503,7 @@ conditional hook.
   - Exempts itself from:
     - `hover-reveal-safety/no-hover-only-reveal` — `web/components/list-view.tsx` (sanctioned)
     - `react-compiler:no-silent-skips` — `web/components/use-slot-widths.ts` (debt)
+    - `collapsible/no-adhoc-disclosure-trigger` — `web/components/fold-row.tsx`, `web/components/list-view.tsx` (sanctioned)
 - Core:
   - Exports (types):
     - `ListDetailControls`

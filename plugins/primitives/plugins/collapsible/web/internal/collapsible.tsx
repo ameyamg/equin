@@ -191,7 +191,10 @@ export function CollapsibleTrigger({
   );
 }
 
-export interface CollapsibleContentProps extends ComponentProps<"div"> {}
+export interface CollapsibleContentProps extends Omit<
+  ComponentProps<"div">,
+  "id" | "role"
+> {}
 
 /**
  * The content, while open — and, after a close, until its fold-away has run.
@@ -218,7 +221,15 @@ export function CollapsibleContent({
   );
 }
 
-export interface FoldMotionProps extends ComponentProps<"div"> {
+/**
+ * A fold's region id and role come only from its fold token, so neither is a
+ * prop: a box cannot hand-name the region a trigger's `aria-controls` points
+ * at.
+ */
+export interface FoldMotionProps extends Omit<
+  ComponentProps<"div">,
+  "id" | "role"
+> {
   /** Shown, or folded away. */
   open: boolean;
   /**

@@ -385,7 +385,9 @@ shown as its sections and card counts against the deck now).
     - `apps/flashcards/tool-cards`
     - `apps/website/demos/workspace/story`
 - Exemptions:
-  - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/card-face.css` (local-part)
+  - Exempts itself from:
+    - `surface-parts:no-spacing-in-feature-css` — `web/components/card-face.css` (local-part)
+    - `collapsible/no-adhoc-disclosure-trigger` — `web/components/card-face.tsx` (debt)
 - Machine:
   - Register: `mcpTool('flashcards_import_deck')`
 

@@ -241,6 +241,8 @@ Run with `./equin test plugins/apps/plugins/deploy/plugins/analytics/plugins/das
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-semibold`
   - Imported by: `apps/deploy/site-messages/inbox`
+- Exemptions:
+  - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/ranked-panel.tsx` (debt)
 - Test helpers:
   - Web: `@plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/web/testing`
     - `metrics`

@@ -16,4 +16,11 @@ export default [
     reason:
       "Left uncompiled by the React Compiler — useSlotWidths (unsupported syntax: Handle ??= operators in AssignmentExpression).",
   },
+  {
+    rule: "collapsible/no-adhoc-disclosure-trigger",
+    paths: ["web/components/fold-row.tsx", "web/components/list-view.tsx"],
+    kind: "sanctioned",
+    reason:
+      "The list view's fold rows and row details: the list owns the fold (row-fold / FoldMotion) its triggers name.",
+  },
 ] satisfies Exemptions;

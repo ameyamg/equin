@@ -602,6 +602,8 @@ function Fab({
         as="button"
         ref={ref}
         aria-label={held ? "Actions (hold to open)" : "Actions"}
+        // The fan of action bubbles floats over the page: a popup, not a fold.
+        aria-haspopup="true"
         aria-expanded={open}
         data-phone-action-button=""
         className={cn(

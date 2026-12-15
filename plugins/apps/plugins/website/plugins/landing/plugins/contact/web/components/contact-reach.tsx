@@ -214,16 +214,13 @@ export function ContactReach() {
           <WebsiteArrow />
         </Button>
       </FoldMotion>
-      <FoldMotion
-        open={open}
-        id={formId}
-        role="group"
-        aria-label="Get in touch"
-        onOpened={revealSend}
-      >
+      <FoldMotion open={open} onOpened={revealSend}>
         {/* Not a native submit: Send and ⌘↵ both go through the Button's
             click, so both pend it. */}
         <form
+          id={formId}
+          role="group"
+          aria-label="Get in touch"
           onSubmit={(e) => e.preventDefault()}
           onKeyDown={onKeyDown}
           noValidate

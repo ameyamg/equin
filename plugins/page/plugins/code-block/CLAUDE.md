@@ -59,6 +59,8 @@
   - Imported by:
     - `page/code-block/mermaid-insert`
     - `page/document-field`
+- Exemptions:
+  - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/code-block.tsx` (debt)
 - Sub-plugins:
   - **`mermaid-insert`** — `/mermaid` in the page editor: turns the caret's line into a code block set to mermaid, shown split — its source above the drawn diagram (the code-preview registry draws it).
 

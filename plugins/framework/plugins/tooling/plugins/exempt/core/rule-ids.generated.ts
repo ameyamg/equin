@@ -38,6 +38,7 @@ export type ExemptableRuleId =
   | "cli:codegen-manifests-not-frozen:registry"
   | "cli:legacy-cli-name"
   | "coalesce/no-detached-run"
+  | "collapsible/no-adhoc-disclosure-trigger"
   | "collapsible/no-unanimated-disclosure"
   | "color-palette/no-fill-color-as-text"
   | "config-link/no-unlinked-config-picker"

@@ -2484,6 +2484,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/type-scale --font-weight-medium`
                   - `ui/tokens/type-scale --font-weight-semibold`
                 - Imported by: `apps/deploy/site-messages/inbox`
+              - Exemptions:
+                - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/ranked-panel.tsx` (debt)
               - Test helpers:
                 - Web: `@plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/web/testing`
                   - `metrics`
@@ -7780,7 +7782,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/tool-cards`
               - `apps/website/demos/workspace/story`
           - Exemptions:
-            - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/card-face.css` (local-part)
+            - Exempts itself from:
+              - `surface-parts:no-spacing-in-feature-css` — `web/components/card-face.css` (local-part)
+              - `collapsible/no-adhoc-disclosure-trigger` — `web/components/card-face.tsx` (debt)
           - Machine:
             - Register: `mcpTool('flashcards_import_deck')`
         - **`field-types`** — The generic Flashcards field types, web half: text (its LaTeX formulas drawn by KaTeX) and text-list (a prompt — the card's serif — or a word, larger in italics; a list joined by "; ", in a fold after its label), marked (an answer as a line or bullets, bold, line breaks and formulas drawn from parsed runs, never as HTML), figure (an allow-listed inline SVG coloured by the theme, smaller on the card than under the answer), image (any SVG as an <img> of a data URL: isolated, in its own colours — a flag), key and number (never drawn on a card). The generic Flashcards field types, server half: text, text-list, marked, figure, image, key and number declared to FlashcardsServer.FieldType, so a deck's cards are checked against them on every host (nothing is derived).
@@ -11095,7 +11099,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/threads`
               - `apps/mail/trips`
           - Exemptions:
-            - Exempts itself from: `billing:no-undeclared-host` — `machine/internal/image.ts` (sanctioned)
+            - Exempts itself from:
+              - `billing:no-undeclared-host` — `machine/internal/image.ts` (sanctioned)
+              - `collapsible/no-adhoc-disclosure-trigger` — `web/components/thread-reader.tsx` (debt)
         - **`shell`** — The Mail app's rail entry and frame: the standard app shell — Mail's sidebar (MailShell.Sidebar: the views and labels) beside the column renderer (the threads list is the index pane, the thread being read the column beside it), both inside MailShell.Provider (app-scoped wrappers: the views the sidebar and the list share), and the app's own dark theme from the approved prototype.
           - Web:
             - Slots:
@@ -11738,6 +11744,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/trips`
               - `apps/mail/unsubscribe`
               - `apps/mail/upcoming`
+          - Exemptions:
+            - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/mail-sidebar.tsx` (debt)
         - **`trips`** — Mail's Trips, browser half: a source of the Mail surface (MailSources) over mail.trips — one card per trip, read out of the travel reservation mails whose dates and places chain together plus the mail people sent about it, in Now and Upcoming, soonest first (the view's locked rule leaves out trips that ended). A card is the prototype's: the trip's tile (its kind of travel on its colour), its name over its dates and nights, on the right how far off it is and under it the latest change to one of its reservations; opened, the itinerary day by day — each reservation's time (the old one struck out when it moved), glyph, title and line (its number, when it lands, where), the amber 'Moved by 45 min · TAP told you today', its mail's ticket and its booking reference (copying itself), a press opening its mail — then 'Mail N' and every mail of the trip as ordinary thread rows, wherever they are filed. The Inbox's trip row opens onto the same body (MailFoldBody), and an open mail of a trip says which trip it belongs to, with Whole trip › opening Trips on it (MailReaderNotes). Listed by Mail's Trips view, after Deliveries, while Mail sorting is on.
           - Web:
             - Contributes:
@@ -13061,6 +13069,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/place-palette --place-overlay`
               - `ui/tokens/shadow --shadow`
             - Imported by: `apps/places/fixtures`
+          - Exemptions:
+            - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/parts/fold-line.tsx` (debt)
         - **`shell`** — The Places app's rail entry and frame: the standard sidebar-less app shell around the full-pane renderer, where the map's index pane is shown, and the app's own light-only theme, which the places app selects.
           - Web:
             - Contributes:
@@ -18442,6 +18452,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/shape --spacing`
                   - `ui/tokens/type-scale --font-weight-medium`
                   - `ui/tokens/type-scale --font-weight-semibold`
+              - Exemptions:
+                - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/contact-reach.tsx` (debt)
             - **`hero`** — Landing hero band: the site's one headline — what equin is — with the lede under it, the showcase film (its poster and the themed player, from apps/website/media), and the three properties the claim rests on (self-evolving, integrated, personal), as plain words under the film. The landing page's head (DocumentHead.Fragment): preloads the showcase film's poster — the page's largest paint — from t0, on the landing page only, instead of once the hero has rendered.
               - Web:
                 - Contributes: `Website.Section` "Hero" → `HeroSection`
@@ -18853,6 +18865,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/font-family --font-sans`
                   - `ui/tokens/shape --spacing`
                 - Imported by: `apps/website/landing/layers`
+              - Exemptions:
+                - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/iceberg-section.tsx`, `web/internal/iceberg/scene.ts` (sanctioned)
             - **`guide`** — The getting-started guide of the equin website: the /about/guide pane on the first tasks, agents and changes once equin is installed (a placeholder heading for now), its Guide nav link, and the WebsiteGuide.Section slot the guide is written into. The getting-started guide of the equin website on the server: its sitemap entry (WebsitePages.Page), listed only once the guide is written (GUIDE_READY).
               - Web:
                 - Slots: `WebsiteGuide.Section`
@@ -24558,7 +24572,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `hints/ask`
           - `tasks/decisions/ask`
       - Exemptions:
-        - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/agent-thread.tsx`, `web/internal/use-thread.ts` (debt)
+        - Exempts itself from:
+          - `react-compiler:no-silent-skips` — `web/components/agent-thread.tsx`, `web/internal/use-thread.ts` (debt)
+          - `collapsible/no-adhoc-disclosure-trigger` — `web/components/step-list.tsx` (debt)
       - Shared:
         - Exports (values): `endThread`
       - Plugins:
@@ -28657,6 +28673,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `ui/tokens/density --space-xs`
                       - `ui/tokens/shape --radius`
                       - `ui/tokens/shape --spacing`
+                  - Exemptions:
+                    - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/context-card.tsx` (debt)
                 - **`cost`** — The session's API cost as a transcript stat, up to the reading position: what the conversation had cost at API prices by the last row on screen — its own transcripts and every sub-agent it launched, workflow agents included, a sub-agent's spend counted when it happened. At the end it reads the live usage totals (conversations.usage, with the tokens behind it on hover); scrolled back, the cost at that row's instant, priced from the hour it falls in (conversations.usage.cost-by-hour, one key per hour), keeping the last priced reading while the next one loads.
                   - Web:
                     - Contributes: `TranscriptStats.Item` "cost" → `CostStat`
@@ -28978,6 +28996,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --spacing`
               - `ui/tokens/type-scale --font-weight-medium`
               - `ui/tokens/type-scale --font-weight-normal`
+          - Exemptions:
+            - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/op-status-banner.tsx` (debt)
         - **`open-app`** — Opens the conversation's namespace (`http://<id>.localhost:<port>`) on the page its task was filed from when one was attached (else `/`) — in a new browser tab by default, or framed in a pane beside the chat when the Open app in setting says so (⌘/middle-click takes the other way). The pane's header actions reload the frame, show or hide the framed app's own chrome, and open it in a browser tab. Disabled until the worktree has a successful build (op-store build history). Server registration of the Open app config (new tab or pane on plain click).
           - Web:
             - Slots: `app-preview.actions`
@@ -57155,6 +57175,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `page/code-block/mermaid-insert`
           - `page/document-field`
+      - Exemptions:
+        - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/code-block.tsx` (debt)
       - Plugins:
         - **`mermaid-insert`** — `/mermaid` in the page editor: turns the caret's line into a code block set to mermaid, shown split — its source above the drawn diagram (the code-preview registry draws it).
           - Web:
@@ -61895,7 +61917,32 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `reorder/node-types/header`
           - `shell/health-report`
       - Exemptions:
-        - Exempts itself from: `line/no-raw-single-line-provider` — `web/internal/collapsible.tsx` (sanctioned)
+        - Exempts itself from:
+          - `line/no-raw-single-line-provider` — `web/internal/collapsible.tsx` (sanctioned)
+          - `collapsible/no-adhoc-disclosure-trigger` — `web/internal/use-collapsible.ts`, `web/internal/collapsible.tsx` (sanctioned)
+        - Exempted by:
+          - `apps/deploy/analytics/dashboard` (1 debt)
+          - `apps/flashcards/decks` (1 debt)
+          - `apps/mail/reader` (1 debt)
+          - `apps/mail/threads` (1 debt)
+          - `apps/places/places-map` (1 debt)
+          - `apps/website/landing/contact` (1 debt)
+          - `apps/website/pages/foundations` (0 debt)
+          - `conversations/agent-thread` (1 debt)
+          - `conversations/conversation-view/jsonl-viewer/transcript-stats/context` (1 debt)
+          - `conversations/conversation-view/op-status` (1 debt)
+          - `page/code-block` (1 debt)
+          - `primitives/collapsible` (0 debt)
+          - `primitives/css/row` (0 debt)
+          - `primitives/data-view` (0 debt)
+          - `primitives/data-view/list` (0 debt)
+          - `primitives/data-view/table` (0 debt)
+          - `primitives/overlay/floating-action` (0 debt)
+          - `primitives/text-editor/pasted-text` (1 debt)
+          - `primitives/tree` (0 debt)
+          - `primitives/virtual-rows/row-fold` (0 debt)
+          - `review/code-review` (1 debt)
+          - `shell/health-report` (1 debt)
       - Core:
         - Exports (types): `FoldTiming`
         - Exports (values):
@@ -63183,6 +63230,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from:
               - `row/no-adhoc-row` — `web` (sanctioned)
               - `row/no-row-focus-class` — `web` (sanctioned)
+              - `collapsible/no-adhoc-disclosure-trigger` — `web/internal/section-header-row.tsx` (sanctioned)
             - Exempted by: `primitives/css/row` (0 debt)
         - **`script-state`** — Script-only state attributes: defineScriptState declares a frequently-flipped attribute of a high-up element (<html>, <body>, an app container) that script reads and no stylesheet may select on — enforced by the script-state:no-stylesheet-reads check.
           - Cross-plugin:
@@ -65043,6 +65091,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `data-view/no-adhoc-row-list` — `.` (sanctioned)
           - `live/visible-range-minter` — `web/internal/pages-viewport.ts` (sanctioned)
           - `react-compiler:no-silent-skips` — `web/components/creators-control.tsx`, `web/internal/collection-item-actions.tsx`, `web/internal/collection-row-activation.tsx`, `web/internal/define-item-actions.tsx`, `web/internal/derived-fields.tsx`, `web/internal/field-extensions.tsx`, `web/internal/live-source.tsx`, `web/internal/live-tree/use-live-tree.tsx`, `web/internal/row-reads.tsx`, `web/internal/use-filter-presets.ts`, `web/internal/use-item-action-zones.tsx`, `web/internal/use-sort-presets.ts`, `web/internal/use-visible-row-keys.ts` (debt)
+          - `collapsible/no-adhoc-disclosure-trigger` — `web/components/fold-line.tsx` (sanctioned)
         - Exempted by:
           - `primitives/data-view` (0 debt)
           - `primitives/tree` (0 debt)
@@ -65346,6 +65395,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from:
               - `hover-reveal-safety/no-hover-only-reveal` — `web/components/list-view.tsx` (sanctioned)
               - `react-compiler:no-silent-skips` — `web/components/use-slot-widths.ts` (debt)
+              - `collapsible/no-adhoc-disclosure-trigger` — `web/components/fold-row.tsx`, `web/components/list-view.tsx` (sanctioned)
           - Core:
             - Exports (types):
               - `ListDetailControls`
@@ -65489,6 +65539,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --tree-root-gap`
               - `ui/tokens/density --tree-row-gap`
               - `ui/tokens/shape --spacing`
+          - Exemptions:
+            - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/nested-table-view.tsx` (sanctioned)
           - Core:
             - Exports (types): `TableViewOptions`
         - **`view-core`** — Type-agnostic named-view-instance engine: instance model + resolver, config-descriptor machinery, debounced write-back, and the editable view-switcher chrome. Type-agnostic named-view-instance engine (server): the per-id `views` config descriptor + a generic registration helper. Consumers register their own ids under their own plugin.
@@ -69040,7 +69092,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/outline/rail`
               - `shell/global-action-bar`
           - Exemptions:
-            - Exempts itself from: `layout/no-adhoc-layout` — `web/internal/floating-action.tsx` (sanctioned)
+            - Exempts itself from:
+              - `layout/no-adhoc-layout` — `web/internal/floating-action.tsx` (sanctioned)
+              - `collapsible/no-adhoc-disclosure-trigger` — `web/internal/use-disclosure-intent.ts` (sanctioned)
         - **`floating-surface`** — Focus-less anchored floating surface: positions a panel against any virtual anchor (a caret or selection rect, a hovered element, a point) via Floating UI (flip + scroll-follow), rendering the shared OverlayPanel inside a ViewportOverlay, without ever taking focus. A sibling to popover for transient surfaces that must not take focus (caret menus, hover previews, peeks, selection toolbars).
           - Web:
             - Uses:
@@ -71723,6 +71777,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --space-xs`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
+          - Exemptions:
+            - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/pasted-text-block.tsx` (debt)
         - **`token-extension`** — The one registry of inline token families for text addressed to an agent: registerTokenFamily({ id, node, pattern, spansLines?, read }) — the editor half (pattern ⨯ node) and the REQUIRED read half (how every read-only surface draws the token, or `markup` for a delimiter its surrounding structure draws) registered together, so the TextEditor and <Markdown> read one set and cannot drift. tokenFamilies() reads it at call time; useTokenFamilies() is the same set for a render, re-rendering a read surface when a family arrives late.
           - Cross-plugin:
             - Imported by:
@@ -71965,6 +72021,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from:
           - `data-view/no-adhoc-row-list` — `.` (sanctioned)
           - `sortable-list/no-raw-dnd-kit` — `web` (sanctioned)
+          - `collapsible/no-adhoc-disclosure-trigger` — `web/internal/tree-disclosure-toggle.tsx` (sanctioned)
     - **`ui-context`** — The UI-context lineage: the node model (contribution | region), its DOM attribute grammar, the portal-crossing chain helpers, the <UiRegion> producer, the collectLineage walk, and the record a picked element belongs to (useRecordScope / collectRecord: a row's data-row-key described by its nearest registered scope), the <ui-context> token (collectMeta / serialize / parse), the page outline (collectOutline / formatOutline: every shown named control as its { path, element } pair) with its inverse resolveUiContext (found / ambiguous / gone), and the pickable-frame registry (registerPickableFrame: a frame whose document picks for itself while the picker is armed, so a pick can name an element inside it as the token's in-frame part). A neutral leaf so both the element picker (its element-picker sub-plugin) and reports/render-loop can ask 'what composed this element?' without either depending on the other.
       - Web:
         - Uses:
@@ -72322,6 +72379,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/data-view/list`
               - `primitives/tree`
               - `primitives/virtual-rows`
+          - Exemptions:
+            - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/internal/use-row-fold.ts` (sanctioned)
           - Core:
             - Exports (types):
               - `AwaitedReveal`
@@ -74166,6 +74225,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
           - `ui/tokens/type-scale --line-height-caption`
+      - Exemptions:
+        - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/review-file-row.tsx` (debt)
       - Shared:
         - Exports (values): `reviewConfig`
     - **`plugin-changes`** (excluded) — Shows which plugins were added/modified and their public API diff. Computes structured diffs of plugin public APIs between the worktree and main, and serves one push's (review.push-plugin-changes).
@@ -75026,7 +75087,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/worktree-identity`
           - `upstream`
       - Exemptions:
-        - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/health-row.tsx`, `web/components/status-probes.tsx` (debt)
+        - Exempts itself from:
+          - `react-compiler:no-silent-skips` — `web/components/health-row.tsx`, `web/components/status-probes.tsx` (debt)
+          - `collapsible/no-adhoc-disclosure-trigger` — `web/components/health-row.tsx` (debt)
     - **`notifications`** — Persistent bell-button notifications backed by the DB, and the one toast API: useToast() shows a toast and records it in the notification history (a liveAction — an Undo closure — is drawn on the live toast only). Persistent bell-button notifications backed by the DB (the fork exclusion of its table is the machine half's).
       - Web:
         - Slots: `Notifications.Action`

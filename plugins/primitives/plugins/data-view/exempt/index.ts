@@ -37,4 +37,11 @@ export default [
     reason:
       "Left uncompiled by the React Compiler — creators-control.tsx: CreatorsControl (unsupported syntax: Handle TryStatement without a catch clause); collection-item-actions.tsx: useCollectionItemActions (calls a hook inside a function expression); collection-row-activation.tsx: ActivationLevel (calls a hook carried as a value); define-item-actions.tsx: ItemActionCell (passes a hook around as a value); derived-fields.tsx: FieldOptionsLevel (calls a hook carried as a value); field-extensions.tsx: FieldExtensionFold (calls a hook carried as a value); live-source.tsx: useLiveSource (unsupported syntax: Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement); use-live-tree.tsx: useLiveTree (unsupported syntax: Handle ??= operators in AssignmentExpression); row-reads.tsx: ReadValueField (passes a hook around as a value); use-filter-presets.ts: useFilterPresets (its hand-written memoization cannot be preserved); use-item-action-zones.tsx: useItemActionZones (passes a hook around as a value); use-sort-presets.ts: useSortPresets (its hand-written memoization cannot be preserved); use-visible-row-keys.ts: useVisibleRowKeys (unsupported syntax: Handle ??= operators in AssignmentExpression).",
   },
+  {
+    rule: "collapsible/no-adhoc-disclosure-trigger",
+    paths: ["web/components/fold-line.tsx"],
+    kind: "sanctioned",
+    reason:
+      "The data-view fold line draws its fold's trigger, its open state the fold's own.",
+  },
 ] satisfies Exemptions;
