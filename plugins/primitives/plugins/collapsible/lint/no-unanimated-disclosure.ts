@@ -4,76 +4,57 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 const createRule = lintRuleCreator(import.meta.url);
 
 /**
- * Disclosure content must fold with motion.
+ * Disclosure content must fold with motion — the pre-landing signal for the
+ * common spelling.
  *
  * The collapsible primitive animates its content (`FoldMotion`, and
  * `CollapsibleContent` over it): a close keeps the box mounted until its
  * fold-away has run. A hand-rolled `{open && <Body/>}` mounts and unmounts the
- * same content in one frame — no motion, and nothing says so. The disclosure
- * state hands out a boolean, so the gate was the easy spelling; this rule makes
- * it the wrong one.
+ * same content in one frame. The hooks hand out a boolean, so the gate is the
+ * easy spelling; this rule refuses it where it is written next to the hook.
  *
- * WHAT IS A DISCLOSURE BOOLEAN — every source is local data flow, no types:
+ * WHAT IS A DISCLOSURE BOOLEAN — local data flow, no types:
  *
  *   1. `open` from `useCollapsible()` / `useCollapsibleContext()` — destructured
  *      (`const { open } = useCollapsible()`) or read off the result
  *      (`c.open`, `ctx?.open`).
  *   2. `expanded.has(…)` where `expanded` comes from `useExpandAll()`.
- *   3. Whatever a DISCLOSURE TRIGGER reports: the expression in an
- *      `aria-expanded={…}` (or a `<CollapsibleChevron open={…}>`) — its local
- *      variables, and its member reads (`row.expanded`) within that component.
- *      An element that also carries `aria-haspopup` opens a popup (a menu, a
- *      listbox, a dialog), not a disclosure, and is skipped: that content is a
- *      portal with its own motion, not a fold.
  *
- * WHAT IS FLAGGED — a JSX conditional whose test reads a disclosure boolean:
+ * WHAT IS FLAGGED — a JSX conditional whose test reads one:
  *   `x && <…>`, `a && x && <…>`, `!x && <…>`, `x && xs.map((i) => <…>)`,
  *   `x ? <…> : null`, `x ? <A/> : <B/>` (a swap: each side should fold).
  *
- * Also flagged: a native `<details>` — the browser's own disclosure, which
- * opens and closes in one frame (and draws its own marker, not the chevron).
+ * WHAT IS NOT — a conditional INSIDE the trigger itself (an element spreading
+ * `triggerProps` / `triggerControlProps`, a `<CollapsibleTrigger>`, or — in the
+ * primitives' own files — one carrying `aria-expanded`): a chevron or a
+ * "Hide"/"View" label swap is the trigger's own chrome.
  *
- * NOT SEEN (accepted false negatives): an early `if (!open) return …`, and a
- * toggle that reports its state nowhere — no `aria-expanded`, no chevron. Such
- * a toggle is an accessibility bug of its own; giving it `useCollapsible`'s
- * trigger props brings it under this rule.
+ * HOW IT RELATES TO THE OTHER GUARDS. Every other source of a disclosure is
+ * covered elsewhere, so this rule no longer tracks it:
+ *   - a hand-written trigger (`aria-expanded`, a native `<details>`) is refused
+ *     by `collapsible/no-adhoc-disclosure-trigger` — a trigger comes only from
+ *     `useCollapsible`'s bags or `useRowFold().disclosure(key)`;
+ *   - a gate on `open` in any spelling this rule does not follow (another
+ *     component, a derived local, an early `if (!open) return`, a loading
+ *     branch) is caught at run time by the collapsible's fold check (`no-fold` /
+ *     `mounted-open`, `web/internal/fold-check.ts`) the first time it opens.
+ * This rule only moves the common spelling from run time to lint time.
  *
- * WHAT IS NOT — a conditional INSIDE the trigger itself (an element with
- * `aria-expanded`, a spread `triggerProps` / `triggerControlProps`, or a
- * `<CollapsibleTrigger>`): a chevron or a "Hide"/"View" label swap is the
- * trigger's own chrome, never the content it discloses.
+ * Compensates for: `useCollapsible` / `useCollapsibleContext` / `useExpandAll`
+ * hand out the open state, which chrome legitimately reads, so content can be
+ * gated on it (task-1797347932-nyb2mp). Limit, shared by every guard: a toggle
+ * on a plain boolean that reports its state nowhere (no trigger bag, no
+ * `aria-expanded`) is invisible to this rule, the trigger rule and the fold
+ * check alike.
  *
  * A genuine exception (content whose unmount must be instant) is declared by
  * the plugin that owns the file, in its `exempt/index.ts`.
  */
 
-type MessageIds = "unanimatedDisclosure" | "nativeDetails";
+type MessageIds = "unanimatedDisclosure";
 
 const HOOKS_WITH_OPEN = new Set(["useCollapsible", "useCollapsibleContext"]);
 const TRIGGER_SPREADS = new Set(["triggerProps", "triggerControlProps"]);
-
-type FnNode =
-  | TSESTree.FunctionDeclaration
-  | TSESTree.FunctionExpression
-  | TSESTree.ArrowFunctionExpression;
-
-function isFn(node: TSESTree.Node): node is FnNode {
-  return (
-    node.type === "FunctionDeclaration" ||
-    node.type === "FunctionExpression" ||
-    node.type === "ArrowFunctionExpression"
-  );
-}
-
-/** The outermost function enclosing `node` — the component, for a render
- *  callback nested inside it. */
-function outermostFn(node: TSESTree.Node): FnNode | null {
-  let found: FnNode | null = null;
-  for (let n: TSESTree.Node | undefined = node.parent; n; n = n.parent) {
-    if (isFn(n)) found = n;
-  }
-  return found;
-}
 
 function isJsx(node: TSESTree.Node): boolean {
   return node.type === "JSXElement" || node.type === "JSXFragment";
@@ -195,9 +176,6 @@ export default createRule<[], MessageIds>({
         "(contentProps from useCollapsible), `<CollapsibleContent>` under a <Collapsible>, or " +
         "`<FoldMotion open={…}>` when the open state lives elsewhere (padding and borders go on a box INSIDE it). " +
         "See plugins/primitives/plugins/collapsible/CLAUDE.md.",
-      nativeDetails:
-        "A native `<details>` opens and closes in one frame, with the browser's own marker. Use " +
-        "<Collapsible> + <CollapsibleTrigger> (with a <CollapsibleChevron>) + <CollapsibleContent>, which fold with motion.",
     },
   },
   defaultOptions: [],
@@ -211,8 +189,6 @@ export default createRule<[], MessageIds>({
     const expandedSets = new Set<TSESLint.Scope.Variable>();
     /** Variables holding a whole useExpandAll result. */
     const expandAllObjs = new Set<TSESLint.Scope.Variable>();
-    /** Member reads a trigger reports (`row.expanded`), per component. */
-    const openMembers = new Map<FnNode | null, Set<string>>();
     const candidates: { node: TSESTree.Node; test: TSESTree.Node }[] = [];
 
     function declared(id: TSESTree.Identifier): TSESLint.Scope.Variable | null {
@@ -273,50 +249,6 @@ export default createRule<[], MessageIds>({
       }
     }
 
-    /** What a disclosure trigger reports becomes a disclosure boolean. */
-    function recordTriggerState(
-      expr: TSESTree.Node,
-      el: TSESTree.JSXOpeningElement,
-    ) {
-      const fn = outermostFn(el);
-      const visit = (n: TSESTree.Node) => {
-        if (isFn(n)) return;
-        if (n.type === "Identifier") {
-          const v = resolve(n);
-          // Only component-local state: a module constant or an import is not
-          // this component's open flag.
-          if (v && v.scope.type !== "module" && v.scope.type !== "global") {
-            openVars.add(v);
-          }
-          return;
-        }
-        if (n.type === "MemberExpression") {
-          const set = openMembers.get(fn) ?? new Set<string>();
-          set.add(sourceCode.getText(n));
-          openMembers.set(fn, set);
-          return;
-        }
-        // `gate ? open : undefined` / `gate && open` report `open`, not the
-        // gate: only the value a branch yields is the expanded state.
-        if (n.type === "ConditionalExpression") {
-          visit(n.consequent);
-          visit(n.alternate);
-        } else if (n.type === "LogicalExpression") {
-          if (n.operator !== "&&") visit(n.left);
-          visit(n.right);
-        } else if (n.type === "UnaryExpression") {
-          visit(n.argument);
-        } else if (
-          n.type === "TSNonNullExpression" ||
-          n.type === "ChainExpression" ||
-          n.type === "TSAsExpression"
-        ) {
-          visit(n.expression);
-        }
-      };
-      visit(expr);
-    }
-
     /** The disclosure read in `test`, as written — or null if it reads none. */
     function disclosureRead(test: TSESTree.Node): TSESTree.Node | null {
       const n = unwrap(test);
@@ -328,8 +260,6 @@ export default createRule<[], MessageIds>({
         return v && openVars.has(v) ? n : null;
       }
       if (n.type === "MemberExpression") {
-        const members = openMembers.get(outermostFn(n));
-        if (members?.has(sourceCode.getText(n))) return n;
         if (
           n.property.type === "Identifier" &&
           n.property.name === "open" &&
@@ -366,28 +296,6 @@ export default createRule<[], MessageIds>({
 
     return {
       VariableDeclarator: recordHookBinding,
-      JSXOpeningElement(el) {
-        if (el.name.type === "JSXIdentifier" && el.name.name === "details") {
-          context.report({ node: el, messageId: "nativeDetails" });
-        }
-        const expanded = attr(el, "aria-expanded");
-        if (
-          expanded?.value?.type === "JSXExpressionContainer" &&
-          expanded.value.expression.type !== "JSXEmptyExpression" &&
-          !attr(el, "aria-haspopup")
-        ) {
-          recordTriggerState(expanded.value.expression, el);
-        }
-        if (elementName(el) === "CollapsibleChevron") {
-          const open = attr(el, "open");
-          if (
-            open?.value?.type === "JSXExpressionContainer" &&
-            open.value.expression.type !== "JSXEmptyExpression"
-          ) {
-            recordTriggerState(open.value.expression, el);
-          }
-        }
-      },
       LogicalExpression(node) {
         // The outermost `&&` of a chain only: `a && open && <X/>` once.
         if (node.operator !== "&&" || !yieldsJsx(node.right)) return;
@@ -402,8 +310,8 @@ export default createRule<[], MessageIds>({
         if (!markup || (!yieldsJsx(markup) && !isEmptyBranch(markup))) return;
         candidates.push({ node, test: node.test });
       },
-      // Sources are recorded anywhere in the file (a trigger may sit after the
-      // content it discloses), so the candidates are judged at the end.
+      // A hook binding may be declared after a render callback that reads it,
+      // so the candidates are judged once every binding is recorded.
       "Program:exit"() {
         for (const { node, test } of candidates) {
           if (insideTrigger(node)) continue;

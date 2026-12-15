@@ -36,17 +36,32 @@ keep. `useExpandAll(ids, { keep })` requires it.
 ## The content is never `{open && …}`
 
 A disclosure's content folds with motion — through `CollapsibleContent`, or
-`FoldMotion`. A bare `{open && <Body/>}` mounts and unmounts it in one frame,
-and nothing says so; the lint rule `collapsible/no-unanimated-disclosure`
-rejects it. Its sources of a disclosure boolean: `open` from `useCollapsible` /
-`useCollapsibleContext`, `expanded.has(…)` from `useExpandAll`, and whatever an
-`aria-expanded` (without `aria-haspopup` — a popup is not a fold) or a
-`<CollapsibleChevron open>` reports. A conditional INSIDE the trigger (a chevron
-or label swap) is the trigger's own chrome and passes. It also rejects a native
-`<details>`. Not seen: an early `if (!open) return`, and a toggle that reports
-its state nowhere — give it `useCollapsible`'s trigger props. A summary/full
-swap is two folds (`<FoldMotion {...contentProps}>` + `<FoldMotion open={!open}>`); a one-way inline "+N more" in a wrapping chip row is not
-a disclosure and stays a plain slice.
+`FoldMotion`. A bare `{open && <Body/>}` mounts and unmounts it in one frame.
+Three guards hold that line, each on what the others cannot see:
+
+| Guard | When | Catches |
+|---|---|---|
+| `collapsible/no-adhoc-disclosure-trigger` (lint, syntactic) | before landing | a trigger not taken from a fold primitive: a raw `aria-expanded`, a native `<details>` (below) |
+| `collapsible/no-unanimated-disclosure` (lint, data flow) | before landing | the common spelling: a JSX gate on the hooks' own state — `open` from `useCollapsible` / `useCollapsibleContext`, `expanded.has(…)` from `useExpandAll` |
+| the fold check (run time) | first open | every other spelling: a trigger whose regions hold no open `FoldMotion` that saw the flip (`no-fold` / `mounted-open`, below) |
+
+`no-unanimated-disclosure` is a guard, not the fix: the hooks hand out `open`,
+which a trigger's chrome needs, so content can be gated on it. It moves the
+common spelling (`x && <…>`, `x ? <A/> : <B/>`, `x && xs.map(…)`) from the fold
+check's report to lint time; a gate it does not follow (another component, a
+derived local, an early `if (!open) return`) is the fold check's. A
+conditional INSIDE the trigger (a chevron or label swap on the element
+spreading the trigger bag, or `CollapsibleTrigger`) is the trigger's own
+chrome and passes. A summary/full swap is two folds
+(`<FoldMotion {...contentProps}>` + `<FoldMotion open={!open}>`); a one-way
+inline "+N more" in a wrapping chip row is not a disclosure and stays a plain
+slice.
+
+**The limit every guard shares**: a toggle on a plain boolean (`useState`)
+that reports its state nowhere — no trigger bag, no `aria-expanded` — is
+invisible to all three. Nothing in the code says it is a disclosure. Such a
+toggle is an accessibility bug of its own; giving it `useCollapsible`'s trigger
+bag brings it under the fold check.
 
 ## A trigger comes only from a fold primitive: no raw `aria-expanded`
 
@@ -68,6 +83,15 @@ passes: the same element (or object) carries `aria-haspopup` (not `false` / `und
 a spread bag does not count) or `role="combobox"`. Never reported: Tailwind `aria-expanded:`
 variants, `[aria-expanded]` selectors, `getAttribute`, type members,
 destructuring and reads (`bag["aria-expanded"]`).
+
+Known gaps of this rule (it reads one element or object at a time):
+
+- an `aria-haspopup` whose value is an expression (`aria-haspopup={menu ? "menu" : undefined}`)
+  counts as a popup, so a real fold trigger written beside it passes;
+- a popup bag spread onto an element (`{...popupProps}` carrying `aria-haspopup`)
+  is not recognised as a popup: spell `aria-haspopup` on the element itself;
+- `data-view/plugins/list`'s `list-view.tsx` is exempted as a whole file
+  (`sanctioned`), so a new hand-written trigger there passes.
 
 The owners self-exempt per file as `sanctioned` in their own `exempt/index.ts`
 (this plugin's hook and compound, `css/row`'s `SectionHeaderRow`, row-fold,
@@ -179,7 +203,9 @@ instead of `contentProps`: one content bag per region, each its own
 `<FoldMotion {...partProps("nav")}>`, while the trigger's `aria-controls`
 names them all (space-separated). Keys are the regions' identity: a part's id
 is minted once per key, so re-creating the `parts` array keeps it. A key not
-declared throws. Name the hook's return by its type (`UseCollapsibleReturn`,
+declared throws. An empty `parts` is a trigger over no region at all (Mail's
+More when every listed tucked view is the active one): an empty
+`aria-controls`, and nothing for the fold check to find. Name the hook's return by its type (`UseCollapsibleReturn`,
 `UseCollapsiblePartsReturn<K>`), never `ReturnType<typeof useCollapsible>`:
 the hook is overloaded.
 

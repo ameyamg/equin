@@ -97,6 +97,7 @@ Details: [`boundaries`](plugins/framework/plugins/tooling/plugins/boundaries/CLA
   - Never copy `defineResource` / `useResource` / `useQuery` as precedent. See [`live/CLAUDE.md`](plugins/network/plugins/live/CLAUDE.md).
 - **Ordering is never a number** on a slot contribution — use `defineRenderSlot` and its reorder layout.
 - **Domain record lists are DataViews** (`plugins/primitives/plugins/data-view`), never a `.map()` of rows. Another list of the same records (trash, archive) is a `DataViewSwitcher` source.
+- **A disclosure is a block or rows in a flat list**: a block folds through `collapsible` (`useCollapsible`, `FoldMotion`), rows through `virtual-rows/row-fold` (`RowFoldColumn`, `TreeProvider`). Its trigger comes from that primitive (trigger bag / `disclosure(key)`), never a raw `aria-expanded`.
 
 ### Fix the cause, not the symptom
 

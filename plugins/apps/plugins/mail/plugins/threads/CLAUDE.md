@@ -139,7 +139,9 @@ below (the reader alone, ← back to the list), the stack on a phone.
   highlighted row, so no name line repeats it): Compose, the views list (`DataViewViewList
   surface={THREADS_VIEW}`, counts from the mailbox counts, Spam / Trash
   `tucked`: listed after every other view — the user's own included —
-  folded under More until asked for), "+ New view" (the active view's filter as a view of one's own), the
+  folded under More until asked for; More is one `useCollapsible({ parts })`
+  keyed by view id — its trigger bag on the More row, each tucked row a part
+  folding with motion — the active view never folded), "+ New view" (the active view's filter as a view of one's own), the
   label tree — the shared tag picker's tree (`TagPickerPanel`, see Labels).
 - `mail-toolbar.tsx` — the toolbar arrangement: the search box ("Search
   mail": the provider's own search, the `query` column) with Filter and

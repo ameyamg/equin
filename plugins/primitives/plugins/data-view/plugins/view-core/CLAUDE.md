@@ -264,7 +264,11 @@ contributions each surface passes in, and per-entry plugin id
   Delete, drag to reorder over `sortable-list`, an optional "+ label" row;
   `homeId` stays first, undraggable and actionless, a drop above it lands below
   it; `renaming` makes the inline rename controlled; `editable={false}` drops
-  the menu and rename), `ViewSettingsPopover` (plus an optional `hostSettings: HostViewSettings` render
+  the menu and rename; `tucked` lists some views last, behind a disclosure the
+  surface draws — `tucked.fold(id)` is each tucked row's content bag, a part of
+  the surface's `useCollapsible({ parts })`, so the rows fold with motion
+  under the surface's own trigger and the fold check sees them),
+  `ViewSettingsPopover` (plus an optional `hostSettings: HostViewSettings` render
   prop, threaded through both switchers, drawing the consumer's own per-instance
   settings under the view picker — data-view's Sub-items; the engine names none
   of them) — the last drawn in the

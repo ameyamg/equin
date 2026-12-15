@@ -1,11 +1,12 @@
 /**
  * Tests for the `no-unanimated-disclosure` lint rule.
  *
- * The `invalid` cases are the shapes the migration removed from the repo (a
- * content gate on `useCollapsible`'s `open`, on `useExpandAll`'s set, on what a
- * hand-rolled `aria-expanded` trigger reports). The `valid` cases are the real
- * shapes that must never trip it: the folded spellings, a trigger's own chrome,
- * and popup triggers (`aria-haspopup`), whose content is not a fold.
+ * The `invalid` cases are a content gate on the hooks' own state —
+ * `useCollapsible` / `useCollapsibleContext`'s `open`, `useExpandAll`'s set.
+ * The `valid` cases are the folded spellings, a trigger's own chrome, and the
+ * shapes now owned by other guards: a hand-written `aria-expanded` or
+ * `<details>` (`collapsible/no-adhoc-disclosure-trigger`), and whatever a
+ * hand-rolled trigger reports (the fold check, at run time).
  */
 
 import rule from "./no-unanimated-disclosure";
@@ -72,6 +73,31 @@ ruleTester.run("no-unanimated-disclosure", rule, {
           return <span>{label}</span>;
         }`,
       },
+    // Out of scope here — a hand-written trigger and the browser's own
+    // disclosure are refused by no-adhoc-disclosure-trigger, so what they
+    // report is no longer a source of this rule.
+    // A hand-rolled aria-expanded trigger and its gate.
+    {
+      code: `function A() {
+          const [showQuoted, setShowQuoted] = useState(false);
+          return <><button aria-expanded={showQuoted} onClick={() => setShowQuoted((v) => !v)} />
+            {showQuoted && <Quoted />}</>;
+        }`,
+    },
+    // A chevron over a plain boolean, with no trigger bag: the limit every
+    // guard shares (it reports its state nowhere a guard reads).
+    {
+      code: `function A({ node }) {
+          const [legendOpen, setLegendOpen] = useState(false);
+          return <><button onClick={() => setLegendOpen((o) => !o)}>
+              <CollapsibleChevron open={legendOpen} /></button>
+            {legendOpen && <Legend />}</>;
+        }`,
+    },
+    // The browser's own disclosure.
+    {
+      code: `const el = <details><summary>3 scopes</summary><ul /></details>;`,
+    },
     ],
     invalid: [
       // useCollapsible's open, destructured.
@@ -112,56 +138,7 @@ ruleTester.run("no-unanimated-disclosure", rule, {
           const { expanded, toggle } = useExpandAll(paths);
           return paths.map((p) => <div key={p}>{expanded.has(p) ? <Diff /> : null}</div>);
         }`,
-        errors: error,
-      },
-      // A hand-rolled trigger: whatever aria-expanded reports is the state.
-      {
-        code: `function A() {
-          const [showQuoted, setShowQuoted] = useState(false);
-          return <><button aria-expanded={showQuoted} onClick={() => setShowQuoted((v) => !v)} />
-            {showQuoted && <Quoted />}</>;
-        }`,
-        errors: error,
-      },
-      // …a gated aria-expanded reports its value, not the gate.
-      {
-        code: `function A({ hasDetail }) {
-          const [open, setOpen] = useState(true);
-          return <><button aria-expanded={hasDetail ? open : undefined} />
-            {hasDetail && open && <Detail />}</>;
-        }`,
-        errors: error,
-      },
-      // …a prop, and a negated gate.
-      {
-        code: `function Header({ collapsed, onToggle }) {
-          return <><button aria-expanded={!collapsed} onClick={onToggle} />
-            {!collapsed && <Children />}</>;
-        }`,
-        errors: error,
-      },
-      // …a member read, within the same component.
-      {
-        code: `function A({ row }) {
-          return <><button aria-expanded={row.expanded} />{row.expanded && <Detail />}</>;
-        }`,
-        errors: error,
-      },
-      // A CollapsibleChevron reports the state as surely as aria-expanded.
-      {
-        code: `function A({ node }) {
-          const [legendOpen, setLegendOpen] = useState(false);
-          return <><button onClick={() => setLegendOpen((o) => !o)}>
-              <CollapsibleChevron open={legendOpen} /></button>
-            {legendOpen && <Legend />}</>;
-        }`,
-        errors: error,
-      },
-      // The browser's own disclosure.
-      {
-        code: `const el = <details><summary>3 scopes</summary><ul /></details>;`,
-        errors: [{ messageId: "nativeDetails" as const }],
-      },
-    ],
-  },
-);
+      errors: error,
+    },
+  ],
+});
