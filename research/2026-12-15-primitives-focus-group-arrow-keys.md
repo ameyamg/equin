@@ -362,3 +362,17 @@ what differs from the sketch above, and what parts 2–5 must know:
 - Verified: `e2e/grid-arrow-keys.ts` (new; `gallery/many` exhibit, 240
   cards, and `masonry/thousands`), part 4's `e2e/arrow-keys.ts`, by hand on
   the Prototypes gallery and Home's icons.
+
+## 2026-12-15 — a stop that is mounted but not drawn (task-1797347932-u52rfh)
+
+- Already fixed on main by part 4's `outOfReach` (`inert` or no box via
+  `generatesBox`). Checked on a build in Mail's collapsed rail (760 px): the
+  tag picker's "New label" stop (`rail="none"` → `data-rail-off` →
+  `display: none`) has no box; End and ↓ from the last label stay on it, Home
+  and End go between the drawn labels. Pinned by the focus-group test "leaves
+  a stop that is mounted but not drawn out of the walk".
+- Still open (not cheap, filed as follow-ups): `visibility: hidden` still
+  counts as a box, so such a stop stays in the walk; focus is not rescued
+  when the focused stop unmounts or moves (a grouped DataTable section
+  collapsing around its focused row, a tag-picker rename moving the row
+  under a folded parent).

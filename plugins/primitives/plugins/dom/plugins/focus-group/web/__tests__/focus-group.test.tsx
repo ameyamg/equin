@@ -180,6 +180,48 @@ describe("FocusGroup", () => {
     expect(tabStops()).toEqual(["b"]);
   });
 
+  it("leaves a stop that is mounted but not drawn out of the walk", async () => {
+    // A row the icon rail does not draw (`rail="none"`: display: none from a
+    // container query), a section kept warm while collapsed, a row folding
+    // away (inert): End, ↓ and the tab stop never land on them.
+    function Walk({ hidden }: { hidden: boolean }) {
+      return (
+        <FocusGroup>
+          <div style={{ display: hidden ? "none" : undefined }}>
+            <Stop id="first" />
+          </div>
+          <Stop id="a" />
+          <div inert={hidden}>
+            <Stop id="folding" />
+          </div>
+          <Stop id="b" />
+          <div style={{ display: hidden ? "none" : undefined }}>
+            <Stop id="new" />
+          </div>
+        </FocusGroup>
+      );
+    }
+    const { rerender } = render(<Walk hidden />);
+    await settle();
+    expect(tabStops()).toEqual(["a"]);
+    act(() => el("a").focus());
+    key("a", "ArrowDown");
+    expect(document.activeElement).toBe(el("b"));
+    // ↓ from the last drawn stop is an edge: swallowed, focus stays.
+    expect(key("b", "ArrowDown")).toBe(false);
+    expect(document.activeElement).toBe(el("b"));
+    key("b", "Home");
+    expect(document.activeElement).toBe(el("a"));
+    key("a", "End");
+    expect(document.activeElement).toBe(el("b"));
+    // Drawn again, they are back in the walk.
+    rerender(<Walk hidden={false} />);
+    key("b", "End");
+    expect(document.activeElement).toBe(el("new"));
+    key("new", "Home");
+    expect(document.activeElement).toBe(el("first"));
+  });
+
   it("is a group of one outside any group", () => {
     const activate = vi.fn();
     render(<Stop id="alone" options={{ activate }} />);
