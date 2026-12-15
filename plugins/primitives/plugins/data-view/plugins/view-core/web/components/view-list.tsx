@@ -20,7 +20,10 @@ import {
 } from "@plugins/primitives/plugins/sortable-list/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import { FoldMotion } from "@plugins/primitives/plugins/collapsible/web";
+import {
+  FoldMotion,
+  type CollapsibleContentBindProps,
+} from "@plugins/primitives/plugins/collapsible/web";
 import { ViewGlyph } from "./view-glyph";
 import type { ViewTypeMeta } from "../../core";
 import type { ResolvedViewInstance } from "../internal/resolve-instances";
@@ -65,11 +68,17 @@ export interface ViewListProps<T extends ViewTypeMeta> {
    */
   form?: "menu" | "nav";
   /**
-   * Views listed but folded away — behind a "More" the host draws. A row
-   * whose answer flips folds with motion in its place (it stays in the list
-   * and its drag order), never mounting or unmounting in one frame.
+   * Views listed but folded away behind a "More" the host draws: a row's
+   * content bag from the host's trigger (a part of its `useCollapsible({
+   * parts })`), or `null` for a row drawn as any other. The row folds with
+   * motion in its place (it stays in the list and its drag order), never
+   * mounting or unmounting in one frame, and the trigger's `aria-controls`
+   * names it.
    */
-  folded?: (view: { id: string; locked: boolean }) => boolean;
+  fold?: (view: {
+    id: string;
+    locked: boolean;
+  }) => CollapsibleContentBindProps | null;
 }
 
 /**
@@ -94,7 +103,7 @@ export function ViewList<T extends ViewTypeMeta>({
   renaming: controlledRenaming,
   create,
   form = "menu",
-  folded,
+  fold,
 }: ViewListProps<T>): ReactNode {
   const [ownRenamingId, setOwnRenamingId] = useState<string | null>(null);
   const renaming = controlledRenaming ?? {
@@ -123,7 +132,7 @@ export function ViewList<T extends ViewTypeMeta>({
               <SortableItem key={id} id={id} disabled={isHome || isRenaming}>
                 {() => (
                   <FoldMotion
-                    open={folded?.({ id, locked: isLocked }) !== true}
+                    {...(fold?.({ id, locked: isLocked }) ?? { open: true })}
                   >
                     <ViewListRow
                       form={form}

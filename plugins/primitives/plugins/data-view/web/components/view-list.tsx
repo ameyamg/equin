@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import type { CollapsibleContentBindProps } from "@plugins/primitives/plugins/collapsible/web";
 import {
   CollapsedViewSwitcher,
   EditableViewSwitcher,
@@ -24,14 +25,17 @@ interface ViewListOptions {
   include?: (instance: { id: string; locked: boolean }) => boolean;
   /**
    * The views tucked behind a disclosure the surface draws (a sidebar's
-   * "More"), and whether it is open. A tucked view is always listed after
-   * every other view — only the "+ {newLabel}" row comes after it — and is
-   * folded away while the disclosure is shut, unless it is the active view.
-   * Its row folds open and shut with motion in place.
+   * "More"). A tucked view is always listed after every other view — only
+   * the "+ {newLabel}" row comes after it — and its row is a region of the
+   * surface's trigger: `fold(id)` is its content bag (a part of the
+   * trigger's `useCollapsible({ parts })`, keyed by the view id), so it
+   * folds open and shut with motion in place. The active view is never
+   * folded: `fold` is not asked for it, so the surface declares a part for
+   * every listed tucked view but the active one.
    */
   tucked?: {
     has: (instance: { id: string; locked: boolean }) => boolean;
-    open: boolean;
+    fold: (id: string) => CollapsibleContentBindProps;
   };
 }
 
@@ -124,12 +128,12 @@ function ViewListOf(
       ...listed.filter((r) => tucked.has(meta(r))),
     ];
   }, [include, tucked, viewModel.instances]);
-  const folded = useMemo(
+  const fold = useMemo(
     () =>
-      tucked === undefined || tucked.open
+      tucked === undefined
         ? undefined
         : (v: { id: string; locked: boolean }) =>
-            v.id !== activeViewId && tucked.has(v),
+            v.id !== activeViewId && tucked.has(v) ? tucked.fold(v.id) : null,
     [tucked, activeViewId],
   );
   // The list's positions are among the views it lists, in its own order; the
@@ -179,7 +183,7 @@ function ViewListOf(
         ? {}
         : { create: { label: newLabel, onCreate: create } })}
       form="nav"
-      folded={folded}
+      fold={fold}
     />
   );
 }

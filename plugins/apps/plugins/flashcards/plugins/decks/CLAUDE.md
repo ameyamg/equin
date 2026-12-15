@@ -166,6 +166,8 @@ shown as its sections and card counts against the deck now).
     - `IdKinds.Kind` "fcnode"
   - Uses:
     - `ids.IdKinds`
+    - `primitives/collapsible.FoldMotion`
+    - `primitives/collapsible.useCollapsible`
     - `primitives/css/text.Text`
     - `primitives/slot-render.defineDispatchSlot`
   - Exports (types):
@@ -385,9 +387,7 @@ shown as its sections and card counts against the deck now).
     - `apps/flashcards/tool-cards`
     - `apps/website/demos/workspace/story`
 - Exemptions:
-  - Exempts itself from:
-    - `surface-parts:no-spacing-in-feature-css` — `web/components/card-face.css` (local-part)
-    - `collapsible/no-adhoc-disclosure-trigger` — `web/components/card-face.tsx` (debt)
+  - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/card-face.css` (local-part)
 - Machine:
   - Register: `mcpTool('flashcards_import_deck')`
 

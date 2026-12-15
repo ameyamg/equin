@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   defineKept,
   submitKept,
@@ -26,7 +26,10 @@ import { Clip } from "@plugins/primitives/plugins/css/plugins/clip/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
-import { FoldMotion } from "@plugins/primitives/plugins/collapsible/web";
+import {
+  FoldMotion,
+  useCollapsible,
+} from "@plugins/primitives/plugins/collapsible/web";
 import {
   Button,
   Separator,
@@ -446,7 +449,7 @@ function Share({
   defaultOpen?: boolean;
   nested?: boolean;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const { open, triggerProps, contentProps } = useCollapsible({ defaultOpen });
   const discloses = detail.length > 0 || children !== undefined;
   const label = (
     <Line className="w-full gap-sm rounded-sm px-xs py-2xs">
@@ -478,9 +481,7 @@ function Share({
     <Stack gap="none">
       {discloses ? (
         <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          {...triggerProps}
           className="w-full rounded-sm hover:bg-muted/60"
         >
           {label}
@@ -489,7 +490,7 @@ function Share({
         label
       )}
       {discloses && (
-        <FoldMotion open={open}>
+        <FoldMotion {...contentProps}>
           <Inset l="md">
             <Stack gap="none">
               {children}

@@ -155,6 +155,15 @@ describe("parts: one trigger over several regions", () => {
     expect(new Set(ids).size).toBe(2);
   });
 
+  it("an empty parts list names no region", () => {
+    function None() {
+      const { triggerProps } = useCollapsible({ parts: [] as string[] });
+      return <button {...triggerProps}>T</button>;
+    }
+    render(<None />);
+    expect(screen.getByText("T").getAttribute("aria-controls")).toBe("");
+  });
+
   it("throws for a part it was not given", () => {
     function Missing() {
       const { partProps } = useCollapsible({ parts: ["a"] });

@@ -23,7 +23,10 @@ import {
   cn,
   WithTooltip,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { FoldMotion } from "@plugins/primitives/plugins/collapsible/web";
+import {
+  FoldMotion,
+  useCollapsible,
+} from "@plugins/primitives/plugins/collapsible/web";
 import {
   DataView,
   defineDataView,
@@ -257,7 +260,12 @@ function useBannerChrome(): BannerChrome {
  * come back as `body`, drawn only while expanded.
  */
 function OpStatusCard({ options, body }: HostedToolbarParts) {
-  const { op, position, clocks, others, expanded, toggle } = useBannerChrome();
+  const { op, position, clocks, others, ...chrome } = useBannerChrome();
+  const {
+    open: expanded,
+    triggerProps,
+    contentProps,
+  } = useCollapsible({ open: chrome.expanded, onOpenChange: chrome.toggle });
   const waiting = op.openWait !== null;
   const times = timesOf(op, clocks.now, clocks.sleepNow);
   return (
@@ -269,12 +277,7 @@ function OpStatusCard({ options, body }: HostedToolbarParts) {
       }`}
     >
       <Line className="hover:bg-foreground/[0.03]">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-expanded={expanded}
-          className={cn(fillClasses("x"), "text-left")}
-        >
+        <button {...triggerProps} className={cn(fillClasses("x"), "text-left")}>
           <Stack
             direction="row"
             gap="sm"
@@ -312,7 +315,7 @@ function OpStatusCard({ options, body }: HostedToolbarParts) {
           </FoldMotion>
         )}
       </Line>
-      <FoldMotion open={expanded}>
+      <FoldMotion {...contentProps}>
         {/* The list sits on the surface's own background (`bg-chrome-mask`),
             not a translucent wash of the card's tone: the table's group
             headers pin with `bg-chrome-mask`, so any other fill here would

@@ -69,6 +69,7 @@ import {
 import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 import {
   FoldMotion,
+  useCollapsible,
   PinnedFold,
 } from "@plugins/primitives/plugins/collapsible/web";
 import {
@@ -415,7 +416,16 @@ export function Message({
 }): ReactNode {
   const fmt = useDateFormatter();
   const me = useAccountAddress();
-  const [showAll, setShowAll] = useState(false);
+  // The message's own fold (opened or folded by the thread), and the
+  // addresses panel under its header.
+  const body = useCollapsible({
+    open: !folded,
+    onOpenChange: onToggle === undefined ? undefined : () => onToggle(),
+    // A folded message's body reads its images, files and frame on mount:
+    // a pointer moving down a long thread must not mount every one it rests on.
+    warm: false,
+  });
+  const addresses = useCollapsible();
   const replies = repliesGoElsewhere(m);
   const hasFiles = m.attachments.some((a) => !a.inline);
   // Never on the account's own mail: it says who sent mail FOR someone.
@@ -429,9 +439,7 @@ export function Message({
     me.kind === "loading" ? null : (
       <RowIsland className={rigidClass()}>
         <button
-          type="button"
-          onClick={() => setShowAll((v) => !v)}
-          aria-expanded={showAll}
+          {...addresses.triggerProps}
           title="Show every address"
           className="group/whom rounded-sm hover:bg-hover-fill"
         >
@@ -447,7 +455,7 @@ export function Message({
               icon={expandIcon}
               className={cn(
                 "size-3.5 text-faint-foreground",
-                showAll && "rotate-180",
+                addresses.open && "rotate-180",
               )}
             />
           </Line>
@@ -472,9 +480,8 @@ export function Message({
     <Row
       lead={<Avatar who={m.from} />}
       leadAlign="start"
-      onClick={onToggle}
+      {...(onToggle === undefined ? {} : body.triggerControlProps)}
       bodyControls
-      aria-expanded={onToggle === undefined ? undefined : !folded}
       aria-label={
         onToggle === undefined
           ? undefined
@@ -572,7 +579,7 @@ export function Message({
                   />
                 </Line>
               )}
-              <FoldMotion open={showAll}>
+              <FoldMotion {...addresses.contentProps}>
                 <RowIsland className="w-full">
                   <AllAddresses
                     message={m}
@@ -599,7 +606,7 @@ export function Message({
           the header where it was clicked. The body is the head's next
           sibling: the fold hangs from it. */}
       <PinnedFold
-        open={!folded}
+        {...body.contentProps}
         pin={{ mask: true }}
         head={<Inset t="md">{header}</Inset>}
       >
@@ -932,8 +939,8 @@ function MessageBody({
   const scheme = useColorScheme();
   const { probe, ink } = useBodyInk();
   // The quoted history the body ends with, folded behind "…" until asked.
-  const [historyShown, setHistoryShown] = useState(false);
-  const folded = m.historyAt !== null && !historyShown;
+  const history = useCollapsible();
+  const historyAt = m.historyAt;
   const images = useInlineImageSrcs(threadId, m.id, m.inlineImages);
   const page = useMemo(
     (): MailFramePage | null =>
@@ -944,46 +951,52 @@ function MessageBody({
           : { kind: "theme", scheme, ink: ink.color, font: ink.font },
     [m.paintsOwnColours, ink, scheme],
   );
-  const doc = useMemo(
-    () =>
+  // The whole body's document, and — with a history — the one cut before it.
+  // A frame's document cannot fold part of itself, so the history unfolds as
+  // a summary/full swap: the cut frame folds away as the whole one unfolds.
+  const docs = useMemo(() => {
+    if (
       m.html === null ||
       origin === null ||
       page === null ||
       images.kind === "loading"
-        ? null
-        : mailFrameDocument(
-            withInlineImages(
-              folded ? m.html.slice(0, m.historyAt!) : m.html,
-              images.kind === "ready" ? images.srcs : null,
-              m.inlineImages.length,
-            ),
-            servesUrls ? origin : null,
-            page,
-          ),
-    [
-      m.html,
-      m.historyAt,
-      folded,
-      m.inlineImages.length,
-      origin,
-      images,
-      servesUrls,
-      page,
-    ],
-  );
+    )
+      return null;
+    const docOf = (html: string) =>
+      mailFrameDocument(
+        withInlineImages(
+          html,
+          images.kind === "ready" ? images.srcs : null,
+          m.inlineImages.length,
+        ),
+        servesUrls ? origin : null,
+        page,
+      );
+    return {
+      whole: docOf(m.html),
+      cut: historyAt === null ? null : docOf(m.html.slice(0, historyAt)),
+    };
+  }, [
+    m.html,
+    historyAt,
+    m.inlineImages.length,
+    origin,
+    images,
+    servesUrls,
+    page,
+  ]);
   const historyToggle =
-    m.historyAt === null ? null : (
+    historyAt === null ? null : (
       <Cluster>
         <IconButton
           icon={moreIcon}
-          label={historyShown ? "Hide quoted text" : "Show quoted text"}
+          label={history.open ? "Hide quoted text" : "Show quoted text"}
           variant="outline"
-          aria-expanded={historyShown}
-          onClick={() => setHistoryShown((v) => !v)}
+          {...history.triggerControlProps}
         />
       </Cluster>
     );
-  if (m.html !== null && doc === null) {
+  if (m.html !== null && docs === null) {
     return (
       <>
         {probe}
@@ -991,21 +1004,35 @@ function MessageBody({
       </>
     );
   }
-  if (doc !== null) {
+  if (docs !== null) {
+    const frame = (html: string) => (
+      <InlineFrame
+        title={m.subject === "" ? "Message" : m.subject}
+        html={html}
+        fit
+        scheme={page!.kind === "white" ? "light" : scheme}
+        allow={["popups", "popups-to-escape-sandbox"]}
+        className={cn(
+          "block w-full border-0",
+          page!.kind === "white" && "rounded-md bg-white",
+        )}
+      />
+    );
     return (
       <Stack gap="xs">
         {probe}
-        <InlineFrame
-          title={m.subject === "" ? "Message" : m.subject}
-          html={doc}
-          fit
-          scheme={page!.kind === "white" ? "light" : scheme}
-          allow={["popups", "popups-to-escape-sandbox"]}
-          className={cn(
-            "block w-full border-0",
-            page!.kind === "white" && "rounded-md bg-white",
-          )}
-        />
+        {docs.cut === null ? (
+          frame(docs.whole)
+        ) : (
+          <Stack gap="none">
+            <FoldMotion open={!history.open} kind="state">
+              {frame(docs.cut)}
+            </FoldMotion>
+            <FoldMotion {...history.contentProps}>
+              {frame(docs.whole)}
+            </FoldMotion>
+          </Stack>
+        )}
         {historyToggle}
         {images.kind === "error" ? (
           <Text variant="caption" tone="faint">
@@ -1022,16 +1049,23 @@ function MessageBody({
       </Text>
     );
   }
+  const textClass = "max-w-[66ch] whitespace-pre-wrap [overflow-wrap:anywhere]";
   return (
     <Stack gap="xs">
-      <Text
-        variant="body"
-        className="max-w-[66ch] whitespace-pre-wrap [overflow-wrap:anywhere]"
-      >
+      <Text variant="body" className={textClass}>
         <LinkedText
-          text={folded ? m.text.slice(0, m.historyAt!).trimEnd() : m.text}
+          text={
+            historyAt === null ? m.text : m.text.slice(0, historyAt).trimEnd()
+          }
         />
       </Text>
+      {historyAt === null ? null : (
+        <FoldMotion {...history.contentProps}>
+          <Text variant="body" className={textClass}>
+            <LinkedText text={m.text.slice(historyAt).replace(/^\n+/, "")} />
+          </Text>
+        </FoldMotion>
+      )}
       {historyToggle}
     </Stack>
   );

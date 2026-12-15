@@ -86,6 +86,7 @@ export function CollapsibleProvider({
   open: controlledOpen,
   onOpenChange,
   keep,
+  warm,
   children,
 }: CollapsibleProviderProps) {
   const { open, toggle, triggerControlProps, contentProps } = useCollapsible({
@@ -93,6 +94,7 @@ export function CollapsibleProvider({
     open: controlledOpen,
     onOpenChange,
     keep,
+    warm,
   });
 
   const ctxValue = useMemo<CollapsibleCtx>(

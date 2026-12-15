@@ -2393,12 +2393,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `SiteOverview.Card` "traffic" → `TrafficCard`
                   - `SiteOverview.Card` "top" → `TopCards`
                   - `SiteOverview.Card` "owner-devices" → `OwnerDevicesCard`
-                - Uses: 55 symbols — full list in [`plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/REFERENCE.md)
+                - Uses: 56 symbols — full list in [`plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/REFERENCE.md)
                   - `apps/deploy/box-link/site-row` ×8
                   - `apps/deploy/deployments` ×6
                   - `apps/deploy/host-query` ×4
                   - `primitives/css/ui-kit` ×3
                   - `apps/deploy/site-mirror/pull` ×2
+                  - `primitives/collapsible` ×2
                   - `primitives/css/coords` ×2
                   - `primitives/css/text` ×2
                   - `primitives/kept-state` ×2
@@ -2406,7 +2407,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `fields/date/format.useDateFormatter`
                   - `network/live/live-state.ResourceErrorInline`
                   - `network/live.useLive`
-                  - `primitives/collapsible.FoldMotion`
                   - `primitives/css/badge.Badge`
                   - `primitives/css/card.Card`
                   - `primitives/css/center.Center`
@@ -2484,8 +2484,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/type-scale --font-weight-medium`
                   - `ui/tokens/type-scale --font-weight-semibold`
                 - Imported by: `apps/deploy/site-messages/inbox`
-              - Exemptions:
-                - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/ranked-panel.tsx` (debt)
               - Test helpers:
                 - Web: `@plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/web/testing`
                   - `metrics`
@@ -7563,6 +7561,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `IdKinds.Kind` "fcnode"
             - Uses:
               - `ids.IdKinds`
+              - `primitives/collapsible.FoldMotion`
+              - `primitives/collapsible.useCollapsible`
               - `primitives/css/text.Text`
               - `primitives/slot-render.defineDispatchSlot`
             - Exports (types):
@@ -7782,9 +7782,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/tool-cards`
               - `apps/website/demos/workspace/story`
           - Exemptions:
-            - Exempts itself from:
-              - `surface-parts:no-spacing-in-feature-css` — `web/components/card-face.css` (local-part)
-              - `collapsible/no-adhoc-disclosure-trigger` — `web/components/card-face.tsx` (debt)
+            - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/card-face.css` (local-part)
           - Machine:
             - Register: `mcpTool('flashcards_import_deck')`
         - **`field-types`** — The generic Flashcards field types, web half: text (its LaTeX formulas drawn by KaTeX) and text-list (a prompt — the card's serif — or a word, larger in italics; a list joined by "; ", in a fold after its label), marked (an answer as a line or bullets, bold, line breaks and formulas drawn from parsed runs, never as HTML), figure (an allow-listed inline SVG coloured by the theme, smaller on the card than under the answer), image (any SVG as an <img> of a data URL: isolated, in its own colours — a flag), key and number (never drawn on a card). The generic Flashcards field types, server half: text, text-list, marked, figure, image, key and number declared to FlashcardsServer.FieldType, so a deck's cards are checked against them on every host (nothing is derived).
@@ -10967,14 +10965,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `Pane.Register` "mail-attachment"
               - `mail-attachment.actions` "renderer-tabs" → `MailAttachmentTabs`
-            - Uses: 57 symbols — full list in [`plugins/apps/plugins/mail/plugins/reader/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/reader/REFERENCE.md)
+            - Uses: 58 symbols — full list in [`plugins/apps/plugins/mail/plugins/reader/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/reader/REFERENCE.md)
               - `primitives/pane` ×7
               - `primitives/file-viewer` ×6
               - `primitives/css/ui-kit` ×4
               - `network/live/live-state` ×3
+              - `primitives/collapsible` ×3
               - `primitives/css/spacing` ×3
               - `infra/endpoints` ×2
-              - `primitives/collapsible` ×2
               - `primitives/css/rigid` ×2
               - `primitives/css/row` ×2
               - `primitives/css/text` ×2
@@ -11099,9 +11097,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/threads`
               - `apps/mail/trips`
           - Exemptions:
-            - Exempts itself from:
-              - `billing:no-undeclared-host` — `machine/internal/image.ts` (sanctioned)
-              - `collapsible/no-adhoc-disclosure-trigger` — `web/components/thread-reader.tsx` (debt)
+            - Exempts itself from: `billing:no-undeclared-host` — `machine/internal/image.ts` (sanctioned)
         - **`shell`** — The Mail app's rail entry and frame: the standard app shell — Mail's sidebar (MailShell.Sidebar: the views and labels) beside the column renderer (the threads list is the index pane, the thread being read the column beside it), both inside MailShell.Provider (app-scoped wrappers: the views the sidebar and the list share), and the app's own dark theme from the approved prototype.
           - Web:
             - Slots:
@@ -11637,7 +11633,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailShell.Provider` → `MailViewsScope`
               - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
               - `MailSources` "Mail" → `ThreadsSource`
-            - Uses: 93 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
+            - Uses: 94 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
               - `primitives/data-view` ×20
               - `primitives/css/ui-kit` ×11
               - `primitives/pane` ×6
@@ -11660,6 +11656,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/shell.MailShell`
               - `fields/date/format.useDateFormatter`
               - `network/live/optimistic-mutation.writeRows`
+              - `primitives/collapsible.useCollapsible`
               - `primitives/css/center.Center`
               - `primitives/css/cluster.Cluster`
               - `primitives/css/fit-row.FitRow`
@@ -11743,8 +11740,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/trips`
               - `apps/mail/unsubscribe`
               - `apps/mail/upcoming`
-          - Exemptions:
-            - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/mail-sidebar.tsx` (debt)
         - **`trips`** — Mail's Trips, browser half: a source of the Mail surface (MailSources) over mail.trips — one card per trip, read out of the travel reservation mails whose dates and places chain together plus the mail people sent about it, in Now and Upcoming, soonest first (the view's locked rule leaves out trips that ended). A card is the prototype's: the trip's tile (its kind of travel on its colour), its name over its dates and nights, on the right how far off it is and under it the latest change to one of its reservations; opened, the itinerary day by day — each reservation's time (the old one struck out when it moved), glyph, title and line (its number, when it lands, where), the amber 'Moved by 45 min · TAP told you today', its mail's ticket and its booking reference (copying itself), a press opening its mail — then 'Mail N' and every mail of the trip as ordinary thread rows, wherever they are filed. The Inbox's trip row opens onto the same body (MailFoldBody), and an open mail of a trip says which trip it belongs to, with Whole trip › opening Trips on it (MailReaderNotes). Listed by Mail's Trips view, after Deliveries, while Mail sorting is on.
           - Web:
             - Contributes:
@@ -12958,14 +12953,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `AgentThreadSlots.StepLabel` "places_search_text" → `SearchStepLabel`
               - `AgentThreadSlots.StepLabel` "places_show_picks" → `PicksStepLabel`
               - `renderer` "mcp__equin__places_show_picks" → `ParsedToolView`
-            - Uses: 162 symbols — full list in [`plugins/apps/plugins/places/plugins/places-map/REFERENCE.md`](../plugins/apps/plugins/places/plugins/places-map/REFERENCE.md)
+            - Uses: 164 symbols — full list in [`plugins/apps/plugins/places/plugins/places-map/REFERENCE.md`](../plugins/apps/plugins/places/plugins/places-map/REFERENCE.md)
               - `primitives/data-view` ×15
               - `apps/places/places-core` ×11
               - `primitives/css/ui-kit` ×9
               - `conversations/agent-thread` ×8
               - `map` ×8
+              - `primitives/collapsible` ×8
               - `network/live/live-state` ×7
-              - `primitives/collapsible` ×6
               - `network/live` ×5
               - `primitives/kept-state` ×5
               - `primitives/overlay/image-viewer` ×4
@@ -13068,8 +13063,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/place-palette --place-overlay`
               - `ui/tokens/shadow --shadow`
             - Imported by: `apps/places/fixtures`
-          - Exemptions:
-            - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/parts/fold-line.tsx` (debt)
         - **`shell`** — The Places app's rail entry and frame: the standard sidebar-less app shell around the full-pane renderer, where the map's index pane is shown, and the app's own light-only theme, which the places app selects.
           - Web:
             - Contributes:
@@ -18418,17 +18411,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - **`contact`** — Getting in touch: the homepage's closing band — for anyone who wants to support the vision, the address in the sentence (copy on hover) and a Get in touch button that grows the card into a message form the site's server stores and emails on (sent, rate-limited and failed states said inline), with a box to also get product updates and news; for bug reports, feature requests and questions, GitHub issues.
               - Web:
                 - Contributes: `Website.Section` "Contact" → `ContactSection`
-                - Uses: 31 symbols — full list in [`plugins/apps/plugins/website/plugins/landing/plugins/contact/REFERENCE.md`](../plugins/apps/plugins/website/plugins/landing/plugins/contact/REFERENCE.md)
+                - Uses: 32 symbols — full list in [`plugins/apps/plugins/website/plugins/landing/plugins/contact/REFERENCE.md`](../plugins/apps/plugins/website/plugins/landing/plugins/contact/REFERENCE.md)
                   - `primitives/css/ui-kit` ×4
                   - `apps/website/shell` ×3
                   - `infra/endpoints` ×2
+                  - `primitives/collapsible` ×2
                   - `primitives/dom/scroll-reveal` ×2
                   - `primitives/hover-reveal` ×2
                   - `primitives/kept-state` ×2
                   - `apps/deploy/analytics/collect.track`
                   - `apps/deploy/site-messages/intake.useSendSiteMessage`
                   - `apps/deploy/site-subscribers/intake.useSubscribe`
-                  - `primitives/collapsible.FoldMotion`
                   - `primitives/copy-to-clipboard.CopyButton`
                   - `primitives/css/card.Card`
                   - `primitives/css/center.Center`
@@ -18451,8 +18444,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/shape --spacing`
                   - `ui/tokens/type-scale --font-weight-medium`
                   - `ui/tokens/type-scale --font-weight-semibold`
-              - Exemptions:
-                - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/contact-reach.tsx` (debt)
             - **`hero`** — Landing hero band: the site's one headline — what equin is — with the lede under it, the showcase film (its poster and the themed player, from apps/website/media), and the three properties the claim rests on (self-evolving, integrated, personal), as plain words under the film. The landing page's head (DocumentHead.Fragment): preloads the showcase film's poster — the page's largest paint — from t0, on the landing page only, instead of once the hero has rendered.
               - Web:
                 - Contributes: `Website.Section` "Hero" → `HeroSection`
@@ -24042,13 +24033,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Contributes:
           - `Pane.Register` "config-v2-detail"
           - `Pane.Register` "config-v2-nav"
-        - Uses: 50 symbols — full list in [`plugins/config_v2/plugins/settings/REFERENCE.md`](../plugins/config_v2/plugins/settings/REFERENCE.md)
+        - Uses: 52 symbols — full list in [`plugins/config_v2/plugins/settings/REFERENCE.md`](../plugins/config_v2/plugins/settings/REFERENCE.md)
           - `primitives/pane` ×5
           - `config_v2/fields` ×4
           - `network/live/live-state` ×4
           - `primitives/data-view` ×4
           - `primitives/css/ui-kit` ×3
           - `apps-core` ×2
+          - `primitives/collapsible` ×2
           - `primitives/slot-render` ×2
           - `apps-core/app-icon.AppIconView`
           - `config_v2.useConfigRegistrations`
@@ -24571,9 +24563,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `hints/ask`
           - `tasks/decisions/ask`
       - Exemptions:
-        - Exempts itself from:
-          - `react-compiler:no-silent-skips` — `web/components/agent-thread.tsx`, `web/internal/use-thread.ts` (debt)
-          - `collapsible/no-adhoc-disclosure-trigger` — `web/components/step-list.tsx` (debt)
+        - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/agent-thread.tsx`, `web/internal/use-thread.ts` (debt)
       - Shared:
         - Exports (values): `endThread`
       - Plugins:
@@ -28639,18 +28629,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - **`context`** — The context window as a transcript stat: a ring at the end of the strip showing how full the agent's window is against where the harness compacts it (the harness's own measure as the agent last reported it — once ready and after every turn — read from conversations.context-usage, never asked of the agent), opening a card with the breakdown — the conversation's messages, the setup it starts with (system prompt, tools, memory files, skills, MCP) and what is free — and a Compact action that sends /compact with optional compaction instructions.
                   - Web:
                     - Contributes: `TranscriptStats.Item` "context" → `ContextStat`
-                    - Uses: 31 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/transcript-stats/plugins/context/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/transcript-stats/plugins/context/REFERENCE.md)
+                    - Uses: 32 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/transcript-stats/plugins/context/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/transcript-stats/plugins/context/REFERENCE.md)
                       - `conversations/conversation-view/jsonl-viewer/transcript-stats` ×3
                       - `conversations/conversation-view/jsonl-viewer` ×3
                       - `primitives/css/ui-kit` ×3
                       - `primitives/kept-state` ×3
                       - `conversations/conversation-view/pending-turn` ×2
                       - `network/live` ×2
+                      - `primitives/collapsible` ×2
                       - `primitives/css/spacing` ×2
                       - `conversations/conversation-view/jsonl-viewer/file-path.toRelativePath`
                       - `conversations.useConversationById`
                       - `infra/host-account.useHomeDisplay`
-                      - `primitives/collapsible.FoldMotion`
                       - `primitives/css/clip.Clip`
                       - `primitives/css/grow.growClass`
                       - `primitives/css/line.Line`
@@ -28672,8 +28662,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `ui/tokens/density --space-xs`
                       - `ui/tokens/shape --radius`
                       - `ui/tokens/shape --spacing`
-                  - Exemptions:
-                    - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/context-card.tsx` (debt)
                 - **`cost`** — The session's API cost as a transcript stat, up to the reading position: what the conversation had cost at API prices by the last row on screen — its own transcripts and every sub-agent it launched, workflow agents included, a sub-agent's spend counted when it happened. At the end it reads the live usage totals (conversations.usage, with the tokens behind it on hover); scrolled back, the cost at that row's instant, priced from the hour it falls in (conversations.usage.cost-by-hour, one key per hour), keeping the last priced reading while the next one loads.
                   - Web:
                     - Contributes: `TranscriptStats.Item` "cost" → `CostStat`
@@ -28940,11 +28928,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Item.Chips` → `OpStatusChip`
               - `FieldPresentation.Register` "collection:op-status.queue-row"
               - `queue-actions` "open-conversation" → `OpenConversationAction`
-            - Uses: 42 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/op-status/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/op-status/REFERENCE.md)
+            - Uses: 43 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/op-status/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/op-status/REFERENCE.md)
               - `network/live/live-state` ×7
               - `primitives/data-view` ×6
               - `network/live` ×3
               - `conversations/conversation-view` ×2
+              - `primitives/collapsible` ×2
               - `primitives/css/fill` ×2
               - `primitives/css/ui-kit` ×2
               - `primitives/kept-state` ×2
@@ -28953,7 +28942,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations.useConversationTitleBySlug`
               - `debug/profiling/ops.opDetailPane`
               - `infra/host/machine-sleep.useSleepNowForFold`
-              - `primitives/collapsible.FoldMotion`
               - `primitives/css/clip.Clip`
               - `primitives/css/inline.Inline`
               - `primitives/css/line.Line`
@@ -28995,8 +28983,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --spacing`
               - `ui/tokens/type-scale --font-weight-medium`
               - `ui/tokens/type-scale --font-weight-normal`
-          - Exemptions:
-            - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/op-status-banner.tsx` (debt)
         - **`open-app`** — Opens the conversation's namespace (`http://<id>.localhost:<port>`) on the page its task was filed from when one was attached (else `/`) — in a new browser tab by default, or framed in a pane beside the chat when the Open app in setting says so (⌘/middle-click takes the other way). The pane's header actions reload the frame, show or hide the framed app's own chrome, and open it in a browser tab. Disabled until the worktree has a successful build (op-store build history). Server registration of the Open app config (new tab or pane on plain click).
           - Web:
             - Slots: `app-preview.actions`
@@ -57125,15 +57111,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`code-block`** — Code block type: editable with live syntax highlighting, language picker, and copy button. Code block type: registers its `data` schema (code + language) at the server write boundary.
       - Web:
         - Contributes: `Editor.Block` "code-block" → `CodeBlock`
-        - Uses: 34 symbols — full list in [`plugins/page/plugins/code-block/REFERENCE.md`](../plugins/page/plugins/code-block/REFERENCE.md)
+        - Uses: 35 symbols — full list in [`plugins/page/plugins/code-block/REFERENCE.md`](../plugins/page/plugins/code-block/REFERENCE.md)
           - `primitives/css/ui-kit` ×7
           - `page/editor` ×5
           - `primitives/syntax-highlight` ×4
+          - `primitives/collapsible` ×2
           - `primitives/css/clip` ×2
           - `primitives/css/spacing` ×2
           - `primitives/hover-reveal` ×2
           - `primitives/syntax-highlight/code-preview` ×2
-          - `primitives/collapsible.FoldMotion`
           - `primitives/copy-to-clipboard.CopyButton`
           - `primitives/css/fill.fillClasses`
           - `primitives/css/layer.layerClasses`
@@ -57177,8 +57163,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `page/code-block/mermaid-insert`
           - `page/document-field`
-      - Exemptions:
-        - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/code-block.tsx` (debt)
       - Plugins:
         - **`mermaid-insert`** — `/mermaid` in the page editor: turns the caret's line into a code block set to mermaid, shown split — its source above the drawn diagram (the code-preview registry draws it).
           - Web:
@@ -61906,16 +61890,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-caption`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-caption`
-        - Imported by: 70 plugins — full list in [`plugins/primitives/plugins/collapsible/REFERENCE.md`](../plugins/primitives/plugins/collapsible/REFERENCE.md)
+        - Imported by: 74 plugins — full list in [`plugins/primitives/plugins/collapsible/REFERENCE.md`](../plugins/primitives/plugins/collapsible/REFERENCE.md)
           - `conversations` ×16
-          - `apps` ×13
+          - `apps` ×15
           - `ui` ×13
-          - `primitives` ×11
+          - `primitives` ×12
           - `plugin-meta` ×4
           - `review` ×3
           - `tasks` ×2
           - `auth`
           - `companions/panel`
+          - `config_v2/settings`
           - `debug/read-set`
           - `infra/claude-cli/sign-in`
           - `page/code-block`
@@ -61927,28 +61912,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `line/no-raw-single-line-provider` — `web/internal/collapsible.tsx` (sanctioned)
           - `collapsible/no-adhoc-disclosure-trigger` — `web/internal/use-collapsible.ts`, `web/internal/collapsible.tsx` (sanctioned)
         - Exempted by:
-          - `apps/deploy/analytics/dashboard` (1 debt)
-          - `apps/flashcards/decks` (1 debt)
-          - `apps/mail/reader` (1 debt)
-          - `apps/mail/threads` (1 debt)
-          - `apps/places/places-map` (1 debt)
-          - `apps/website/landing/contact` (1 debt)
           - `apps/website/pages/foundations` (0 debt)
-          - `conversations/agent-thread` (1 debt)
-          - `conversations/conversation-view/jsonl-viewer/transcript-stats/context` (1 debt)
-          - `conversations/conversation-view/op-status` (1 debt)
-          - `page/code-block` (1 debt)
           - `primitives/collapsible` (0 debt)
           - `primitives/css/row` (0 debt)
           - `primitives/data-view` (0 debt)
           - `primitives/data-view/list` (0 debt)
           - `primitives/data-view/table` (0 debt)
           - `primitives/overlay/floating-action` (0 debt)
-          - `primitives/text-editor/pasted-text` (1 debt)
           - `primitives/tree` (0 debt)
           - `primitives/virtual-rows/row-fold` (0 debt)
-          - `review/code-review` (1 debt)
-          - `shell/health-report` (1 debt)
       - Core:
         - Exports (types): `FoldTiming`
         - Exports (values):
@@ -65554,18 +65526,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`view-core`** — Type-agnostic named-view-instance engine: instance model + resolver, config-descriptor machinery, debounced write-back, and the editable view-switcher chrome. Type-agnostic named-view-instance engine (server): the per-id `views` config descriptor + a generic registration helper. Consumers register their own ids under their own plugin.
           - Web:
             - Contributes: `IdKinds.Kind` "view"
-            - Uses: 47 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md)
+            - Uses: 48 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md)
               - `primitives/css/ui-kit` ×12
               - `config_v2` ×4
               - `primitives/dom/web-storage` ×4
               - `primitives/css/text` ×3
               - `network/live/live-state` ×2
+              - `primitives/collapsible` ×2
               - `primitives/css/control-panel` ×2
               - `primitives/hover-reveal` ×2
               - `primitives/sortable-list` ×2
               - `config_v2/fields.FieldRenderer`
               - `ids.IdKinds`
-              - `primitives/collapsible.FoldMotion`
               - `primitives/css/center.Center`
               - `primitives/css/fill.Fill`
               - `primitives/css/rigid.rigidClass`
@@ -71733,7 +71705,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`pasted-text`** — A large paste (10+ lines or 1000+ characters) in any text editor becomes a pasted block: a folded box with a 'Pasted log / code / JSON / text' header and its line count, unfolding on click to its editable text, with Copy, Delete and Expand-to-plain-text on hover. It is sent as a <pasted_content> tag (so the agent knows the text was pasted) and drawn back as the same block, read-only, in sent messages.
           - Web:
             - Contributes: `TextEditorSlots.Plugin` → `PastedTextPastePlugin`
-            - Uses:
+            - Uses: 22 symbols — full list in [`plugins/primitives/plugins/text-editor/plugins/pasted-text/REFERENCE.md`](../plugins/primitives/plugins/text-editor/plugins/pasted-text/REFERENCE.md)
+              - `primitives/css/ui-kit` ×3
+              - `primitives/collapsible` ×2
+              - `primitives/hover-reveal` ×2
+              - `primitives/text-editor` ×2
               - `primitives/copy-to-clipboard.CopyButton`
               - `primitives/css/clip.Clip`
               - `primitives/css/grow.growClass`
@@ -71742,16 +71718,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/scroll.Scroll`
               - `primitives/css/spacing.Inset`
               - `primitives/css/text.Text`
-              - `primitives/css/ui-kit.cn`
-              - `primitives/css/ui-kit.ControlSizeProvider`
-              - `primitives/css/ui-kit.Textarea`
               - `primitives/css/yield.yieldClass`
-              - `primitives/hover-reveal.hoverRevealGroup`
-              - `primitives/hover-reveal.hoverRevealTargetWithGroupFocus`
               - `primitives/icon-button.IconButton`
               - `primitives/latest-ref.useLatestRef`
-              - `primitives/text-editor.SUBMIT_KEY_COMMAND`
-              - `primitives/text-editor.TextEditorSlots`
               - `primitives/text-editor/token-extension.registerTokenFamily`
               - `ui/icons.Icon`
             - Exports (types): `PastedTextEditing`
@@ -71784,8 +71753,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --space-xs`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
-          - Exemptions:
-            - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/pasted-text-block.tsx` (debt)
         - **`token-extension`** — The one registry of inline token families for text addressed to an agent: registerTokenFamily({ id, node, pattern, spansLines?, read }) — the editor half (pattern ⨯ node) and the REQUIRED read half (how every read-only surface draws the token, or `markup` for a delimiter its surrounding structure draws) registered together, so the TextEditor and <Markdown> read one set and cannot drift. tokenFamilies() reads it at call time; useTokenFamilies() is the same set for a render, re-rendering a read surface when a family arrives late.
           - Cross-plugin:
             - Imported by:
@@ -74206,8 +74173,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Contributes:
           - `ReviewSlots.Section` "Code Review" → `CodeReviewSection`
           - `ConfigV2.WebRegister` "config"
-        - Uses: 33 symbols — full list in [`plugins/review/plugins/code-review/REFERENCE.md`](../plugins/review/plugins/code-review/REFERENCE.md)
-          - `primitives/collapsible` ×7
+        - Uses: 34 symbols — full list in [`plugins/review/plugins/code-review/REFERENCE.md`](../plugins/review/plugins/code-review/REFERENCE.md)
+          - `primitives/collapsible` ×8
           - `network/live/live-state` ×3
           - `config_v2` ×2
           - `conversations/conversation-view/code` ×2
@@ -74254,8 +74221,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
           - `ui/tokens/type-scale --line-height-caption`
-      - Exemptions:
-        - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/review-file-row.tsx` (debt)
       - Shared:
         - Exports (values): `reviewConfig`
     - **`plugin-changes`** (excluded) — Shows which plugins were added/modified and their public API diff. Computes structured diffs of plugin public APIs between the worktree and main, and serves one push's (review.push-plugin-changes).
@@ -74955,9 +74920,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `HealthReport.Row` ×26
           - `HealthReport.Cause` ← `infra.health.internet`
         - Contributes: `ActionBar.Lead` → `HealthReportButton`
-        - Uses: 43 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+        - Uses: 42 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `primitives/slot-render` ×7
-          - `primitives/collapsible` ×5
+          - `primitives/collapsible` ×4
           - `network/live/live-state` ×3
           - `primitives/css/activity-ring` ×3
           - `primitives/css/ui-kit` ×3
@@ -75116,9 +75081,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/worktree-identity`
           - `upstream`
       - Exemptions:
-        - Exempts itself from:
-          - `react-compiler:no-silent-skips` — `web/components/health-row.tsx`, `web/components/status-probes.tsx` (debt)
-          - `collapsible/no-adhoc-disclosure-trigger` — `web/components/health-row.tsx` (debt)
+        - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/health-row.tsx`, `web/components/status-probes.tsx` (debt)
     - **`notifications`** — Persistent bell-button notifications backed by the DB, and the one toast API: useToast() shows a toast and records it in the notification history (a liveAction — an Undo closure — is drawn on the live toast only). Persistent bell-button notifications backed by the DB (the fork exclusion of its table is the machine half's).
       - Web:
         - Slots: `Notifications.Action`

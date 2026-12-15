@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { CollapsibleTrigger } from "@plugins/primitives/plugins/collapsible/web";
+import {
+  CollapsibleTrigger,
+  type CollapsibleTriggerBag,
+} from "@plugins/primitives/plugins/collapsible/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 
 // Local part `FoldLine` (surface parts, kind "local-part").
@@ -29,22 +32,21 @@ export function FoldTitleLine({
   );
 }
 
-/** A bordered summary line that unfolds what it sums up. */
+/** A bordered summary line that unfolds what it sums up: the trigger of a
+ *  `useCollapsible` whose content is a `FoldMotion` below it. */
 export function FoldSummaryLine({
-  open,
-  onToggle,
+  trigger,
   children,
 }: {
-  open: boolean;
-  onToggle: () => void;
+  /** The collapsible's trigger bag (`triggerControlProps`). */
+  trigger: CollapsibleTriggerBag;
   children: ReactNode;
 }): ReactNode {
   return (
     <Line
       as="button"
       type="button"
-      aria-expanded={open}
-      onClick={onToggle}
+      {...trigger}
       className="w-full gap-xs rounded-md border px-sm py-xs text-left text-muted-foreground hover:bg-hover-fill"
     >
       {children}

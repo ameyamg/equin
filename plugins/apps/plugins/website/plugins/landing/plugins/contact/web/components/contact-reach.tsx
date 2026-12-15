@@ -1,5 +1,8 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { FoldMotion } from "@plugins/primitives/plugins/collapsible/web";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  FoldMotion,
+  useCollapsible,
+} from "@plugins/primitives/plugins/collapsible/web";
 import { currentRoutePath } from "@plugins/primitives/plugins/pane/web";
 import {
   revealElement,
@@ -91,7 +94,6 @@ function revealAction(el: HTMLElement | null): void {
 export function ContactReach() {
   const sendSiteMessage = useSendSiteMessage();
   const subscribe = useSubscribe();
-  const formId = useId();
   const [open, setOpen] = useState(false);
   // The message and the address are the visitor's work, kept across a reload
   // until the server takes them; the honeypot is a bot's, never kept.
@@ -199,6 +201,14 @@ export function ContactReach() {
 
   const ready = canSend(draft);
 
+  // "Get in touch" is the form's trigger: its `aria-controls` names the
+  // form's fold, so a close folds the form away under the button (the
+  // fold's anchor) rather than under whatever precedes it.
+  const reach = useCollapsible({
+    open,
+    onOpenChange: (next) => (next ? openForm() : close()),
+  });
+
   return (
     <div className="w-full">
       <FoldMotion open={!open}>
@@ -206,19 +216,16 @@ export function ContactReach() {
           ref={triggerRef}
           variant="secondary"
           className="font-semibold"
-          aria-expanded={open}
-          aria-controls={formId}
-          onClick={openForm}
+          {...reach.triggerControlProps}
         >
           Get in touch
           <WebsiteArrow />
         </Button>
       </FoldMotion>
-      <FoldMotion open={open} onOpened={revealSend}>
+      <FoldMotion {...reach.contentProps} onOpened={revealSend}>
         {/* Not a native submit: Send and ⌘↵ both go through the Button's
             click, so both pend it. */}
         <form
-          id={formId}
           role="group"
           aria-label="Get in touch"
           onSubmit={(e) => e.preventDefault()}

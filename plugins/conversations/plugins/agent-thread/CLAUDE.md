@@ -340,9 +340,7 @@ waking a hibernated agent with nothing new to show. A refused resume is a toast.
     - `hints/ask`
     - `tasks/decisions/ask`
 - Exemptions:
-  - Exempts itself from:
-    - `react-compiler:no-silent-skips` — `web/components/agent-thread.tsx`, `web/internal/use-thread.ts` (debt)
-    - `collapsible/no-adhoc-disclosure-trigger` — `web/components/step-list.tsx` (debt)
+  - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/agent-thread.tsx`, `web/internal/use-thread.ts` (debt)
 - Shared:
   - Exports (values): `endThread`
 - Sub-plugins:

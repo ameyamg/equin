@@ -9,7 +9,10 @@ import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
-import { FoldMotion } from "@plugins/primitives/plugins/collapsible/web";
+import {
+  FoldMotion,
+  useCollapsible,
+} from "@plugins/primitives/plugins/collapsible/web";
 import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { navIcons, symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
@@ -166,6 +169,11 @@ function Picks(
     boundsEqual,
   );
   const candidates = useAskCandidates(conversationId);
+  // An earlier answer: one line, unfolding to its cards (and its pins).
+  const { open, triggerControlProps, contentProps } = useCollapsible({
+    open: expanded.has(toolUseId),
+    onOpenChange: () => onToggleExpanded(toolUseId),
+  });
   if (candidates.status === "loading")
     return <Loading variant="rows" count={2} />;
   if (candidates.status === "error")
@@ -186,12 +194,10 @@ function Picks(
     );
   }
   if (current) return <PickCards {...props} picks={picks} />;
-  // An earlier answer: one line, unfolding to its cards (and its pins).
-  const open = expanded.has(toolUseId);
   const names = picks.slice(0, SUMMARY_NAMES).map((p) => p.hit.name);
   return (
     <Stack gap="2xs">
-      <FoldSummaryLine open={open} onToggle={() => onToggleExpanded(toolUseId)}>
+      <FoldSummaryLine trigger={triggerControlProps}>
         <Icon icon={open ? collapseIcon : expandIcon} className="size-4" />
         <Fill>
           <Text variant="caption" tone="muted">
@@ -202,7 +208,7 @@ function Picks(
           {open ? "Hide" : "Show"}
         </Text>
       </FoldSummaryLine>
-      <FoldMotion open={open}>
+      <FoldMotion {...contentProps}>
         <PickCards {...props} picks={picks} />
       </FoldMotion>
     </Stack>

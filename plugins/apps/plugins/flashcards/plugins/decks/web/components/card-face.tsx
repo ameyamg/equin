@@ -1,5 +1,9 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import type { CardJson, DeckField, DeckModel, FieldSize } from "../../core";
+import {
+  FoldMotion,
+  useCollapsible,
+} from "@plugins/primitives/plugins/collapsible/web";
 import { Flashcards } from "../slots";
 import "./card-face.css";
 
@@ -74,7 +78,13 @@ export function CardFace({
   );
 }
 
-/** The extras, one fold per `fold` word (in the deck's order), each opened by its word. */
+/**
+ * The extras, one fold per `fold` word (in the deck's order), each opened by
+ * its word, one open at a time. The words sit on one line and the open
+ * fold's body under them (`card-face.css`: each fold's body is ordered after
+ * every word), so each fold is a collapsible of its own — its word the
+ * trigger, its body the region.
+ */
 function Folds({
   extras,
   filled,
@@ -94,37 +104,62 @@ function Folds({
   }
   const shown = folds.filter((x) => x.fields.some((f) => filled.has(f.id)));
   if (shown.length === 0) return null;
-  const opened = shown.find((x) => x.word === open);
   return (
     <div className="fc-more">
-      <div className="fc-folds">
-        {shown.map((x) => (
-          <button
-            key={x.word}
-            type="button"
-            className="fc-fold"
-            aria-expanded={open === x.word}
-            onClick={(e) => {
-              setOpen((cur) => (cur === x.word ? null : x.word));
-              // Space and Enter belong to the round (reveal / Right), not to this button.
-              e.currentTarget.blur();
-            }}
-          >
-            {x.word}
-          </button>
-        ))}
-      </div>
-      {opened === undefined ? null : (
+      {shown.map((x) => (
+        <Fold
+          key={x.word}
+          word={x.word}
+          fields={x.fields.filter((f) => filled.has(f.id))}
+          open={open === x.word}
+          onToggle={() => setOpen((cur) => (cur === x.word ? null : x.word))}
+          view={view}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** One fold: its word, and its fields' paragraphs folding under the words. */
+function Fold({
+  word,
+  fields,
+  open,
+  onToggle,
+  view,
+}: {
+  word: string;
+  fields: readonly DeckField[];
+  open: boolean;
+  onToggle: () => void;
+  view: (f: DeckField, s: FieldSize) => ReactElement;
+}): ReactNode {
+  const { triggerProps, contentProps } = useCollapsible({
+    open,
+    onOpenChange: onToggle,
+  });
+  return (
+    <>
+      <button
+        {...triggerProps}
+        className="fc-fold"
+        onClick={(e) => {
+          triggerProps.onClick();
+          // Space and Enter belong to the round (reveal / Right), not to this button.
+          e.currentTarget.blur();
+        }}
+      >
+        {word}
+      </button>
+      <FoldMotion {...contentProps} className="fc-fold-region">
         <div
           className="fc-fold-body"
-          data-single={opened.fields.length === 1 ? "" : undefined}
+          data-single={fields.length === 1 ? "" : undefined}
         >
-          {opened.fields
-            .filter((f) => filled.has(f.id))
-            .map((f) => view(f, "extra"))}
+          {fields.map((f) => view(f, "extra"))}
         </div>
-      )}
-    </div>
+      </FoldMotion>
+    </>
   );
 }
 

@@ -1,3 +1,7 @@
+import {
+  FoldMotion,
+  useCollapsible,
+} from "@plugins/primitives/plugins/collapsible/web";
 import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
@@ -244,7 +248,9 @@ function ConfigDetailBody({
   tiers: ConfigV2Tiers;
 }) {
   const [showRaw, setShowRaw] = useState(false);
-  const [showDiff, setShowDiff] = useState(false);
+  // The conflict banner's View diff: a fold under the banner, whichever
+  // banner draws it (only one does at a time).
+  const diff = useCollapsible();
   const [confirmReset, setConfirmReset] = useState(false);
   const conflictEntry = conflict;
 
@@ -506,11 +512,11 @@ function ConfigDetailBody({
                       )}
                       <Button
                         variant="ghost"
-                        onClick={() => setShowDiff((v) => !v)}
+                        {...diff.triggerControlProps}
                         className={DESTRUCTIVE_ACTION_CLASS}
                       >
                         <Icon icon={differenceIcon} className="size-3.5" />
-                        {showDiff ? "Hide diff" : "View diff"}
+                        {diff.open ? "Hide diff" : "View diff"}
                       </Button>
                       <Button
                         variant="ghost"
@@ -570,12 +576,12 @@ function ConfigDetailBody({
                       )}
                   </Stack>
                 </Text>
-                {showDiff && (
+                <FoldMotion {...diff.contentProps}>
                   <InvalidDiff
                     storePath={registration.storePath}
                     scopeId={scopeId}
                   />
-                )}
+                </FoldMotion>
               </>
             ) : isSoftConflict ? (
               <Text
@@ -627,11 +633,11 @@ function ConfigDetailBody({
                       )}
                       <Button
                         variant="ghost"
-                        onClick={() => setShowDiff((v) => !v)}
+                        {...diff.triggerControlProps}
                         className={WARNING_ACTION_CLASS}
                       >
                         <Icon icon={differenceIcon} className="size-3.5" />
-                        {showDiff ? "Hide diff" : "View diff"}
+                        {diff.open ? "Hide diff" : "View diff"}
                       </Button>
                       {canMerge && (
                         <Button
@@ -663,12 +669,12 @@ function ConfigDetailBody({
                     </Stack>
                   </Stack>
                 </Text>
-                {showDiff && (
+                <FoldMotion {...diff.contentProps}>
                   <ConflictDiff
                     storePath={registration.storePath}
                     scopeId={scopeId}
                   />
-                )}
+                </FoldMotion>
               </>
             ))}
           {/* The fields — and ONLY the fields — are the panel body. Everything

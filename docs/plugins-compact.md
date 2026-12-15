@@ -317,7 +317,7 @@ Slim, always-loaded index of every plugin. Shows only `name — description`; lo
 
 - **`review`** [exempt] — Toolbar button that opens a side pane exposing agent modifications in a structured, extensible view.
   - Plugins:
-    - **`code-review`** [exempt] — File-by-file code review section for the review pane.
+    - **`code-review`** — File-by-file code review section for the review pane.
     - **`plugin-changes`** [exempt] [2 sub-plugins] (excluded) — Shows which plugins were added/modified and their public API diff. Computes structured diffs of plugin public APIs between the worktree and main, and serves one push's (review.push-plugin-changes).
 
 - **`runs`** — The merged run surface: <RunsDataView> over the `runs` union window (a live scroll: base fields derived from the collection and presented once, plus every arm's own fields, derived from its liveArm…

@@ -48,7 +48,10 @@ import {
   useCodePreviewRenderer,
 } from "@plugins/primitives/plugins/syntax-highlight/plugins/code-preview/web";
 import { ViewSwitcher } from "@plugins/primitives/plugins/view-switcher/web";
-import { FoldMotion } from "@plugins/primitives/plugins/collapsible/web";
+import {
+  FoldMotion,
+  useCollapsible,
+} from "@plugins/primitives/plugins/collapsible/web";
 
 const autoAwesomeIcon = symbol("auto-awesome");
 
@@ -132,8 +135,16 @@ export function CodeBlock({ block, isFocused, editor }: BlockRendererProps) {
   const [view, setView] = useState<CodeBlockView | undefined>(parsed.view);
   const viewRef = useLatestRef(view);
   // Folded to its one-line summary: the row's own `expanded` flag, which the
-  // editor's gutter chevron toggles (the block declares `collapsible`).
-  const collapsed = !block.expanded;
+  // editor's gutter chevron toggles too (the block declares `collapsible`).
+  // The summary row is the fold's trigger, the code its region.
+  const fold = useCollapsible({
+    open: block.expanded,
+    onOpenChange: (open) => editor.setExpanded(open),
+    // The code surface is an editor that takes the caret when its block is
+    // focused: it must not mount (hidden) under a resting pointer.
+    warm: false,
+  });
+  const collapsed = !fold.open;
 
   // The block's own plain-text surface. `useBlockPlainText` owns the draft, the
   // SYNCHRONOUS undo entry per keystroke, the debounced row write, the void-caret
@@ -227,10 +238,8 @@ export function CodeBlock({ block, isFocused, editor }: BlockRendererProps) {
         <FoldMotion open={collapsed} kind="state">
           <Stack direction="row" align="center" gap="xs" className="pr-xs">
             <button
-              type="button"
-              aria-expanded={false}
+              {...fold.triggerProps}
               aria-label={`Expand ${summaryLabel} code`}
-              onClick={() => editor.setExpanded(true)}
               className={cn(
                 fillClasses("x"),
                 "py-md pl-md text-left text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground",
@@ -264,7 +273,7 @@ export function CodeBlock({ block, isFocused, editor }: BlockRendererProps) {
           </Stack>
         </FoldMotion>
 
-        <FoldMotion open={!collapsed}>
+        <FoldMotion {...fold.contentProps}>
           {/* Hover/focus toolbar: language picker + copy. */}
           <Pin to="top-right" offset="xs" layer="raised">
             <Stack

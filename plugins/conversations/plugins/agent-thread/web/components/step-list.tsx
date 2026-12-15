@@ -6,7 +6,10 @@ import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Spinner } from "@plugins/primitives/plugins/css/plugins/spinner/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { FoldMotion } from "@plugins/primitives/plugins/collapsible/web";
+import {
+  FoldMotion,
+  useCollapsible,
+} from "@plugins/primitives/plugins/collapsible/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
@@ -99,19 +102,18 @@ export function StepList({
   resultWords: ResultWords;
 }) {
   const [override, setOverride] = useState<boolean | null>(null);
-  if (turn.steps.length === 0) return null;
   const foldable = turn.state === "done";
-  const open = !foldable || (override ?? false);
+  const { open, triggerControlProps, contentProps } = useCollapsible({
+    open: !foldable || (override ?? false),
+    onOpenChange: setOverride,
+  });
+  if (turn.steps.length === 0) return null;
 
   return (
     <Stack gap="2xs">
       {foldable && (
         <Line>
-          <Button
-            variant="ghost"
-            aria-expanded={open}
-            onClick={() => setOverride(!open)}
-          >
+          <Button variant="ghost" {...triggerControlProps}>
             <Icon icon={doneIcon} className="icon-auto" aria-hidden />
             {summaryOf(turn, resultWords)}
             <Icon
@@ -122,7 +124,7 @@ export function StepList({
           </Button>
         </Line>
       )}
-      <FoldMotion open={open}>
+      <FoldMotion {...contentProps}>
         <Stack gap="2xs">
           {turn.steps.map((step) => (
             <StepRow key={step.event.toolUseId} step={step} />

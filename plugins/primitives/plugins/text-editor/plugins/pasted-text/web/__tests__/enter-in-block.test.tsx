@@ -23,6 +23,15 @@ async function renderBlock(submitMode: "enter" | "cmd-enter") {
       />
     </PluginProvider>,
   );
+  // The text is editable unfolded: open the block from its header.
+  const header = await waitFor(() => {
+    const el = container.querySelector<HTMLButtonElement>(
+      "button[aria-expanded]",
+    );
+    expect(el).not.toBeNull();
+    return el!;
+  });
+  fireEvent.click(header);
   const textarea = await waitFor(() => {
     const el = container.querySelector<HTMLTextAreaElement>(
       'textarea[aria-label="Pasted text"]',

@@ -119,9 +119,11 @@ carrying the id — the one the trigger's `aria-controls` names — is always a
 `FoldMotion`, and it takes the `region` role with it. `FoldMotion` takes no
 `id` / `role` prop, so no box can name the region by hand; spread the bag. A reader that
 needs the trigger's attributes (a `Row`, a fact row) spreads the trigger bag
-(`triggerControlProps`, `CollapsibleTriggerBag`) — or picks fields from it,
-when it must leave the warm handlers out (the health report mounts a row's
-detail only once expanded).
+(`triggerControlProps`, `CollapsibleTriggerBag`). A fold whose content must
+never mount before it opens (the health report mounts a row's detail only
+once expanded) says `warm: false` (`useCollapsible`, `Collapsible`,
+`CollapsibleProvider`): its content is never warmed (the trigger bags are
+unchanged, so a reader still spreads them whole).
 
 A mounted `FoldMotion` registers under its token (`registerFold`) for as
 long as the component is mounted — closed and cold too, drawing nothing —
@@ -160,8 +162,9 @@ drawn, and put what gates the content (loading, an error, an empty state)
 INSIDE it. The flashcards deck card draws its fold while its detail loads,
 opening onto the loading state; the agent thread folds its turns and composer
 as two `parts`. A hook used only as state, with no content of its own, is no
-collapsible — hold the state yourself (Mail's sidebar "More", until it gets
-its folds). Rows that fold in a flat list are not a collapsible's either:
+collapsible — hold the state yourself. Rows a trigger tucks away in a list
+are its `parts`: Mail's sidebar "More" folds each tucked view
+(data-view's `ViewList` `tucked.fold`). Rows that fold in a flat list are not a collapsible's either:
 their header takes row-fold's trigger (`SectionHeaderRow`'s
 `SectionHeaderRowFoldTrigger`, what `DataTable` hands a group header).
 
@@ -399,16 +402,17 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `ui/tokens/type-scale --font-size-caption`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-caption`
-  - Imported by: 70 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 74 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×16
-    - `apps` ×13
+    - `apps` ×15
     - `ui` ×13
-    - `primitives` ×11
+    - `primitives` ×12
     - `plugin-meta` ×4
     - `review` ×3
     - `tasks` ×2
     - `auth`
     - `companions/panel`
+    - `config_v2/settings`
     - `debug/read-set`
     - `infra/claude-cli/sign-in`
     - `page/code-block`
@@ -420,28 +424,15 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `line/no-raw-single-line-provider` — `web/internal/collapsible.tsx` (sanctioned)
     - `collapsible/no-adhoc-disclosure-trigger` — `web/internal/use-collapsible.ts`, `web/internal/collapsible.tsx` (sanctioned)
   - Exempted by:
-    - `apps/deploy/analytics/dashboard` (1 debt)
-    - `apps/flashcards/decks` (1 debt)
-    - `apps/mail/reader` (1 debt)
-    - `apps/mail/threads` (1 debt)
-    - `apps/places/places-map` (1 debt)
-    - `apps/website/landing/contact` (1 debt)
     - `apps/website/pages/foundations` (0 debt)
-    - `conversations/agent-thread` (1 debt)
-    - `conversations/conversation-view/jsonl-viewer/transcript-stats/context` (1 debt)
-    - `conversations/conversation-view/op-status` (1 debt)
-    - `page/code-block` (1 debt)
     - `primitives/collapsible` (0 debt)
     - `primitives/css/row` (0 debt)
     - `primitives/data-view` (0 debt)
     - `primitives/data-view/list` (0 debt)
     - `primitives/data-view/table` (0 debt)
     - `primitives/overlay/floating-action` (0 debt)
-    - `primitives/text-editor/pasted-text` (1 debt)
     - `primitives/tree` (0 debt)
     - `primitives/virtual-rows/row-fold` (0 debt)
-    - `review/code-review` (1 debt)
-    - `shell/health-report` (1 debt)
 - Core:
   - Exports (types): `FoldTiming`
   - Exports (values):

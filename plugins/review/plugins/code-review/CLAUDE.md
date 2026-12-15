@@ -9,8 +9,8 @@
   - Contributes:
     - `ReviewSlots.Section` "Code Review" → `CodeReviewSection`
     - `ConfigV2.WebRegister` "config"
-  - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/collapsible` ×7
+  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/collapsible` ×8
     - `network/live/live-state` ×3
     - `config_v2` ×2
     - `conversations/conversation-view/code` ×2
@@ -57,8 +57,6 @@
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-body`
     - `ui/tokens/type-scale --line-height-caption`
-- Exemptions:
-  - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/review-file-row.tsx` (debt)
 - Shared:
   - Exports (values): `reviewConfig`
 

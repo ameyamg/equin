@@ -30,6 +30,14 @@ export interface UseCollapsibleOptions {
    * (the owner of `open` keeps it).
    */
   keep?: string;
+  /**
+   * `false`: the content is never warmed — mounted only while open, never
+   * (hidden) under a resting pointer or focus — for content whose mount runs
+   * reads that must wait for an open (the health report's row details). The
+   * trigger bags are the same either way, so the trigger still spreads them
+   * whole.
+   */
+  warm?: false;
 }
 
 /**
@@ -165,15 +173,18 @@ export function useCollapsible(
     open: controlledOpen,
     onOpenChange,
     keep,
+    warm: warmable,
     parts,
   } = options;
   const baseId = useId();
   // One token per region, minted once per key and kept for the hook's life,
   // so a region's id is stable however often the caller re-creates `parts`.
-  const partsKey = parts === undefined ? null : parts.join("\u0000");
+  // JSON, not a joined string: an empty `parts` must stay no region at all.
+  const partsKey = parts === undefined ? null : JSON.stringify(parts);
   const [minted] = useState(() => new Map<string, FoldToken>());
   const tokens = useMemo(() => {
-    const keys = partsKey === null ? [ONE_PART] : partsKey.split("\u0000");
+    const keys =
+      partsKey === null ? [ONE_PART] : (JSON.parse(partsKey) as string[]);
     const byKey = new Map<string, FoldToken>();
     keys.forEach((key) => {
       let token = minted.get(key);
@@ -201,7 +212,7 @@ export function useCollapsible(
 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const warm = hovered || focused;
+  const warm = warmable !== false && (hovered || focused);
   const intent = useMemo(
     () =>
       createHoverIntent({

@@ -13,7 +13,10 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/coords/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
-import { FoldMotion } from "@plugins/primitives/plugins/collapsible/web";
+import {
+  FoldMotion,
+  useCollapsible,
+} from "@plugins/primitives/plugins/collapsible/web";
 import { Rigid } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { ControlSizeProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
@@ -197,75 +200,16 @@ export function RankedList({
           </Text>
         ))}
       </Line>
-      {rows.map((row) => {
-        const groups = tab.breakdown?.(row, report) ?? [];
-        const open = expanded.has(row.value);
-        const label =
-          tab.rowLabel?.(row.value) ??
-          dimensionValueLabel(tab.dimension, row.value);
-        return (
-          <Fragment key={row.value}>
-            <Line>
-              {tab.breakdown && (
-                <ExpanderCell>
-                  {groups.length > 0 && (
-                    <IconButton
-                      icon={open ? expandMoreIcon : chevronRightIcon}
-                      label={`${open ? "Collapse" : "Expand"} ${label}`}
-                      aria-expanded={open}
-                      onClick={() => toggle(row.value)}
-                    />
-                  )}
-                </ExpanderCell>
-              )}
-              <Fill>
-                <RankedRow
-                  {...rowProps}
-                  dimension={tab.dimension}
-                  row={row}
-                  label={label}
-                  share={tab.primary.value(row) / max}
-                />
-              </Fill>
-            </Line>
-            <FoldMotion open={open}>
-              {groups.map((group) => (
-                <Fragment key={group.label}>
-                  <Line className="px-sm">
-                    <ExpanderCell />
-                    <Text
-                      variant="eyebrow"
-                      tone="muted"
-                      style={{ paddingLeft: NESTED_INDENT_PX }}
-                    >
-                      {group.label}
-                    </Text>
-                  </Line>
-                  {group.rows.map((sub) => (
-                    <Line key={sub.value}>
-                      <ExpanderCell />
-                      <Fill>
-                        <RankedRow
-                          {...rowProps}
-                          dimension={group.dimension}
-                          row={sub}
-                          label={group.rowLabel(sub.value)}
-                          // relative to the parent: the share of its count this value holds
-                          share={
-                            tab.primary.value(sub) /
-                            Math.max(1, tab.primary.value(row))
-                          }
-                          nested
-                        />
-                      </Fill>
-                    </Line>
-                  ))}
-                </Fragment>
-              ))}
-            </FoldMotion>
-          </Fragment>
-        );
-      })}
+      {rows.map((row) => (
+        <RankedEntry
+          key={row.value}
+          rowProps={rowProps}
+          row={row}
+          max={max}
+          open={expanded.has(row.value)}
+          onToggle={() => toggle(row.value)}
+        />
+      ))}
     </Stack>
   );
   // An expander is an xs icon button; its column is that box wide on every line.
@@ -273,6 +217,101 @@ export function RankedList({
     <ControlSizeProvider size="xs">{list}</ControlSizeProvider>
   ) : (
     list
+  );
+}
+
+/** What every row of one ranked list shares (`RankedRow`'s props but the row's own). */
+type SharedRowProps = Omit<
+  Parameters<typeof RankedRow>[0],
+  "dimension" | "row" | "label" | "share" | "nested"
+>;
+
+/**
+ * A ranked row and, when its tab breaks rows down, its breakdown folded under
+ * it: the expander is the trigger of the row's own (controlled) collapsible.
+ */
+function RankedEntry({
+  rowProps,
+  row,
+  max,
+  open: expanded,
+  onToggle,
+}: {
+  rowProps: SharedRowProps;
+  row: ReportRow;
+  /** The list's largest primary value: the bars' full length. */
+  max: number;
+  open: boolean;
+  onToggle: () => void;
+}): ReactNode {
+  const { tab, report } = rowProps;
+  const { open, triggerControlProps, contentProps } = useCollapsible({
+    open: expanded,
+    onOpenChange: onToggle,
+  });
+  const groups = tab.breakdown?.(row, report) ?? [];
+  const label =
+    tab.rowLabel?.(row.value) ?? dimensionValueLabel(tab.dimension, row.value);
+  return (
+    <>
+      <Line>
+        {tab.breakdown && (
+          <ExpanderCell>
+            {groups.length > 0 && (
+              <IconButton
+                icon={open ? expandMoreIcon : chevronRightIcon}
+                label={`${open ? "Collapse" : "Expand"} ${label}`}
+                {...triggerControlProps}
+              />
+            )}
+          </ExpanderCell>
+        )}
+        <Fill>
+          <RankedRow
+            {...rowProps}
+            dimension={tab.dimension}
+            row={row}
+            label={label}
+            share={tab.primary.value(row) / max}
+          />
+        </Fill>
+      </Line>
+      <FoldMotion {...contentProps}>
+        {groups.map((group) => (
+          <Fragment key={group.label}>
+            <Line className="px-sm">
+              <ExpanderCell />
+              <Text
+                variant="eyebrow"
+                tone="muted"
+                style={{ paddingLeft: NESTED_INDENT_PX }}
+              >
+                {group.label}
+              </Text>
+            </Line>
+            {group.rows.map((sub) => (
+              <Line key={sub.value}>
+                <ExpanderCell />
+                <Fill>
+                  <RankedRow
+                    {...rowProps}
+                    dimension={group.dimension}
+                    row={sub}
+                    label={group.rowLabel(sub.value)}
+                    // relative to the parent: the share of its count this value holds
+                    share={
+                      tab.primary.value(sub) /
+                      Math.max(1, tab.primary.value(row))
+                    }
+                    nested
+                  />
+                </Fill>
+              </Line>
+            ))}
+          </Fragment>
+        ))}
+      </FoldMotion>
+    </>
   );
 }
 

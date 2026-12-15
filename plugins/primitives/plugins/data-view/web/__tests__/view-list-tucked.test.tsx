@@ -1,6 +1,7 @@
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
+import { useCollapsible } from "@plugins/primitives/plugins/collapsible/web";
 import { DataViewViewList } from "../components/view-list";
 import {
   DataViewControlsProvider,
@@ -48,16 +49,27 @@ function controls(
 
 const TUCKED = new Set(["spam", "trash"]);
 
+/** The surface's "More": one part per listed tucked view but the active one. */
+function Harness(opts: { ids: string[]; active: string; open: boolean }) {
+  const more = useCollapsible({
+    open: opts.open,
+    parts: opts.ids.filter((id) => TUCKED.has(id) && id !== opts.active),
+  });
+  return (
+    <DataViewViewList
+      newLabel="New view"
+      onNew={() => {}}
+      countFor={() => undefined}
+      tucked={{ has: (v) => TUCKED.has(v.id), fold: more.partProps }}
+    />
+  );
+}
+
 function list(opts: { ids: string[]; active: string; open: boolean }) {
   const value = controls(opts.ids, opts.active);
   render(
     <DataViewControlsProvider {...value}>
-      <DataViewViewList
-        newLabel="New view"
-        onNew={() => {}}
-        countFor={() => undefined}
-        tucked={{ has: (v) => TUCKED.has(v.id), open: opts.open }}
-      />
+      <Harness {...opts} />
     </DataViewControlsProvider>,
   );
 }
@@ -90,5 +102,15 @@ describe("DataViewViewList — tucked views", () => {
   it("keeps the active tucked view last too", () => {
     list({ ids: ["inbox", "trash", "mine"], active: "trash", open: false });
     expect(listedIds()).toEqual(["inbox", "mine", "trash"]);
+  });
+
+  it("folds a tucked view away while shut, but never the active one", () => {
+    list({
+      ids: ["inbox", "spam", "trash"],
+      active: "trash",
+      open: false,
+    });
+    // Closed content is unmounted: spam's row is not drawn, trash's is.
+    expect(listedIds()).toEqual(["inbox", "trash"]);
   });
 });

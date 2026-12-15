@@ -12,7 +12,6 @@ import {
   CollapsibleChevron,
   CollapsibleContent,
   useCollapsibleContext,
-  type CollapsibleCtx,
 } from "@plugins/primitives/plugins/collapsible/web";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { RowActions } from "@plugins/primitives/plugins/row-actions/web";
@@ -273,21 +272,6 @@ function StaticRow({
   );
 }
 
-/**
- * What makes a row the trigger of its `Collapsible`: its state, the region it
- * controls and the toggle, out of the context's trigger bag — without the
- * bag's warm handlers, which would mount a row's detail (hidden) on hover or
- * focus: a detail here is mounted only while expanded (its reads run then).
- */
-function disclosureOf(ctx: CollapsibleCtx) {
-  const { onClick, ...trigger } = ctx.triggerControlProps;
-  return {
-    onClick,
-    "aria-expanded": trigger["aria-expanded"],
-    "aria-controls": trigger["aria-controls"],
-  };
-}
-
 /** The clickable header of an expandable row: the whole row toggles its detail. */
 function ExpandTrigger({
   actions,
@@ -303,7 +287,7 @@ function ExpandTrigger({
     );
   }
   return (
-    <Row {...disclosureOf(ctx)} actions={actions} actionsAlwaysVisible>
+    <Row {...ctx.triggerControlProps} actions={actions} actionsAlwaysVisible>
       {children}
       <CollapsibleChevron className="text-muted-foreground" />
     </Row>
@@ -425,7 +409,9 @@ export function HealthLineView({
     return <StaticRow actions={actions}>{text}</StaticRow>;
   }
   return (
-    <Collapsible defaultOpen={defaultOpen}>
+    // `warm={false}`: a row's detail is mounted only while expanded (its
+    // reads run then), never warmed under the pointer.
+    <Collapsible defaultOpen={defaultOpen} warm={false}>
       <ExpandTrigger actions={actions}>{text}</ExpandTrigger>
       <CollapsibleContent className="p-row">
         {/* Indented by an empty lead box, so the detail starts under the title. */}
@@ -454,7 +440,7 @@ export function MoreRowsView({
   children: ReactNode;
 }) {
   return (
-    <Collapsible>
+    <Collapsible warm={false}>
       <CollapsibleContent>
         <Stack gap="2xs">{children}</Stack>
       </CollapsibleContent>
@@ -474,7 +460,12 @@ function MoreTrigger({ count }: { count: number }) {
     ? "Show fewer checks"
     : `Show ${count} more ${count === 1 ? "check" : "checks"}`;
   return (
-    <Row {...disclosureOf(ctx)} aria-label={label} title={label} size="sm">
+    <Row
+      {...ctx.triggerControlProps}
+      aria-label={label}
+      title={label}
+      size="sm"
+    >
       <Center className="w-full">
         <Icon
           icon={expandMoreIcon}

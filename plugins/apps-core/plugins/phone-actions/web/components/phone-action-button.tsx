@@ -602,8 +602,10 @@ function Fab({
         as="button"
         ref={ref}
         aria-label={held ? "Actions (hold to open)" : "Actions"}
-        // The fan of action bubbles floats over the page: a popup, not a fold.
-        aria-haspopup="true"
+        // The fan floats over the page: a popup, not a fold. Its steps are
+        // contributed controls of any kind (buttons, links, a row of
+        // entries), not menu items, so it is a dialog, not a menu.
+        aria-haspopup="dialog"
         aria-expanded={open}
         data-phone-action-button=""
         className={cn(
@@ -751,6 +753,8 @@ function Fan({
       gap="sm"
       align={onRight ? "end" : "start"}
       inert={!open}
+      role="dialog"
+      aria-label="Actions"
       className={cn(
         placedClasses(),
         // Only the steps take a press: between and beside them is the scrim.

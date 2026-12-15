@@ -21,12 +21,4 @@ export default [
     reason:
       "A card's face with its attachments and folds inside the round's card (prototype proto-1796941087-qzib19, .ans and its folded Explain / Details): the gap between an attachment and its face, the folds' words and the opened fold's paragraphs — a card's own content, which no shared surface part draws.",
   },
-  {
-    rule: "collapsible/no-adhoc-disclosure-trigger",
-    paths: ["web/components/card-face.tsx"],
-    kind: "debt",
-    task: "task-1797358691-23x03v",
-    reason:
-      "The answer side's extra-field folds: a hand-written trigger over a gate on a derived local; A4 moves them onto useCollapsible.",
-  },
 ] satisfies Exemptions;

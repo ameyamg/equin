@@ -1,6 +1,7 @@
 import {
   CollapsibleChevron,
   FoldMotion,
+  useCollapsible,
 } from "@plugins/primitives/plugins/collapsible/web";
 import { CopyButton } from "@plugins/primitives/plugins/copy-to-clipboard/web";
 import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
@@ -72,6 +73,11 @@ export function ReviewFileRow({
   const basename = slash >= 0 ? file.path.slice(slash + 1) : file.path;
   const from = file.from && file.from !== file.path ? file.from : null;
   const config = useConfig(reviewConfig);
+  // Controlled by the list (`useExpandAll`): one collapsible per row.
+  const { open, triggerProps, contentProps } = useCollapsible({
+    open: expanded,
+    onOpenChange: onToggle,
+  });
   const level = getFileWarningLevel(
     file.path,
     config.safePaths.map((p) => p.path),
@@ -82,17 +88,15 @@ export function ReviewFileRow({
       <Sticky edge="top">
         <Line
           as="button"
-          type="button"
-          onClick={onToggle}
+          {...triggerProps}
           className={cn(
             "text-body w-full gap-sm px-md py-xs text-left hover:bg-muted/80",
             LEVEL_BG[level],
           )}
-          aria-expanded={expanded}
           title={level !== "safe" ? LEVEL_TOOLTIP[level] : undefined}
         >
           <CollapsibleChevron
-            open={expanded}
+            open={open}
             className={cn("size-4 text-muted-foreground", rigidClass())}
           />
           <Badge {...gitStatusBadge(file.status)} className={rigidClass()}>
@@ -137,7 +141,7 @@ export function ReviewFileRow({
           </Line>
         </Line>
       </Sticky>
-      <FoldMotion open={expanded}>
+      <FoldMotion {...contentProps}>
         <div className="bg-background">
           <DiffOrImageView
             worktree={worktree}

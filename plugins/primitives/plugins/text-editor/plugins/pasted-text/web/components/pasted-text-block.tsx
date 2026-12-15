@@ -20,6 +20,10 @@ import {
   Textarea,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
+import {
+  FoldMotion,
+  useCollapsible,
+} from "@plugins/primitives/plugins/collapsible/web";
 import { transient } from "@plugins/primitives/plugins/kept-state/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { symbol, type IconRef } from "@plugins/ui/plugins/icons/core";
@@ -55,7 +59,8 @@ export interface PastedTextEditing {
 /**
  * A pasted block: a header (`› <icon> Pasted log · N lines`) over the text,
  * folded to its first three lines. A click on the header or the folded text
- * unfolds it. Copy shows on hover; with `editing` the text is editable, and
+ * unfolds it, with motion: the three-line preview and the full text are two
+ * folds swapping (the header is the collapsible's trigger). Copy shows on hover; with `editing` the text is editable, and
  * Delete and Expand (back to plain text) join Copy.
  *
  * The same block in the composer and in a sent message, so what was pasted
@@ -68,7 +73,7 @@ export function PastedTextBlock({
   body: string;
   editing?: PastedTextEditing;
 }) {
-  const [open, setOpen] = useState(false);
+  const { open, toggle, triggerProps, contentProps } = useCollapsible();
   const kind = KIND[pastedTextKind(body)];
   const lines = lineCount(body);
   return (
@@ -83,14 +88,12 @@ export function PastedTextBlock({
         <Line className="gap-xs">
           <Line
             as="button"
-            type="button"
             className={cn(
               growClass(),
               yieldClass("x"),
               "gap-xs text-muted-foreground hover:text-foreground",
             )}
-            aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
+            {...triggerProps}
           >
             <Icon
               icon={chevronIcon}
@@ -130,25 +133,13 @@ export function PastedTextBlock({
           </Text>
         </Line>
       </Inset>
-      <Inset x="sm" b="xs">
-        <Scroll
-          axis="y"
-          keep={transient("a pasted block's own text: reopened at its top")}
-          className={open ? OPEN : FOLDED}
-          onClick={open ? undefined : () => setOpen(true)}
-          // Editable (inside the prompt editor): a press on the box around
-          // its text field must not move the focus out of the editor to this
-          // scroller. Read-only (a sent message): it takes the focus like any
-          // scroller, so the keyboard scrolls a long pasted text.
-          pressFocus={editing === undefined}
-        >
-          {editing ? (
-            <BodyEditor
-              body={body}
-              onChange={editing.onChange}
-              offerEnter={editing.offerEnter}
-            />
-          ) : (
+      {/* A summary/full swap, two folds: the first lines fold away as the
+          whole text unfolds (the collapsible's region), and back. */}
+      <FoldMotion open={!open}>
+        <Inset x="sm" b="xs">
+          {/* A click on the folded text unfolds it, as the header does. */}
+          {/* A pointer shortcut: the header button is the keyboard's trigger. */}
+          <Clip axis="y" className={FOLDED} onClick={toggle}>
             <Text
               as="pre"
               variant="code"
@@ -156,9 +147,39 @@ export function PastedTextBlock({
             >
               {body}
             </Text>
-          )}
-        </Scroll>
-      </Inset>
+          </Clip>
+        </Inset>
+      </FoldMotion>
+      <FoldMotion {...contentProps}>
+        <Inset x="sm" b="xs">
+          <Scroll
+            axis="y"
+            keep={transient("a pasted block's own text: reopened at its top")}
+            className={OPEN}
+            // Editable (inside the prompt editor): a press on the box around
+            // its text field must not move the focus out of the editor to this
+            // scroller. Read-only (a sent message): it takes the focus like any
+            // scroller, so the keyboard scrolls a long pasted text.
+            pressFocus={editing === undefined}
+          >
+            {editing ? (
+              <BodyEditor
+                body={body}
+                onChange={editing.onChange}
+                offerEnter={editing.offerEnter}
+              />
+            ) : (
+              <Text
+                as="pre"
+                variant="code"
+                className="whitespace-pre-wrap break-words"
+              >
+                {body}
+              </Text>
+            )}
+          </Scroll>
+        </Inset>
+      </FoldMotion>
     </Clip>
   );
 }

@@ -150,12 +150,13 @@ Run with `./equin test plugins/apps/plugins/deploy/plugins/analytics/plugins/das
     - `SiteOverview.Card` "traffic" → `TrafficCard`
     - `SiteOverview.Card` "top" → `TopCards`
     - `SiteOverview.Card` "owner-devices" → `OwnerDevicesCard`
-  - Uses: 55 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 56 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/deploy/box-link/site-row` ×8
     - `apps/deploy/deployments` ×6
     - `apps/deploy/host-query` ×4
     - `primitives/css/ui-kit` ×3
     - `apps/deploy/site-mirror/pull` ×2
+    - `primitives/collapsible` ×2
     - `primitives/css/coords` ×2
     - `primitives/css/text` ×2
     - `primitives/kept-state` ×2
@@ -163,7 +164,6 @@ Run with `./equin test plugins/apps/plugins/deploy/plugins/analytics/plugins/das
     - `fields/date/format.useDateFormatter`
     - `network/live/live-state.ResourceErrorInline`
     - `network/live.useLive`
-    - `primitives/collapsible.FoldMotion`
     - `primitives/css/badge.Badge`
     - `primitives/css/card.Card`
     - `primitives/css/center.Center`
@@ -241,8 +241,6 @@ Run with `./equin test plugins/apps/plugins/deploy/plugins/analytics/plugins/das
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-semibold`
   - Imported by: `apps/deploy/site-messages/inbox`
-- Exemptions:
-  - Exempts itself from: `collapsible/no-adhoc-disclosure-trigger` — `web/components/ranked-panel.tsx` (debt)
 - Test helpers:
   - Web: `@plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/web/testing`
     - `metrics`

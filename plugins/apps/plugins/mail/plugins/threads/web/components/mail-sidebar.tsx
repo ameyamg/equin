@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { TagPickerPanel } from "@plugins/tag-tree/plugins/picker/web";
 import {
   DataViewViewList,
@@ -22,6 +22,7 @@ import {
   SidebarRailRule,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
+import { useCollapsible } from "@plugins/primitives/plugins/collapsible/web";
 import {
   ResourceError,
   ResourceErrorInline,
@@ -93,14 +94,17 @@ function ReadySidebar({ viewModel }: { viewModel: ReadyViewModel }) {
   const { state: mailboxes } = useMailboxes();
   const activeViewId = viewModel.activeId;
   const { drafts, setRenamingId, instances } = viewModel;
-  // More shows Spam and Trash in their places. Not a `useCollapsible`: its
-  // rows sit among the other views and are filtered in and out with no fold
-  // drawn, which the collapsible's fold check reports. Giving it one fold per
-  // list (`useCollapsible({ parts })` through view-core's `tucked`) is task
-  // A4 of research/2026-12-15-global-disclosure-fold-structural.md
-  // (task-1797358691-23x03v).
-  const [more, setMore] = useState(false);
-  const toggleMore = useCallback(() => setMore((open) => !open), []);
+  // More shows Spam and Trash in their places: one trigger over one region
+  // per tucked row (`parts`, keyed by view id). The active view is drawn
+  // whatever More says, so it is no part of it.
+  const tuckedIds = useMemo(
+    () =>
+      instances
+        .map((r) => r.instance.id)
+        .filter((id) => MAIL_TUCKED_VIEWS.has(id) && id !== activeViewId),
+    [instances, activeViewId],
+  );
+  const more = useCollapsible({ parts: tuckedIds });
 
   const upcoming = useUpcomingCount();
   const deliveries = useDeliveriesCount();
@@ -136,12 +140,13 @@ function ReadySidebar({ viewModel }: { viewModel: ReadyViewModel }) {
     (r) => bundleOfView(r.instance.id) !== null,
   );
   // Spam and Trash: listed last, folded under More until asked for.
+  const { partProps } = more;
   const tucked = useMemo(
     () => ({
       has: (v: { id: string }) => MAIL_TUCKED_VIEWS.has(v.id),
-      open: more,
+      fold: partProps,
     }),
-    [more],
+    [partProps],
   );
   if (drafts === null) {
     throw new Error(
@@ -182,12 +187,11 @@ function ReadySidebar({ viewModel }: { viewModel: ReadyViewModel }) {
             // The rail lists places to go; More is the full sidebar's.
             rail="none"
             className="rounded-nav-row"
-            icon={<Icon icon={more ? collapseIcon : expandIcon} />}
-            aria-expanded={more}
-            onClick={toggleMore}
+            icon={<Icon icon={more.open ? collapseIcon : expandIcon} />}
+            {...more.triggerControlProps}
           >
             <Text variant="label" tone="faint">
-              {more ? "Less" : "More"}
+              {more.open ? "Less" : "More"}
             </Text>
           </Row>
           {hasBundles ? (
