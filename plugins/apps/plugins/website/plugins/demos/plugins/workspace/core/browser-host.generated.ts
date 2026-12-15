@@ -917,6 +917,7 @@ export const browserHost = {
     "reports.render-loop",
     "reports.resource-errors",
     "reports.scoped-out-dispatch",
+    "reports.scroll-anchor-moved",
     "reports.theme-resolution",
     "reports.tool-input-drift",
     "reports.unanimated-disclosure",

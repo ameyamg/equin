@@ -169,6 +169,9 @@ export const CLIENT_REPORT_SOURCES = [
   // An open popover's anchor left the document or went display: none
   // (reports/popover-anchor-lost).
   "client-popover-anchor-lost",
+  // The element the reader pressed in a scroller moved with no scroll input
+  // from them (reports/scroll-anchor-moved).
+  "client-scroll-anchor-moved",
   // An app sidebar's icon rail drew a glyph off its axis
   // (reports/rail-cell-fault).
   "client-rail-cell-fault",

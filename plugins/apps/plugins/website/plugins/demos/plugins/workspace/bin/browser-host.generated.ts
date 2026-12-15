@@ -340,6 +340,7 @@ export const hostEntries: ServerRegistryEntry[] = [
   { pluginPath: "reports/plugins/render-loop", id: "reports.render-loop", loader: () => import("@plugins/reports/plugins/render-loop/server"), dependsOn: ["reports"], core: null },
   { pluginPath: "reports/plugins/resource-errors", id: "reports.resource-errors", loader: () => import("@plugins/reports/plugins/resource-errors/server"), dependsOn: ["reports"], core: null },
   { pluginPath: "reports/plugins/scoped-out-dispatch", id: "reports.scoped-out-dispatch", loader: () => import("@plugins/reports/plugins/scoped-out-dispatch/server"), dependsOn: ["reports"], core: null },
+  { pluginPath: "reports/plugins/scroll-anchor-moved", id: "reports.scroll-anchor-moved", loader: () => import("@plugins/reports/plugins/scroll-anchor-moved/server"), dependsOn: ["reports"], core: null },
   { pluginPath: "reports/plugins/theme-resolution", id: "reports.theme-resolution", loader: () => import("@plugins/reports/plugins/theme-resolution/server"), dependsOn: ["reports"], core: null },
   { pluginPath: "reports/plugins/tool-input-drift", id: "reports.tool-input-drift", loader: () => import("@plugins/reports/plugins/tool-input-drift/server"), dependsOn: ["reports"], core: null },
   { pluginPath: "reports/plugins/unanimated-disclosure", id: "reports.unanimated-disclosure", loader: () => import("@plugins/reports/plugins/unanimated-disclosure/server"), dependsOn: ["reports"], core: null },

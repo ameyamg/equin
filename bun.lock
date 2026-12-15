@@ -8241,6 +8241,10 @@
       "name": "@equin/plugin-reports-scoped-out-dispatch",
       "version": "0.0.1",
     },
+    "plugins/reports/plugins/scroll-anchor-moved": {
+      "name": "@equin/plugin-reports-scroll-anchor-moved",
+      "version": "0.0.1",
+    },
     "plugins/reports/plugins/theme-resolution": {
       "name": "@equin/plugin-reports-theme-resolution",
       "version": "0.0.1",
@@ -13156,6 +13160,8 @@
     "@equin/plugin-reports-resource-errors": ["@equin/plugin-reports-resource-errors@workspace:plugins/reports/plugins/resource-errors"],
 
     "@equin/plugin-reports-scoped-out-dispatch": ["@equin/plugin-reports-scoped-out-dispatch@workspace:plugins/reports/plugins/scoped-out-dispatch"],
+
+    "@equin/plugin-reports-scroll-anchor-moved": ["@equin/plugin-reports-scroll-anchor-moved@workspace:plugins/reports/plugins/scroll-anchor-moved"],
 
     "@equin/plugin-reports-theme-resolution": ["@equin/plugin-reports-theme-resolution@workspace:plugins/reports/plugins/theme-resolution"],
 

@@ -427,6 +427,41 @@ the root mount writes the scrolling element's own offset back to it. That moves
 nothing and costs one layout per arming. Chrome and Firefox have no such hold;
 there it is a no-op. Repro: `e2e/fragment-hold.ts`.
 
+## `PressedWatch` — what the reader pressed must not move
+
+Mounted once at `Core.Root`: every primary press inside a `[data-scroller]`
+is watched frame by frame until the motion it started settles (quiet for
+600 ms after the release, capped at 4 s). When the pressed element's layout
+top in its scroller moved by more than 1 px with no scroll input from the
+reader, a `PressedMovedFault` — the scroller, the element and a per-frame
+trace (its top, `scrollTop`, `scrollHeight`, `clientHeight`, the drawn height,
+a `[data-scroll-room]` marker, the inline `overflow-anchor`) — goes into
+`pressedMovedSink`, which `reports/scroll-anchor-moved` files. It exists
+because this class of bug showed in the user's Chrome and in no browser an
+agent drives (plan: `research/2026-12-15-global-single-scroll-owner.md`).
+
+- **The top is the layout top** (`offsetTop` sums less `scrollTop`): a
+  pressed card's `:active` scale or a tween drawn as a transform moves
+  nothing. Measured inside the scroller, so the scroller moving as a whole (a
+  popover repositioning) does not count.
+- **Only the scroller's moves**: a press is judged only when the scroller's
+  offset changed while it was watched (a scroll writer, a clamp, the
+  browser's anchoring). Content reflowing above the element with the offset
+  still — Mail's sidebar "More" growing its items above its own toggle, 96 px
+  at `scrollTop` 0 — is not filed: no scroll owner holds it today, and it
+  would file every such disclosure. The single owner (plan task 4) is what
+  would hold it.
+- **Not judged**: reader input (`reader-input`: gesture, key, find — a new
+  press starts the next watch), a drag (> 6 px while down, `dragstart`), the
+  element leaving (disconnected, no box, `inert` under a modal), a navigation
+  (a link pressed, the URL changing, `announceNavigation` on the scroller),
+  the scroller's width or the zoom changing, a follower at its end, and a
+  press on a clipped element that ends fully in view (the browser revealing
+  what it focused).
+- **Read after layout** (`afterLayout`, before paint) from a frame callback,
+  so it never forces a frame's layout early: ~17 µs of reads per watched
+  frame, for under a second after each press.
+
 ## `useEdgeAutoScroll` — the gesture contract
 
 While a gesture's pointer sits in the top or bottom edge band of its scroll
@@ -466,12 +501,15 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
 
 ## Plugin reference
 
-- Description: The scroll-owning primitive: the one sanctioned home for driving a scroll container. Stick-to-bottom streaming (useStickyScroll + JumpToBottomButton; content stamped FOLLOW_MOTION_ATTR is followed frame by frame while it animates), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (KeepScrollAcross, or restoreScrollOffset from a caller's own snapshot), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame).
+- Description: The scroll-owning primitive: the one sanctioned home for driving a scroll container. Stick-to-bottom streaming (useStickyScroll + JumpToBottomButton; content stamped FOLLOW_MOTION_ATTR is followed frame by frame while it animates), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (KeepScrollAcross, or restoreScrollOffset from a caller's own snapshot), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame), and the pressed-element watch (PressedWatch: every press in a [data-scroller] watched until its motion settles, the element moving in its scroller with no reader scroll input emitted with a per-frame trace into pressedMovedSink).
 - Web:
-  - Contributes: `Core.Root` → `BrowserHoldRelease`
+  - Contributes:
+    - `Core.Root` → `BrowserHoldRelease`
+    - `Core.Root` → `PressedWatch`
   - Uses:
     - `primitives/css/ui-kit.Button`
     - `primitives/css/ui-kit.cn`
+    - `primitives/dom/after-layout.afterLayout`
     - `primitives/dom/after-layout.watchMutations`
     - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
     - `primitives/dom/auto-scroll/reader-input.READER_SETTLE_MS`
@@ -498,6 +536,9 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `KeepAnchorAcrossProps`
     - `KeepScrollAcrossProps`
     - `KeptInstances`
+    - `PressedMovedFault`
+    - `PressFrame`
+    - `PressMove`
     - `ScrollAlign`
     - `ScrollChildIntoViewOptions`
     - `ScrollerKeep`
@@ -519,6 +560,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `keepInPlaceAfter`
     - `KeepScrollAcross`
     - `KeepScrollScope`
+    - `pressedMovedSink`
     - `restoreScrollOffset`
     - `scrollChainBy`
     - `scrollChildIntoView`
@@ -536,13 +578,14 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
   - Uses tokens:
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shape --spacing`
-  - Imported by: 36 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 37 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives` ×14
     - `apps` ×10
     - `conversations` ×6
     - `apps-core/tab-surface`
     - `layouts/miller`
     - `page/editor`
+    - `reports/scroll-anchor-moved`
     - `search/find-in-surface`
     - `stats`
     - `tasks/decisions/ask`

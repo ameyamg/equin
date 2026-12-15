@@ -103,8 +103,8 @@ before it) beside the total, worded by `formatReportActivity`
 - Description: Reports uncaught browser errors to the server, and registers the reports engine's fan-out ceiling config (per-window distinct-fingerprint budget, window, storm roster cap) for Settings → Config. The reports table and its live read (reports.list), the ReportKind / ReportNoiseRule slots every kind and rule contributes to, and the fan-out ceiling config; recording is the engine's (reports/plugins/engine).
 - Web:
   - Slots: `Reports.KindView`
-  - Slot contributors: 59 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Reports.KindView` ×59
+  - Slot contributors: 60 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Reports.KindView` ×60
   - Contributes:
     - `IdKinds.Kind` "report|crash"
     - `ConfigV2.WebRegister` "reports"
@@ -267,8 +267,8 @@ before it) beside the total, worded by `formatReportActivity`
     - `versionSkewExplains`
     - `withoutFitNote`
 - Cross-plugin:
-  - Imported by: 111 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `reports` ×38
+  - Imported by: 112 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `reports` ×39
     - `debug` ×25
     - `apps` ×8
     - `conversations` ×8
@@ -327,6 +327,7 @@ before it) beside the total, worded by `formatReportActivity`
   - **`render-loop`** [exempt] [1 sub-plugin] — Render-loop detector: a single invisible global controller (mounted via Core.Root) that installs one MutationObserver and files a deduped render-loop report when a subtree is rebuilt/re-mutated at a…
   - **`resource-errors`** — Resource-error collector: drains the live-state primitive's resourceErrorReportSink (one body per failing live read, however many hooks observe it) into a deduped resource-error report for the…
   - **`scoped-out-dispatch`** — Scoped-out-dispatch collector: drains slot-render's scopedOutDispatchSink into a deduped report whenever a dispatch slot renders its fallback inside a PluginScope though the page holds a…
+  - **`scroll-anchor-moved`** — Scroll-anchor-moved collector: drains auto-scroll's pressedMovedSink into a report whenever the element the reader pressed in a scroller moved, with no scroll input from them, before the motion the…
   - **`theme-resolution`** — Theme-resolution collector: drains theme-engine's themeResolutionReportSink into a report whenever a scope's theme cannot be painted as stored (its selected theme does not exist, or a stored theme…
   - **`tool-input-drift`** — Tool-input-drift collector: drains tool-call's toolInputDriftSink into a deduped report whenever a transcript tool card's input schema rejects an input its tool took (the call succeeded) — the…
   - **`turn-unconfirmed`** — Retired turn-unconfirmed report kind's Debug → Reports summary view, kept so existing rows still render: the one-line preview + elapsed + conversation id for a sent turn the browser's old…

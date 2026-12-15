@@ -55408,7 +55408,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 172 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+        - Imported by: 173 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
           - `apps` ×50
           - `debug` ×21
           - `conversations` ×19
@@ -55422,12 +55422,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `page` ×3
           - `plugin-meta` ×3
           - `primitives` ×3
+          - `reports` ×3
           - `apps-core` ×2
           - `auth` ×2
           - `code-explorer` ×2
           - `config_v2` ×2
           - `media` ×2
-          - `reports` ×2
           - `backup`
           - `companions/menu-bar`
           - `database/embedded/major-upgrade`
@@ -62161,11 +62161,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 219 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+            - Imported by: 220 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
               - `apps` ×45
               - `debug` ×44
               - `conversations` ×34
-              - `reports` ×24
+              - `reports` ×25
               - `tasks` ×14
               - `primitives` ×12
               - `plugin-meta` ×8
@@ -62651,8 +62651,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `InlineProps`
             - Exports (values): `Inline`
           - Cross-plugin:
-            - Imported by: 130 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
-              - `reports` ×25
+            - Imported by: 131 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
+              - `reports` ×26
               - `apps` ×23
               - `debug` ×23
               - `primitives` ×15
@@ -65962,12 +65962,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `AudioContextError`
               - `openAudioContext`
-        - **`auto-scroll`** — The scroll-owning primitive: the one sanctioned home for driving a scroll container. Stick-to-bottom streaming (useStickyScroll + JumpToBottomButton; content stamped FOLLOW_MOTION_ATTR is followed frame by frame while it animates), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (KeepScrollAcross, or restoreScrollOffset from a caller's own snapshot), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame).
+        - **`auto-scroll`** — The scroll-owning primitive: the one sanctioned home for driving a scroll container. Stick-to-bottom streaming (useStickyScroll + JumpToBottomButton; content stamped FOLLOW_MOTION_ATTR is followed frame by frame while it animates), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (KeepScrollAcross, or restoreScrollOffset from a caller's own snapshot), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame), and the pressed-element watch (PressedWatch: every press in a [data-scroller] watched until its motion settles, the element moving in its scroller with no reader scroll input emitted with a per-frame trace into pressedMovedSink).
           - Web:
-            - Contributes: `Core.Root` → `BrowserHoldRelease`
+            - Contributes:
+              - `Core.Root` → `BrowserHoldRelease`
+              - `Core.Root` → `PressedWatch`
             - Uses:
               - `primitives/css/ui-kit.Button`
               - `primitives/css/ui-kit.cn`
+              - `primitives/dom/after-layout.afterLayout`
               - `primitives/dom/after-layout.watchMutations`
               - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
               - `primitives/dom/auto-scroll/reader-input.READER_SETTLE_MS`
@@ -65994,6 +65997,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `KeepAnchorAcrossProps`
               - `KeepScrollAcrossProps`
               - `KeptInstances`
+              - `PressedMovedFault`
+              - `PressFrame`
+              - `PressMove`
               - `ScrollAlign`
               - `ScrollChildIntoViewOptions`
               - `ScrollerKeep`
@@ -66015,6 +66021,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `keepInPlaceAfter`
               - `KeepScrollAcross`
               - `KeepScrollScope`
+              - `pressedMovedSink`
               - `restoreScrollOffset`
               - `scrollChainBy`
               - `scrollChildIntoView`
@@ -66032,13 +66039,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/density --space-xs`
               - `ui/tokens/shape --spacing`
-            - Imported by: 36 plugins — full list in [`plugins/primitives/plugins/dom/plugins/auto-scroll/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/auto-scroll/REFERENCE.md)
+            - Imported by: 37 plugins — full list in [`plugins/primitives/plugins/dom/plugins/auto-scroll/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/auto-scroll/REFERENCE.md)
               - `primitives` ×14
               - `apps` ×10
               - `conversations` ×6
               - `apps-core/tab-surface`
               - `layouts/miller`
               - `page/editor`
+              - `reports/scroll-anchor-moved`
               - `search/find-in-surface`
               - `stats`
               - `tasks/decisions/ask`
@@ -70472,9 +70480,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useNow`
     - **`report-sink`** — Web presence for the report-sink primitive; the runtime-agnostic factories live in ./core so both web and server can import them. defineReportSink() is fire-and-forget and holds reports emitted before a handler registers (bounded), replaying them on register; defineRequestSink() returns the handler's answer and never holds. emit() never throws — it is called on error paths. drain(sink, handler) is how a browser collector of another plugin's sink is spelled (a reports.collectors Collector contribution), attached ref-counted per sink.
       - Cross-plugin:
-        - Imported by: 55 plugins — full list in [`plugins/primitives/plugins/report-sink/REFERENCE.md`](../plugins/primitives/plugins/report-sink/REFERENCE.md)
-          - `reports` ×25
-          - `primitives` ×12
+        - Imported by: 57 plugins — full list in [`plugins/primitives/plugins/report-sink/REFERENCE.md`](../plugins/primitives/plugins/report-sink/REFERENCE.md)
+          - `reports` ×26
+          - `primitives` ×13
           - `infra` ×4
           - `network` ×4
           - `debug` ×2
@@ -72068,8 +72076,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useRecordScope`
           - `watchPickableFrames`
       - Cross-plugin:
-        - Imported by: 23 plugins — full list in [`plugins/primitives/plugins/ui-context/REFERENCE.md`](../plugins/primitives/plugins/ui-context/REFERENCE.md)
-          - `reports` ×7
+        - Imported by: 24 plugins — full list in [`plugins/primitives/plugins/ui-context/REFERENCE.md`](../plugins/primitives/plugins/ui-context/REFERENCE.md)
+          - `reports` ×8
           - `primitives` ×6
           - `layouts` ×2
           - `tasks` ×2
@@ -72892,8 +72900,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`reports`** — Reports uncaught browser errors to the server, and registers the reports engine's fan-out ceiling config (per-window distinct-fingerprint budget, window, storm roster cap) for Settings → Config. The reports table and its live read (reports.list), the ReportKind / ReportNoiseRule slots every kind and rule contributes to, and the fan-out ceiling config; recording is the engine's (reports/plugins/engine).
   - Web:
     - Slots: `Reports.KindView`
-    - Slot contributors: 59 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `Reports.KindView` ×59
+    - Slot contributors: 60 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `Reports.KindView` ×60
     - Contributes:
       - `IdKinds.Kind` "report|crash"
       - `ConfigV2.WebRegister` "reports"
@@ -73056,8 +73064,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `versionSkewExplains`
       - `withoutFitNote`
   - Cross-plugin:
-    - Imported by: 111 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `reports` ×38
+    - Imported by: 112 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `reports` ×39
       - `debug` ×25
       - `apps` ×8
       - `conversations` ×8
@@ -73189,13 +73197,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`collectors`** — The browser's sink collectors, opted into as a set: owns ReportSinks.Collector — a companion keyed by its producer's plugin id (`from`), so a collector ships only where this plugin (named by the reporters pack) AND the producer whose sink it drains both ship — and the host that attaches every collector it sees, at the page root and inside every plugin scope.
       - Web:
         - Slots: `ReportSinks.Collector`
-        - Slot contributors: 23 contributors — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
-          - `ReportSinks.Collector` ×23
+        - Slot contributors: 24 contributors — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
+          - `ReportSinks.Collector` ×24
         - Contributes: `Core.Root` → `SinkCollectors`
         - Exports (values): `ReportSinks`
       - Cross-plugin:
-        - Imported by: 23 plugins — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
-          - `reports` ×23
+        - Imported by: 24 plugins — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
+          - `reports` ×24
     - **`crash`** — Crash report kind: browser crash collector and the Debug → Reports summary view. Crash report kind: validates crash payloads, fingerprints by error + stack, and renders per-crash tasks.
       - Web:
         - Contributes:
@@ -74003,6 +74011,35 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `scopedOutDispatchFingerprint`
           - `ScopedOutDispatchPayloadSchema`
+    - **`scroll-anchor-moved`** — Scroll-anchor-moved collector: drains auto-scroll's pressedMovedSink into a report whenever the element the reader pressed in a scroller moved, with no scroll input from them, before the motion the press started settled — naming the scroller and the pressed element (lineage, source line, owner) and carrying the per-frame trace — once per place per page, plus the Debug → Reports summary view. Scroll-anchor-moved report kind: validates auto-scroll's pressed-element faults (the element the reader pressed in a scroller moved, with no scroll input from them, before the motion the press started settled), fingerprints by the scroller's owner + the pressed element's owner, and renders a task with the per-frame trace (the element's top, scrollTop, scrollHeight, clientHeight, the drawn height, a scroll-room marker, the inline overflow-anchor). Re-arms every 6h.
+      - Web:
+        - Contributes:
+          - `ReportSinks.Collector` "primitives.dom.auto-scroll"
+          - `Reports.KindView` → `ScrollAnchorMovedKindView`
+        - Uses:
+          - `primitives/css/badge.Badge`
+          - `primitives/css/inline.Inline`
+          - `primitives/dom/auto-scroll.pressedMovedSink`
+          - `primitives/report-sink.drain`
+          - `primitives/ui-context.collectMeta`
+          - `reports.report`
+          - `reports.Reports`
+          - `reports/collectors.ReportSinks`
+      - Server:
+        - Contributes: `report-kind` "scroll-anchor-moved"
+        - Uses: `reports.ReportKind`
+      - Core:
+        - Uses: `packages/list-bound.cappedList`
+        - Exports (types):
+          - `ScrollAnchorMovedFrame`
+          - `ScrollAnchorMovedPayload`
+        - Exports (values):
+          - `SCROLL_ANCHOR_MOVED_FRAMES_MAX`
+          - `scrollAnchorMovedFingerprint`
+          - `ScrollAnchorMovedPayloadSchema`
+          - `scrollAnchorMovedPlace`
+      - Cross-plugin:
+        - Uses tokens: `ui/tokens/color-palette --muted-foreground`
     - **`theme-resolution`** — Theme-resolution collector: drains theme-engine's themeResolutionReportSink into a report whenever a scope's theme cannot be painted as stored (its selected theme does not exist, or a stored theme carries values the token groups no longer declare), plus the Debug → Reports summary view. Theme-resolution report kind: validates the theme painter's fault payloads (a scope selecting a theme that does not exist, so it paints Default; a stored theme carrying values for an unregistered token group or unknown tokens, which are skipped), fingerprints each by what it is about, and renders a task naming the stored data to fix.
       - Web:
         - Contributes:
@@ -81817,7 +81854,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 615 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 616 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×153
               - `conversations` ×95
               - `primitives` ×90
@@ -81826,7 +81863,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `plugin-meta` ×27
               - `ui` ×27
               - `tasks` ×20
-              - `reports` ×18
+              - `reports` ×19
               - `fields` ×15
               - `auth` ×9
               - `active-data` ×7
