@@ -55,6 +55,7 @@ so dist and marker go with the step that deregisters.
     - `infra/worktree.ensureMainWorktreeRoot`
     - `infra/worktree.hasCompositionMarker`
     - `infra/worktree.loadCompositionMarker`
+    - `infra/worktree.OrphanRecord`
     - `infra/worktree.removeWorktreeSpec`
     - `infra/worktree.worktreePathFor`
     - `infra/worktree/backend-hold.holdBackendDown`

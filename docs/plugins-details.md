@@ -37692,8 +37692,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `report-kind` "worktree-reap-failed"
           - `resource.declare` "debug.worktree-cleanup.worktrees"
           - `resource.declare` "debug.worktree-cleanup.worktrees:meta"
-        - Uses: 46 symbols — full list in [`plugins/debug/plugins/worktree-cleanup/REFERENCE.md`](../plugins/debug/plugins/worktree-cleanup/REFERENCE.md)
-          - `infra/worktree` ×15
+        - Uses: 47 symbols — full list in [`plugins/debug/plugins/worktree-cleanup/REFERENCE.md`](../plugins/debug/plugins/worktree-cleanup/REFERENCE.md)
+          - `infra/worktree` ×16
           - `tasks/tasks-core` ×5
           - `infra/worktree/reclaim` ×4
           - `conversations/workspace` ×3
@@ -49553,6 +49553,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `MovedFrom`
           - `ReclaimPolicy`
           - `ReleaseIdentity`
+          - `SoleDeclarations`
         - Exports (values):
           - `actAsCheckoutNamespace`
           - `backupsDir`
@@ -49588,6 +49589,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `pruneWorktreeRunArtifactsSync`
           - `PS`
           - `publishDataDirsManifest`
+          - `readSoleDeclarations`
+          - `recordOrphanedDataDirs`
           - `relativeToDataRoot`
           - `releaseIdentity`
           - `releaseIdentityEnv`
@@ -50871,6 +50874,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/git/index-refresh.refreshCheckoutIndex`
           - `infra/host/host-admission.defineHostPool`
           - `infra/paths.GIT`
+          - `infra/paths.readSoleDeclarations`
+          - `infra/paths.recordOrphanedDataDirs`
+          - `infra/paths.SoleDeclarations`
           - `infra/paths.worktreeArtifacts`
           - `infra/paths.worktreeDataDir`
           - `infra/paths.worktreesDir`
@@ -50887,6 +50893,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `NamespaceKind`
           - `NamespaceProbe`
           - `OnSetupStep`
+          - `OrphanRecord`
           - `RetiredReflogSweep`
           - `SetupStep`
           - `SetupStepName`
@@ -51017,6 +51024,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/worktree.ensureMainWorktreeRoot`
               - `infra/worktree.hasCompositionMarker`
               - `infra/worktree.loadCompositionMarker`
+              - `infra/worktree.OrphanRecord`
               - `infra/worktree.removeWorktreeSpec`
               - `infra/worktree.worktreePathFor`
               - `infra/worktree/backend-hold.holdBackendDown`

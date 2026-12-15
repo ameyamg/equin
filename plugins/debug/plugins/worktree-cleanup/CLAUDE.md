@@ -231,8 +231,8 @@ the panel until it is given something to say.
     - `report-kind` "worktree-reap-failed"
     - `resource.declare` "debug.worktree-cleanup.worktrees"
     - `resource.declare` "debug.worktree-cleanup.worktrees:meta"
-  - Uses: 46 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `infra/worktree` ×15
+  - Uses: 47 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `infra/worktree` ×16
     - `tasks/tasks-core` ×5
     - `infra/worktree/reclaim` ×4
     - `conversations/workspace` ×3

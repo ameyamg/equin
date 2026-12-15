@@ -1,26 +1,13 @@
-import { DATA_DIR_KINDS } from "./data-dir";
+import { DATA_DIR_KINDS, OPEN_KINDS } from "./data-dir";
 import {
   readForeignManifestsSync,
   readMainManifestSync,
 } from "./data-dirs-manifest";
 import { legacyRootEntries } from "./legacy-layout";
 
-/**
- * Kinds whose CONTENTS are not a declared set: nothing names their children,
- * so neither `paths:no-undeclared-data-dirs`' second-level rule nor
- * {@link dataRootWriteViolationSync} asks for one.
- *
- * - `deprecated` IS the quarantine: its entries are precisely the things with no
- *   owner, so demanding a declaration for each would invert the point of it.
- * - `worktrees` is per-worktree and dynamic — one entry per live namespace,
- *   minted and reaped at runtime. Its layout is owned by `paths.ts`
- *   (`worktreeDataDir` / `worktreeArtifacts`) and policed by
- *   `paths:no-inlined-worktree-artifacts`, not by a registry of names.
- */
-export const OPEN_KINDS: ReadonlySet<string> = new Set([
-  "deprecated",
-  "worktrees",
-]);
+// Defined beside the kinds (`data-dir.ts`) so the manifest module can read it
+// without a cycle through this one.
+export { OPEN_KINDS } from "./data-dir";
 
 /** A write by hand that would put something at the data root nothing declares. */
 export type DataRootWriteViolation =

@@ -75,6 +75,7 @@ export {
   markWorktreeOpStart,
 } from "./internal/worktree-op-marker";
 export {
+  type OrphanRecord,
   type WorktreeSpec,
   type WorktreeSpecRead,
   readWorktreeSpec,

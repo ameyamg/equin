@@ -420,6 +420,9 @@ pid liveness.
     - `infra/git/index-refresh.refreshCheckoutIndex`
     - `infra/host/host-admission.defineHostPool`
     - `infra/paths.GIT`
+    - `infra/paths.readSoleDeclarations`
+    - `infra/paths.recordOrphanedDataDirs`
+    - `infra/paths.SoleDeclarations`
     - `infra/paths.worktreeArtifacts`
     - `infra/paths.worktreeDataDir`
     - `infra/paths.worktreesDir`
@@ -436,6 +439,7 @@ pid liveness.
     - `NamespaceKind`
     - `NamespaceProbe`
     - `OnSetupStep`
+    - `OrphanRecord`
     - `RetiredReflogSweep`
     - `SetupStep`
     - `SetupStepName`

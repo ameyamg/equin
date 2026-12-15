@@ -185,7 +185,7 @@ export const worktreeReapJob = defineSupervisedJob({
     // (two-tier fairness, mirroring host-read-pool's per-worktree tier).
     await pMap(targets, 3, (t: ReapTarget) =>
       contain(t.id, async () => {
-        const removal = await reapAttempt(t.id, {
+        const { removal, orphans } = await reapAttempt(t.id, {
           worktreePath: t.worktreePath,
           reclaimed: reclaimHandlers,
         });
@@ -194,6 +194,10 @@ export const worktreeReapJob = defineSupervisedJob({
             `reaped ${t.id}; ${describeHarvest(removal.depStore)}; ${describeTreeHarvest(removal.tree)}`,
           );
         }
+        if (orphans.keys.length > 0)
+          log(
+            `${t.id}: recorded ${orphans.keys.join(", ")} as orphaned (only it declared them beside main; main's boot quarantines what stays unowned)`,
+          );
         reaped++;
       }),
     );
@@ -206,7 +210,11 @@ export const worktreeReapJob = defineSupervisedJob({
     // over the same registry dir if it ever missed one.
     await pMap(namespaceTargets, 3, (t: NamespaceReapTarget) =>
       contain(t.ns, async () => {
-        await reclaimNamespace(t.ns);
+        const orphans = await reclaimNamespace(t.ns);
+        if (orphans.keys.length > 0)
+          log(
+            `${t.ns}: recorded ${orphans.keys.join(", ")} as orphaned (only it declared them beside main; main's boot quarantines what stays unowned)`,
+          );
         reclaimed++;
       }),
     );

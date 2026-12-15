@@ -27,6 +27,7 @@ import {
   removeWorktreeSpec,
   worktreePathFor,
   type CompositionMarker,
+  type OrphanRecord,
 } from "@plugins/infra/plugins/worktree/server";
 import { assertServableCompositionNamespace } from "@plugins/plugin-meta/plugins/composition/core";
 import { listNamedCompositionRegistries } from "@plugins/framework/plugins/tooling/plugins/codegen/plugins/composition-registries/core";
@@ -89,7 +90,7 @@ async function checkoutRootFor(
 export async function reclaimNamespace(
   ns: Namespace,
   onStep?: (step: "database" | "config" | "registry") => void,
-): Promise<void> {
+): Promise<OrphanRecord> {
   // Guard 1 — the decisive provenance signal. A registry dir with no
   // `composition.json` belongs to a git checkout of the same name, and reclaiming
   // it is `reapAttempt`'s job, never this function's. Same guard, same reason, as
@@ -156,8 +157,14 @@ export async function reclaimNamespace(
   // takes the whole namespace dir with it, so the dist and the `composition.json`
   // marker are reclaimed by the step that deregisters — there is no separate
   // "dist" step to forget.
-  await removeWorktreeSpec(ns);
+  const orphans = await removeWorktreeSpec(ns);
   await removeFilteredRegistries(marker.composition, checkout);
+  // Loud once every step has run (removeWorktreeSpec contained it).
+  if (orphans.recordFailed !== undefined)
+    throw new Error(
+      `${ns} reclaimed, but recording its orphaned data dirs (${orphans.keys.join(", ")}) failed: ${orphans.recordFailed}`,
+    );
+  return orphans;
 }
 
 /**

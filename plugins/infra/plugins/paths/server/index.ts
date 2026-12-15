@@ -93,8 +93,23 @@ export {
   RUN_ARTIFACTS_RETENTION,
 } from "../core/internal/prune-artifacts";
 
+// A namespace's removal records the directories only it may have declared
+// (`removeWorktreeSpec`: read before its manifest goes, record after); main's
+// boot settles them — quarantined into `deprecated/` after a week unowned — so
+// a branch that never merged, or a directory main retired, does not become an
+// hourly `paths:no-undeclared-data-dirs` report once its last owner is reaped.
+export {
+  readSoleDeclarations,
+  recordOrphanedDataDirs,
+} from "./internal/orphaned-dirs";
+export type { SoleDeclarations } from "../core/internal/data-dirs-manifest";
+
 import type { ServerPluginDefinition } from "@plugins/framework/plugins/server-core/core";
 import { publishDataDirsManifest } from "./internal/publish-data-dirs";
+import {
+  describeOrphanSettlements,
+  settleOrphanedDataDirs,
+} from "./internal/orphaned-dirs";
 
 export { publishDataDirsManifest } from "./internal/publish-data-dirs";
 
@@ -103,5 +118,17 @@ export default {
     "Canonical machine paths, plus the boot-time publication of this namespace's declared data-dir set so an audit running in another checkout can tell one of this branch's directories from an orphan.",
   onReady: async () => {
     await publishDataDirsManifest();
+    // After publishing: main's manifest is current, and the settlement
+    // judges each tombstone by main's own registry anyway.
+    // Only a move is said: it is the one outcome a person may come looking
+    // for (stderr, like a declared move's split copy; a log channel here
+    // would be an import cycle — log-channels' files sit under this plugin).
+    const settled = await settleOrphanedDataDirs();
+    if (settled === "not-the-mover") return;
+    const moved = settled.filter((s) => s.outcome === "quarantined");
+    if (moved.length > 0)
+      console.warn(
+        `[paths] orphaned data dirs: ${describeOrphanSettlements(moved)}`,
+      );
   },
 } satisfies ServerPluginDefinition;

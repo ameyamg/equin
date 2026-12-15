@@ -7,6 +7,9 @@ import {
 } from "@plugins/infra/plugins/namespace/core";
 import { WORKTREE_SPEC_FILE } from "@plugins/infra/plugins/paths/core";
 import {
+  readSoleDeclarations,
+  recordOrphanedDataDirs,
+  type SoleDeclarations,
   worktreeArtifacts,
   worktreesDir,
 } from "@plugins/infra/plugins/paths/server";
@@ -175,18 +178,40 @@ export async function readWorktreeSpec(
 }
 
 /**
+ * What a namespace's removal recorded as possibly orphaned under the data
+ * root, and — when writing that record failed after the registration was
+ * already gone — why.
+ */
+export type OrphanRecord = SoleDeclarations & { recordFailed?: string };
+
+/**
  * Deregister a namespace by removing its registry entry from disk — the mirror
  * of `writeWorktreeSpec`. Deleting the spec file is the gateway's ONLY
  * deregistration path: its fsnotify watcher fires a Remove event and calls
  * `registry.remove()`, and tearing down the watched subdir also frees the
  * gateway's per-worktree kqueue/inotify watch.
  */
-export async function removeWorktreeSpec(name: string): Promise<void> {
+export async function removeWorktreeSpec(name: string): Promise<OrphanRecord> {
   const dir = worktreesDir();
+  // Read before the dir goes: its manifest is the last record of what this
+  // namespace declared, and a directory under the data root only it declared
+  // turns into an orphan once the manifest is gone. Recorded after the
+  // removal, so a failed record never strands the registration; main's boot
+  // settles the record (infra/paths, data-dirs-manifest.ts).
+  const sole = await readSoleDeclarations(asNamespace(name));
   // New layout: <worktreesDir>/<name>/ (spec.json + logs/ + ops/).
   await rm(join(dir, name), { recursive: true, force: true });
   // Legacy layout: flat <worktreesDir>/<name>.json written by old CLI versions.
   await rm(join(dir, `${name}.json`), { force: true });
+  // Contained: the namespace is already deregistered, so a failed record
+  // must not cost the caller its remaining steps. Returned, for the caller
+  // to fail loudly once those have run.
+  try {
+    await recordOrphanedDataDirs(sole);
+  } catch (err) {
+    return { ...sole, recordFailed: String(err) };
+  }
+  return sole;
 }
 
 /**

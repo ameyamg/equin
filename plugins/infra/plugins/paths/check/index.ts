@@ -36,9 +36,14 @@ import {
   describeAttribution,
   manifestStampsSync,
   partitionByOwner,
+  readOrphanTombstones,
+  ORPHAN_GRACE_MS,
   readForeignManifestsSync,
 } from "../core/internal/data-dirs-manifest";
-import type { ForeignManifests } from "../core/internal/data-dirs-manifest";
+import type {
+  ForeignManifests,
+  OrphanTombstone,
+} from "../core/internal/data-dirs-manifest";
 import {
   legacyRootEntries,
   undeclaredLegacyTargets,
@@ -47,6 +52,7 @@ import type { LegacyRootEntry } from "../core/internal/legacy-layout";
 // Kinds whose contents are not a declared set — shared with the write guard's predicate.
 import { OPEN_KINDS } from "../core/internal/data-root-writes";
 import { logsClaimedCheck } from "./internal/logs-claimed";
+import { orphanedDataDirs } from "../data-dirs";
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -338,6 +344,11 @@ function readEntries(path: string): string[] | null {
   }
 }
 
+/** The orphan tombstones' file names, sorted (none when the directory is absent). */
+function tombstoneNamesSync(): string[] {
+  return (readEntries(orphanedDataDirs.path) ?? []).sort();
+}
+
 /**
  * Everything the verdict is a function of, read ONCE.
  *
@@ -624,6 +635,9 @@ const noUndeclaredDataDirsCheck: Check = {
     if (obs.entries === null) return "no-root";
     const lines = [
       `manifests:${manifestStampsSync().join(",")}`,
+      // A tombstone excuses its orphan while main's boot has not settled it,
+      // so the set of them is part of the verdict.
+      `orphan-tombstones:${tombstoneNamesSync().join(",")}`,
       `root:${[...obs.entries].sort().join(",")}`,
       ...[...obs.kinds.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
@@ -718,6 +732,13 @@ const noUndeclaredDataDirsCheck: Check = {
     const moves = declaredMoves(declared);
     /** Declared moves whose old location is still a real directory, for one log line. */
     const pending: string[] = [];
+    /**
+     * Orphans a namespace's removal recorded (`removeWorktreeSpec`): main's
+     * boot quarantines each once it has stayed unowned for the grace period,
+     * so they are said, not failed. Read only when an orphan needs it.
+     */
+    let tombstones: Map<string, OrphanTombstone> | undefined;
+    const recorded: OrphanTombstone[] = [];
 
     // Rule 1 — the top level. Every entry is a kind, a permanently-grandfathered
     // service, OS noise, or a name the legacy table accounts for.
@@ -788,10 +809,20 @@ const noUndeclaredDataDirsCheck: Check = {
         }
         candidates.push(key);
       }
-      for (const key of owned(candidates, "keys"))
-        offenders.push(
-          `${key} — inside a kind directory but not a declared \`${key}\``,
+      for (const key of owned(candidates, "keys")) {
+        tombstones ??= new Map(
+          (await readOrphanTombstones(orphanedDataDirs.path)).map((t) => [
+            t.key,
+            t,
+          ]),
         );
+        const stone = tombstones.get(key);
+        if (stone !== undefined) recorded.push(stone);
+        else
+          offenders.push(
+            `${key} — inside a kind directory but not a declared \`${key}\``,
+          );
+      }
     }
 
     // The table is only a to-do list if somebody is told when an item is done.
@@ -817,6 +848,20 @@ const noUndeclaredDataDirsCheck: Check = {
       );
     }
 
+    if (recorded.length > 0) {
+      ctx.log?.(
+        `paths:no-undeclared-data-dirs: ${recorded.length} orphan(s) under ${obs.root} recorded when their last ` +
+          `declaring namespace was removed — ${recorded
+            .map(
+              (t) =>
+                `${t.key} (last declared by ${t.lastDeclaredBy}, quarantined into deprecated/ by main's first boot after ` +
+                `${new Date(Date.parse(t.recordedAt) + ORPHAN_GRACE_MS).toISOString()} unless declared again)`,
+            )
+            .join(", ")}.`,
+        "stdout",
+      );
+    }
+
     // Attributed entries are NOT offenders and are not silent either. This is a
     // normal state on a machine running several agents at once: the owning
     // branch simply has not merged yet, at which point the entry becomes
@@ -826,7 +871,8 @@ const noUndeclaredDataDirsCheck: Check = {
         `paths:no-undeclared-data-dirs: ${attributed.size} entr(ies) under ${obs.root} are ` +
           `declared by another live worktree rather than by this checkout — ` +
           `${describeAttribution(attributed)}. Nothing to do: they stop appearing here once ` +
-          `those branches merge.`,
+          `those branches merge, or once their namespaces are removed (a removal records what ` +
+          `only it declared, and main's boot quarantines it a week later if still unowned).`,
         "stdout",
       );
     }

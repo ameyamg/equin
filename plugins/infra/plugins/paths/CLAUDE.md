@@ -371,6 +371,25 @@ beside its family as `<name>.pre-move-<n>` and re-plants the shim; it discards
 neither side, and stops with the sizes when the two readings (a replaced shim,
 or the original never moved) are indistinguishable.
 
+**A namespace's removal records what it may leave orphaned; main settles it.**
+Its manifest dies with it (`removeWorktreeSpec` removes the registry dir), the
+host-global directories it declared do not. `removeWorktreeSpec` reads, before
+the removal, every `<kind>/<name>` its manifest declares that main's manifest
+does not and that is on disk, and after it writes a tombstone per key into
+`state/orphaned-data-dirs` (this plugin's `data-dirs/`). Nothing moves there.
+Main's boot (`onReady`, only in the process allowed to move shared data) settles
+each tombstone: dropped when the key is declared again — by main's OWN registry
+loaded strictly (not its manifest, which lags a push), a declared move's old
+location, or any live manifest (that namespace's removal records it again) — or
+when the directory is gone; quarantined into `deprecated/<kind>/<name>` (`.1`…
+past an earlier one; moved, never deleted) once it has stayed unowned for
+`ORPHAN_GRACE_MS` (7 days: a live branch that has not booted since declaring a
+dir publishes nothing for it). An unreadable manifest anywhere holds every move.
+Meanwhile the check logs a tombstoned orphan instead of failing on it. This
+covers a branch that never merged and a dir main retired that only old
+namespaces still declared, each of which became an hourly report once its last
+owner was reaped (report-1797294181-ywnhgi, `logs/fd-ledger`).
+
 The check also polices the second level:
 every entry inside a kind directory must itself be a declared `${kind}/${name}`
 — or a declared move's old location, passing as its shim or as a pending move
@@ -564,6 +583,7 @@ reaped namespaces' gateway logs were each found by accident, months in.
     - `MovedFrom`
     - `ReclaimPolicy`
     - `ReleaseIdentity`
+    - `SoleDeclarations`
   - Exports (values):
     - `actAsCheckoutNamespace`
     - `backupsDir`
@@ -599,6 +619,8 @@ reaped namespaces' gateway logs were each found by accident, months in.
     - `pruneWorktreeRunArtifactsSync`
     - `PS`
     - `publishDataDirsManifest`
+    - `readSoleDeclarations`
+    - `recordOrphanedDataDirs`
     - `relativeToDataRoot`
     - `releaseIdentity`
     - `releaseIdentityEnv`

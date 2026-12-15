@@ -9,6 +9,7 @@ import {
   removeWorktree,
   removeWorktreeSpec,
   unpublishWorktreeSpec,
+  type OrphanRecord,
   type WorktreeRemoval,
 } from "@plugins/infra/plugins/worktree/server";
 import { asNamespace } from "@plugins/infra/plugins/namespace/core";
@@ -42,7 +43,7 @@ export async function dirExists(path: string): Promise<boolean> {
 // `onStep` lets the streaming delete handlers surface per-step progress to the
 // UI without duplicating the sequence; the background job passes nothing.
 // Answers what the checkout's removal did (its dependency store kept or
-// deleted), for the sweep's log.
+// deleted) and what its namespace's removal recorded as orphaned, for the sweep's log.
 export async function reapAttempt(
   id: string,
   opts: {
@@ -55,7 +56,11 @@ export async function reapAttempt(
      */
     reclaimed: readonly WorkspaceReclaimedHandler[];
   },
-): Promise<WorktreeRemoval> {
+): Promise<{
+  removal: WorktreeRemoval;
+  /** The data dirs its namespace's removal recorded as possibly orphaned (`removeWorktreeSpec`). */
+  orphans: OrphanRecord;
+}> {
   let removal: WorktreeRemoval = { kind: "absent" };
   // Whether the checkout is gone once this runs: no path known (an orphan
   // whose directory already went), or its canonical path removed below. A
@@ -124,7 +129,11 @@ export async function reapAttempt(
   // Deleting the spec file is how the gateway deregisters (its fsnotify Remove
   // handler calls registry.remove()) and frees the worktree's fsnotify watch.
   opts.onStep?.("registry");
-  await removeWorktreeSpec(id);
+  const orphans = await removeWorktreeSpec(id);
+  if (orphans.recordFailed !== undefined)
+    derivedFailures.push(
+      `recording ${id}'s orphaned data dirs (${orphans.keys.join(", ")}): ${orphans.recordFailed}`,
+    );
 
   // The checkout is gone, so whatever other plugins keep for this attempt is
   // worth nothing now (an SDK agent's state, say): every one that does hears it
@@ -152,7 +161,7 @@ export async function reapAttempt(
         `reclaim handler(s) failed: ${derivedFailures.join("; ")}`,
     );
   }
-  return removal;
+  return { removal, orphans };
 }
 
 // A FINISHED attempt's fork DB, reclaimed ahead of its checkout

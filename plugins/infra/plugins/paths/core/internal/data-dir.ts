@@ -68,6 +68,23 @@ export const DATA_DIR_KINDS = [
   "deprecated",
 ] as const;
 
+/**
+ * Kinds whose CONTENTS are not a declared set: nothing names their children,
+ * so neither `paths:no-undeclared-data-dirs`' second-level rule nor
+ * {@link dataRootWriteViolationSync} asks for one.
+ *
+ * - `deprecated` IS the quarantine: its entries are precisely the things with no
+ *   owner, so demanding a declaration for each would invert the point of it.
+ * - `worktrees` is per-worktree and dynamic — one entry per live namespace,
+ *   minted and reaped at runtime. Its layout is owned by `paths.ts`
+ *   (`worktreeDataDir` / `worktreeArtifacts`) and policed by
+ *   `paths:no-inlined-worktree-artifacts`, not by a registry of names.
+ */
+export const OPEN_KINDS: ReadonlySet<string> = new Set([
+  "deprecated",
+  "worktrees",
+]);
+
 export type DataDirKind = (typeof DATA_DIR_KINDS)[number];
 
 /**
@@ -760,7 +777,7 @@ async function runsFromMainCheckout(): Promise<boolean> {
   );
 }
 
-async function thisProcessMayMoveSharedData(): Promise<boolean> {
+export async function thisProcessMayMoveSharedData(): Promise<boolean> {
   return mayMoveSharedData({
     hostSingleton: isHostSingleton(),
     release: isRelease(),
