@@ -18,12 +18,13 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Clip } from "@plugins/primitives/plugins/css/plugins/clip/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
+import { Column } from "@plugins/primitives/plugins/css/plugins/column/web";
 import {
   SurfaceChromeContext,
   usePaneStore,
   type PaneObject,
 } from "@plugins/primitives/plugins/pane/web";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ComponentType, type ReactNode } from "react";
 import {
   useRawContributions,
   type Contribution,
@@ -184,6 +185,15 @@ export type AppShellToolbarComponent = {
 export type AppShellToolbarItem =
   AppShellToolbarAction | AppShellToolbarComponent;
 
+/**
+ * One piece of the app's bottom bar: a row that belongs to the whole app (a
+ * player bar that keeps playing across views), not to one pane. The shell
+ * places it across the app's full width, under the sidebar and the panes.
+ */
+export interface AppShellBottomBarItem {
+  component: ComponentType;
+}
+
 function ToolbarItem(item: AppShellToolbarItem) {
   if (item.component) {
     const Comp = item.component;
@@ -287,6 +297,7 @@ function DefaultFlushFraming({
 export function AppShellLayout({
   sidebarSlot,
   toolbarSlot,
+  bottomBarSlot,
   sidebarToggleIcons,
   children,
 }: {
@@ -303,6 +314,15 @@ export function AppShellLayout({
    * the surface-edge chrome (sidebar toggle) until something contributes.
    */
   toolbarSlot?: RenderSlot<AppShellToolbarItem>;
+  /**
+   * The app's bottom bar slot. **Optional** — omit for an app with none. Its
+   * contributions are drawn as one row across the app's whole width, under
+   * the sidebar and the panes, in every sidebar framing and form (the rail
+   * and its peek stop above it, a phone's drawer covers it), and in the app's
+   * own box when the app is embedded or in a window. With no contribution,
+   * nothing is drawn and the frame is exactly as without the slot.
+   */
+  bottomBarSlot?: RenderSlot<AppShellBottomBarItem>;
   /**
    * The sidebar toggle's glyphs, one per state. Omitted, the toggle keeps the
    * default pair (`left-panel-close` while open / `left-panel-open` while closed).
@@ -323,6 +343,32 @@ export function AppShellLayout({
   // empty chrome strip strands the sidebar toggle above the content's own pane
   // header). The slot stays a no-op until something contributes to it.
   const hasToolbar = useSlotHasContributions(toolbarSlot);
+  // Like the toolbar: a bottom bar slot with no contribution draws nothing.
+  const hasBottomBar = useSlotHasContributions(bottomBarSlot);
+  // The frame with the bottom bar under it, across the whole app: under the
+  // sidebar (whatever its framing) as well as the panes, so it does not move
+  // when the sidebar collapses or peeks. The sidebar is placed in its
+  // provider's box (ui-kit `Sidebar`), which ends above this row. The wrapper
+  // follows whether the app HAS the slot (fixed for an app), never whether it
+  // has contributions yet: the frame's tree must not change shape when the
+  // bar's plugin loads, or every pane would remount.
+  const withBottomBar = (frame: ReactNode): ReactNode =>
+    bottomBarSlot ? (
+      <Column
+        className="size-full"
+        scrollBody={false}
+        body={frame}
+        footer={
+          hasBottomBar ? (
+            <bottomBarSlot.Render>
+              {(item) => <item.component />}
+            </bottomBarSlot.Render>
+          ) : undefined
+        }
+      />
+    ) : (
+      frame
+    );
   // The brand is contributed (AppShell.Brand), never passed: every app draws
   // the same one. With a sidebar it heads the sidebar; without one, its icon
   // form takes the leading edge of the top chrome — the spot the sidebar toggle
@@ -390,10 +436,10 @@ export function AppShellLayout({
   // No sidebar → no SidebarProvider/Inset; just a full-height column holding
   // the (optional) toolbar and the main renderer. Framing is sidebar-only.
   if (!sidebarSlot) {
-    return (
+    return withBottomBar(
       <Stack gap="none" className="h-full min-h-0">
         {body}
-      </Stack>
+      </Stack>,
     );
   }
 
@@ -483,13 +529,15 @@ export function AppShellLayout({
     body,
   };
   const framing = framings[0];
-  return framing ? (
-    renderIsolated(
-      AppShell.Framing,
-      framing as unknown as Contribution,
-      framingProps,
-    )
-  ) : (
-    <DefaultFlushFraming {...framingProps} />
+  return withBottomBar(
+    framing ? (
+      renderIsolated(
+        AppShell.Framing,
+        framing as unknown as Contribution,
+        framingProps,
+      )
+    ) : (
+      <DefaultFlushFraming {...framingProps} />
+    ),
   );
 }

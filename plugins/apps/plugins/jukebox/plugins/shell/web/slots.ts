@@ -1,5 +1,7 @@
-import type { ComponentType } from "react";
-import type { AppShellSidebarItem } from "@plugins/primitives/plugins/app-shell/web";
+import type {
+  AppShellBottomBarItem,
+  AppShellSidebarItem,
+} from "@plugins/primitives/plugins/app-shell/web";
 import { defineRenderSlot } from "@plugins/primitives/plugins/slot-render/web";
 
 export const JukeboxShell = {
@@ -12,8 +14,9 @@ export const JukeboxShell = {
     docLabel: (p) => p.title,
   }),
   /**
-   * Under the app's panes, on every view: the player bar (`jukebox/player`).
-   * Rendered by the layout, so it stays while the panes change.
+   * The app's bottom bar (the shell's, across the whole app under the
+   * sidebar and the panes): the player bar (`jukebox/player`), so it stays
+   * on every view while the panes change.
    */
-  Footer: defineRenderSlot<{ component: ComponentType }>(),
+  BottomBar: defineRenderSlot<AppShellBottomBarItem>(),
 };

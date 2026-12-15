@@ -10,6 +10,7 @@ export type {
   AppShellToolbarItem,
   AppShellToolbarAction,
   AppShellToolbarComponent,
+  AppShellBottomBarItem,
 } from "./components/app-shell-layout";
 export { SidebarItem } from "./components/sidebar-nav-item";
 export { AppShellBrand } from "./components/app-shell-brand";

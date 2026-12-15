@@ -286,7 +286,7 @@ function SidebarProvider({
           // The surface the rail form is chosen by (`sidebar-surface`): its
           // geometry is a container query on this box, so the first paint of
           // a narrow surface is already the rail (sidebar-rail.ts).
-          "group/sidebar-wrapper @container/sidebar-surface flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar",
+          "group/sidebar-wrapper @container/sidebar-surface relative flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar",
           className,
         )}
         {...props}
@@ -456,21 +456,21 @@ function SidebarDesktop({
         )}
       />
       {/*
-        Divergence from stock shadcn: the fixed container sizes to its containing
-        block (`h-full` + `inset-y-0`), NOT the viewport (`h-svh`). The app shell
-        nests the sidebar inside an offset, `transform`ed container (per-tab
-        keep-alive in apps-layout makes it the fixed-positioning context), so a
-        viewport-height sidebar overshoots the bottom by the height of any chrome
-        above it (e.g. the app tab bar) and silently clips its last item. Sizing
-        to the container respects whatever offset that chrome imposes. If a shadcn
-        regen reverts this, the bottom of the sidebar will clip again — keep
-        `h-full`, not `h-svh`.
+        Divergence from stock shadcn: the container is placed in the
+        provider's own box (`absolute` + `inset-y-0`, the provider `relative`),
+        NOT the viewport (`fixed` + `h-svh`). The sidebar spans exactly the
+        provider: chrome above it (the app tab bar) or a row the app shell lays
+        under it (an app's bottom bar, `AppShellLayout`'s `bottomBarSlot`) is
+        outside that box, so it is never covered. A `fixed` container sized to
+        whatever transformed ancestor happened to be its containing block, and
+        ran under such a row. If a shadcn regen reverts this, keep `absolute`
+        and the provider `relative`.
       */}
       <div
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-nav flex h-full w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
+          "absolute inset-y-0 z-nav flex h-full w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
           // Peeking, the full sidebar stands over the content: lifted, and
           // above the content's own sticky chrome (a pane header or a list's
           // band is `z-nav` too, and later in the tree). On the whole rail,

@@ -9674,12 +9674,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
-        - **`player`** — The Jukebox player: one play queue for every tab and device (the server's jukebox.playback, read live), and one YouTube player per page — the `jukebox` background music source's Player, rendered at the page root, so playback outlives the app's views and follows Keep playing across apps; its iframe lives on a stage parked off screen and moved (Element.moveBefore, never reloaded) into the video card. Every page shows the shared queue and drives it (play a list from a song, play next, add to queue, previous / next, jump — each move awaited until this page reads it back before sound starts); one page makes the sound: the page whose player plays reports itself (device, playing, where in which song) and becomes the active page, another page starting the Jukebox takes the sound from it (the page it took it from pauses), a page not playing pauses the active page remotely, and its player bar says 'Playing on <device>' with Play here — the song starts there where the other page is now; a page whose music stops, or that goes away (a beacon on pagehide), releases its place. Asked to play with nothing ever queued, the player shuffles the whole library; the player bar under every view (JukeboxShell.Footer: thumbnail, title, artist, ⏮ ▶ ⏭, 'Playing from <scope> · n / N', Queue and Video — the video only where it plays); the queue panel; the media session with next / previous, and the music button's title, offer and ⏮ / ⏭ (the source's useTrackSkip), all from the shared queue; YouTube autoplay — past the queue's end, YouTube's Mix for its last song ('∞ YouTube autoplay · after <song>', its picks — on the page playing them — marked when in the library, ＋ Save into the inbox, the Autoplay switch, a config on by default); a refused video is reported to the dead-video ledger (library-core) and skipped. useJukeboxPlayer() is what the library starts playback with. The Jukebox player, server half: the one shared playback every tab and device shows and drives — the jukebox_playback row (the whole queue, and the page making sound as it last reported itself: its device, playing or paused, and where in which entry), served as jukebox.playback (a window of 50 entries before the one playing and 250 from it, the queue's length, the active page); POST /api/jukebox/playback/queue moves the queue with the core's reducer under a row lock (play a list, queue a song, next / previous from the entry still playing — so a second 'ended' or a double click is no step —, jump to an entry by key, a refused entry skipped; the queue running out marks the playing page paused) and POST /api/jukebox/playback/player takes a page's report of itself playing (it becomes the active page), a remote pause / resume, and the active page's release; both answer the write's transaction id to await. jukebox.page-presence ({ pageId }) is held subscribed by the page playing: its subscription ending — the page's socket gone past the live runtime's reconnect linger, never on a reconnect within it — marks that page paused if it still plays, so no page shows 'Playing on' a page that crashed, went offline or slept. Registers the player config (Autoplay — YouTube's Mix after the queue ends) for Settings → Config.
+        - **`player`** — The Jukebox player: one play queue for every tab and device (the server's jukebox.playback, read live), and one YouTube player per page — the `jukebox` background music source's Player, rendered at the page root, so playback outlives the app's views and follows Keep playing across apps; its iframe lives on a stage parked off screen and moved (Element.moveBefore, never reloaded) into the video card. Every page shows the shared queue and drives it (play a list from a song, play next, add to queue, previous / next, jump — each move awaited until this page reads it back before sound starts); one page makes the sound: the page whose player plays reports itself (device, playing, where in which song) and becomes the active page, another page starting the Jukebox takes the sound from it (the page it took it from pauses), a page not playing pauses the active page remotely, and its player bar says 'Playing on <device>' with Play here — the song starts there where the other page is now; a page whose music stops, or that goes away (a beacon on pagehide), releases its place. Asked to play with nothing ever queued, the player shuffles the whole library; the player bar under every view (JukeboxShell.BottomBar: thumbnail, title, artist, ⏮ ▶ ⏭, 'Playing from <scope> · n / N', Queue and Video — the video only where it plays); the queue panel; the media session with next / previous, and the music button's title, offer and ⏮ / ⏭ (the source's useTrackSkip), all from the shared queue; YouTube autoplay — past the queue's end, YouTube's Mix for its last song ('∞ YouTube autoplay · after <song>', its picks — on the page playing them — marked when in the library, ＋ Save into the inbox, the Autoplay switch, a config on by default); a refused video is reported to the dead-video ledger (library-core) and skipped. useJukeboxPlayer() is what the library starts playback with. The Jukebox player, server half: the one shared playback every tab and device shows and drives — the jukebox_playback row (the whole queue, and the page making sound as it last reported itself: its device, playing or paused, and where in which entry), served as jukebox.playback (a window of 50 entries before the one playing and 250 from it, the queue's length, the active page); POST /api/jukebox/playback/queue moves the queue with the core's reducer under a row lock (play a list, queue a song, next / previous from the entry still playing — so a second 'ended' or a double click is no step —, jump to an entry by key, a refused entry skipped; the queue running out marks the playing page paused) and POST /api/jukebox/playback/player takes a page's report of itself playing (it becomes the active page), a remote pause / resume, and the active page's release; both answer the write's transaction id to await. jukebox.page-presence ({ pageId }) is held subscribed by the page playing: its subscription ending — the page's socket gone past the live runtime's reconnect linger, never on a reconnect within it — marks that page paused if it still plays, so no page shows 'Playing on' a page that crashed, went offline or slept. Registers the player config (Autoplay — YouTube's Mix after the queue ends) for Settings → Config.
           - Web:
             - Contributes:
               - `ConfigV2.WebRegister` "config"
               - `BackgroundMusic.Source` "jukebox"
-              - `JukeboxShell.Footer` → `PlayerBar`
+              - `JukeboxShell.BottomBar` → `PlayerBar`
             - Uses: 39 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
               - `integrations/youtube` ×5
               - `apps/jukebox/library-core` ×3
@@ -9791,23 +9791,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/jukebox/inbox`
               - `apps/jukebox/library`
               - `apps/jukebox/listen`
-        - **`shell`** — The Jukebox app's rail entry and frame (the standard app shell around the full-pane renderer), the JukeboxShell.Sidebar slot (the app shell's sidebar: Listen from jukebox/listen, the songs, the saved views and the tag tree from jukebox/library, the Inbox from jukebox/inbox) and the JukeboxShell.Footer slot under the panes, where the player bar sits on every view.
+        - **`shell`** — The Jukebox app's rail entry and frame (the standard app shell around the full-pane renderer), the JukeboxShell.Sidebar slot (the app shell's sidebar: Listen from jukebox/listen, the songs, the saved views and the tag tree from jukebox/library, the Inbox from jukebox/inbox) and the JukeboxShell.BottomBar slot, the app shell's bottom bar across the whole app under the sidebar and the panes, where the player bar sits on every view.
           - Web:
             - Slots:
               - `JukeboxShell.Sidebar`
-              - `JukeboxShell.Footer`
+              - `JukeboxShell.BottomBar`
             - Slot contributors:
               - `JukeboxShell.Sidebar` ← `apps.jukebox.explore`
               - `JukeboxShell.Sidebar` ← `apps.jukebox.inbox`
               - `JukeboxShell.Sidebar` ← `apps.jukebox.library`
               - `JukeboxShell.Sidebar` ← `apps.jukebox.listen`
-              - `JukeboxShell.Footer` ← `apps.jukebox.player`
+              - `JukeboxShell.BottomBar` ← `apps.jukebox.player`
             - Contributes: `Apps.App` "Jukebox" → `JukeboxLayout`
             - Uses:
               - `apps-core.Apps`
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/column.Column`
               - `primitives/slot-render.defineRenderSlot`
             - Exports (values): `JukeboxShell`
           - Core:
@@ -61404,7 +61403,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slot contributors:
           - `AppShell.Framing` ← `ui.sidebar-framing`
           - `AppShell.Brand` ← `apps-core.app-launcher`
-        - Uses: 49 symbols — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
+        - Uses: 50 symbols — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
           - `primitives/css/ui-kit` ×19
           - `primitives/pane` ×5
           - `primitives/collapsible` ×3
@@ -61416,6 +61415,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/avatar.Avatar`
           - `primitives/bar.Bar`
           - `primitives/css/clip.Clip`
+          - `primitives/css/column.Column`
           - `primitives/css/fill.fillClasses`
           - `primitives/css/inline.Inline`
           - `primitives/css/pin.Pin`
@@ -61426,6 +61426,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/auto-scroll.KeepScrollScope`
           - `primitives/scope/surface-id.useSurfaceTabId`
         - Exports (types):
+          - `AppShellBottomBarItem`
           - `AppShellBrandForm`
           - `AppShellSidebarComponent`
           - `AppShellSidebarItem`
@@ -62197,8 +62198,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --pad-row-x`
               - `ui/tokens/density --space-sm`
             - Imported by: 24 plugins — full list in [`plugins/primitives/plugins/css/plugins/column/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/column/REFERENCE.md)
-              - `apps` ×9
-              - `primitives` ×6
+              - `apps` ×8
+              - `primitives` ×7
               - `debug` ×4
               - `conversations` ×2
               - `config_v2/settings`

@@ -53,11 +53,12 @@ export function AppTabsBody() {
   );
   return (
     // `transform-gpu` makes this a containing block for `position: fixed`
-    // descendants, so an app shell's viewport-pinned sidebar (shadcn
-    // `fixed inset-y-0`) bounds to the content area BELOW the tab bar instead of
-    // overlapping it. Portalled overlays (floating bar, popovers, dialogs)
-    // render at document.body and are unaffected.
-    // eslint-disable-next-line layout/no-adhoc-layout -- flexible fill leaf of AppsLayout's column; transform-gpu makes it the containing block for fixed-positioned app sidebars
+    // descendants, so app chrome placed `fixed` bounds to the content area
+    // BELOW the tab bar instead of overlapping it. (The app shell's sidebar no
+    // longer is: ui-kit's `Sidebar` places it in its provider's box.)
+    // Portalled overlays (floating bar, popovers, dialogs) render at
+    // document.body and are unaffected.
+    // eslint-disable-next-line layout/no-adhoc-layout -- flexible fill leaf of AppsLayout's column; transform-gpu makes it the containing block for fixed-positioned app chrome
     <div className="relative min-h-0 min-w-0 flex-1 transform-gpu">
       {tabs.map((tab) => {
         const focused = tab.tabId === focusedTabId;

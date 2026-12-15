@@ -122,7 +122,7 @@ export const webLists: readonly WebListDeclaration[] = [
   {"id":"apps.jukebox.library.jukebox-view.actions","plugin":"apps.jukebox.library","key":"jukebox-view.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.jukebox.library.song-actions","plugin":"apps.jukebox.library","key":"song-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.jukebox.listen.jukebox-home.actions","plugin":"apps.jukebox.listen","key":"jukebox-home.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
-  {"id":"apps.jukebox.shell.footer","plugin":"apps.jukebox.shell","key":"footer","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
+  {"id":"apps.jukebox.shell.bottom-bar","plugin":"apps.jukebox.shell","key":"bottom-bar","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.jukebox.shell.sidebar","plugin":"apps.jukebox.shell","key":"sidebar","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.mail.deliveries.item-actions","plugin":"apps.mail.deliveries","key":"item-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.mail.facts.extra","plugin":"apps.mail.facts","key":"extra","meta":{"kind":"dispatch","reorderable":false,"layoutNodes":false},"inMain":true},

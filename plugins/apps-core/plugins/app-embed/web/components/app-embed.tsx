@@ -74,7 +74,7 @@ function useRefuseLeave(): AppEmbedLeave {
  *   theme and whatever transport and plugin scope surround it — not in the
  *   page chrome that shows it.
  * - **Its own theme scope**, `app:<id>` of the focused tab's app, with
- *   `transform-gpu` so `position: fixed` app chrome (a sidebar) resolves
+ *   `transform-gpu` so `position: fixed` app chrome resolves
  *   against the embed, not the viewport. A placement that would escape to the
  *   viewport (solo) fills the embed box instead — the embed is its viewport.
  * - **Its own overlays** (`Apps.Overlay`, as the page's layout mounts them):
@@ -323,7 +323,7 @@ function EmbedFrame({
       // the viewport's top-right corner — its headers must not reserve or
       // anchor the global floating action bar. One filling the viewport is
       // that corner: its headers host the bar, as the app's own surface does.
-      // eslint-disable-next-line layout/no-adhoc-layout -- the embed's own box: `relative isolate` contains its overlays and stacking, `transform-gpu` makes it the containing block for the app shell's fixed sidebar
+      // eslint-disable-next-line layout/no-adhoc-layout -- the embed's own box: `relative isolate` contains its overlays and stacking, `transform-gpu` makes it the containing block for fixed-positioned app chrome
       className={cn(
         "relative isolate size-full transform-gpu overflow-hidden",
         !viewport && "floating-bar-boundary",

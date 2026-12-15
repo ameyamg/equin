@@ -4,23 +4,22 @@
 
 ## Plugin reference
 
-- Description: The Jukebox app's rail entry and frame (the standard app shell around the full-pane renderer), the JukeboxShell.Sidebar slot (the app shell's sidebar: Listen from jukebox/listen, the songs, the saved views and the tag tree from jukebox/library, the Inbox from jukebox/inbox) and the JukeboxShell.Footer slot under the panes, where the player bar sits on every view.
+- Description: The Jukebox app's rail entry and frame (the standard app shell around the full-pane renderer), the JukeboxShell.Sidebar slot (the app shell's sidebar: Listen from jukebox/listen, the songs, the saved views and the tag tree from jukebox/library, the Inbox from jukebox/inbox) and the JukeboxShell.BottomBar slot, the app shell's bottom bar across the whole app under the sidebar and the panes, where the player bar sits on every view.
 - Web:
   - Slots:
     - `JukeboxShell.Sidebar`
-    - `JukeboxShell.Footer`
+    - `JukeboxShell.BottomBar`
   - Slot contributors:
     - `JukeboxShell.Sidebar` ← `apps.jukebox.explore`
     - `JukeboxShell.Sidebar` ← `apps.jukebox.inbox`
     - `JukeboxShell.Sidebar` ← `apps.jukebox.library`
     - `JukeboxShell.Sidebar` ← `apps.jukebox.listen`
-    - `JukeboxShell.Footer` ← `apps.jukebox.player`
+    - `JukeboxShell.BottomBar` ← `apps.jukebox.player`
   - Contributes: `Apps.App` "Jukebox" → `JukeboxLayout`
   - Uses:
     - `apps-core.Apps`
     - `layouts/full-pane.FullPane`
     - `primitives/app-shell.AppShellLayout`
-    - `primitives/css/column.Column`
     - `primitives/slot-render.defineRenderSlot`
   - Exports (values): `JukeboxShell`
 - Core:

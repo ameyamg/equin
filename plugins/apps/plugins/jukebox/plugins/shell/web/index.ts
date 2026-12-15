@@ -8,7 +8,7 @@ export { JukeboxShell } from "./slots";
 
 export default {
   description:
-    "The Jukebox app's rail entry and frame (the standard app shell around the full-pane renderer), the JukeboxShell.Sidebar slot (the app shell's sidebar: Listen from jukebox/listen, the songs, the saved views and the tag tree from jukebox/library, the Inbox from jukebox/inbox) and the JukeboxShell.Footer slot under the panes, where the player bar sits on every view.",
+    "The Jukebox app's rail entry and frame (the standard app shell around the full-pane renderer), the JukeboxShell.Sidebar slot (the app shell's sidebar: Listen from jukebox/listen, the songs, the saved views and the tag tree from jukebox/library, the Inbox from jukebox/inbox) and the JukeboxShell.BottomBar slot, the app shell's bottom bar across the whole app under the sidebar and the panes, where the player bar sits on every view.",
   contributions: [Apps.App({ app: jukeboxApp, component: JukeboxLayout })],
   slots: { ...JukeboxShell },
 } satisfies PluginDefinition;

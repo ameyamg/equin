@@ -53,7 +53,7 @@ interface NowShown {
 }
 
 /**
- * The player bar, under every Jukebox view (`JukeboxShell.Footer`): what
+ * The player bar, under every Jukebox view (`JukeboxShell.BottomBar`): what
  * plays — the shared queue's song, whichever tab or device plays it —
  * (thumbnail — it toggles the video on the page playing it —, title, artist),
  * ⏮ ▶ ⏭ (driving the music wherever it plays), where it plays from ("Playing
