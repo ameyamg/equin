@@ -102,39 +102,37 @@ export const mainWritesGuard = defineGuard<BashInput>({
     // cwd tracks the shell's persistent `cd`, and a subdirectory cwd would both
     // mis-derive the repo root (silently un-protecting main) and flag
     // legitimate writes to sibling dirs of the agent's own workspace.
-    const repoRoot = ctx.protectedRoot;
-    if (repoRoot === null) return null;
+    const mainRoots = ctx.protectedRoots;
+    if (mainRoots.length === 0) return null;
     const cmd = input.command;
     if (!cmd) return null;
 
     const worktreeRoot = ctx.workRoot;
 
-    // A resolved, absolute path that lands inside the repo root but outside the
-    // agent's own worktree IS a write to main. Relative args are resolved
-    // against each call's effective cwd before reaching here.
-    const isMainBranch = (p: string) =>
-      (p === repoRoot || p.startsWith(`${repoRoot}/`)) &&
-      p !== worktreeRoot &&
-      !p.startsWith(`${worktreeRoot}/`);
+    // A resolved, absolute path that lands inside a main root but outside the
+    // agent's own worktree IS a write to main — the root it lands in, else
+    // null. Relative args are resolved against each call's effective cwd
+    // before reaching here.
+    const mainRootOf = (p: string): string | null =>
+      p === worktreeRoot || p.startsWith(`${worktreeRoot}/`)
+        ? null
+        : (mainRoots.find((r) => p === r || p.startsWith(`${r}/`)) ?? null);
 
     for (const call of parseShell(cmd, ctx.cwd).calls) {
       for (const r of redirectionTargets(call)) {
-        if (r.kind === "local" && isMainBranch(r.path)) {
-          return violation(
-            `redirection target '${r.raw}'`,
-            repoRoot,
-            worktreeRoot,
-          );
-        }
+        if (r.kind !== "local") continue;
+        const root = mainRootOf(r.path);
+        if (root !== null)
+          return violation(`redirection target '${r.raw}'`, root, worktreeRoot);
       }
       for (const target of writeTargets(call)) {
-        if (isMainBranch(target)) {
+        const root = mainRootOf(target);
+        if (root !== null)
           return violation(
             `${call.name} target '${target}'`,
-            repoRoot,
+            root,
             worktreeRoot,
           );
-        }
       }
     }
     return null;

@@ -13,7 +13,7 @@ Once, in `plugins/agent-policy` (hooks + deny rules). `.claude/settings.json`'s
 it — so a scratch-workspace agent, whose cwd loads no project settings, is
 guarded too. Never add a hook to `.claude/settings.json` by hand
 (`guards:claude-settings-in-sync`). An app launch also names the workspace root
-(`EQUIN_WORKSPACE_ROOT` → `ctx.workRoot` / `ctx.protectedRoot`): the
+(`EQUIN_WORKSPACE_ROOT` → `ctx.workRoot` / `ctx.protectedRoots`, main being its checkout and every main slot): the
 write guards' boundary, for any workspace kind.
 
 ## The guard survives a broken checkout

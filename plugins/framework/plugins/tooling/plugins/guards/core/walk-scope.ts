@@ -122,8 +122,8 @@ function judgeRoot(root: WalkRoot, walk: Walk, ctx: GuardContext): WalkVerdict {
   if (ctx.writableDataDirs.some((d) => insideOrEqual(p, d)))
     return { ok: true };
 
-  const main = ctx.protectedRoot;
-  if (main !== null && insideOrEqual(p, main)) {
+  const main = ctx.protectedRoots.find((r) => insideOrEqual(p, r));
+  if (main !== undefined) {
     const worktrees = join(main, ".claude", "worktrees");
     if (walk.honoursIgnores || !insideOrEqual(worktrees, p))
       return { ok: true };

@@ -60,6 +60,7 @@ export {
   checkoutLockPath,
   isMainCheckoutOrSlot,
   isMainSlotCheckout,
+  mainCheckoutsSync,
   mainWorkingTreeSync,
   stampMainSlot,
 } from "./internal/checkout-admin-dir";

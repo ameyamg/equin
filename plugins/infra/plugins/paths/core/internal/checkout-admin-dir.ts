@@ -11,6 +11,7 @@ import {
   existsSync,
   readFile,
   readFileSync,
+  readdirSync,
   realpath,
   realpathSync,
   stat,
@@ -186,4 +187,59 @@ export function mainWorkingTreeSync(root: AppPath): AppPath | null {
   if (!existsSync(commondir)) return root;
   const common = commonDirOf(gitDir, readFileSync(commondir, "utf8"));
   return basename(common) === ".git" ? asAppPath(dirname(common)) : null;
+}
+
+/**
+ * Every checkout of `root`'s repository that is main: its main working tree
+ * ({@link mainWorkingTreeSync}) first, then each linked worktree stamped a main
+ * slot ({@link stampMainSlot}) — the code main is built from, and the code it
+ * serves. Read from the repository's own worktree registry
+ * (`<common dir>/worktrees/<name>/`: the stamp in its admin dir, `gitdir`
+ * naming the checkout's `.git`), so no list of slots is kept anywhere and a
+ * slot made or removed is seen on the next call. Empty when `root` is no git
+ * checkout (a compiled release).
+ *
+ * Sync and git-free (one listing, a stat per linked worktree, a read per
+ * slot), for a hook: the write guards refuse an agent's writes into every one
+ * of these (`guards/core/context.ts`).
+ */
+export function mainCheckoutsSync(root: AppPath): AppPath[] {
+  const dotGit = joinAppPath(root, ".git");
+  if (!existsSync(dotGit)) return [];
+  let common: AppPath;
+  if (statSync(dotGit).isDirectory()) common = dotGit;
+  else {
+    const gitDir = gitDirFromDotGitFile(root, readFileSync(dotGit, "utf8"));
+    const commondir = joinAppPath(gitDir, "commondir");
+    common = existsSync(commondir)
+      ? commonDirOf(gitDir, readFileSync(commondir, "utf8"))
+      : gitDir;
+  }
+  const main = mainWorkingTreeSync(root);
+  const checkouts: AppPath[] = main === null ? [] : [main];
+  const registry = joinAppPath(common, "worktrees");
+  for (const name of registryEntriesSync(registry)) {
+    const entry = joinAppPath(registry, name);
+    if (!existsSync(joinAppPath(entry, LEGACY_IDS.gitLockDir, MAIN_SLOT_STAMP)))
+      continue;
+    // `gitdir` names the slot's `.git` file — absolute, as git writes it for
+    // a worktree outside the repository. An entry without one is no worktree
+    // to git (`git worktree prune` drops it): one being removed, or left
+    // half-removed — `gitdir` goes before the stamp — names no checkout.
+    const gitdirFile = joinAppPath(entry, "gitdir");
+    if (!existsSync(gitdirFile)) continue;
+    const slotDotGit = resolve(entry, readFileSync(gitdirFile, "utf8").trim());
+    checkouts.push(asAppPath(dirname(slotDotGit)));
+  }
+  return checkouts;
+}
+
+/** The names in git's worktree registry; none when it does not exist (yet, or any more). */
+function registryEntriesSync(registry: AppPath): string[] {
+  try {
+    return readdirSync(registry);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw err;
+  }
 }

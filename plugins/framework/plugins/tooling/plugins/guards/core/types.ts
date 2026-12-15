@@ -92,12 +92,14 @@ export interface GuardContext {
    */
   workRoot: string;
   /**
-   * The main checkout this agent must not write into outside `workRoot`:
-   * the repo a worktree hangs off, or — for an app-launched agent in any other
-   * workspace (scratch) — the main checkout of the code these guards run from.
-   * `null` for a human session working in the main checkout itself.
+   * Every checkout that is main, which this agent must not write into outside
+   * `workRoot`: the repository's own checkout and each main slot
+   * (`infra/git/main-slots`), the repository being the one a worktree hangs
+   * off, or — for an app-launched agent in any other workspace (scratch) —
+   * the one these guards run from. The repo's own checkout comes first.
+   * Empty for a human session working in the main checkout itself.
    */
-  protectedRoot: string | null;
+  readonly protectedRoots: readonly string[];
   /**
    * The Claude Code session this tool call belongs to, straight off the
    * PreToolUse payload. Guards that carry state across calls key it on this.

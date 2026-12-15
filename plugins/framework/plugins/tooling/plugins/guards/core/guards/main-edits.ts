@@ -53,17 +53,14 @@ export const mainEditsGuard = defineGuard<FileInput>({
       };
     }
 
-    // Re-base a main-checkout path onto the worktree for the hint — but only
-    // when f is genuinely in the main checkout. A path inside ANOTHER agent's
-    // worktree must not be re-based (it would compose a nonsense path).
-    const repoRoot = ctx.protectedRoot;
-    const relPath =
-      repoRoot &&
-      worktreeContextOf(workRoot) !== null &&
-      f.startsWith(`${repoRoot}/`) &&
-      worktreeContextOf(f) === null
-        ? f.slice(repoRoot.length)
-        : null;
+    // Re-base a path in main (its checkout or a slot) onto the worktree for
+    // the hint — but only when f is genuinely in main. A path inside ANOTHER
+    // agent's worktree must not be re-based (it would compose a nonsense path).
+    const mainRoot =
+      worktreeContextOf(workRoot) !== null && worktreeContextOf(f) === null
+        ? ctx.protectedRoots.find((r) => f.startsWith(`${r}/`))
+        : undefined;
+    const relPath = mainRoot === undefined ? null : f.slice(mainRoot.length);
 
     // Built from the same values the checks above read, so the message can
     // never advertise an allowlist the guard does not actually apply.

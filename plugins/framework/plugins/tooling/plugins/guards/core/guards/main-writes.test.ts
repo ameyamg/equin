@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createContext } from "../context";
 import type { Verdict } from "../types";
 import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
-import { mainWorkingTreeSync } from "@plugins/infra/plugins/paths/core";
+import { mainCheckoutsSync } from "@plugins/infra/plugins/paths/core";
 import { worktreeContextOf } from "../worktree-root";
 import { mainWritesGuard } from "./main-writes";
 
@@ -260,10 +260,8 @@ describe("main-writes guard", () => {
 // scratch workspace — outside every checkout — the protected tree is the main
 // checkout of the code the guards run from.
 describe("main-writes guard in a launch-named workspace", () => {
-  const MAIN =
-    worktreeContextOf(REPO_ROOT)?.repoRoot ??
-    mainWorkingTreeSync(REPO_ROOT) ??
-    REPO_ROOT;
+  const ROOTS = mainCheckoutsSync(REPO_ROOT);
+  const MAIN = ROOTS[0] ?? worktreeContextOf(REPO_ROOT)?.repoRoot ?? REPO_ROOT;
   const SCRATCH = "/s/state/workspaces/att-1-abcd";
   const launched = (command: string, cwd: string, root: string) =>
     (
@@ -282,6 +280,17 @@ describe("main-writes guard in a launch-named workspace", () => {
     ).toBe(true);
   });
 
+  // Both are main: the checkout main builds from, and each slot it serves
+  // (on a host with slots — this one's are read from git, as the guard does).
+  test("a scratch agent cannot write into any main root — the checkout or a slot", () => {
+    for (const root of ROOTS) {
+      expect(launched(`touch ${root}/x.txt`, SCRATCH, SCRATCH)).toBe(true);
+      expect(launched(`echo x > ${root}/notes.txt`, SCRATCH, SCRATCH)).toBe(
+        true,
+      );
+    }
+  });
+
   test("it writes freely inside its own workspace, from any subdirectory", () => {
     expect(launched("cp a.txt ../b.txt", `${SCRATCH}/sub`, SCRATCH)).toBe(
       false,
@@ -295,5 +304,27 @@ describe("main-writes guard in a launch-named workspace", () => {
     expect(launched(`cp f.ts ${WT}/plugins/f.ts`, `${WT}/gateway`, WT)).toBe(
       false,
     );
+  });
+});
+
+// Main is a set of checkouts: the repo's own and every main slot (stamped in
+// git's worktree registry, read from the checkout the guards run from — this
+// host's, with its slots). A worktree agent may write into none of them.
+describe("main-writes guard over main's slots, for a worktree agent", () => {
+  const ROOTS = mainCheckoutsSync(REPO_ROOT);
+
+  test("a write into any main root is refused, naming that root", () => {
+    for (const root of ROOTS) {
+      const v = mainWritesGuard.check(
+        { command: `cp a.ts ${root}/plugins/a.ts` },
+        createContext(WT),
+      ) as Verdict;
+      expect(v.kind).toBe("deny");
+      expect(JSON.stringify(v)).toContain(`under ${root} `);
+    }
+  });
+
+  test("the repo its worktree path names stays refused", () => {
+    expect(blocks(`echo x > ${REPO}/notes.txt`, WT)).toBe(true);
   });
 });

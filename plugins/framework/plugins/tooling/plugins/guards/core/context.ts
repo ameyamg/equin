@@ -5,11 +5,10 @@ import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
 import { agentScratchDir } from "@plugins/infra/plugins/launcher/plugins/agent-scratch/core";
 import {
   machineDeclaredRootEntriesSync,
-  mainWorkingTreeSync,
+  mainCheckoutsSync,
 } from "@plugins/infra/plugins/paths/core";
 import { dataRootLayout } from "@plugins/infra/plugins/paths/plugins/data-root-layout/core";
 import type { DataRootView } from "@plugins/infra/plugins/paths/core";
-import type { AppPath } from "@plugins/infra/plugins/host-fs/plugins/user-path/core";
 import { worktreeContextOf } from "./worktree-root";
 import type {
   AllowVerdict,
@@ -51,20 +50,26 @@ function readTail(path: string): TranscriptRead {
 }
 
 /**
- * The repository's main working tree, from the checkout `checkout` these
- * guards run from: itself, the repo an agent worktree hangs off, or — for a
- * main slot (`infra/git/main-slots`), where a scratch agent's guards run —
- * the repo the slot was made from, read from its git files. Not the slot: the
- * agent is told to read (and must not write) the repo's checkout, and a slot
- * has no `.claude/worktrees` to tell it apart by path.
- * A checkout with no git files (a compiled release) is its own answer.
+ * Every checkout that is main: the repo's own checkout (what main is built
+ * from, where `./equin push` lands) and every main slot
+ * (`infra/git/main-slots`: what main serves right now), as git's worktree
+ * registry and the slot stamp say (`mainCheckoutsSync`) — read from the
+ * checkout these guards run from (an agent's own worktree, or the main slot a
+ * scratch agent's hooks run from), which is a checkout of the same
+ * repository. Both are main: protecting only one left the other open to a
+ * Bash write (task-1797360649). `markedRepo` — the repo the agent's worktree
+ * path names — is main too, whatever the registry says (a test's fake root).
+ * A checkout with no git files (a compiled release) is main by itself.
  */
-function mainCheckoutOf(checkout: AppPath): string {
-  return (
-    worktreeContextOf(checkout)?.repoRoot ??
-    mainWorkingTreeSync(checkout) ??
-    checkout
-  );
+function mainRoots(markedRepo: string | undefined): readonly string[] {
+  const derived: readonly string[] = mainCheckoutsSync(REPO_ROOT);
+  const roots =
+    derived.length > 0
+      ? derived
+      : [worktreeContextOf(REPO_ROOT)?.repoRoot ?? REPO_ROOT];
+  return markedRepo === undefined || roots.includes(markedRepo)
+    ? roots
+    : [markedRepo, ...roots];
 }
 
 /**
@@ -125,12 +130,21 @@ export function createContext(
   scratchDir: string | null = null,
 ): GuardContext {
   const workRoot = workspaceRoot ?? worktreeContextOf(cwd)?.worktreeRoot ?? cwd;
+  // Main is guarded for an agent in a worktree and for an app-launched agent
+  // in any other workspace (scratch); a human session in the main checkout
+  // itself guards none.
+  const markedRepo = worktreeContextOf(workRoot)?.repoRoot;
+  const guardsMain = markedRepo !== undefined || workspaceRoot !== null;
+  let protectedRoots: readonly string[] | undefined;
   return {
     cwd,
     workRoot,
-    protectedRoot:
-      worktreeContextOf(workRoot)?.repoRoot ??
-      (workspaceRoot === null ? null : mainCheckoutOf(REPO_ROOT)),
+    // Read lazily: listing the repo's worktree registry is a stat per linked
+    // worktree (a few ms with ~250 of them), paid only on calls whose guards
+    // ask — main-writes on every Bash call, the file guards when they refuse.
+    get protectedRoots(): readonly string[] {
+      return (protectedRoots ??= guardsMain ? mainRoots(markedRepo) : []);
+    },
     sessionId,
     writableDataDirs,
     agent,

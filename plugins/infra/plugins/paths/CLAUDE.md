@@ -506,6 +506,7 @@ reaped namespaces' gateway logs were each found by accident, months in.
     - `lookupCheckoutDeploy`
     - `lookupCheckoutDeploySync`
     - `machineDeclaredRootEntriesSync`
+    - `mainCheckoutsSync`
     - `mainNamespaceOwner`
     - `mainWorkingTreeSync`
     - `OPEN_KINDS`

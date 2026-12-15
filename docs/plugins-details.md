@@ -49608,6 +49608,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `lookupCheckoutDeploy`
           - `lookupCheckoutDeploySync`
           - `machineDeclaredRootEntriesSync`
+          - `mainCheckoutsSync`
           - `mainNamespaceOwner`
           - `mainWorkingTreeSync`
           - `OPEN_KINDS`

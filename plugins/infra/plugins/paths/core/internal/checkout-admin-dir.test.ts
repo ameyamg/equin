@@ -3,7 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { asAppPath } from "@plugins/infra/plugins/host-fs/plugins/user-path/core";
-import { mainWorkingTreeSync } from "./checkout-admin-dir";
+import { LEGACY_IDS } from "@plugins/framework/plugins/product-name/core";
+import { MAIN_SLOT_STAMP } from "@plugins/infra/plugins/git/plugins/main-slots/plugins/boot-lease/core";
+import { mainCheckoutsSync, mainWorkingTreeSync } from "./checkout-admin-dir";
 
 const dir = mkdtempSync(join(tmpdir(), "checkout-admin-dir-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -73,5 +75,60 @@ describe("mainWorkingTreeSync", () => {
     mkdirSync(wt, { recursive: true });
     writeFileSync(join(wt, ".git"), "gitdir: ../../.git/worktrees/w\n");
     expect(mainWorkingTreeSync(asAppPath(wt))).toBe(asAppPath(repo));
+  });
+});
+
+describe("mainCheckoutsSync", () => {
+  /** A repo with an agent worktree and two linked checkouts, one stamped a main slot. */
+  function family(): { repo: string; wt: string; slot: string; other: string } {
+    const repo = join(dir, "family");
+    mkdirSync(join(repo, ".git"), { recursive: true });
+    const add = (at: string, name: string, stamped: boolean) => {
+      const gitDir = join(repo, ".git", "worktrees", name);
+      mkdirSync(gitDir, { recursive: true });
+      writeFileSync(join(gitDir, "commondir"), "../..\n");
+      writeFileSync(join(gitDir, "gitdir"), `${join(at, ".git")}\n`);
+      mkdirSync(at, { recursive: true });
+      writeFileSync(join(at, ".git"), `gitdir: ${gitDir}\n`);
+      if (stamped) {
+        mkdirSync(join(gitDir, LEGACY_IDS.gitLockDir), { recursive: true });
+        writeFileSync(
+          join(gitDir, LEGACY_IDS.gitLockDir, MAIN_SLOT_STAMP),
+          "{}\n",
+        );
+      }
+      return at;
+    };
+    return {
+      repo,
+      wt: add(join(repo, ".claude", "worktrees", "att-1"), "att-1", false),
+      slot: add(join(dir, "services", "main-slots", "slot-7"), "slot-x", true),
+      other: add(join(dir, "elsewhere"), "other", false),
+    };
+  }
+
+  test("the repo's checkout and every stamped slot, from any checkout of it", () => {
+    const { repo, wt, slot } = family();
+    const expected = [asAppPath(repo), asAppPath(slot)];
+    expect(mainCheckoutsSync(asAppPath(repo))).toEqual(expected);
+    expect(mainCheckoutsSync(asAppPath(wt))).toEqual(expected);
+    expect(mainCheckoutsSync(asAppPath(slot))).toEqual(expected);
+  });
+
+  test("a stamped registry entry with no gitdir (half-removed) names no checkout", () => {
+    const { repo, slot } = family();
+    const half = join(repo, ".git", "worktrees", "half");
+    mkdirSync(join(half, LEGACY_IDS.gitLockDir), { recursive: true });
+    writeFileSync(join(half, LEGACY_IDS.gitLockDir, MAIN_SLOT_STAMP), "{}\n");
+    expect(mainCheckoutsSync(asAppPath(repo))).toEqual([
+      asAppPath(repo),
+      asAppPath(slot),
+    ]);
+  });
+
+  test("no git files answers none", () => {
+    const plain = join(dir, "plain-family");
+    mkdirSync(plain, { recursive: true });
+    expect(mainCheckoutsSync(asAppPath(plain))).toEqual([]);
   });
 });
