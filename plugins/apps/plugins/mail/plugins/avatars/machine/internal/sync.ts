@@ -4,6 +4,7 @@ import {
   reportServiceAnswered,
   reportServiceDisabled,
 } from "@plugins/auth/server";
+import { googleApisService } from "@plugins/auth/plugins/google/server";
 import { GoogleServiceDisabledError } from "@plugins/integrations/plugins/google-api/core";
 import { defineJob } from "@plugins/infra/plugins/jobs/server";
 import { CONTACTS_SCOPES } from "../../core";
@@ -12,6 +13,7 @@ import {
   PeopleUnauthorizedError,
   readContactsIndex,
   type ContactsIndex,
+  type FetchPage,
 } from "./people";
 import {
   mailAvatarsResolveJob,
@@ -24,6 +26,10 @@ import {
 type NoToken = "needs-consent" | "checkout-refused";
 /** No People index, and why: no token, or the People API turned off in the OAuth client's project. */
 type NoIndex = NoToken | "api-disabled";
+
+/** Each People page, sent through the Google APIs service client. */
+const peopleFetch: FetchPage = (url, init) =>
+  googleApisService.fetch(new Request(url, init));
 
 /** What found the People API off, as the Accounts row names it. */
 const WHAT = "Mail's contact photos (sender pictures)";
@@ -51,12 +57,12 @@ async function contactsToken(
 /** The People index, asking for a fresh token once when the API refuses one. */
 async function readIndexOnce(token: string): Promise<ContactsIndex | NoToken> {
   try {
-    return await readContactsIndex(token);
+    return await readContactsIndex(token, peopleFetch);
   } catch (err) {
     if (!(err instanceof PeopleUnauthorizedError)) throw err;
     const fresh = await contactsToken(err.token);
     if (fresh.kind !== "token") return fresh.kind;
-    return await readContactsIndex(fresh.token);
+    return await readContactsIndex(fresh.token, peopleFetch);
   }
 }
 

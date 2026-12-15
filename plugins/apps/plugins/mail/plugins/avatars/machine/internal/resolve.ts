@@ -15,6 +15,7 @@ import {
   awakeTimeoutSignal,
   wallNow,
 } from "@plugins/packages/plugins/deadline/core";
+import { googleApisService } from "@plugins/auth/plugins/google/server";
 import { addressDomainOf } from "../../core";
 import {
   _mailAvatarContacts,
@@ -209,9 +210,11 @@ async function fetchContactPhoto(
   address: string,
   photoUrl: string,
 ): Promise<string | null> {
-  const res = await fetch(photoUrlAtSize(photoUrl, PHOTO_PX), {
-    signal: awakeTimeoutSignal(15_000),
-  });
+  const res = await googleApisService.fetch(
+    new Request(photoUrlAtSize(photoUrl, PHOTO_PX), {
+      signal: awakeTimeoutSignal(15_000),
+    }),
+  );
   const mime = res.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
   if (!res.ok || !mime.startsWith("image/")) {
     console.warn(

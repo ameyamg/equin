@@ -20878,10 +20878,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2.ConfigV2`
           - `integrations/billing.defineExternalService`
           - `integrations/billing.ExternalService`
+        - Exports (values): `googleApisService`
       - Central:
         - Uses:
           - `auth.registerAuthProvider`
           - `fields/secret/config.readSecretConfig`
+      - Cross-plugin:
+        - Imported by: `apps/mail/avatars`
       - Exemptions:
         - Exempts itself from: `billing:no-undeclared-host` — `central/internal/descriptor.ts` (sanctioned)
       - Shared:

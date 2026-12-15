@@ -4,14 +4,15 @@ import { defineExternalService } from "@plugins/integrations/plugins/billing/ser
  * Google's APIs reached with the user's own Google connection (one OAuth
  * client, one token): sign-in and token refresh (accounts.google.com,
  * oauth2 / openidconnect.googleapis.com, central's descriptor), Drive
- * (backups), People (Mail's sender photos), and Pub/Sub (Gmail's push).
+ * (backups), People (Mail's sender photos, and the photos themselves, served from *.googleusercontent.com), and Pub/Sub (Gmail's push).
  * One service because one connection and one Cloud project carry them all;
  * Gmail, whose limits equin paces under, is its own (`gmail`,
  * integrations/gmail/api), and the Places API and the Gemini API bill per
  * call and are services of their own (`google-maps-places`, `gemini`).
  *
- * The callers still call `fetch` themselves (the central half cannot import
- * this server barrel): the hosts are listed so the catalogue accounts for
+ * The central half cannot import this server barrel, so its calls (sign-in,
+ * refresh) go through raw `fetch`; Mail's avatars send the People reads and
+ * the photo fetches through this client. The hosts are listed so the catalogue accounts for
  * them, and a free service's raw call is never an egress bypass.
  */
 export const googleApisService = defineExternalService({
@@ -25,13 +26,16 @@ export const googleApisService = defineExternalService({
     "www.googleapis.com",
     "people.googleapis.com",
     "pubsub.googleapis.com",
+    // Profile photos: the People API's photo URLs point at Google's image
+    // CDN, whose host varies per photo (lh3, lh4, lh5, lh6, ...).
+    "*.googleusercontent.com",
   ],
   consoleUrl: "https://console.cloud.google.com/apis/dashboard",
   cost: {
-    free: "OAuth, Drive, People and Calendar API calls cost nothing: Google meters them only against the Cloud project's per-minute quotas; Drive storage is the user's own Google One plan. Pub/Sub carries only Gmail's change notifications, a few KB a day, far inside its free 10 GiB a month.",
+    free: "OAuth, Drive, People and Calendar API calls, and the profile photos Google serves from googleusercontent.com, cost nothing: Google meters them only against the Cloud project's per-minute quotas; Drive storage is the user's own Google One plan. Pub/Sub carries only Gmail's change notifications, a few KB a day, far inside its free 10 GiB a month.",
   },
   limits: {
     uncounted:
-      "Each Google API has per-minute quotas per user and per project (Drive 12,000 queries a minute per user, People and Pub/Sub their own), which equin's occasional calls (sign-in, backups, sender photos, Gmail's push) never come near; its callers do not send through this client (central cannot import it), so no meter counts them. Gmail, the one heavy caller, is the `gmail` service with its limits as meters.",
+      "Each Google API has per-minute quotas per user and per project (Drive 12,000 queries a minute per user, People and Pub/Sub their own), which equin's occasional calls (sign-in, backups, sender photos, Gmail's push) never come near; the photo CDN publishes no quota. No meter counts them (central cannot import this client, and the rest send nothing a meter would pace). Gmail, the one heavy caller, is the `gmail` service with its limits as meters.",
   },
 });

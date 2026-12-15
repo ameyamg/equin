@@ -10,6 +10,8 @@ import { googleApisService } from "./internal/service";
 // and declares the Google APIs the connection reaches in the external-service
 // catalogue (central cannot import integrations/billing's server barrel).
 // No HTTP routes, no onReady.
+export { googleApisService };
+
 export default {
   contributions: [
     ConfigV2.Register({ descriptor: googleAuthConfig }),
