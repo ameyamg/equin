@@ -223,7 +223,9 @@ export interface FocusSequenceOptions extends SequenceHandlers {
   /**
    * A key on one of the segment's stops, before the walk sees it: answer
    * `focus` to move, `handled` when acted on, `pass` to leave it to the walk
-   * (a tree's ←/→ open and close, its Shift+↑/↓ extend a range).
+   * (a tree's ←/→ open and close, its Shift+↑/↓ extend a range). Escape is
+   * shown too (a selection clears) but its answer is ignored: it is never
+   * prevented, so an enclosing popover still closes.
    */
   onKey?: (e: KeyboardEvent<HTMLElement>, at: FocusKey) => KeyResult;
   /** The walk moved focus to `key` by a key press (a list whose selection

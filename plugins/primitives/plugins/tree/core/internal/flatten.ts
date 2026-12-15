@@ -24,11 +24,12 @@ export type MorePlaceholder = Omit<
   "kind"
 > & { kind: "more" };
 
-// A "Load more" line's focus id: its parent's id, NUL-prefixed so it can
-// never be a row id.
+// A placeholder line's key (its focus key, for a "Load more" line): its
+// parent's id, NUL-prefixed so it can never be a row id.
 const MORE_PREFIX = "\u0000more:";
 
-/** The focus id of the "Load more" line under `parentId` (`data-tree-id`). */
+/** The key of the placeholder line under `parentId` — the focus key of a
+ *  "Load more" line (`data-tree-id`). */
 export function moreLineId(parentId: string): string {
   return `${MORE_PREFIX}${parentId}`;
 }
@@ -134,9 +135,37 @@ export function flatNodeIds<T extends { id: string }>(
   return lines.flatMap((l) => (l.kind === "node" ? [l.node.id] : []));
 }
 
-/** One painted line as the keyboard walks it: a placeholder is stepped over,
- *  except a "Load more" line, which is a stop of its own (Enter grows its
- *  level). Every `FlatTreeLine` is one. */
+/**
+ * A painted line's key: a row's is its node id, a placeholder's (one per open
+ * parent: loading / failed / empty, or a paged level's "Load more") is
+ * {@link moreLineId} of its parent. What a renderer keys its lines by, and
+ * the focus key of every line that is a stop — so a window's item keys are
+ * its stops' keys.
+ */
+export function treeLineKey<T extends { id: string }>(
+  line: FlatTreeLine<T>,
+): string {
+  return line.kind === "node" ? line.node.id : moreLineId(line.parent.id);
+}
+
+/**
+ * The focus keys of a tree's stops, in paint order: every row, and every
+ * "Load more" line of a paged level (the other placeholders are no stops).
+ */
+export function treeFocusKeys<T extends { id: string }>(
+  lines: readonly FlatTreeLine<T>[],
+): string[] {
+  return lines.flatMap((l) =>
+    l.kind === "node"
+      ? [l.node.id]
+      : l.placeholder.kind === "more"
+        ? [moreLineId(l.parent.id)]
+        : [],
+  );
+}
+
+/** One painted line as ←/→ read it: a placeholder is stepped over, except a
+ *  "Load more" line, which is a stop of its own. Every `FlatTreeLine` is one. */
 export type KeyboardLine<T> =
   | { kind: "node"; node: TreeNode<T> }
   | {
@@ -146,24 +175,22 @@ export type KeyboardLine<T> =
     };
 
 /**
- * The move a key asks for on the focused line — pure, so it is testable alone.
- * `focus` names a row (`line: "node"`: it is also selected) or a "Load more"
- * line (`line: "more"`, its {@link moreLineId}: focused only); `load` grows the
- * level whose "Load more" line Enter was pressed on.
+ * What ← / → do on the focused line — pure, so it is testable alone.
+ * `focus` names a row (`line: "node"`) or a "Load more" line (`line: "more"`,
+ * its {@link moreLineId}); `expand` opens or closes a row. ↑/↓/Home/End are
+ * the focus group's walk, Enter / Space the stop's own.
  */
 export type TreeKeyMove =
   | { kind: "focus"; id: string; line: "node" | "more" }
   | { kind: "expand"; id: string; expanded: boolean }
-  | { kind: "load"; loadMore: () => void }
   | { kind: "none" };
 
 /**
- * What a key does on the line `id`, given the painted lines (WAI-ARIA tree
- * pattern): ↑/↓ the previous / next stop, Home/End the first / last (the
- * LOADED ends: a "Load more" line is a stop); → opens a closed row that has
- * (or may have) children, else steps into its first child; ← closes an open
- * row, else steps out to its parent. On a "Load more" line, Enter grows its
- * level and ← steps out to the level's parent.
+ * What ← / → do on the line `id`, given the painted lines (WAI-ARIA tree
+ * pattern): → opens a closed row that has (or may have) children, else steps
+ * into its first child; ← closes an open row, else steps out to its parent.
+ * On a "Load more" line ← steps out to the level's parent. Any other key:
+ * `none`.
  */
 export function treeKeyMove<T extends Expandable>(
   key: string,
@@ -171,27 +198,20 @@ export function treeKeyMove<T extends Expandable>(
   lines: readonly KeyboardLine<T>[],
   lazyChildren: LazyChildren<T> | undefined,
 ): TreeKeyMove {
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return { kind: "none" };
   type Stop =
     | { kind: "node"; id: string; node: TreeNode<T> }
-    | { kind: "more"; id: string; parent: TreeNode<T>; more: MorePlaceholder };
+    | { kind: "more"; id: string; parent: TreeNode<T> };
   const stops: Stop[] = lines.flatMap((l): Stop[] => {
     if (l.kind === "node")
       return [{ kind: "node", id: l.node.id, node: l.node }];
     if (l.parent && l.placeholder?.kind === "more") {
-      return [
-        {
-          kind: "more",
-          id: moreLineId(l.parent.id),
-          parent: l.parent,
-          more: l.placeholder,
-        },
-      ];
+      return [{ kind: "more", id: moreLineId(l.parent.id), parent: l.parent }];
     }
     return [];
   });
-  const at = stops.findIndex((s) => s.id === id);
-  if (at < 0) return { kind: "none" };
-  const stop = stops[at]!;
+  const stop = stops.find((s) => s.id === id);
+  if (stop === undefined) return { kind: "none" };
   const focus = (target: Stop | undefined): TreeKeyMove =>
     target
       ? {
@@ -202,18 +222,7 @@ export function treeKeyMove<T extends Expandable>(
       : { kind: "none" };
   const nodeStop = (n: TreeNode<T> | undefined): Stop | undefined =>
     n === undefined ? undefined : { kind: "node", id: n.id, node: n };
-  switch (key) {
-    case "ArrowDown":
-      return focus(stops[at + 1]);
-    case "ArrowUp":
-      return focus(stops[at - 1]);
-    case "Home":
-      return focus(stops[0]);
-    case "End":
-      return focus(stops[stops.length - 1]);
-  }
   if (stop.kind === "more") {
-    if (key === "Enter") return { kind: "load", loadMore: stop.more.loadMore };
     if (key === "ArrowLeft") return focus(nodeStop(stop.parent));
     return { kind: "none" };
   }

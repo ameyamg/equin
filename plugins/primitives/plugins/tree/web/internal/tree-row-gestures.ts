@@ -1,4 +1,9 @@
 import type { KeyboardEvent, MouseEvent } from "react";
+import type {
+  DraggableAttributes,
+  DraggableSyntheticListeners,
+} from "@dnd-kit/core";
+import type { FocusStopProps } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import {
   gestureOf,
   linkProps,
@@ -12,27 +17,44 @@ let firstClickTarget: EventTarget | null = null;
 export type RowSelectionClick = "click" | "toggle" | "range";
 
 /**
- * A tree row's pointer and key gestures, as props for the ONE element that is
- * the row — whatever draws it (a flex row, a table row). Click selects (a link
- * click when `selectHref` is given: ⌘/Ctrl- and middle-click open it in a new
- * browser tab), or opens when `clickOpens`; double-click and Enter open. With
- * an open gesture the row is focusable, and the second click of a double-click
- * does not select again, so a click-to-toggle row is not toggled back by the
- * very gesture that opens it.
+ * A tree row's pointer gestures AND its stop, as props for the ONE element
+ * that is the row — whatever draws it (a flex row, a table row). Click selects
+ * (a link click when `selectHref` is given: ⌘/Ctrl- and middle-click open it
+ * in a new browser tab), or opens when `clickOpens`; double-click opens. The
+ * second click of a double-click does not select again, so a click-to-toggle
+ * row is not toggled back by the very gesture that opens it.
+ *
+ * The keys are the `stop`'s (`useTreeRow().stop`): required, so a row with
+ * gestures is always focusable and walked with the arrow keys. Its `ref` is
+ * returned for the caller to compose with its own.
+ *
+ * A draggable row passes its dnd-kit `drag` source here, never spread beside
+ * the result: its attributes carry their own `tabIndex` / `role` and its
+ * listeners a keyboard-drag `onKeyDown`, which, spread after the stop, made
+ * every row a Tab stop and took Enter / Space from it. Composed here, the
+ * stop's focusability wins and the drag's key handler sees only the keys the
+ * stop left alone (so Enter / Space activate the row, never start a drag).
  *
  * With `selection` (the view keeps a Finder-style row selection), a
  * Shift-click is a `range` and a ⌘/Ctrl-click a `toggle` — selection ONLY: the
  * row is not followed, and ⌘-click is no longer the new-tab link gesture
  * (middle-click still is). A plain click reports `click`, then does what it
- * always did. The row is focusable, so the arrow keys can extend from it.
+ * always did.
  */
 export function treeRowGestures({
+  stop,
   onSelect,
   selectHref,
   onOpen,
   clickOpens = false,
   selection,
+  drag,
 }: {
+  stop: FocusStopProps;
+  drag?: {
+    attributes: DraggableAttributes;
+    listeners: DraggableSyntheticListeners;
+  };
   onSelect?: (gesture: Gesture) => void;
   selectHref?: () => string;
   onOpen?: () => void;
@@ -70,7 +92,11 @@ export function treeRowGestures({
           else onSelect?.(gestureOf(e));
         }
       : selectClick;
+  const dragKeyDown = drag?.listeners?.onKeyDown as
+    ((e: KeyboardEvent) => void) | undefined;
   return {
+    ...drag?.attributes,
+    ...drag?.listeners,
     onClick,
     onAuxClick: selectLink?.onAuxClick,
     onMouseDown: selectLink?.onMouseDown,
@@ -84,15 +110,12 @@ export function treeRowGestures({
             onOpen();
           }
         : undefined,
-    tabIndex: onOpen || selection ? 0 : undefined,
-    onKeyDown: onOpen
-      ? (e: KeyboardEvent) => {
-          // Only the row's own key press — never one bubbling from a
-          // control inside it (a rename input, an action button).
-          if (e.key !== "Enter" || e.target !== e.currentTarget) return;
-          e.preventDefault();
-          onOpen();
+    ...stop,
+    onKeyDown: dragKeyDown
+      ? (e: KeyboardEvent<HTMLElement>) => {
+          stop.onKeyDown(e);
+          if (!e.defaultPrevented) dragKeyDown(e);
         }
-      : undefined,
+      : stop.onKeyDown,
   };
 }

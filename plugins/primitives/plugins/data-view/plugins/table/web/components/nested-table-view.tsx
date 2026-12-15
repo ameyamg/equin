@@ -57,6 +57,7 @@ import {
 } from "@plugins/primitives/plugins/latest-ref/web";
 import {
   nextRowSelection,
+  treeLineKey,
   type FlatTreeLine,
   type RowMenuHelpers,
 } from "@plugins/primitives/plugins/tree/core";
@@ -77,7 +78,7 @@ import {
   useSpringOpen,
   treeRowGestures,
   treeRowIndentStyle,
-  useTreeKeyboard,
+  useJoinedRef,
   useTreeContext,
   useTreeModel,
   useTreeRow,
@@ -130,15 +131,12 @@ type Row = ProjectedRow<unknown>;
 type Line = FlatTreeLine<Row>;
 type NodeLine = Extract<Line, { kind: "node" }>;
 
-/** A line's key: a row's is its node id (the DataView row key, or an alias's
- *  projection id); a placeholder's (a lazy level's loading / failed / empty
- *  line, or a paged level's "Load more") is derived from its parent's,
- *  NUL-prefixed so it can never be a row key. */
-function lineKey(line: Line): string {
-  return line.kind === "node"
-    ? line.node.id
-    : `\u0000placeholder:${line.parent.id}`;
-}
+/** A line's key: the tree's own (`treeLineKey`) — a row's is its node id
+ *  (the DataView row key, or an alias's projection id), a placeholder's is
+ *  derived from its parent's, NUL-prefixed so it can never be a row key. The
+ *  window's item keys are thereby the rows' focus keys, so the window mounts
+ *  the row a key moves to. */
+const lineKey: (line: Line) => string = treeLineKey;
 
 /** The node a line belongs to: its own, or the open parent a placeholder
  *  stands under. */
@@ -315,18 +313,23 @@ function useNestedRowDecoration(
     ? rowSelection.selected.has(node.id)
     : controls.isSelected;
   const dragRef = dragSource.ref;
-  const ref = useCallback(
+  const rowRef = useCallback(
     (el: HTMLElement | null) => {
       childRef(el);
       if (draggable) dragRef(el);
     },
     [childRef, dragRef, draggable],
   );
-  const gestures = treeRowGestures({
+  // Every row is a stop of the tree's focus group: its keys come with it.
+  const { ref: stopRef, ...gestures } = treeRowGestures({
+    stop: controls.stop,
     onSelect: controls.select,
     selectHref: controls.selectHref,
     onOpen: controls.open,
     clickOpens: controls.clickOpens,
+    drag: draggable
+      ? { attributes: dragSource.attributes, listeners: dragSource.listeners }
+      : undefined,
     selection:
       rowSelection && !node.alias
         ? selectionGesture(rowSelection, node.id, orderedIds)
@@ -351,13 +354,12 @@ function useNestedRowDecoration(
     });
     actions = trailing ?? null;
   }
+  const ref = useJoinedRef<HTMLElement>(rowRef, stopRef);
   return {
     ref,
     actions,
     props: {
       ...gestures,
-      ...(draggable ? dragSource.attributes : {}),
-      ...(draggable ? dragSource.listeners : {}),
       ...native,
       role: "row",
       "aria-level": (line as NodeLine).depth + 1,
@@ -375,9 +377,9 @@ function useNestedRowDecoration(
       // drag), never a text selection. An inline editor in the row is a
       // form control and keeps its own.
       "select-none",
-      // A focusable row (one with an open gesture or a row selection) is
-      // walked with the arrow keys, so the row the keys are on must show it.
-      (controls.open || rowSelection) && "focus-ring",
+      // Every row is a stop, walked with the arrow keys: the row the keys
+      // are on must show it.
+      "focus-ring",
       controls.isDragging && "opacity-40",
       (controls.isOverChild || isDropTarget) && DROP_TARGET_RING,
       (isDropTarget || dropState === "inside") && DROP_TARGET_WASH,
@@ -439,8 +441,9 @@ const NESTED_ROW_DECORATION = { useRowDecoration: useNestedRowDecoration };
  * feeds the tree primitive's model, whose flattened visible lines become the
  * table's rows. The table never builds a tree; it draws `model.flat` with the
  * tree's own pieces: `TreeLeading` in the first cell, `useTreeRow` +
- * `treeRowGestures` + `TreeDropZones` on each row through `useRowDecoration`,
- * `useTreeKeyboard` on the grid, the lazy placeholder as a full-span line.
+ * `treeRowGestures` (with the row's stop) + `TreeDropZones` on each row
+ * through `useRowDecoration`, the keys from `TreeProvider` (every row a stop of
+ * the tree's focus group), the lazy placeholder as a full-span line.
  *
  * It bypasses `useDataViewSections`: no flat sort (the sort is per sibling
  * group), no fold, no aggregate, no paging of its own (a live tree's root
@@ -526,6 +529,18 @@ export function NestedTableView(
 
   const hierarchy = useHierarchyTree({ props, primaryField, options });
   const { treeArgs } = hierarchy;
+  // Finder-style selection, native drag and drop: type-erased like `options`.
+  const rowSelection = props.rowSelection;
+  const rowDrag = props.rowDrag as RowDragConfig<unknown> | undefined;
+  const rowDrop = props.rowDrop as ViewRowDropConfig<unknown> | undefined;
+  const treeRowSelection = useMemo(
+    () =>
+      rowSelection && {
+        state: rowSelection,
+        onChange: rowSelection.onChange,
+      },
+    [rowSelection],
+  );
   const model = useTreeModel({
     ...treeArgs,
     rows: hierarchy.rows,
@@ -533,25 +548,12 @@ export function NestedTableView(
     rootId: options.rootId,
     guides: options.guides,
     multiSelect: !!props.selection,
-  });
-  // Finder-style selection, native drag and drop: type-erased like `options`.
-  const rowSelection = props.rowSelection;
-  const rowDrag = props.rowDrag as RowDragConfig<unknown> | undefined;
-  const rowDrop = props.rowDrop as ViewRowDropConfig<unknown> | undefined;
-  // Arrow keys walk the painted lines. Rows are focusable exactly when the
-  // view has an open gesture or a row selection, so that is what turns the
-  // keys on (as in the tree).
-  const keyboard = useTreeKeyboard({
-    flatNodes: model.flat,
-    enabled: !!treeArgs.onOpen || !!rowSelection,
-    selectedId: props.selectedRowId,
-    onSelect: treeArgs.onSelect,
-    setExpanded: props.setExpanded,
-    lazyChildren: treeArgs.lazyChildren,
-    rowSelection: rowSelection && {
-      state: rowSelection,
-      onChange: rowSelection.onChange,
-    },
+    // A surface whose row opens something (an open gesture) or keeps a row
+    // selection is a SELECTION: an arrow selects the row it lands on, Enter
+    // opens (the file explorer). Otherwise — a navigation tree, whose
+    // select opens a pane — an arrow only moves focus, Enter activates.
+    selectionFollowsFocus: !!treeArgs.onOpen || !!rowSelection,
+    rowSelection: treeRowSelection,
   });
   const { canReorder, canCreate } = model.context;
   if (rowDrag && canReorder) {
@@ -657,6 +659,26 @@ export function NestedTableView(
     }
     return map;
   }, [grouped]);
+
+  // Grouped, the lines are drawn section after section (the model's are in
+  // rank order), a collapsed section's not at all: the tree's keys follow
+  // what is drawn.
+  const collapsedForFocus = props.collapsedSections;
+  const sectionOrder = grouped?.sections;
+  const drawn = useMemo(() => {
+    if (!sectionOf || !sectionOrder) return undefined;
+    const bySection = new Map<string, string[]>();
+    for (const line of model.flat) {
+      const section = sectionOf.get(lineOwner(line).id);
+      if (section === undefined) continue;
+      let keys = bySection.get(section);
+      if (!keys) bySection.set(section, (keys = []));
+      keys.push(lineKey(line));
+    }
+    return sectionOrder.flatMap((s) =>
+      collapsedForFocus?.has(s.key!) ? [] : (bySection.get(s.key!) ?? []),
+    );
+  }, [sectionOf, sectionOrder, collapsedForFocus, model.flat]);
 
   // One DnD context spans every section, so a cross-section drop is refused
   // here: a drop beside another section's root would write a position whose
@@ -891,8 +913,6 @@ export function NestedTableView(
           guides={options.guides}
         />
       ) : null,
-    containerRef: keyboard.containerRef,
-    onKeyDown: keyboard.onKeyDown,
     multiSelectable: !!rowSelection,
     // The first column's label over the rows' labels: a depth-0 row's lead
     // inset and disclosure slot (where the tree's aligned header put it).
@@ -1047,7 +1067,7 @@ export function NestedTableView(
         data={model.flat}
         // Kept mounted when the window scrolls past them: the drag source
         // (its draggable would unregister and cancel the drop) and the
-        // selected row (the keyboard's focus rides the selection).
+        // selected row (the focused row is pinned by the window itself).
         keepMountedRowKeys={[activeId, props.selectedRowId].filter(
           (id): id is string => id != null,
         )}
@@ -1064,7 +1084,7 @@ export function NestedTableView(
       measuringAlways={windowed}
     >
       {(activeId) => (
-        <TreeProvider value={model.context}>
+        <TreeProvider model={model} drawn={drawn}>
           <NestedRowContext value={rowContext}>
             <DropBackground
               dnd={dnd}

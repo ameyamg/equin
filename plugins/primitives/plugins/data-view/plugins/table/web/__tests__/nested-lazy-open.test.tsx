@@ -18,8 +18,8 @@ import { TableView } from "../components/table-view";
  * What a file browser needs, through the nested table (the tree view's
  * `lazy-open-aligned.test.tsx`, ported): lazily-listed children (chevron
  * before any child, a load request for every open unlisted node, loading /
- * failed / empty placeholder lines), the open gesture (double-click / Enter,
- * distinct from the click), link rows, and the column header sorting the
+ * failed / empty placeholder lines), the open gesture (double-click / F2 /
+ * Enter, distinct from the click), every row a stop of the tree's focus group, link rows, and the column header sorting the
  * sibling groups.
  */
 
@@ -124,9 +124,9 @@ function renderTable(
   };
 }
 
-/** The focusable row element that carries a label. */
+/** The row element (a stop of the tree's focus group) that carries a label. */
 const rowOf = (label: HTMLElement) =>
-  label.closest<HTMLElement>("[tabindex='0']")!;
+  label.closest<HTMLElement>("[data-tree-row]")!;
 
 afterEach(cleanup);
 
@@ -337,9 +337,114 @@ describe("data-view nested table: the open gesture", () => {
     expect(activate).toHaveBeenCalledWith("readme");
   });
 
-  it("leaves rows unfocusable and inert to double-click without it", () => {
-    const { getByText } = renderTable();
-    expect(getByText("README.md").closest("[tabindex='0']")).toBeNull();
+  it("opens on F2 too", () => {
+    const onRowOpen = vi.fn();
+    const { getByText } = renderTable({ onRowOpen });
+    fireEvent.keyDown(rowOf(getByText("src")), { key: "F2" });
+    expect(onRowOpen).toHaveBeenCalledWith(DIR);
+  });
+});
+
+describe("data-view nested table: every row is a stop", () => {
+  it("has one tab stop, and the arrows walk the rows without an open gesture", () => {
+    const { getByText, container } = renderTable();
+    expect(
+      container.querySelectorAll("[data-tree-row][tabindex='0']"),
+    ).toHaveLength(1);
+    const src = rowOf(getByText("src"));
+    src.focus();
+    fireEvent.keyDown(src, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rowOf(getByText("README.md")));
+    fireEvent.keyDown(document.activeElement!, { key: "Home" });
+    expect(document.activeElement).toBe(src);
+  });
+
+  it("a draggable row keeps one tab stop, and Enter activates rather than starting a drag", () => {
+    const activate = vi.fn();
+    const { getByText, container } = renderTable({
+      rowActivation: (r) => () => activate(r.id),
+      hierarchy: {
+        getParentId: (r) => r.parent,
+        getRank: (r) => Rank.from(r.id === "src" ? "a0" : "a1"),
+        onMove: () => {},
+      },
+    });
+    expect(
+      container.querySelectorAll("[data-tree-row][tabindex='0']"),
+    ).toHaveLength(1);
+    const readme = rowOf(getByText("README.md"));
+    expect(readme.getAttribute("aria-roledescription")).toBe("draggable");
+    fireEvent.keyDown(readme, { key: "Enter", code: "Enter" });
+    expect(activate).toHaveBeenCalledWith("readme");
+  });
+
+  it("a navigation tree (no open gesture): an arrow only moves focus, Enter activates", () => {
+    const activate = vi.fn();
+    const { getByText } = renderTable({
+      rowActivation: (r) => () => activate(r.id),
+    });
+    fireEvent.keyDown(rowOf(getByText("src")), { key: "ArrowDown" });
+    const readme = rowOf(getByText("README.md"));
+    expect(document.activeElement).toBe(readme);
+    expect(activate).not.toHaveBeenCalled();
+    fireEvent.keyDown(readme, { key: "Enter" });
+    expect(activate).toHaveBeenCalledWith("readme");
+  });
+
+  it("→ opens a closed folder, ← closes it", () => {
+    const setExpanded = vi.fn();
+    const { getByText } = renderTable({
+      setExpanded,
+      lazy: {
+        hasChildren: (r: Row) => r.isDir,
+        state: () => ({ kind: "unloaded" as const }),
+        load: () => {},
+      },
+    });
+    fireEvent.keyDown(rowOf(getByText("src")), { key: "ArrowRight" });
+    expect(setExpanded).toHaveBeenLastCalledWith([
+      { id: "src", expanded: true },
+    ]);
+  });
+
+  it("a row selection: an arrow selects, Shift+↓ extends, ⌘A selects all, Escape clears", () => {
+    const onChange = vi.fn();
+    const selection = {
+      selected: new Set(["src"]) as ReadonlySet<string>,
+      anchor: "src" as string | null,
+      onChange,
+    };
+    const { getByText } = renderTable({ rowSelection: selection });
+    const src = rowOf(getByText("src"));
+    fireEvent.keyDown(src, { key: "ArrowDown", shiftKey: true });
+    expect(onChange).toHaveBeenLastCalledWith({
+      selected: new Set(["src", "readme"]),
+      anchor: "src",
+    });
+    expect(document.activeElement).toBe(rowOf(getByText("README.md")));
+    fireEvent.keyDown(src, { key: "a", metaKey: true });
+    expect(onChange).toHaveBeenLastCalledWith({
+      selected: new Set(["src", "readme"]),
+      anchor: "src",
+    });
+    const escape = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    src.dispatchEvent(escape);
+    expect(onChange).toHaveBeenLastCalledWith({
+      selected: new Set(),
+      anchor: null,
+    });
+    // Never prevented: a host's own Escape (a popover) still runs.
+    expect(escape.defaultPrevented).toBe(false);
+    onChange.mockClear();
+    fireEvent.keyDown(src, { key: "ArrowDown" });
+    expect(onChange).toHaveBeenLastCalledWith({
+      selected: new Set(["readme"]),
+      anchor: "readme",
+    });
   });
 });
 
@@ -409,5 +514,70 @@ describe("data-view nested table: a link row", () => {
     expect(windowOpen).not.toHaveBeenCalled();
     fireEvent.click(src, { detail: 1 });
     expect(setExpanded).toHaveBeenCalledWith([{ id: "src", expanded: true }]);
+  });
+});
+
+describe("data-view nested table: grouped, the keys follow the sections", () => {
+  // Rank order a, b, c; grouped by kind: section "x" holds b, section "y"
+  // holds a and c — drawn b, a, c.
+  type KRow = Row & { kind: string };
+  const kRow = (id: string, kind: string): KRow => ({
+    ...FILE,
+    id,
+    name: `file ${id}`,
+    kind,
+  });
+  const ROWS: KRow[] = [kRow("a", "y"), kRow("b", "x"), kRow("c", "y")];
+  const kindField: FieldDef<KRow> = {
+    id: "kind",
+    label: "Kind",
+    type: "plain",
+    value: (r) => r.kind,
+    groupable: true,
+    visible: false,
+  };
+  const renderGrouped = (over: Partial<DataViewRenderProps<KRow>> = {}) =>
+    renderTable({
+      rows: ROWS,
+      fields: [nameField, kindField] as FieldDef<Row>[],
+      state: {
+        sort: [],
+        query: "",
+        filter: null,
+        groupBy: { fieldId: "kind", groupingId: "value" },
+      },
+      hierarchy: {
+        getParentId: () => null,
+        getRank: (r) =>
+          Rank.from(`a${r.id === "a" ? 0 : r.id === "b" ? 1 : 2}`),
+      },
+      ...(over as Partial<DataViewRenderProps<Row>>),
+    });
+
+  it("↓ walks the rows as drawn, section after section", () => {
+    const { getByText } = renderGrouped();
+    const b = rowOf(getByText("file b"));
+    b.focus();
+    fireEvent.keyDown(b, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rowOf(getByText("file a")));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rowOf(getByText("file c")));
+  });
+
+  it("Shift+↓ never extends into a collapsed section", () => {
+    const onChange = vi.fn();
+    const { getByText } = renderGrouped({
+      collapsedSections: new Set(["y"]),
+      rowSelection: {
+        selected: new Set(["b"]),
+        anchor: "b",
+        onChange,
+      },
+    });
+    const b = rowOf(getByText("file b"));
+    b.focus();
+    fireEvent.keyDown(b, { key: "ArrowDown", shiftKey: true });
+    expect(document.activeElement).toBe(b);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

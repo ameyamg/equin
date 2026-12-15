@@ -11,6 +11,7 @@ export type { TreeLeadingProps } from "./internal/tree-leading";
 export { TreeDropZones } from "./internal/tree-drop-zones";
 export type { TreeDropZonesProps } from "./internal/tree-drop-zones";
 export { treeRowGestures } from "./internal/tree-row-gestures";
+export { useJoinedRef } from "./internal/use-joined-ref";
 export type { RowSelectionClick } from "./internal/tree-row-gestures";
 export { SPRING_OPEN_MS, useSpringOpen } from "./internal/use-spring-open";
 export type { SpringOpen } from "./internal/use-spring-open";
@@ -22,7 +23,8 @@ export type {
   TreeModelArgs,
   TreeModelContext,
 } from "./internal/use-tree-model";
-export { useTreeKeyboard } from "./internal/use-tree-keyboard";
+export type { TreeFocus } from "./internal/types";
+export type { TreeRowSelection } from "./internal/tree-keys";
 export {
   TREE_ROW_GROUP,
   TreeDisclosureToggle,
@@ -47,7 +49,7 @@ export type { FlatExpandAll } from "./internal/flat-expand-all";
 
 export default {
   description:
-    "Tree hierarchy utilities (buildTree, isDescendant, resolveDropParent), the tree model (useTreeModel: flattened visible lines, DnD, lazy children, keyboard) and the tree-row pieces a renderer composes (TreeRowChrome, TreeLeading, useTreeRow, TreeRowActions, TreeRootAdd, flatExpandAll) — drawn by data-view's nested table.",
+    "Tree hierarchy utilities (buildTree, isDescendant, resolveDropParent), the tree model (useTreeModel: flattened visible lines, DnD, lazy children, keys — TreeProvider makes every tree a focus group, every row a stop) and the tree-row pieces a renderer composes (TreeRowChrome, TreeLeading, useTreeRow, TreeRowActions, TreeRootAdd, flatExpandAll) — drawn by data-view's nested table.",
   contributions: [],
   slots: Tree,
 } satisfies PluginDefinition;

@@ -100,10 +100,9 @@ children are fetched per node — a host directory, a remote listing:
 - A `partial` level draws a **"Load more" line AFTER its loaded children**
   (`childPlaceholder` → `{ kind: "more", … }`; never under a search): a
   spinner while `growing`, Retry when `stalled`, else the button. It is a
-  keyboard stop — `treeKeyMove` walks it with ↑/↓ (Home/End are the LOADED
-  ends), ← steps to its parent, Enter grows the level (`{ kind: "load" }`);
-  `useTreeKeyboard` focuses it by its `moreLineId(parentId)` (`data-tree-id`)
-  and never selects it.
+  focus stop keyed `moreLineId(parentId)` (`treeLineKey`): ↑/↓ walk onto it,
+  ← steps to its parent (`treeKeyMove`), Enter / Space grow the level; it is
+  never selected.
 - `load(row)` is called by `useLazyLoadRequests` for every OPEN, VISIBLE
   (`expanded` all the way up, on the UNSEARCHED forest) `unloaded` row, at most
   once per `unloaded` spell. Declarative on purpose: a chevron click,
@@ -114,16 +113,16 @@ children are fetched per node — a host directory, a remote listing:
 
 ## Open is a second gesture
 
-`TreeModelArgs.onOpen(id)` — double-click, or Enter on the focused row — is
-separate from the click (`onSelect` / `expandOnActivate`). With it, rows are
-focusable, and the second click of a double-click (`event.detail > 1`) does not
+`TreeModelArgs.onOpen(id)` — double-click, F2, or Enter on the focused row
+where the tree is a selection — is separate from the click (`onSelect` /
+`expandOnActivate`). The second click of a double-click (`event.detail > 1`) does not
 select again, so a click-to-toggle folder is not toggled back by the gesture
 that opens it. `RowControls.open` is `undefined` when the tree has no open.
 
 `TreeModelArgs.openOnActivate(row)` makes a single click on a matching row the
 open (a file browser's folder); `RowControls.clickOpens` carries it to the row.
-Like `expandOnActivate` it routes only the body click — arrow keys still select,
-Enter still opens. A double-click opens only the row its FIRST click landed on,
+Like `expandOnActivate` it routes only the body click — arrow keys still select
+(under `selectionFollowsFocus`), Enter still opens. A double-click opens only the row its FIRST click landed on,
 so the second click of a gesture that just opened a folder cannot open whatever
 row the new listing put under the pointer.
 
@@ -142,9 +141,31 @@ of a render (a range drag re-applies the same range every frame).
 The renderer reaches it through two seams: `treeRowGestures({ selection })`
 turns a click into `click` / `toggle` / `range` (a modified click only
 reshapes the selection — no navigation, no new tab, no text selection — and
-the row becomes focusable), and `useTreeKeyboard({ rowSelection })` adds
-Shift+↑/↓, ⌘/Ctrl+A and Escape and makes a plain arrow move a `click`.
-data-view's nested table wires both from `DataViewProps.rowSelection`.
+the row is a focus stop anyway), and `useTreeModel({ rowSelection })` adds
+Shift+↑/↓, ⌘/Ctrl+A and Escape to the tree's focus group and makes a plain
+arrow move a `click`. data-view's nested table wires both from
+`DataViewProps.rowSelection`.
+
+## Keys: every tree is a focus group, every row a stop
+
+`TreeProvider` is a `FocusGroup` (`primitives/dom/focus-group`) over the
+model's `focus.keys` — every visible line in painted order (node ids, a
+"Load more" line by `moreLineId`) — so no renderer can draw a tree without
+the arrow keys. ↑/↓, Home/End walk the rows (one Tab stop, roving); ←/→ fold,
+unfold and step to the parent / first child (`treeKeyMove`); F2 opens. A
+row's stop comes from `useTreeRow` (`RowControls.stop`), spread by
+`treeRowGestures` / `TreeRowChrome` (which requires it unless the row is
+inert); `useJoinedRef` joins it with the renderer's own row ref.
+
+`TreeModelArgs.selectionFollowsFocus` (required) is the one decision a
+surface makes: `true` where the tree is a selection (row selection, or an
+open gesture: the file explorer) — an arrow selects the row it lands on,
+Enter opens; `false` for a navigation tree or a picker — arrows only move
+focus, Enter / Space activate the row (its `selectHref` link or `onSelect`).
+A renderer that draws the lines in another order, or only some of them (a
+grouped table: section after section, none of a collapsed one), passes the
+keys it draws, in its order, as `TreeProvider drawn`; the walk, Shift+↑/↓ and
+⌘A follow it.
 
 ## Spring-loaded folders during a native drag
 
@@ -270,8 +291,8 @@ The plugin owns the model, not the drawing. data-view's nested table
 paints `flat` as `DataTable` rows: `TreeLeading` in the first cell (under
 `treeRowIndentStyle`, so the guides land where they land in a `TreeRowChrome`),
 `useTreeRow` + `treeRowGestures` + `TreeDropZones` through the table's per-row
-decoration hook, `TreeChildPlaceholder` as a full-span line, `useTreeKeyboard`
-on the grid. It publishes the model's context through `TreeProvider`, and each row's `RowControls` through `RowControlsProvider` (the table decoration's
+decoration hook (the row's focus stop with them), `TreeChildPlaceholder` as
+a full-span line. It publishes the model's context through `TreeProvider`, and each row's `RowControls` through `RowControlsProvider` (the table decoration's
 `provide`), so `useOptionalRowControls()` answers inside a table row too.
 
 The chrome around a row is shared, not re-drawn per renderer:
@@ -305,15 +326,15 @@ that layout — while row-fold moves rows with transform / clip / opacity.
 
 ## Plugin reference
 
-- Description: Tree hierarchy utilities (buildTree, isDescendant, resolveDropParent), the tree model (useTreeModel: flattened visible lines, DnD, lazy children, keyboard) and the tree-row pieces a renderer composes (TreeRowChrome, TreeLeading, useTreeRow, TreeRowActions, TreeRootAdd, flatExpandAll) — drawn by data-view's nested table.
+- Description: Tree hierarchy utilities (buildTree, isDescendant, resolveDropParent), the tree model (useTreeModel: flattened visible lines, DnD, lazy children, keys — TreeProvider makes every tree a focus group, every row a stop) and the tree-row pieces a renderer composes (TreeRowChrome, TreeLeading, useTreeRow, TreeRowActions, TreeRootAdd, flatExpandAll) — drawn by data-view's nested table.
 - Web:
   - Slots: `Tree.Disclosure`
   - Slot contributors: `Tree.Disclosure` ← `ui.tree-disclosure`
-  - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 36 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×7
     - `primitives/latest-ref` ×5
+    - `primitives/dom/focus-group` ×4
     - `primitives/css/spacing` ×2
-    - `primitives/dom/scroll-reveal` ×2
     - `primitives/link-gesture` ×2
     - `primitives/row-actions` ×2
     - `primitives/collapsible.CollapsibleChevron`
@@ -323,6 +344,7 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `primitives/css/pin.Pin`
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/text.Text`
+    - `primitives/dom/scroll-reveal.useRevealOnActive`
     - `primitives/icon-button.IconButton`
     - `primitives/loading.Loading`
     - `primitives/rank-reorder.useRankReorderItem`
@@ -339,6 +361,7 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `TreeDisclosureContribution`
     - `TreeDisclosureToggleProps`
     - `TreeDropZonesProps`
+    - `TreeFocus`
     - `TreeItem`
     - `TreeLeadingProps`
     - `TreeModel`
@@ -346,6 +369,7 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `TreeModelContext`
     - `TreeRowActionsProps`
     - `TreeRowChromeProps`
+    - `TreeRowSelection`
   - Exports (values):
     - `flatExpandAll`
     - `groupFoldAction`
@@ -365,12 +389,12 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `treeRowGestures`
     - `treeRowIndentStyle`
     - `treeRowTrailing`
+    - `useJoinedRef`
     - `useOptionalRowControls`
     - `useOptionalTreeContext`
     - `useRowControls`
     - `useSpringOpen`
     - `useTreeContext`
-    - `useTreeKeyboard`
     - `useTreeModel`
     - `useTreeRow`
 - Core:
@@ -414,7 +438,9 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `selectionRoots`
     - `subtreeIds`
     - `toggleChecked`
+    - `treeFocusKeys`
     - `treeKeyMove`
+    - `treeLineKey`
 - Cross-plugin:
   - Uses tokens: 25 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/density` ×10

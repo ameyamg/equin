@@ -3,7 +3,8 @@ import {
   type Gesture,
 } from "@plugins/primitives/plugins/link-gesture/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyResult } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import type { DragEndEvent } from "@dnd-kit/core";
 import { filterTree } from "@plugins/primitives/plugins/search/web";
 import {
@@ -13,7 +14,9 @@ import {
   flatNodeIds,
   flattenVisible,
   isDescendant,
+  isMoreLineId,
   resolveDropParent,
+  treeFocusKeys,
   type DropZone,
   type ExpandChange,
   type FlatTreeLine,
@@ -22,9 +25,13 @@ import {
 } from "../../core";
 import { useSubtreeExpandIndex } from "./use-subtree-expand-index";
 import { useLazyLoadRequests } from "./use-lazy-load-requests";
-import { useLatestStore } from "@plugins/primitives/plugins/latest-ref/web";
+import {
+  useEventCallback,
+  useLatestStore,
+} from "@plugins/primitives/plugins/latest-ref/web";
+import { reselect, treeOnKey, type TreeRowSelection } from "./tree-keys";
 import type { TreeContextValue, TreeState } from "./use-tree-row";
-import type { TreeItem } from "./types";
+import type { TreeFocus, TreeItem } from "./types";
 
 /**
  * Everything a tree needs to know about its rows and gestures, independent of
@@ -44,6 +51,29 @@ export type TreeModelArgs<T extends TreeItem> = {
   rootId?: string;
   /** A row selected, with the gesture that did it (`PLAIN_GESTURE` for a programmatic select). */
   onSelect: (id: string, gesture: Gesture) => void;
+  /**
+   * What the arrow keys do besides moving focus — every row is a stop of the
+   * tree's focus group (`TreeProvider`), so the keys are always there; this
+   * says whether the surface is a SELECTION:
+   *
+   * - `true` (a file browser, a list whose row opens a pane): an arrow move
+   *   also selects the row it lands on (`onSelect`, and the row selection's
+   *   `click`), Enter opens (`onOpen`), Space selects.
+   * - `false` (a navigation tree, a picker): an arrow only moves focus; Enter
+   *   and Space activate the row (its click's `select`, `expandOnActivate`
+   *   and link gesture included); `onOpen` is double-click and F2.
+   *
+   * Required: a tree that moved the selection on every arrow opened a pane
+   * per key press in a navigation tree.
+   */
+  selectionFollowsFocus: boolean;
+  /**
+   * A Finder-style row selection over the painted rows: Shift+↑/↓ extends it
+   * from the focused row, ⌘/Ctrl+A selects every painted row, Escape clears
+   * it, and an arrow move (under `selectionFollowsFocus`) makes the row the
+   * whole selection. Clicks reach it through `treeRowGestures({ selection })`.
+   */
+  rowSelection?: TreeRowSelection;
   /**
    * Makes a row's select click a LINK: for an id it returns the thunk of the URL
    * a ⌘/Ctrl- or middle-click on that row opens in a new browser tab (evaluated
@@ -115,7 +145,7 @@ export type TreeModelArgs<T extends TreeItem> = {
   /**
    * A single click on a matching row OPENS it (`onOpen`) instead of selecting
    * it — a file browser's folder. Keyboard moves still only select, and Enter
-   * still opens. Needs `onOpen`; absent → every click selects.
+   * still opens (under `selectionFollowsFocus`). Needs `onOpen`; absent → every click selects.
    */
   openOnActivate?: (row: T) => boolean;
   /** Rows carry a multi-select checkbox (the renderer owns the provider). */
@@ -136,10 +166,11 @@ export type TreeModelArgs<T extends TreeItem> = {
    */
   editLabel?: { readonly id: string } | null;
   /**
-   * The OPEN gesture — double-click a row, or Enter on a focused row — distinct
-   * from the single-click activation (`onSelect` / `expandOnActivate`). For a
-   * file browser: click selects, double-click descends into the folder or opens
-   * the file. Absent → double-click and Enter do nothing beyond the click.
+   * The OPEN gesture — double-click a row, F2, or Enter under
+   * `selectionFollowsFocus` — distinct from the single-click activation
+   * (`onSelect` / `expandOnActivate`). For a file browser: click selects,
+   * double-click descends into the folder or opens the file. Absent →
+   * double-click does nothing beyond the click.
    */
   onOpen?: (id: string) => void;
   /**
@@ -176,15 +207,18 @@ export type TreeModel<T extends TreeItem> = {
   /** Create a row under `parentId` (null = a root), then select and focus it. */
   createAtRoot: (parentId: string | null) => Promise<void>;
   context: TreeModelContext<T>;
+  /** The tree's segment of its focus group — wired by `TreeProvider`. */
+  focus: TreeFocus;
 };
 
 /**
  * The tree's state and gestures with no DOM: scoping, building, searching and
  * flattening the forest; lazy listing requests; the subtree fold index; drop
  * resolution; reveal-on-select; the pending-focus hand-off of a just-created
- * row. A renderer adds only what it paints — the rows (windowed or not), the
- * toolbar, the keyboard host — and publishes `context` to its rows
- * (`TreeProvider`).
+ * row; the keys (`focus`). A renderer adds only what it paints — the rows
+ * (windowed or not), each row's stop (`useTreeRow().stop`) — and mounts
+ * `TreeProvider model={…}` around them, which publishes `context` and makes
+ * the tree a focus group.
  */
 export function useTreeModel<T extends TreeItem>(
   args: TreeModelArgs<T>,
@@ -210,6 +244,8 @@ export function useTreeModel<T extends TreeItem>(
     onOpen,
     guides = false,
     editLabel = null,
+    selectionFollowsFocus,
+    rowSelection,
   } = args;
 
   // The row whose name input should take focus once it appears: set by a create
@@ -308,6 +344,7 @@ export function useTreeModel<T extends TreeItem>(
     [sharing, visibleTree, placeholderOf],
   );
   const orderedIds = useMemo(() => flatNodeIds(flat), [flat]);
+  const focusKeys = useMemo(() => treeFocusKeys(flat), [flat]);
   // From `rows`, not the searched or scoped forest: a search (`search`, or the
   // source's own under `holdOpen`) force-opens what it keeps and a scope drops
   // rows, and neither is a toggle.
@@ -417,6 +454,45 @@ export function useTreeModel<T extends TreeItem>(
     void setExpanded(changes);
   }, [selectedId, revealSelected, rows, setExpanded]);
 
+  // A move by key selects as a plain click does: the row selection's `click`
+  // (the row becomes the whole set), then `onSelect`.
+  const selectByKey = useEventCallback((id: string) => {
+    reselect(rowSelection, { kind: "click", id }, orderedIds);
+    onSelect(id, PLAIN_GESTURE);
+  });
+  // One identity for the tree's lifetime, reading the rows as they are when a
+  // key lands (a handler rebuilt with every change of `flat` would re-render
+  // the focus group's sequence on every search keystroke).
+  const onKey = useEventCallback(
+    (
+      e: KeyboardEvent<HTMLElement>,
+      at: string,
+      drawn: readonly string[] | undefined,
+    ): KeyResult =>
+      treeOnKey(e, at, {
+        flat,
+        // The rows in the order the renderer draws them ("Load more" lines
+        // are no rows).
+        orderedIds:
+          drawn === undefined
+            ? orderedIds
+            : drawn.filter((key) => !isMoreLineId(key)),
+        lazyChildren,
+        setExpanded,
+        selectionFollowsFocus,
+        rowSelection,
+        selectByKey,
+        onOpen,
+      }),
+  );
+  const onFocusMove = useEventCallback((key: string) => {
+    if (selectionFollowsFocus && !isMoreLineId(key)) selectByKey(key);
+  });
+  const focus = useMemo<TreeFocus>(
+    () => ({ keys: focusKeys, preferred: selectedId, onKey, onFocusMove }),
+    [focusKeys, selectedId, onKey, onFocusMove],
+  );
+
   // What changes as the tree is used goes to the rows through a store, each
   // row selecting its own answers (`useTreeRow`): a new selection, a new fold
   // index or a host callback rebuilt per render re-renders only the rows whose
@@ -462,6 +538,7 @@ export function useTreeModel<T extends TreeItem>(
       takeInitialReveal,
       revealSelected,
       canOpen,
+      selectionFollowsFocus,
       multiSelect,
       canCreate: canCreate && !!onCreate,
       canReorder: !!onMove,
@@ -473,6 +550,7 @@ export function useTreeModel<T extends TreeItem>(
       takeInitialReveal,
       revealSelected,
       canOpen,
+      selectionFollowsFocus,
       multiSelect,
       canCreate,
       onCreate,
@@ -491,6 +569,7 @@ export function useTreeModel<T extends TreeItem>(
     dragChip,
     createAtRoot,
     context,
+    focus,
   };
 }
 

@@ -83,6 +83,22 @@ const rowOf = (text: string) => {
   return row as HTMLElement;
 };
 
+describe("the keys (the tree is a focus-only tree)", () => {
+  it("↓ moves focus without picking; Enter picks; ← folds; F2 renames", () => {
+    const { onPick } = renderPanel();
+    const app = rowOf("app");
+    fireEvent.keyDown(app, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rowOf("website"));
+    expect(onPick).not.toHaveBeenCalled();
+    fireEvent.keyDown(rowOf("website"), { key: "Enter" });
+    expect(onPick).toHaveBeenCalledWith("web");
+    fireEvent.keyDown(app, { key: "ArrowLeft" });
+    expect(screen.queryByText("website")).toBeNull();
+    fireEvent.keyDown(rowOf("theme"), { key: "F2" });
+    expect(screen.getByRole("textbox", { name: "Tag name" })).toBeTruthy();
+  });
+});
+
 describe("the tree (no query)", () => {
   it("shows the whole tree unfolded, ✓ on the selected tag", () => {
     renderPanel({ selected: ["home"] });

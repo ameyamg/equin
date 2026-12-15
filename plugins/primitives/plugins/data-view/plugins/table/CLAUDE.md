@@ -120,8 +120,9 @@ drag.
   cell in the tree head (`treeRowIndentStyle` + `TreeLeading`: guides, the
   `Tree.Disclosure` slot when the row has an icon, else a chevron);
   `tree.fullSpan` draws a lazy listing's placeholder (`TreeChildPlaceholder`) as
-  one full-span line; `useTreeKeyboard` runs on the grid (`role="treegrid"`),
-  rows focusable exactly when the view has an open gesture.
+  one full-span line; the grid is `role="treegrid"` and every row a stop of
+  the tree's focus group (`TreeProvider`) — arrows select exactly when the
+  view has an open gesture or `rowSelection` (`selectionFollowsFocus`).
 - **The lead** (the placement's `lead` field, as a glyph) renders in the tree
   head's icon slot and is no column. The nested table draws no `afterTitle` /
   `line2`: a tree row is one line, and a mark drawn after a label of varying

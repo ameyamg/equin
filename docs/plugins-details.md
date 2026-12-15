@@ -65166,7 +65166,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`list`** — List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item.
           - Web:
             - Contributes: `DataViewSlots.View` "List" → `ListView`
-            - Uses: 114 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
+            - Uses: 115 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
               - `primitives/data-view` ×57
               - `primitives/rank-reorder` ×9
               - `primitives/multi-select` ×7
@@ -65195,6 +65195,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/after-layout.afterLayout`
               - `primitives/dom/auto-scroll.findScrollParent`
               - `primitives/dom/element-size.useResizeObserverSet`
+              - `primitives/dom/focus-group.useFocusStop`
               - `primitives/dom/scroll-reveal.revealElement`
               - `primitives/icon-button.IconButton`
               - `primitives/link-gesture.activationProps`
@@ -66108,7 +66109,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useFocusStop`
               - `useTabStopKey`
           - Cross-plugin:
-            - Imported by: `primitives/virtual-rows`
+            - Imported by:
+              - `primitives/data-view/list`
+              - `primitives/tree`
+              - `primitives/virtual-rows`
+              - `tag-tree/picker`
           - Core:
             - Exports (types):
               - `Axis`
@@ -71657,15 +71662,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/text-editor/inline-chip`
                   - `primitives/text-editor/paste-images`
                   - `primitives/text-editor/pasted-text`
-    - **`tree`** — Tree hierarchy utilities (buildTree, isDescendant, resolveDropParent), the tree model (useTreeModel: flattened visible lines, DnD, lazy children, keyboard) and the tree-row pieces a renderer composes (TreeRowChrome, TreeLeading, useTreeRow, TreeRowActions, TreeRootAdd, flatExpandAll) — drawn by data-view's nested table.
+    - **`tree`** — Tree hierarchy utilities (buildTree, isDescendant, resolveDropParent), the tree model (useTreeModel: flattened visible lines, DnD, lazy children, keys — TreeProvider makes every tree a focus group, every row a stop) and the tree-row pieces a renderer composes (TreeRowChrome, TreeLeading, useTreeRow, TreeRowActions, TreeRootAdd, flatExpandAll) — drawn by data-view's nested table.
       - Web:
         - Slots: `Tree.Disclosure`
         - Slot contributors: `Tree.Disclosure` ← `ui.tree-disclosure`
-        - Uses: 33 symbols — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
+        - Uses: 36 symbols — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
           - `primitives/css/ui-kit` ×7
           - `primitives/latest-ref` ×5
+          - `primitives/dom/focus-group` ×4
           - `primitives/css/spacing` ×2
-          - `primitives/dom/scroll-reveal` ×2
           - `primitives/link-gesture` ×2
           - `primitives/row-actions` ×2
           - `primitives/collapsible.CollapsibleChevron`
@@ -71675,6 +71680,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/pin.Pin`
           - `primitives/css/rigid.rigidClass`
           - `primitives/css/text.Text`
+          - `primitives/dom/scroll-reveal.useRevealOnActive`
           - `primitives/icon-button.IconButton`
           - `primitives/loading.Loading`
           - `primitives/rank-reorder.useRankReorderItem`
@@ -71691,6 +71697,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TreeDisclosureContribution`
           - `TreeDisclosureToggleProps`
           - `TreeDropZonesProps`
+          - `TreeFocus`
           - `TreeItem`
           - `TreeLeadingProps`
           - `TreeModel`
@@ -71698,6 +71705,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TreeModelContext`
           - `TreeRowActionsProps`
           - `TreeRowChromeProps`
+          - `TreeRowSelection`
         - Exports (values):
           - `flatExpandAll`
           - `groupFoldAction`
@@ -71717,12 +71725,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `treeRowGestures`
           - `treeRowIndentStyle`
           - `treeRowTrailing`
+          - `useJoinedRef`
           - `useOptionalRowControls`
           - `useOptionalTreeContext`
           - `useRowControls`
           - `useSpringOpen`
           - `useTreeContext`
-          - `useTreeKeyboard`
           - `useTreeModel`
           - `useTreeRow`
       - Core:
@@ -71766,7 +71774,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `selectionRoots`
           - `subtreeIds`
           - `toggleChecked`
+          - `treeFocusKeys`
           - `treeKeyMove`
+          - `treeLineKey`
       - Cross-plugin:
         - Uses tokens: 25 vars — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
           - `ui/tokens/density` ×10
@@ -75713,7 +75723,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tag-tree/picker`
     - **`picker`** — The shared tag picker: TagPickerPanel (pure — search or create a typed path, the foldable tree with rolled-up counts, inline create and rename, a ⋯ menu to recolour, nest out and delete, whole-row drag to reorder and nest), TagPickerPopover wiring it to a declared tree or to any other backend (a TagPickerSource: rows, writes, and the TagPickerAbilities it has — manual order, icons, shading, its colour palette, clearing a colour — so the picker offers only what the backend can do; without writes the panel is a read-only picking tree), the TagPathChip header chip and TagMark.
       - Web:
-        - Uses: 36 symbols — full list in [`plugins/tag-tree/plugins/picker/REFERENCE.md`](../plugins/tag-tree/plugins/picker/REFERENCE.md)
+        - Uses: 37 symbols — full list in [`plugins/tag-tree/plugins/picker/REFERENCE.md`](../plugins/tag-tree/plugins/picker/REFERENCE.md)
           - `primitives/css/ui-kit` ×9
           - `primitives/tree` ×5
           - `primitives/css/control-panel` ×2
@@ -75726,6 +75736,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/grid.Grid`
           - `primitives/css/line.Line`
           - `primitives/css/text.Text`
+          - `primitives/dom/focus-group.useFocusStop`
           - `primitives/dom/scroll-reveal.focusElement`
           - `primitives/icon-button.IconButton`
           - `primitives/icon-picker.IconPicker`

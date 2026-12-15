@@ -17,6 +17,7 @@ import {
   useTreeRow,
 } from "@plugins/primitives/plugins/tree/web";
 import { RankReorderDndContext } from "@plugins/primitives/plugins/rank-reorder/web";
+import { useFocusStop } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { SearchInput } from "@plugins/primitives/plugins/search/web";
 import { transient } from "@plugins/primitives/plugins/kept-state/core";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
@@ -501,10 +502,13 @@ function TagTreeBody<Row extends TagPickerRow>({
     revealSelected: false,
     canCreate: false,
     dragOverlay: (row) => row.tag?.name ?? "",
+    // A picker: an arrow only moves focus, Enter / Space pick (a dimmed row
+    // folds); rename is double-click, F2 and the ⋯ menu.
+    selectionFollowsFocus: false,
   });
 
   return (
-    <TreeProvider value={model.context}>
+    <TreeProvider model={model}>
       <RankReorderDndContext
         onDragEnd={model.onDragEnd}
         dragOverlay={model.dragChip}
@@ -514,6 +518,7 @@ function TagTreeBody<Row extends TagPickerRow>({
             line.kind !== "node" ? null : line.node.tag === null ? (
               <DraftRow
                 key={line.node.id}
+                id={line.node.id}
                 depth={line.depth}
                 noun={noun}
                 note={(text) => noteName(text, null, line.node.parentId)}
@@ -634,18 +639,23 @@ function TagTreeRow<Row extends TagPickerRow>({
     activeId !== null &&
     activeId !== tag.id &&
     !isTagUnder(tag.id, activeId, tags);
+  // On the two refs alone, not `controls`: its identity follows the row's
+  // tab stop, and the row's element must not be detached on a focus move.
+  const { childRef, dragSource } = controls;
+  const dragRef = dragSource.ref;
   const rowRef = useCallback(
     (el: HTMLDivElement | null) => {
-      controls.childRef(el);
-      controls.dragSource.ref(el);
+      childRef(el);
+      dragRef(el);
     },
-    [controls],
+    [childRef, dragRef],
   );
   const draggable = !renaming && writes !== undefined;
   const selected = mark === "picked";
   return (
     <TreeRowChrome
       rowId={tag.id}
+      stop={controls.stop}
       depth={depth}
       hasChildren={controls.hasChildren}
       isOpen={controls.isOpen}
@@ -749,18 +759,22 @@ function TagTreeRow<Row extends TagPickerRow>({
 
 /** The inline row a new tag is named in: Enter / blur creates it, blank discards it. */
 function DraftRow({
+  id,
   depth,
   noun,
   note,
   onCommit,
 }: {
+  /** Its line's id: a line of the tree, so a stop of its walk. */
+  id: string;
   depth: number;
   noun: string;
   note(text: string): TagNameNote;
   onCommit(name: string): void;
 }) {
+  const stop = useFocusStop(id);
   return (
-    <TreeRowChrome depth={depth} hasChildren={false} isOpen={false}>
+    <TreeRowChrome stop={stop} depth={depth} hasChildren={false} isOpen={false}>
       <TagDot />
       <Fill>
         <TagNameInput
@@ -813,38 +827,22 @@ function SearchResults<Row extends TagPickerRow>({
   return (
     <>
       {matches.map(({ tag }) => (
-        <TreeRowChrome
+        <SearchResultRow
           key={tag.id}
-          rowId={tag.id}
-          depth={0}
-          hasChildren={false}
-          isOpen={false}
-          selected={markOf(tag.id) === "picked"}
-          onSelect={() => onPick(tag.id)}
-        >
-          {indicator === "checkbox" ? <MarkBox mark={markOf(tag.id)} /> : null}
-          <TagMark tag={tag} tags={tags} flat={flatMarks} />
-          <Fill>
-            <Text>
-              <PathLabel tagId={tag.id} tags={tags} highlight={lower} />
-            </Text>
-          </Fill>
-          {counts ? (
-            <Text variant="count" tone="faint">
-              {counts.get(tag.id) ? String(counts.get(tag.id)) : ""}
-            </Text>
-          ) : null}
-          {indicator === "check" && markOf(tag.id) === "picked" ? (
-            <Check />
-          ) : null}
-        </TreeRowChrome>
+          tag={tag}
+          tags={tags}
+          mark={markOf(tag.id)}
+          indicator={indicator}
+          count={counts === undefined ? undefined : (counts.get(tag.id) ?? 0)}
+          flatMarks={flatMarks}
+          highlight={lower}
+          onPick={onPick}
+        />
       ))}
       {exact === undefined && onCreate !== undefined ? (
-        <TreeRowChrome
-          depth={0}
-          hasChildren={false}
-          isOpen={false}
-          onSelect={() => fireWrite(onCreate(segments))}
+        <ActionRow
+          focusKey="create"
+          onActivate={() => fireWrite(onCreate(segments))}
         >
           <Icon icon={addIcon} className="size-4 text-muted-foreground" />
           <Fill>
@@ -866,9 +864,87 @@ function SearchResults<Row extends TagPickerRow>({
               ))}
             </Text>
           </Fill>
-        </TreeRowChrome>
+        </ActionRow>
       ) : null}
     </>
+  );
+}
+
+function SearchResultRow<Row extends TagPickerRow>({
+  tag,
+  tags,
+  mark,
+  indicator,
+  count,
+  flatMarks,
+  highlight,
+  onPick,
+}: {
+  tag: Row;
+  tags: readonly Row[];
+  mark: Mark;
+  indicator: Indicator;
+  /** `undefined`: the panel shows no counts. */
+  count: number | undefined;
+  flatMarks: boolean;
+  highlight: string;
+  onPick(tagId: string): void;
+}) {
+  const stop = useFocusStop(tag.id, { activate: () => onPick(tag.id) });
+  return (
+    <TreeRowChrome
+      rowId={tag.id}
+      stop={stop}
+      depth={0}
+      hasChildren={false}
+      isOpen={false}
+      selected={mark === "picked"}
+      onSelect={() => onPick(tag.id)}
+    >
+      {indicator === "checkbox" ? <MarkBox mark={mark} /> : null}
+      <TagMark tag={tag} tags={tags} flat={flatMarks} />
+      <Fill>
+        <Text>
+          <PathLabel tagId={tag.id} tags={tags} highlight={highlight} />
+        </Text>
+      </Fill>
+      {count !== undefined ? (
+        <Text variant="count" tone="faint">
+          {count ? String(count) : ""}
+        </Text>
+      ) : null}
+      {indicator === "check" && mark === "picked" ? <Check /> : null}
+    </TreeRowChrome>
+  );
+}
+
+/**
+ * A row that does one thing (No tag, Create a / b, New tag): a stop whose
+ * click, Enter and Space run `onActivate`.
+ */
+function ActionRow({
+  focusKey,
+  onActivate,
+  rail,
+  children,
+}: {
+  focusKey: string;
+  onActivate(): void;
+  rail?: "none";
+  children: ReactNode;
+}) {
+  const stop = useFocusStop(focusKey, { activate: onActivate });
+  return (
+    <TreeRowChrome
+      stop={stop}
+      depth={0}
+      hasChildren={false}
+      isOpen={false}
+      onSelect={onActivate}
+      rail={rail}
+    >
+      {children}
+    </TreeRowChrome>
   );
 }
 
@@ -925,35 +1001,24 @@ function Highlighted({
 
 function NoTagRow({ onPick }: { onPick(): void }) {
   return (
-    <TreeRowChrome
-      depth={0}
-      hasChildren={false}
-      isOpen={false}
-      onSelect={onPick}
-    >
+    <ActionRow focusKey="none" onActivate={onPick}>
       <TagDot />
       <Fill>
         <Text tone="muted">No tag</Text>
       </Fill>
-    </TreeRowChrome>
+    </ActionRow>
   );
 }
 
 function FooterRow({ noun, onClick }: { noun: string; onClick(): void }) {
   return (
-    <TreeRowChrome
-      depth={0}
-      hasChildren={false}
-      isOpen={false}
-      onSelect={onClick}
-      // A rail lists places to go, never "New tag".
-      rail="none"
-    >
+    // A rail lists places to go, never "New tag".
+    <ActionRow focusKey="new" onActivate={onClick} rail="none">
       <Icon icon={addIcon} className="size-4 text-muted-foreground" />
       <Fill>
         <Text tone="muted">New {noun}</Text>
       </Fill>
-    </TreeRowChrome>
+    </ActionRow>
   );
 }
 

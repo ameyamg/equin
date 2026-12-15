@@ -15,20 +15,19 @@ import {
 } from "@plugins/primitives/plugins/row-actions/web";
 import { TreeLeading } from "./tree-leading";
 import { treeRowGestures } from "./tree-row-gestures";
+import { useJoinedRef } from "./use-joined-ref";
+import type { FocusStopProps } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { treeRowIndentStyle } from "./tree-indent";
 import { TREE_ROW_GROUP } from "./tree-disclosure-toggle";
 
-export type TreeRowChromeProps = {
+type TreeRowChromeBase = {
   /**
    * In an app sidebar's icon rail: the row's glyph (`"glyph"`, the default —
    * a rail cell), or not drawn there (`"none"`: an action of the full
    * sidebar, "New tag").
    */
   rail?: "glyph" | "none";
-  /**
-   * The node's id, stamped as `data-tree-id` on the row element so the tree's
-   * keyboard navigation can find (and focus) the row a key moves to.
-   */
+  /** The node's id, stamped as `data-tree-id` on the row element. */
   rowId?: string;
   /**
    * The row's key in a DataView's rows, stamped as `data-row-key` — the
@@ -42,27 +41,6 @@ export type TreeRowChromeProps = {
   selected?: boolean;
   /** Chevron click. Stops propagation internally so it never triggers onSelect. */
   onToggle?: () => void;
-  /** Row click, with its gesture (⌥ keeps the others when it opens a pane). */
-  onSelect?: (gesture: Gesture) => void;
-  /**
-   * Makes the row click a LINK: ⌘/Ctrl- and middle-click open `selectHref()`
-   * in a new browser tab instead of running `onSelect` (link-gesture). Absent →
-   * every click selects, as before.
-   */
-  selectHref?: () => string;
-  /**
-   * The open gesture: double-click, or Enter while the row has focus. Present →
-   * the row is focusable, and the second click of a double-click does not fire
-   * `onSelect` again (so a click-to-toggle row is not toggled back by the very
-   * gesture that opens it).
-   */
-  onOpen?: () => void;
-  /**
-   * A single click OPENS the row (`onOpen`) instead of selecting it — a file
-   * browser's folder. The double-click that may follow is then not a second
-   * open: the gesture already did what it asks for.
-   */
-  clickOpens?: boolean;
   children: ReactNode;
   actions?: ReactNode;
   /**
@@ -98,9 +76,49 @@ export type TreeRowChromeProps = {
   guides?: boolean;
 };
 
+/** What makes the row interactive: its stop and its gestures. */
+type TreeRowInteraction = {
+  /**
+   * The row as a stop of its focus group (`useTreeRow().stop` in a tree,
+   * `useFocusStop` elsewhere): focusable, walked with the arrow keys, Enter /
+   * Space — required for a row with a gesture, so an interactive row without
+   * its keys has no spelling.
+   */
+  stop: FocusStopProps;
+  /** Row click, with its gesture (⌥ keeps the others when it opens a pane). */
+  onSelect?: (gesture: Gesture) => void;
+  /**
+   * Makes the row click a LINK: ⌘/Ctrl- and middle-click open `selectHref()`
+   * in a new browser tab instead of running `onSelect` (link-gesture). Absent →
+   * every click selects, as before.
+   */
+  selectHref?: () => string;
+  /**
+   * The open gesture: double-click (its keys are the `stop`'s). The second
+   * click of a double-click does not fire `onSelect` again (so a
+   * click-to-toggle row is not toggled back by the very gesture that opens
+   * it).
+   */
+  onOpen?: () => void;
+  /**
+   * A single click OPENS the row (`onOpen`) instead of selecting it — a file
+   * browser's folder. The double-click that may follow is then not a second
+   * open: the gesture already did what it asks for.
+   */
+  clickOpens?: boolean;
+};
+
+/** A row nobody acts on: no stop, no gesture. */
+type TreeRowInert = {
+  [K in keyof TreeRowInteraction]?: undefined;
+};
+
+export type TreeRowChromeProps = TreeRowChromeBase &
+  (TreeRowInteraction | TreeRowInert);
+
 /**
- * Pure presentational tree-row chrome: indentation, a fixed row height, and a
- * reserved chevron slot. No hooks, no context, no dnd-kit *logic* — a caller
+ * Presentational tree-row chrome: indentation, a fixed row height, and a
+ * reserved chevron slot. No context, no dnd-kit *logic* — a caller
  * that makes the row draggable passes dnd-kit's `dragAttributes` /
  * `dragListeners` in for this component to spread onto the row. The list
  * view's tree-shaped rows (`rowChrome: "tree"`) render through it, sharing the
@@ -114,6 +132,7 @@ export type TreeRowChromeProps = {
  */
 export function TreeRowChrome({
   rowId,
+  stop,
   rowKey,
   depth,
   hasChildren,
@@ -135,24 +154,29 @@ export function TreeRowChrome({
   guides = false,
   rail = "glyph",
 }: TreeRowChromeProps) {
-  const gestures = treeRowGestures({
-    onSelect,
-    selectHref,
-    onOpen,
-    clickOpens,
-  });
+  const { ref: stopRef, ...gestures } = stop
+    ? treeRowGestures({
+        stop,
+        onSelect,
+        selectHref,
+        onOpen,
+        clickOpens,
+        drag: dragAttributes
+          ? { attributes: dragAttributes, listeners: dragListeners }
+          : undefined,
+      })
+    : { ref: undefined };
+  const ref = useJoinedRef<HTMLElement>(rowRef as Ref<HTMLElement>, stopRef);
   return (
     <Stack
       direction="row"
       align="center"
       gap="none"
-      ref={rowRef as Ref<HTMLElement>}
+      ref={ref}
       data-tree-row
       data-tree-id={rowId}
       data-row-key={rowKey}
       {...gestures}
-      {...dragAttributes}
-      {...dragListeners}
       // In an app sidebar's icon rail the row is its glyph: a rail cell (the
       // rail sizes and places it; its indent, an inline inset, is not drawn).
       {...(rail === "glyph" ? railCellProps : {})}
@@ -175,9 +199,9 @@ export function TreeRowChrome({
         // In an icon rail the row is its glyph: no indent, which the indent
         // guides' width reads too (the rail zeroes the padding itself).
         "rail:[--tree-indent:0px] rail:[--tree-pill-indent:0px] rail:[--tree-row-pad-start:0px]",
-        // A focusable row (one with an open gesture) is walked with the arrow
-        // keys, so the row the keys are on must show it.
-        onOpen && "focus-ring",
+        // A stop is walked with the arrow keys, so the row the keys are on
+        // must show it.
+        stop && "focus-ring",
         rowActionsAnchor,
         // Each tint co-publishes itself as `--scrim` — the colour the pinned
         // cluster's mask paints so the label it covers dissolves instead of

@@ -1,12 +1,20 @@
 import {
   PLAIN_GESTURE,
+  type Activation,
   type Gesture,
 } from "@plugins/primitives/plugins/link-gesture/core";
+import {
+  FocusGroup,
+  useFocusSequence,
+  useFocusStop,
+  type FocusStopProps,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import {
   createContext,
   useCallback,
   useContext,
   useMemo,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import {
@@ -22,6 +30,7 @@ import {
 } from "@plugins/primitives/plugins/latest-ref/web";
 import type { ExpandChange, LazyChildren, TreeNode } from "../../core";
 import type { TreeItem } from "./types";
+import type { TreeFocus } from "./types";
 
 /**
  * What changes as a tree is used — the selection, the pending focus, the
@@ -82,6 +91,8 @@ export type TreeContextValue<T extends TreeItem> = {
   revealSelected: boolean;
   /** True when the tree has an open gesture (`TreeModelArgs.onOpen`). */
   canOpen: boolean;
+  /** An arrow move selects; Enter opens (`TreeModelArgs.selectionFollowsFocus`). */
+  selectionFollowsFocus: boolean;
   /** True when the tree is in multi-select mode → each row draws a checkbox. */
   multiSelect: boolean;
   /** True when `onCreate` is wired → the root Add and each row's add-child show. */
@@ -96,14 +107,58 @@ export type TreeContextValue<T extends TreeItem> = {
 // at the boundary so each consumer sees its own concrete row type.
 const TreeContext = createContext<unknown>(null);
 
+/**
+ * Around a tree's rows: publishes the model's context to them AND makes the
+ * tree a focus group (`primitives/dom/focus-group`) — every row a stop
+ * (`useTreeRow().stop`), ↑/↓/Home/End along the painted lines (mounted or
+ * not: a windowed renderer's window, inside this provider, mounts the row a
+ * key moves to), ←/→ open, close and step, Tab lands on the selected row.
+ * The keys come with the tree: no renderer can draw one without them.
+ *
+ * `drawn`: the line keys the renderer draws, in the order it draws them,
+ * when that is not `model.flat` as is — a grouped renderer draws its sections
+ * one after another (the model's lines are in rank order) and none of a
+ * collapsed section's rows. The walk, a selection extended by key and ⌘A then
+ * follow it; a line left out is never focused (no window would mount it).
+ */
 export function TreeProvider<T extends TreeItem>({
-  value,
+  model,
+  drawn,
   children,
 }: {
-  value: TreeContextValue<T>;
+  model: { context: TreeContextValue<T>; focus: TreeFocus };
+  drawn?: readonly string[];
   children: ReactNode;
 }) {
-  return <TreeContext.Provider value={value}>{children}</TreeContext.Provider>;
+  return (
+    <TreeContext.Provider value={model.context}>
+      <FocusGroup preferred={model.focus.preferred}>
+        <TreeFocusSequence focus={model.focus} drawn={drawn} />
+        {children}
+      </FocusGroup>
+    </TreeContext.Provider>
+  );
+}
+
+function TreeFocusSequence({
+  focus,
+  drawn,
+}: {
+  focus: TreeFocus;
+  drawn: readonly string[] | undefined;
+}): null {
+  const keys = drawn ?? focus.keys;
+  const { onKey: treeKey } = focus;
+  const onKey = useCallback(
+    (e: KeyboardEvent<HTMLElement>, at: string) => treeKey(e, at, drawn),
+    [treeKey, drawn],
+  );
+  useFocusSequence({
+    keys,
+    onKey,
+    onFocusMove: focus.onFocusMove,
+  });
+  return null;
 }
 
 /**
@@ -144,7 +199,8 @@ export type RowControls = {
   select: (gesture: Gesture) => void;
   /** The URL a ⌘/middle-click on the row opens; absent → the row is no link. */
   selectHref?: () => string;
-  /** The open gesture for this row (double-click / Enter), or `undefined` when
+  /** The open gesture for this row (double-click / F2 / Enter where the
+   *  selection follows focus), or `undefined` when
    *  the tree has none — so the row can tell whether to listen at all. */
   open: (() => void) | undefined;
   /** A single click opens this row instead of selecting it (`openOnActivate`). */
@@ -169,6 +225,13 @@ export type RowControls = {
   beforeRef: (el: HTMLElement | null) => void;
   afterRef: (el: HTMLElement | null) => void;
   childRef: (el: HTMLElement | null) => void;
+  /**
+   * The row as a stop of the tree's focus group: spread on the row element
+   * (or hand to `TreeRowChrome` / `treeRowGestures`, which require it) — its
+   * focusability and its keys in one. Enter / Space run `select` (Enter runs
+   * `open` instead under `selectionFollowsFocus`).
+   */
+  stop: FocusStopProps;
 };
 
 // Published around a row by its renderer (the nested table's row decoration),
@@ -313,6 +376,33 @@ export function useTreeRow<T extends TreeItem>(node: TreeNode<T>): RowControls {
     () => (canOpen ? () => state.get().onOpen?.(node.id) : undefined),
     [canOpen, state, node.id],
   );
+  // Enter / Space activate the row as its click does (`select`: the link
+  // gesture, `expandOnActivate`); where the selection follows focus the row
+  // is already selected, so Enter is the open.
+  const activate = useMemo<Activation>(
+    () =>
+      selectHref
+        ? { open: (gesture: Gesture) => select(gesture), href: selectHref }
+        : () => select(PLAIN_GESTURE),
+    [selectHref, select],
+  );
+  const focusStop = useFocusStop(node.id, {
+    activate,
+    open: ctx.selectionFollowsFocus ? open : undefined,
+  });
+  // Kept by identity while the row's answer is unchanged: the controls are a
+  // context value (only `tabIndex` moves, with the tab stop).
+  const { ref: stopRef, tabIndex, onKeyDown, onFocus } = focusStop;
+  const stop = useMemo<FocusStopProps>(
+    () => ({
+      ref: stopRef,
+      tabIndex,
+      onKeyDown,
+      onFocus,
+      "data-focus-key": node.id,
+    }),
+    [stopRef, tabIndex, onKeyDown, onFocus, node.id],
+  );
   const clickOpens = useLatestSelector(
     state,
     (s) => !!s.onOpen && !!s.openOnActivate?.(node),
@@ -388,6 +478,7 @@ export function useTreeRow<T extends TreeItem>(node: TreeNode<T>): RowControls {
       beforeRef: setBeforeRef,
       afterRef: setAfterRef,
       childRef: wrappedChildRef,
+      stop,
     }),
     [
       isSelected,
@@ -412,6 +503,7 @@ export function useTreeRow<T extends TreeItem>(node: TreeNode<T>): RowControls {
       setBeforeRef,
       setAfterRef,
       wrappedChildRef,
+      stop,
     ],
   );
 }

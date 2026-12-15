@@ -132,7 +132,8 @@ function fieldAbove(group: GroupNode): HTMLElement | null {
  * A stop's keydown, in order: the segment's `onKey` (a tree's ←/→, Shift+↑/↓,
  * ⌘A) → the walk (arrows by axis, Home / End) → Enter runs `open` (else
  * `activate`), Space runs `activate`. `preventDefault` only on a key acted
- * on; Escape is never acted on, so a popover's Escape still closes it.
+ * on; Escape is never acted on (the segment's `onKey` sees it, its answer
+ * ignored), so a popover's Escape still closes it.
  */
 export function onStopKeyDown(
   group: GroupNode,
@@ -140,11 +141,18 @@ export function onStopKeyDown(
   actions: StopActions,
   e: KeyboardEvent<HTMLElement>,
 ): void {
-  if (!ownKey(e) || e.key === "Escape") return;
+  if (!ownKey(e)) return;
   const walk = walkOf(group.root.top!);
   const at = indexIn(walk, { owner: group, key });
   const entry = walk[at];
   const handlers = entry?.unit.sequence?.handlers.current;
+  // Escape is seen (a segment's selection clears) but never acted on here:
+  // its answer is ignored and the event is never prevented, so a popover's
+  // Escape still closes it.
+  if (e.key === "Escape") {
+    handlers?.onKey?.(e, key);
+    return;
+  }
   if (handlers?.onKey !== undefined) {
     const result = handlers.onKey(e, key);
     if (result.kind === "focus") {

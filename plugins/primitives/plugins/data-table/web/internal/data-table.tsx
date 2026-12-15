@@ -676,12 +676,8 @@ export function DataTable<TRow>({
   // scroller (a DataView toolbar above) would push the header down over the
   // first rows, so they pin flush.
   const stickyHeaderOffset = boxStyle ? "0px" : pageHeaderOffset;
-  // The grid's ref: the keyboard host's, the column fit's and ours, one
-  // stable callback.
-  const gridRef = useComposedRef<HTMLElement>(
-    tree?.containerRef,
-    useComposedRef<HTMLElement>(fitGridRef, setGridEl),
-  );
+  // The grid's ref: the column fit's and ours, one stable callback.
+  const gridRef = useComposedRef<HTMLElement>(fitGridRef, setGridEl);
   // A sideways table floors a flexible column at its label (`floorAtLabel`),
   // so overflowing scrolls it rather than collapsing the column to nothing.
   const templateTracks = [
@@ -1020,14 +1016,13 @@ export function DataTable<TRow>({
             ...dtRowPadStartVar.style(OWED_START),
             ...frozenStyle,
           }}
-          // Nesting rows make the grid a treegrid, and the grid the keyboard
-          // host: a key on a focused row walks the painted lines.
+          // Nesting rows make the grid a treegrid (each row is a stop of the
+          // caller's tree focus group, through its decoration).
           role={tree ? "treegrid" : undefined}
           aria-multiselectable={tree?.multiSelectable ? true : undefined}
           ref={gridRef}
           // The fold's host: its direct children are the body's lines.
           {...fold.hostProps}
-          onKeyDown={tree?.onKeyDown}
         >
           {/* The column-header row pins to the scroll viewport at `stickyHeaderOffset`
           (0 by default; a DataView passes its toolbar height so the header stacks

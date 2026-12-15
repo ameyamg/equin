@@ -217,7 +217,12 @@ function TestNested(props: DataViewRenderProps<unknown>): ReactElement {
     (f) => f.id === "title",
   );
   const h = useHierarchyTree({ props, primaryField, options: {} });
-  const model = useTreeModel({ ...h.treeArgs, rows: h.rows, search: h.search });
+  const model = useTreeModel({
+    ...h.treeArgs,
+    rows: h.rows,
+    search: h.search,
+    selectionFollowsFocus: false,
+  });
   // Reported up as the nested table does (`reportExpandAll`): a report is a
   // host state write, so a view whose inputs change identity on every render
   // turns it into an update loop.

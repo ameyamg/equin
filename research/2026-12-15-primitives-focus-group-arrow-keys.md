@@ -238,3 +238,42 @@ what differs from the sketch above, and what parts 2–5 must know:
   mounted stops and the sequences (not their keys). A key mismatch between a
   window's item key and its row's focus key fails silently (no reveal, no
   pin); part 4 may want VirtualRows to hand the row its focus key.
+
+## 2026-12-15 — part 2 (trees) landed: what parts 3–5 must know
+
+- **Escape now reaches `onKey`.** A segment's `onKey` sees Escape (a row
+  selection clears on it); its answer is ignored and the key is never
+  prevented, so an enclosing popover / dialog still closes.
+- **`TreeProvider({ model, drawn? })`** is the tree's `FocusGroup` +
+  `useFocusSequence` over `model.focus.keys` (node ids, "Load more" lines by
+  `moreLineId`; `treeLineKey` / `treeFocusKeys` in tree core). `drawn`: the
+  line keys the renderer draws, in its order, when that is not the model's
+  (the grouped nested table: section after section, none of a collapsed
+  one) — the walk, Shift+↑/↓ and ⌘A follow it; a key left out would throw.
+- **Draggable rows**: pass dnd-kit's source to `treeRowGestures({ drag })`
+  (or `TreeRowChrome`'s `dragAttributes` / `dragListeners`), never spread it
+  beside: its `tabIndex: 0` made every row a Tab stop, and its keyboard
+  `onKeyDown` runs only on keys the stop leaves alone.
+- **`useTreeModel` takes `selectionFollowsFocus: boolean` (required)** and an
+  optional `rowSelection` (the Shift+↑/↓, ⌘A, Escape keys moved from the
+  deleted `useTreeKeyboard` into the tree's `onKey`). `treeKeyMove` now
+  answers only ←/→; ↑/↓/Home/End are the walk's, Enter / Space the stop's.
+  F2 opens (rows only).
+- **A row's stop**: `RowControls.stop` (from `useTreeRow`; `activate` = the
+  `selectHref` link or `select`, `open` only under `selectionFollowsFocus`).
+  `treeRowGestures` requires it and returns it (ref included);
+  `TreeRowChrome` requires `stop` unless the row is inert (all interaction
+  props absent). `useJoinedRef(a, b)` (tree web) joins a renderer's own row
+  ref with the stop's, keeping React 19 cleanups.
+- **DataTable** has no tree keyboard any more (`DataTableTree.containerRef` /
+  `onKeyDown` gone); the nested table spreads the stop through its row
+  decoration.
+- **Part 3 (tag picker)**: its tree runs `selectionFollowsFocus: false`, so
+  Enter / Space on a tree row now PICK (rename moved to double-click, F2 and
+  ⋯). The search results, the Create row, "No tag", "New tag" and the draft
+  row are each `useFocusStop` but outside the tree's group — groups of one
+  (each its own Tab stop, Enter activates) until part 3 joins them into one
+  walk with the search field.
+- **Part 4 (list)**: the list's `rowChrome: "tree"` rows (Pages' Favorites)
+  call `useFocusStop(key, { activate })` with no group around them — groups
+  of one until part 4 puts the list in its focus group.

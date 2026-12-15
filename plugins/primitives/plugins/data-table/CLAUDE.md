@@ -244,8 +244,10 @@ row's lead inset and disclosure slot).
   Pages theme sets). The row's own start margin carries it, so the fill steps
   in with the depth as a `TreeRowChrome`'s does; the `leading` head then pays
   only the content's share of its indent.
-- **`containerRef` / `onKeyDown`** — the keyboard host (`useTreeKeyboard`), on
-  the grid, which takes `role="treegrid"` (its cells `role="gridcell"`).
+- The grid takes `role="treegrid"` (its cells `role="gridcell"`). The keys
+  are not the table's: each row is a stop of the caller's tree focus group
+  (the tree primitive's `TreeProvider`, around the table), carried by its
+  decoration.
 
 Under `tree` the table keeps `data` in the order given: `useDataTable`'s
 `keepOrder` turns its own sort and filter off (the sort state still paints the

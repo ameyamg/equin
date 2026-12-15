@@ -6,7 +6,9 @@ import {
   flatNodeIds,
   flattenVisible,
   moreLineId,
+  treeFocusKeys,
   treeKeyMove,
+  treeLineKey,
   type KeyboardLine,
 } from "./flatten";
 
@@ -50,25 +52,10 @@ const lazy = {
 };
 
 describe("treeKeyMove", () => {
-  test("down and up walk the painted rows, skipping placeholders", () => {
-    expect(treeKeyMove("ArrowDown", "src", lines, lazy)).toEqual({
-      kind: "focus",
-      line: "node",
-      id: "src/main.ts",
-    });
-    expect(treeKeyMove("ArrowDown", "docs", lines, lazy)).toEqual({
-      kind: "focus",
-      line: "node",
-      id: "README.md",
-    });
-    expect(treeKeyMove("ArrowUp", "src", lines, lazy)).toEqual({
-      kind: "none",
-    });
-    expect(treeKeyMove("End", "src", lines, lazy)).toEqual({
-      kind: "focus",
-      line: "node",
-      id: "README.md",
-    });
+  test("only ← / → are its keys: ↑/↓/Home/End are the focus group's walk", () => {
+    for (const key of ["ArrowDown", "ArrowUp", "Home", "End", "Enter"]) {
+      expect(treeKeyMove(key, "src", lines, lazy)).toEqual({ kind: "none" });
+    }
   });
 
   test("right opens a closed row with (possible) children, else steps in", () => {
@@ -179,35 +166,20 @@ describe('a partial level: the "Load more" line', () => {
     expect(childPlaceholder(p, partial, true)).toBeNull();
   });
 
-  test("is a keyboard stop: arrows reach it, Enter grows the level, ← goes to the parent", () => {
+  test("is a stop: its key is in the focus keys, ← goes to the parent", () => {
     const flat = flattenVisible([p, after], (n) =>
       childPlaceholder(n, partial, false),
     );
     const more = moreLineId("p");
-    expect(treeKeyMove("ArrowDown", "p/1", flat, partial)).toEqual({
-      kind: "focus",
-      id: more,
-      line: "more",
-    });
-    expect(treeKeyMove("ArrowDown", more, flat, partial)).toEqual({
-      kind: "focus",
-      id: "q",
-      line: "node",
-    });
-    expect(treeKeyMove("Enter", more, flat, partial)).toEqual({
-      kind: "load",
-      loadMore,
-    });
+    expect(treeFocusKeys(flat)).toEqual(["p", "p/1", more, "q"]);
+    expect(flat.map(treeLineKey)).toEqual(["p", "p/1", more, "q"]);
     expect(treeKeyMove("ArrowLeft", more, flat, partial)).toEqual({
       kind: "focus",
       id: "p",
       line: "node",
     });
-    // End is the LOADED end.
-    expect(treeKeyMove("End", "p", flat.slice(0, 3), partial)).toEqual({
-      kind: "focus",
-      id: more,
-      line: "more",
+    expect(treeKeyMove("ArrowRight", more, flat, partial)).toEqual({
+      kind: "none",
     });
   });
 });

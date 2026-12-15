@@ -25,7 +25,8 @@ function Row({ row }) {
   arrows by the segment's movement, Home / End to the walk's ends) → Enter runs
   `open` (else `activate`), Space runs `activate`. `preventDefault` only on a
   key acted on — an arrow at an edge counts (↑ at the top returns to a
-  `useFocusField`). **Escape is never handled.** Arrows with a modifier never
+  `useFocusField`). **Escape is never handled**: the segment's `onKey` sees it (a
+  row selection clears), its answer is ignored and it is never prevented. Arrows with a modifier never
   reach the walk (a segment takes Shift+↑/↓ in `onKey`).
 - **One tab stop, no list re-render.** The tab stop is FocusGroup state
   published through a `LatestStore` (`latest-ref`); each stop selects
@@ -92,7 +93,11 @@ function Row({ row }) {
     - `useFocusStop`
     - `useTabStopKey`
 - Cross-plugin:
-  - Imported by: `primitives/virtual-rows`
+  - Imported by:
+    - `primitives/data-view/list`
+    - `primitives/tree`
+    - `primitives/virtual-rows`
+    - `tag-tree/picker`
 - Core:
   - Exports (types):
     - `Axis`

@@ -75,7 +75,13 @@ export interface HierarchyTree {
    */
   treeArgs: Omit<
     TreeModelArgs<ProjectedRow<unknown>>,
-    "rows" | "search" | "rootId" | "guides" | "multiSelect"
+    | "rows"
+    | "search"
+    | "rootId"
+    | "guides"
+    | "multiSelect"
+    | "selectionFollowsFocus"
+    | "rowSelection"
   >;
 }
 
@@ -372,7 +378,7 @@ export function useHierarchyTree(args: {
     [hierLazy],
   );
 
-  // The open gesture (double-click / Enter) resolves the REAL row — an alias
+  // The open gesture (double-click / F2 / Enter) resolves the REAL row — an alias
   // opens the row it references, as its activation does.
   const propsOnRowOpen = props.onRowOpen;
   const onOpen = useMemo(

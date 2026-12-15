@@ -138,7 +138,9 @@ import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
 import {
   activationHref,
   runActivation,
+  type Gesture,
 } from "@plugins/primitives/plugins/link-gesture/core";
+import { useFocusStop } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import {
   rowsQueryOf,
@@ -2005,12 +2007,19 @@ function titleRead(config: ListRowConfig, row: unknown): ReactNode {
 // The `rowChrome: "tree"` row: the tree primitive's own row chrome at depth
 // 0, so the row matches a tree row of the same records by construction. One
 // label line — the title truncates; every other body field is a rigid inline
-// cell after it, the way the tree view draws its secondary fields.
-function renderTreeChromeRow(
-  props: ListEntryProps,
-  labelClass: string,
-  presentation: FieldPresentation,
-): ReactNode {
+// cell after it, the way the tree view draws its secondary fields. An
+// activating row is a stop (`useFocusStop`: Enter / Space activate it) — a
+// group of one until the DataView host's focus group joins the list's rows
+// (task-1797340675-qq0ixa).
+function TreeChromeRow({
+  props,
+  labelClass,
+  presentation,
+}: {
+  props: ListEntryProps;
+  labelClass: string;
+  presentation: FieldPresentation;
+}): ReactNode {
   const { config, row, rowKey: key, aggregateCount } = props;
   const { childCount, childrenOpen } = props;
   // An elided value is no cell at all here (no gap left for it).
@@ -2022,8 +2031,20 @@ function renderTreeChromeRow(
   const hasCells =
     cellFields.length > 0 || (aggregateCount != null && aggregateCount > 1);
   const activation = config.rowActivation?.(row);
+  const stop = useFocusStop(key, { activate: activation });
+  // `undefined` stays `undefined`: a non-activating row is no button, and no
+  // stop.
+  const interaction =
+    activation === undefined
+      ? {}
+      : {
+          stop,
+          onSelect: (gesture: Gesture) => runActivation(activation, gesture),
+          selectHref: activationHref(activation),
+        };
   return (
     <TreeRowChrome
+      {...interaction}
       rowKey={key}
       depth={0}
       // Its attached rows (`attach`) fold through the tree row's own
@@ -2036,13 +2057,6 @@ function renderTreeChromeRow(
         ])
       }
       selected={props.selected}
-      // `undefined` stays `undefined`: a non-activating row is no button.
-      onSelect={
-        activation === undefined
-          ? undefined
-          : (gesture) => runActivation(activation, gesture)
-      }
-      selectHref={activationHref(activation)}
       icon={leadingSlot({
         field: config.leadingField,
         row,
@@ -2192,7 +2206,11 @@ function listRowNode(
   if (config.rowChrome === "tree") {
     return (
       <LiveRowScope rowKey={key}>
-        {renderTreeChromeRow(props, toneClass, presentation)}
+        <TreeChromeRow
+          props={props}
+          labelClass={toneClass}
+          presentation={presentation}
+        />
       </LiveRowScope>
     );
   }

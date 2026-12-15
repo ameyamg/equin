@@ -1,9 +1,4 @@
-import type {
-  CSSProperties,
-  KeyboardEvent,
-  ReactNode,
-  RefCallback,
-} from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { ControlSize } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import type { SortState } from "./use-data-table";
 import type { Hook } from "@plugins/framework/plugins/hook-value/core";
@@ -175,10 +170,6 @@ export interface DataTableTree<TRow> {
    * full-span line takes no decoration, no actions and no selection.
    */
   fullSpan?: (row: TRow) => ReactNode | null;
-  /** The keyboard host's ref (`useTreeKeyboard`), attached to the grid. */
-  containerRef?: RefCallback<HTMLElement>;
-  /** The keyboard host's key handler, on the grid (rows are its targets). */
-  onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void;
   /**
    * Wraps the first column's header label in a depth-0 row's head geometry
    * (its lead inset and disclosure slot), so the label sits over the rows'

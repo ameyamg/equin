@@ -13,7 +13,9 @@ export {
   flattenVisible,
   isMoreLineId,
   moreLineId,
+  treeFocusKeys,
   treeKeyMove,
+  treeLineKey,
 } from "./internal/flatten";
 export type {
   ChildPlaceholder,

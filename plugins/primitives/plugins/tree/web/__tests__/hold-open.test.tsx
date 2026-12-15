@@ -29,6 +29,7 @@ function model(holdOpen: boolean) {
       onSelect: () => {},
       setExpanded: () => {},
       holdOpen,
+      selectionFollowsFocus: false,
     }),
   ).result.current;
 }

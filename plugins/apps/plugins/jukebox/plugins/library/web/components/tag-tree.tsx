@@ -226,10 +226,13 @@ function TagTree({
     },
     setExpanded: applyExpanded,
     canCreate: false,
+    // A navigation tree: an arrow only moves focus, Enter opens the tag or
+    // artist (an arrow opening a view per key press would be a tour).
+    selectionFollowsFocus: false,
   });
 
   return (
-    <TreeProvider value={model.context}>
+    <TreeProvider model={model}>
       <RankReorderDndContext
         onDragEnd={model.onDragEnd}
         dragOverlay={model.dragChip}
@@ -370,6 +373,7 @@ function TreeLineRow({
   const controls = useTreeRow(node);
   const chrome = {
     rowId: node.id,
+    stop: controls.stop,
     depth,
     hasChildren: controls.hasChildren,
     isOpen: controls.isOpen,
