@@ -1,5 +1,6 @@
 import {
   decodeHtmlText,
+  linkifyBareUrls,
   rewriteStartTags,
   scanHtml,
   type StartTagRewriter,
@@ -21,7 +22,9 @@ import {
 // (scripts, popups): a `<meta http-equiv="refresh">`, and every link that
 // would open in the frame (any `<a>` / `<area>`, SVG's `xlink:href` too: an
 // http(s) or mailto one opens a new tab, an in-page `#` one stays, anything
-// else is blanked). `<link>` prefetches would reach the sender: cut too. The
+// else is blanked). A URL the sender wrote as bare text (Outlook's Teams
+// invite) is made a link first, as Gmail shows it, so it opens a tab like
+// any other. `<link>` prefetches would reach the sender: cut too. The
 // fitted frame re-mounts its document on any navigation it still sees
 // (`InlineFrame fit`), the last line.
 
@@ -183,7 +186,7 @@ export function renderMailHtml(html: string, links: BodyLinks): string {
   edits.base = (el) => {
     if (el.attr("href") !== undefined) el.setAttribute("href", "");
   };
-  return rewriteStartTags(html, edits);
+  return rewriteStartTags(linkifyBareUrls(html), edits);
 }
 
 const PREVIEW_MAX = 200;

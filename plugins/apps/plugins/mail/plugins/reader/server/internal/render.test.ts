@@ -29,6 +29,13 @@ describe("renderMailHtml", () => {
     );
   });
 
+  test("a URL written as bare text is a link that opens a tab", () => {
+    const html = `<div>Use the link below to join</div><div>https://teams.microsoft.com/meet/361?p=KD&nbsp;</div>`;
+    expect(renderMailHtml(html, links)).toBe(
+      `<div>Use the link below to join</div><div><a href="https://teams.microsoft.com/meet/361?p=KD" target="_blank" rel="noopener noreferrer">https://teams.microsoft.com/meet/361?p=KD</a>&nbsp;</div>`,
+    );
+  });
+
   test("no link can navigate the frame itself", () => {
     const html = `<a href="//evil.example/x" target="_self">a</a><area href="https://e.example" target=_self><a href="javascript:alert(1)">j</a><a href="/root">r</a><svg><a xlink:href="https://s.example">s</a></svg>`;
     expect(renderMailHtml(html, links)).toBe(

@@ -32,7 +32,9 @@ in the header (`ThreadReader`'s `tools`).
   address, tracking pixels still fire), `cid:` images as tokens
   (`inlineImageToken`, the message's `inlineImages`), `http(s)`/`mailto`
   links to a new tab
-  (`allow-popups-to-escape-sandbox`). It cuts what the policy cannot: a
+  (`allow-popups-to-escape-sandbox`) — a URL the sender wrote as bare text
+  (Outlook's Teams invite) made a link first (`html-decode`'s
+  `linkifyBareUrls`), as Gmail shows it. It cuts what the policy cannot: a
   `<meta http-equiv="refresh">`, `<link>` prefetches, `<base>`. An image in a
   `<style>` block is not rewritten: the policy blocks it.
 - **Inline images are the page's to resolve** (`web/internal/inline-images.ts`):

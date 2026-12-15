@@ -45,6 +45,17 @@ replaceElementText(html, "title", "New title"); // same result shape
 - It replaced `HTMLRewriter` in `apps/prototypes/files` with byte-identical
   output over every local prototype (a one-off parity run, since deleted).
 
+## Bare URLs made links (`linkifyBareUrls`)
+
+`linkifyBareUrls(html)` wraps every URL written as plain text
+(`http(s)://…`, `www.…` → `https://`) in `<a href="…">`, as a mail client
+shows a message — Outlook's Teams invite writes its join URL as bare text.
+Text inside an `<a>`, a control, `<head>`, `<script>`, `<style>`,
+`<template>`, `<title>` or a comment is left alone; trailing sentence
+punctuation, a closing bracket the URL did not open and a `&nbsp;` stay
+outside. The match is read off the raw text, so the `href` is the same bytes
+(a `&amp;` stays one); every other byte comes back as written.
+
 ## The text a reader sees (`htmlVisibleText`)
 
 ```ts
@@ -150,6 +161,7 @@ attribute values and text, as the `HTMLRewriter` callers always did.
   - Exports (values):
     - `decodeHtmlText`
     - `htmlVisibleText`
+    - `linkifyBareUrls`
     - `readHtmlAttr`
     - `replaceElementText`
     - `rewriteStartTag`

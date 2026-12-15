@@ -70,7 +70,7 @@ interface RawAttribute {
 }
 
 /** A start tag with the source positions an edit splices at. */
-interface RawStartTag {
+export interface RawStartTag {
   name: string;
   /** First occurrence of each name, in source order. */
   attributes: RawAttribute[];
@@ -82,9 +82,10 @@ interface RawStartTag {
   end: number;
 }
 
-interface Walker {
+export interface Walker {
   onStartTag?(tag: RawStartTag): void;
-  onText?(raw: string): void;
+  /** `start` is the index of the text's first character in the source. */
+  onText?(raw: string, start: number): void;
   /** `start` is the index of the end tag's `<`; `null` when the close is implied. */
   onEndTag?(name: string, start: number | null): void;
 }
@@ -98,7 +99,8 @@ const LEADING_HTML_SPACE = new RegExp(`^[${HTML_SPACE}]+`);
 const NAME_REST = new RegExp(`^[^${HTML_SPACE}/>=]*`);
 const IS_HTML_SPACE = new RegExp(`[${HTML_SPACE}]`);
 
-function walk(html: string, walker: Walker): void {
+/** The raw walk every read and edit of this module is built on (module-internal: not in the barrel). */
+export function walk(html: string, walker: Walker): void {
   let attributes: RawAttribute[] = [];
   let nameEnd = 0;
   const parser: Parser = new Parser(
@@ -139,7 +141,7 @@ function walk(html: string, walker: Walker): void {
         attributes = [];
       },
       ontext(data) {
-        walker.onText?.(data);
+        walker.onText?.(data, parser.startIndex);
       },
       onclosetag(name, isImplied) {
         walker.onEndTag?.(name, isImplied ? null : parser.startIndex);
