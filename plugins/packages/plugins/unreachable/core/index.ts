@@ -8,6 +8,7 @@ export {
 export { unreachableCodeOfText } from "./internal/text";
 export {
   unreachableFailure,
+  unreachableFailureIn,
   UnreachableFailureSchema,
   type UnreachableFailure,
 } from "./internal/failure";

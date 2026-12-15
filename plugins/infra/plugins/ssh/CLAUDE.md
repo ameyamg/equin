@@ -22,6 +22,15 @@ plus an `SshCredential`:
 
 Every other flag of the block is the same for both (`isolationOptions`).
 
+## A dial that never reached the host
+
+Every `SshFailure` carries a required `dial: UnreachableFailure | null`
+(packages/unreachable): set for `dns` / `unreachable` (the code read from
+stderr, `dialCode`; `ENOTFOUND` for a `dns` that names none), null for every
+other kind. It is not told to the internet monitor here — a CLI process has
+none — so the backend that keeps it calls infra/health/internet's
+`noteUnreachable` (deployments' ledger does, on closing the run).
+
 ## One-shot vs long-lived
 
 | The work | Use |

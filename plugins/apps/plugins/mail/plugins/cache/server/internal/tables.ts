@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UnreachableFailureSchema } from "@plugins/packages/plugins/unreachable/core";
 import {
   boolean,
   foreignKey,
@@ -30,6 +31,13 @@ export const SyncFailureSchema = z.object({
   at: z.string(),
   kind: z.enum(["offline", "not-connected", "fault"]),
   message: z.string(),
+  /**
+   * A `fault` whose cause chain holds a call that never reached its host
+   * (`unreachableFailureIn`): that call, so the Email row folds it under the
+   * internet cause while this computer is offline. Null otherwise; a row
+   * written before the field existed reads null.
+   */
+  dial: UnreachableFailureSchema.nullable().default(null),
 });
 
 // The Mail cache (design §3: research/2026-11-26-apps-mail-on-demand-cache-provider.md).

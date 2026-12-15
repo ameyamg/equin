@@ -11,6 +11,7 @@ import { namespaceClusterSync } from "@plugins/database/core";
  */
 import { gatewayPortSync } from "@plugins/infra/plugins/launcher/plugins/gateway-port/data-dirs";
 import { writeFileSync } from "node:fs";
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, or } from "drizzle-orm";
@@ -119,12 +120,22 @@ export const SETTLE_SILENCE_SEC = 30;
  * `remedy` is where the fix is when it is somewhere in the app (connect an
  * account): printed as its own line (`failureLines`), which the Deploy app
  * reads back onto the run and draws as the action itself.
+ *
+ * `dial` is the SSH dial that never reached the box (`SshFailure.dial`), so
+ * the run's failure folds under the internet cause while this computer is
+ * offline; null for every refusal that is not a failed dial.
  */
 export function refuse(
   message: string,
   remedy: DeployRemedy | null = null,
+  dial: UnreachableFailure | null = null,
 ): never {
-  for (const line of failureLines({ kind: "refusal", message, remedy })) {
+  for (const line of failureLines({
+    kind: "refusal",
+    message,
+    remedy,
+    dial,
+  })) {
     console.error(line);
   }
   process.exit(1);
@@ -179,7 +190,11 @@ export function sshFailed(
     case "auth":
     case "host-key-mismatch":
     case "unknown":
-      return refuse(`${sentence}\n${failure.stderr}${note}`);
+      return refuse(
+        `${sentence}\n${failure.stderr}${note}`,
+        null,
+        failure.dial,
+      );
   }
 }
 

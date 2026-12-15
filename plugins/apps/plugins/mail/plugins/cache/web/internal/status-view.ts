@@ -89,13 +89,16 @@ export function mailHealthOf(
       state: "unknown",
       summary: `Offline — showing cached mail${s.syncedAt === null ? "" : `, synced ${clock(s.syncedAt, fmt)}`}`,
     };
-  if (s.syncFailure !== null)
-    return {
-      state: "attention",
-      causedBy: ownFailure,
+  if (s.syncFailure !== null) {
+    const words = {
+      state: "attention" as const,
       title: "Mail sync failing",
       summary: `Since ${clock(s.syncFailure.at, fmt)}: ${s.syncFailure.message}`,
     };
+    return s.syncFailure.dial === null
+      ? { ...words, causedBy: ownFailure }
+      : unreachableStatus(s.syncFailure.dial, words);
+  }
   const push = s.changeSignal.push;
   if (push.kind === "down") {
     const words = {

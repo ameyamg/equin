@@ -1,4 +1,8 @@
 import {
+  unreachableFailureIn,
+  type UnreachableFailure,
+} from "@plugins/packages/plugins/unreachable/core";
+import {
   and,
   asc,
   desc,
@@ -3586,6 +3590,7 @@ export function createMailCache(deps: MailCacheDeps) {
     let failure: {
       kind: "offline" | "not-connected" | "fault";
       message: string;
+      dial: UnreachableFailure | null;
     } | null = null;
     let recorded = true;
     try {
@@ -3598,11 +3603,13 @@ export function createMailCache(deps: MailCacheDeps) {
       ) {
         // `account()` refuses not-connected (and offline with nothing held,
         // which a held account with a cursor never is).
-        failure = { kind: "not-connected", message };
+        failure = { kind: "not-connected", message, dial: null };
       } else if (err instanceof MailUnreachableError) {
-        failure = { kind: "offline", message };
+        failure = { kind: "offline", message, dial: null };
       } else {
-        failure = { kind: "fault", message };
+        // A fault some layer wrapped around a call that never reached its
+        // host: kept classified, so the row folds it under an outage.
+        failure = { kind: "fault", message, dial: unreachableFailureIn(err) };
         deps.onBackgroundError("sync", err);
       }
     }
@@ -4621,7 +4628,9 @@ export function createMailCache(deps: MailCacheDeps) {
             },
       syncedAt: row.syncedAt?.toISOString() ?? null,
       syncFailure:
-        f === null ? null : { at: f.at, kind: f.kind, message: f.message },
+        f === null
+          ? null
+          : { at: f.at, kind: f.kind, message: f.message, dial: f.dial },
     };
   }
 

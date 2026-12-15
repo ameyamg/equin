@@ -15,6 +15,7 @@ import {
   classify,
   classifyTunnelStderr,
   tunnelUnreachableCode,
+  dialCode,
   classifyTunnelStderrLine,
   isForwardTargetRefusal,
   failureMessage,
@@ -26,12 +27,14 @@ const SSH_FAIL = 255;
 
 describe("dns", () => {
   test("macOS/BSD resolver wording", () => {
-    const stderr = "ssh: Could not resolve hostname nope.invalid: nodename nor servname provided, or not known\n";
+    const stderr =
+      "ssh: Could not resolve hostname nope.invalid: nodename nor servname provided, or not known\n";
     expect(classify(SSH_FAIL, null, stderr, false)).toBe("dns");
   });
 
   test("glibc resolver wording", () => {
-    const stderr = "ssh: Could not resolve hostname deploy.example: Name or service not known\n";
+    const stderr =
+      "ssh: Could not resolve hostname deploy.example: Name or service not known\n";
     expect(classify(SSH_FAIL, null, stderr, false)).toBe("dns");
   });
 });
@@ -48,7 +51,8 @@ describe("unreachable", () => {
   });
 
   test("network is unreachable", () => {
-    const stderr = "ssh: connect to host 2a01:4f8::1 port 22: Network is unreachable\n";
+    const stderr =
+      "ssh: connect to host 2a01:4f8::1 port 22: Network is unreachable\n";
     expect(classify(SSH_FAIL, null, stderr, false)).toBe("unreachable");
   });
 
@@ -60,12 +64,14 @@ describe("unreachable", () => {
 
 describe("timeout", () => {
   test("linux connect timeout", () => {
-    const stderr = "ssh: connect to host 192.0.2.1 port 22: Connection timed out\n";
+    const stderr =
+      "ssh: connect to host 192.0.2.1 port 22: Connection timed out\n";
     expect(classify(SSH_FAIL, null, stderr, false)).toBe("timeout");
   });
 
   test("macOS connect timeout", () => {
-    const stderr = "ssh: connect to host 192.0.2.1 port 22: Operation timed out\n";
+    const stderr =
+      "ssh: connect to host 192.0.2.1 port 22: Operation timed out\n";
     expect(classify(SSH_FAIL, null, stderr, false)).toBe("timeout");
   });
 
@@ -89,12 +95,14 @@ describe("auth", () => {
   });
 
   test("publickey among several offered methods", () => {
-    const stderr = "deploy@example.com: Permission denied (publickey,password,keyboard-interactive).\n";
+    const stderr =
+      "deploy@example.com: Permission denied (publickey,password,keyboard-interactive).\n";
     expect(classify(SSH_FAIL, null, stderr, false)).toBe("auth");
   });
 
   test("too many authentication failures", () => {
-    const stderr = "Received disconnect from 1.2.3.4 port 22:2: Too many authentication failures\n";
+    const stderr =
+      "Received disconnect from 1.2.3.4 port 22:2: Too many authentication failures\n";
     expect(classify(SSH_FAIL, null, stderr, false)).toBe("auth");
   });
 });
@@ -144,14 +152,16 @@ describe("command-failed", () => {
     // The remote command connected fine and printed its own diagnostic that
     // happens to collide with OpenSSH's wording. Reading it as an ssh-layer
     // failure would blame the wrong hop entirely.
-    const stderr = "curl: (7) Failed to connect to localhost port 8080: Connection refused\n";
+    const stderr =
+      "curl: (7) Failed to connect to localhost port 8080: Connection refused\n";
     expect(classify(7, null, stderr, false)).toBe("command-failed");
   });
 });
 
 describe("unknown", () => {
   test("an unrecognized 255 stays unknown and keeps its stderr", () => {
-    const stderr = "ssh: Something entirely new went wrong in a future OpenSSH\n";
+    const stderr =
+      "ssh: Something entirely new went wrong in a future OpenSSH\n";
     const kind = classify(SSH_FAIL, null, stderr, false);
     expect(kind).toBe("unknown");
     // The raw diagnostic is what reaches the user — nothing is invented.
@@ -163,7 +173,9 @@ describe("unknown", () => {
   test("empty stderr on 255 stays unknown with a stated fallback", () => {
     const kind = classify(SSH_FAIL, null, "", false);
     expect(kind).toBe("unknown");
-    expect(failureMessage(kind, "")).toBe("SSH failed for an unrecognized reason.");
+    expect(failureMessage(kind, "")).toBe(
+      "SSH failed for an unrecognized reason.",
+    );
   });
 
   test("killed by a signal that was NOT our deadline", () => {
@@ -180,19 +192,22 @@ describe("ownFailureExit: null (scp)", () => {
   test("an ssh-layer failure behind scp's exit 1 is still classified", () => {
     // The default convention would have called this "command-failed" on the
     // status alone and never read the diagnostic — blaming the wrong hop.
-    const stderr = "ssh: connect to host 1.2.3.4 port 22: Connection refused\nlost connection\n";
+    const stderr =
+      "ssh: connect to host 1.2.3.4 port 22: Connection refused\nlost connection\n";
     expect(classify(1, null, stderr, false, SCP)).toBe("unreachable");
   });
 
   test("a rejected key behind scp's exit 1 is still auth", () => {
-    const stderr = "root@1.2.3.4: Permission denied (publickey).\nscp: Connection closed\n";
+    const stderr =
+      "root@1.2.3.4: Permission denied (publickey).\nscp: Connection closed\n";
     expect(classify(1, null, stderr, false, SCP)).toBe("auth");
   });
 
   test("a copy failure stays unknown and keeps its stderr", () => {
     // Not an ssh-layer failure and not a remote command either, so there is no
     // kind to claim — the diagnostic is the answer.
-    const stderr = "scp: dest open \"/srv/equin/website/releases/r1/app\": Permission denied\n";
+    const stderr =
+      'scp: dest open "/srv/equin/website/releases/r1/app": Permission denied\n';
     const kind = classify(1, null, stderr, false, SCP);
     expect(kind).toBe("unknown");
     expect(failureMessage(kind, stderr)).toBe(
@@ -330,5 +345,24 @@ describe("tunnelUnreachableCode", () => {
     expect(
       tunnelUnreachableCode("Timeout, server 1.2.3.4 not responding."),
     ).toBeNull();
+  });
+});
+
+describe("dialCode", () => {
+  test("a dial kind names the code its stderr says", () => {
+    expect(
+      dialCode(
+        "unreachable",
+        "ssh: connect to host 1.2.3.4 port 22: No route to host",
+      ),
+    ).toBe("EHOSTUNREACH");
+    // An old OpenSSH whose words are none of the resolver's: the kind says it.
+    expect(dialCode("dns", "ssh: hostname lookup failed")).toBe("ENOTFOUND");
+  });
+
+  test("every other kind reached, or may have reached, the host", () => {
+    expect(dialCode("timeout", "Operation timed out")).toBeNull();
+    expect(dialCode("command-failed", "Connection refused")).toBeNull();
+    expect(dialCode("auth", "Permission denied (publickey).")).toBeNull();
   });
 });

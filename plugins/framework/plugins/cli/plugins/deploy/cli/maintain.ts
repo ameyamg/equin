@@ -98,6 +98,8 @@ async function followReboot(
         case "host-key-mismatch":
           return refuse(
             `after its reboot, ${target.server.name} refused this computer's SSH (${result.kind}): ${result.message}`,
+            null,
+            result.dial,
           );
       }
     } else {

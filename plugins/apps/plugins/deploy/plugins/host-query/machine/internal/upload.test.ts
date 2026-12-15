@@ -184,6 +184,7 @@ describe("uploadOverSsh", () => {
           message: "install failed",
           stderr: "denied",
           exitCode: 1,
+          dial: null,
         }),
         sshUpload: async () => {
           uploaded = true;

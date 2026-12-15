@@ -48,7 +48,14 @@ async function run(uid: string, user: string) {
 }
 
 function failure(exitCode: number, stderr: string): SshFailure {
-  return { ok: false, kind: "command-failed", message: "", stderr, exitCode };
+  return {
+    ok: false,
+    kind: "command-failed",
+    message: "",
+    stderr,
+    exitCode,
+    dial: null,
+  };
 }
 
 describe("lockedScriptCommand", () => {

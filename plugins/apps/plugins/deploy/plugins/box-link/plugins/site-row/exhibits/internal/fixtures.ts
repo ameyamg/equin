@@ -88,6 +88,7 @@ const DONE_RUN = {
   startedAt: new Date(Date.now() - 6 * 86_400_000).toISOString(),
   finishedAt: new Date(Date.now() - 6 * 86_400_000 + 72_000).toISOString(),
   message: null,
+  dial: null,
 };
 
 const ID = "dpl-1795000000001-exh1";

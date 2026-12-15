@@ -24,6 +24,7 @@ import {
   type DeployFault,
   type DeployRemedy,
 } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 import type { DeployLeg } from "./legs";
 
 /**
@@ -81,6 +82,12 @@ export interface VerbFailure {
   readonly message: string;
   readonly remedy: DeployRemedy | null;
   readonly fault: DeployFault | null;
+  /**
+   * The refusal's dial line: the leg's connection never reached the box
+   * (offline). Null for every other ending — a fault and a killed leg reached
+   * it, or never said.
+   */
+  readonly dial: UnreachableFailure | null;
 }
 
 /**
@@ -96,17 +103,37 @@ export interface VerbFailure {
  */
 export function verbFailure(ending: VerbEnding): VerbFailure {
   if (ending.exitCode === HARD_KILL_EXIT_CODE && ending.signalCode === null) {
-    return { message: hardKilledMessage(ending), remedy: null, fault: null };
+    return {
+      message: hardKilledMessage(ending),
+      remedy: null,
+      fault: null,
+      dial: null,
+    };
   }
   if (ending.signalCode !== null) {
-    return { message: killedMessage(ending), remedy: null, fault: null };
+    return {
+      message: killedMessage(ending),
+      remedy: null,
+      fault: null,
+      dial: null,
+    };
   }
   const refusal = readRefusal(ending.lines);
   switch (refusal.kind) {
     case "refused":
-      return { message: refusal.message, remedy: refusal.remedy, fault: null };
+      return {
+        message: refusal.message,
+        remedy: refusal.remedy,
+        fault: null,
+        dial: refusal.dial,
+      };
     case "fault":
-      return { message: refusal.message, remedy: null, fault: refusal.fault };
+      return {
+        message: refusal.message,
+        remedy: null,
+        fault: refusal.fault,
+        dial: null,
+      };
     case "malformed-remedy":
       // A CLI and this reader out of step: keep the sentence, and say loudly
       // that its remedy was lost rather than dropping it unseen.
@@ -116,6 +143,7 @@ export function verbFailure(ending: VerbEnding): VerbFailure {
           `${refusal.line})`,
         remedy: null,
         fault: null,
+        dial: refusal.dial,
       };
     case "none": {
       // The CLI ended non-zero without declaring why: every declared exit
@@ -131,6 +159,7 @@ export function verbFailure(ending: VerbEnding): VerbFailure {
           step: `${ending.verb}:unexpected-exit`,
           output: ending.lines.join("\n"),
         },
+        dial: null,
       };
     }
   }

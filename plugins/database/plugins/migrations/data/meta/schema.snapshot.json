@@ -1,6 +1,6 @@
 {
-  "id": "b734136d-d5ee-408c-b0ab-5bd2f175f706",
-  "prevId": "b80738d0-73e4-42a2-8767-7f8c0951ee61",
+  "id": "29783dab-5145-4a1a-8ea1-b5b9da995da7",
+  "prevId": "b734136d-d5ee-408c-b0ab-5bd2f175f706",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2671,6 +2671,12 @@
         },
         "remedy": {
           "name": "remedy",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dial": {
+          "name": "dial",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false

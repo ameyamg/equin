@@ -3696,7 +3696,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "deploy.run-history:rows"
               - `resource.declare` "deploy.runs"
               - `report-kind` "deploy-script-fault"
-            - Uses: 28 symbols — full list in [`plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md)
+            - Uses: 29 symbols — full list in [`plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md)
               - `infra/jobs` ×3
               - `release/bundles` ×3
               - `release` ×3
@@ -3710,6 +3710,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `config_v2.getConfig`
               - `database.db`
               - `ids.IdKinds`
+              - `infra/health/internet.noteUnreachable`
               - `infra/paths.worktreeArtifacts`
               - `infra/retention.defineRetention`
               - `primitives/log-channels.defineLogSink`
@@ -3748,25 +3749,20 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `DELETE /api/deploy/deployments/:id`
               - `POST /api/deploy/deployments/:id/run`
           - Core:
-            - Uses:
-              - `fields.nullable`
+            - Uses: 21 symbols — full list in [`plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md)
+              - `ids` ×3
+              - `network/live` ×3
+              - `fields/text/config` ×2
+              - `packages/list-bound` ×2
+              - `packages/unreachable` ×2
               - `fields/date/config.dateField`
               - `fields/identifier/config.identifierField`
               - `fields/int/config.intField`
               - `fields/json/config.jsonField`
               - `fields/string-list/config.stringListField`
-              - `fields/text/config.enumTextField`
-              - `fields/text/config.textField`
-              - `ids.defineIdKind`
-              - `ids.idKindField`
-              - `ids.IdOf`
+              - `fields.nullable`
               - `infra/endpoints.defineEndpoint`
               - `infra/entities.entityRef`
-              - `network/live.liveCollection`
-              - `network/live.LiveRowsCollection`
-              - `network/live.liveValue`
-              - `packages/list-bound.wholeList`
-              - `packages/list-bound.wholeRecord`
               - `primitives/pane.defineRoute`
             - Exports (types):
               - `CreateDeploymentBody`
@@ -47498,6 +47494,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/deploy/box-link/link`
               - `apps/deploy/box-link/site-row`
+              - `apps/deploy/deployments`
               - `apps/mail/cache`
               - `backup`
               - `debug/billing`
@@ -56254,6 +56251,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `apps/deploy/box-link`
           - `apps/deploy/box-link/link`
+          - `apps/deploy/deployments`
           - `apps/mail/cache`
           - `apps/mail/providers/gmail`
           - `backup`
@@ -56279,6 +56277,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unreachableCodeOfText`
           - `UnreachableError`
           - `unreachableFailure`
+          - `unreachableFailureIn`
           - `UnreachableFailureSchema`
     - **`value-patch`** — A JSON value's change as what changed: diffValue(prev, next) → set / append / push ops at paths (null when the root itself changed), applyValuePatch(base, ops) → the next value, copy-on-write so every untouched subtree keeps its identity. What a pushed live value declared `patches: true` ships instead of its whole value.
       - Cross-plugin:

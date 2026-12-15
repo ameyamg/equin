@@ -73,7 +73,10 @@ const DIAL_ROWS: ReadonlyArray<PatternRow<SharedKind>> = [
   },
   {
     kind: "auth",
-    patterns: ["permission denied (publickey", "too many authentication failures"],
+    patterns: [
+      "permission denied (publickey",
+      "too many authentication failures",
+    ],
   },
 ];
 
@@ -103,7 +106,9 @@ export function classify(
   signalCode: string | null,
   stderr: string,
   timedOut: boolean,
-  opts: { ownFailureExit: number | null } = { ownFailureExit: SSH_OWN_FAILURE_EXIT },
+  opts: { ownFailureExit: number | null } = {
+    ownFailureExit: SSH_OWN_FAILURE_EXIT,
+  },
 ): SshFailureKind {
   // Our deadline wins over everything: whatever ssh was about to say, the
   // reason the caller has no answer is that time ran out.
@@ -153,7 +158,9 @@ export function failureMessage(kind: SshFailureKind, stderr: string): string {
       return "Connected and authenticated, but the remote command failed.";
     case "unknown":
       // No summary to invent — the diagnostic IS the message.
-      return firstMeaningfulLine(stderr) || "SSH failed for an unrecognized reason.";
+      return (
+        firstMeaningfulLine(stderr) || "SSH failed for an unrecognized reason."
+      );
   }
 }
 
@@ -274,7 +281,18 @@ export function classifyTunnelStderr(stderr: string): SshTunnelFailureKind {
  * target's own refusal is never read as the session's.
  */
 export function tunnelUnreachableCode(stderr: string): UnreachableCode | null {
-  const kind = classifyTunnelStderr(stderr);
+  return dialCode(classifyTunnelStderr(stderr), stderr);
+}
+
+/**
+ * The could-not-reach code of an ssh / scp failure of `kind`, read from its
+ * stderr — `null` unless the kind is a dial failure (`dns` / `unreachable`).
+ * A forward target's own refusal is never read as the session's.
+ */
+export function dialCode(
+  kind: SshFailureKind | SshTunnelFailureKind,
+  stderr: string,
+): UnreachableCode | null {
   if (kind !== "dns" && kind !== "unreachable") return null;
   const evidence = stderr
     .split("\n")

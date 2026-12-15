@@ -152,7 +152,15 @@ Every exit of the CLI declares which of two kinds it is (`DeployFailure`,
   it connected, ran, and exited non-zero. The CLI prints a `deploy-fault:`
   line (the step, stably named, and the box's output) after the sentence.
   SSH failures go through `sshFailed`, whose exhaustive switch on
-  `SshFailureKind` decides: only `command-failed` is a fault.
+  `SshFailureKind` decides: only `command-failed` is a fault. A refusal
+  whose ssh never reached the box (`SshFailure.dial`: dns / unreachable)
+  also prints a `deploy-dial:` line (an `UnreachableFailure`); the ledger
+  reads it back (`readRefusal` → `VerbFailure.dial`, required), stores it on
+  the run (`deploy_runs.dial`, the live run's `dial`) and asks the internet
+  monitor (`noteUnreachable`) — so the site's health row folds a deploy that
+  failed offline (the daily window with no network) under the internet
+  cause instead of "Deploy failed" amber. `failRun`'s own failures write
+  null.
 
 A leg that exits non-zero with neither line is the CLI itself crashing, so
 `verbFailure` reads it as a fault too (`<leg>:unexpected-exit`); a killed leg
@@ -569,7 +577,7 @@ default, a left rail revealing each (`useRevealSection`).
     - `resource.declare` "deploy.run-history:rows"
     - `resource.declare` "deploy.runs"
     - `report-kind` "deploy-script-fault"
-  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra/jobs` ×3
     - `release/bundles` ×3
     - `release` ×3
@@ -583,6 +591,7 @@ default, a left rail revealing each (`useRevealSection`).
     - `config_v2.getConfig`
     - `database.db`
     - `ids.IdKinds`
+    - `infra/health/internet.noteUnreachable`
     - `infra/paths.worktreeArtifacts`
     - `infra/retention.defineRetention`
     - `primitives/log-channels.defineLogSink`
@@ -621,25 +630,20 @@ default, a left rail revealing each (`useRevealSection`).
     - `DELETE /api/deploy/deployments/:id`
     - `POST /api/deploy/deployments/:id/run`
 - Core:
-  - Uses:
-    - `fields.nullable`
+  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ids` ×3
+    - `network/live` ×3
+    - `fields/text/config` ×2
+    - `packages/list-bound` ×2
+    - `packages/unreachable` ×2
     - `fields/date/config.dateField`
     - `fields/identifier/config.identifierField`
     - `fields/int/config.intField`
     - `fields/json/config.jsonField`
     - `fields/string-list/config.stringListField`
-    - `fields/text/config.enumTextField`
-    - `fields/text/config.textField`
-    - `ids.defineIdKind`
-    - `ids.idKindField`
-    - `ids.IdOf`
+    - `fields.nullable`
     - `infra/endpoints.defineEndpoint`
     - `infra/entities.entityRef`
-    - `network/live.liveCollection`
-    - `network/live.LiveRowsCollection`
-    - `network/live.liveValue`
-    - `packages/list-bound.wholeList`
-    - `packages/list-bound.wholeRecord`
     - `primitives/pane.defineRoute`
   - Exports (types):
     - `CreateDeploymentBody`

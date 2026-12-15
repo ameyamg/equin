@@ -1,3 +1,4 @@
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 import type { SshFailureKind } from "../../core";
 
 /**
@@ -57,6 +58,15 @@ export interface SshFailure {
   stderr: string;
   /** `null` when the child was killed by a signal (incl. our own deadline). */
   exitCode: number | null;
+  /**
+   * The dial that never reached the host (`dns` / `unreachable`: the name did
+   * not resolve, no route, nothing listening), as a caller keeps it — so a
+   * health row can fold it under the internet cause; `null` for every other
+   * failure (the host was reached, or may have been). Not told to the
+   * internet monitor here (a CLI process has none): the backend that keeps it
+   * calls infra/health/internet's `noteUnreachable`.
+   */
+  dial: UnreachableFailure | null;
 }
 
 /**

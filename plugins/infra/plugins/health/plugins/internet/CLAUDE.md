@@ -155,6 +155,7 @@ updates row, which records nothing for an unreachable upstream) needs none.
   - Imported by:
     - `apps/deploy/box-link/link`
     - `apps/deploy/box-link/site-row`
+    - `apps/deploy/deployments`
     - `apps/mail/cache`
     - `backup`
     - `debug/billing`

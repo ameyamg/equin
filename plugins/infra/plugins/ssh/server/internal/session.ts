@@ -23,7 +23,7 @@ import { readFile } from "@plugins/packages/plugins/timed-fs/core";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnCaptured } from "@plugins/infra/plugins/spawn/core";
-import { classify, failureMessage } from "./classify";
+import { classify, dialCode, failureMessage } from "./classify";
 import type { SshFailure, SshTarget } from "./types";
 
 /**
@@ -313,12 +313,17 @@ export async function runHermetic(opts: {
         ownFailureExit,
       },
     );
+    const code = dialCode(kind, result.stderr);
     return {
       ok: false,
       kind,
       message: failureMessage(kind, result.stderr),
       stderr: result.stderr,
       exitCode,
+      dial:
+        code === null
+          ? null
+          : { kind: "unreachable", host: target.host, code, at: Date.now() },
     };
   } finally {
     await session.dispose();

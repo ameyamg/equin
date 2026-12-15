@@ -1,5 +1,6 @@
 import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, it } from "bun:test";
+import { INTERNET_CAUSE } from "@plugins/infra/plugins/health/plugins/internet/core";
 import type { LinkState } from "@plugins/apps/plugins/deploy/plugins/box-link/core";
 import type { SiteHealth } from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link/core";
 
@@ -24,10 +25,12 @@ function site(
   state: LinkState | "main-only",
   {
     run = null,
+    dial = null,
     behind = 0,
     publicPath = { kind: "ok", since: T },
   }: {
     run?: RunStatus | null;
+    dial?: NonNullable<SiteHealth["run"]>["dial"];
     behind?: number;
     publicPath?: SiteHealth["publicPath"];
   } = {},
@@ -62,6 +65,7 @@ function site(
             startedAt: new Date(T).toISOString(),
             finishedAt: run === "running" ? null : new Date(T).toISOString(),
             message: run === "failed" ? "health check failed" : null,
+            dial,
           },
     release: {
       kind: "known",
@@ -115,10 +119,25 @@ describe("siteStatus", () => {
     expect(siteStatus(down, fmt).state).toBe("info");
   });
 
+  it("a deploy that failed because its ssh never reached the box is caused by the internet", () => {
+    const dial = {
+      kind: "unreachable",
+      host: "box.example",
+      code: "ENOTFOUND",
+      at: T,
+    } as const;
+    expect(siteStatus(site(LIVE, { run: "failed", dial }), fmt)).toMatchObject({
+      state: "attention",
+      summary: "Deploy failed",
+      causedBy: { cause: INTERNET_CAUSE, at: T },
+    });
+  });
+
   it("needs attention after a failed deploy, or a release too old", () => {
-    expect(siteStatus(site(LIVE, { run: "failed" }), fmt).state).toBe(
-      "attention",
-    );
+    expect(siteStatus(site(LIVE, { run: "failed" }), fmt)).toMatchObject({
+      state: "attention",
+      causedBy: ownFailure,
+    });
     expect(
       siteStatus(site({ kind: "outdated", reason: "route-missing" }), fmt)
         .state,

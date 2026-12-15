@@ -13,6 +13,7 @@ import { entityRef } from "@plugins/infra/plugins/entities/core";
 import { idKindField } from "@plugins/ids/core";
 import { deployRunIdKind } from "./id-kinds";
 import { DeployRemedySchema } from "./refusal";
+import { UnreachableFailureSchema } from "@plugins/packages/plugins/unreachable/core";
 import {
   liveCollection,
   liveValue,
@@ -172,6 +173,12 @@ export const DeployRunSchema = z.object({
    */
   remedy: DeployRemedySchema.nullable(),
   /**
+   * On a failure whose connection never reached the box (the CLI's dial line,
+   * `./refusal`): that dial, so the site's health row folds it under the
+   * internet cause while this computer is offline. Null on every other run.
+   */
+  dial: UnreachableFailureSchema.nullable(),
+  /**
    * A `needs-approval` run's links: the ids of the site Settings tab's sections
    * where what it waits on is approved (`DeployGatesVerdict.resolveIn`). Empty
    * on every other run.
@@ -253,6 +260,8 @@ export const DeployRunRecordSchema = z.object({
   message: z.string().nullable(),
   /** What clears the refusal, as data — as on the live run. */
   remedy: DeployRemedySchema.nullable(),
+  /** The dial that never reached the box — as on the live run. */
+  dial: UnreachableFailureSchema.nullable(),
   /** Where a held run is approved — as on the live run. */
   approvalSections: wholeList(z.string(), { reason: APPROVAL_SECTIONS_WHOLE }),
 });
@@ -321,6 +330,8 @@ export const deployRunFields = {
   message: nullable(textField({ label: "Message" })),
   /** On a refusal with a fix elsewhere in the app: that place (`DeployRemedy`). */
   remedy: nullable(jsonField({ schema: DeployRemedySchema })),
+  /** On a failure that never reached the box: that dial (`UnreachableFailure`). */
+  dial: nullable(jsonField({ schema: UnreachableFailureSchema })),
   /**
    * A `needs-approval` run's links: the deployment-pane section ids where what
    * it waits on is approved. Empty on every other run.

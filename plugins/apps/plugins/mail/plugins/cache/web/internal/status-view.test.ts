@@ -69,6 +69,7 @@ describe("the Mail row", () => {
             at: "2026-11-26T10:01:00.000Z",
             kind: "fault",
             message: "boom",
+            dial: null,
           },
         }),
       ),
@@ -159,6 +160,33 @@ describe("the Mail row", () => {
     expect(h.state === "attention" && h.causedBy).toBe(ownFailure);
     expect(h.summary).toContain("subscription deleted");
     expect(h.summary).toContain("every 30 s");
+  });
+
+  test("a sync fault around a call that never reached its host is caused by the internet", () => {
+    const dial = {
+      kind: "unreachable",
+      host: "gmail.googleapis.com",
+      code: "ENOTFOUND",
+      at: Date.parse("2026-11-26T10:01:00.000Z"),
+    } as const;
+    const h = mailHealth(
+      ready(
+        account({
+          syncFailure: {
+            at: "2026-11-26T10:01:00.000Z",
+            kind: "fault",
+            message: "boom",
+            dial,
+          },
+        }),
+      ),
+      fmt,
+    );
+    expect(h).toMatchObject({
+      state: "attention",
+      title: "Mail sync failing",
+      causedBy: { cause: INTERNET_CAUSE, at: dial.at },
+    });
   });
 
   test("push down because Google was never reached is caused by the internet", () => {

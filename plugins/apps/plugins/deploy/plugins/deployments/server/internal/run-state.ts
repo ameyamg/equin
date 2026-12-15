@@ -1,4 +1,6 @@
 import { runtimeNamespace } from "@plugins/infra/plugins/runtime-identity/core";
+import { noteUnreachable } from "@plugins/infra/plugins/health/plugins/internet/server";
+import { UnreachableError } from "@plugins/packages/plugins/unreachable/core";
 import { crashFieldsOf } from "@plugins/packages/plugins/error-subject/core";
 import { and, desc, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { db } from "@plugins/database/server";
@@ -189,6 +191,7 @@ function liveRunOf(
     exitCode: row.exitCode,
     message: row.message,
     remedy: row.remedy,
+    dial: row.dial,
     approvalSections: row.approvalSections,
   });
 }
@@ -466,6 +469,9 @@ async function endRunBeforeLeg(
       exitCode: null,
       message: end.message,
       remedy: null,
+      // The sequencer's own failures (a platform, a release, a bundle) never
+      // dialled the box: a leg's dial comes from its transcript.
+      dial: null,
       approvalSections: [...(end.approvalSections ?? [])],
     })
     .where(
@@ -660,11 +666,30 @@ async function closeDeployRow(
       exitCode: terminal.exitCode,
       message: failure?.message ?? null,
       remedy: failure?.remedy ?? null,
+      dial: failure?.dial ?? null,
     })
     .where(and(eq(_deployRuns.id, row.id), isNull(_deployRuns.finishedAt)))
     .returning({ id: _deployRuns.id });
 
   await publishLiveRun(row.id, legPhase(parsed.leg));
+
+  // The leg's ssh never reached the box: ask the internet monitor whether
+  // this computer was offline then (the CLI process has no monitor of its
+  // own), so the site row's dial folds under a confirmed outage. Only a
+  // failure this backend lived through: a boot reconcile closing an old leg
+  // would have a fresh monitor (no outage, no probe since) backdate an
+  // outage to it if this computer happens to be offline now. Its stored dial
+  // still folds under an outage the monitor confirmed at the time.
+  const dial = failure?.dial ?? null;
+  if (closed.length > 0 && dial !== null && dial.at >= performance.timeOrigin)
+    noteUnreachable(
+      new UnreachableError({
+        host: dial.host,
+        code: dial.code,
+        at: dial.at,
+        cause: new Error(`deploy ${parsed.leg} could not reach ${dial.host}`),
+      }),
+    );
 
   // Equin's own step broke on the box: besides the verdict, a report — only
   // by the writer that stamped it (first-writer-wins), so one run files once.

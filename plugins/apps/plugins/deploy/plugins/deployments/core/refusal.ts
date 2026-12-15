@@ -10,6 +10,10 @@
  * between two files that have to agree.
  */
 import { z } from "zod";
+import {
+  UnreachableFailureSchema,
+  type UnreachableFailure,
+} from "@plugins/packages/plugins/unreachable/core";
 
 /**
  * What the user does to clear a refusal, as data.
@@ -33,6 +37,15 @@ export const DEPLOY_REFUSAL_PREFIX = "deploy: ";
  * refusal's.
  */
 export const DEPLOY_REMEDY_PREFIX = "deploy-remedy: ";
+
+/**
+ * The prefix of the line carrying a refusal's dial, as JSON
+ * ({@link UnreachableFailureSchema}): the CLI's connection to the box never
+ * reached it (the name did not resolve, no route — this computer offline),
+ * so the run's failure folds under the internet cause while an outage is
+ * confirmed. Only a refusal prints it.
+ */
+export const DEPLOY_DIAL_PREFIX = "deploy-dial: ";
 
 /**
  * The prefix of the line that marks a failure as equin's OWN — a script or
@@ -73,6 +86,8 @@ export type DeployFailure =
       readonly kind: "refusal";
       readonly message: string;
       readonly remedy: DeployRemedy | null;
+      /** The dial that never reached the box, or null: the refusal is the user's own to act on. */
+      readonly dial: UnreachableFailure | null;
     }
   | {
       readonly kind: "fault";
@@ -83,8 +98,12 @@ export type DeployFailure =
 /** The lines a failure prints: its sentence, then its remedy or its fault. */
 export function failureLines(failure: DeployFailure): string[] {
   switch (failure.kind) {
-    case "refusal":
-      return refusalLines(failure.message, failure.remedy);
+    case "refusal": {
+      const lines = refusalLines(failure.message, failure.remedy);
+      if (failure.dial !== null)
+        lines.push(`${DEPLOY_DIAL_PREFIX}${JSON.stringify(failure.dial)}`);
+      return lines;
+    }
     case "fault": {
       const output = failure.fault.output;
       const fault: DeployFault = {
@@ -121,6 +140,8 @@ export type ReadRefusal =
       readonly kind: "refused";
       readonly message: string;
       readonly remedy: DeployRemedy | null;
+      /** The refusal's dial line, when the box was never reached. */
+      readonly dial: UnreachableFailure | null;
     }
   /** The CLI declared this failure equin's own ({@link DEPLOY_FAULT_PREFIX}). */
   | {
@@ -134,6 +155,7 @@ export type ReadRefusal =
       readonly message: string;
       readonly line: string;
       readonly error: string;
+      readonly dial: UnreachableFailure | null;
     };
 
 /**
@@ -144,18 +166,23 @@ export type ReadRefusal =
 export function readRefusal(lines: readonly string[]): ReadRefusal {
   const refusal = lines.find((line) => line.startsWith(DEPLOY_REFUSAL_PREFIX));
   if (refusal === undefined) return { kind: "none" };
-  const message = refusal.slice(DEPLOY_REFUSAL_PREFIX.length);
+  const sentence = refusal.slice(DEPLOY_REFUSAL_PREFIX.length);
   const faultLine = lines.findLast((line) =>
     line.startsWith(DEPLOY_FAULT_PREFIX),
   );
   if (faultLine !== undefined) {
-    return { kind: "fault", message, fault: readFault(faultLine) };
+    return { kind: "fault", message: sentence, fault: readFault(faultLine) };
   }
+  const { dial, unreadable } = readDial(lines);
+  const message =
+    unreadable === null
+      ? sentence
+      : `${sentence} (its dial line could not be read: ${unreadable})`;
   const remedyLine = lines.findLast((line) =>
     line.startsWith(DEPLOY_REMEDY_PREFIX),
   );
   if (remedyLine === undefined) {
-    return { kind: "refused", message, remedy: null };
+    return { kind: "refused", message, remedy: null, dial };
   }
   const json = remedyLine.slice(DEPLOY_REMEDY_PREFIX.length);
   let value: unknown;
@@ -168,6 +195,7 @@ export function readRefusal(lines: readonly string[]): ReadRefusal {
       message,
       line: remedyLine,
       error: err.message,
+      dial,
     };
   }
   const parsed = DeployRemedySchema.safeParse(value);
@@ -177,9 +205,35 @@ export function readRefusal(lines: readonly string[]): ReadRefusal {
       message,
       line: remedyLine,
       error: parsed.error.message,
+      dial,
     };
   }
-  return { kind: "refused", message, remedy: parsed.data };
+  return { kind: "refused", message, remedy: parsed.data, dial };
+}
+
+/**
+ * A refusal's dial line, parsed. One that does not parse is a CLI and a
+ * reader out of step: no dial (the run reads as its own failure), and the
+ * reason said in the run's message — never a throw, which would leave the
+ * run's row (the server's lock) open for every close that reads it.
+ */
+function readDial(lines: readonly string[]): {
+  dial: UnreachableFailure | null;
+  unreadable: string | null;
+} {
+  const line = lines.findLast((l) => l.startsWith(DEPLOY_DIAL_PREFIX));
+  if (line === undefined) return { dial: null, unreadable: null };
+  let value: unknown;
+  try {
+    value = JSON.parse(line.slice(DEPLOY_DIAL_PREFIX.length));
+  } catch (err) {
+    if (!(err instanceof SyntaxError)) throw err;
+    return { dial: null, unreadable: `${err.message} — ${line}` };
+  }
+  const parsed = UnreachableFailureSchema.safeParse(value);
+  return parsed.success
+    ? { dial: parsed.data, unreadable: null }
+    : { dial: null, unreadable: `${parsed.error.message} — ${line}` };
 }
 
 /**

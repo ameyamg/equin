@@ -30,6 +30,7 @@ const run = (over: Partial<DeployRun>): DeployRun => ({
   exitCode: 0,
   message: null,
   remedy: null,
+  dial: null,
   approvalSections: [],
   ...over,
 });

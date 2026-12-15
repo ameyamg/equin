@@ -27,6 +27,7 @@ export const SiteRunSchema = DeployRunSchema.pick({
   startedAt: true,
   finishedAt: true,
   message: true,
+  dial: true,
 });
 export type SiteRun = z.infer<typeof SiteRunSchema>;
 

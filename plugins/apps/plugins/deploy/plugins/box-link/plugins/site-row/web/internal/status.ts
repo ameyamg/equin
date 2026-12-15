@@ -100,7 +100,7 @@ const REFUSAL_FIX: Record<LinkRefusal, string> = {
  * | restarting (a Restart site run, any link state) | `info`, transitioning |
  * | reconnecting | `attention`, transitioning |
  * | public site failing, box up | `attention`, transitioning; `critical` from `PUBLIC_PATH_DOWN_MISSES` misses |
- * | deploy failed / outdated | `attention` |
+ * | deploy failed / outdated | `attention` (a failed run whose ssh never reached the box: caused by the internet) |
  * | down / unreachable / refused | `critical` (unreachable for a dial that never reached the box: caused by the internet, folded while the machine was offline) |
  *
  * A real box seen from a worktree (`main-only`) has no link state here: the
@@ -208,11 +208,12 @@ export function siteStatus(site: SiteHealth, fmt: DateFormatter): HealthStatus {
         };
   }
   if (run?.status === "failed") {
-    return {
-      state: "attention",
-      causedBy: ownFailure,
-      summary: FAILED_WORDS[run.verb],
-    };
+    const summary = FAILED_WORDS[run.verb];
+    // Its ssh never reached the box (the daily window run while this
+    // computer was offline): the internet's to explain inside an outage.
+    return run.dial === null
+      ? { state: "attention", causedBy: ownFailure, summary }
+      : unreachableStatus(run.dial, { summary, state: "attention" });
   }
   // Behind main is the normal state (main moves on every push): the summary
   // names the commit count, the dot stays green.

@@ -300,7 +300,10 @@ on main 2026-11-27 01:01–01:11 UTC, while every read answered from the cache
   `syncFailure`: offline and not-connected recorded, a fault recorded and
   reported). Pushed on every step, tick start / stop and push state move.
 - **The health report's Mail row** (`web`): attention while not connected,
-  a step faulted, or push is set up but down; grey while offline; ok once
+  a step faulted, or push is set up but down — a fault whose cause chain
+  holds a call that never reached its host (`syncFailure.dial`,
+  `unreachableFailureIn`) and push down for a pull that never reached
+  Google are caused by the internet (folded while offline); grey while offline; ok once
   synced, saying how changes arrive (instant updates, or the fallback and
   why).
 

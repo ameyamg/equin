@@ -71,6 +71,7 @@ async function loadSiteHealth(): Promise<Record<string, SiteHealth>> {
                   startedAt: run.startedAt,
                   finishedAt: run.finishedAt,
                   message: run.message,
+                  dial: run.dial,
                 },
           release: await readRunningCommit(r.id),
           publicPath: publicPathFor(r.id, hostname),

@@ -36,6 +36,7 @@ function site(state: LinkState, running: boolean): SiteHealth {
       startedAt: new Date(T).toISOString(),
       finishedAt: running ? null : new Date(T).toISOString(),
       message: running ? null : "converge failed",
+      dial: null,
     },
     release: {
       kind: "known",

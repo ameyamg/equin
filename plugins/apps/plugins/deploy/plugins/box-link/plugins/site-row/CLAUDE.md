@@ -23,7 +23,7 @@ wording too, and the row's step (Deploy / Restart site) is a
 | reconnecting                 | `attention`, transitioning | Reconnecting…                                                     |
 | public site failing, box up  | `attention`, transitioning | Public site not answering…                                        |
 | public site down, box up     | `critical`                 | Public site down since …                                          |
-| deploy failed                | `attention`                | Deploy failed                                                     |
+| deploy failed                | `attention`                | Deploy failed (its ssh never reached the box: caused by the internet, folded while offline) |
 | outdated                     | `attention`                | Too old for the live link                                         |
 | down / unreachable / refused | `critical`                 | Not answering since … / Unreachable since … / Can't connect · why |
 | connecting                   | `unknown` (pending)        | Checking…                                                         |

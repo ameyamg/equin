@@ -81,6 +81,8 @@ export const MailAccountStatusSchema = z.discriminatedUnion("kind", [
         at: z.string(),
         kind: z.enum(["offline", "fault"]),
         message: z.string(),
+        /** A fault that never reached its host: the call, for the internet cause. */
+        dial: UnreachableFailureSchema.nullable(),
       })
       .nullable(),
   }),

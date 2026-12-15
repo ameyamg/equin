@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { refusalLines } from "../../core/refusal";
+import { failureLines, refusalLines } from "../../core/refusal";
 import { verbFailure, verbSucceeded, type VerbEnding } from "./verb-outcome";
 
 const verbFailureMessage = (e: VerbEnding): string => verbFailure(e).message;
@@ -159,7 +159,43 @@ describe("verbFailure's remedy", () => {
       message: "no Cloudflare account is connected",
       remedy: { kind: "account", accountId: "cloudflare" },
       fault: null,
+      dial: null,
     });
+  });
+
+  test("a refusal's dial line is read back: the box was never reached", () => {
+    const dial = {
+      kind: "unreachable",
+      host: "box.example",
+      code: "ENOTFOUND",
+      at: 1_797_000_000_000,
+    } as const;
+    const failure = verbFailure(
+      ending({
+        lines: failureLines({
+          kind: "refusal",
+          message:
+            "converge failed on box (dns): The hostname could not be resolved.",
+          remedy: null,
+          dial,
+        }),
+      }),
+    );
+    expect(failure.dial).toEqual(dial);
+    expect(failure.fault).toBeNull();
+    expect(
+      verbFailure(ending({ lines: refusalLines("refused", null) })).dial,
+    ).toBeNull();
+  });
+
+  test("a dial line that does not parse is said, never thrown", () => {
+    const failure = verbFailure(
+      ending({ lines: ["deploy: refused", "deploy-dial: {not json"] }),
+    );
+    expect(failure.dial).toBeNull();
+    expect(failure.message).toContain(
+      "refused (its dial line could not be read",
+    );
   });
 
   test("a refusal with no remedy line has none", () => {
