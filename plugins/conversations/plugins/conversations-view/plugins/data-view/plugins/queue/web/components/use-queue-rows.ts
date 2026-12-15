@@ -31,6 +31,7 @@ import {
 } from "@plugins/conversations/plugins/conversations-view/plugins/queue/web";
 import { spawnFailureRows } from "@plugins/conversations/plugins/spawn-failure/core";
 import { reuseRows } from "./reuse-rows";
+import { newestCopies } from "./newest-copies";
 import {
   queueParentTaskId,
   stepFlags,
@@ -226,7 +227,10 @@ export function useQueueRows(view: ViewState): {
       sections: sectionsResult,
     });
     if (all.status === "loading" || all.status === "error") return null;
-    const { active, gone, ranks, tasks, failures, sections } = all.data;
+    const { ranks, tasks, failures, sections } = all.data;
+    // One copy per conversation: a status change crossing the two reads (a
+    // close, a resume) reaches them apart (`newestCopies`).
+    const { active, gone } = newestCopies(all.data.active, all.data.gone);
 
     // Wrap the point ranks in the client-side `QueueData` shape so
     // `classifyQueue` (the shared source of truth) stays UNCHANGED.
