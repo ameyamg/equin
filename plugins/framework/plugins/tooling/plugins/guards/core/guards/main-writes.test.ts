@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createContext } from "../context";
 import type { Verdict } from "../types";
 import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
+import { mainWorkingTreeSync } from "@plugins/infra/plugins/paths/core";
 import { worktreeContextOf } from "../worktree-root";
 import { mainWritesGuard } from "./main-writes";
 
@@ -259,7 +260,10 @@ describe("main-writes guard", () => {
 // scratch workspace — outside every checkout — the protected tree is the main
 // checkout of the code the guards run from.
 describe("main-writes guard in a launch-named workspace", () => {
-  const MAIN = worktreeContextOf(REPO_ROOT)?.repoRoot ?? REPO_ROOT;
+  const MAIN =
+    worktreeContextOf(REPO_ROOT)?.repoRoot ??
+    mainWorkingTreeSync(REPO_ROOT) ??
+    REPO_ROOT;
   const SCRATCH = "/s/state/workspaces/att-1-abcd";
   const launched = (command: string, cwd: string, root: string) =>
     (

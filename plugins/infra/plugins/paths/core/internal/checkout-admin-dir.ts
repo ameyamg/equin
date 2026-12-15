@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { getMainRepoRoot } from "@plugins/infra/plugins/spawn/core";
 import {
   asAppPath,
@@ -162,4 +162,28 @@ export async function mainFamilyRepo(root: AppPath): Promise<string | null> {
     );
   }
   return realpath(commonDirOf(gitDir, await readFile(commondir, "utf8")));
+}
+
+/**
+ * The repository's main working tree — the checkout whose `.git` is the common
+ * git dir, the one `./equin push` lands on — from any checkout of it: itself,
+ * an agent's worktree or a main slot. A `.git` file naming a git dir with no
+ * `commondir` (`git clone --separate-git-dir`, a submodule) is git's own main
+ * working tree: `root`. `null` when `root` is no git checkout (a compiled
+ * release, a bundle) or its repository has no main working tree (a bare repo).
+ *
+ * Sync and git-free (two small reads), for a hook: the guards running from a
+ * main slot (a scratch agent's hooks run from the launching backend's
+ * checkout) must protect and search the checkout the agent is told about,
+ * not the slot (`guards/core/context.ts`).
+ */
+export function mainWorkingTreeSync(root: AppPath): AppPath | null {
+  const dotGit = joinAppPath(root, ".git");
+  if (!existsSync(dotGit)) return null;
+  if (statSync(dotGit).isDirectory()) return root;
+  const gitDir = gitDirFromDotGitFile(root, readFileSync(dotGit, "utf8"));
+  const commondir = joinAppPath(gitDir, "commondir");
+  if (!existsSync(commondir)) return root;
+  const common = commonDirOf(gitDir, readFileSync(commondir, "utf8"));
+  return basename(common) === ".git" ? asAppPath(dirname(common)) : null;
 }

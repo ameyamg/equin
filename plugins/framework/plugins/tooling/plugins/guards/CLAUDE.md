@@ -435,8 +435,8 @@ can blind or deafen all of them at once.
 
 - Description: Claude Code PreToolUse guards: safety checks that intercept tool calls before execution
 - Core:
-  - Uses: 43 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `infra/paths` ×5
+  - Uses: 44 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `infra/paths` ×6
     - `framework/cli/cli-name` ×4
     - `framework/tooling/guards/bypass` ×4
     - `packages/timed-fs` ×4

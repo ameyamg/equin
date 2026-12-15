@@ -3,9 +3,13 @@ import { adoptFd, type OwnedFd } from "@plugins/packages/plugins/owned-fd/core";
 import { existsSync } from "@plugins/packages/plugins/timed-fs/core";
 import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
 import { agentScratchDir } from "@plugins/infra/plugins/launcher/plugins/agent-scratch/core";
-import { machineDeclaredRootEntriesSync } from "@plugins/infra/plugins/paths/core";
+import {
+  machineDeclaredRootEntriesSync,
+  mainWorkingTreeSync,
+} from "@plugins/infra/plugins/paths/core";
 import { dataRootLayout } from "@plugins/infra/plugins/paths/plugins/data-root-layout/core";
 import type { DataRootView } from "@plugins/infra/plugins/paths/core";
+import type { AppPath } from "@plugins/infra/plugins/host-fs/plugins/user-path/core";
 import { worktreeContextOf } from "./worktree-root";
 import type {
   AllowVerdict,
@@ -46,9 +50,21 @@ function readTail(path: string): TranscriptRead {
   }
 }
 
-/** The main checkout `checkout` is, or hangs off as a worktree. */
-function mainCheckoutOf(checkout: string): string {
-  return worktreeContextOf(checkout)?.repoRoot ?? checkout;
+/**
+ * The repository's main working tree, from the checkout `checkout` these
+ * guards run from: itself, the repo an agent worktree hangs off, or — for a
+ * main slot (`infra/git/main-slots`), where a scratch agent's guards run —
+ * the repo the slot was made from, read from its git files. Not the slot: the
+ * agent is told to read (and must not write) the repo's checkout, and a slot
+ * has no `.claude/worktrees` to tell it apart by path.
+ * A checkout with no git files (a compiled release) is its own answer.
+ */
+function mainCheckoutOf(checkout: AppPath): string {
+  return (
+    worktreeContextOf(checkout)?.repoRoot ??
+    mainWorkingTreeSync(checkout) ??
+    checkout
+  );
 }
 
 /**

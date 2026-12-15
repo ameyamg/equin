@@ -507,6 +507,7 @@ reaped namespaces' gateway logs were each found by accident, months in.
     - `lookupCheckoutDeploySync`
     - `machineDeclaredRootEntriesSync`
     - `mainNamespaceOwner`
+    - `mainWorkingTreeSync`
     - `OPEN_KINDS`
     - `planMigration`
     - `PLUGINS_DIR`

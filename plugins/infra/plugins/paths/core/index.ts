@@ -60,6 +60,7 @@ export {
   checkoutLockPath,
   isMainCheckoutOrSlot,
   isMainSlotCheckout,
+  mainWorkingTreeSync,
   stampMainSlot,
 } from "./internal/checkout-admin-dir";
 // Who acts as a namespace: stamped by the CLI, read by the reaper.

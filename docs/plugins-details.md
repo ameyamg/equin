@@ -43055,8 +43055,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isGeneratedArtifactPath`
         - **`guards`** — Claude Code PreToolUse guards: safety checks that intercept tool calls before execution
           - Core:
-            - Uses: 43 symbols — full list in [`plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md)
-              - `infra/paths` ×5
+            - Uses: 44 symbols — full list in [`plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md)
+              - `infra/paths` ×6
               - `framework/cli/cli-name` ×4
               - `framework/tooling/guards/bypass` ×4
               - `packages/timed-fs` ×4
@@ -49601,6 +49601,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `lookupCheckoutDeploySync`
           - `machineDeclaredRootEntriesSync`
           - `mainNamespaceOwner`
+          - `mainWorkingTreeSync`
           - `OPEN_KINDS`
           - `planMigration`
           - `PLUGINS_DIR`
