@@ -1,9 +1,9 @@
-/* What a card shows and what is recalled (the prototype's .pair and its
-   .chip): a label per side, then its faces as pills. */
+/* What a card shows, what is recalled and what the answer draws (the
+   prototype's .pair and its .chip): a label per row, then its faces as pills. */
 
 .fc-faces {
   display: grid;
-  grid-template-columns: 52px 1fr;
+  grid-template-columns: 104px 1fr;
   gap: 8px 10px;
   align-items: center;
   margin-top: 16px;

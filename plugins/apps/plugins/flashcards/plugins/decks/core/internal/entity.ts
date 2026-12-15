@@ -49,7 +49,8 @@ const FaceIdsSchema = cappedList(z.string().min(1), { max: FACES_MAX });
  * least one of its cards fills (kept by every write — the face pickers offer
  * only these). The rest is what the user last chose
  * to study, kept with the deck: the picked nodes, the faces shown and
- * recalled (the deck's current direction), the round size and mode.
+ * recalled (the deck's current direction), the faces drawn on the answer,
+ * the round size and mode.
  */
 export const deckFields = {
   id: idKindField(deckIdKind),
@@ -65,6 +66,10 @@ export const deckFields = {
   }),
   showFaces: jsonField({ label: "Shown faces", schema: FaceIdsSchema }),
   recallFaces: jsonField({ label: "Recalled faces", schema: FaceIdsSchema }),
+  /** The faces drawn small under a revealed card's answer (its shown and asked faces aside); null until the user picks — then `answerFacesOf` reads the direction's faces. */
+  answerFaces: nullable(
+    jsonField({ label: "Faces on the answer", schema: FaceIdsSchema }),
+  ),
   roundSize: intField({ label: "Round size" }),
   lastMode: enumTextField(ROUND_MODES, { label: "Mode" }),
   createdAt: dateField({ label: "Created" }),

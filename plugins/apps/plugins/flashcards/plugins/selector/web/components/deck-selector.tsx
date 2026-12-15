@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import {
+  answerFacesOf,
   directionProblem,
   ROUND_SIZE_MAX,
   updateDeckSettingsEndpoint,
@@ -24,6 +25,7 @@ interface SettingsBody {
   pickedNodeIds?: NodeId[];
   showFaces?: string[];
   recallFaces?: string[];
+  answerFaces?: string[];
   roundSize?: number;
 }
 
@@ -93,7 +95,7 @@ export function DeckSelector({
 }
 
 /**
- * The Show / Recall pickers, for a deck with more than two faces: the face
+ * The Show / Recall / On the answer pickers, for a deck with more than two faces: the face
  * fields its cards fill, each drawn as its type's sample (else its label).
  */
 function DeckFaces({
@@ -120,6 +122,8 @@ function DeckFaces({
       }}
       show={deck.showFaces}
       recall={deck.recallFaces}
+      answer={answerFacesOf(deck)}
+      onAnswerChange={(answerFaces) => onSave({ answerFaces })}
       onChange={(next) => {
         const problem = directionProblem(next);
         if (problem !== null)

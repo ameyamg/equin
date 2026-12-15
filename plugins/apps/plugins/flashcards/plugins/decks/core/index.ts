@@ -63,6 +63,7 @@ export {
   type DeckSnapshot,
 } from "./internal/history";
 export {
+  answerFacesOf,
   directionKey,
   directionProblem,
   type Direction,

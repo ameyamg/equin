@@ -7708,6 +7708,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ValueCheck`
               - `WriteDeckAnswer`
             - Exports (values):
+              - `answerFacesOf`
               - `CARD_ORIGINS`
               - `cardFields`
               - `cardIdKind`

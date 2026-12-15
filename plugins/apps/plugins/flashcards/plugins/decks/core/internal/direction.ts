@@ -22,6 +22,20 @@ export function directionKey(direction: Direction): DirectionKey {
   return `${side(direction.show)}>${side(direction.recall)}` as DirectionKey;
 }
 
+/**
+ * The faces a revealed card draws small under its answer, besides the one it
+ * showed and the one it asked: the user's pick, or — none made yet — every
+ * face of the direction. A face outside it (Toki Pona's sitelen sitelen)
+ * appears only once picked.
+ */
+export function answerFacesOf(deck: {
+  readonly showFaces: readonly string[];
+  readonly recallFaces: readonly string[];
+  readonly answerFaces: readonly string[] | null;
+}): ReadonlySet<string> {
+  return new Set(deck.answerFaces ?? [...deck.showFaces, ...deck.recallFaces]);
+}
+
 /** Why a direction is not one, or null when it is. */
 export function directionProblem(direction: Direction): string | null {
   if (direction.show.length === 0) return "it shows no face";

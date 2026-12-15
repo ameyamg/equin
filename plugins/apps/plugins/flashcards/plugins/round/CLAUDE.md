@@ -39,7 +39,11 @@ its queue is empty (every card answered right) or it was stopped.
 - A card asks one (shown, recalled) pair of the round's direction — among
   the pairs it fills both faces of (`facePairs`) — picked by its place in
   the round (`(index × 5 + 1) mod pairs`), so it asks the same way after a
-  reload. A revealed card's other faces are the ones it fills. The card is
+  reload. One thing to guess: the answer is that one recalled face; under
+  it, small and in the deck's order, the faces picked On the answer
+  (decks' `answerFacesOf`: the user's pick, by default the direction's
+  faces) that the card fills — the same ones on every card, so a round
+  recalling two faces never swaps their order. The card is
   drawn by decks' `CardFace`: the round names no field type.
 - The answer buttons say what each does by the scheduler's own rule
   (FSRS: `restAfter`, `restLabel`), in red / yellow / green: Again "in a few

@@ -22,6 +22,7 @@ export const flashcardsDecks = liveCollection("flashcards.decks", {
       "pickedNodeIds",
       "showFaces",
       "recallFaces",
+      "answerFaces",
       "roundSize",
       "lastMode",
       "createdAt",

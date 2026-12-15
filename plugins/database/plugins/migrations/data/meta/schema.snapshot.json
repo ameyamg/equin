@@ -1,6 +1,6 @@
 {
-  "id": "b80738d0-73e4-42a2-8767-7f8c0951ee61",
-  "prevId": "96aa5c7f-2c24-4b93-98e9-7ea2928c8405",
+  "id": "b734136d-d5ee-408c-b0ab-5bd2f175f706",
+  "prevId": "b80738d0-73e4-42a2-8767-7f8c0951ee61",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5249,6 +5249,12 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "answer_faces": {
+          "name": "answer_faces",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "round_size": {
           "name": "round_size",

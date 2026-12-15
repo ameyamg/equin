@@ -31,23 +31,26 @@ export const handleUpdateDeckSettings = implement(
         .for("update");
       if (deck === undefined) throw new HttpError(404, `No deck ${deckId}`);
 
-      if (body.showFaces !== undefined || body.recallFaces !== undefined) {
-        const faces = new Set(
-          deck.fields.fields.filter((f) => f.role === "face").map((f) => f.id),
+      // Every face named must be one of the deck's face fields.
+      const faces = new Set(
+        deck.fields.fields.filter((f) => f.role === "face").map((f) => f.id),
+      );
+      const unknown = [
+        ...(body.showFaces ?? []),
+        ...(body.recallFaces ?? []),
+        ...(body.answerFaces ?? []),
+      ].filter((f) => !faces.has(f));
+      if (unknown.length > 0)
+        throw new HttpError(
+          400,
+          `no face ${[...new Set(unknown)].join(", ")} on this deck's cards`,
         );
-        const direction = {
+
+      if (body.showFaces !== undefined || body.recallFaces !== undefined) {
+        const problem = directionProblem({
           show: body.showFaces ?? deck.showFaces,
           recall: body.recallFaces ?? deck.recallFaces,
-        };
-        const unknown = [...direction.show, ...direction.recall].filter(
-          (f) => !faces.has(f),
-        );
-        if (unknown.length > 0)
-          throw new HttpError(
-            400,
-            `no face ${unknown.join(", ")} on this deck's cards`,
-          );
-        const problem = directionProblem(direction);
+        });
         if (problem !== null)
           throw new HttpError(400, `not a direction: ${problem}`);
       }
@@ -81,6 +84,9 @@ export const handleUpdateDeckSettings = implement(
           ...(body.showFaces !== undefined && { showFaces: body.showFaces }),
           ...(body.recallFaces !== undefined && {
             recallFaces: body.recallFaces,
+          }),
+          ...(body.answerFaces !== undefined && {
+            answerFaces: [...new Set(body.answerFaces)],
           }),
           ...(body.roundSize !== undefined && { roundSize: body.roundSize }),
           ...(body.lastMode !== undefined && { lastMode: body.lastMode }),

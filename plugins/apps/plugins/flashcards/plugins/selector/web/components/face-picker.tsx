@@ -22,7 +22,8 @@ const needsAFace = (side: Side): FacePress => ({
 
 /**
  * The faces a deck's cards show and the faces recalled (the prototype's
- * `.pair`): a row of chips per side, any number on each. Picking a face on
+ * `.pair`): a row of chips per side, any number on each — a card shows one
+ * of Show and asks for one of Recall. Picking a face on
  * one side takes it off the other (a face is shown or recalled, never both),
  * and a side's last face stays on — a press that would leave a side empty is
  * refused, saying which side.
@@ -58,19 +59,30 @@ const SIDES: readonly { side: Side; label: string }[] = [
   { side: "recall", label: "Recall" },
 ];
 
+/**
+ * The Show / Recall rows, then On the answer: the faces drawn small under a
+ * revealed card's answer (besides the one it showed and the one it asked),
+ * any number, none included — a field the round neither shows nor asks
+ * (sitelen sitelen) stays off the card until picked here.
+ */
 export function FacePicker({
   faces,
   chipOf,
   show,
   recall,
+  answer,
   onChange,
+  onAnswerChange,
 }: {
   faces: readonly DeckField[];
   /** What a face's chip shows. */
   chipOf: (face: DeckField) => ReactNode;
   show: readonly string[];
   recall: readonly string[];
+  /** The faces on the answer now (`answerFacesOf`). */
+  answer: ReadonlySet<string>;
   onChange: (next: Direction) => void;
+  onAnswerChange: (next: string[]) => void;
 }): ReactElement {
   const current = { show, recall };
   return (
@@ -101,6 +113,29 @@ export function FacePicker({
           })}
         </FaceRow>
       ))}
+      <FaceRow label="On the answer">
+        {faces.map((f) => {
+          const on = answer.has(f.id);
+          return (
+            <ToggleChip
+              key={f.id}
+              variant="outline"
+              active={on}
+              tooltip={f.label}
+              aria-label={`On the answer ${f.label}`}
+              onClick={() =>
+                onAnswerChange(
+                  faces
+                    .map((x) => x.id)
+                    .filter((x) => (x === f.id ? !on : answer.has(x))),
+                )
+              }
+            >
+              {chipOf(f)}
+            </ToggleChip>
+          );
+        })}
+      </FaceRow>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from "react";
 import {
+  answerFacesOf,
   facePairs,
   type CardId,
   type CardJson,
@@ -585,10 +586,13 @@ function CardView({
   const filled = model.fills(card.payload, card.derived);
   const { from, to } = facesOf(view.round, cardId, filled);
   const faces = model.faces;
-  // The card's other faces, small: those it fills.
+  // The card's other faces, small, in the deck's order: those picked On the
+  // answer (by default the direction's) that it fills — the same ones on every
+  // card, whichever pair it drew.
+  const onAnswer = answerFacesOf(deck);
   const others = faces
     .map((f) => f.id)
-    .filter((f) => f !== from && f !== to && filled.has(f));
+    .filter((f) => f !== from && f !== to && filled.has(f) && onAnswer.has(f));
   const labelOf = (f: string) => model.field(f).label;
   const sections = sectionsOf(data, cardId);
   const face = (f: string, size: "card" | "answer" | "chip") => (

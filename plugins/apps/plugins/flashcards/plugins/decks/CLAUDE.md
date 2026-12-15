@@ -9,8 +9,9 @@ content is never shipped in the repo. Agents edit them through two MCP tools
 - `flashcards_decks` — a deck: name (unique), `fields` (what its cards are:
   `DeckFieldsSchema`, below), `filled_fields` (the fields at least one card
   fills, kept by every write — the face picker offers only these), and what
-  the user last chose to study (picked nodes, shown / recalled faces, round
-  size, mode).
+  the user last chose to study (picked nodes, shown / recalled faces, the
+  faces on the answer — `answer_faces`, null until picked, read through
+  `answerFacesOf` — round size, mode).
 - `flashcards_nodes` — the section tree (groups, lessons, topics): parent,
   title, fractional `rank` among siblings, `example`, `notes`.
 - `flashcards_cards` — a card: `payload` (authored, one value per written
@@ -315,6 +316,7 @@ shown as its sections and card counts against the deck now).
     - `ValueCheck`
     - `WriteDeckAnswer`
   - Exports (values):
+    - `answerFacesOf`
     - `CARD_ORIGINS`
     - `cardFields`
     - `cardIdKind`
