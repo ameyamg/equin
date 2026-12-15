@@ -7937,9 +7937,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Slots: `flashcards-home.actions`
             - Slot contributors: `flashcards-home.actions` ← `primitives.pane`
             - Contributes: `Pane.Register` "flashcards-home"
-            - Uses: 25 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md)
+            - Uses: 28 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md)
               - `apps/flashcards/selector` ×7
               - `network/live/live-state` ×3
+              - `primitives/collapsible` ×3
               - `primitives/data-view` ×2
               - `primitives/pane` ×2
               - `apps/flashcards/round.useStartRound`
@@ -61850,9 +61851,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-caption`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-caption`
-        - Imported by: 69 plugins — full list in [`plugins/primitives/plugins/collapsible/REFERENCE.md`](../plugins/primitives/plugins/collapsible/REFERENCE.md)
+        - Imported by: 70 plugins — full list in [`plugins/primitives/plugins/collapsible/REFERENCE.md`](../plugins/primitives/plugins/collapsible/REFERENCE.md)
           - `conversations` ×16
-          - `apps` ×13
+          - `apps` ×14
           - `ui` ×13
           - `primitives` ×11
           - `plugin-meta` ×4

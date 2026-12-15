@@ -63,15 +63,9 @@
 /* The preset the selection is, named before its sections (.deck-sum b). */
 .fc-deck-sum-preset { color: var(--foreground); font-weight: 600; }
 
+/* Folds open and shut through the card's FoldMotion (deck-card.tsx). */
 .fc-deck-body {
   padding: 16px 22px 20px;
-  animation: fc-deck-fadein 0.25s;
-}
-@keyframes fc-deck-fadein {
-  from { opacity: 0; transform: translateY(6px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fc-deck-body { animation: none; }
 }
 
 .fc-deck-foot {

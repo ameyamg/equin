@@ -20,6 +20,11 @@ import {
   useCombinedResources,
   ResourceErrorInline,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
+import {
+  FoldMotion,
+  useCollapsible,
+  type UseCollapsibleReturn,
+} from "@plugins/primitives/plugins/collapsible/web";
 import { Meter } from "@plugins/primitives/plugins/css/plugins/meter/web";
 import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
@@ -48,6 +53,10 @@ export function DeckCard({
   open: boolean;
   onToggle: () => void;
 }): ReactElement {
+  // The card is a disclosure: the name is its trigger, the picker its
+  // content, folded with the shared fold motion. Which card is open is the
+  // list's state (at most one), so the fold is controlled.
+  const fold = useCollapsible({ open, onOpenChange: onToggle });
   const detail = useDeckDetail(deck.id);
   const all = useCombinedResources({
     nodes: detail.nodes,
@@ -62,8 +71,7 @@ export function DeckCard({
         <div className="fc-deck-top">
           <DeckInfo
             deck={deck}
-            open={open}
-            onToggle={onToggle}
+            trigger={fold.triggerProps}
             preset={null}
             summary={null}
           />
@@ -120,11 +128,12 @@ export function DeckCard({
       <div className="fc-deck-top">
         <DeckInfo
           deck={deck}
-          open={open}
-          onToggle={onToggle}
+          trigger={fold.triggerProps}
           preset={presetOf(nodes, presets, picked)?.name ?? null}
           summary={pickedSummary(nodes, picked)}
         />
+        {/* The card's corner action, not the folded content: History while
+            open, Play while closed (open, Play is in the foot). */}
         {open ? (
           <DeckHistoryButton
             deckId={deck.id}
@@ -136,7 +145,7 @@ export function DeckCard({
         )}
       </div>
       <KnownStrip progress={progress} />
-      {open ? (
+      <FoldMotion {...fold.contentProps}>
         <div className="fc-deck-body">
           <DeckSelector
             deck={deck}
@@ -158,32 +167,26 @@ export function DeckCard({
             {play}
           </div>
         </div>
-      ) : null}
+      </FoldMotion>
     </div>
   );
 }
 
 function DeckInfo({
   deck,
-  open,
-  onToggle,
+  trigger,
   preset,
   summary,
 }: {
   deck: DeckRow;
-  open: boolean;
-  onToggle: () => void;
+  /** The card's fold trigger (`useCollapsible`'s bag for a raw button). */
+  trigger: UseCollapsibleReturn["triggerProps"];
   /** The preset the picked sections are, by name (said before them), or null. */
   preset: string | null;
   summary: string | null;
 }): ReactElement {
   return (
-    <button
-      type="button"
-      className="fc-deck-info"
-      aria-expanded={open}
-      onClick={onToggle}
-    >
+    <button {...trigger} className="fc-deck-info">
       <span className="fc-deck-name">
         {deck.name}
         <Icon icon={chevronIcon} className="fc-deck-chevron" />
