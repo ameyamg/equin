@@ -12,18 +12,19 @@ import {
   RowActions,
   rowActionsAnchor,
 } from "@plugins/primitives/plugins/row-actions/web";
-import {
-  activationKeyDown,
-  activationProps,
-} from "@plugins/primitives/plugins/link-gesture/web";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import { dataPart } from "@plugins/primitives/plugins/data-view/core";
+import {
+  rowStopElementProps,
+  useDataViewRowStop,
+} from "@plugins/primitives/plugins/data-view/web";
 import type { DataCardActions } from "./data-card";
 
 export interface PanelCardProps {
-  /** Stamped as `data-row-key`, as on every DataView row. */
-  rowKey?: string;
-  /** Card click + Enter/Space (role=button, tabIndex=0). */
+  /** Stamped as `data-row-key`, as on every DataView row; its key in the
+   *  DataView's focus walk. */
+  rowKey: string;
+  /** Card click + Enter/Space, a stop of the DataView's focus group. */
   onActivate?: Activation;
   /** Persistent selected highlight: a ring around the panel. */
   selected?: boolean;
@@ -63,23 +64,21 @@ export function PanelCard({
   footer,
   actions,
 }: PanelCardProps): ReactNode {
-  const activates = onActivate !== undefined;
+  const rowStop = useDataViewRowStop(rowKey, onActivate);
+  const activates = rowStop !== null;
   const cluster = actions?.atRest != null || actions?.revealed != null;
   return (
     <Surface
       level="raised"
       data-row-key={rowKey}
       {...dataPart("dv.card")}
-      role={activates ? "button" : undefined}
-      tabIndex={activates ? 0 : undefined}
-      {...activationProps(onActivate)}
+      {...rowStopElementProps(rowStop)}
       {...(onHoverChange === undefined
         ? {}
         : {
             onPointerEnter: () => onHoverChange(true),
             onPointerLeave: () => onHoverChange(false),
           })}
-      onKeyDown={activationKeyDown(onActivate)}
       className={cn(
         rowActionsAnchor,
         "focus-ring transition-colors hover:border-primary/45",

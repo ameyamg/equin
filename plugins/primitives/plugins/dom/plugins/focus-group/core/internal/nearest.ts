@@ -33,7 +33,11 @@ function project(r: Rect, direction: Direction): Projected {
 /**
  * The stop an arrow pointing `direction` reaches from `from`, read from boxes:
  *
- * 1. The nearest stop past `from` (its leading edge beyond `from`'s) that
+ * A stop is past `from` once it starts beyond `from`'s far edge: a tile
+ * beside a tall one (a masonry's next column, starting halfway down it) is
+ * not below it — it is ←/→ of it.
+ *
+ * 1. The nearest stop past `from` that
  *    OVERLAPS it across the direction, if it starts before the nearest line
  *    past `from` ends. In a uniform grid that is the tile right below; in a
  *    masonry, the next tile of the same column, whatever the heights.
@@ -56,7 +60,7 @@ export function nearestInDirection<K>(
   for (const [key, rect] of rects) {
     if (key === from) continue;
     const p = project(rect, direction);
-    if (p.start > o.start + SAME_LINE_PX) past.push({ key, p });
+    if (p.start >= o.end - SAME_LINE_PX) past.push({ key, p });
   }
   if (past.length === 0) return null;
 

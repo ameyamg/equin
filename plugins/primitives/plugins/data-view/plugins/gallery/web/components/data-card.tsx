@@ -4,10 +4,6 @@ import {
   RowActions,
   rowActionsAnchor,
 } from "@plugins/primitives/plugins/row-actions/web";
-import {
-  activationKeyDown,
-  activationProps,
-} from "@plugins/primitives/plugins/link-gesture/web";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
@@ -16,6 +12,8 @@ import {
   CoverFrame,
   coverHoverGroup,
   coverHeldAttr,
+  rowStopElementProps,
+  useDataViewRowStop,
 } from "@plugins/primitives/plugins/data-view/web";
 import {
   dataPart,
@@ -81,11 +79,13 @@ export interface DataCardActions {
 export interface DataCardProps {
   /**
    * The card's row key in a DataView, stamped as `data-row-key` — the marker
-   * every DataView row carries, by which it measures the rows on screen.
+   * every DataView row carries, by which it measures the rows on screen — and
+   * its key in the DataView's focus walk.
    */
-  rowKey?: string;
-  /** Card click + Enter/Space (role=button, tabIndex=0). A plain action, or a
-   *  link (middle- / ⌘-click open it in a browser tab). */
+  rowKey: string;
+  /** Card click + Enter/Space, a stop of the DataView's focus group (the
+   *  arrows move between cards). A plain action, or a link (middle- /
+   *  ⌘-click open it in a browser tab). */
   onActivate?: Activation;
   /** Persistent selected highlight: a ring around the cover. */
   selected?: boolean;
@@ -151,10 +151,11 @@ export function DataCard({
   actions,
   children,
 }: DataCardProps): ReactNode {
-  // A card with no `onActivate` is not a button: no role, no tab stop, no key
+  // A card with no `onActivate` is not a button: no role, no stop, no key
   // handler. Announcing one as a button and giving it a focus stop is a promise
   // the card cannot keep.
-  const activates = onActivate !== undefined;
+  const rowStop = useDataViewRowStop(rowKey, onActivate);
+  const activates = rowStop !== null;
   const cluster = actions?.atRest != null || actions?.revealed != null;
   const primary =
     actions?.primaryAtRest != null || actions?.primaryRevealed != null;
@@ -164,9 +165,7 @@ export function DataCard({
       gap="none"
       data-row-key={rowKey}
       {...dataPart("dv.card")}
-      role={activates ? "button" : undefined}
-      tabIndex={activates ? 0 : undefined}
-      {...activationProps(onActivate)}
+      {...rowStopElementProps(rowStop)}
       {...{ [coverHeldAttr]: hovered === true ? "true" : undefined }}
       {...(onHoverChange === undefined
         ? {}
@@ -174,7 +173,6 @@ export function DataCard({
             onPointerEnter: () => onHoverChange(true),
             onPointerLeave: () => onHoverChange(false),
           })}
-      onKeyDown={activationKeyDown(onActivate)}
       // `rowActionsAnchor` carries `relative` too; the overlays anchor to the
       // cover frame (itself positioned), not to the card.
       className={cn(

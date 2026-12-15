@@ -99,6 +99,60 @@ export function CreateButton({
 }
 
 /**
+ * How a create option is pressed, with one shared in-flight `busy` flag: a
+ * link creator gets the link gestures (no busy state: it navigates); an
+ * action creator awaits `onSelect` under the flag, disabling every trigger
+ * drawn from it while pending.
+ */
+function useCreatorPress(): {
+  busy: boolean;
+  pressProps: (
+    c: CreateOption,
+  ) => ReturnType<typeof activationProps> | { onClick: () => void };
+} {
+  const [busy, setBusy] = useState(false);
+  const run = async (
+    onSelect: () => void | Promise<unknown>,
+  ): Promise<void> => {
+    setBusy(true);
+    try {
+      await onSelect();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const pressProps = (c: CreateOption) =>
+    c.activation !== undefined
+      ? activationProps(c.activation)
+      : { onClick: () => void run(c.onSelect) };
+  return { busy, pressProps };
+}
+
+/**
+ * A view's empty state's create buttons (`DataViewRenderProps.creators`): one
+ * labelled `Button` per creator, stacked and centred under the empty words —
+ * the gallery's and the masonry's CTA. Nothing without creators.
+ */
+export function EmptyStateCreators({
+  creators,
+}: {
+  creators: CreateOption[] | undefined;
+}): ReactNode {
+  const { busy, pressProps } = useCreatorPress();
+  if (!creators || creators.length === 0) return null;
+  return (
+    <Stack align="center" gap="sm">
+      {creators.map((c) => (
+        <Button key={c.id} disabled={busy} {...pressProps(c)}>
+          {c.icon}
+          {c.label}
+        </Button>
+      ))}
+    </Stack>
+  );
+}
+
+/**
  * Host-internal toolbar render of `DataViewProps.creators`. NOT exported from
  * the web barrel — consumers declare `creators` and the host renders this.
  *
@@ -134,7 +188,7 @@ export function CreatorsControl({
    */
   form?: ToolbarPartForms["creators"];
 }): ReactNode {
-  const [busy, setBusy] = useState(false);
+  const { busy, pressProps } = useCreatorPress();
 
   if (!creators || creators.length === 0) return null;
   const round = !compact && form === "round";
@@ -143,23 +197,6 @@ export function CreatorsControl({
   const roundProps = round
     ? ({ variant: "default", shape: "pill" } as const)
     : {};
-
-  const run = async (
-    onSelect: () => void | Promise<unknown>,
-  ): Promise<void> => {
-    setBusy(true);
-    try {
-      await onSelect();
-    } finally {
-      setBusy(false);
-    }
-  };
-  // A link creator gets the link gestures (no busy state: it navigates); an
-  // action creator runs under the shared busy flag.
-  const pressProps = (c: CreateOption) =>
-    c.activation !== undefined
-      ? activationProps(c.activation)
-      : { onClick: () => void run(c.onSelect) };
 
   if (creators.length === 1) {
     const c = creators[0]!;

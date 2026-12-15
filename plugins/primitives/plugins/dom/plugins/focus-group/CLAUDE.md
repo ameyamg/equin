@@ -45,11 +45,16 @@ function Row({ row }) {
   sequence). A sequence is placed by its first mounted stop, else by the
   `element()` of a window that can mount its first key; with neither it is
   out of the walk.
-- **Movement.** `list` steps along its axis without wrapping. `grid`: ←/→ in
-  walk order, ↑/↓ to `nearestInDirection` — over the layout's `rect(key)`
-  (that sequence only, mounted or not), else measured over every mounted stop
-  of the group's measured grids (so across sections); with nothing that way
-  it leaves the grid to the walk's next stop after it (or before it).
+- **Movement.** `list` steps along its axis without wrapping. `grid`: ↑/↓ to
+  `nearestInDirection` — over the layout's `rect(key)` (that sequence only,
+  mounted or not), else measured over every mounted stop of the group's
+  measured grids (so across sections); with nothing that way it leaves the
+  grid to the walk's next stop after it (or before it). ←/→ go in walk order
+  in a measured grid (laid out row after row: the gallery, the icons), and
+  by `nearestInDirection` over a `rect` grid, whose page is not its order (a
+  masonry), stopping at its side. A stop is "that way" only once it starts
+  past the origin's far edge: a tile beside a tall one is ←/→ of it, never
+  below it.
 - **A stop that is not mounted** is held as `wanted`; the window of ITS group
   that draws the key (`useFocusReveal`, never an ancestor's: keys are per
   group) reveals it, and the stop's own ref focuses it when it mounts — no
@@ -111,7 +116,10 @@ function Row({ row }) {
     - `primitives/css/row`
     - `primitives/data-table`
     - `primitives/data-view`
+    - `primitives/data-view/gallery`
+    - `primitives/data-view/icons`
     - `primitives/data-view/list`
+    - `primitives/data-view/masonry`
     - `primitives/data-view/table`
     - `primitives/tree`
     - `primitives/virtual-rows`

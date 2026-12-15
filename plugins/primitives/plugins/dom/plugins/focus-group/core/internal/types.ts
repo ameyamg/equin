@@ -19,10 +19,11 @@ export type Direction = "up" | "down" | "left" | "right";
  * How the arrow keys move between a segment's stops.
  *
  * - `list`: in order, along `axis` (Home / End to the ends).
- * - `grid`: ←/→ in order, ↑/↓ to the nearest stop in that direction
+ * - `grid`: ↑/↓ to the nearest stop in that direction
  *   ({@link nearestInDirection}). `rect` gives each stop's box from the
  *   layout's own numbers (a masonry knows where every tile is, mounted or
- *   not); absent, boxes are measured from the mounted stops.
+ *   not), and then ←/→ go by geometry too (its order is not its page);
+ *   absent, boxes are measured from the mounted stops and ←/→ go in order.
  */
 export type Movement =
   | { kind: "list"; axis: Axis }

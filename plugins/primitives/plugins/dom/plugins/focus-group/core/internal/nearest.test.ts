@@ -54,4 +54,17 @@ describe("nearestInDirection", () => {
     expect(nearestInDirection(m, "b0", "down")).toBe("b1");
     expect(nearestInDirection(m, "a1", "up")).toBe("a0");
   });
+
+  it("never takes a tile beside a tall one for the one below it", () => {
+    const m = new Map<string, Rect>([
+      ["tall", box(0, 0, 100, 250)],
+      ["r0", box(110, 0)],
+      ["r1", box(110, 110)],
+      ["under", box(0, 260)],
+    ]);
+    // r1 starts higher than `under`, but sits beside `tall`, not below it.
+    expect(nearestInDirection(m, "tall", "down")).toBe("under");
+    expect(nearestInDirection(m, "r1", "left")).toBe("tall");
+    expect(nearestInDirection(m, "under", "up")).toBe("tall");
+  });
 });

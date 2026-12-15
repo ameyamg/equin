@@ -8,14 +8,12 @@ import {
   RowActions,
   rowActionsAnchor,
 } from "@plugins/primitives/plugins/row-actions/web";
-import {
-  activationKeyDown,
-  activationProps,
-} from "@plugins/primitives/plugins/link-gesture/web";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import {
   coverHeldAttr,
   coverHoverGroup,
+  rowStopElementProps,
+  useDataViewRowStop,
 } from "@plugins/primitives/plugins/data-view/web";
 import { dataPart } from "@plugins/primitives/plugins/data-view/core";
 import { dataViewGroup } from "@plugins/ui/plugins/tokens/plugins/data-view/core";
@@ -89,7 +87,8 @@ export interface MasonryTileProps {
  *   tile still activates, rings when selected and carries its row key.
  *
  * The placed box carries `data-row-key` (what the body measures); the
- * activating box inside it is the hover group the chrome reveals with.
+ * activating box inside it is the hover group the chrome reveals with, and
+ * the tile's stop of the view's focus group (keyed by `rowKey`).
  */
 export function MasonryTile({
   rowKey,
@@ -109,7 +108,8 @@ export function MasonryTile({
   badge,
   actions,
 }: MasonryTileProps): ReactNode {
-  const activates = onActivate !== undefined;
+  const rowStop = useDataViewRowStop(rowKey, onActivate);
+  const activates = rowStop !== null;
   const chrome = stage !== "sheet";
   // A contact sheet draws nothing at rest: every action is revealed (on
   // hover, focus, or the touch long-press), never dropped.
@@ -135,9 +135,7 @@ export function MasonryTile({
       {...dataPart("dv.masonry-tile")}
     >
       <div
-        role={activates ? "button" : undefined}
-        tabIndex={activates ? 0 : undefined}
-        {...activationProps(onActivate)}
+        {...rowStopElementProps(rowStop)}
         {...{ [coverHeldAttr]: hovered ? "true" : undefined }}
         {...(onHoverChange === undefined
           ? {}
@@ -145,7 +143,6 @@ export function MasonryTile({
               onPointerEnter: () => onHoverChange(true),
               onPointerLeave: () => onHoverChange(false),
             })}
-        onKeyDown={activationKeyDown(onActivate)}
         style={corners}
         className={cn(
           rowActionsAnchor,

@@ -96,7 +96,10 @@ function gridRects(walk: readonly WalkEntry[], at: number): Map<number, Rect> {
  * Where a key moves from walk index `at`, by the entry's segment movement.
  * A grid's ↑/↓ goes to the nearest stop that way; with none, it leaves the
  * grid — to the walk's next stop after its last one (or the one before its
- * first).
+ * first). Its ←/→ go in walk order — a measured grid is laid out in it, row
+ * after row — except over a layout's `rect`, whose page is not its order (a
+ * masonry: the next tile in order may sit in any column), where they go to
+ * the nearest stop that way too, and stop at the grid's side.
  */
 export function stepWalk(
   walk: readonly WalkEntry[],
@@ -107,11 +110,13 @@ export function stepWalk(
   if (movement.kind === "list")
     return stepInOrder(walk.length, at, key, movement.axis);
   const direction = arrowDirection(key);
-  if (direction !== "up" && direction !== "down")
+  const across = direction === "left" || direction === "right";
+  if (direction === null || (across && movement.rect === undefined))
     return stepInOrder(walk.length, at, key, "horizontal");
   const rects = gridRects(walk, at);
   const near = nearestInDirection(rects, at, direction);
   if (near !== null) return { kind: "to", index: near };
+  if (across) return { kind: "edge", direction };
   const indexes = [...rects.keys(), at];
   const index =
     direction === "down" ? Math.max(...indexes) + 1 : Math.min(...indexes) - 1;

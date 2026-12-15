@@ -18,9 +18,9 @@ import { lintRuleCreator } from "@plugins/framework/plugins/tooling/plugins/lint
  *
  * Compensates for: a view is handed the raw `Activation` per row
  * (`DataViewRenderProps.rowActivation`) and draws its own element, so it can
- * still spread it without the stop (task-1797340688-hcbqmq moves the last
- * views — gallery, masonry, icons — onto the hook; a view receiving its
- * item's props instead of an `Activation` would make this unspellable).
+ * still spread it without the stop (every view is on the hook now; a view
+ * receiving its item's props instead of an `Activation` would make this
+ * unspellable).
  * `runActivation` stays allowed: j / k and a tree row's `onSelect` run an
  * activation without drawing an element.
  */

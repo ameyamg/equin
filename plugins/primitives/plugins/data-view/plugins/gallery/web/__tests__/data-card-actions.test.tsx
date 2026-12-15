@@ -38,6 +38,7 @@ describe("gallery DataCard", () => {
   it("draws the revealed arm on a hover-revealed float chip over the cover", () => {
     const { getByTestId } = render(
       <DataCard
+        rowKey="c1"
         cover={null}
         actions={{ revealed: <button data-testid="action">act</button> }}
       >
@@ -58,7 +59,11 @@ describe("gallery DataCard", () => {
 
   it("anchors the reveal and the cover lift on the card itself", () => {
     const { container } = render(
-      <DataCard cover={null} actions={{ revealed: <button>act</button> }}>
+      <DataCard
+        rowKey="c2"
+        cover={null}
+        actions={{ revealed: <button>act</button> }}
+      >
         body
       </DataCard>,
     );
@@ -70,6 +75,7 @@ describe("gallery DataCard", () => {
   it("keeps the resting arm at the right edge, the revealed one to its left", () => {
     const { getByTestId } = render(
       <DataCard
+        rowKey="c3"
         cover={null}
         actions={{
           atRest: <button data-testid="pin">pin</button>,
@@ -98,6 +104,7 @@ describe("gallery DataCard", () => {
   it("pins the primary arm bottom-right, apart from the cluster", () => {
     const { getByTestId } = render(
       <DataCard
+        rowKey="c4"
         cover={null}
         actions={{
           revealed: <button data-testid="del">del</button>,
@@ -118,7 +125,11 @@ describe("gallery DataCard", () => {
   });
 
   it("renders no action pin at all when there are no actions", () => {
-    const { container } = render(<DataCard cover={null}>body</DataCard>);
+    const { container } = render(
+      <DataCard rowKey="c5" cover={null}>
+        body
+      </DataCard>,
+    );
     expect(container.querySelector(REVEALED)).toBeNull();
     expect(container.querySelector(CHIP)).toBeNull();
   });

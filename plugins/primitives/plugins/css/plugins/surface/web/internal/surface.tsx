@@ -87,11 +87,26 @@ export function Surface({
   const moves = motion && (level === "overlay" || level === "float");
   // The node, for the size watch, beside whatever ref the caller holds.
   const node = useRef<HTMLElement | null>(null);
+  // Returns the caller's React 19 cleanup instead of dropping it: a ref that
+  // detaches through its cleanup (a focus stop's) and ignores `null` would
+  // otherwise stay attached to an unmounted element.
   const rootRef = useCallback(
-    (el: HTMLElement | null) => {
+    (el: HTMLElement) => {
       node.current = el;
-      if (typeof ref === "function") ref(el);
-      else if (ref) ref.current = el;
+      let undo: (() => void) | undefined;
+      if (typeof ref === "function") {
+        const cleanup = ref(el);
+        undo = typeof cleanup === "function" ? cleanup : () => void ref(null);
+      } else if (ref) {
+        ref.current = el;
+        undo = () => {
+          ref.current = null;
+        };
+      }
+      return () => {
+        node.current = null;
+        undo?.();
+      };
     },
     [ref],
   );

@@ -64409,19 +64409,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ← `primitives.data-view`
           - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
           - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-        - Contributes: 152 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.WebRegister` ×142
+        - Contributes: 153 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.WebRegister` ×143
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 201 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 202 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×12
           - `primitives/slot-render` ×8
           - `network/live/live-state` ×7
+          - `primitives/dom/focus-group` ×6
           - `primitives/dom/element-size` ×5
-          - `primitives/dom/focus-group` ×5
           - `primitives/pane` ×5
           - `primitives/css/control-panel` ×4
           - `primitives/css/sticky/stack` ×4
@@ -64662,6 +64662,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `dropOrderOf`
           - `EditableCell`
           - `EditableTreeLabel`
+          - `EmptyStateCreators`
           - `entryHolds`
           - `fieldAlign`
           - `FieldCell`
@@ -64694,6 +64695,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resolveCover`
           - `revealsSelection`
           - `rowRead`
+          - `rowStopElementProps`
           - `rowToneClass`
           - `SectionBody`
           - `selectionReveal`
@@ -64706,6 +64708,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useDataViewLiveRead`
           - `useDataViewRowStop`
           - `useDataViewSections`
+          - `useDataViewSectionStops`
           - `useDataViewViews`
           - `useFieldIdentities`
           - `useFieldPresentation`
@@ -64743,8 +64746,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useViewRowCounts`
           - `wearsTimeInk`
       - Server:
-        - Contributes: 144 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.Register` ×142
+        - Contributes: 145 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.Register` ×143
           - `ids.kind` ×2
         - Uses:
           - `config_v2.getAllDescriptors`
@@ -65009,9 +65012,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `react-compiler:no-silent-skips` — `web/components/creators-control.tsx`, `web/internal/collection-item-actions.tsx`, `web/internal/collection-row-activation.tsx`, `web/internal/define-item-actions.tsx`, `web/internal/derived-fields.tsx`, `web/internal/field-extensions.tsx`, `web/internal/live-source.tsx`, `web/internal/live-tree/use-live-tree.tsx`, `web/internal/row-reads.tsx`, `web/internal/use-filter-presets.ts`, `web/internal/use-item-action-zones.tsx`, `web/internal/use-sort-presets.ts`, `web/internal/use-visible-row-keys.ts` (debt)
         - Exempted by:
           - `primitives/data-view` (0 debt)
-          - `primitives/data-view/gallery` (1 debt)
-          - `primitives/data-view/icons` (1 debt)
-          - `primitives/data-view/masonry` (1 debt)
           - `primitives/tree` (0 debt)
           - `reorder/editor` (0 debt)
       - Test helpers:
@@ -65176,11 +65176,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`gallery`** — Gallery view child for the data-view primitive: a responsive grid of cover cards — the cover is the card, its fields three fixed lines under it, its actions on the cover.
           - Web:
             - Contributes: `DataViewSlots.View` "Gallery" → `GalleryView`
-            - Uses: 53 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md)
-              - `primitives/data-view` ×28
-              - `primitives/css/ui-kit` ×3
+            - Uses: 55 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md)
+              - `primitives/data-view` ×32
               - `primitives/css/spacing` ×2
-              - `primitives/link-gesture` ×2
+              - `primitives/css/ui-kit` ×2
               - `primitives/row-actions` ×2
               - `network/live.LiveRowScope`
               - `primitives/avatar.Avatar`
@@ -65196,6 +65195,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/surface.Surface`
               - `primitives/css/text.Text`
               - `primitives/dom/element-size.useResizeObserver`
+              - `primitives/dom/focus-group.FocusGroup`
               - `primitives/icon-button.PrimaryActionLook`
               - `primitives/virtual-rows.VirtualRows`
             - Exports (types):
@@ -65209,16 +65209,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density` ×9
               - `ui/tokens/color-palette` ×5
               - `ui/tokens/shape --radius-cover`
-          - Exemptions:
-            - Exempts itself from: `data-view/no-view-activation-props` — `web/components` (debt)
         - **`icons`** — Icons view child for the data-view primitive: a centred launcher grid of fixed-size tiles (the row's leading avatar filling a squircle) with the name underneath, drag-to-reorder in manual order.
           - Web:
             - Contributes: `DataViewSlots.View` "Icons" → `IconsView`
-            - Uses: 41 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/icons/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/icons/REFERENCE.md)
-              - `primitives/data-view` ×20
+            - Uses: 43 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/icons/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/icons/REFERENCE.md)
+              - `primitives/data-view` ×23
               - `primitives/avatar` ×2
               - `primitives/css/ui-kit` ×2
-              - `primitives/link-gesture` ×2
+              - `primitives/dom/focus-group` ×2
               - `primitives/rank-reorder` ×2
               - `primitives/row-actions` ×2
               - `network/live.LiveRowScope`
@@ -65229,7 +65227,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/dom/element-size.useResizeObserver`
-              - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/virtual-rows.VirtualRows`
               - `ui/icons.Icon`
           - Cross-plugin:
@@ -65250,23 +65247,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
           - Exemptions:
-            - Exempts itself from:
-              - `react-compiler:no-silent-skips` — `web/components/icons-view.tsx` (debt)
-              - `data-view/no-view-activation-props` — `web/components/icons-view.tsx` (debt)
+            - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/icons-view.tsx` (debt)
           - Core:
             - Exports (types): `IconsViewOptions`
         - **`list`** — List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item.
           - Web:
             - Contributes: `DataViewSlots.View` "List" → `ListView`
             - Uses: 118 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
-              - `primitives/data-view` ×59
+              - `primitives/data-view` ×60
               - `primitives/rank-reorder` ×9
               - `primitives/multi-select` ×7
               - `primitives/shortcuts` ×5
-              - `primitives/dom/focus-group` ×3
               - `primitives/tree` ×3
               - `primitives/collapsible` ×2
               - `primitives/css/spacing` ×2
+              - `primitives/dom/focus-group` ×2
               - `primitives/kept-state` ×2
               - `primitives/latest-ref` ×2
               - `network/live.LiveRowScope`
@@ -65354,14 +65349,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `DataViewSlots.View` "Masonry" → `MasonryView`
               - `DataViewSlots.Setting` "data-view.masonry-zoom" → `ZoomSetting`
-            - Uses: 56 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md)
-              - `primitives/data-view` ×28
-              - `primitives/css/ui-kit` ×2
+            - Uses: 60 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md)
+              - `primitives/data-view` ×32
+              - `primitives/dom/focus-group` ×3
               - `primitives/dom/auto-scroll` ×2
               - `primitives/dom/element-size` ×2
               - `primitives/dom/page-styles` ×2
               - `primitives/latest-ref` ×2
-              - `primitives/link-gesture` ×2
               - `primitives/row-actions` ×2
               - `network/live.LiveRowScope`
               - `primitives/css/badge.Badge`
@@ -65376,6 +65370,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/slider.Slider`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
+              - `primitives/css/ui-kit.cn`
               - `ui/icons.Icon`
             - Exports (types):
               - `MasonryStage`
@@ -65393,8 +65388,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/data-view --gallery-body-pad-y`
               - `ui/tokens/data-view --toolbar-slider-width`
               - `ui/tokens/density --space-xl`
-          - Exemptions:
-            - Exempts itself from: `data-view/no-view-activation-props` — `web/components` (debt)
           - Core:
             - Exports (types):
               - `MasonryGeometry`
@@ -66210,7 +66203,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/row`
               - `primitives/data-table`
               - `primitives/data-view`
+              - `primitives/data-view/gallery`
+              - `primitives/data-view/icons`
               - `primitives/data-view/list`
+              - `primitives/data-view/masonry`
               - `primitives/data-view/table`
               - `primitives/tree`
               - `primitives/virtual-rows`
@@ -66619,9 +66615,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `revealElement`
               - `useRevealOnActive`
           - Cross-plugin:
-            - Imported by: 68 plugins — full list in [`plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md)
+            - Imported by: 67 plugins — full list in [`plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md)
               - `apps` ×30
-              - `primitives` ×18
+              - `primitives` ×17
               - `page` ×7
               - `conversations` ×4
               - `apps-core` ×2
@@ -67984,10 +67980,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `onLinkFollowed`
           - `openInBrowserTab`
       - Cross-plugin:
-        - Imported by: 102 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
+        - Imported by: 99 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
           - `apps` ×27
-          - `primitives` ×22
           - `conversations` ×21
+          - `primitives` ×19
           - `tasks` ×8
           - `page` ×4
           - `apps-core` ×3

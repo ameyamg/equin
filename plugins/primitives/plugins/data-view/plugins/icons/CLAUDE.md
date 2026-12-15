@@ -40,9 +40,10 @@ phone home screen. Contributes one `DataViewSlots.View("icons")` entry.
   third entry beside `GEOMETRY` (`MENU_GEOMETRY`).
 - **Selected row**: the `selectedRowId` tile is `aria-current="true"`, its name
   in the foreground colour with a dot under it (a launcher's current app).
-- **Activation**: `props.rowActivation?.(row)` passed straight through. A tile
-  with an activation is `role="button"` + Enter/Space; one without is a plain
-  container and not focusable.
+- **Activation**: `props.rowActivation?.(row)` passed straight through to
+  `useDataViewRowStop` (in `TileStop`, joined with `useTileRef`'s ref). A
+  tile with an activation is `role="button"` and a stop of the view's focus
+  group; one without is a plain container and not focusable.
 - **`viewOptions.icons.useTileRef`** (`IconsViewOptions`, `core/`): a hook run
   once per rendered tile, returning the ref attached to the WHOLE tile (square
   and name) — e.g. Home's gallery registers each tile as a hint anchor, so the
@@ -50,17 +51,19 @@ phone home screen. Contributes one `DataViewSlots.View("icons")` entry.
 - **`viewOptions.icons.addTile`** (`{ label, icon, activation }`): a tile
   after the last one that makes one more (Home's "New app") — an empty dashed
   squircle around `icon`, the label under it, faint until hovered. It is no
-  row: search, sort, drag and the arrow keys never see it, and it is hidden
+  row: search, sort and drag never see it (the arrow keys reach it as a stop
+  after the last tile, outside every section's run), and it is hidden
   while nothing matches (the empty state speaks then). Drawn after the
   last section's last tile — in a windowed grid, in its last lane while that
   has a free cell, else on a line of its own after the window.
-- **Roving focus**: the activating tiles are ONE tab stop — the last-focused
-  tile, else the selected one, else the first. The view root owns the keys:
-  ArrowLeft/Right step in render order, ArrowUp/Down go to the nearest tile
-  (by centre x) in the previous/next visual row, read from the laid-out boxes
-  so it holds for any column count and across group sections; Home/End go to
-  the ends. In a windowed section only mounted lanes are reachable by
-  ArrowUp/Down.
+- **Arrow keys**: the view is a `FocusGroup` (measured grid) joining the
+  DataView's, each section's activating tiles one run
+  (`useDataViewSectionStops`): ONE tab stop — the last-focused tile, else
+  the selected one, else the first; ←/→ step in order, ↑/↓ go to the tile
+  above / below read from the laid-out boxes (any column count, across
+  sections); Home/End go to the ends. A windowed lane names its tiles
+  (`focusKeys`), so a key reaches a tile in an unmounted lane (the window
+  reveals it) and the focused tile's lane stays mounted while scrolled away.
 - Hover / keyboard focus lifts the tile 2px; press sinks it to 96%.
 - **A tile that appears** (a row added, or matched again by the search) fades
   in, and the tiles it displaces — the add tile too — glide to their new cells
@@ -99,7 +102,7 @@ drag is in flight the lane holding the drag source is kept mounted.
 Each section's grid is its own component (`IconsGrid`), measuring its own
 column count. A paged band keeps its tiles' columns across a release or a
 landing above it exactly like the gallery (data-view's `useGridPhase`: empty
-`data-grid-pad` spacer cells, no role, no `data-row-key`, so the arrow keys,
+`data-grid-pad` spacer cells, no role, no `data-row-key`, no stop, so the arrow keys,
 drag and the viewport skip them; the probe mounted in both branches), and its
 lanes are keyed by absolute line (`line:<n>@<columns>`) — the key
 `keepMounted` / `raisedKey` pin the drag source's lane by too. See the gallery's
@@ -114,11 +117,11 @@ through the real body, `web/__tests__/paged-conformance.test.tsx` (data-view's
 - Description: Icons view child for the data-view primitive: a centred launcher grid of fixed-size tiles (the row's leading avatar filling a squircle) with the name underneath, drag-to-reorder in manual order.
 - Web:
   - Contributes: `DataViewSlots.View` "Icons" → `IconsView`
-  - Uses: 41 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/data-view` ×20
+  - Uses: 43 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/data-view` ×23
     - `primitives/avatar` ×2
     - `primitives/css/ui-kit` ×2
-    - `primitives/link-gesture` ×2
+    - `primitives/dom/focus-group` ×2
     - `primitives/rank-reorder` ×2
     - `primitives/row-actions` ×2
     - `network/live.LiveRowScope`
@@ -129,7 +132,6 @@ through the real body, `web/__tests__/paged-conformance.test.tsx` (data-view's
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `primitives/dom/element-size.useResizeObserver`
-    - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/virtual-rows.VirtualRows`
     - `ui/icons.Icon`
 - Cross-plugin:
@@ -150,9 +152,7 @@ through the real body, `web/__tests__/paged-conformance.test.tsx` (data-view's
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`
 - Exemptions:
-  - Exempts itself from:
-    - `react-compiler:no-silent-skips` — `web/components/icons-view.tsx` (debt)
-    - `data-view/no-view-activation-props` — `web/components/icons-view.tsx` (debt)
+  - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/icons-view.tsx` (debt)
 - Core:
   - Exports (types): `IconsViewOptions`
 

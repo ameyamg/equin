@@ -9,8 +9,16 @@ import {
 } from "react";
 import { LiveRowScope } from "@plugins/network/plugins/live/web";
 import { pageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
-import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
-import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import {
+  FocusGroup,
+  useFocusReveal,
+  useTabStopKey,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
+import type {
+  Movement,
+  Rect,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
@@ -37,6 +45,8 @@ import {
   resolveCover,
   rowToneClass,
   useDataViewSections,
+  EmptyStateCreators,
+  useDataViewSectionStops,
   useIsHovered,
   useItemActionZones,
   usePlacement,
@@ -277,21 +287,7 @@ export function MasonryView(props: DataViewRenderProps<unknown>): ReactNode {
           <Text as="div" variant="body" className="text-muted-foreground">
             {props.emptyState}
           </Text>
-          {creators?.length ? (
-            <Stack align="center" gap="sm">
-              {creators.map((c) => (
-                <Button
-                  key={c.id}
-                  {...(c.activation !== undefined
-                    ? activationProps(c.activation)
-                    : { onClick: () => void c.onSelect() })}
-                >
-                  {c.icon}
-                  {c.label}
-                </Button>
-              ))}
-            </Stack>
-          ) : null}
+          <EmptyStateCreators creators={creators} />
         </Stack>
       </div>
     );
@@ -333,7 +329,11 @@ export function MasonryView(props: DataViewRenderProps<unknown>): ReactNode {
     );
   };
 
+  // One focus group for the tiles, joining the DataView's: one Tab stop (the
+  // selected tile, else the one focused last), the arrows by each band's
+  // layout, Home / End to the ends — tiles its window has not drawn too.
   return (
+    <FocusGroup preferred={props.selectedRowId}>
     <div ref={rootRef}>
       {sections.length === 1 && sections[0]!.key === null ? (
         renderSection(sections[0]!)
@@ -349,6 +349,7 @@ export function MasonryView(props: DataViewRenderProps<unknown>): ReactNode {
         </GroupedSections>
       )}
     </div>
+    </FocusGroup>
   );
 }
 
@@ -438,11 +439,57 @@ function MasonryBand({
   useLayoutEffect(() => keepAnchor(), [layout, keepAnchor]);
 
   const range = useMasonryWindow(bandRef, layout, windowed);
+
+  // The band's tiles that activate are its run of the focus walk, in data
+  // order; the arrows read where each tile is from the layout's numbers (the
+  // DOM is in order of top, and most tiles are not drawn).
+  const indexOf = useMemo(
+    () => new Map(keys.map((key, i) => [key, i])),
+    [keys],
+  );
+  const rowActivation = ctx.rowActivation;
+  const stopKeys = useMemo(
+    () =>
+      cells.flatMap((c) =>
+        rowActivation?.(c.row) === undefined ? [] : [c.key],
+      ),
+    [cells, rowActivation],
+  );
+  const movement = useMemo<Movement>(
+    () => ({
+      kind: "grid",
+      rect: (key): Rect | undefined => {
+        const i = indexOf.get(key);
+        if (i === undefined) return undefined;
+        const span = tileSpan(layout, i);
+        return {
+          x: span.left,
+          y: layout.top[i]!,
+          w: span.width,
+          h: layout.height[i]!,
+        };
+      },
+    }),
+    [indexOf, layout],
+  );
+  useDataViewSectionStops(stopKeys, movement);
+  // A key moving to a tile the window does not draw draws it (its stop then
+  // takes focus and scrolls it in — the window follows the scroll); so does
+  // the group's tab stop landing on one (a selection far down). The tab stop
+  // is drawn wherever the reader scrolls, so focus never falls off the page.
+  const [pinned, setPinned] = useState<string | null>(null);
+  useFocusReveal({
+    has: (key) => indexOf.has(key),
+    reveal: setPinned,
+    keep: setPinned,
+    element: () => bandRef.current,
+  });
+  const tabStop = useTabStopKey();
+
   const tiles: ReactNode[] = [];
   if (width > 0) {
     const { stage } = layout.geometry;
-    for (let k = range.start; k < range.end; k++) {
-      const i = layout.byTop[k]!;
+    const draw = (i: number) => {
       const cell = cells[i]!;
       const span = tileSpan(layout, i);
       tiles.push(
@@ -458,6 +505,16 @@ function MasonryBand({
           selected={cell.key === selectedRowId}
         />,
       );
+    };
+    const drawn = new Set<number>();
+    for (let k = range.start; k < range.end; k++) {
+      const i = layout.byTop[k]!;
+      drawn.add(i);
+      draw(i);
+    }
+    for (const key of new Set([pinned, tabStop.get()])) {
+      const i = key === null ? undefined : indexOf.get(key);
+      if (i !== undefined && !drawn.has(i)) draw(i);
     }
   }
   return (

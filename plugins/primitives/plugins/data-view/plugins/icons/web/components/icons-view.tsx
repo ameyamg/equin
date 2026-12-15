@@ -1,21 +1,7 @@
 import { LiveRowScope } from "@plugins/network/plugins/live/web";
-import {
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-  type Ref,
-} from "react";
+import { useMemo, useRef, type ReactNode, type Ref } from "react";
 import type { Hook } from "@plugins/framework/plugins/hook-value/core";
-import {
-  activationProps,
-  gestureOf,
-} from "@plugins/primitives/plugins/link-gesture/web";
-import {
-  runActivation,
-  type Activation,
-} from "@plugins/primitives/plugins/link-gesture/core";
+import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import type { IconRef } from "@plugins/ui/plugins/icons/core";
 import {
@@ -54,6 +40,9 @@ import {
   useResolveCellEditor,
   useResolveOperatorSet,
   useGridPhase,
+  useDataViewRowStop,
+  useDataViewSectionStops,
+  rowStopElementProps,
   useItemActionZones,
   type DataViewRenderProps,
   type DataViewRowEntry,
@@ -71,7 +60,11 @@ import {
 } from "@plugins/primitives/plugins/data-view/core";
 import type { IconsViewOptions } from "../../core";
 import { useIconColumns } from "./use-icon-columns";
-import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
+import {
+  FocusGroup,
+  useJoinedRef,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
+import type { Movement } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 
 /** Above this tile count a section windows its grid, one measured lane per
  *  windowed row. Smaller launchers keep the plain grid. */
@@ -151,52 +144,19 @@ type GridColumns =
 
 const CELL_WIDTH = "var(--icons-cell)";
 
-/** The tiles a keyboard user moves between: activating tiles, in render order. */
-const TILE_SELECTOR = '[data-row-key][role="button"]';
+/** How the arrows move between tiles: ←/→ along the tiles, ↑/↓ to the tile
+ *  above / below, measured from the laid-out boxes (any column count, across
+ *  sections). */
+const GRID_MOVEMENT: Movement = { kind: "grid" };
 
-/**
- * Where an arrow key moves focus from `at`: Left/Right to the previous/next
- * tile in render order; Up/Down to the tile in the previous/next VISUAL row
- * whose centre is closest horizontally — read from the laid-out boxes, so it
- * holds for any auto-fill column count and across group sections; Home/End to
- * the ends. `undefined` for any other key, or when there is nowhere to go.
- */
-function nextTile(
-  tiles: HTMLElement[],
-  at: number,
-  key: string,
-): HTMLElement | undefined {
-  if (key === "ArrowLeft") return tiles[at - 1];
-  if (key === "ArrowRight") return tiles[at + 1];
-  if (key === "Home") return tiles[0];
-  if (key === "End") return tiles[tiles.length - 1];
-  if (key !== "ArrowUp" && key !== "ArrowDown") return undefined;
-  const from = tiles[at]!.getBoundingClientRect();
-  const fromX = from.left + from.width / 2;
-  const down = key === "ArrowDown";
-  // The nearest row in that direction: the closest top past this tile's.
-  let rowTop: number | undefined;
-  for (const t of tiles) {
-    const top = t.getBoundingClientRect().top;
-    const past = down ? top > from.top + 1 : top < from.top - 1;
-    if (!past) continue;
-    if (rowTop === undefined || (down ? top < rowTop : top > rowTop))
-      rowTop = top;
-  }
-  if (rowTop === undefined) return undefined;
-  let best: HTMLElement | undefined;
-  let bestDx = Infinity;
-  for (const t of tiles) {
-    const r = t.getBoundingClientRect();
-    if (Math.abs(r.top - rowTop) > 1) continue;
-    const dx = Math.abs(r.left + r.width / 2 - fromX);
-    if (dx < bestDx) {
-      best = t;
-      bestDx = dx;
-    }
-  }
-  return best;
-}
+/** The add tile's key in the focus walk: no row's (a row key never starts
+ *  with `::`, the grid's spacers' prefix). */
+const ADD_TILE_KEY = "::add-tile";
+
+/** A windowed lane's focus stops: its tiles (spacers are none). */
+const laneFocusKeys = (
+  lane: GridLine<DataViewRowEntry<unknown>>,
+): readonly string[] => lane.cells.flatMap((e) => (e === null ? [] : [e.key]));
 
 /**
  * Wraps one tile with its sortable drag wiring: the tile follows the pointer
@@ -223,6 +183,35 @@ function ManualOrderTile({
       {children}
     </div>
   );
+}
+
+/** The props a tile's element takes: its stop and click (none for a tile
+ *  that does not activate) and its ref. */
+type TileProps = Omit<ReturnType<typeof rowStopElementProps>, "ref"> & {
+  ref: Ref<HTMLElement>;
+};
+
+/**
+ * One tile's element props: its stop of the view's focus group and its
+ * click (`useDataViewRowStop` — none for a tile that does not activate),
+ * its ref joined with the host's (`useTileRef`). A component, so the hooks
+ * run once per drawn tile.
+ */
+function TileStop({
+  rowKey,
+  activation,
+  tileRef,
+  children,
+}: {
+  rowKey: string;
+  activation: Activation | undefined;
+  tileRef: Ref<HTMLElement> | undefined;
+  children: (props: TileProps) => ReactNode;
+}): ReactNode {
+  const rowStop = useDataViewRowStop(rowKey, activation);
+  const { ref: stopRef, ...props } = rowStopElementProps(rowStop);
+  const ref = useJoinedRef(tileRef, stopRef);
+  return children({ ...props, ref });
 }
 
 /**
@@ -283,9 +272,6 @@ export function IconsView(props: DataViewRenderProps<unknown>): ReactNode {
       selectedRowId: props.selectedRowId,
     },
   );
-  // The roving tab stop: the tile the keyboard user last focused. Absent (or no
-  // longer an activating tile) → the selected row's tile, else the first.
-  const [focusedKey, setFocusedKey] = useState<string | null>(null);
   // A tile draws its face (the lead) and its name (the title) — nothing else.
   const placement = usePlacement(
     props.fields,
@@ -336,16 +322,6 @@ export function IconsView(props: DataViewRenderProps<unknown>): ReactNode {
     );
   }
 
-  const activatingKeys = sections.flatMap((s) =>
-    s.entries
-      .filter((e) => props.rowActivation?.(e.row) !== undefined)
-      .map((e) => e.key),
-  );
-  const tabStop =
-    [focusedKey, props.selectedRowId].find(
-      (k) => k != null && activatingKeys.includes(k),
-    ) ?? activatingKeys[0];
-
   const leadingField = placement.slots.lead[0];
   const titleField = placement.slots.title[0];
 
@@ -363,35 +339,19 @@ export function IconsView(props: DataViewRenderProps<unknown>): ReactNode {
   const drawTile = (
     row: unknown,
     key: string,
-    ref: Ref<HTMLElement> | undefined,
+    tileProps: TileProps,
   ): ReactNode => {
-    const activate = props.rowActivation?.(row);
+    const activate = tileProps.role !== undefined;
     const selected = key === props.selectedRowId;
     return (
       <Stack
-        ref={ref}
+        // The tile's stop of the view's focus group (one Tab stop, the
+        // arrows by the grid's geometry, Enter / Space) and its click — none
+        // for a tile that does not activate: a plain container.
+        {...tileProps}
         gap={geometry.tileGap}
         align="center"
-        role={activate ? "button" : undefined}
-        // Roving focus: one tile is the grid's tab stop, the arrow keys move
-        // between the rest (the root's onKeyDown).
-        tabIndex={activate ? (key === tabStop ? 0 : -1) : undefined}
         aria-current={selected ? "true" : undefined}
-        onFocus={activate ? () => setFocusedKey(key) : undefined}
-        // Straight through, `undefined` and all: a non-activating tile is a
-        // plain container, not a button that does nothing.
-        // A link tile also gets its middle- / ⌘-click.
-        {...activationProps(activate)}
-        onKeyDown={
-          activate
-            ? (e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  runActivation(activate, gestureOf(e));
-                }
-              }
-            : undefined
-        }
         data-row-key={key}
         className={cn(
           "group/icon focus-ring relative",
@@ -508,15 +468,29 @@ export function IconsView(props: DataViewRenderProps<unknown>): ReactNode {
     );
   };
 
-  // A host's `useTileRef` runs per tile, so a tile that has one is drawn
+  // A tile's element props come from `TileStop` (its focus stop and click);
+  // a host's `useTileRef` runs per tile, so a tile that has one is drawn
   // through `TileRef` (a component) to call it.
+  const stopped = (
+    row: unknown,
+    key: string,
+    tileRef: Ref<HTMLElement> | undefined,
+  ): ReactNode => (
+    <TileStop
+      rowKey={key}
+      activation={props.rowActivation?.(row)}
+      tileRef={tileRef}
+    >
+      {(tileProps) => drawTile(row, key, tileProps)}
+    </TileStop>
+  );
   const renderTile = (row: unknown, key: string): ReactNode =>
     useTileRef ? (
       <TileRef row={row} useTileRef={useTileRef}>
-        {(ref) => drawTile(row, key, ref)}
+        {(ref) => stopped(row, key, ref)}
       </TileRef>
     ) : (
-      drawTile(row, key, undefined)
+      stopped(row, key, undefined)
     );
 
   // One entry's node: in manual-order mode wrapped in its drag affordances,
@@ -559,6 +533,9 @@ export function IconsView(props: DataViewRenderProps<unknown>): ReactNode {
       {section.entries.length === 0 ? null : (
         <IconsGrid
           section={section}
+          stopKeys={section.entries.flatMap((e) =>
+            props.rowActivation?.(e.row) === undefined ? [] : [e.key],
+          )}
           windowed={surfaceWindowed}
           placeholders={props.placeholders}
           geometry={geometry}
@@ -596,24 +573,14 @@ export function IconsView(props: DataViewRenderProps<unknown>): ReactNode {
     );
 
   // The container the grid geometry's queries read: the view's own width, not
-  // the viewport's, so a narrow pane gets the compact tiles too. It also owns
-  // the arrow keys, reading the tiles off its own DOM in render order.
-  // (A windowed section only has its mounted lanes to move between.)
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const tiles = Array.from(
-      e.currentTarget.querySelectorAll<HTMLElement>(TILE_SELECTOR),
-    );
-    const at = tiles.findIndex((t) => t === document.activeElement);
-    if (at < 0) return;
-    const next = nextTile(tiles, at, e.key);
-    if (!next) return;
-    e.preventDefault();
-    focusElement(next, { reveal: true });
-  };
+  // the viewport's, so a narrow pane gets the compact tiles too. Its tiles
+  // are one focus group joining the DataView's: one Tab stop (the selected
+  // tile, else the one focused last), the arrows by the grid's geometry,
+  // Home / End to the ends — tiles a window has not mounted too.
   const root = (activeId: string | null): ReactNode => (
-    <div className="@container/icons" onKeyDown={onKeyDown}>
-      {renderBody(activeId)}
-    </div>
+    <FocusGroup movement={GRID_MOVEMENT} preferred={props.selectedRowId}>
+      <div className="@container/icons">{renderBody(activeId)}</div>
+    </FocusGroup>
   );
 
   if (!manualOrder) return root(null);
@@ -657,6 +624,7 @@ export function IconsView(props: DataViewRenderProps<unknown>): ReactNode {
  */
 function IconsGrid({
   section,
+  stopKeys,
   windowed,
   placeholders,
   geometry,
@@ -667,6 +635,8 @@ function IconsGrid({
   trailing,
 }: {
   section: DataViewSection<unknown>;
+  /** The tiles that are focus stops, in order: the section's run of the walk. */
+  stopKeys: readonly string[];
   /** Whether the SURFACE windows (its whole tile count against the threshold). */
   windowed: boolean;
   placeholders: DataViewPagePlaceholders | undefined;
@@ -684,6 +654,7 @@ function IconsGrid({
   trailing: ReactNode;
 }): ReactNode {
   const entries = section.entries;
+  useDataViewSectionStops(stopKeys);
   const phase = useGridPhase(
     section,
     placeholders,
@@ -752,6 +723,9 @@ function IconsGrid({
           items={lanes}
           estimateSize={geometry.laneEstimate}
           getKey={(lane) => lane.key}
+          // A lane draws its tiles: the reveal and the focused tile's pin
+          // find the lane by any of them.
+          focusKeys={laneFocusKeys}
           keepMounted={activeLane ? [activeLane.key] : undefined}
           raisedKey={activeLane?.key}
         >
@@ -800,19 +774,14 @@ function AddTile({
   activation: Activation;
   geometry: Geometry;
 }): ReactNode {
+  // A stop of the view's focus group in no section's run: the walk places it
+  // by its place on the page, after the last tile.
+  const rowStop = useDataViewRowStop(ADD_TILE_KEY, activation);
   return (
     <Stack
       gap={geometry.tileGap}
       align="center"
-      role="button"
-      tabIndex={0}
-      {...activationProps(activation)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          runActivation(activation, gestureOf(e));
-        }
-      }}
+      {...rowStopElementProps(rowStop)}
       className={cn("group/icon focus-ring relative", geometry.tilePad)}
     >
       <Center

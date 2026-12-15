@@ -1,8 +1,6 @@
 import { LiveRowScope } from "@plugins/network/plugins/live/web";
-import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
 import { useMemo, type ReactNode } from "react";
 import {
-  Button,
   cn,
   ControlSizeProvider,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -16,7 +14,12 @@ import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
 import { VirtualRows } from "@plugins/primitives/plugins/virtual-rows/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
-import { useIsHovered } from "@plugins/primitives/plugins/data-view/web";
+import {
+  useDataViewSectionStops,
+  useIsHovered,
+} from "@plugins/primitives/plugins/data-view/web";
+import { FocusGroup } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
+import type { Movement } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import type { LinkedHover } from "@plugins/primitives/plugins/data-view/core";
 import {
   CardMeta,
@@ -29,6 +32,7 @@ import {
   resolveCover,
   rowToneClass,
   useDataViewSections,
+  EmptyStateCreators,
   useItemActionZones,
   usePlacement,
   useResolveCell,
@@ -93,6 +97,15 @@ const PANEL_MIN = "max(var(--gallery-card-min), 20rem)";
 
 /** The gallery's own gaps (density `galleryGapX/Y`), over the Grid's ramp gap. */
 const GRID_GAP = "gap-x-gallery gap-y-gallery";
+
+/** How the arrows move between cards: ←/→ along the cards, ↑/↓ to the card
+ *  above / below, measured from the laid-out boxes (any column count, across
+ *  sections). */
+const GRID_MOVEMENT: Movement = { kind: "grid" };
+
+/** A windowed line's focus stops: its cards (spacers are none). */
+const lineFocusKeys = (line: GridLine<GalleryCell>): readonly string[] =>
+  line.cells.flatMap((c) => (c === null ? [] : [c.key]));
 
 /** One grid cell: a data row, carrying its precomputed key. */
 interface GalleryCell {
@@ -173,21 +186,7 @@ export function GalleryView(props: DataViewRenderProps<unknown>): ReactNode {
         <Text as="div" variant="body" className="text-muted-foreground">
           {props.emptyState}
         </Text>
-        {creators?.length ? (
-          <Stack align="center" gap="sm">
-            {creators.map((c) => (
-              <Button
-                key={c.id}
-                {...(c.activation !== undefined
-                  ? activationProps(c.activation)
-                  : { onClick: () => void c.onSelect() })}
-              >
-                {c.icon}
-                {c.label}
-              </Button>
-            ))}
-          </Stack>
-        ) : null}
+        <EmptyStateCreators creators={creators} />
       </Stack>
     );
   }
@@ -359,7 +358,12 @@ export function GalleryView(props: DataViewRenderProps<unknown>): ReactNode {
   const renderSection = (
     section: DataViewSection<unknown>,
     cells: GalleryCell[],
-  ): ReactNode => (
+  ): ReactNode => {
+    // The cards that activate are the section's run of the focus walk.
+    const stopKeys = cells.flatMap((c) =>
+      props.rowActivation?.(c.row) === undefined ? [] : [c.key],
+    );
+    return (
     <SectionBody
       section={section}
       foldLines={props.foldLines}
@@ -372,10 +376,15 @@ export function GalleryView(props: DataViewRenderProps<unknown>): ReactNode {
       {/* A section whose cards are all folded draws no grid — its header and
           fold line say everything. */}
       {cells.length === 0 ? null : strip ? (
-        <GalleryStrip cells={cells} renderCell={renderCell} />
+          <GalleryStrip
+            cells={cells}
+            stopKeys={stopKeys}
+            renderCell={renderCell}
+          />
       ) : (
         <GalleryGrid
           section={section}
+            stopKeys={stopKeys}
           placeholders={props.placeholders}
           cells={cells}
           cardMin={gridMin}
@@ -384,7 +393,8 @@ export function GalleryView(props: DataViewRenderProps<unknown>): ReactNode {
         />
       )}
     </SectionBody>
-  );
+    );
+  };
 
   const cellsOf = (section: DataViewSection<unknown>): GalleryCell[] =>
     section.entries.map((e) => ({
@@ -393,16 +403,25 @@ export function GalleryView(props: DataViewRenderProps<unknown>): ReactNode {
       aggregateCount: e.aggregateCount,
     }));
 
+  // One focus group for the cards, joining the DataView's: one Tab stop (the
+  // selected card, else the one focused last), the arrows by the grid's
+  // geometry, Home / End to the ends — cards a window has not mounted too.
+  const focusGroup = (node: ReactNode): ReactNode => (
+    <FocusGroup movement={GRID_MOVEMENT} preferred={props.selectedRowId}>
+      {node}
+    </FocusGroup>
+  );
+
   // Ungrouped: the single implicit section renders as one grid.
   if (sections.length === 1 && sections[0]!.key === null) {
-    return renderSection(sections[0]!, cellsOf(sections[0]!));
+    return focusGroup(renderSection(sections[0]!, cellsOf(sections[0]!)));
   }
 
   // Grouped: the shared pinned/stacking group-header chrome (identical to the
   // list's — the header is the same navigational aid whether the group holds rows
   // or cards). GroupedSections follows the ambient rail too, so each header
   // sits on the same rail as the grid body (which also reads `part-at-text`).
-  return (
+  return focusGroup(
     <GroupedSections
       sections={sections}
       collapsedSections={props.collapsedSections}
@@ -411,7 +430,7 @@ export function GalleryView(props: DataViewRenderProps<unknown>): ReactNode {
       sectionSummary={props.sectionSummary}
     >
       {(section) => renderSection(section, cellsOf(section))}
-    </GroupedSections>
+    </GroupedSections>,
   );
 }
 
@@ -498,6 +517,7 @@ function coverOf(
  */
 function GalleryGrid({
   section,
+  stopKeys,
   placeholders,
   cells,
   cardMin,
@@ -505,6 +525,8 @@ function GalleryGrid({
   windowed,
 }: {
   section: DataViewSection<unknown>;
+  /** The cards that are focus stops, in order: the section's run of the walk. */
+  stopKeys: readonly string[];
   placeholders: DataViewPagePlaceholders | undefined;
   cells: GalleryCell[];
   cardMin: string;
@@ -512,6 +534,7 @@ function GalleryGrid({
   /** Whether the SURFACE windows (its whole card count against the threshold). */
   windowed: boolean;
 }): ReactNode {
+  useDataViewSectionStops(stopKeys);
   const phase = useGridPhase(
     section,
     placeholders,
@@ -557,6 +580,9 @@ function GalleryGrid({
           items={phase.lines(cells, columns)}
           estimateSize={LINE_ESTIMATE_PX}
           getKey={(line) => line.key}
+          // A line draws its cards: the reveal and the focused card's pin find
+          // the line by any of them.
+          focusKeys={lineFocusKeys}
         >
           {(line) => (
             // Each windowed line is its own one-row grid, so the row gap is
@@ -593,11 +619,14 @@ function GalleryGrid({
  */
 function GalleryStrip({
   cells,
+  stopKeys,
   renderCell,
 }: {
   cells: GalleryCell[];
+  stopKeys: readonly string[];
   renderCell: (cell: GalleryCell) => ReactNode;
 }): ReactNode {
+  useDataViewSectionStops(stopKeys);
   return (
     <Scroll axis="x" className="pt-cover-lift pb-2xs">
       <Stack

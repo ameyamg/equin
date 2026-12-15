@@ -29,7 +29,12 @@ export {
   useLinkedHover,
 } from "./internal/use-linked-hover";
 export { defineDataViewSources } from "./internal/define-data-view-sources";
-export { useDataViewRowStop, type DataViewRowStop } from "./internal/row-stop";
+export {
+  useDataViewRowStop,
+  useDataViewSectionStops,
+  rowStopElementProps,
+  type DataViewRowStop,
+} from "./internal/row-stop";
 export type {
   DataViewSources,
   DataViewSourceContribution,
@@ -126,7 +131,10 @@ export {
 } from "./components/cover-frame";
 export type { CoverFrameProps } from "./components/cover-frame";
 export { CardMeta, CardTokens } from "./components/card-meta";
-export { CreateButton } from "./components/creators-control";
+export {
+  CreateButton,
+  EmptyStateCreators,
+} from "./components/creators-control";
 export type { CardMetaProps } from "./components/card-meta";
 export { resolveCover, pickCoverField } from "./internal/cover";
 export type { ResolvedCover } from "./internal/cover";

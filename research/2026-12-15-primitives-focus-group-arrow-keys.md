@@ -318,3 +318,47 @@ what differs from the sketch above, and what parts 2–5 must know:
   list's `SectionStops` is the pattern), each card's element from
   `useDataViewRowStop`, icons' own ArrowUp/Down handler deleted, and their
   windows given `focusKeys` if an item draws more than one stop.
+
+## 2026-12-15 — part 5 landed (grids): deviations and notes
+
+- **Each grid view is a `FocusGroup` of its own** (gallery and icons
+  `movement: { kind: "grid" }`, masonry default), joining the host's, like
+  the list. Each section's activating items are one run through
+  `useDataViewSectionStops(keys, movement?)` (data-view web; the list's
+  private `SectionStops` now calls it too).
+- **`rowStopElementProps(rowStop)`** (data-view web): the stop, the click's
+  gestures and `role="button"` for a view drawing a plain element (a card, a
+  tile), nothing for an item that does not activate. `DataCard` /
+  `PanelCard` take a required `rowKey` (their focus key) and call
+  `useDataViewRowStop` themselves; icons draw each tile through a
+  `TileStop` component (the hook, joined with `useTileRef`'s ref).
+- **Windowed gallery / icons**: each lane names its items
+  (`VirtualRows.focusKeys`), so the reveal and the tab stop's pin find the
+  lane. ↑/↓ are measured over mounted stops; from the last mounted lane ↓
+  leaves to the walk's next stop (the next lane's first item, revealed) —
+  overscan makes that rare in practice.
+- **Masonry**: its band's run moves by the layout's numbers (`rect` from
+  `tileSpan` / `top` / `height`); its own window (`useMasonryWindow`)
+  registers the reveal (`has` / `reveal` / `keep` draw the tile, its stop
+  focuses and scrolls it in) and draws `useTabStopKey()`'s tile outside the
+  range, so focus survives scrolling.
+- **Primitive changes**: over a `rect` grid ←/→ now go by
+  `nearestInDirection` too (data order is not the page's) and stop at the
+  grid's side; and `nearestInDirection` counts a stop as "that way" only
+  once it starts past the origin's FAR edge (a tile beside a tall one was
+  taken for the one below it). The measured grids keep ←/→ in walk order.
+- **Icons' add tile** is a stop (`useDataViewRowStop("::add-tile", …)`) in
+  no sequence, placed after the last tile: End reaches it. The
+  `TILE_SELECTOR` / `nextTile` / `focusedKey` / root `onKeyDown` are gone.
+- **Empty-state creators**: gallery and masonry hand-rolled the create
+  buttons with `activationProps`; now one `EmptyStateCreators` (data-view
+  web, sharing `CreatorsControl`'s busy flag). The three
+  `no-view-activation-props` debt exemptions are deleted.
+- **`Surface` keeps a ref's React 19 cleanup**: its ref wrapper dropped the
+  cleanup a focus stop detaches through, so an unmounted `PanelCard` stayed
+  registered (and a remount would have thrown "two mounted stops").
+- Image Studio's tiles have no activation (no role, no stop) on main or
+  here, so they take no keys; the masonry is pinned on its exhibit.
+- Verified: `e2e/grid-arrow-keys.ts` (new; `gallery/many` exhibit, 240
+  cards, and `masonry/thousands`), part 4's `e2e/arrow-keys.ts`, by hand on
+  the Prototypes gallery and Home's icons.

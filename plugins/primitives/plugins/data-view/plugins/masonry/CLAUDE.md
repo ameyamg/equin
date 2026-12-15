@@ -140,6 +140,19 @@ is the column width asked; per view instance, like every view option.
   (`windowsSurface`), each band mounts only its window (one screen of
   overscan). Tiles are memoized (one context per view render, plain numbers
   per tile): a scroll renders only the tiles entering the window.
+- **Arrow keys**: the view is a `FocusGroup` joining the DataView's; each
+  activating tile's inner box is a stop (`MasonryTile` calls
+  `useDataViewRowStop`, keyed by its row key — the `Placed` box carries
+  `data-row-key`). Each band's activating tiles are one run in data order
+  (`useDataViewSectionStops`) moving by the layout's own numbers
+  (`movement: { kind: "grid", rect }` from `tileSpan` / `top` / `height`):
+  ↑/↓ to the next tile of the column, ←/→ to the column beside (by
+  geometry: data order is not the page's — the DOM is in order of top),
+  Home / End to the ends, tiles the window has not drawn included. The
+  band's own window registers the reveal (`useFocusReveal`: a key to a tile
+  not drawn draws it, and its stop focuses and scrolls it in) and draws the
+  group's tab stop wherever the reader scrolls (`useTabStopKey`). Pinned by
+  `e2e/grid-arrow-keys.ts` (data-view) on `masonry/thousands`.
 - `updateViewOptions` is bound to the view it was handed to, so the zoom's
   late save (debounce, unmount) after a view switch writes its own row.
 - `useItemActionZones` with a persistent and a primary slot (gallery's
@@ -162,14 +175,13 @@ and `masonry/thousands` (3000, for scroll performance).
   - Contributes:
     - `DataViewSlots.View` "Masonry" → `MasonryView`
     - `DataViewSlots.Setting` "data-view.masonry-zoom" → `ZoomSetting`
-  - Uses: 56 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/data-view` ×28
-    - `primitives/css/ui-kit` ×2
+  - Uses: 60 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/data-view` ×32
+    - `primitives/dom/focus-group` ×3
     - `primitives/dom/auto-scroll` ×2
     - `primitives/dom/element-size` ×2
     - `primitives/dom/page-styles` ×2
     - `primitives/latest-ref` ×2
-    - `primitives/link-gesture` ×2
     - `primitives/row-actions` ×2
     - `network/live.LiveRowScope`
     - `primitives/css/badge.Badge`
@@ -184,6 +196,7 @@ and `masonry/thousands` (3000, for scroll performance).
     - `primitives/css/slider.Slider`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
+    - `primitives/css/ui-kit.cn`
     - `ui/icons.Icon`
   - Exports (types):
     - `MasonryStage`
@@ -201,8 +214,6 @@ and `masonry/thousands` (3000, for scroll performance).
     - `ui/tokens/data-view --gallery-body-pad-y`
     - `ui/tokens/data-view --toolbar-slider-width`
     - `ui/tokens/density --space-xl`
-- Exemptions:
-  - Exempts itself from: `data-view/no-view-activation-props` — `web/components` (debt)
 - Core:
   - Exports (types):
     - `MasonryGeometry`

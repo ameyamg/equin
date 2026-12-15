@@ -444,14 +444,14 @@ conditional hook.
 - Web:
   - Contributes: `DataViewSlots.View` "List" → `ListView`
   - Uses: 118 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/data-view` ×59
+    - `primitives/data-view` ×60
     - `primitives/rank-reorder` ×9
     - `primitives/multi-select` ×7
     - `primitives/shortcuts` ×5
-    - `primitives/dom/focus-group` ×3
     - `primitives/tree` ×3
     - `primitives/collapsible` ×2
     - `primitives/css/spacing` ×2
+    - `primitives/dom/focus-group` ×2
     - `primitives/kept-state` ×2
     - `primitives/latest-ref` ×2
     - `network/live.LiveRowScope`

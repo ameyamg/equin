@@ -1,0 +1,13 @@
+import { appExhibit } from "@plugins/plugin-meta/plugins/exhibits/core";
+
+// App exhibits: a real DataView reads the field-type slots and the view
+// registry, so it needs the running app. Fixture rows, no writes: view edits
+// are drafts.
+export default [
+  appExhibit({
+    id: "gallery/many",
+    label: "Gallery: 240 cards (windowed), and grouped by shelf",
+    widths: [1280],
+    load: () => import("./internal/many"),
+  }),
+];

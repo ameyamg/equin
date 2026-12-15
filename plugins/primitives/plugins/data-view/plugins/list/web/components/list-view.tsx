@@ -126,6 +126,7 @@ import { useRowFold } from "@plugins/primitives/plugins/virtual-rows/plugins/row
 import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
 import {
   useDataViewRowStop,
+  useDataViewSectionStops,
   useIsHovered,
   type DataViewRowStop,
 } from "@plugins/primitives/plugins/data-view/web";
@@ -147,7 +148,6 @@ import {
 import {
   FocusGroup,
   OutsideFocusGroup,
-  useFocusSequence,
 } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import {
@@ -2213,24 +2213,10 @@ function PlainRows({
 
 const entryKey = (entry: DataViewRowEntry<unknown>): string => entry.key;
 
-/**
- * A section's focus stops as one sequence of the DataView's focus group, in
- * the order drawn — rows its window has not mounted included. Its keys keep
- * their identity while unchanged, so a list re-render (a selection, a hover)
- * re-reads no walk.
- */
+/** A section's focus stops as one run of the walk (`useDataViewSectionStops`). */
 function SectionStops({ keys }: { keys: readonly string[] }): null {
-  const [held, setHeld] = useState(keys);
-  const same = held === keys || sameKeys(held, keys);
-  if (!same) setHeld(keys);
-  useFocusSequence({ keys: same ? held : keys });
+  useDataViewSectionStops(keys);
   return null;
-}
-
-function sameKeys(a: readonly string[], b: readonly string[]): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
 }
 
 // Single source of row markup — shared verbatim by the plain and virtualized

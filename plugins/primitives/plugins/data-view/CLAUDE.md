@@ -2100,10 +2100,11 @@ The host folds both into ONE
 
 - spread `useDataViewRowStop(key, act)` (web barrel) on an item's element —
   `{ stop, ...activationProps(act) }`, or `null` for an item that does not
-  activate (a `Row` takes it whole: `stop` lands on its control). Never
+  activate (a `Row` takes it whole: `stop` lands on its control; a plain
+  element — a card, a tile — spreads `rowStopElementProps(rowStop)`). Never
   `activationProps` alone: lint `data-view/no-view-activation-props` refuses
-  it in a view child (gallery, masonry and icons are debt until part 5,
-  task-1797340688-hcbqmq);
+  it in a view child (an empty state's create buttons are
+  `EmptyStateCreators`);
 - call `runActivation(act)` for paths that draw nothing (j / k);
 - pass `activationHref(act)` to `DataTable.rowHref` / `TreeRowChrome.selectHref`.
 
@@ -2128,6 +2129,17 @@ Enter opens (`onRowOpen`), else activates, Space activates.
   focus moves focus to its header (`GroupedSections`).
 - **Content beside the rows** (a list row's detail, a fold row's custom
   body) renders under `OutsideFocusGroup`: a sequence is one unit of the walk.
+- **Grids** (gallery, icons, masonry) are groups of their own too, each
+  section's activating items one run (`useDataViewSectionStops(keys,
+  movement?)`, the list's too): ↑/↓ go to the item above / below by the
+  laid-out boxes (measured: any column count, across sections), ←/→ along
+  the items, Home / End to the ends. A windowed gallery / icons grid names
+  each lane's items (`VirtualRows.focusKeys`), so the reveal and the focused
+  item's pin find its lane. A masonry band's run moves by its layout's
+  numbers (`rect`: ←/→ by geometry too, since data order is not the page's)
+  and its own window registers the reveal and keeps the tab stop's tile
+  drawn while scrolled away. The icons' add tile is a stop after the last
+  tile.
 - j / k are unchanged: they move the selection, which feeds `preferred`.
 - The nested table's tree (`TreeProvider`) joins the host group as a segment.
 
@@ -3215,19 +3227,19 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ← `primitives.data-view`
     - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
     - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-  - Contributes: 152 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.WebRegister` ×142
+  - Contributes: 153 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.WebRegister` ×143
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
-  - Uses: 201 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 202 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live` ×31
     - `primitives/css/ui-kit` ×20
     - `primitives/data-view/view-core` ×12
     - `primitives/slot-render` ×8
     - `network/live/live-state` ×7
+    - `primitives/dom/focus-group` ×6
     - `primitives/dom/element-size` ×5
-    - `primitives/dom/focus-group` ×5
     - `primitives/pane` ×5
     - `primitives/css/control-panel` ×4
     - `primitives/css/sticky/stack` ×4
@@ -3468,6 +3480,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `dropOrderOf`
     - `EditableCell`
     - `EditableTreeLabel`
+    - `EmptyStateCreators`
     - `entryHolds`
     - `fieldAlign`
     - `FieldCell`
@@ -3500,6 +3513,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `resolveCover`
     - `revealsSelection`
     - `rowRead`
+    - `rowStopElementProps`
     - `rowToneClass`
     - `SectionBody`
     - `selectionReveal`
@@ -3512,6 +3526,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `useDataViewLiveRead`
     - `useDataViewRowStop`
     - `useDataViewSections`
+    - `useDataViewSectionStops`
     - `useDataViewViews`
     - `useFieldIdentities`
     - `useFieldPresentation`
@@ -3549,8 +3564,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `useViewRowCounts`
     - `wearsTimeInk`
 - Server:
-  - Contributes: 144 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.Register` ×142
+  - Contributes: 145 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.Register` ×143
     - `ids.kind` ×2
   - Uses:
     - `config_v2.getAllDescriptors`
@@ -3815,9 +3830,6 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `react-compiler:no-silent-skips` — `web/components/creators-control.tsx`, `web/internal/collection-item-actions.tsx`, `web/internal/collection-row-activation.tsx`, `web/internal/define-item-actions.tsx`, `web/internal/derived-fields.tsx`, `web/internal/field-extensions.tsx`, `web/internal/live-source.tsx`, `web/internal/live-tree/use-live-tree.tsx`, `web/internal/row-reads.tsx`, `web/internal/use-filter-presets.ts`, `web/internal/use-item-action-zones.tsx`, `web/internal/use-sort-presets.ts`, `web/internal/use-visible-row-keys.ts` (debt)
   - Exempted by:
     - `primitives/data-view` (0 debt)
-    - `primitives/data-view/gallery` (1 debt)
-    - `primitives/data-view/icons` (1 debt)
-    - `primitives/data-view/masonry` (1 debt)
     - `primitives/tree` (0 debt)
     - `reorder/editor` (0 debt)
 - Test helpers:
@@ -3838,11 +3850,11 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
   - **`capsule-toolbar`** — Capsule toolbar arrangement for the data-view primitive: the collapsed view chip, a borderless search field (focused by /), the control triggers as circles and a round filled create button, all in…
   - **`custom-columns`** [exempt] [1 sub-plugin] — User-defined custom columns for any DataView: the config-backed definition controller, the per-row values live hook + upsert mutation, and the toolbar settings (Fields) button. Custom-column…
   - **`floating-toolbar`** — Floating toolbar arrangement for the data-view primitive: the band floats over the view (a full-bleed map under it) — the view tabs as a floating card top-left, past the surface's aside, and search…
-  - **`gallery`** [exempt] — Gallery view child for the data-view primitive: a responsive grid of cover cards — the cover is the card, its fields three fixed lines under it, its actions on the cover.
+  - **`gallery`** — Gallery view child for the data-view primitive: a responsive grid of cover cards — the cover is the card, its fields three fixed lines under it, its actions on the cover.
   - **`icons`** [exempt] — Icons view child for the data-view primitive: a centred launcher grid of fixed-size tiles (the row's leading avatar filling a squircle) with the name underneath, drag-to-reorder in manual order.
   - **`list`** [exempt] — List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step…
   - **`map`** — Map view child for the data-view primitive: every row with a location as a pin on a full-bleed map, clustered, with clicking a pin activating its row.
-  - **`masonry`** [exempt] — Masonry view child for the data-view primitive: every row a tile in shortest-column placement, its height from its picture's aspect ratio, with continuous zoom (the Thumbnail size setting, ⌘-scroll…
+  - **`masonry`** — Masonry view child for the data-view primitive: every row a tile in shortest-column placement, its height from its picture's aspect ratio, with continuous zoom (the Thumbnail size setting, ⌘-scroll…
   - **`table`** — Table view for data-view: maps the typed field schema to data-table columns with host-controlled sort, and nests its rows (a tree is a table with no columns) when the source has a hierarchy.
   - **`view-core`** [test helpers] [exempt] — Type-agnostic named-view-instance engine: instance model + resolver, config-descriptor machinery, debounced write-back, and the editable view-switcher chrome. Type-agnostic named-view-instance…
   - **`view-order`** — Per-view-instance manual row order for any DataView: subscribes to the persisted (dataViewId, viewId) ranks, synthesizes a total order, and contributes the resulting ManualOrderConfig back through…

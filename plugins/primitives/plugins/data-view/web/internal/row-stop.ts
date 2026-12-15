@@ -4,9 +4,12 @@ import {
   type LinkGestureProps,
 } from "@plugins/primitives/plugins/link-gesture/web";
 import {
+  useFocusSequence,
   useFocusStop,
   type FocusStopProps,
 } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
+import type { Movement } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
+import { useState } from "react";
 
 /**
  * An activating item's element half, spread on the `Row` that draws it (or
@@ -38,4 +41,41 @@ export function useDataViewRowStop(
   const stop = useFocusStop(key, { activate: activation });
   if (activation === undefined) return null;
   return { stop, ...activationProps(activation) };
+}
+
+/**
+ * The props an item's own element takes from its `useDataViewRowStop` — the
+ * stop, the click's gestures and `role="button"` — for a view drawing a plain
+ * element (a card, a tile) rather than a `Row`. Nothing for an item that does
+ * not activate: a plain container, not a button that does nothing.
+ */
+export function rowStopElementProps(
+  rowStop: DataViewRowStop | null,
+): Partial<FocusStopProps & LinkGestureProps> & { role?: "button" } {
+  if (rowStop === null) return {};
+  const { stop, ...gestures } = rowStop;
+  return { role: "button", ...gestures, ...stop };
+}
+
+/**
+ * A section's item stops as ONE run of the DataView's focus walk, in the order
+ * the view draws them — items its window has not mounted included (the
+ * window's reveal mounts them). `keys` keep their identity while unchanged,
+ * so a view re-render (a selection, a hover) re-reads no walk. `movement`:
+ * the run's own (a masonry's layout rects), else its group's.
+ */
+export function useDataViewSectionStops(
+  keys: readonly string[],
+  movement?: Movement,
+): void {
+  const [held, setHeld] = useState(keys);
+  const same = held === keys || sameKeys(held, keys);
+  if (!same) setHeld(keys);
+  useFocusSequence({ keys: same ? held : keys, movement });
+}
+
+function sameKeys(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }

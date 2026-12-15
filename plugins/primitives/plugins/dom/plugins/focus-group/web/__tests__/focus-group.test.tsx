@@ -348,6 +348,68 @@ describe("grid movement", () => {
     expect(document.activeElement).toBe(el("g0"));
     spy.mockRestore();
   });
+
+  it("moves every way by a layout's rects, mounted or not, in a masonry", async () => {
+    // Two columns, model order a0..a4 placed shortest-column first: a0 (tall)
+    // left, a1 right, a2 right, a3 left, a4 right. a3 and a4 are not drawn.
+    const rects: Record<
+      string,
+      { x: number; y: number; w: number; h: number }
+    > = {
+      a0: { x: 0, y: 0, w: 100, h: 250 },
+      a1: { x: 110, y: 0, w: 100, h: 100 },
+      a2: { x: 110, y: 110, w: 100, h: 100 },
+      a3: { x: 0, y: 260, w: 100, h: 100 },
+      a4: { x: 110, y: 220, w: 100, h: 100 },
+    };
+    const keys = Object.keys(rects);
+    function Masonry() {
+      const [drawn, setDrawn] = useState(() => new Set(keys.slice(0, 3)));
+      useFocusSequence({
+        keys,
+        movement: { kind: "grid", rect: (k) => rects[k] },
+      });
+      useFocusReveal({
+        has: (k) => k in rects,
+        reveal: (k) => setDrawn((prev) => new Set([...prev, k])),
+        keep: (k) => setDrawn((prev) => new Set([...prev, k])),
+        element: () => null,
+      });
+      return (
+        <>
+          {keys
+            .filter((k) => drawn.has(k))
+            .map((k) => (
+              <Stop key={k} id={k} />
+            ))}
+        </>
+      );
+    }
+    render(
+      <FocusGroup>
+        <Masonry />
+      </FocusGroup>,
+    );
+    await settle();
+    act(() => el("a2").focus());
+    // ← goes to the column beside, never to the previous tile in order (a1).
+    act(() => {
+      key("a2", "ArrowLeft");
+    });
+    expect(document.activeElement).toBe(el("a0"));
+    // ↓ under a0 is a3, not drawn yet: revealed, then focused.
+    act(() => {
+      key("a0", "ArrowDown");
+    });
+    expect(document.activeElement).toBe(el("a3"));
+    act(() => {
+      key("a3", "ArrowRight");
+    });
+    expect(document.activeElement).toBe(el("a4"));
+    // At the grid's side → stops (swallowed), focus stays.
+    expect(key("a4", "ArrowRight")).toBe(false);
+    expect(document.activeElement).toBe(el("a4"));
+  });
 });
 
 describe("the tab stop's life", () => {
