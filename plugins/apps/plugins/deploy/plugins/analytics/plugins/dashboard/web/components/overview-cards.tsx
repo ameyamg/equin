@@ -23,6 +23,7 @@ import { Icon } from "@plugins/ui/plugins/icons/web";
 import { MirrorFreshness } from "@plugins/apps/plugins/deploy/plugins/site-mirror/plugins/pull/web";
 import { kpiById, type KpiId } from "../internal/kpis";
 import { PANELS } from "../internal/panels";
+import { NotCopied } from "./not-copied";
 import { ANALYTICS_MIRROR_SUBJECT } from "../internal/mirror";
 import { useShipsAnalytics } from "../internal/use-analytics-available";
 import { deploymentAnalytics } from "../../core";
@@ -65,7 +66,8 @@ function OpenAnalytics(): ReactNode {
  * composition ships no collector) and reads the shared report. Every way the
  * read can fail renders in the card's place, through the tab's own states; a
  * copy not readable yet is loading, with the freshness line saying how the
- * first copy is going (and asking for it).
+ * first copy is going (and asking for it) — loading only while a copy is
+ * coming (`NotCopied`).
  */
 function ReportGate({
   deployment,
@@ -152,7 +154,10 @@ function LoadedReport({
               setId={ANALYTICS_MIRROR_SET_ID}
               subject={ANALYTICS_MIRROR_SUBJECT}
             />
-            <Loading variant="rows" count={3} />
+            <NotCopied
+              deploymentId={deploymentId}
+              loader={<Loading variant="rows" count={3} />}
+            />
           </Stack>
         ) : null}
       </SiteCardBody>

@@ -10,6 +10,10 @@ import {
 } from "@plugins/primitives/plugins/pane/web";
 import { defineApp } from "@plugins/primitives/plugins/pane/core";
 import { symbol } from "@plugins/ui/plugins/icons/core";
+import {
+  createRowReadGate,
+  RowReadScope,
+} from "@plugins/network/plugins/live/plugins/live-state/web";
 import { genericIdChip } from "../components/generic-id-chip";
 
 // One chip for every kind: a family changes how a found referent looks
@@ -47,6 +51,40 @@ describe("generic id chip", () => {
     const chip = screen.getByRole("button");
     expect(chip.getAttribute("aria-busy")).toBe("true");
     expect(chip.textContent).toContain(ID);
+  });
+
+  it("is not busy while its row is off screen (its read is held, not loading)", () => {
+    state = { status: "loading" };
+    // A gate not measured yet holds every row, like a row off screen.
+    const gate = createRowReadGate();
+    render(
+      <RowReadScope gate={gate} rowKey="r1">
+        <Chip content={ID} attrs={{}} />
+      </RowReadScope>,
+    );
+    const chip = screen.getByRole("button");
+    expect(chip.getAttribute("aria-busy")).toBeNull();
+    expect(chip.textContent).toContain(ID);
+  });
+
+  it("is busy again once its row is on screen", () => {
+    state = { status: "loading" };
+    const gate = createRowReadGate();
+    gate.set(new Set(["r1"]));
+    render(
+      <RowReadScope gate={gate} rowKey="r1">
+        <Chip content={ID} attrs={{}} />
+      </RowReadScope>,
+    );
+    expect(screen.getByRole("button").getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("is the id as written, never busy, when its read failed", () => {
+    state = { status: "failed", error: new Error("boom") };
+    const { container } = render(<Chip content={ID} attrs={{}} />);
+    expect(container.querySelector("button")).toBeNull();
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+    expect(container.textContent).toBe(ID);
   });
 
   it("is the id as written when missing", () => {

@@ -1,6 +1,7 @@
 /**
  * The dashboard's body for every answer: a loading state while the report is
- * asked for or the site's tables are not copied yet, and an explicit, named
+ * asked for or the site's tables are being copied (none when no copy is
+ * coming), and an explicit, named
  * state for a refusal or a failed read — never KPI tiles or panels over an
  * unknown or failed read.
  */
@@ -15,6 +16,9 @@ vi.mock(
 );
 
 const answer = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+const copy = vi.hoisted(() => ({
+  current: { kind: "not-copied", syncing: true } as Record<string, unknown>,
+}));
 
 vi.mock("@plugins/network/plugins/live/web", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -27,6 +31,7 @@ vi.mock(
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
     MirrorFreshness: () => <div data-testid="mirror-freshness" />,
+    useMirrorCopy: () => copy.current,
   }),
 );
 // Recharts measures a real layout jsdom does not have; the chart is not what
@@ -86,13 +91,24 @@ describe("AnalyticsDashboard states", () => {
     expect(screen.getByText(/This deployment no longer exists\./)).toBeTruthy();
   });
 
-  it("shows a loading state, not an empty dashboard, while the site's tables are not copied yet", () => {
+  it("shows a loading state, not an empty dashboard, while the site's tables are being copied", () => {
+    copy.current = { kind: "not-copied", syncing: true };
     settled({ kind: "not-copied" });
-    renderDashboard();
+    const { container } = renderDashboard();
     expectNoDashboard();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByText("What one visit records")).toBeTruthy();
     expect(screen.getByTestId("mirror-freshness")).toBeTruthy();
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+  });
+
+  it("draws no loader when no copy is coming (the first pull failed): the freshness line says why", () => {
+    copy.current = { kind: "not-copied", syncing: false };
+    settled({ kind: "not-copied" });
+    const { container } = renderDashboard();
+    expectNoDashboard();
+    expect(screen.getByTestId("mirror-freshness")).toBeTruthy();
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
   });
 
   it.each<[string, DeploymentAnalyticsResult, RegExp]>([

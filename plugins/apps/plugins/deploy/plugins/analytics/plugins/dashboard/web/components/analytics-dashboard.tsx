@@ -34,6 +34,7 @@ import { kpiById, type KpiId } from "../internal/kpis";
 import { PANELS } from "../internal/panels";
 import { deploymentAnalytics } from "../../core";
 import { FilterBar } from "./filter-bar";
+import { NotCopied } from "./not-copied";
 import { KpiTiles } from "./kpi-tiles";
 import { RankedPanel } from "./ranked-panel";
 import { RecordedFields } from "./recorded-fields";
@@ -172,9 +173,13 @@ export function AnalyticsDashboard({
           onVisitorsOnly={() => setAudience("visitors")}
         />
       ) : (
-        // Not copied yet is not known yet: loading, while the freshness line
-        // above says how the first copy is going.
-        <Loading variant="cards" count={6} />
+        // Not copied yet is not known yet: loading while a copy is coming,
+        // the freshness line above saying how it goes. With none coming (the
+        // first pull failed) a loader would never end: the line says why.
+        <NotCopied
+          deploymentId={deploymentId}
+          loader={<Loading variant="cards" count={6} />}
+        />
       )}
 
       <RecordedFields />

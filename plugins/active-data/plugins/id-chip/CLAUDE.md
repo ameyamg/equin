@@ -18,7 +18,11 @@ contributions: [...idChipServer({ kind, surfaces, resolve })]
   current while the pane is open beside the text, a second click closes it,
   ⌘/middle-click opens the pane on its own in a browser tab). While the
   referent loads it is the same chip, inert and `aria-busy`, holding the id
-  as written; a missing or failed referent is the raw id as written.
+  as written; a missing or failed referent is the raw id as written. A chip
+  in a list row off screen has its read HELD (live-state's `RowReadScope`:
+  nothing is asked until the row is on screen): the same inert chip, but not
+  `aria-busy` — nothing is loading, so a page of off-screen chips is not a
+  page still loading.
 - **A family changes how a found referent LOOKS, never how the chip
   behaves**: `useReferent` returns `IdReferentLook` on its found arm —
   `leading` (in place of the kind icon: task / attempt status dot, a page's
@@ -66,7 +70,7 @@ derives from the kind; nothing here names a family.
 
 ## Plugin reference
 
-- Description: Id chips, web half: idChip({ presenter, surfaces, qualifier?, hint? }) mints a kind's IdKinds.Presenter together with its inline chip — the pattern derived from the kind (never re-typed), ONE chip for every kind (the referent's title, its look — leading / label / trailing — from useReferent, opened through PaneChip: current while its pane is open, a second click closes it; an inert aria-busy chip while loading; the text as written when missing), optionally carrying a first-meeting hint (declared to the hints engine, anchored on and requested by every resolved chip). rowReferent folds a live by-id row read into a presenter's referent state. <IdChip id/> draws any registered id's chip outside the inline-chip hosts, finding its presenter by kind. Id chips, server half: idChipServer({ kind, surfaces, resolve }) contributes the kind's IdKinds.Referent, the InlineTokenReferentSource that hands a model the referent's title, and — for a chip that belongs in documents — the Editor.InlineToken that keeps a page block holding it agent-readable.
+- Description: Id chips, web half: idChip({ presenter, surfaces, qualifier?, hint? }) mints a kind's IdKinds.Presenter together with its inline chip — the pattern derived from the kind (never re-typed), ONE chip for every kind (the referent's title, its look — leading / label / trailing — from useReferent, opened through PaneChip: current while its pane is open, a second click closes it; an inert aria-busy chip while loading — inert but not aria-busy while its read is held off screen; the text as written when missing), optionally carrying a first-meeting hint (declared to the hints engine, anchored on and requested by every resolved chip). rowReferent folds a live by-id row read into a presenter's referent state. <IdChip id/> draws any registered id's chip outside the inline-chip hosts, finding its presenter by kind. Id chips, server half: idChipServer({ kind, surfaces, resolve }) contributes the kind's IdKinds.Referent, the InlineTokenReferentSource that hands a model the referent's title, and — for a chip that belongs in documents — the Editor.InlineToken that keeps a page block holding it agent-readable.
 - Web:
   - Uses:
     - `hints.Hints`
@@ -74,6 +78,7 @@ derives from the kind; nothing here names a family.
     - `hints.useHintMoment`
     - `ids.IdKinds`
     - `ids.IdPresenter`
+    - `network/live/live-state.useReadsHeld`
     - `primitives/css/link-chip.LinkChip`
     - `primitives/pane/pane-chip.PaneChip`
     - `primitives/text-editor/inline-chip.inlineChip`

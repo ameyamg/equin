@@ -85,15 +85,15 @@ search, count, groups, `:rows`, an unscoped read refused).
     - `SiteVisitors.Note` "new-messages" → `NewMessagesNote`
     - `SiteTabs.View` "Messages" → `MessagesSection`
     - `SiteOverview.Card` "messages" → `MessagesCard`
-  - Uses: 37 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/deploy/deployments` ×8
     - `primitives/data-view` ×4
     - `apps/deploy/host-query` ×3
+    - `apps/deploy/site-mirror/pull` ×3
     - `network/live` ×3
     - `apps-core/tabs.useAppLinkProps`
     - `apps/deploy/analytics/dashboard.SiteVisitors`
     - `apps/deploy/box-link/site-row.SiteLiveAside`
-    - `apps/deploy/site-mirror/pull.MirrorFreshness`
     - `fields/date/format.useDateFormatter`
     - `infra/endpoints.useEndpointMutation`
     - `network/live/live-state.ResourceErrorInline`

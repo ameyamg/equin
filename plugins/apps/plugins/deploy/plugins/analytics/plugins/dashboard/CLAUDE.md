@@ -26,8 +26,11 @@ cutoff included.
   deleted) its `reads.tables`.
 - **Not copied yet is pending.** Until a whole first copy is in place (or
   while no replica exists — no tab asked for the set yet) the answer is
-  `not-copied`, rendered as loading beside the freshness line, never as an
-  empty report.
+  `not-copied`, rendered as loading beside the freshness line while a copy
+  is COMING (site-mirror's `useMirrorCopy`: a pull asked for), never as an
+  empty report. With none coming — the first pull failed, as it always does
+  on an agent worktree, which is handed no link key — there is no loader
+  (it would never end): the freshness line says why (`NotCopied`).
 - **Freshness.** Site-mirror's `<MirrorFreshness>` sits above the dashboard
   (and in the Overview's Traffic card, and in an Overview card while the copy
   is not readable): when the copy was synced, Sync now, and why a pull failed
@@ -147,16 +150,16 @@ Run with `./equin test plugins/apps/plugins/deploy/plugins/analytics/plugins/das
     - `SiteOverview.Card` "traffic" → `TrafficCard`
     - `SiteOverview.Card` "top" → `TopCards`
     - `SiteOverview.Card` "owner-devices" → `OwnerDevicesCard`
-  - Uses: 54 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 55 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/deploy/box-link/site-row` ×8
     - `apps/deploy/deployments` ×6
     - `apps/deploy/host-query` ×4
     - `primitives/css/ui-kit` ×3
+    - `apps/deploy/site-mirror/pull` ×2
     - `primitives/css/coords` ×2
     - `primitives/css/text` ×2
     - `primitives/kept-state` ×2
     - `primitives/link-gesture` ×2
-    - `apps/deploy/site-mirror/pull.MirrorFreshness`
     - `fields/date/format.useDateFormatter`
     - `network/live/live-state.ResourceErrorInline`
     - `network/live.useLive`

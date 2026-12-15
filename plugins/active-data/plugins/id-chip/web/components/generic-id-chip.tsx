@@ -7,6 +7,7 @@ import { PaneChip } from "@plugins/primitives/plugins/pane/plugins/pane-chip/web
 import type { Hook } from "@plugins/framework/plugins/hook-value/core";
 import { LinkChip } from "@plugins/primitives/plugins/css/plugins/link-chip/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import { useReadsHeld } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { splitIdChipToken } from "../../core";
 import type { IdChipQualifier } from "../internal/id-chip";
 
@@ -20,7 +21,11 @@ import type { IdChipQualifier } from "../internal/id-chip";
  *
  * - **loading** — the same chip, inert and `aria-busy`, holding the id as
  *   written: not-known-yet is a state, drawn as one, so the chip does not
- *   appear later out of plain text.
+ *   appear later out of plain text. In a list row off screen its read is
+ *   HELD (live-state's `RowReadScope`: nothing is asked until the row scrolls
+ *   on screen), so it is the same inert chip but NOT `aria-busy` — nothing is
+ *   loading, and a page whose off-screen rows hold chips is not a page still
+ *   loading (a capture's readiness wait counted 12 such chips for 60 s).
  * - **missing / failed** — the id exactly as written, unstyled: a chip that
  *   opens nothing is worse than the text the model wrote.
  *
@@ -51,10 +56,11 @@ export function genericIdChip(
     const target = useTarget(id, rest);
     const anchorRef = useHintAnchor(hint?.anchor);
     useHintMoment(hint, referent.status === "found");
+    const held = useReadsHeld();
     const kindIcon = icon ? <Icon icon={icon} /> : undefined;
     if (referent.status === "loading") {
       return (
-        <LinkChip leading={kindIcon} mono aria-busy>
+        <LinkChip leading={kindIcon} mono aria-busy={held ? undefined : true}>
           {written}
         </LinkChip>
       );

@@ -55,11 +55,11 @@ filter, search, count, groups, `:rows`, an unscoped read refused).
   - Contributes:
     - `SiteTabs.View` "Subscribers" → `SubscribersSection`
     - `SiteOverview.Card` "subscribers" → `SubscribersCard`
-  - Uses: 26 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/deploy/deployments` ×7
     - `primitives/data-view` ×4
     - `apps/deploy/host-query` ×3
-    - `apps/deploy/site-mirror/pull.MirrorFreshness`
+    - `apps/deploy/site-mirror/pull` ×3
     - `network/live/live-state.ResourceErrorInline`
     - `network/live.useLive`
     - `primitives/css/fill.Fill`

@@ -5,6 +5,7 @@ import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { useAnalyticsCopyComing } from "./not-copied";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { formatRelativeTime } from "@plugins/primitives/plugins/relative-time/web";
 import {
@@ -123,7 +124,9 @@ function liveNotes(deploymentId: string) {
 /**
  * The Visitors block of a site's row: the pulse computed from this
  * computer's copy of the site's analytics, for a deployment that records
- * visits. Not copied yet is loading — never zero visitors.
+ * visits. Not copied yet is loading while a copy is coming, "Not copied" when
+ * none is (the first pull failed) — never zero visitors, never a loader that
+ * does not end.
  */
 export function VisitorsSection({
   deploymentId,
@@ -174,12 +177,7 @@ export function VisitorsSection({
       );
     case "ready":
       return pulse.data.kind === "not-copied" ? (
-        <SiteLiveBlock
-          title="Visitors"
-          aside={<SiteLiveAside>Copying…</SiteLiveAside>}
-        >
-          <Loading variant="rows" count={2} />
-        </SiteLiveBlock>
+        <NotCopiedVisitors deploymentId={deploymentId} />
       ) : (
         <VisitorsView
           pulse={pulse.data}
@@ -188,6 +186,31 @@ export function VisitorsSection({
         />
       );
   }
+}
+
+function NotCopiedVisitors({
+  deploymentId,
+}: {
+  deploymentId: string;
+}): ReactNode {
+  return useAnalyticsCopyComing(deploymentId) ? (
+    <SiteLiveBlock
+      title="Visitors"
+      aside={<SiteLiveAside>Copying…</SiteLiveAside>}
+    >
+      <Loading variant="rows" count={2} />
+    </SiteLiveBlock>
+  ) : (
+    <SiteLiveBlock
+      title="Visitors"
+      aside={<SiteLiveAside>Not copied</SiteLiveAside>}
+    >
+      <Text variant="caption" tone="muted">
+        No copy of this site's analytics here yet: its sync failed (Analytics
+        tab says why).
+      </Text>
+    </SiteLiveBlock>
+  );
 }
 
 /**

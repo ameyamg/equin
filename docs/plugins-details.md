@@ -373,7 +373,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Test helpers:
         - Web: `@plugins/active-data/plugins/go/web/testing`
           - `goPlugin`
-    - **`id-chip`** — Id chips, web half: idChip({ presenter, surfaces, qualifier?, hint? }) mints a kind's IdKinds.Presenter together with its inline chip — the pattern derived from the kind (never re-typed), ONE chip for every kind (the referent's title, its look — leading / label / trailing — from useReferent, opened through PaneChip: current while its pane is open, a second click closes it; an inert aria-busy chip while loading; the text as written when missing), optionally carrying a first-meeting hint (declared to the hints engine, anchored on and requested by every resolved chip). rowReferent folds a live by-id row read into a presenter's referent state. <IdChip id/> draws any registered id's chip outside the inline-chip hosts, finding its presenter by kind. Id chips, server half: idChipServer({ kind, surfaces, resolve }) contributes the kind's IdKinds.Referent, the InlineTokenReferentSource that hands a model the referent's title, and — for a chip that belongs in documents — the Editor.InlineToken that keeps a page block holding it agent-readable.
+    - **`id-chip`** — Id chips, web half: idChip({ presenter, surfaces, qualifier?, hint? }) mints a kind's IdKinds.Presenter together with its inline chip — the pattern derived from the kind (never re-typed), ONE chip for every kind (the referent's title, its look — leading / label / trailing — from useReferent, opened through PaneChip: current while its pane is open, a second click closes it; an inert aria-busy chip while loading — inert but not aria-busy while its read is held off screen; the text as written when missing), optionally carrying a first-meeting hint (declared to the hints engine, anchored on and requested by every resolved chip). rowReferent folds a live by-id row read into a presenter's referent state. <IdChip id/> draws any registered id's chip outside the inline-chip hosts, finding its presenter by kind. Id chips, server half: idChipServer({ kind, surfaces, resolve }) contributes the kind's IdKinds.Referent, the InlineTokenReferentSource that hands a model the referent's title, and — for a chip that belongs in documents — the Editor.InlineToken that keeps a page block holding it agent-readable.
       - Web:
         - Uses:
           - `hints.Hints`
@@ -381,6 +381,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `hints.useHintMoment`
           - `ids.IdKinds`
           - `ids.IdPresenter`
+          - `network/live/live-state.useReadsHeld`
           - `primitives/css/link-chip.LinkChip`
           - `primitives/pane/pane-chip.PaneChip`
           - `primitives/text-editor/inline-chip.inlineChip`
@@ -2392,16 +2393,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `SiteOverview.Card` "traffic" → `TrafficCard`
                   - `SiteOverview.Card` "top" → `TopCards`
                   - `SiteOverview.Card` "owner-devices" → `OwnerDevicesCard`
-                - Uses: 54 symbols — full list in [`plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/REFERENCE.md)
+                - Uses: 55 symbols — full list in [`plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/analytics/plugins/dashboard/REFERENCE.md)
                   - `apps/deploy/box-link/site-row` ×8
                   - `apps/deploy/deployments` ×6
                   - `apps/deploy/host-query` ×4
                   - `primitives/css/ui-kit` ×3
+                  - `apps/deploy/site-mirror/pull` ×2
                   - `primitives/css/coords` ×2
                   - `primitives/css/text` ×2
                   - `primitives/kept-state` ×2
                   - `primitives/link-gesture` ×2
-                  - `apps/deploy/site-mirror/pull.MirrorFreshness`
                   - `fields/date/format.useDateFormatter`
                   - `network/live/live-state.ResourceErrorInline`
                   - `network/live.useLive`
@@ -4930,15 +4931,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `SiteVisitors.Note` "new-messages" → `NewMessagesNote`
                   - `SiteTabs.View` "Messages" → `MessagesSection`
                   - `SiteOverview.Card` "messages" → `MessagesCard`
-                - Uses: 37 symbols — full list in [`plugins/apps/plugins/deploy/plugins/site-messages/plugins/inbox/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/site-messages/plugins/inbox/REFERENCE.md)
+                - Uses: 39 symbols — full list in [`plugins/apps/plugins/deploy/plugins/site-messages/plugins/inbox/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/site-messages/plugins/inbox/REFERENCE.md)
                   - `apps/deploy/deployments` ×8
                   - `primitives/data-view` ×4
                   - `apps/deploy/host-query` ×3
+                  - `apps/deploy/site-mirror/pull` ×3
                   - `network/live` ×3
                   - `apps-core/tabs.useAppLinkProps`
                   - `apps/deploy/analytics/dashboard.SiteVisitors`
                   - `apps/deploy/box-link/site-row.SiteLiveAside`
-                  - `apps/deploy/site-mirror/pull.MirrorFreshness`
                   - `fields/date/format.useDateFormatter`
                   - `infra/endpoints.useEndpointMutation`
                   - `network/live/live-state.ResourceErrorInline`
@@ -5293,7 +5294,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `database/table-mirror/source.readMirrorRows`
                   - `database/table-mirror/source.resolveMirrorSet`
                   - `infra/endpoints.implement`
-            - **`pull`** — MirrorFreshness({ deploymentId, setId, subject }): how fresh this computer's copy of a deployed site's mirrored set is — Synced N ago with Sync now, Copying… / Reconciling… while a pass runs, a failed pull in host-query's failure vocabulary (a site whose release predates the set: redeploy it) above the still-readable older data — asking for a pull on open when the copy is a few minutes old or missing. Keeps one table-mirror replica per (deployment, mirror set) of each deployed site's box, pulled over SSH through host-query (each page one host-only GET, a key list cut to what one question carries): the site-mirror.pull job (one bounded chunk per run, re-enqueued while behind, one pending per replica), its hourly main-only site-mirror.pull-all (drops deleted deployments' replicas and orphan schemas, then pulls every replica), POST /api/site-mirror/sync (on a tab open and on Sync now; creates the set's replica on first ask), the SiteMirrorSink contribution (a set read as a change stream through its owner's sink — only the content-free key index kept — kept for every deployment and pulled at its own pace — one bounded page per pull, pulls at least minIntervalMs apart, a pull still behind asking for the next — never by the sync endpoint), the site-mirror.status live value (phase, progress, last sync, last outcome), and readSiteMirror / onSiteMirrorApplied — a consumer's own SQL on a deployment's copy, and its change signal. Answers the box link's doorbell: a box's table-mirror signal pulls the set it names, spaced at least 5 s after the replica's last attempt (a sink set by its pace's minIntervalMs), and a box's hello pulls every replica of that deployment.
+            - **`pull`** — MirrorFreshness({ deploymentId, setId, subject }): how fresh this computer's copy of a deployed site's mirrored set is — Synced N ago with Sync now, Copying… / Reconciling… while a pass runs, a failed pull in host-query's failure vocabulary (a site whose release predates the set: redeploy it) above the still-readable older data — asking for a pull on open when the copy is a few minutes old or missing. useMirrorCopy(deploymentId, setId): whether a whole copy is in place, and if not whether one is coming (a pull asked for) — so a reader draws a loader only while a copy is coming, never for a first copy whose pull failed. Keeps one table-mirror replica per (deployment, mirror set) of each deployed site's box, pulled over SSH through host-query (each page one host-only GET, a key list cut to what one question carries): the site-mirror.pull job (one bounded chunk per run, re-enqueued while behind, one pending per replica), its hourly main-only site-mirror.pull-all (drops deleted deployments' replicas and orphan schemas, then pulls every replica), POST /api/site-mirror/sync (on a tab open and on Sync now; creates the set's replica on first ask), the SiteMirrorSink contribution (a set read as a change stream through its owner's sink — only the content-free key index kept — kept for every deployment and pulled at its own pace — one bounded page per pull, pulls at least minIntervalMs apart, a pull still behind asking for the next — never by the sync endpoint), the site-mirror.status live value (phase, progress, last sync, last outcome), and readSiteMirror / onSiteMirrorApplied — a consumer's own SQL on a deployment's copy, and its change signal. Answers the box link's doorbell: a box's table-mirror signal pulls the set it names, spaced at least 5 s after the replica's last attempt (a sink set by its pace's minIntervalMs), and a box's hello pulls every replica of that deployment.
               - Server:
                 - Contributes:
                   - `resource.declare` "site-mirror.status"
@@ -5338,7 +5339,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/ui-kit.Button`
                   - `primitives/loading.Loading`
                   - `primitives/relative-time.RelativeTime`
-                - Exports (values): `MirrorFreshness`
+                - Exports (types): `MirrorCopy`
+                - Exports (values):
+                  - `MirrorFreshness`
+                  - `useMirrorCopy`
               - Core:
                 - Uses:
                   - `apps/deploy/host-query.HOST_QUERY_FAILURE_ARMS`
@@ -5622,11 +5626,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Contributes:
                   - `SiteTabs.View` "Subscribers" → `SubscribersSection`
                   - `SiteOverview.Card` "subscribers" → `SubscribersCard`
-                - Uses: 26 symbols — full list in [`plugins/apps/plugins/deploy/plugins/site-subscribers/plugins/list/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/site-subscribers/plugins/list/REFERENCE.md)
+                - Uses: 28 symbols — full list in [`plugins/apps/plugins/deploy/plugins/site-subscribers/plugins/list/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/site-subscribers/plugins/list/REFERENCE.md)
                   - `apps/deploy/deployments` ×7
                   - `primitives/data-view` ×4
                   - `apps/deploy/host-query` ×3
-                  - `apps/deploy/site-mirror/pull.MirrorFreshness`
+                  - `apps/deploy/site-mirror/pull` ×3
                   - `network/live/live-state.ResourceErrorInline`
                   - `network/live.useLive`
                   - `primitives/css/fill.Fill`
@@ -54460,7 +54464,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 377 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+            - Imported by: 378 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
               - `apps` ×116
               - `conversations` ×50
               - `debug` ×32
@@ -54471,8 +54475,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra` ×12
               - `auth` ×9
               - `build` ×9
+              - `active-data` ×6
               - `apps-core` ×6
-              - `active-data` ×5
               - `integrations` ×5
               - `config_v2` ×4
               - `plugin-meta` ×4
