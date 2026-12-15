@@ -19,11 +19,13 @@
  * assertion that the group is still OPEN after the fold is the only thing
  * holding it.
  *
- * The header's cluster is hover-revealed like a row's, so every interaction goes
+ * The header's cluster is hover-revealed like a row's, and mounts its buttons
+ * only once its row is reached (pointer or focus), so every interaction goes
  * header → `hover()` → button. Playwright calls an `opacity-0` element
  * "visible", so the reveal is asserted from computed opacity + pointer-events.
+ * The fold starts on whichever spelling the group's open rows give it.
  *
- * Manual only. Run after `./equin build`:
+ * Run after `./equin build`:
  *   ./equin run plugins/primitives/plugins/data-view/plugins/table/e2e/group-fold.ts \
  *     [--at /agents/tasks] [--headed]
  */
@@ -115,17 +117,28 @@ await withBrowser(async (h) => {
   });
   await snap(page, OUT, "before");
 
-  // The group header row: the `group/row-actions` node holding the group's
-  // fold (its collapse trigger and its action cluster both live inside it).
-  // The header's cluster is in flow (`pin={null}`), so it is mounted at rest.
-  const header = page
-    .locator("[role='treegrid'] .group\\/row-actions")
-    .filter({
-      has: page.getByRole("button", { name: /^(Expand|Collapse) group$/ }),
-    })
-    .first();
-  await header.waitFor({ state: "visible", timeout: 30_000 });
-  r.ok("the table is grouped (a group header with a fold is painted)", true);
+  // The group headers: each the `group/row-actions` node holding the group's
+  // collapse trigger and its action cluster. The cluster defers its buttons
+  // until its row is reached (row-actions' `ReservedPlaceholder`: pointer or
+  // focus), so a header's fold exists only once hovered — hover each until
+  // one offers a fold (a group with nothing to fold offers none).
+  const headers = page.locator(
+    "[role='treegrid'] [data-part='dv.group-header']",
+  );
+  await headers.first().waitFor({ state: "visible", timeout: 30_000 });
+  const foldButton = (h: Locator): Locator =>
+    h.getByRole("button", { name: /^(Expand|Collapse) group$/ });
+  let header: Locator | null = null;
+  for (let i = 0; i < (await headers.count()); i++) {
+    const h = headers.nth(i);
+    await h.hover();
+    if ((await foldButton(h).count()) > 0) {
+      header = h;
+      break;
+    }
+  }
+  r.ok("a group header offers a fold once hovered", header !== null);
+  if (header === null) return await r.finish();
 
   /** The section's own collapse trigger — the header's `aria-expanded` button. */
   const sectionTrigger = header.locator("button[aria-expanded]").first();
@@ -135,70 +148,64 @@ await withBrowser(async (h) => {
 
   const fold = (name: string): Locator =>
     header.getByRole("button", { name, exact: true });
+  const startsUnfolded = (await fold(COLLAPSE).count()) === 1;
+  const [first, second] = startsUnfolded
+    ? [COLLAPSE, EXPAND]
+    : [EXPAND, COLLAPSE];
+  r.note(`the fold starts on "${first}"`);
+
+  // --- Revealed on hover, not a click target at rest --------------------------
+  const hovered = await settledReveal(fold(first), 1);
+  r.eq("hovering the header reveals it", hovered.opacity, 1);
+  r.eq("and makes it clickable", hovered.pointerEvents, "auto");
+  await page.mouse.move(1200, 760);
+  // At rest the cluster is either still mounted and faded, or not mounted.
+  const restButton = fold(first);
+  if ((await restButton.count()) > 0) {
+    const atRest = await settledReveal(restButton, 0);
+    r.eq("the group fold is invisible at rest", atRest.opacity, 0);
+    r.eq("and is not a click target", atRest.pointerEvents, "none");
+  } else r.note("at rest the cluster is not mounted");
 
   const before = await rowCount(page);
   r.note(`rows before: ${before}`);
-  r.eq("the fold starts on the expand spelling", await fold(EXPAND).count(), 1);
 
-  // --- Hidden at rest, revealed on hover ------------------------------------
-  await page.mouse.move(1200, 760);
-  const atRest = await settledReveal(fold(EXPAND), 0);
-  r.eq(
-    "the group fold is invisible until the header is hovered",
-    atRest.opacity,
-    0,
-  );
-  r.eq("and is not a click target while hidden", atRest.pointerEvents, "none");
-
+  // --- First flip --------------------------------------------------------------
   await header.hover();
-  const hovered = await settledReveal(fold(EXPAND), 1);
-  r.eq("hovering the header reveals it", hovered.opacity, 1);
-  r.eq("and makes it clickable", hovered.pointerEvents, "auto");
-
-  // --- Unfold the group ------------------------------------------------------
-  await fold(EXPAND).click();
+  await fold(first).click();
   await page.waitForTimeout(500);
-  await snap(page, OUT, "expanded");
-
-  const opened = await rowCount(page);
-  r.note(`rows after unfolding the group: ${opened}`);
+  await snap(page, OUT, "flipped");
+  const flipped = await rowCount(page);
+  r.note(`rows after "${first}": ${flipped}`);
   r.ok(
-    "unfolding the group shows more rows",
-    opened > before,
-    `${before} → ${opened}`,
+    `"${first}" ${startsUnfolded ? "hides" : "shows"} rows`,
+    startsUnfolded ? flipped < before : flipped > before,
+    `${before} → ${flipped}`,
   );
   // The header is the section's own collapse trigger, so this is the assertion
   // that the nested cluster's stopPropagation genuinely works.
   r.eq("the section itself is still open", await sectionOpen(), "true");
-  r.eq(
-    "the fold flips to the collapse spelling",
-    await fold(COLLAPSE).count(),
-    1,
-  );
-
-  // --- Fold it back ----------------------------------------------------------
   await header.hover();
-  await fold(COLLAPSE).click();
+  r.eq(`the fold flips to "${second}"`, await fold(second).count(), 1);
+
+  // --- Flip back ---------------------------------------------------------------
+  await fold(second).click();
   await page.waitForTimeout(500);
   await snap(page, OUT, "after");
-
-  const closed = await rowCount(page);
-  r.eq("folding the group returns the rows it opened", closed, before);
+  const back = await rowCount(page);
+  r.eq("flipping back returns the rows", back, before);
   r.ok(
-    "folding the group did not empty the section",
-    closed > 0,
+    "the section still draws rows",
+    back > 0,
     "a collapsed SECTION would paint no rows at all",
   );
   r.eq(
-    "the section is still open after folding too",
+    "the section is still open after both flips",
     await sectionOpen(),
     "true",
   );
-  r.eq(
-    "and the fold reads 'Expand group' again",
-    await fold(EXPAND).count(),
-    1,
-  );
+  await header.hover();
+  r.eq(`and the fold reads "${first}" again`, await fold(first).count(), 1);
 
   r.ok(
     "no failing requests (the duress-shed log beacon excluded)",

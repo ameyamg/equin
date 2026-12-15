@@ -273,8 +273,9 @@ export interface FoldMotionProps extends Omit<
  * The fold itself, without the collapsible's state or semantics: a box that
  * holds its children while `open` and tweens their height and opacity when
  * `open` flips — kept mounted (and `inert`) after a close until its fold-away
- * has run, then unmounted. `CollapsibleContent` is this box plus the context's
- * `contentProps`; `<FoldMotion {...contentProps}>` is the same for a hook's
+ * has run, then unmounted; while it folds away it draws the children it last
+ * drew open, so content its owner drops on close still folds.
+ * `CollapsibleContent` is this box plus the context's `contentProps`; `<FoldMotion {...contentProps}>` is the same for a hook's
  * own trigger. With no `fold`, it is a bare fold whose open state lives
  * elsewhere and which carries no `region` — a tree node's children, opened by
  * the tree's own expand model.
@@ -295,6 +296,16 @@ export function FoldMotion({
 }: FoldMotionProps) {
   const { ref, present, opened } = useFoldMotion(open, onOpened, onClosed);
   useFoldRegistration(fold, open, opened);
+  // A fold-away draws what was open: the children of the last render while
+  // `open`, held until the fold-away has run, then let go. An owner that
+  // stops drawing the content in the commit that closes it (a live section
+  // releasing its rows read on collapse) would otherwise leave the tween
+  // nothing to fold — its first frame measured over the emptied box, the
+  // content gone at once and everything below jumping up.
+  const [openChildren, setOpenChildren] = useState<ReactNode>(children);
+  if (open ? openChildren !== children : !present && openChildren !== null)
+    setOpenChildren(open ? children : null);
+  const drawn = open || !present ? children : openChildren;
   // A static render (HTML for robots, never hydrated) has no click to open a
   // fold with, so a closed disclosure's content is written into the markup,
   // hidden. A closed state is not content: it is left out, as live.
@@ -322,7 +333,7 @@ export function FoldMotion({
       // Folding away: still painted, no longer there for focus or a reader.
       inert={!open}
     >
-      {children}
+      {drawn}
     </div>
   );
 }

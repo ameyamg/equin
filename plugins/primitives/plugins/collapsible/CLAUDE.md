@@ -198,7 +198,9 @@ from this plugin's `core`, the one fold timing flat-list folds
 at 300 ms) and an opening starts gentler than a close, so a screenful of
 rows arriving moves at a readable speed per frame instead of jumping ~150 px a
 frame; a close keeps the content mounted
-(and `inert`) until its fold-away has run, then unmounts it as before. Content
+(and `inert`) until its fold-away has run, then unmounts it as before. It folds
+away the children of its last open render, so content its owner drops in the
+closing commit (a live DataView section releasing its rows) still folds. Content
 that starts open just appears — a page of open sections never unfolds on load.
 A flip mid-tween reverses from the in-flight frame. Under
 `prefers-reduced-motion` the tween has no duration.

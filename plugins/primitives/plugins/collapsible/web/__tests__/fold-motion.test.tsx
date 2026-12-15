@@ -136,6 +136,33 @@ describe("CollapsibleContent fold motion", () => {
     expect(region()).toBeNull();
   });
 
+  it("folds away the content it last drew open, though its owner drops it on close", () => {
+    // A live DataView section releases its rows read in the commit that
+    // collapses it: the content is gone before the fold-away measures.
+    function Dropping() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button onClick={() => setOpen((o) => !o)}>Toggle</button>
+          <FoldMotion open={open}>
+            {open ? <span>row one</span> : null}
+          </FoldMotion>
+        </>
+      );
+    }
+    render(<Dropping />);
+    fireEvent.click(screen.getByText("Toggle"));
+    const box = screen.getByText("row one").parentElement!;
+    expect(box.getAttribute("data-state")).toBe("closed");
+    nextFrame();
+    expect(screen.queryByText("row one")).not.toBeNull();
+    act(() => animations[0]!.onfinish!());
+    expect(screen.queryByText("row one")).toBeNull();
+    // Reopened, it draws what its owner draws now.
+    fireEvent.click(screen.getByText("Toggle"));
+    expect(screen.queryByText("row one")).not.toBeNull();
+  });
+
   it("reverses from the pinned frame when flipped before the tween starts", () => {
     render(<Harness defaultOpen={false} />);
     fireEvent.click(screen.getByText("Queue"));

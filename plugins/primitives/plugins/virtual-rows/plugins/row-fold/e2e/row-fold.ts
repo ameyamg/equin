@@ -82,6 +82,9 @@ interface Trace {
    *  would paint, whatever this machine's frame rate. */
   scrub: Frame[];
   longTasks: [number, number][];
+  /** The line the toggle sits in, as first sampled: the line below the fold
+   *  is looked for after it. */
+  at: string | null;
 }
 
 interface Verdict {
@@ -220,6 +223,21 @@ await withBrowser(async (h) => {
       .click({ timeout: ELEMENT_TIMEOUT_MS });
   }
   const { trigger: toggle, hover } = await findTrigger(page);
+  // The lines sampled are the trigger's list: the outermost fold host around
+  // it (a grouped list's sections host holds its sections' row hosts), read
+  // from the row the trigger sits in (a hover-revealed chevron may not be
+  // drawn yet). Row keys are unique only within a list — another list on the
+  // page (the agent manager's Queue sidebar) draws rows keyed by the same
+  // task ids.
+  await hover.evaluate((el) => {
+    let host: Element | null = null;
+    for (let at = el.closest("[data-row-fold-host]"); at;) {
+      host = at;
+      at = at.parentElement?.closest("[data-row-fold-host]") ?? null;
+    }
+    host?.setAttribute("data-row-fold-probe-host", "");
+    el.setAttribute("data-row-fold-probe-at", "");
+  });
   await toggle.scrollIntoViewIfNeeded();
   await page.waitForTimeout(settle);
 
@@ -242,10 +260,16 @@ await withBrowser(async (h) => {
   const viewportHeight = await page.evaluate(() => window.innerHeight);
 
   async function clickAndTrace(): Promise<Trace> {
+    // A merged disclosure shows its chevron (and takes clicks) on hover only.
+    // Hovered before the trace starts: hovering may scroll the row into view,
+    // which is no motion of the fold.
+    await hover.hover();
+    await toggle.scrollIntoViewIfNeeded();
     await page.evaluate(
       ({ windowMs }) => {
         const w = window as unknown as { __fold: Trace };
-        w.__fold = { frames: [], scrub: [], longTasks: [] };
+        w.__fold = { frames: [], scrub: [], longTasks: [], at: null };
+        const anchor = document.querySelector("[data-row-fold-probe-at]");
         const t0 = performance.now();
         // Catch every tween the click starts, held at its start.
         const animate = Element.prototype.animate;
@@ -275,11 +299,16 @@ await withBrowser(async (h) => {
           return Math.round(o * 100) / 100;
         };
         const sample = () => {
-          const lines = [
-            ...document.querySelectorAll<HTMLElement>(
+          const els = [
+            ...(
+              document.querySelector("[data-row-fold-probe-host]") ?? document
+            ).querySelectorAll<HTMLElement>(
               "[data-tree-id], [data-tree-placeholder], [data-row-fold]",
             ),
           ]
+            // A line with no box (a warm closed body under `display: none`)
+            // is not drawn.
+            .filter((el) => el.getClientRects().length > 0)
             // A fold wrapper around a tree line is that line, sampled once.
             .filter(
               (el) =>
@@ -287,15 +316,28 @@ await withBrowser(async (h) => {
                 el.dataset.treeId !== undefined ||
                 el.querySelector("[data-tree-id], [data-tree-placeholder]") ===
                   null,
-            )
-            .map((el): [string, number, number] => [
-              el.dataset.treeId ??
-                (el.dataset.treePlaceholder !== undefined
-                  ? `placeholder:${el.dataset.treePlaceholder}`
-                  : `line:${el.dataset.rowFold}`),
-              Math.round(el.getBoundingClientRect().top),
-              opacity(el),
-            ]);
+            );
+          const lines = els.map((el): [string, number, number] => [
+            el.dataset.treeId ??
+              (el.dataset.treePlaceholder !== undefined
+                ? `placeholder:${el.dataset.treePlaceholder}`
+                : `line:${el.dataset.rowFold}`),
+            Math.round(el.getBoundingClientRect().top),
+            opacity(el),
+          ]);
+          // One row key may mark several boxes of one run (a grouped list's
+          // section header and its body box): each is its own line, the
+          // n-th repeat keyed `#n`, never merged into one.
+          const seen = new Map<string, number>();
+          for (const line of lines) {
+            const n = seen.get(line[0]) ?? 0;
+            seen.set(line[0], n + 1);
+            if (n > 0) line[0] = `${line[0]}#${n}`;
+          }
+          if (w.__fold.at === null && anchor !== null) {
+            const i = els.findLastIndex((el) => el.contains(anchor));
+            if (i >= 0) w.__fold.at = lines[i]![0];
+          }
           return lines;
         };
         const scrub = () => {
@@ -325,14 +367,15 @@ await withBrowser(async (h) => {
       },
       { windowMs },
     );
-    // A merged disclosure shows its chevron (and takes clicks) on hover only.
-    await hover.hover();
     await toggle.click();
     await page.waitForTimeout(windowMs + 300);
     return page.evaluate(() => (window as unknown as { __fold: Trace }).__fold);
   }
 
-  function judge(name: string, { frames, scrub, longTasks }: Trace): Verdict {
+  function judge(
+    name: string,
+    { frames, scrub, longTasks, at: toggled }: Trace,
+  ): Verdict {
     let longestGapMs = 0;
     for (let i = 1; i < frames.length; i++)
       longestGapMs = Math.max(longestGapMs, frames[i]![0] - frames[i - 1]![0]);
@@ -348,13 +391,22 @@ await withBrowser(async (h) => {
     // The first line on screen, present throughout, that ends elsewhere: the
     // line below the fold. (One pushed off screen is not drawn moving.)
     const onScreen = (y: number) => y >= 0 && y < viewportHeight;
+    // Looked for after the toggle's own line: a header pinned above it, or
+    // the toggle's own body box, moves for reasons of its own.
+    if (toggled === null)
+      console.log(
+        "  the toggle's line was not found (redrawn?): the line below is looked for from the top",
+      );
+    const order = [...first.keys()];
     const moved =
-      [...first.keys()].find(
-        (k) =>
-          last.has(k) &&
-          last.get(k)!.y !== first.get(k)!.y &&
-          (onScreen(first.get(k)!.y) || onScreen(last.get(k)!.y)),
-      ) ?? null;
+      order
+        .slice(toggled === null ? 0 : order.indexOf(toggled) + 1)
+        .find(
+          (k) =>
+            last.has(k) &&
+            last.get(k)!.y !== first.get(k)!.y &&
+            (onScreen(first.get(k)!.y) || onScreen(last.get(k)!.y)),
+        ) ?? null;
     const between = (trace: Frame[]) => {
       const opacities = new Set<number>();
       const offsets = new Set<number>();
@@ -399,8 +451,12 @@ await withBrowser(async (h) => {
     );
     for (const k of folding)
       console.log(`    ${k} opacity: ${series(scrub, k, 2)}`);
-    if (moved !== null)
+    if (moved !== null) {
       console.log(`    ${moved} offset: ${series(scrub, moved, 1)}`);
+      console.log(
+        `    ${moved} offset, real clock: ${series(frames, moved, 1)}`,
+      );
+    }
     return {
       folding,
       foldingIntermediate: tween.opacities,
