@@ -15,6 +15,7 @@ import {
   type TableCellProps,
 } from "@plugins/primitives/plugins/data-view/web";
 import { TableView } from "../components/table-view";
+import { sealedRowActivation } from "@plugins/primitives/plugins/data-view/web/testing";
 
 // A minimal local inline editor (a bare input) contributed for `type:"text"`.
 // Keeping the fixture self-contained means the test depends only on the table
@@ -261,7 +262,7 @@ describe("data-view table inline cell editing", () => {
                 onEdit,
               },
             ]),
-            rowActivation: () => activate,
+            rowActivation: sealedRowActivation(() => activate),
           } as DataViewRenderProps<unknown>)}
         />
       </PluginProvider>,
@@ -294,10 +295,10 @@ describe("data-view table inline cell editing", () => {
                 value: (r: Row) => r.name,
               },
             ]),
-            rowActivation: (r: Row) => ({
+            rowActivation: sealedRowActivation((r: Row) => ({
               open: () => open(r.id),
               href: () => `/rows/${r.id}`,
-            }),
+            })),
           } as DataViewRenderProps<unknown>)}
         />
       </PluginProvider>,

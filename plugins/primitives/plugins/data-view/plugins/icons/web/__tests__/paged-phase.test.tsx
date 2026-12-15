@@ -23,6 +23,7 @@ import type { DataViewPagePlaceholders } from "@plugins/primitives/plugins/data-
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { IconsView } from "../components/icons-view";
 import type { IconsViewOptions } from "../../core";
+import { sealedRowActivation } from "@plugins/primitives/plugins/data-view/web/testing";
 
 const plugin = {
   id: "data-view-icons-paged-phase-test",
@@ -81,7 +82,7 @@ function view(
     rowsComplete: true,
     sectioning: { kind: "bucket" },
     options,
-    rowActivation: () => () => {},
+    rowActivation: sealedRowActivation(() => () => {}),
     placeholders,
   };
   return (

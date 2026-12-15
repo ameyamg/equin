@@ -79,6 +79,14 @@ function Row({ row }) {
   a collapsed section kept mounted under `display: none`) is skipped, and
   a sequence is placed by its first stop in reach. So a collapsed section's
   rows are never stepped to.
+- **Sealed activations: `stopActivation(activation)`.** A host handing its
+  items their activation (DataView's `rowActivation`) seals it: a
+  `StopActivation` is an object with nothing on it to read, so an item cannot
+  spread `activationProps` on an element of its own. It is drawn only by
+  `useActivationStop(key, { activate, open? })` → `{ stop, gestures }` (the
+  stop's keys and the click's link gestures, from the one activation, on the
+  same element), or run from a path that draws nothing (`runStopActivation`,
+  `stopActivationHref`). `useFocusStop`'s `activate` takes it too.
 - **`useJoinedRef(a, b)`** joins a renderer's own ref with a stop's,
   keeping each one's React 19 cleanup (`Row`'s `stop` prop, DataTable rows,
   the tree's rows).
@@ -87,7 +95,7 @@ function Row({ row }) {
 
 ## Plugin reference
 
-- Description: Arrow-key movement between focusable items, owned once: <FocusGroup movement? preferred?> (no element of its own; a group inside another joins it as a segment — one walk, one tab stop) and useFocusStop(key, { activate?, open? }) → the props that make an element focusable AND carry its keys (roving tabIndex, arrows / Home / End along the walk, Enter / Space; keys from a control inside the stop left alone; Escape never handled; outside a group, a group of one). useFocusSequence({ keys, movement?, onKey?, onFocusMove? }) gives a segment's model order (unmounted stops reachable), useFocusReveal({ has, reveal, element }) lets a window mount a stop a key moves to (VirtualRows registers it and keeps the tab stop's row mounted), useFocusField() lets ↓ enter from a search field and ↑ return, useTabStopKey() reads the tab stop without re-rendering. A focus move re-renders two stops.
+- Description: Arrow-key movement between focusable items, owned once: <FocusGroup movement? preferred?> (no element of its own; a group inside another joins it as a segment — one walk, one tab stop) and useFocusStop(key, { activate?, open? }) → the props that make an element focusable AND carry its keys (roving tabIndex, arrows / Home / End along the walk, Enter / Space; keys from a control inside the stop left alone; Escape never handled; outside a group, a group of one). useFocusSequence({ keys, movement?, onKey?, onFocusMove? }) gives a segment's model order (unmounted stops reachable), useFocusReveal({ has, reveal, element }) lets a window mount a stop a key moves to (VirtualRows registers it and keeps the tab stop's row mounted), useFocusField() lets ↓ enter from a search field and ↑ return, useTabStopKey() reads the tab stop without re-rendering. stopActivation(activation) seals an activation a host hands its items, so they draw it only as a stop (useActivationStop: the stop and the click's link gestures together) or run it from a path that draws nothing (runStopActivation, stopActivationHref). A focus move re-renders two stops.
 - Web:
   - Uses:
     - `primitives/dom/box-presence.generatesBox`
@@ -96,8 +104,11 @@ function Row({ row }) {
     - `primitives/latest-ref.useLatestRef`
     - `primitives/latest-ref.useLatestSelector`
     - `primitives/latest-ref.useLatestStore`
+    - `primitives/link-gesture.activationProps`
     - `primitives/link-gesture.gestureOf`
+    - `primitives/link-gesture.LinkGestureProps`
   - Exports (types):
+    - `ActivationStop`
     - `FocusGroupProps`
     - `FocusSequenceOptions`
     - `FocusStopOptions`
@@ -105,6 +116,10 @@ function Row({ row }) {
   - Exports (values):
     - `FocusGroup`
     - `OutsideFocusGroup`
+    - `runStopActivation`
+    - `stopActivation`
+    - `stopActivationHref`
+    - `useActivationStop`
     - `useFocusField`
     - `useFocusReveal`
     - `useFocusSequence`
@@ -119,6 +134,7 @@ function Row({ row }) {
     - `primitives/data-view/gallery`
     - `primitives/data-view/icons`
     - `primitives/data-view/list`
+    - `primitives/data-view/map`
     - `primitives/data-view/masonry`
     - `primitives/data-view/table`
     - `primitives/tree`
@@ -133,6 +149,7 @@ function Row({ row }) {
     - `Movement`
     - `Rect`
     - `Step`
+    - `StopActivation`
   - Exports (values):
     - `arrowDirection`
     - `axisTakes`

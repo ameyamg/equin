@@ -7,10 +7,8 @@ import {
   type DataViewSection,
   type DataViewSectionPaging,
 } from "@plugins/primitives/plugins/data-view/core";
-import {
-  PLAIN_GESTURE,
-  runActivation,
-} from "@plugins/primitives/plugins/link-gesture/core";
+import { PLAIN_GESTURE } from "@plugins/primitives/plugins/link-gesture/core";
+import { runStopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { useSurfaceShortcuts } from "@plugins/primitives/plugins/shortcuts/web";
 import { revealElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import type {
@@ -185,7 +183,7 @@ export function useStepKeys({
     const { target } = plan;
     const act = rowActivation?.(target.row);
     if (act === undefined) return "end";
-    runActivation(act, PLAIN_GESTURE);
+    runStopActivation(act, PLAIN_GESTURE);
     setRevealKey(target.key);
     revealElement(
       root.current?.querySelector(`[data-row-key="${CSS.escape(target.key)}"]`),

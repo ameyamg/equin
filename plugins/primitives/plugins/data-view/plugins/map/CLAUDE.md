@@ -149,6 +149,7 @@ map draws every loaded row; it is meant for in-memory or bounded sets.
     - `primitives/data-view.useFlatRows`
     - `primitives/data-view.useHoveredId`
     - `primitives/data-view.useResolveOperatorSet`
+    - `primitives/dom/focus-group.runStopActivation`
   - Exports (types): `MapViewOptions`
 - Core:
   - Exports (types):

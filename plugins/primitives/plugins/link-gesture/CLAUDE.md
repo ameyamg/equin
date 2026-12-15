@@ -23,7 +23,8 @@ is what keeps every such control agreeing on what a ⌘-click means.
   `auxclick` (never `mousedown` — editor drag/selection need it) before acting:
   the one answer for a chip inside a clickable row or the page editor.
 - `activationKeyDown(activation)` is the keyboard half for a `role="button"`
-  container (a DataView card): Enter / Space activate only when pressed ON the
+  container that is not a focus-group stop (a stop's keys come from
+  `useFocusStop`, as a DataView card's do): Enter / Space activate only when pressed ON the
   container (`e.target === e.currentTarget`). React bubbles keydowns through
   portals, so a field inside it (a card action's tag picker) would otherwise
   open the card on Enter and swallow a typed Space.
@@ -168,10 +169,10 @@ resolver returning one. Fix: spread `openPane.link(…)`, or pass `openPane.to(�
     - `onLinkFollowed`
     - `openInBrowserTab`
 - Cross-plugin:
-  - Imported by: 99 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 98 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×27
     - `conversations` ×21
-    - `primitives` ×19
+    - `primitives` ×18
     - `tasks` ×8
     - `page` ×4
     - `apps-core` ×3

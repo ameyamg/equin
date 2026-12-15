@@ -13,6 +13,7 @@ import {
 import type { TreeChildrenState } from "@plugins/primitives/plugins/tree/core";
 import { Rank } from "@plugins/primitives/plugins/rank/core";
 import { TableView } from "../components/table-view";
+import { sealedRowActivation } from "@plugins/primitives/plugins/data-view/web/testing";
 
 /**
  * What a file browser needs, through the nested table (the tree view's
@@ -281,7 +282,7 @@ describe("data-view nested table: the open gesture", () => {
     const activate = vi.fn();
     const { getByText } = renderTable({
       onRowOpen,
-      rowActivation: (r) => () => activate(r),
+      rowActivation: sealedRowActivation((r) => () => activate(r)),
     });
     const row = rowOf(getByText("README.md"));
 
@@ -305,7 +306,7 @@ describe("data-view nested table: the open gesture", () => {
     const activate = vi.fn();
     const { getByText } = renderTable({
       onRowOpen,
-      rowActivation: (r) => () => activate(r),
+      rowActivation: sealedRowActivation((r) => () => activate(r)),
       options: { openOnActivate: (r: Row) => r.isDir },
     });
     const dir = rowOf(getByText("src"));
@@ -331,7 +332,7 @@ describe("data-view nested table: the open gesture", () => {
     const activate = vi.fn();
     const { getByText } = renderTable({
       onRowOpen,
-      rowActivation: (r) => () => activate(r.id),
+      rowActivation: sealedRowActivation((r) => () => activate(r.id)),
     });
     fireEvent.keyDown(rowOf(getByText("src")), { key: "ArrowDown" });
     expect(activate).toHaveBeenCalledWith("readme");
@@ -362,7 +363,7 @@ describe("data-view nested table: every row is a stop", () => {
   it("a draggable row keeps one tab stop, and Enter activates rather than starting a drag", () => {
     const activate = vi.fn();
     const { getByText, container } = renderTable({
-      rowActivation: (r) => () => activate(r.id),
+      rowActivation: sealedRowActivation((r) => () => activate(r.id)),
       hierarchy: {
         getParentId: (r) => r.parent,
         getRank: (r) => Rank.from(r.id === "src" ? "a0" : "a1"),
@@ -381,7 +382,7 @@ describe("data-view nested table: every row is a stop", () => {
   it("a navigation tree (no open gesture): an arrow only moves focus, Enter activates", () => {
     const activate = vi.fn();
     const { getByText } = renderTable({
-      rowActivation: (r) => () => activate(r.id),
+      rowActivation: sealedRowActivation((r) => () => activate(r.id)),
     });
     fireEvent.keyDown(rowOf(getByText("src")), { key: "ArrowDown" });
     const readme = rowOf(getByText("README.md"));
@@ -481,10 +482,10 @@ describe("data-view nested table: a link row", () => {
     const open = vi.fn();
     const windowOpen = vi.spyOn(window, "open").mockImplementation(() => null);
     const { getByText } = renderTable({
-      rowActivation: (r) => ({
+      rowActivation: sealedRowActivation((r) => ({
         open: () => open(r.id),
         href: () => `/files/${r.id}`,
-      }),
+      })),
     });
     const row = treeRowOf(getByText("README.md"));
 
@@ -506,7 +507,10 @@ describe("data-view nested table: a link row", () => {
     const setExpanded = vi.fn();
     const { getByText } = renderTable({
       setExpanded,
-      rowActivation: (r) => ({ open: () => {}, href: () => `/files/${r.id}` }),
+      rowActivation: sealedRowActivation((r) => ({
+        open: () => {},
+        href: () => `/files/${r.id}`,
+      })),
       options: { expandOnActivate: (r: Row) => r.isDir },
     });
     const src = treeRowOf(getByText("src"));

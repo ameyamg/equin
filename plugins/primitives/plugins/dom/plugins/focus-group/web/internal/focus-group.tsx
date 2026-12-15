@@ -2,8 +2,13 @@ import type {
   FocusKey,
   KeyResult,
   Movement,
+  StopActivation,
 } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
+import {
+  activationProps,
+  type LinkGestureProps,
+} from "@plugins/primitives/plugins/link-gesture/web";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import {
   useLatestRef,
@@ -44,6 +49,7 @@ import {
   type StopId,
 } from "./group";
 import { activateStop, onFieldKeyDown, onStopKeyDown } from "./keys";
+import { openActivation } from "./stop-activation";
 
 interface GroupContextValue {
   node: GroupNode;
@@ -135,8 +141,9 @@ export function OutsideFocusGroup({
 }
 
 export interface FocusStopOptions {
-  /** What Enter and Space do (a click's activation, spread elsewhere). */
-  activate?: Activation;
+  /** What Enter and Space do (a click's activation — sealed or not; the
+   *  click's gestures come with it from `useActivationStop`). */
+  activate?: Activation | StopActivation;
   /** What Enter does instead of `activate` (open the row's pane). */
   open?: () => void;
 }
@@ -165,7 +172,10 @@ export function useFocusStop(
 ): FocusStopProps {
   const ctx = useContext(GroupContext);
   const actions = useLatestRef<StopActions>({
-    activate: options.activate,
+    activate:
+      options.activate === undefined
+        ? undefined
+        : openActivation(options.activate),
     open: options.open,
   });
   const node = ctx?.node ?? null;
@@ -202,6 +212,30 @@ export function useFocusStop(
     onFocus,
     "data-focus-key": key,
   };
+}
+
+/**
+ * An item that activates: the stop's props (`stop`) AND the click's link
+ * gestures (`gestures`: plain click opens here, ⌘ / middle-click open the
+ * link's URL in a browser tab), from the ONE activation. Both go on the same
+ * element. The only way to draw a `StopActivation` as a click: a sealed
+ * activation cannot be spread without its stop.
+ */
+export interface ActivationStop {
+  stop: FocusStopProps;
+  gestures: Partial<LinkGestureProps>;
+}
+
+export function useActivationStop(
+  key: FocusKey,
+  options: FocusStopOptions,
+): ActivationStop {
+  const stop = useFocusStop(key, options);
+  const gestures =
+    options.activate === undefined
+      ? {}
+      : activationProps(openActivation(options.activate));
+  return { stop, gestures };
 }
 
 /** The store a stop outside any group reads (never published). */

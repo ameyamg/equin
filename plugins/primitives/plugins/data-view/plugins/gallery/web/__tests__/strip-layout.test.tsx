@@ -12,6 +12,7 @@ import {
 import { Fields } from "@plugins/fields/web";
 import { GalleryView } from "../components/gallery-view";
 import type { GalleryViewOptions } from "../internal/options";
+import { sealedRowActivation } from "@plugins/primitives/plugins/data-view/web/testing";
 
 /**
  * `layout: "strip"`: every card in ONE sideways-scrolling row at the strip's
@@ -65,9 +66,9 @@ function renderGallery(
     sectioning: { kind: "bucket" },
     options,
     selectedRowId: "b",
-    rowActivation: (r) => () => {
+    rowActivation: sealedRowActivation((r) => () => {
       activated.push(r.id);
-    },
+    }),
   };
   return render(
     <PluginProvider plugins={[plugin]}>

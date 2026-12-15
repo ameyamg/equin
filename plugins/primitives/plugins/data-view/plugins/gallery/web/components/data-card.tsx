@@ -5,6 +5,7 @@ import {
   rowActionsAnchor,
 } from "@plugins/primitives/plugins/row-actions/web";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
+import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
 import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
@@ -86,7 +87,7 @@ export interface DataCardProps {
   /** Card click + Enter/Space, a stop of the DataView's focus group (the
    *  arrows move between cards). A plain action, or a link (middle- /
    *  ⌘-click open it in a browser tab). */
-  onActivate?: Activation;
+  onActivate?: StopActivation | Activation;
   /** Persistent selected highlight: a ring around the cover. */
   selected?: boolean;
   /**

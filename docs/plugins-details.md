@@ -64306,7 +64306,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/notifications`
     - **`data-table`** — Sortable/filterable flex-layout data table primitive.
       - Web:
-        - Uses: 55 symbols — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
+        - Uses: 54 symbols — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
           - `primitives/css/ui-kit` ×13
           - `primitives/multi-select` ×5
           - `primitives/css/surface-parts` ×4
@@ -64326,7 +64326,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/z-layers.zLayerClass`
           - `primitives/dom/movable.useDragGesture`
           - `primitives/latest-ref.useEventCallback`
-          - `primitives/link-gesture.activationProps`
           - `ui/icons.Icon`
         - Exports (types):
           - `ColumnDef`
@@ -64414,13 +64413,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 202 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 204 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×12
+          - `primitives/dom/focus-group` ×9
           - `primitives/slot-render` ×8
           - `network/live/live-state` ×7
-          - `primitives/dom/focus-group` ×6
           - `primitives/dom/element-size` ×5
           - `primitives/pane` ×5
           - `primitives/css/control-panel` ×4
@@ -64446,7 +64445,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/hover-reveal` ×2
           - `primitives/icon-button` ×2
           - `primitives/latest-ref` ×2
-          - `primitives/link-gesture` ×2
           - `primitives/search` ×2
           - `primitives/shortcuts` ×2
           - `primitives/sortable-list` ×2
@@ -64479,6 +64477,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/scroll-reveal.focusElement`
           - `primitives/dom/viewport-insets.VIEWPORT_INSETS_CLASS`
           - `primitives/dom/web-storage.defineStore`
+          - `primitives/link-gesture.activationProps`
           - `primitives/overlay/popover.InlinePopover`
           - `primitives/overlay/tooltip.Kbd`
           - `primitives/pane/back-claim.useClaimBack`
@@ -65026,6 +65025,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PAGED_VIEWPORT_PX` — The scroller's visible height.
           - `renameColumns` — Rename every clause's column through `rename` (field id → column name).
           - `resolveLiveFields` — Resolve a schema against a live source — and check it where it is declared.
+          - `sealedRowActivation` — A row activation as the host hands it to a view (sealed for the item's focus stop, `DataViewRenderProps.rowActivation`), for a test that renders a view directly with render props it builds itself.
           - `testField` — A minimal option-less field for a test that calls `op.lower` directly.
           - Types: `PagedDataView`, `PagedLayout`, `PagedViewUnderTest`
       - Plugins:
@@ -65253,15 +65253,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`list`** — List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item.
           - Web:
             - Contributes: `DataViewSlots.View` "List" → `ListView`
-            - Uses: 118 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
+            - Uses: 120 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
               - `primitives/data-view` ×60
               - `primitives/rank-reorder` ×9
               - `primitives/multi-select` ×7
               - `primitives/shortcuts` ×5
+              - `primitives/dom/focus-group` ×4
               - `primitives/tree` ×3
               - `primitives/collapsible` ×2
               - `primitives/css/spacing` ×2
-              - `primitives/dom/focus-group` ×2
               - `primitives/kept-state` ×2
               - `primitives/latest-ref` ×2
               - `network/live.LiveRowScope`
@@ -65339,6 +65339,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/data-view.useFlatRows`
               - `primitives/data-view.useHoveredId`
               - `primitives/data-view.useResolveOperatorSet`
+              - `primitives/dom/focus-group.runStopActivation`
             - Exports (types): `MapViewOptions`
           - Core:
             - Exports (types):
@@ -66174,7 +66175,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Imported by:
                   - `framework/web-core`
                   - `reports/crash`
-        - **`focus-group`** — Arrow-key movement between focusable items, owned once: <FocusGroup movement? preferred?> (no element of its own; a group inside another joins it as a segment — one walk, one tab stop) and useFocusStop(key, { activate?, open? }) → the props that make an element focusable AND carry its keys (roving tabIndex, arrows / Home / End along the walk, Enter / Space; keys from a control inside the stop left alone; Escape never handled; outside a group, a group of one). useFocusSequence({ keys, movement?, onKey?, onFocusMove? }) gives a segment's model order (unmounted stops reachable), useFocusReveal({ has, reveal, element }) lets a window mount a stop a key moves to (VirtualRows registers it and keeps the tab stop's row mounted), useFocusField() lets ↓ enter from a search field and ↑ return, useTabStopKey() reads the tab stop without re-rendering. A focus move re-renders two stops.
+        - **`focus-group`** — Arrow-key movement between focusable items, owned once: <FocusGroup movement? preferred?> (no element of its own; a group inside another joins it as a segment — one walk, one tab stop) and useFocusStop(key, { activate?, open? }) → the props that make an element focusable AND carry its keys (roving tabIndex, arrows / Home / End along the walk, Enter / Space; keys from a control inside the stop left alone; Escape never handled; outside a group, a group of one). useFocusSequence({ keys, movement?, onKey?, onFocusMove? }) gives a segment's model order (unmounted stops reachable), useFocusReveal({ has, reveal, element }) lets a window mount a stop a key moves to (VirtualRows registers it and keeps the tab stop's row mounted), useFocusField() lets ↓ enter from a search field and ↑ return, useTabStopKey() reads the tab stop without re-rendering. stopActivation(activation) seals an activation a host hands its items, so they draw it only as a stop (useActivationStop: the stop and the click's link gestures together) or run it from a path that draws nothing (runStopActivation, stopActivationHref). A focus move re-renders two stops.
           - Web:
             - Uses:
               - `primitives/dom/box-presence.generatesBox`
@@ -66183,8 +66184,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/latest-ref.useLatestRef`
               - `primitives/latest-ref.useLatestSelector`
               - `primitives/latest-ref.useLatestStore`
+              - `primitives/link-gesture.activationProps`
               - `primitives/link-gesture.gestureOf`
+              - `primitives/link-gesture.LinkGestureProps`
             - Exports (types):
+              - `ActivationStop`
               - `FocusGroupProps`
               - `FocusSequenceOptions`
               - `FocusStopOptions`
@@ -66192,6 +66196,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `FocusGroup`
               - `OutsideFocusGroup`
+              - `runStopActivation`
+              - `stopActivation`
+              - `stopActivationHref`
+              - `useActivationStop`
               - `useFocusField`
               - `useFocusReveal`
               - `useFocusSequence`
@@ -66206,6 +66214,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/data-view/gallery`
               - `primitives/data-view/icons`
               - `primitives/data-view/list`
+              - `primitives/data-view/map`
               - `primitives/data-view/masonry`
               - `primitives/data-view/table`
               - `primitives/tree`
@@ -66220,6 +66229,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Movement`
               - `Rect`
               - `Step`
+              - `StopActivation`
             - Exports (values):
               - `arrowDirection`
               - `axisTakes`
@@ -67980,10 +67990,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `onLinkFollowed`
           - `openInBrowserTab`
       - Cross-plugin:
-        - Imported by: 99 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
+        - Imported by: 98 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
           - `apps` ×27
           - `conversations` ×21
-          - `primitives` ×19
+          - `primitives` ×18
           - `tasks` ×8
           - `page` ×4
           - `apps-core` ×3

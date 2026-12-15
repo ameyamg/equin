@@ -9,6 +9,7 @@ import {
   rowActionsAnchor,
 } from "@plugins/primitives/plugins/row-actions/web";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
+import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import {
   coverHeldAttr,
   coverHoverGroup,
@@ -61,7 +62,7 @@ export interface MasonryTileProps {
   /** Its corners, px. */
   radius: number;
   stage: MasonryStage;
-  onActivate?: Activation;
+  onActivate?: StopActivation | Activation;
   selected: boolean;
   hovered: boolean;
   onHoverChange?: (hovered: boolean) => void;

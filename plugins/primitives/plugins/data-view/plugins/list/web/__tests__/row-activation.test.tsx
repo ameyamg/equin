@@ -10,6 +10,7 @@ import type {
 } from "@plugins/primitives/plugins/data-view/web";
 import { RowIsland } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { ListView } from "../components/list-view";
+import { sealedRowActivation } from "@plugins/primitives/plugins/data-view/web/testing";
 
 /**
  * Per-row activation, asserted on the DOM SHAPE rather than on the callback.
@@ -84,7 +85,9 @@ afterEach(cleanup);
 describe("list row activation", () => {
   it("renders NO button for a row that does not activate", () => {
     const { getByText, container } = renderList({
-      rowActivation: (r) => (r.kind === "build" ? () => {} : undefined),
+      rowActivation: sealedRowActivation((r) =>
+        r.kind === "build" ? () => {} : undefined,
+      ),
     });
 
     // The build row is a button; the backup row is not, and there is exactly one
@@ -131,8 +134,9 @@ describe("list row activation", () => {
   it("fires the row's own handler when it does activate", () => {
     const activate = vi.fn();
     const { getByText } = renderList({
-      rowActivation: (r) =>
+      rowActivation: sealedRowActivation((r) =>
         r.kind === "build" ? () => activate(r.id) : undefined,
+      ),
     });
 
     fireEvent.click(rowOf(getByText("build row")));
@@ -150,10 +154,11 @@ describe("list row activation", () => {
         .spyOn(window, "open")
         .mockImplementation(() => null);
       const utils = renderList({
-        rowActivation: (r) =>
+        rowActivation: sealedRowActivation((r) =>
           r.kind === "build"
             ? { open: () => open(r.id), href: () => `/runs/${r.id}` }
             : undefined,
+        ),
       });
       const row = rowOf(utils.getByText("build row"));
       return { open, windowOpen, row, utils };
@@ -199,10 +204,10 @@ describe("list row activation", () => {
         .spyOn(window, "open")
         .mockImplementation(() => null);
       const utils = renderList({
-        rowActivation: (r) => ({
+        rowActivation: sealedRowActivation((r) => ({
           open: () => open(r.id),
           href: () => `/runs/${r.id}`,
-        }),
+        })),
         options: {
           bodyControls: true,
           renderRow: (r: Row) => (
@@ -280,7 +285,7 @@ describe("list row activation", () => {
     it("draws an undeclared island beside the row's control, not in it", () => {
       const open = vi.fn();
       const utils = renderList({
-        rowActivation: (r) => () => open(r.id),
+        rowActivation: sealedRowActivation((r) => () => open(r.id)),
         options: {
           renderRow: (r: Row) => (
             <span>

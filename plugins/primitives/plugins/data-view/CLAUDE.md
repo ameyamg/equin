@@ -2087,7 +2087,7 @@ display-only** (an avatar spec).
 ## Row activation is PER ROW
 
 `onRowActivate?: (row) => void` (every row) **or**
-`rowActivation?: (row) => (() => void) | null` (handler presence = activates).
+`rowActivation?: (row) => Activation | undefined` (handler presence = activates).
 Both → throws.
 
 - The handler is an `Activation` (`link-gesture/core`): `() => void` or a
@@ -2096,17 +2096,25 @@ Both → throws.
 - `link-gesture/no-click-navigate` flags a navigating plain handler.
 
 The host folds both into ONE
-`DataViewRenderProps.rowActivation: (row) => Activation | undefined`. Views:
+`DataViewRenderProps.rowActivation: (row) => StopActivation | undefined` —
+each row's activation SEALED for a focus stop (`dom/focus-group`'s
+`stopActivation`). A view holds no `Activation` of a row's, so it cannot
+spread one on an element of its own: a focusable, clickable item the arrow
+keys skip has no spelling. Views:
 
 - spread `useDataViewRowStop(key, act)` (web barrel) on an item's element —
-  `{ stop, ...activationProps(act) }`, or `null` for an item that does not
-  activate (a `Row` takes it whole: `stop` lands on its control; a plain
-  element — a card, a tile — spreads `rowStopElementProps(rowStop)`). Never
-  `activationProps` alone: lint `data-view/no-view-activation-props` refuses
-  it in a view child (an empty state's create buttons are
-  `EmptyStateCreators`);
-- call `runActivation(act)` for paths that draw nothing (j / k);
-- pass `activationHref(act)` to `DataTable.rowHref` / `TreeRowChrome.selectHref`.
+  `{ stop, ...gestures }` (focus-group's `useActivationStop`), or `null` for
+  an item that does not activate (a `Row` takes it whole: `stop` lands on its
+  control; a plain element — a card, a tile — spreads
+  `rowStopElementProps(rowStop)`). An activation of the view's own (a fold
+  row's toggle) goes through the same hook;
+- hand it to `DataTable.rowActivation` as it is (the table row is its stop);
+- call `runStopActivation(act, gesture)` (focus-group) for paths that draw
+  nothing (j / k, a map pin, a tree row's select);
+- pass `stopActivationHref(act)` to `TreeRowChrome.selectHref`.
+
+A test rendering a view with render props it builds seals its activations
+with `sealedRowActivation` (web `testing`).
 
 ### The arrow keys: one focus group per DataView
 
@@ -3232,13 +3240,13 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
-  - Uses: 202 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 204 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live` ×31
     - `primitives/css/ui-kit` ×20
     - `primitives/data-view/view-core` ×12
+    - `primitives/dom/focus-group` ×9
     - `primitives/slot-render` ×8
     - `network/live/live-state` ×7
-    - `primitives/dom/focus-group` ×6
     - `primitives/dom/element-size` ×5
     - `primitives/pane` ×5
     - `primitives/css/control-panel` ×4
@@ -3264,7 +3272,6 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/hover-reveal` ×2
     - `primitives/icon-button` ×2
     - `primitives/latest-ref` ×2
-    - `primitives/link-gesture` ×2
     - `primitives/search` ×2
     - `primitives/shortcuts` ×2
     - `primitives/sortable-list` ×2
@@ -3297,6 +3304,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/dom/viewport-insets.VIEWPORT_INSETS_CLASS`
     - `primitives/dom/web-storage.defineStore`
+    - `primitives/link-gesture.activationProps`
     - `primitives/overlay/popover.InlinePopover`
     - `primitives/overlay/tooltip.Kbd`
     - `primitives/pane/back-claim.useClaimBack`
@@ -3844,6 +3852,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `PAGED_VIEWPORT_PX` — The scroller's visible height.
     - `renameColumns` — Rename every clause's column through `rename` (field id → column name).
     - `resolveLiveFields` — Resolve a schema against a live source — and check it where it is declared.
+    - `sealedRowActivation` — A row activation as the host hands it to a view (sealed for the item's focus stop, `DataViewRenderProps.rowActivation`), for a test that renders a view directly with render props it builds itself.
     - `testField` — A minimal option-less field for a test that calls `op.lower` directly.
     - Types: `PagedDataView`, `PagedLayout`, `PagedViewUnderTest`
 - Sub-plugins:

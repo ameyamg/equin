@@ -1,14 +1,14 @@
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
+import type { LinkGestureProps } from "@plugins/primitives/plugins/link-gesture/web";
 import {
-  activationProps,
-  type LinkGestureProps,
-} from "@plugins/primitives/plugins/link-gesture/web";
-import {
+  useActivationStop,
   useFocusSequence,
-  useFocusStop,
   type FocusStopProps,
 } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
-import type { Movement } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
+import type {
+  Movement,
+  StopActivation,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import { useState } from "react";
 
 /**
@@ -23,8 +23,10 @@ export interface DataViewRowStop extends Partial<LinkGestureProps> {
 
 /**
  * The one way a DataView view makes an item activatable: `activation` is the
- * host's per-row answer (`DataViewRenderProps.rowActivation(row)`), handed
- * straight through — `undefined` and all. An item that activates is a stop
+ * host's per-row answer (`DataViewRenderProps.rowActivation(row)`, a sealed
+ * `StopActivation` — a view has no `Activation` of the row's to spread
+ * itself), handed straight through — `undefined` and all — or an activation
+ * of the view's own (a fold row's toggle). An item that activates is a stop
  * of the DataView's focus group (the host's `FocusGroup`, around band and
  * body) and takes the click's gestures; one that does not gets `null`: no
  * stop, no click, so a `Row` stays a plain element that may hold controls.
@@ -36,11 +38,11 @@ export interface DataViewRowStop extends Partial<LinkGestureProps> {
  */
 export function useDataViewRowStop(
   key: string,
-  activation: Activation | undefined,
+  activation: StopActivation | Activation | undefined,
 ): DataViewRowStop | null {
-  const stop = useFocusStop(key, { activate: activation });
+  const { stop, gestures } = useActivationStop(key, { activate: activation });
   if (activation === undefined) return null;
-  return { stop, ...activationProps(activation) };
+  return { stop, ...gestures };
 }
 
 /**

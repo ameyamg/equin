@@ -13,6 +13,7 @@ import {
   rowActionsAnchor,
 } from "@plugins/primitives/plugins/row-actions/web";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
+import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import { dataPart } from "@plugins/primitives/plugins/data-view/core";
 import {
   rowStopElementProps,
@@ -25,7 +26,7 @@ export interface PanelCardProps {
    *  DataView's focus walk. */
   rowKey: string;
   /** Card click + Enter/Space, a stop of the DataView's focus group. */
-  onActivate?: Activation;
+  onActivate?: StopActivation | Activation;
   /** Persistent selected highlight: a ring around the panel. */
   selected?: boolean;
   /** Draw the card as hovered whatever the pointer does (another surface

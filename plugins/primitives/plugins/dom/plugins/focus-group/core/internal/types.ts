@@ -37,3 +37,21 @@ export type Movement =
  */
 export type KeyResult =
   { kind: "focus"; key: FocusKey } | { kind: "handled" } | { kind: "pass" };
+
+declare const stopActivationBrand: unique symbol;
+
+/**
+ * An activation sealed for a focus stop: what activating an item does, in a
+ * form only a stop can draw. Made by `stopActivation(activation)` (web), and
+ * opened only by the stop hooks (`useFocusStop`, `useActivationStop`, which
+ * add the click's link gestures to the stop's keys) and by the programmatic
+ * paths that draw nothing (`runStopActivation`, `stopActivationHref`).
+ *
+ * A host handing items their activation hands this instead of a raw
+ * `Activation`, so the item cannot spread `activationProps` on an element of
+ * its own — a focusable, clickable item the arrow keys never reach has no
+ * spelling.
+ */
+export interface StopActivation {
+  readonly [stopActivationBrand]: true;
+}

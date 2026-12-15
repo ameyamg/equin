@@ -3,11 +3,13 @@ import type { LazyChildren } from "@plugins/primitives/plugins/tree/core";
 import type { TreeModelArgs } from "@plugins/primitives/plugins/tree/web";
 import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
 import {
-  activationHref,
   PLAIN_GESTURE,
   type Gesture,
-  runActivation,
 } from "@plugins/primitives/plugins/link-gesture/core";
+import {
+  runStopActivation,
+  stopActivationHref,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import {
   scopeFilterRows,
   type DataViewRenderProps,
@@ -314,7 +316,7 @@ export function useHierarchyTree(args: {
       const original = originalById.get(id);
       if (original === undefined) return false;
       const activation = props.rowActivation?.(original);
-      if (activation !== undefined) runActivation(activation, gesture);
+      if (activation !== undefined) runStopActivation(activation, gesture);
       return true;
     },
   );
@@ -340,7 +342,7 @@ export function useHierarchyTree(args: {
   const selectHref = useEventCallback((id: string) => {
     const original = originalById.get(id);
     if (original === undefined) return undefined;
-    return activationHref(props.rowActivation?.(original));
+    return stopActivationHref(props.rowActivation?.(original));
   });
 
   // Unwraps the projection for the consumer's row-level predicates. An ALIAS

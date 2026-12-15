@@ -49,6 +49,7 @@ import type {
   Activation,
   LinkTarget,
 } from "@plugins/primitives/plugins/link-gesture/core";
+import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import type { LiveDataSource, LiveTreeDataSource } from "./live-data-source";
 
 export type FieldValue = string | number | boolean | Date | null | undefined;
@@ -1839,20 +1840,22 @@ export interface DataViewRenderProps<TRow> {
    * row does not activate. Resolved once by the host from `rowActivation` /
    * `onRowActivate`, so a view never sees the two.
    *
-   * The handler is an {@link Activation}: a plain action, or a link
-   * (`{ open, href }`) whose ⌘/Ctrl- and middle-click open `href()` in a new
-   * browser tab. A view spreads `activationProps(result)` (link-gesture) onto
-   * its row element's click props, and runs `runActivation(result)` from any
-   * keyboard or programmatic path — never switching on the union itself.
+   * The handler is SEALED (`StopActivation`, focus-group): the row's
+   * activation (a plain action, or a link whose ⌘/Ctrl- and middle-click open
+   * its URL in a new browser tab) in a form only a focus stop can draw. A view
+   * draws its item through `useDataViewRowStop(key, result)` — the stop of
+   * the DataView's focus group (the arrow keys) and the click's gestures, in
+   * one — and runs it from a path that draws nothing (a step key, a map pin)
+   * with `runStopActivation` / `stopActivationHref`. A view has no
+   * `Activation` to spread on an element itself, so a focusable, clickable
+   * item the arrow keys never reach has no spelling.
    *
-   * A view MUST hand the result straight to those helpers — `undefined` and
-   * all — never wrap it in a closure. `Row` infers its element from `onClick`
-   * (`row.tsx`), so a closure is never null and every row becomes a `<button>`
-   * whose `renderRow` children are then nested inside it. That is invalid DOM
-   * for any interactive content a row body holds, and it makes a list where
-   * nothing activates announce every row as a button.
+   * A view MUST hand the result straight through — `undefined` and all —
+   * never wrap it in a closure: its PRESENCE is what says the item activates
+   * (a stop, a button); one that does not is a plain container whose body
+   * may hold controls.
    */
-  rowActivation?: (row: TRow) => Activation | undefined;
+  rowActivation?: (row: TRow) => StopActivation | undefined;
   /**
    * The OPEN gesture — double-click a row, or Enter on a focused row — threaded
    * from `DataViewProps.onRowOpen`. Distinct from `rowActivation` (a single

@@ -1,6 +1,5 @@
 import noAdhocRowList from "./no-adhoc-row-list";
 import noCellLiveRead from "./no-cell-live-read";
-import noViewActivationProps from "./no-view-activation-props";
 import type { LintContribution } from "@plugins/framework/plugins/tooling/plugins/lint/core";
 
 /**
@@ -21,6 +20,5 @@ export default {
   rules: {
     "no-adhoc-row-list": noAdhocRowList,
     "no-cell-live-read": noCellLiveRead,
-    "no-view-activation-props": noViewActivationProps,
   },
 } satisfies LintContribution;

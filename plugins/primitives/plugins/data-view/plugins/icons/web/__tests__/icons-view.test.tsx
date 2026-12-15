@@ -14,6 +14,7 @@ import { defineFieldType, defineFieldIdentity } from "@plugins/fields/core";
 import { Fields } from "@plugins/fields/web";
 import { useAvatarPresentation } from "@plugins/primitives/plugins/avatar/web/testing";
 import { IconsView } from "../components/icons-view";
+import { sealedRowActivation } from "@plugins/primitives/plugins/data-view/web/testing";
 
 /**
  * The icons view draws one tile per row: the leading field inside a tile
@@ -118,12 +119,13 @@ describe("data-view icons view", () => {
   it("activates the row on click and Enter, and is a button only when it activates", () => {
     const opened: string[] = [];
     const { getByText } = renderIcons([avatar, name], {
-      rowActivation: (r) =>
+      rowActivation: sealedRowActivation((r) =>
         r.id === "a"
           ? () => {
               opened.push(r.id);
             }
           : undefined,
+      ),
     });
     const alpha = getByText("alpha").closest("[data-row-key]")!;
     const beta = getByText("beta").closest("[data-row-key]")!;
@@ -142,7 +144,7 @@ describe("data-view icons view", () => {
     const rows: Row[] = [...ROWS, { id: "c", name: "gamma", glyph: "●" }];
     const { container } = renderIcons([avatar, name], {
       rows,
-      rowActivation: () => () => {},
+      rowActivation: sealedRowActivation(() => () => {}),
     });
     const tiles = Array.from(
       container.querySelectorAll<HTMLElement>("[data-row-key]"),
@@ -168,7 +170,7 @@ describe("data-view icons view", () => {
   it("marks the selected row as current, and makes it the tab stop", () => {
     const { container } = renderIcons([avatar, name], {
       selectedRowId: "b",
-      rowActivation: () => () => {},
+      rowActivation: sealedRowActivation(() => () => {}),
     });
     const [a, b] = Array.from(
       container.querySelectorAll<HTMLElement>("[data-row-key]"),

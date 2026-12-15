@@ -181,7 +181,11 @@ import {
 } from "../internal/live-tree/use-live-tree";
 import { attachRoots } from "../internal/attach";
 import { HiddenRowsFooter } from "./hidden-rows-footer";
-import { FocusGroup } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
+import {
+  FocusGroup,
+  stopActivation,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
+import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import { NarrowedEmptyState } from "./narrowed-empty-state";
 import type { CollectionActivation } from "../internal/fold-activations";
 import {
@@ -649,6 +653,18 @@ function DataViewBodyInner<TRow>(
     activeViewId,
     rowKey,
   ]);
+  // What a view is handed: each row's activation SEALED for a focus stop, so
+  // a view draws it only as a stop of this DataView's focus group (its
+  // `useDataViewRowStop`) — never as a click of its own the arrows skip.
+  const sealedRowActivation = useMemo<
+    ((row: TRow) => StopActivation | undefined) | undefined
+  >(() => {
+    if (!resolveRowActivation) return undefined;
+    return (row) => {
+      const activation = resolveRowActivation(row);
+      return activation === undefined ? undefined : stopActivation(activation);
+    };
+  }, [resolveRowActivation]);
   // The drop config as a view takes it: the view instance bound into the
   // empty-space drop, so a view (which knows no instance id) passes its group.
   const viewRowDrop = useMemo<ViewRowDropConfig<TRow> | undefined>(() => {
@@ -2032,7 +2048,7 @@ function DataViewBodyInner<TRow>(
           sortHeader,
           setFilter: setViewFilter,
           rowActivation:
-            resolveRowActivation as DataViewRenderProps<unknown>["rowActivation"],
+            sealedRowActivation as DataViewRenderProps<unknown>["rowActivation"],
           onRowOpen: onRowOpen as DataViewRenderProps<unknown>["onRowOpen"],
           selectedRowId,
           revealSelection,

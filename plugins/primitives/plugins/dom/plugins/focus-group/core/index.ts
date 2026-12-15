@@ -5,6 +5,7 @@ export type {
   KeyResult,
   Movement,
   Rect,
+  StopActivation,
 } from "./internal/types";
 export { arrowDirection, axisTakes, stepInOrder } from "./internal/step";
 export type { Step } from "./internal/step";

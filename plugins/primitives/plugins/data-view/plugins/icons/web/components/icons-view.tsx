@@ -2,6 +2,7 @@ import { LiveRowScope } from "@plugins/network/plugins/live/web";
 import { useMemo, useRef, type ReactNode, type Ref } from "react";
 import type { Hook } from "@plugins/framework/plugins/hook-value/core";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
+import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import type { IconRef } from "@plugins/ui/plugins/icons/core";
 import {
@@ -204,7 +205,7 @@ function TileStop({
   children,
 }: {
   rowKey: string;
-  activation: Activation | undefined;
+  activation: StopActivation | undefined;
   tileRef: Ref<HTMLElement> | undefined;
   children: (props: TileProps) => ReactNode;
 }): ReactNode {

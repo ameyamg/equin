@@ -11,6 +11,7 @@ import {
   type ItemActionProps,
 } from "@plugins/primitives/plugins/data-view/web";
 import { IconsView } from "../components/icons-view";
+import { sealedRowActivation } from "@plugins/primitives/plugins/data-view/web/testing";
 
 /** One `defineItemActions` contribution (the factory's call argument). */
 type ItemActionContribution<T> = Parameters<
@@ -80,7 +81,7 @@ function renderIcons(
     rowsComplete: true,
     sectioning: { kind: "bucket" },
     itemActions: contributions === null ? undefined : Actions,
-    rowActivation: () => activate,
+    rowActivation: sealedRowActivation(() => activate),
     options: undefined,
   };
   return render(

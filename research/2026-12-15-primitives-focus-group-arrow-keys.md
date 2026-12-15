@@ -376,3 +376,26 @@ what differs from the sketch above, and what parts 2–5 must know:
   when the focused stop unmounts or moves (a grouped DataTable section
   collapsing around its focused row, a tag-picker rename moving the row
   under a folded parent).
+
+## 2026-12-15 — views get a sealed activation; the lint is gone (task-1797352647-3efo19)
+
+- The hole: `DataViewRenderProps.rowActivation` handed views a raw
+  `Activation`, so a view could still spread `activationProps(act)` on an
+  element of its own — a focusable, clickable item outside the focus group.
+  Only the lint `data-view/no-view-activation-props` (view plugins only, the
+  import only) stood in the way.
+- Now the host seals each row's activation (`stopActivation`, focus-group
+  web) and views get a `StopActivation`: an empty frozen object whose
+  `Activation` lives in a module-private WeakMap. The only ways to use it are
+  `useActivationStop(key, { activate, open? })` → `{ stop, gestures }` (what
+  `useDataViewRowStop` and DataTable's row now call), `useFocusStop`'s
+  `activate`, and `runStopActivation` / `stopActivationHref` for paths that
+  draw nothing (j / k, map pins, the hierarchy tree, the list's tree-chrome
+  row). `activationProps(stopActivation)` is a type error.
+- The seal lives in focus-group, not data-view, because `DataTable` (which
+  data-view's table view hands rows to, and which makes its own row stops)
+  sits below data-view: both read the one type without either exporting an
+  unseal.
+- The lint and its test are deleted. Residue, not a hole: a view can still
+  build an activation of its own and spread `activationProps` on it — that
+  is a view inventing a click, not drawing the row's.

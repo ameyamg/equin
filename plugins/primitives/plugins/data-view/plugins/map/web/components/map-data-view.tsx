@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { runStopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { resolveTypeChain } from "@plugins/fields/core";
 import { MapView, type MapViewProps } from "@plugins/map/web";
 import { useHoveredId } from "@plugins/primitives/plugins/data-view/web";
@@ -7,10 +8,7 @@ import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
 import { Placeholder } from "@plugins/primitives/plugins/css/plugins/placeholder/web";
-import {
-  PLAIN_GESTURE,
-  runActivation,
-} from "@plugins/primitives/plugins/link-gesture/core";
+import { PLAIN_GESTURE } from "@plugins/primitives/plugins/link-gesture/core";
 import {
   pickPrimaryField,
   useFieldIdentities,
@@ -147,7 +145,7 @@ export function MapDataView(props: DataViewRenderProps<unknown>): ReactNode {
     const row = rowById.get(id);
     if (row === undefined) return;
     const activation = props.rowActivation?.(row);
-    if (activation !== undefined) runActivation(activation, PLAIN_GESTURE);
+    if (activation !== undefined) runStopActivation(activation, PLAIN_GESTURE);
     else props.onRowOpen?.(row);
   };
   // The surface's row hover bridged to the pins: a hovered row lifts its pin

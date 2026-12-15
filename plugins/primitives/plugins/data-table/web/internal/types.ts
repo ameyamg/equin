@@ -3,6 +3,7 @@ import type { ControlSize } from "@plugins/primitives/plugins/css/plugins/ui-kit
 import type { SortState } from "./use-data-table";
 import type { Hook } from "@plugins/framework/plugins/hook-value/core";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
+import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 
 export interface ColumnDef<TRow> {
   id: string;
@@ -238,9 +239,11 @@ export interface DataTableProps<TRow> {
    * opener's result, `openPane.to(…)`) makes the row a LINK: ⌘/Ctrl- and
    * middle-click open its `href()` in a new browser tab; a plain action only
    * runs on the plain gestures; `undefined` leaves that row inert. Present →
-   * rows are clickable and focusable.
+   * rows are clickable and focusable. A host that hands its items sealed
+   * activations (DataView: `StopActivation`) passes them as they are — the
+   * row is their focus stop.
    */
-  rowActivation?: (row: TRow) => Activation | undefined;
+  rowActivation?: (row: TRow) => Activation | StopActivation | undefined;
   /**
    * The open gesture: double-click a row, or Enter on a focused row (Space then
    * still runs `rowActivation`). Distinct from the click — a file browser's

@@ -11,6 +11,7 @@ import type {
   FieldDef,
 } from "@plugins/primitives/plugins/data-view/web";
 import { ListView } from "../components/list-view";
+import { sealedRowActivation } from "@plugins/primitives/plugins/data-view/web/testing";
 
 /**
  * j / k with two stepping lists on one surface: each list answers only the
@@ -63,7 +64,7 @@ function SteppingList({ prefix }: { prefix: string }) {
     rowsComplete: true,
     sectioning: { kind: "bucket" },
     selectedRowId: selected,
-    rowActivation: (r) => () => setSelected(r.id),
+    rowActivation: sealedRowActivation((r) => () => setSelected(r.id)),
     options: { stepKeys: true },
   };
   return (

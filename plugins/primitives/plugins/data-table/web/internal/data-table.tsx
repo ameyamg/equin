@@ -92,11 +92,11 @@ import {
 import { frozenLeftVar, useColumnFit } from "./use-column-fit";
 import { usePinnedTracks } from "./use-pinned-tracks";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
-import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
+import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import {
   FocusGroup,
+  useActivationStop,
   useFocusSequence,
-  useFocusStop,
   useJoinedRef,
 } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
@@ -1334,7 +1334,8 @@ function DataTableRowImpl<TRow>({
   /** Whether this row is the table's selected row (`selectedRowId`): a
    *  boolean, so a selection change re-renders the two rows it moves between. */
   selected: boolean;
-  rowActivation: ((row: TRow) => Activation | undefined) | undefined;
+  rowActivation:
+    ((row: TRow) => Activation | StopActivation | undefined) | undefined;
   onRowOpen: ((row: TRow) => void) | undefined;
   rowActions: ((row: TRow, key: string) => ReactNode) | undefined;
   rowPersistentActions: ((row: TRow, key: string) => ReactNode) | undefined;
@@ -1369,13 +1370,14 @@ function DataTableRowImpl<TRow>({
   // A row whose activation is a link reads the link gestures: ⌘/middle-click
   // open its href in a browser tab instead of opening it here.
   const activation = rowActivation?.(row);
-  const gestures = activationProps(activation);
   // A flat row that activates or opens is a stop of the table's focus group
   // (its keys: the arrows, Enter opens, Space activates). A nesting row is
   // its tree's stop, carried by its decoration; this one is then never
   // attached.
   const isStop = !tree && (activation !== undefined || onRowOpen != null);
-  const stop = useFocusStop(key, {
+  // The stop and the click's gestures from the ONE activation (a sealed
+  // DataView activation draws only this way).
+  const { stop, gestures } = useActivationStop(key, {
     activate: activation,
     open: onRowOpen ? () => onRowOpen(row) : undefined,
   });

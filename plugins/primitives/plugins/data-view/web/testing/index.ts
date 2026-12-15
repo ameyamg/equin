@@ -26,3 +26,6 @@ export { deriveFields } from "../internal/derived-fields";
 // "Is this field's value empty?" — the rule a card / list line omits a term
 // by, for another plugin's test to check its fields against.
 export { isFieldValueEmpty } from "../components/editable-cell";
+// A row activation sealed as the host seals it, for a test that hands a view
+// its render props itself.
+export { sealedRowActivation } from "./sealed-row-activation";

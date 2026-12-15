@@ -139,16 +139,17 @@ import {
   type LinkedHover,
   type ViewSelection,
 } from "@plugins/primitives/plugins/data-view/core";
-import {
-  activationHref,
-  runActivation,
-  type Activation,
-  type Gesture,
+import type {
+  Activation,
+  Gesture,
 } from "@plugins/primitives/plugins/link-gesture/core";
 import {
   FocusGroup,
   OutsideFocusGroup,
+  runStopActivation,
+  stopActivationHref,
 } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
+import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import {
   rowsQueryOf,
@@ -2099,8 +2100,9 @@ function TreeChromeRow({
       ? {}
       : {
           stop: rowStop.stop,
-          onSelect: (gesture: Gesture) => runActivation(activation, gesture),
-          selectHref: activationHref(activation),
+          onSelect: (gesture: Gesture) =>
+            runStopActivation(activation, gesture),
+          selectHref: stopActivationHref(activation),
         };
   return (
     <TreeRowChrome
@@ -2635,7 +2637,7 @@ function entryActivation(
   key: string,
   open: boolean,
   row: unknown,
-): Activation | undefined {
+): StopActivation | Activation | undefined {
   if (config.rowChrome === "none") return undefined;
   const surfaceActivation = config.rowActivation?.(row);
   if (config.detailOnActivate && surfaceActivation !== undefined) {

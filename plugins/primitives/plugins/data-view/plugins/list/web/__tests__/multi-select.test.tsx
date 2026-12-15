@@ -17,6 +17,7 @@ import type {
   FieldDef,
 } from "@plugins/primitives/plugins/data-view/web";
 import { ListView } from "../components/list-view";
+import { sealedRowActivation } from "@plugins/primitives/plugins/data-view/web/testing";
 
 /**
  * Checkbox multi-select in the list (`DataViewRenderProps.selection`): each
@@ -127,7 +128,7 @@ describe("list multi-select", () => {
     const activate = vi.fn();
     const { container, getByText } = render(
       view(ROWS, {
-        rowActivation: () => activate,
+        rowActivation: sealedRowActivation(() => activate),
         selection: { keep: "list", bar: "bottom" },
       }),
     );
