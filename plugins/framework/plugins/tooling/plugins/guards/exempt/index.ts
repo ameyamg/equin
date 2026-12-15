@@ -26,6 +26,7 @@ export default [
     rule: "user-path/no-sync-fs",
     paths: [
       "core/context.ts",
+      "core/real-path.ts",
       "core/git-target.ts",
       "core/guards/poll-loop.ts",
       "core/walk-scope.ts",
@@ -47,6 +48,7 @@ export default [
       "core/agent-ops.ts",
       "core/argv.ts",
       "core/context.ts",
+      "core/real-path.ts",
       "core/git-target.ts",
       "core/informed-once.ts",
       "core/guards/git-diff-main.ts",

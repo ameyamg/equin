@@ -1,4 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createContext } from "../context";
 import type { Verdict } from "../types";
 import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
@@ -326,5 +335,62 @@ describe("main-writes guard over main's slots, for a worktree agent", () => {
 
   test("the repo its worktree path names stays refused", () => {
     expect(blocks(`echo x > ${REPO}/notes.txt`, WT)).toBe(true);
+  });
+});
+
+// Main is compared by REAL path: a write that reaches it through a symlink —
+// `main-slots/current/<ns>`, the legacy data-root name linked to the data root, a
+// link the agent made in its own worktree — is a write to main
+// (task-1797363046). A real directory tree, since links must exist to resolve.
+describe("main-writes guard follows symlinks into main", () => {
+  const base = mkdtempSync(join(tmpdir(), "main-writes-links-"));
+  // The repo is reached through a link (`spelled` → `real`), so the
+  // workspace has two spellings and the guard must compare real paths.
+  mkdirSync(join(base, "real"));
+  symlinkSync(join(base, "real"), join(base, "spelled"));
+  const repo = join(base, "spelled", "repo");
+  const wt = join(repo, ".claude/worktrees/att-123-abcd");
+  mkdirSync(join(wt, "research"), { recursive: true });
+  mkdirSync(join(repo, "plugins"), { recursive: true });
+  mkdirSync(join(base, "elsewhere"));
+  symlinkSync(repo, join(base, "alias"));
+  symlinkSync(join(repo, "plugins"), join(wt, "m"));
+  afterAll(() => rmSync(base, { recursive: true, force: true }));
+  const realWt = realpathSync(wt);
+
+  test("a cp through a link to main", () => {
+    expect(blocks(`cp a.ts ${base}/alias/plugins/a.ts`, wt)).toBe(true);
+  });
+
+  test("a redirection into a dir that does not exist yet, through the link", () => {
+    expect(blocks(`echo x > ${base}/alias/new/dir/f`, wt)).toBe(true);
+  });
+
+  test("a cd into the link, then a relative write", () => {
+    expect(blocks(`cd ${base}/alias && touch f`, wt)).toBe(true);
+  });
+
+  test("a link the agent made inside its own worktree", () => {
+    expect(blocks(`touch m/x.ts`, wt)).toBe(true);
+  });
+
+  test("the denial names where the path really lands", () => {
+    const v = mainWritesGuard.check(
+      { command: `touch ${base}/alias/plugins/x` },
+      createContext(wt),
+    ) as Verdict;
+    expect(JSON.stringify(v)).toContain(
+      `resolves to ${realpathSync(repo)}/plugins/x`,
+    );
+  });
+
+  test("writes in the worktree pass, whichever way it is spelled", () => {
+    expect(realWt).not.toBe(wt);
+    expect(blocks(`touch research/x.md`, wt)).toBe(false);
+    expect(blocks(`touch ${realWt}/research/x.md`, wt)).toBe(false);
+  });
+
+  test("writes outside main pass", () => {
+    expect(blocks(`cp a.ts ${base}/elsewhere/a.ts`, wt)).toBe(false);
   });
 });

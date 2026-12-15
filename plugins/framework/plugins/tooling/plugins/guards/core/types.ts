@@ -81,6 +81,23 @@ export function matchesTool(matcher: ToolMatcher, tool: string): boolean {
     : matcher === tool;
 }
 
+/**
+ * Where an absolute path REALLY lands (`GuardContext.landingOf`): in the
+ * agent's own workspace, in main (under one of `protectedRoots`), or
+ * elsewhere. `real` is the path with every symlink followed.
+ */
+export type Landing =
+  | { kind: "workspace"; real: string }
+  | {
+      kind: "main";
+      real: string;
+      /** The protected root, as `protectedRoots` spells it. */
+      root: string;
+      /** The part of `real` below the root's real form, from its leading `/` (`""` for the root itself). */
+      rest: string;
+    }
+  | { kind: "elsewhere"; real: string };
+
 export interface GuardContext {
   cwd: string;
   /**
@@ -100,6 +117,16 @@ export interface GuardContext {
    * Empty for a human session working in the main checkout itself.
    */
   readonly protectedRoots: readonly string[];
+  /**
+   * Where an absolute path really lands — the workspace, main, or elsewhere —
+   * compared by real path (`realTargetSync`: every symlink followed, nearest
+   * existing ancestor), never as spelled, so a write through
+   * `main-slots/current/<ns>`, the legacy data-root link or a link the agent made is
+   * judged where it goes. The one question a write guard asks of a path —
+   * never `protectedRoots.find(startsWith)` or `startsWith(workRoot)`. `main`
+   * only while main is guarded (empty `protectedRoots`: never).
+   */
+  landingOf(path: string): Landing;
   /**
    * The Claude Code session this tool call belongs to, straight off the
    * PreToolUse payload. Guards that carry state across calls key it on this.

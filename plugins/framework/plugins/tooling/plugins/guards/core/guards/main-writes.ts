@@ -3,7 +3,7 @@ import type { FileOperand, KnownCommand } from "../argv";
 import { defineGuard } from "../define-guard";
 import { parseShell } from "../parse-shell";
 import type { ShellCall } from "../parse-shell";
-import type { BashInput } from "../types";
+import type { BashInput, Landing } from "../types";
 
 /**
  * Every command this guard polices must have an entry in the argv grammar —
@@ -102,36 +102,27 @@ export const mainWritesGuard = defineGuard<BashInput>({
     // cwd tracks the shell's persistent `cd`, and a subdirectory cwd would both
     // mis-derive the repo root (silently un-protecting main) and flag
     // legitimate writes to sibling dirs of the agent's own workspace.
-    const mainRoots = ctx.protectedRoots;
-    if (mainRoots.length === 0) return null;
     const cmd = input.command;
     if (!cmd) return null;
 
-    const worktreeRoot = ctx.workRoot;
-
-    // A resolved, absolute path that lands inside a main root but outside the
-    // agent's own worktree IS a write to main — the root it lands in, else
-    // null. Relative args are resolved against each call's effective cwd
-    // before reaching here.
-    const mainRootOf = (p: string): string | null =>
-      p === worktreeRoot || p.startsWith(`${worktreeRoot}/`)
-        ? null
-        : (mainRoots.find((r) => p === r || p.startsWith(`${r}/`)) ?? null);
-
+    // Where each resolved, absolute target REALLY lands — symlinks followed,
+    // so `main-slots/current/<ns>/…` or the legacy data-root link is judged as the
+    // main slot it is. Relative args are resolved against each call's
+    // effective cwd before reaching here.
     for (const call of parseShell(cmd, ctx.cwd).calls) {
       for (const r of redirectionTargets(call)) {
         if (r.kind !== "local") continue;
-        const root = mainRootOf(r.path);
-        if (root !== null)
-          return violation(`redirection target '${r.raw}'`, root, worktreeRoot);
+        const hit = ctx.landingOf(r.path);
+        if (hit.kind === "main")
+          return violation(`redirection target '${r.raw}'`, hit, ctx.workRoot);
       }
       for (const target of writeTargets(call)) {
-        const root = mainRootOf(target);
-        if (root !== null)
+        const hit = ctx.landingOf(target);
+        if (hit.kind === "main")
           return violation(
             `${call.name} target '${target}'`,
-            root,
-            worktreeRoot,
+            hit,
+            ctx.workRoot,
           );
       }
     }
@@ -139,9 +130,17 @@ export const mainWritesGuard = defineGuard<BashInput>({
   },
 });
 
-function violation(target: string, repoRoot: string, worktreeRoot: string) {
+function violation(
+  target: string,
+  hit: Extract<Landing, { kind: "main" }>,
+  worktreeRoot: string,
+) {
+  const via =
+    hit.real === `${hit.root}${hit.rest}`
+      ? ""
+      : ` (it resolves to ${hit.real})`;
   return {
-    blocked: `Blocked write to main branch: ${target} is under ${repoRoot} (outside your workspace ${worktreeRoot}).`,
+    blocked: `Blocked write to main branch: ${target} is under ${hit.root}${via} — outside your workspace ${worktreeRoot}.`,
     why: "Writing directly to the main branch from another workspace corrupts shared state — a previous agent ran `cp <worktree>/file <main>/file` and leaked uncommitted changes.",
     hint: `Write to files inside your workspace (${worktreeRoot}) instead.`,
   };

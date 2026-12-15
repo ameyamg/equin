@@ -6,6 +6,7 @@ export type {
   RewriteVerdict,
   Guard,
   GuardContext,
+  Landing,
   Verdict,
   BuiltinTool,
   McpServerTools,

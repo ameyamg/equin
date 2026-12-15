@@ -12,31 +12,36 @@ export const mainEditsGuard = defineGuard<FileInput>({
     if (!f) return null;
     if (!f.startsWith("/")) f = resolve(ctx.cwd, f);
 
-    // The allowed boundary is the workspace ROOT, not raw cwd — the hook cwd
-    // tracks the shell's persistent `cd` and can sit in any subdirectory.
+    // Where the edit REALLY lands: the workspace is the workspace by its
+    // real path (a link in it to elsewhere is not the workspace; its real
+    // spelling is), and nothing below may pass a path that lands in main —
+    // a link the agent made in its worktree, `main-slots/current/<ns>`.
+    const landing = ctx.landingOf(f);
+    if (landing.kind === "workspace") return null;
     const workRoot = ctx.workRoot;
-    if (f === workRoot || f.startsWith(`${workRoot}/`)) return null;
 
-    // `/tmp` is a symlink to `/private/tmp` on macOS, so the scratchpad the
-    // harness hands agents surfaces as its resolved `/private/tmp/...` form.
-    if (/^\/(private\/)?tmp\//.test(f)) return null;
+    if (landing.kind === "elsewhere") {
+      // `/tmp` is a symlink to `/private/tmp` on macOS, so the scratchpad the
+      // harness hands agents surfaces as its resolved `/private/tmp/...` form.
+      if (/^\/(private\/)?tmp\//.test(f)) return null;
 
-    // Declared data dirs the entry point resolved for us — host-global user
-    // content that lives outside every checkout on purpose. The `/` in the
-    // prefix is load-bearing: without it a sibling named `<dir>-scratch` would
-    // pass the same test, the same reason `resolvePrototypeFile` compares
-    // against `root + sep`.
-    const target = f;
-    if (
-      ctx.writableDataDirs.some(
-        (d) => target === d || target.startsWith(`${d}/`),
-      )
-    ) {
-      return null;
+      // Declared data dirs the entry point resolved for us — host-global user
+      // content that lives outside every checkout on purpose. The `/` in the
+      // prefix is load-bearing: without it a sibling named `<dir>-scratch`
+      // would pass the same test, the same reason `resolvePrototypeFile`
+      // compares against `root + sep`. Spelled or real: a data dir reached
+      // through a link is still that dir.
+      if (
+        [f, landing.real].some((p) =>
+          ctx.writableDataDirs.some((d) => p === d || p.startsWith(`${d}/`)),
+        )
+      ) {
+        return null;
+      }
     }
 
     const projectsPrefix = `${HOME_DIR}/.claude/projects/`;
-    if (f.startsWith(projectsPrefix)) {
+    if (landing.kind === "elsewhere" && f.startsWith(projectsPrefix)) {
       const rest = f.slice(projectsPrefix.length);
       // Persisted Workflow scripts the Workflow tool tells agents to edit in
       // place: ~/.claude/projects/<slug>/<session>/workflows/scripts/**
@@ -54,13 +59,15 @@ export const mainEditsGuard = defineGuard<FileInput>({
     }
 
     // Re-base a path in main (its checkout or a slot) onto the worktree for
-    // the hint — but only when f is genuinely in main. A path inside ANOTHER
+    // the hint — but only when it is genuinely in main. A path inside ANOTHER
     // agent's worktree must not be re-based (it would compose a nonsense path).
-    const mainRoot =
-      worktreeContextOf(workRoot) !== null && worktreeContextOf(f) === null
-        ? ctx.protectedRoots.find((r) => f.startsWith(`${r}/`))
-        : undefined;
-    const relPath = mainRoot === undefined ? null : f.slice(mainRoot.length);
+    const relPath =
+      landing.kind === "main" &&
+      worktreeContextOf(workRoot) !== null &&
+      worktreeContextOf(landing.real) === null &&
+      landing.rest !== ""
+        ? landing.rest
+        : null;
 
     // Built from the same values the checks above read, so the message can
     // never advertise an allowlist the guard does not actually apply.

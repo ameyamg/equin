@@ -9,12 +9,14 @@ import {
 } from "@plugins/infra/plugins/paths/core";
 import { dataRootLayout } from "@plugins/infra/plugins/paths/plugins/data-root-layout/core";
 import type { DataRootView } from "@plugins/infra/plugins/paths/core";
+import { isWithin, realTargetSync } from "./real-path";
 import { worktreeContextOf } from "./worktree-root";
 import type {
   AllowVerdict,
   DenyVerdict,
   GuardContext,
   InformVerdict,
+  Landing,
   RewriteVerdict,
   TranscriptRead,
 } from "./types";
@@ -136,6 +138,12 @@ export function createContext(
   const markedRepo = worktreeContextOf(workRoot)?.repoRoot;
   const guardsMain = markedRepo !== undefined || workspaceRoot !== null;
   let protectedRoots: readonly string[] | undefined;
+  const roots = (): readonly string[] =>
+    (protectedRoots ??= guardsMain ? mainRoots(markedRepo) : []);
+  // Real forms, resolved once per hook process and only when a guard asks
+  // where a path lands (`mainRootOf`).
+  let realWorkRoot: string | undefined;
+  let realRoots: readonly { root: string; real: string }[] | undefined;
   return {
     cwd,
     workRoot,
@@ -143,7 +151,28 @@ export function createContext(
     // worktree (a few ms with ~250 of them), paid only on calls whose guards
     // ask — main-writes on every Bash call, the file guards when they refuse.
     get protectedRoots(): readonly string[] {
-      return (protectedRoots ??= guardsMain ? mainRoots(markedRepo) : []);
+      return roots();
+    },
+    // A path that really lands in the workspace is answered before main's
+    // roots are listed (a few ms), so a write in the workspace — nearly every
+    // one — costs a realpath or two.
+    landingOf(path: string): Landing {
+      const real = realTargetSync(path);
+      realWorkRoot ??= realTargetSync(workRoot);
+      if (isWithin(real, realWorkRoot)) return { kind: "workspace", real };
+      realRoots ??= roots().map((root) => ({
+        root,
+        real: realTargetSync(root),
+      }));
+      const hit = realRoots.find((r) => isWithin(real, r.real));
+      return hit === undefined
+        ? { kind: "elsewhere", real }
+        : {
+            kind: "main",
+            real,
+            root: hit.root,
+            rest: real.slice(hit.real.length),
+          };
     },
     sessionId,
     writableDataDirs,

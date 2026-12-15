@@ -1,4 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createContext } from "../context";
 import type { Verdict } from "../types";
 import { mainEditsGuard } from "./main-edits";
@@ -144,5 +153,49 @@ describe("main-edits guard in a launch-named workspace", () => {
     const v = launched(`${REPO}/plugins/x.ts`, `${SCRATCH}/sub`);
     expect(v.kind).toBe("deny");
     expect(v.kind === "deny" && v.reason).toContain(`workspace ${SCRATCH}`);
+  });
+});
+
+// An edit is judged where it REALLY lands: a path spelled inside the
+// workspace can reach main through a link (task-1797363046).
+describe("main-edits guard follows symlinks into main", () => {
+  const base = mkdtempSync(join(tmpdir(), "main-edits-links-"));
+  // The repo is reached through a link (`spelled` → `real`), so the
+  // workspace has two spellings and the guard must compare real paths.
+  mkdirSync(join(base, "real"));
+  symlinkSync(join(base, "real"), join(base, "spelled"));
+  const repo = join(base, "spelled", "repo");
+  const wt = join(repo, ".claude/worktrees/att-123-abcd");
+  mkdirSync(join(wt, "research"), { recursive: true });
+  mkdirSync(join(repo, "plugins"), { recursive: true });
+  symlinkSync(repo, join(base, "alias"));
+  symlinkSync(join(repo, "plugins"), join(wt, "m"));
+  afterAll(() => rmSync(base, { recursive: true, force: true }));
+
+  test("an edit through a link the agent made in its worktree is refused, re-based in the hint", () => {
+    const reason = denyReason(`${wt}/m/a.ts`, wt);
+    expect(reason).toContain(`${wt}/plugins/a.ts`);
+  });
+
+  test("an edit through a link to main elsewhere is refused", () => {
+    expect(blocks(`${base}/alias/plugins/a.ts`, wt)).toBe(true);
+  });
+
+  test("an edit in the worktree passes, whichever way it is spelled", () => {
+    expect(realpathSync(wt)).not.toBe(wt);
+    expect(blocks(`${wt}/research/doc.md`, wt)).toBe(false);
+    expect(blocks(`${realpathSync(wt)}/research/doc.md`, wt)).toBe(false);
+  });
+
+  // Judged by the allowances for where it lands (the fixture sits under the
+  // temp dir, so the /tmp allowance would pass it here — the landing is what
+  // is checked).
+  test("a link in the worktree to elsewhere is not the workspace", () => {
+    mkdirSync(join(base, "elsewhere"));
+    symlinkSync(join(base, "elsewhere"), join(wt, "out"));
+    expect(createContext(wt).landingOf(`${wt}/out/a.ts`)).toEqual({
+      kind: "elsewhere",
+      real: join(realpathSync(base), "elsewhere/a.ts"),
+    });
   });
 });

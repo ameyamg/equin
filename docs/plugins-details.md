@@ -42093,7 +42093,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `framework/tooling/codegen/composition-registries` (1 debt)
               - `framework/tooling/collected-dir/discovery` (1 debt)
               - `framework/tooling/format` (5 debt)
-              - `framework/tooling/guards` (11 debt)
+              - `framework/tooling/guards` (12 debt)
               - `framework/tooling/import-closure` (1 debt)
               - `framework/tooling/lint` (2 debt)
               - `framework/tooling/web-artifacts` (24 debt)
@@ -43084,11 +43084,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isGeneratedArtifactPath`
         - **`guards`** — Claude Code PreToolUse guards: safety checks that intercept tool calls before execution
           - Core:
-            - Uses: 44 symbols — full list in [`plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md)
+            - Uses: 45 symbols — full list in [`plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md)
               - `infra/paths` ×6
+              - `packages/timed-fs` ×5
               - `framework/cli/cli-name` ×4
               - `framework/tooling/guards/bypass` ×4
-              - `packages/timed-fs` ×4
               - `framework/cli/call-handoff` ×3
               - `infra/host-fs/user-path` ×3
               - `framework/tooling/collected-dir` ×2
@@ -43116,6 +43116,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `GuardContext`
               - `InformVerdict`
               - `KnownCommand`
+              - `Landing`
               - `McpServerTools`
               - `ParsedArgv`
               - `PollDecision`
@@ -43147,9 +43148,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `timed-fs/no-untimed-fs-read` — `bin/bootstrap.ts` (sanctioned)
               - `owned-fd/no-raw-fd-close` — `bin/bootstrap.ts` (sanctioned)
               - `guard-path-safety/no-adhoc-path-resolve` — `core/guards/main-edits.ts` (sanctioned)
-              - `user-path/no-sync-fs` — `core/context.ts`, `core/git-target.ts`, `core/guards/poll-loop.ts`, `core/walk-scope.ts` (sanctioned)
+              - `user-path/no-sync-fs` — `core/context.ts`, `core/real-path.ts`, `core/git-target.ts`, `core/guards/poll-loop.ts`, `core/walk-scope.ts` (sanctioned)
               - `python/no-system-python` — `core` (sanctioned)
-              - `boundaries/no-platform-api` — `core/agent-ops.ts`, `core/argv.ts`, `core/context.ts`, `core/git-target.ts`, `core/informed-once.ts`, `core/guards/git-diff-main.ts`, `core/guards/main-edits.ts`, `core/guards/poll-loop.ts`, `core/parse-shell.ts`, `core/stop-guard.ts`, `core/walk-scope.ts` (debt)
+              - `boundaries/no-platform-api` — `core/agent-ops.ts`, `core/argv.ts`, `core/context.ts`, `core/real-path.ts`, `core/git-target.ts`, `core/informed-once.ts`, `core/guards/git-diff-main.ts`, `core/guards/main-edits.ts`, `core/guards/poll-loop.ts`, `core/parse-shell.ts`, `core/stop-guard.ts`, `core/walk-scope.ts` (debt)
               - `blocking-fs/sync-named` — `core/agent-ops.ts`, `core/context.ts`, `core/git-target.ts`, `core/guards/data-root-writes.ts`, `core/guards/git-diff-main.ts`, `core/guards/poll-loop.ts`, `core/informed-once.ts`, `core/walk-scope.ts` (sanctioned)
           - Plugins:
             - **`agent-policy`** — The protections every agent runs with — the guard and stop-guard hooks and the deny rules — declared once as data: `.claude/settings.json`'s protection keys are generated from it (guards:claude-settings-in-sync) and every app launch carries it, whatever its workspace, so an agent outside the repo (a scratch workspace) is guarded too.

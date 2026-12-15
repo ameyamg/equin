@@ -96,6 +96,25 @@ is the failure that matters. `no-adhoc-path-resolve` (in the `guard-path-safety`
 lint plugin) keeps it fixed: inside `core/guards/`, importing a value from
 `node:path` is an error.
 
+## Main is compared by real path
+
+A write guard asks `ctx.landingOf(path)` where a path lands — the workspace,
+main or elsewhere — never `protectedRoots.find(startsWith)` or
+`startsWith(workRoot)`. It compares real paths (`core/real-path.ts`:
+the nearest existing ancestor's `realpath`, symlinks followed and APFS letter
+case fixed, with the part not created yet appended), so a write through
+`main-slots/current/<ns>`, the legacy data-root name linked to the data root, a
+`cd` into either, or a link the agent made in its own worktree is judged where
+it goes (task-1797363046). A path that really lands in the workspace is answered
+before main's roots are listed, so nearly every call pays a realpath or two.
+`main-writes` and `main-edits` read it (a worktree link to elsewhere is not the
+workspace for `main-edits`); an existing link resolves THROUGH it, so
+`rm <link-to-main>` is refused though it only removes the link (fail-closed).
+Gap: targets reach the guard lexically normalized (`argv.ts`), so a
+`<link>/..` is read as the link's parent, not its target's.
+`search-scope` still compares as spelled — over-restrictive at worst (a walk
+via a link into main gets the depth bound), never a write.
+
 ## A search stays where it is bounded
 
 `search-scope` (Bash) and `search-scope-grep` / `search-scope-glob` refuse a
@@ -435,11 +454,11 @@ can blind or deafen all of them at once.
 
 - Description: Claude Code PreToolUse guards: safety checks that intercept tool calls before execution
 - Core:
-  - Uses: 44 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 45 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra/paths` ×6
+    - `packages/timed-fs` ×5
     - `framework/cli/cli-name` ×4
     - `framework/tooling/guards/bypass` ×4
-    - `packages/timed-fs` ×4
     - `framework/cli/call-handoff` ×3
     - `infra/host-fs/user-path` ×3
     - `framework/tooling/collected-dir` ×2
@@ -467,6 +486,7 @@ can blind or deafen all of them at once.
     - `GuardContext`
     - `InformVerdict`
     - `KnownCommand`
+    - `Landing`
     - `McpServerTools`
     - `ParsedArgv`
     - `PollDecision`
@@ -498,9 +518,9 @@ can blind or deafen all of them at once.
     - `timed-fs/no-untimed-fs-read` — `bin/bootstrap.ts` (sanctioned)
     - `owned-fd/no-raw-fd-close` — `bin/bootstrap.ts` (sanctioned)
     - `guard-path-safety/no-adhoc-path-resolve` — `core/guards/main-edits.ts` (sanctioned)
-    - `user-path/no-sync-fs` — `core/context.ts`, `core/git-target.ts`, `core/guards/poll-loop.ts`, `core/walk-scope.ts` (sanctioned)
+    - `user-path/no-sync-fs` — `core/context.ts`, `core/real-path.ts`, `core/git-target.ts`, `core/guards/poll-loop.ts`, `core/walk-scope.ts` (sanctioned)
     - `python/no-system-python` — `core` (sanctioned)
-    - `boundaries/no-platform-api` — `core/agent-ops.ts`, `core/argv.ts`, `core/context.ts`, `core/git-target.ts`, `core/informed-once.ts`, `core/guards/git-diff-main.ts`, `core/guards/main-edits.ts`, `core/guards/poll-loop.ts`, `core/parse-shell.ts`, `core/stop-guard.ts`, `core/walk-scope.ts` (debt)
+    - `boundaries/no-platform-api` — `core/agent-ops.ts`, `core/argv.ts`, `core/context.ts`, `core/real-path.ts`, `core/git-target.ts`, `core/informed-once.ts`, `core/guards/git-diff-main.ts`, `core/guards/main-edits.ts`, `core/guards/poll-loop.ts`, `core/parse-shell.ts`, `core/stop-guard.ts`, `core/walk-scope.ts` (debt)
     - `blocking-fs/sync-named` — `core/agent-ops.ts`, `core/context.ts`, `core/git-target.ts`, `core/guards/data-root-writes.ts`, `core/guards/git-diff-main.ts`, `core/guards/poll-loop.ts`, `core/informed-once.ts`, `core/walk-scope.ts` (sanctioned)
 - Sub-plugins:
   - **`agent-policy`** — The protections every agent runs with — the guard and stop-guard hooks and the deny rules — declared once as data: `.claude/settings.json`'s protection keys are generated from it…
