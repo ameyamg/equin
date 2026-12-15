@@ -26,6 +26,10 @@ import {
   billingUnconfirmedJob,
   billingUnconfirmedKind,
 } from "./internal/unconfirmed";
+export {
+  watchServiceCalls,
+  type ServiceCallOutcome,
+} from "./internal/call-outcomes";
 import {
   billingMeterHistoryServed,
   billingMetersServed,

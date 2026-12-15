@@ -290,8 +290,9 @@ probes, is mounted per page.
   - Slots:
     - `HealthReport.Row`
     - `HealthReport.Cause`
-  - Slot contributors: 26 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 27 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `HealthReport.Row` ×26
+    - `HealthReport.Cause` ← `infra.health.internet`
   - Contributes: `ActionBar.Lead` → `HealthReportButton`
   - Uses: 42 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/slot-render` ×7
@@ -438,8 +439,8 @@ probes, is mounted per page.
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`
     - `ui/tokens/type-scale --font-weight-semibold`
-  - Imported by: 27 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `infra` ×6
+  - Imported by: 28 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `infra` ×7
     - `apps` ×5
     - `debug` ×3
     - `auth` ×2

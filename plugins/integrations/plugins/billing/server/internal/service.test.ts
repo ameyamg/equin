@@ -28,6 +28,7 @@ import {
   defineExternalService,
   ServiceUnreachable,
 } from "./service";
+import { watchServiceCalls, type ServiceCallOutcome } from "./call-outcomes";
 
 let t: TestDb;
 let sent: Request[];
@@ -397,6 +398,62 @@ describe("service.fetch", () => {
       (err: unknown) => err,
     );
     expect(thrown).toBe(reset);
+  });
+
+  test("every call's outcome reaches the watchers: reached, unreachable, or nothing for any other failure", async () => {
+    const seen: ServiceCallOutcome[] = [];
+    const unwatch = watchServiceCalls((o) => seen.push(o));
+    let fail: unknown = null;
+    const free = defineExternalService(
+      {
+        id: "free-api",
+        provider: "acme",
+        account: "public",
+        hosts: ["free.test"],
+        consoleUrl: "https://free.test",
+        cost: { free: "test" },
+        limits: { none: "test" },
+      },
+      {
+        ...deps(),
+        fetch: () =>
+          fail === null
+            ? Promise.resolve(new Response("", { status: 500 }))
+            : Promise.reject(fail),
+      },
+    );
+    try {
+      // An error status is still an answer: the host was reached.
+      await free.fetch(new Request("https://free.test/x"));
+      fail = Object.assign(new TypeError("no route"), { code: "ENETUNREACH" });
+      expect(
+        await free.fetch(new Request("https://free.test/x")).then(
+          () => null,
+          (e: unknown) => e,
+        ),
+      ).toBeInstanceOf(Error);
+      fail = Object.assign(new TypeError("socket closed"), {
+        code: "ECONNRESET",
+      });
+      expect(
+        await free.fetch(new Request("https://free.test/x")).then(
+          () => null,
+          (e: unknown) => e,
+        ),
+      ).toBeInstanceOf(Error);
+    } finally {
+      unwatch();
+    }
+    expect(seen).toHaveLength(2);
+    expect(seen[0]).toEqual({
+      kind: "reached",
+      service: "free-api",
+      host: "free.test",
+      at: now.getTime(),
+    });
+    expect(seen[1]?.kind).toBe("unreachable");
+    if (seen[1]?.kind === "unreachable")
+      expect(seen[1].error.code).toBe("ENETUNREACH");
   });
 
   test("a free service takes no charge", async () => {

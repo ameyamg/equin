@@ -5393,6 +5393,10 @@
       "name": "@equin/plugin-infra-health-connection-row",
       "version": "0.0.1",
     },
+    "plugins/infra/plugins/health/plugins/internet": {
+      "name": "@equin/plugin-infra-health-internet",
+      "version": "0.0.1",
+    },
     "plugins/infra/plugins/host": {
       "name": "@equin/plugin-infra-host",
       "version": "0.0.1",
@@ -11810,6 +11814,8 @@
     "@equin/plugin-infra-health-backend-held": ["@equin/plugin-infra-health-backend-held@workspace:plugins/infra/plugins/health/plugins/backend-held"],
 
     "@equin/plugin-infra-health-connection-row": ["@equin/plugin-infra-health-connection-row@workspace:plugins/infra/plugins/health/plugins/connection-row"],
+
+    "@equin/plugin-infra-health-internet": ["@equin/plugin-infra-health-internet@workspace:plugins/infra/plugins/health/plugins/internet"],
 
     "@equin/plugin-infra-host": ["@equin/plugin-infra-host@workspace:plugins/infra/plugins/host"],
 

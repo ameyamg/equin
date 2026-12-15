@@ -35,6 +35,7 @@ infra/mcp/browser's host client, infra/safe-fetch's `isUnreachableError`
 - Description: A failed network call told apart from a bug: UnreachableError (host, code, at — the host could not be reached: its name did not resolve, nothing answered, no route to it) and unreachableCodeOf(err) / classifyNetworkError(err, host), which read the error a Bun or Node network call threw (fetch's TypeError, a node:net or node:dns error) and turn only the could-not-reach codes into it, everything else rethrown as is.
 - Cross-plugin:
   - Imported by:
+    - `infra/health/internet`
     - `infra/mcp/browser`
     - `infra/safe-fetch`
     - `integrations/billing`

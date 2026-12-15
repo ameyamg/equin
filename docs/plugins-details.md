@@ -47418,6 +47418,48 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live/live-state.useLiveRecoveries`
               - `network/live/live-state.useNotificationsChannelStatuses`
               - `shell/health-report.HealthReport`
+        - **`internet`** — The health report's internet cause: Offline, its wifi-off mark on the dot while an outage lasts or explains a failure, its outages read live from internet.outages — so a row whose failure never reached its host (unreachableStatus) is folded grey under 'Offline since …' instead of counted red. Whether the machine reaches the internet, as the internet.outages live value (this backend's recent outages, kept in memory): a call that never reached its host — through any service client (billing's watchServiceCalls), or noteUnreachable(err) from a caller outside them — asks one confirming probe of Google's connectivity check (connectivity-check, http generate_204: anything but the 204 is a captive portal); a failed probe opens an outage at the earliest failure it answered. A network change (noteNetworkChange, from the machine half) always probes; a call that reached its host, and the internet.reprobe job enqueued 30 s after each failed probe, probe only while an outage is open; a probe that gets through closes it.
+          - Web:
+            - Contributes: `HealthReport.Cause` "internet"
+            - Uses:
+              - `network/live.useLive`
+              - `shell/health-report.HealthReport`
+          - Server:
+            - Contributes:
+              - `external-services` "connectivity-check"
+              - `resource.declare` "internet.outages"
+            - Uses:
+              - `infra/jobs.defineJob`
+              - `integrations/billing.defineExternalService`
+              - `integrations/billing.ExternalService`
+              - `integrations/billing.ServiceCallOutcome`
+              - `integrations/billing.ServiceUnreachable`
+              - `integrations/billing.watchServiceCalls`
+              - `network/live.serveValue`
+            - Exports (values):
+              - `noteNetworkChange`
+              - `noteUnreachable`
+            - Register: `defineJob('internet.reprobe')`
+            - Resources: `internet.outages` (push, notified, capped: OUTAGES_MAX)
+          - Core:
+            - Uses:
+              - `network/live.liveValue`
+              - `packages/list-bound.cappedList`
+              - `packages/unreachable.UNREACHABLE_CODES`
+              - `packages/unreachable.UnreachableError`
+            - Exports (types):
+              - `InternetOutage`
+              - `InternetOutages`
+              - `UnreachableFailure`
+            - Exports (values):
+              - `INTERNET_CAUSE`
+              - `internetOutages`
+              - `InternetOutageSchema`
+              - `InternetOutagesSchema`
+              - `OUTAGES_MAX`
+              - `unreachableFailure`
+              - `UnreachableFailureSchema`
+              - `unreachableStatus`
     - **`host`** — How much of the shared host machine may I take right now, and is the box still healthy? — the host-wide admission pools (host-admission), the heavy git/filesystem read budget declared through them (host-read-pool), the box's load snapshot (contention), and the 'the box is in trouble' latch plus the shed engine that rides it (duress).
       - Plugins:
         - **`contention`** — Cached, cluster-wide system-contention snapshot (OS load average + Postgres backend counts) stamped onto slow ops.
@@ -48377,10 +48419,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TOTAL_JOB_SLOTS`
           - `zombieAfterMsFor`
       - Cross-plugin:
-        - Imported by: 121 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
+        - Imported by: 122 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
           - `apps` ×38
           - `conversations` ×20
-          - `infra` ×16
+          - `infra` ×17
           - `debug` ×14
           - `tasks` ×13
           - `database` ×5
@@ -49518,8 +49560,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `worktreeDataDir`
           - `worktreesDir`
       - Cross-plugin:
-        - Imported by: 169 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
-          - `infra` ×40
+        - Imported by: 170 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
+          - `infra` ×41
           - `framework` ×29
           - `apps` ×26
           - `debug` ×15
@@ -49593,6 +49635,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `LSOF`
           - `MACOS_TRASH`
           - `MKFIFO`
+          - `NOTIFYUTIL`
           - `PGREP`
           - `PLUGINS_DIR`
           - `pruneWorktreeBuildArtifactsSync`
@@ -50281,8 +50324,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `VARIANT_COUNT_CAP`
           - `waitSplit`
       - Cross-plugin:
-        - Imported by: 92 plugins — full list in [`plugins/infra/plugins/runtime-profiler/REFERENCE.md`](../plugins/infra/plugins/runtime-profiler/REFERENCE.md)
-          - `infra` ×26
+        - Imported by: 93 plugins — full list in [`plugins/infra/plugins/runtime-profiler/REFERENCE.md`](../plugins/infra/plugins/runtime-profiler/REFERENCE.md)
+          - `infra` ×27
           - `debug` ×24
           - `apps` ×13
           - `conversations` ×6
@@ -50548,8 +50591,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `spawnToFile`
           - `watchChildKills`
       - Cross-plugin:
-        - Imported by: 129 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
-          - `infra` ×36
+        - Imported by: 130 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
+          - `infra` ×37
           - `framework` ×34
           - `apps` ×15
           - `database` ×7
@@ -51286,6 +51329,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `RateMeterId`
           - `ReadContext`
           - `RuntimeHosts`
+          - `ServiceCallOutcome`
           - `ServiceEntry`
           - `ServiceTransport`
         - Exports (values):
@@ -51310,6 +51354,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `EGRESS_UNDECLARED_REPORT_KIND`
           - `ExternalService`
           - `ServiceUnreachable`
+          - `watchServiceCalls`
         - Register:
           - `defineJob('billing.unconfirmed')`
           - `defineJob('billing.refresh')`
@@ -51452,10 +51497,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unconfirmedAt`
           - `WARN_FRACTION`
       - Cross-plugin:
-        - Imported by: 29 plugins — full list in [`plugins/integrations/plugins/billing/REFERENCE.md`](../plugins/integrations/plugins/billing/REFERENCE.md)
+        - Imported by: 30 plugins — full list in [`plugins/integrations/plugins/billing/REFERENCE.md`](../plugins/integrations/plugins/billing/REFERENCE.md)
           - `integrations` ×9
           - `apps` ×8
-          - `infra` ×5
+          - `infra` ×6
           - `auth` ×2
           - `media` ×2
           - `conversations/usage`
@@ -53890,12 +53935,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 432 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 433 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×132
           - `conversations` ×77
           - `tasks` ×38
           - `debug` ×37
-          - `infra` ×25
+          - `infra` ×26
           - `active-data` ×15
           - `page` ×15
           - `primitives` ×13
@@ -54991,8 +55036,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/document-head`
     - **`deadline`** — Bound an await, on AWAKE time: withDeadline(work, budgetMs, onTimeout) races a promise against armAwakeDeadline — the one timer a machine sleep does not spend (performance.now pauses through sleep; a setTimeout does not, so it re-arms for what is left) — rejecting with the caller's own error on expiry (the work's own rejection wins when it comes first) and always clearing the timer. It never cancels the work — the caller keeps its handle and decides what a still-running promise means. wallNow(reason) is Date.now() with the reason the wall clock is right stated as a typed WallClockReason (retention, expiry, external, schedule, fail-open-lease, human-time, lookback, sleep-detection); the lint no-unstated-wall-age reports a bare Date.now() used as an age or a deadline check, so a deliberate wall-clock judgement can be told from one that forgot the machine sleeps.
       - Cross-plugin:
-        - Imported by: 115 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
-          - `infra` ×27
+        - Imported by: 116 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
+          - `infra` ×28
           - `apps` ×20
           - `debug` ×15
           - `framework` ×14
@@ -55258,11 +55303,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 171 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+        - Imported by: 172 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
           - `apps` ×50
           - `debug` ×21
           - `conversations` ×19
-          - `infra` ×17
+          - `infra` ×18
           - `tasks` ×10
           - `build` ×5
           - `integrations` ×5
@@ -56140,6 +56185,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`unreachable`** — A failed network call told apart from a bug: UnreachableError (host, code, at — the host could not be reached: its name did not resolve, nothing answered, no route to it) and unreachableCodeOf(err) / classifyNetworkError(err, host), which read the error a Bun or Node network call threw (fetch's TypeError, a node:net or node:dns error) and turn only the could-not-reach codes into it, everything else rethrown as is.
       - Cross-plugin:
         - Imported by:
+          - `infra/health/internet`
           - `infra/mcp/browser`
           - `infra/safe-fetch`
           - `integrations/billing`
@@ -74617,8 +74663,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots:
           - `HealthReport.Row`
           - `HealthReport.Cause`
-        - Slot contributors: 26 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+        - Slot contributors: 27 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `HealthReport.Row` ×26
+          - `HealthReport.Cause` ← `infra.health.internet`
         - Contributes: `ActionBar.Lead` → `HealthReportButton`
         - Uses: 42 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `primitives/slot-render` ×7
@@ -74765,8 +74812,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
           - `ui/tokens/type-scale --font-weight-semibold`
-        - Imported by: 27 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
-          - `infra` ×6
+        - Imported by: 28 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+          - `infra` ×7
           - `apps` ×5
           - `debug` ×3
           - `auth` ×2
@@ -80134,7 +80181,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 681 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 682 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×198
           - `conversations` ×130
           - `primitives` ×61
@@ -80146,8 +80193,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui` ×13
           - `active-data` ×12
           - `auth` ×11
+          - `infra` ×10
           - `companions` ×9
-          - `infra` ×9
           - `apps-core` ×8
           - `config_v2` ×6
           - `shell` ×6

@@ -137,6 +137,12 @@ different facts, so `free` can never stand in for `unlimited`:
   answer. Every other fetch failure (a reset, a deadline, a bug) is thrown
   as fetch threw it. A call the client refused before sending is
   `CallNotSentError`.
+- `watchServiceCalls(listener)` tells a listener how every call through
+  every client in the process ended: `reached` (any answer, an error status
+  included) or `unreachable` (the `ServiceUnreachable` it threw); any other
+  failure says nothing about the way there and is not told. The listener
+  runs synchronously inside the call and must only note it (it starts its
+  own work, never awaits). Today: `infra/health/internet`'s outage monitor.
 - A request to a host the service does not declare throws; so does a call
   from a service no plugin lists in the catalogue, and a call in a process
   that installed no list entries (the check never skips).
@@ -396,6 +402,7 @@ report for the period; the next crossing line, or a refusal, still files.
     - `RateMeterId`
     - `ReadContext`
     - `RuntimeHosts`
+    - `ServiceCallOutcome`
     - `ServiceEntry`
     - `ServiceTransport`
   - Exports (values):
@@ -420,6 +427,7 @@ report for the period; the next crossing line, or a refusal, still files.
     - `EGRESS_UNDECLARED_REPORT_KIND`
     - `ExternalService`
     - `ServiceUnreachable`
+    - `watchServiceCalls`
   - Register:
     - `defineJob('billing.unconfirmed')`
     - `defineJob('billing.refresh')`
@@ -562,10 +570,10 @@ report for the period; the next crossing line, or a refusal, still files.
     - `unconfirmedAt`
     - `WARN_FRACTION`
 - Cross-plugin:
-  - Imported by: 29 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 30 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `integrations` ×9
     - `apps` ×8
-    - `infra` ×5
+    - `infra` ×6
     - `auth` ×2
     - `media` ×2
     - `conversations/usage`

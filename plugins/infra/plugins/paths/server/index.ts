@@ -59,6 +59,7 @@ export {
   MACOS_TRASH,
   SYSTEM_ZIP,
   MKFIFO,
+  NOTIFYUTIL,
   PGREP,
   PS,
   SAMPLE,

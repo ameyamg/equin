@@ -17,6 +17,7 @@ import {
   type LimitMeterDecl,
   type MeterDecl,
 } from "../../core";
+import { emitServiceCall } from "./call-outcomes";
 import { chargeMeters, type CountedCharge } from "./count";
 import { hostMatches, inServiceScope } from "./egress-scope";
 import { rateMeter, type RateMeter } from "./rate";
@@ -295,18 +296,27 @@ export function defineExternalService<
     : (spec.hosts as RuntimeHosts).allows;
   const run = (): MeteringDeps => ({ ...defaultDeps(), ...deps });
   const send = async (request: Request, d: MeteringDeps): Promise<Response> => {
+    const host = new URL(request.url).hostname;
     const response = await inServiceScope(entry.id, () =>
       d.fetch(request),
     ).catch((err: unknown) => {
       const code = unreachableCodeOf(err);
       if (code === null) throw err;
-      throw new ServiceUnreachable({
+      const error = new ServiceUnreachable({
         service: entry.id,
-        host: new URL(request.url).hostname,
+        host,
         code,
         at: d.now().getTime(),
         cause: err,
       });
+      emitServiceCall({ kind: "unreachable", error });
+      throw error;
+    });
+    emitServiceCall({
+      kind: "reached",
+      service: entry.id,
+      host,
+      at: d.now().getTime(),
     });
     const refusal = await refusalOf(response);
     if (refusal !== null)

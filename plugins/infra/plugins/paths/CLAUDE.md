@@ -536,8 +536,8 @@ reaped namespaces' gateway logs were each found by accident, months in.
     - `worktreeDataDir`
     - `worktreesDir`
 - Cross-plugin:
-  - Imported by: 169 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `infra` ×40
+  - Imported by: 170 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `infra` ×41
     - `framework` ×29
     - `apps` ×26
     - `debug` ×15
@@ -611,6 +611,7 @@ reaped namespaces' gateway logs were each found by accident, months in.
     - `LSOF`
     - `MACOS_TRASH`
     - `MKFIFO`
+    - `NOTIFYUTIL`
     - `PGREP`
     - `PLUGINS_DIR`
     - `pruneWorktreeBuildArtifactsSync`

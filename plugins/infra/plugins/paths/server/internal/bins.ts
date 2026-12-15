@@ -38,3 +38,11 @@ export const MACOS_TRASH: string | null = Bun.which("trash", {
  * not there.
  */
 export const SYSTEM_ZIP: string | null = Bun.which("zip", { PATH: "/usr/bin" });
+/**
+ * macOS's `notifyutil`: posts and waits for Darwin notifications (configd's
+ * network change). Looked up in the system's own bin folder only; `null`
+ * where it is not there (Linux).
+ */
+export const NOTIFYUTIL: string | null = Bun.which("notifyutil", {
+  PATH: "/usr/bin",
+});
