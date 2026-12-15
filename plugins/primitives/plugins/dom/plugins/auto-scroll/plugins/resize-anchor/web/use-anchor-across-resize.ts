@@ -79,6 +79,7 @@ export function useAnchorAcrossResize(
     // the reader's even while the width is still moving (the sidebar's width
     // transition).
     const stopInput = listenForReaderInput(box, (input) => {
+      if (input === "edit") return; // not a scroll
       s.pressed = input === "press" || (s.pressed && input !== "release");
       s.inputAt = performance.now();
     });

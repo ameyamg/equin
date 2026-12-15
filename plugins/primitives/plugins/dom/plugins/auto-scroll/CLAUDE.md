@@ -215,8 +215,10 @@ rule, from the 2026-10-23 rebuttal table:
 | `release` | the pointerup / pointercancel ending that press | a press held still (a paused scrollbar drag) is still the reader's |
 | `key`: arrows, PageUp/PageDown, Home, End, Space | not typed into an editable; focus in the scope or on the body | the browser scrolls the focused scroller, or the one under the last click |
 | `find`: ⌘F / Ctrl+F | anywhere | find-in-page scrolls to its match; the find bar's own keys never reach the page |
+| `edit`: keydown or beforeinput on an editable | the editable inside the scope | the reader working there. **Not a scroll**: only the reload restore acts on it (a pending restore would pull a typing reader back to the saved offset on every change); the follower, the resize anchor and the fragment hold ignore it |
 
-Input moves nothing by itself: a click with no scroll after it changes
+`gesture`, `press`, `key` and `find` are "the reader scrolled"; `edit` is
+reported beside them so keys are classified in one place. Input moves nothing by itself: a click with no scroll after it changes
 nothing. A scroll is the reader's under a held press or within
 `READER_SETTLE_MS` (150) of input; the follower also extends that window on
 each of the reader's scrolls (momentum). Listeners observe in the capture

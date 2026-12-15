@@ -206,7 +206,7 @@ export function useScrollAcrossReload(
       if (why !== "follows") setAnchoring(el, anchoring);
       endRestore?.(why === "abandoned");
     };
-    // Reader input ends it (a press, a gesture, a scroll key, find): what
+    // Reader input ends it (a press, a gesture, a scroll key, find, an edit): what
     // they do with the scroller from then on is theirs.
     const readerTakesOver = () => stopRestoring();
     const apply = () => {
@@ -238,7 +238,9 @@ export function useScrollAcrossReload(
       window.removeEventListener("pagehide", flush);
     };
     el.addEventListener("scroll", onScroll, { passive: true });
-    // A release ends nothing: its press already did.
+    // A release ends nothing: its press already did. An edit does: the
+    // reader typing in this scroller (an editor that took focus by itself,
+    // or by Tab) must not be pulled back to the saved offset on each change.
     const unlistenInput = listenForReaderInput(el, (input) => {
       if (input !== "release") readerTakesOver();
     });

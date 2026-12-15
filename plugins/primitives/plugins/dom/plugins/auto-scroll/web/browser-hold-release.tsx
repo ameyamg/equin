@@ -37,9 +37,9 @@ export function BrowserHoldRelease() {
       armed = true;
     };
     // Anywhere on the page: the hold is the document's. A release ends
-    // nothing — its press already did.
+    // nothing — its press already did — and an edit is not a scroll.
     const unlisten = listenForReaderInput(document, (input) => {
-      if (input !== "release") release();
+      if (input !== "release" && input !== "edit") release();
     });
     addEventListener("hashchange", rearm);
     return () => {

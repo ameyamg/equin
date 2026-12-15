@@ -550,6 +550,9 @@ export function useStickyScroll(
         case "key":
           arm();
           return;
+        case "edit":
+          // Typing keeps its caret in view without leaving the bottom.
+          return;
       }
     };
 

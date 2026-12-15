@@ -11,7 +11,13 @@
  *   into an editable, with focus inside the scope or on the body (the browser
  *   then scrolls the scroller under the last click);
  * - `find` — ⌘F / Ctrl+F anywhere: find-in-page scrolls to its match, and the
- *   find bar's own keys never reach the page, so this is the only sign of it.
+ *   find bar's own keys never reach the page, so this is the only sign of it;
+ * - `edit` — a keydown or beforeinput whose target is an editable inside the
+ *   scope (typing, deleting, pasting, moving the caret): the reader working
+ *   there. NOT a scroll: the browser keeps the caret in view on its own, so
+ *   only a mechanism that would move the offset under the reader (a pending
+ *   restore) acts on it; the follower, the resize anchor and the fragment
+ *   hold ignore it.
  *
  * Input moves nothing by itself: a click with no scroll after it changes
  * nothing. A consumer judges a SCROLL by it — a scroll is the reader's while
@@ -19,7 +25,8 @@
  * navigation is not input: the sanctioned scroll funnels announce it
  * (`announceNavigation`).
  */
-export type ReaderInput = "gesture" | "press" | "release" | "key" | "find";
+export type ReaderInput =
+  "gesture" | "press" | "release" | "key" | "find" | "edit";
 
 /**
  * How long after the reader's last input (or their last scroll, which keeps
@@ -55,8 +62,10 @@ function classifyKey(
   e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "target">,
 ): ReaderInput | null {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") return "find";
-  if (!SCROLL_KEYS.has(e.key) || isEditable(e.target)) return null;
   const target = e.target;
+  if (isEditable(target))
+    return target instanceof Node && scope.contains(target) ? "edit" : null;
+  if (!SCROLL_KEYS.has(e.key)) return null;
   const ownerBody =
     scope instanceof Document ? scope.body : scope.ownerDocument.body;
   if (
@@ -92,9 +101,15 @@ export function listenForReaderInput(
     const input = classifyKey(scope, e);
     if (input !== null) onInput(input);
   };
+  // An edit no key announces (a paste from the menu, dictation, a drop):
+  // fires before the content changes, inside the scope only.
+  const onBeforeInput = (e: Event) => {
+    if (isEditable(e.target)) onInput("edit");
+  };
   const capture = { capture: true, passive: true } as const;
   for (const type of GESTURES) scope.addEventListener(type, onGesture, capture);
   scope.addEventListener("pointerdown", onPress, capture);
+  scope.addEventListener("beforeinput", onBeforeInput, capture);
   window.addEventListener("pointerup", onRelease, capture);
   window.addEventListener("pointercancel", onRelease, capture);
   // eslint-disable-next-line shortcuts/no-window-key-listener -- observes, never handles: the browser performs the scroll (a scroll key) or the find (⌘F) and nothing is prevented; a scroll key counts only when focus is in the scope or on the body, and find-in-page is page-wide by nature
@@ -103,6 +118,7 @@ export function listenForReaderInput(
     for (const type of GESTURES)
       scope.removeEventListener(type, onGesture, capture);
     scope.removeEventListener("pointerdown", onPress, capture);
+    scope.removeEventListener("beforeinput", onBeforeInput, capture);
     window.removeEventListener("pointerup", onRelease, capture);
     window.removeEventListener("pointercancel", onRelease, capture);
     window.removeEventListener("keydown", onKeyDown, capture);

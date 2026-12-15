@@ -76,17 +76,47 @@ describe("listenForReaderInput", () => {
     expect(seen).toEqual(["key", "key"]);
   });
 
-  it("ignores a key that does not scroll, and a scroll key typed into an editable", () => {
+  it("ignores a key that does not scroll", () => {
     const el = makeScroller();
-    const input = document.createElement("input");
-    const editable = document.createElement("div");
-    editable.contentEditable = "true";
-    el.append(input, editable);
     const { seen } = setup(el);
     key(el, { key: "a" });
     key(el, { key: "Tab" });
+    expect(seen).toEqual([]);
+  });
+
+  it("reports any key typed into an editable inside the scope as an edit, never as a scroll key", () => {
+    const el = makeScroller();
+    const input = document.createElement("input");
+    el.append(input);
+    const { seen } = setup(el);
+    key(input, { key: "a" });
     key(input, { key: " " });
     key(input, { key: "ArrowUp" });
+    expect(seen).toEqual(["edit", "edit", "edit"]);
+  });
+
+  it("reports an edit no key announces (a paste, dictation) by its beforeinput", () => {
+    const el = makeScroller();
+    const area = document.createElement("textarea");
+    el.append(area);
+    const { seen } = setup(el);
+    area.dispatchEvent(
+      new InputEvent("beforeinput", {
+        bubbles: true,
+        inputType: "insertFromPaste",
+      }),
+    );
+    expect(seen).toEqual(["edit"]);
+  });
+
+  it("ignores an edit in an editable outside the scope (a composer below the scroller)", () => {
+    const el = makeScroller();
+    const outside = document.createElement("textarea");
+    document.body.append(outside);
+    const { seen } = setup(el);
+    key(outside, { key: "a" });
+    key(outside, { key: "PageDown" });
+    outside.dispatchEvent(new InputEvent("beforeinput", { bubbles: true }));
     expect(seen).toEqual([]);
   });
 
