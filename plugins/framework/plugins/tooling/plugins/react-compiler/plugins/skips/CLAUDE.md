@@ -63,6 +63,21 @@ What it reports, and the usual rewrite:
 `"use no memo"` is an explicit opt-out written in the code, not a silent skip,
 and is not reported.
 
+### Miscompiles fail too, with no exemption
+
+The same pass reads each compiled module's OUTPUT for a name bound out of
+place: unbound (an implicit global), or read / written before its `let` /
+`const` / `class` in the same function (a temporal-dead-zone throw) — when
+the source had no such name. vitest runs uncompiled, so only the browser
+would show it. babel-plugin-react-compiler 1.0.0 lowers a destructuring
+ASSIGNMENT whose targets split across a memo scope, `({ a, b } = f())`, to
+`({ a, b: t8 } = f()); b = t8;` with no `let t8`, so `t8` binds to a later
+JSX temp and the render throws "Cannot access 't8' before initialization"
+(AskUserQuestionToolView, report-1797359748-d0ee9d; fixed upstream in the
+2026-05-07 experimental, not released). Rewrite it as a fresh
+`const r = f()` and assign each variable. `check/miscompile.test.ts` pins the
+repro and shows how to compile a file alone.
+
 ## What a skip costs: `e2e/render-cost.ts`
 
 A devtools hook installed before React counts, per commit, the components that

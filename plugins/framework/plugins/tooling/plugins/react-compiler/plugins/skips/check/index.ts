@@ -6,6 +6,8 @@ import { defineFoldCheck } from "@plugins/framework/plugins/tooling/plugins/chec
 import type { FoldContext } from "@plugins/plugin-meta/plugins/plugin-records/core";
 import {
   compilerSkipsFold,
+  type CompilerFindings,
+  type CompilerMiscompile,
   type CompilerSkip,
   type SkipsContext,
 } from "./compiler-skips.scan";
@@ -27,6 +29,13 @@ import {
  * `vite/index.ts` (the one source the artifact builder reads), over every
  * module the browser build compiles, as a fold: a pass after an edit
  * compiles only the edited files.
+ *
+ * The same pass fails, with no exemption, on a module the compiler
+ * MISCOMPILES: its output reads or writes a name unbound, or before that
+ * name's `let` in the same function — a throw the browser alone would show
+ * (vitest runs without the compiler). No flaw on our side: the compiler is a
+ * third-party transform; this is the bound around it (1.0.0 left a
+ * destructuring temp undeclared, report-1797359748-d0ee9d).
  */
 
 const CHECK_ID = "react-compiler:no-silent-skips";
@@ -112,10 +121,34 @@ function describe(s: CompilerSkip): string {
   return `${s.path}:${s.line} ${s.fn} — ${s.category}: ${s.reason}`;
 }
 
-const check = defineFoldCheck<SkipsContext, CompilerSkip[], null>({
+function describeMiscompile(m: CompilerMiscompile): string {
+  const what =
+    m.problem === "unbound"
+      ? "is never declared"
+      : "is used before its declaration (a TDZ throw)";
+  return `${m.path} ${m.fn} — the compiled output's \`${m.name}\` ${what}`;
+}
+
+const MISCOMPILE_HINT =
+  "The React Compiler emitted code that throws when it runs (the source is fine; vitest runs uncompiled, so only the browser shows it). " +
+  "Rewrite the construct it mis-lowers — e.g. a destructuring ASSIGNMENT `({ a, b } = f())` to variables already declared: " +
+  "destructure into a fresh `const { a, b } = f()` and assign each variable from it. " +
+  "Compile the file alone to see the output: react-compiler/skips/check/miscompile.test.ts shows how.";
+
+const SKIP_HINT =
+  "An uncompiled component re-renders its whole subtree on every render. Rewrite what the compiler names: " +
+  "`try/finally` or a `try` without `catch` → move the async work into a plain module-level function the component calls; " +
+  "`??=` → `x = x ?? v`; `x++` on a captured variable → a local or a ref; " +
+  "a hook carried as a value (`props.useX()`) → resolve it into a child component that calls a fixed hook; " +
+  "`Existing memoization could not be preserved` → drop the hand-written useMemo/useCallback and let the compiler memoize; " +
+  "an eslint-disable of react-hooks/exhaustive-deps or rules-of-hooks makes the compiler skip the function holding it, and a BLOCK `/* eslint-disable … */` every function of its file — fix the rule instead, or use a next-line disable. " +
+  `When the skip is deliberate or tracked, the plugin owning the file declares it in its own \`exempt/index.ts\` (rule \`${CHECK_ID}\`). ` +
+  "To see what a skip costs on a real interaction: plugins/framework/plugins/tooling/plugins/react-compiler/plugins/skips/e2e/render-cost.ts.";
+
+const check = defineFoldCheck<SkipsContext, CompilerFindings, null>({
   id: CHECK_ID,
   description:
-    "Every component and hook the browser build compiles is memoized by the React Compiler — a skipped one fails unless its plugin declares the file exempt",
+    "Every component and hook the browser build compiles is memoized by the React Compiler — a skipped one fails unless its plugin declares the file exempt — and none is miscompiled (its output binding a name out of place)",
   exemptable: {
     [CHECK_ID]:
       "holds a component or hook the React Compiler leaves uncompiled (no memoization: each render re-renders its whole subtree)",
@@ -134,23 +167,27 @@ const check = defineFoldCheck<SkipsContext, CompilerSkip[], null>({
   files: (repo) => repo.under("plugins").filter(isBrowserSource),
   facts: () => null,
   fold: compilerSkipsFold,
-  async verdict(skips, _inputs, ctx) {
+  async verdict({ skips, miscompiles }, _inputs, ctx) {
+    // Read the exemptions whatever else fails: an exemption left unread is
+    // reported as one that suppressed nothing.
     const exempt = await ctx.exempt(CHECK_ID);
     const offenders = skips.filter((s) => !exempt.skips(s.path));
-    if (offenders.length === 0) return { ok: true };
-    return {
-      ok: false,
-      message: `${offenders.length} component(s) / hook(s) the React Compiler leaves uncompiled:\n    ${offenders.map(describe).join("\n    ")}`,
-      hint:
-        "An uncompiled component re-renders its whole subtree on every render. Rewrite what the compiler names: " +
-        "`try/finally` or a `try` without `catch` → move the async work into a plain module-level function the component calls; " +
-        "`??=` → `x = x ?? v`; `x++` on a captured variable → a local or a ref; " +
-        "a hook carried as a value (`props.useX()`) → resolve it into a child component that calls a fixed hook; " +
-        "`Existing memoization could not be preserved` → drop the hand-written useMemo/useCallback and let the compiler memoize; " +
-        "an eslint-disable of react-hooks/exhaustive-deps or rules-of-hooks makes the compiler skip the function holding it, and a BLOCK `/* eslint-disable … */` every function of its file — fix the rule instead, or use a next-line disable. " +
-        `When the skip is deliberate or tracked, the plugin owning the file declares it in its own \`exempt/index.ts\` (rule \`${CHECK_ID}\`). ` +
-        "To see what a skip costs on a real interaction: plugins/framework/plugins/tooling/plugins/react-compiler/plugins/skips/e2e/render-cost.ts.",
-    };
+    const messages: string[] = [];
+    const hints: string[] = [];
+    if (miscompiles.length > 0) {
+      messages.push(
+        `${miscompiles.length} name(s) the React Compiler's output binds out of place:\n    ${miscompiles.map(describeMiscompile).join("\n    ")}`,
+      );
+      hints.push(MISCOMPILE_HINT);
+    }
+    if (offenders.length > 0) {
+      messages.push(
+        `${offenders.length} component(s) / hook(s) the React Compiler leaves uncompiled:\n    ${offenders.map(describe).join("\n    ")}`,
+      );
+      hints.push(SKIP_HINT);
+    }
+    if (messages.length === 0) return { ok: true };
+    return { ok: false, message: messages.join("\n  "), hint: hints.join(" ") };
   },
 });
 

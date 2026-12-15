@@ -128,10 +128,9 @@ export function AskUserQuestionToolView({
   let reply = answerRecord ? (replyOf(answerRecord) ?? null) : null;
   let answerMap: Record<string, ParsedAnswer> | null = null;
   if (answerTurn != null) {
-    ({ answers: answerMap, reply } = parseMarkerAnswer(
-      answerTurn.text,
-      questions,
-    ));
+    const parsed = parseMarkerAnswer(answerTurn.text, questions);
+    answerMap = parsed.answers;
+    reply = parsed.reply;
   } else if (answerRecord != null) {
     answerMap = answersFromRecord(answerRecord);
   }
