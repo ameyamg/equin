@@ -354,15 +354,26 @@ await withBrowser(async (h) => {
           }
           for (const a of group) a.finish();
         };
-        const tick = () => {
+        // The real clock reads what each frame PAINTED: a task posted from
+        // the frame's animation-frame callback runs once the frame is drawn.
+        // Read inside that callback, it ran before the callbacks registered
+        // later in the same frame — the fold's own start, which the toggle's
+        // commit registers — and read the commit's pinned first frame, which
+        // that start replaces before the frame paints (a group unfolding over
+        // a fresh window read one probe row's offset, then the whole run's:
+        // a jump no display showed).
+        const painted = new MessageChannel();
+        painted.port1.onmessage = () => {
           w.__fold.frames.push([Math.round(performance.now() - t0), sample()]);
           scrub();
           if (performance.now() - t0 < windowMs) requestAnimationFrame(tick);
           else {
+            painted.port1.close();
             lt.disconnect();
             Element.prototype.animate = animate;
           }
         };
+        const tick = () => painted.port2.postMessage(null);
         requestAnimationFrame(tick);
       },
       { windowMs },
