@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   ClaudeCliError,
+  ClaudeInterruptedError,
   ClaudeUsageLimitError,
 } from "@plugins/infra/plugins/claude-cli/server";
 import { AUTO_RESUME_MARGIN_MS, type ClaudeUsageRefresh } from "../../core";
 import {
   holdAtLimit,
+  INTERRUPTED_WAITS_MS,
   UnplacedClaudeLimitError,
   type LimitReader,
 } from "./limit-hold";
@@ -32,6 +34,28 @@ function sleeper() {
         slept.push(opts.timeoutMs ?? -1);
         if ("recheck" in opts.settled && (await opts.settled.recheck()))
           return null;
+        throw new Suspended();
+      },
+      sleep: (): Promise<void> => {
+        throw new Error("sleep not expected");
+      },
+    },
+  };
+}
+
+// A run's durable sleeps: `taken` of them were taken by earlier dispatches
+// (they return at once, as a replay does); the next one suspends the run.
+function napper(taken = 0) {
+  const napped: number[] = [];
+  return {
+    napped,
+    ctx: {
+      waitFor: (): Promise<null> => {
+        throw new Error("waitFor not expected");
+      },
+      sleep: (ms: number): Promise<void> => {
+        napped.push(ms);
+        if (napped.length <= taken) return Promise.resolve();
         throw new Suspended();
       },
     },
@@ -144,5 +168,83 @@ describe("holdAtLimit", () => {
     const boom = new ClaudeCliError("Claude Code did not finish");
     const run = holdAtLimit(ctx, () => Promise.reject(boom), reader());
     expect(run).rejects.toBe(boom);
+  });
+
+  test("an interrupted call suspends the run on its first wait", async () => {
+    const { ctx, napped } = napper();
+    let calls = 0;
+    const run = holdAtLimit(
+      ctx,
+      () => {
+        calls++;
+        return Promise.reject(
+          new ClaudeInterruptedError("killed", "api-unreachable"),
+        );
+      },
+      reader(),
+    );
+    expect(await run.catch((e: unknown) => e)).toBeInstanceOf(Suspended);
+    expect(calls).toBe(1);
+    expect(napped).toEqual([INTERRUPTED_WAITS_MS["api-unreachable"][0] ?? -1]);
+  });
+
+  test("resumed after its first wait: one call, and its answer is returned", async () => {
+    const { ctx, napped } = napper(1);
+    expect(
+      await holdAtLimit(ctx, () => Promise.resolve("title"), reader()),
+    ).toBe("title");
+    expect(napped).toEqual([]);
+  });
+
+  test("resumed and interrupted again: one call, then the next wait — never two calls back to back", async () => {
+    const { ctx, napped } = napper(1);
+    let calls = 0;
+    const run = holdAtLimit(
+      ctx,
+      () => {
+        calls++;
+        return Promise.reject(
+          new ClaudeInterruptedError("killed", "machine-slept"),
+        );
+      },
+      reader(),
+    );
+    expect(await run.catch((e: unknown) => e)).toBeInstanceOf(Suspended);
+    expect(calls).toBe(1);
+    expect(napped).toEqual(INTERRUPTED_WAITS_MS["machine-slept"].slice(0, 2));
+  });
+
+  test("every wait taken and still interrupted: the interruption is thrown, a ClaudeCliError", async () => {
+    const waits = INTERRUPTED_WAITS_MS["machine-slept"];
+    const { ctx, napped } = napper(waits.length);
+    let calls = 0;
+    const run = holdAtLimit(
+      ctx,
+      () => {
+        calls++;
+        return Promise.reject(
+          new ClaudeInterruptedError("killed", "machine-slept"),
+        );
+      },
+      reader(),
+    );
+    const err = await run.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ClaudeInterruptedError);
+    expect(err).toBeInstanceOf(ClaudeCliError);
+    expect(calls).toBe(1);
+    expect(napped).toEqual([...waits]);
+  });
+
+  test("a plain failed call is thrown at once, no sleep", async () => {
+    const { ctx, napped } = napper();
+    const run = holdAtLimit(
+      ctx,
+      () => Promise.reject(new ClaudeCliError("refused")),
+      reader(),
+    );
+    const err = await run.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ClaudeCliError);
+    expect(err).not.toBeInstanceOf(ClaudeInterruptedError);
+    expect(napped).toEqual([]);
   });
 });

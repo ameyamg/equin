@@ -118,7 +118,9 @@ async function generateAndStore(
     // report by claude-cli, which knows Claude Code's own words; the task
     // keeps its fallback title. A usage limit never reaches here (the hold
     // waits it out, and throws a limit it cannot place as no
-    // ClaudeCliError). Anything else is a bug here and throws.
+    // ClaudeCliError), nor does an interrupted call until the hold's waits
+    // ran out (the machine stayed asleep or offline). Anything else is a bug
+    // here and throws.
     if (!(err instanceof ClaudeCliError)) throw err;
   }
   const title = answer?.title ?? fallback;

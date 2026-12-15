@@ -31,7 +31,10 @@ function extract(rows: SessionRow[], config: CoworkmeetSourceConfig = ALL) {
       sourceId: "evs-test",
       config,
       runId: "run-test",
-      job: { waitFor: () => Promise.resolve(null) },
+      job: {
+        waitFor: () => Promise.resolve(null),
+        sleep: () => Promise.resolve(),
+      },
     },
   );
 }

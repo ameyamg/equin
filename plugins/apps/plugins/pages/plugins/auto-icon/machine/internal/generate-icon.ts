@@ -49,7 +49,7 @@ export async function generatePageIcon(
   {
     force = false,
     heldBy,
-  }: { force?: boolean; heldBy?: Pick<JobCtx, "waitFor"> } = {},
+  }: { force?: boolean; heldBy?: Pick<JobCtx, "waitFor" | "sleep"> } = {},
 ): Promise<GenerateIconResult> {
   const [page] = await db
     .select({ data: liveBlocks.data, pageId: liveBlocks.pageId })

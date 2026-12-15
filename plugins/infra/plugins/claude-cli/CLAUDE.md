@@ -61,6 +61,41 @@ loudly. Before (2026-11-16 → 17): the weekly limit hit at 18:47 UTC made every
 Haiku job (page icons, short titles) call, fail, retry and dead-letter until
 the 04:00 UTC reset — 198 failed calls, ~510 report occurrences.
 
+### A call the machine cut is a state too: `ClaudeInterruptedError`
+
+A failed call names what cut it when it was not Claude Code or the model
+(`ClaudeInterruption`), from facts, never from Claude Code's words:
+
+- `machine-slept` — the sleep clock (`packages/sleep-clock`) moved at least
+  10 s during the turn (`INTERRUPTING_SLEEP_MS`; battery naps are shorter):
+  the request in flight is dead on the wake;
+- `api-unreachable` — Claude Code's last retry notice (`api_retry`) was for a
+  request with no HTTP answer at all (no status, no `no_response`: no
+  network, DNS failing), and nothing streamed since: it retries with backoff
+  until the deadline kills it;
+- `backend-stopping` — the CLI died (not by our deadline) while this backend is retired
+  (server-core's `serverRetiredSignal`, aborted by the swap's retire notice or
+  by the gateway's SIGTERM, which signals the backend's whole process group —
+  so the Claude Code it started dies of the same stop, `exited with code 143`).
+
+An error result counts only when its API error is one a lost connection
+produces (`server_error`, `unknown`, none): a refused sign-in, a billing error
+or max turns stays a crash whatever the machine did.
+
+Such a call throws `ClaudeInterruptedError` (a `ClaudeCliError`), recorded in
+the call log and **not** filed as a crash, and `noteClaudeCodeFailure` is not
+called: Claude Code is fine. `heldAtClaudeLimit` sleeps (`ctx.sleep`, durable:
+a stopping backend's run resumes on the next one) and calls again, at most
+twice (`INTERRUPTED_WAITS_MS`), then throws it to the caller. Sleeps are
+positional and a resumed run replays the ones it took at once, so the hold
+walks every wait on an interruption: one call per dispatch, never two back to
+back. Before
+(2026-12-08 → 15), every one of these was a `[claude-cli]` crash report: two
+title calls started a second before the lid closed, a third made while Wi-Fi
+had not rejoined after the wake, a classification killed by main's restart.
+A timeout with none of these facts stays a crash, as before: it is Claude Code
+or the model being slow, and is worth investigating.
+
 ### Read-only structured runs
 
 `runClaudeReadOnly({ tier, prompt, system?, readDir, output, timeoutMs, source })`
@@ -159,8 +194,8 @@ block keep taking a plain `ClaudeCliCall`.
     - `resource.declare` "claude-cli.calls-for"
     - `fork-data-exclusion` "claude_cli_call_horizon"
     - `fork-data-exclusion` "claude_cli_calls"
-  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `infra/claude-cli/sdk` ×6
+  - Uses: 25 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `infra/claude-cli/sdk` ×7
     - `database` ×4
     - `infra/entities` ×3
     - `database/sql-projection` ×2
@@ -173,12 +208,14 @@ block keep taking a plain `ClaudeCliCall`.
     - `infra/claude-cli/usage-ledger/pricing.ensureModelRates`
   - DB schema: `plugins/infra/plugins/claude-cli/server/internal/tables.ts`
   - Exports (types):
+    - `ClaudeInterruption`
     - `RecordCallInput`
     - `RunClaudePrintInput`
     - `RunClaudeReadOnlyInput`
   - Exports (values):
     - `_claudeCliCalls`
     - `ClaudeCliError`
+    - `ClaudeInterruptedError`
     - `ClaudeOutputError`
     - `ClaudeUsageLimitError`
     - `READ_ONLY_TOOLS`

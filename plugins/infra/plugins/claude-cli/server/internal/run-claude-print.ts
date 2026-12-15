@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { reportServerError } from "@plugins/framework/plugins/server-core/core";
+import {
+  reportServerError,
+  serverRetiredSignal,
+} from "@plugins/framework/plugins/server-core/core";
 import { crashFieldsOf } from "@plugins/packages/plugins/error-subject/core";
 import { activeClaudeAccountId } from "@plugins/infra/plugins/claude-cli/plugins/accounts/server";
 import { noteClaudeCodeFailure } from "@plugins/infra/plugins/claude-cli/plugins/availability/server";
@@ -10,6 +13,7 @@ import {
   type ClaudeQueryInput,
   type ClaudeTurn,
   type ClaudeTurnResult,
+  type TurnInterruption,
 } from "@plugins/infra/plugins/claude-cli/plugins/sdk/server";
 import {
   cliFlagFor,
@@ -72,6 +76,34 @@ export class ClaudeUsageLimitError extends ClaudeCliError {
   ) {
     super(message);
     this.name = "ClaudeUsageLimitError";
+  }
+}
+
+/**
+ * Why a call was cut by something around it rather than by Claude Code or the
+ * model: the machine slept or could not reach the API (the turn's own facts,
+ * `TurnInterruption`), or this backend is being stopped — the gateway's stop
+ * signals the backend's whole process group, so the Claude Code it started
+ * dies with it ("exited with code 143", "terminated by signal SIGTERM"; main's
+ * restarts on 2026-12-10 and 12-11).
+ */
+export type ClaudeInterruption = TurnInterruption | "backend-stopping";
+
+/**
+ * The call was cut by the machine or by this backend's stop
+ * ({@link ClaudeInterruption}), not by a fault: the same call may answer once
+ * the machine is back, or on the next backend. Recorded in the call log, not
+ * filed as a crash. A background job waits and calls again
+ * (`heldAtClaudeLimit`, runtime-sdk/machine); any other caller sees a
+ * {@link ClaudeCliError} like any failed call.
+ */
+export class ClaudeInterruptedError extends ClaudeCliError {
+  constructor(
+    message: string,
+    readonly interruption: ClaudeInterruption,
+  ) {
+    super(message);
+    this.name = "ClaudeInterruptedError";
   }
 }
 
@@ -174,8 +206,10 @@ export function parseStructuredOutput<T>(
  * return `answerOf` its successful result — recording the call in the log
  * either way. An error result (max turns), a timeout or a CLI that died throws
  * {@link ClaudeCliError} with Claude Code's own words, filed as a crash report;
- * an account at its usage limit throws {@link ClaudeUsageLimitError}, not
- * filed (the limit is a known state with a known reset, not a fault).
+ * an account at its usage limit throws {@link ClaudeUsageLimitError}, and a
+ * call the machine or this backend's stop cut throws
+ * {@link ClaudeInterruptedError} — neither filed (each is a known state with
+ * a way back, not a fault).
  */
 export async function invokeClaude<T>({
   options,
@@ -217,6 +251,21 @@ export async function invokeClaude<T>({
         timeoutMs,
       });
     } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const cut =
+        err instanceof ClaudeTurnError && err.interruption
+          ? err.interruption
+          : // The CLI died (not our deadline) while this backend is retired.
+            // Checked after the failure: the stop's SIGTERM reaches this
+            // process (which marks itself retired) as it reaches its child.
+            // Not airtight both ways: a CLI dying of its own fault in a
+            // swap's drain reads as the stop, and a child's exit seen before
+            // our own SIGTERM handler ran still reads as a crash.
+            !(err instanceof ClaudeTurnError && err.timedOut) &&
+              serverRetiredSignal().aborted
+            ? "backend-stopping"
+            : null;
+      if (cut) throw new ClaudeInterruptedError(message, cut);
       if (err instanceof ClaudeTurnError) {
         // A timeout is a different fact from a refusal ("the model took too
         // long" vs "the CLI refused") and only one is worth retrying with the
@@ -228,11 +277,9 @@ export async function invokeClaude<T>({
       // may be Claude Code itself (signed out since the last check), so the
       // status the app shows is re-checked against this evidence.
       noteClaudeCodeFailure();
-      throw new ClaudeCliError(
-        err instanceof Error ? err.message : String(err),
-      );
+      throw new ClaudeCliError(message);
     }
-    const { result, apiError } = turn;
+    const { result, apiError, interruption } = turn;
     // What the turn cost, at API prices — an error result's too: the tokens
     // it spent were drawn from the account all the same.
     costUsd = result.total_cost_usd;
@@ -247,6 +294,7 @@ export async function invokeClaude<T>({
       const message = `Claude Code answered an error (${apiError ?? result.subtype}): ${detail.trim() || "<no output>"}`;
       if (apiError === "rate_limit")
         throw new ClaudeUsageLimitError(message, accountId);
+      if (interruption) throw new ClaudeInterruptedError(message, interruption);
       throw new ClaudeCliError(message);
     }
     output = result.result;
@@ -256,7 +304,13 @@ export async function invokeClaude<T>({
     throw err;
   } finally {
     const durationMs = Math.round(performance.now() - startedAt);
-    if (caughtError && !(caughtError instanceof ClaudeUsageLimitError)) {
+    // A usage limit and an interruption are states with a way back (the
+    // reset; the machine back, the next backend), not faults.
+    if (
+      caughtError &&
+      !(caughtError instanceof ClaudeUsageLimitError) &&
+      !(caughtError instanceof ClaudeInterruptedError)
+    ) {
       reportServerError({
         message: `[claude-cli] ${input.source.name}: ${caughtError.message}`,
         ...crashFieldsOf(caughtError),

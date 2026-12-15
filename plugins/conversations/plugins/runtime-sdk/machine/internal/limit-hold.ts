@@ -1,6 +1,10 @@
 import { wallNow } from "@plugins/packages/plugins/deadline/core";
 import { activeClaudeAccountId } from "@plugins/infra/plugins/claude-cli/plugins/accounts/server";
-import { ClaudeUsageLimitError } from "@plugins/infra/plugins/claude-cli/server";
+import {
+  ClaudeInterruptedError,
+  ClaudeUsageLimitError,
+  type ClaudeInterruption,
+} from "@plugins/infra/plugins/claude-cli/server";
 import type { JobCtx } from "@plugins/infra/plugins/jobs/server";
 import {
   AUTO_RESUME_MARGIN_MS,
@@ -22,10 +26,36 @@ import { refreshClaudeUsageNow } from "./usage-probe";
 // limits are the ones its agents report (runtime-sdk.claude-usage), so a limit
 // the app already knows costs no call at all; one it learns from the call
 // itself is read on demand (`get_usage`, no model call) and waited out alike.
+//
+// A call cut by the machine or by this backend's stop (ClaudeInterruptedError:
+// it slept, the API was unreachable, the backend is being stopped) is the
+// same kind of state, with no event to wait for: the run sleeps
+// (`ctx.sleep`, durable — it frees the slot, and a stopping backend's run
+// resumes on the next one) and calls again, a bounded number of times.
+// Before (2026-12-08 → 15): each of these was filed as a crash and the job
+// kept its fallback (a task with no short title, an unclassified
+// conversation).
+
+/** The run's waits before calling again after an interruption, in order; past the last, the interruption is thrown. */
+export const INTERRUPTED_WAITS_MS: Readonly<
+  Record<ClaudeInterruption, readonly number[]>
+> = {
+  // The machine is back when the run is (it slept), or soon (the network
+  // rejoins: 2 min after the 2026-12-15 wake).
+  "machine-slept": [2 * 60_000, 8 * 60_000],
+  "api-unreachable": [2 * 60_000, 8 * 60_000],
+  // The next backend is up by the time the run resumes: its rows are
+  // picked up once it serves.
+  "backend-stopping": [0, 2 * 60_000],
+};
+
+/** What a held call needs of its job's run: its durable waits. */
+export type ClaudeCallHold = Pick<JobCtx, "waitFor" | "sleep">;
 
 /**
  * Run `call` (one one-shot Claude call on the active account — `runClaudePrint`
- * / `runClaudeReadOnly`) inside a job, waiting out the account's usage limit:
+ * / `runClaudeReadOnly`) inside a job, waiting out the account's usage limit
+ * and an interrupted call:
  *
  * - its limit is known reached → wait for quota (bounded by the reset), then
  *   look again;
@@ -34,12 +64,16 @@ import { refreshClaudeUsageNow } from "./usage-probe";
  *   none does → {@link UnplacedClaudeLimitError} is thrown: a limit the app
  *   cannot place is a fault, and fails the run loudly (it is no
  *   `ClaudeCliError`, so a caller that shrugs off a failed generation does not
- *   absorb it).
+ *   absorb it);
+ * - the call fails with {@link ClaudeInterruptedError} → sleep the next of
+ *   {@link INTERRUPTED_WAITS_MS} (the run resumes from the top and calls
+ *   again); once every wait was taken the interruption is thrown (a `ClaudeCliError`: the machine stayed away, which
+ *   is no fault of the caller's).
  *
  * Every other failure is thrown as it came.
  */
 export function heldAtClaudeLimit<T>(
-  ctx: Pick<JobCtx, "waitFor">,
+  ctx: ClaudeCallHold,
   call: () => Promise<T>,
 ): Promise<T> {
   return holdAtLimit(ctx, call, accountLimits);
@@ -62,7 +96,7 @@ const accountLimits: LimitReader = {
 };
 
 export async function holdAtLimit<T>(
-  ctx: Pick<JobCtx, "waitFor">,
+  ctx: ClaudeCallHold,
   call: () => Promise<T>,
   limits: LimitReader,
 ): Promise<T> {
@@ -86,6 +120,16 @@ export async function holdAtLimit<T>(
     try {
       return await call();
     } catch (err) {
+      if (err instanceof ClaudeInterruptedError) {
+        // Sleeps are positional: one an earlier dispatch of this run already
+        // took returns at once on replay, and the first not taken suspends
+        // the run. So walking the waits makes exactly one call per dispatch,
+        // each after a real wait — never two back to back.
+        for (const wait of INTERRUPTED_WAITS_MS[err.interruption])
+          await ctx.sleep(wait);
+        // Every wait already taken: the machine stayed away.
+        throw err;
+      }
       if (!(err instanceof ClaudeUsageLimitError)) throw err;
       const read = await limits.readNow(err);
       const reached =

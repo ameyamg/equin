@@ -42,7 +42,7 @@ export interface PlaceIconPickerImpl {
   pick(
     place: PlaceIconSubject,
     placeId: string,
-    job: Pick<JobCtx, "waitFor"> | null,
+    job: Pick<JobCtx, "waitFor" | "sleep"> | null,
   ): Promise<PlaceIconPick>;
 }
 
@@ -68,7 +68,7 @@ export async function generatePlaceIcon(
   {
     force = false,
     job = null,
-  }: { force?: boolean; job?: Pick<JobCtx, "waitFor"> | null } = {},
+  }: { force?: boolean; job?: Pick<JobCtx, "waitFor" | "sleep"> | null } = {},
 ): Promise<GeneratePlaceIconResult> {
   const placeId = placeIdKind.key(rawPlaceId);
   const [place] = await db

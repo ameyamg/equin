@@ -505,6 +505,12 @@ export async function serve({
     if (shuttingDown) return;
     shuttingDown = true;
     console.log(`[server] ${signal} received; shutting down`);
+    // A stopped backend is retired whether or not a swap told it first (an
+    // idle stop, a stop on request, a notice that lost the race): no new
+    // request reaches it. The gateway's SIGTERM goes to the whole process
+    // group, so work this process started (a Claude Code turn) dies with
+    // the same signal and reads its death as this stop, not a crash.
+    markServerRetired();
     // First, while the change feed still listens and every tab is still on its
     // socket: hand this boot's freshness to the successor (the epoch handoff).
     // The tabs reconnect only when this process exits, after it.

@@ -22,9 +22,10 @@ export interface ProbeContext<TConfig> {
    * The job run this phase is part of (every refresh runs in one). A phase that
    * must wait — a model call at the Claude account's usage limit — waits with
    * `job.waitFor` (it frees the worker and resumes the run, from the top,
-   * once quota is back) rather than failing it.
+   * once quota is back) rather than failing it; a call the machine cut (it
+   * slept, the API was unreachable) sleeps with `job.sleep` and calls again.
    */
-  job: Pick<JobCtx, "waitFor">;
+  job: Pick<JobCtx, "waitFor" | "sleep">;
 }
 
 /** What `probe` reports back to the engine. */

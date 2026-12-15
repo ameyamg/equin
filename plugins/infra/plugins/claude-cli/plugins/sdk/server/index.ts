@@ -7,6 +7,7 @@ export type {
   ClaudeApiError,
   ClaudeTurn,
   ClaudeTurnResult,
+  TurnInterruption,
 } from "./internal/turn";
 export {
   ClaudeInitializeTimeoutError,

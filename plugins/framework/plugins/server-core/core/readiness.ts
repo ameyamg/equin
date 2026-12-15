@@ -39,10 +39,11 @@ export function serverBootState(): "booting" | "ready" | "settled" {
 }
 
 // Retired: the gateway has swapped this backend out (its retire notice,
-// `framework/http-router`'s RETIRE_NOTICE_PATH). No new request reaches it;
-// the requests it holds are waited for at most 30 s, then it is stopped. Only
-// a serving backend is ever retired — an exec child, a browser host or a test
-// never is, and their signal never aborts.
+// `framework/http-router`'s RETIRE_NOTICE_PATH), or is stopping it (its
+// SIGTERM, which retires it whether or not a notice came first). No new
+// request reaches it; the requests it holds are waited for at most 30 s, then
+// it is stopped. Only a serving backend is ever retired — an exec child, a
+// browser host or a test never is, and their signal never aborts.
 const retired = createCancellation(
   "this backend's requests: the gateway swapped it out",
 );
@@ -53,7 +54,7 @@ export function markServerRetired(): void {
 }
 
 /**
- * Aborted once the gateway has swapped this backend out. A request that waits
+ * Aborted once the gateway has swapped this backend out or begun stopping it. A request that waits
  * on work this process does not own to the end (a run that outlives any
  * backend) stops waiting on it and answers what it has, so the old backend's
  * drain — on main, its slot — is not held by it.

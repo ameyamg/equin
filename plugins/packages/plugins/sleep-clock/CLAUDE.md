@@ -121,26 +121,13 @@ can always be told from a forgotten one.
     - `readProcessAwakeAge`
     - `readSleepClock`
 - Cross-plugin:
-  - Imported by:
+  - Imported by: 21 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `infra` ×6
+    - `debug` ×5
+    - `framework` ×4
+    - `conversations` ×3
     - `auth`
     - `config_v2`
-    - `conversations`
-    - `conversations/runtime-sdk`
-    - `conversations/workspace/worktree`
-    - `debug/boot-events`
-    - `debug/boot-watchdog`
-    - `debug/health-monitor`
-    - `debug/profiling/op-log`
-    - `debug/sentinel/machine-usage`
-    - `framework/cli/op-runtime`
-    - `framework/cli/push`
-    - `framework/cli/test`
-    - `framework/tooling/checks`
-    - `infra/file-watcher`
-    - `infra/git/main-slots`
-    - `infra/git/main-slots/boot-lease`
-    - `infra/host/host-admission`
-    - `infra/host/machine-sleep`
     - `integrations/github-events`
 - Exemptions:
   - Exempts itself from: `boundaries/no-platform-api` — `core/internal/sleep-clock.ts` (debt)

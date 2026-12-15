@@ -30644,6 +30644,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `packages/process-name.RUNNING_BUN`
           - `packages/process-name.sharedBunDir`
           - `packages/process-name.sharedBunsNamed`
+        - Exports (types): `ClaudeCallHold`
         - Exports (values): `heldAtClaudeLimit`
         - Register:
           - `defineFileWatcher('runtime-sdk.events')`
@@ -44839,8 +44840,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resource.declare` "claude-cli.calls-for"
           - `fork-data-exclusion` "claude_cli_call_horizon"
           - `fork-data-exclusion` "claude_cli_calls"
-        - Uses: 24 symbols — full list in [`plugins/infra/plugins/claude-cli/REFERENCE.md`](../plugins/infra/plugins/claude-cli/REFERENCE.md)
-          - `infra/claude-cli/sdk` ×6
+        - Uses: 25 symbols — full list in [`plugins/infra/plugins/claude-cli/REFERENCE.md`](../plugins/infra/plugins/claude-cli/REFERENCE.md)
+          - `infra/claude-cli/sdk` ×7
           - `database` ×4
           - `infra/entities` ×3
           - `database/sql-projection` ×2
@@ -44853,12 +44854,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/claude-cli/usage-ledger/pricing.ensureModelRates`
         - DB schema: `plugins/infra/plugins/claude-cli/server/internal/tables.ts`
         - Exports (types):
+          - `ClaudeInterruption`
           - `RecordCallInput`
           - `RunClaudePrintInput`
           - `RunClaudeReadOnlyInput`
         - Exports (values):
           - `_claudeCliCalls`
           - `ClaudeCliError`
+          - `ClaudeInterruptedError`
           - `ClaudeOutputError`
           - `ClaudeUsageLimitError`
           - `READ_ONLY_TOOLS`
@@ -45129,6 +45132,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ClaudeSessionEnv`
               - `ClaudeTurn`
               - `ClaudeTurnResult`
+              - `TurnInterruption`
             - Exports (values):
               - `ClaudeInitializeTimeoutError`
               - `claudeQuery`
@@ -55708,26 +55712,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `readProcessAwakeAge`
           - `readSleepClock`
       - Cross-plugin:
-        - Imported by:
+        - Imported by: 21 plugins — full list in [`plugins/packages/plugins/sleep-clock/REFERENCE.md`](../plugins/packages/plugins/sleep-clock/REFERENCE.md)
+          - `infra` ×6
+          - `debug` ×5
+          - `framework` ×4
+          - `conversations` ×3
           - `auth`
           - `config_v2`
-          - `conversations`
-          - `conversations/runtime-sdk`
-          - `conversations/workspace/worktree`
-          - `debug/boot-events`
-          - `debug/boot-watchdog`
-          - `debug/health-monitor`
-          - `debug/profiling/op-log`
-          - `debug/sentinel/machine-usage`
-          - `framework/cli/op-runtime`
-          - `framework/cli/push`
-          - `framework/cli/test`
-          - `framework/tooling/checks`
-          - `infra/file-watcher`
-          - `infra/git/main-slots`
-          - `infra/git/main-slots/boot-lease`
-          - `infra/host/host-admission`
-          - `infra/host/machine-sleep`
           - `integrations/github-events`
       - Exemptions:
         - Exempts itself from: `boundaries/no-platform-api` — `core/internal/sleep-clock.ts` (debt)

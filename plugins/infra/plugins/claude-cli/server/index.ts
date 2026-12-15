@@ -13,10 +13,14 @@ import { db } from "@plugins/database/server";
 export {
   runClaudePrint,
   ClaudeCliError,
+  ClaudeInterruptedError,
   ClaudeOutputError,
   ClaudeUsageLimitError,
 } from "./internal/run-claude-print";
-export type { RunClaudePrintInput } from "./internal/run-claude-print";
+export type {
+  ClaudeInterruption,
+  RunClaudePrintInput,
+} from "./internal/run-claude-print";
 export {
   runClaudeReadOnly,
   READ_ONLY_TOOLS,

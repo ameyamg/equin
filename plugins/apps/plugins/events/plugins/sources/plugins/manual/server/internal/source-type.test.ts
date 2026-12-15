@@ -3,7 +3,10 @@ import { manualSourceType } from "./source-type";
 
 // `runId` and `job` are required by `ProbeContext` but nothing this type does reads them —
 // the fingerprint keys upstream material, and this type has none.
-const job = { waitFor: () => Promise.resolve(null) };
+const job = {
+  waitFor: () => Promise.resolve(null),
+  sleep: () => Promise.resolve(),
+};
 const ctx = { sourceId: "evs-manual", config: {}, runId: "run-1", job };
 
 test("probe reports a stable, non-null fingerprint", async () => {

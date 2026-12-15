@@ -617,6 +617,7 @@ Gotchas the spike hit:
     - `packages/process-name.RUNNING_BUN`
     - `packages/process-name.sharedBunDir`
     - `packages/process-name.sharedBunsNamed`
+  - Exports (types): `ClaudeCallHold`
   - Exports (values): `heldAtClaudeLimit`
   - Register:
     - `defineFileWatcher('runtime-sdk.events')`

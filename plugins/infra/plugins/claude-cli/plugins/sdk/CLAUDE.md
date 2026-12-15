@@ -63,6 +63,7 @@ in, which has no SDK form, is the sign-in plugin's sanctioned exemption).
     - `ClaudeSessionEnv`
     - `ClaudeTurn`
     - `ClaudeTurnResult`
+    - `TurnInterruption`
   - Exports (values):
     - `ClaudeInitializeTimeoutError`
     - `claudeQuery`
