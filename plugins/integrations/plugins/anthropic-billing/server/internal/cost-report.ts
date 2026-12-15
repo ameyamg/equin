@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type {
   Money,
-  ReadResult,
+  ReaderResult,
 } from "@plugins/integrations/plugins/billing/core";
 
 // The Admin API's cost report, `GET /v1/organizations/cost_report`
@@ -82,7 +82,7 @@ function errorText(body: unknown): string {
 export function readCostReportPage(
   status: number,
   raw: string,
-): { ok: true; page: CostReportPage } | Extract<ReadResult, { ok: false }> {
+): { ok: true; page: CostReportPage } | Extract<ReaderResult, { ok: false }> {
   let body: unknown;
   try {
     body = JSON.parse(raw);
@@ -129,7 +129,7 @@ export function readCostReportPage(
  * cents as decimal strings: a cent is 10 000 micros. A currency other than
  * USD (the docs: "currently always USD") is `unparseable`, never converted.
  */
-export function costOfPages(pages: readonly CostReportPage[]): ReadResult {
+export function costOfPages(pages: readonly CostReportPage[]): ReaderResult {
   let cents = 0;
   for (const page of pages)
     for (const bucket of page.data)

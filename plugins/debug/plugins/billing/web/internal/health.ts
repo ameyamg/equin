@@ -1,6 +1,13 @@
 import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import { unreachableStatus } from "@plugins/infra/plugins/health/plugins/internet/core";
 import { useBillingItems } from "../components/billing-view";
-import { conditionKey, STATUS_LABEL, summarize, worstStatus } from "./present";
+import {
+  conditionKey,
+  STATUS_LABEL,
+  summarize,
+  worstStatus,
+  newestDial,
+} from "./present";
 
 /**
  * The health report's Billing row: the worst meter's status — attention near
@@ -13,7 +20,9 @@ import { conditionKey, STATUS_LABEL, summarize, worstStatus } from "./present";
  * it (its key names every meter that needs a look, at its level, in its
  * period — so a new month, a worse level or another meter raises it again).
  * The meters failing to load is not acknowledgeable: a breakage, not a
- * condition.
+ * condition. When every meter needing a look is a read that never reached
+ * its provider, the row is caused by the internet (folded while the machine
+ * was offline).
  */
 export function useBillingHealth(): HealthStatus {
   const { result, items, now } = useBillingItems();
@@ -43,9 +52,13 @@ export function useBillingHealth(): HealthStatus {
   const names = attention
     .filter((i) => i.status === worst)
     .map((i) => i.row.label);
-  return {
-    state: "attention",
-    summary: `${STATUS_LABEL[worst]}: ${names.join(", ")}`,
-    acknowledge: attention.map(conditionKey).sort().join(" "),
-  };
+  const summary = `${STATUS_LABEL[worst]}: ${names.join(", ")}`;
+  const acknowledge = attention.map(conditionKey).sort().join(" ");
+  const dial = newestDial(attention);
+  return dial === null
+    ? { state: "attention", summary, acknowledge }
+    : {
+        ...unreachableStatus(dial, { summary, state: "attention" }),
+        acknowledge,
+      };
 }

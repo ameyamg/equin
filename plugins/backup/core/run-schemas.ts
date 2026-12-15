@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { wholeList } from "@plugins/packages/plugins/list-bound/core";
+import { UnreachableFailureSchema } from "@plugins/packages/plugins/unreachable/core";
 import type { BackupSourceReport, BackupTargetResult } from "./source-report";
 
 // The decoders of `backup_runs`' two jsonb columns — `manifest` and
@@ -109,6 +110,7 @@ export const BackupTargetResultSchema: z.ZodType<BackupTargetResult> = z.object(
         }),
       })
       .optional(),
+    unreachable: UnreachableFailureSchema.optional(),
   },
 );
 

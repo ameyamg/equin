@@ -2,6 +2,10 @@ import { stat } from "@plugins/packages/plugins/timed-fs/core";
 import { exponential } from "@plugins/packages/plugins/retry/core";
 import { authHeader, type DriveToken } from "./token";
 import { awakeTimeoutSignal } from "@plugins/packages/plugins/deadline/core";
+import {
+  UnreachableError,
+  unreachableCodeOf,
+} from "@plugins/packages/plugins/unreachable/core";
 
 /**
  * Upload one archive to Drive with Google's RESUMABLE upload protocol, for
@@ -29,6 +33,9 @@ import { awakeTimeoutSignal } from "@plugins/packages/plugins/deadline/core";
  * session URI is their credential, valid for a week — so an upload that
  * outlives an access token (a night the Mac sleeps through) is unaffected.
  */
+
+/** The host every Drive call goes to (metadata, upload sessions, chunks). */
+export const DRIVE_HOST = "www.googleapis.com";
 
 /** 64 MiB: a multiple of 256 KiB, as Drive requires for every non-final chunk. */
 export const DRIVE_CHUNK_BYTES = 256 * 1024 * 256;
@@ -89,6 +96,9 @@ export async function uploadToDrive(
   let stalls = 0;
   let recovered = 0;
   let confirmedAtLastFailure = -1;
+  // What the latest request threw (null when it was answered): a give-up
+  // whose last failure never reached Drive is thrown as an UnreachableError.
+  let lastThrown: unknown = null;
   // After any failure, ask Drive before sending again: the failed PUT may
   // have landed some (or all) of its bytes.
   let mustQuery = false;
@@ -103,8 +113,10 @@ export async function uploadToDrive(
       res = mustQuery
         ? await queryStatus(deps, uploadUrl, total)
         : await putChunk(deps, uploadUrl, file, offset, total);
+      lastThrown = null;
     } catch (err) {
       networkError = err instanceof Error ? err.message : String(err);
+      lastThrown = err;
     }
     let step: Step =
       res === undefined
@@ -138,10 +150,16 @@ export async function uploadToDrive(
         stalls > deps.maxStalls
           ? `${stalls} failures in a row with no progress`
           : `${recovered} failures in total`;
-      throw new Error(
+      const message =
         `Drive upload: gave up after ${why}, at ${offset} of ${total} bytes ` +
-          `confirmed; last error: ${step.error}`,
-      );
+        `confirmed; last error: ${step.error}`;
+      const code = unreachableCodeOf(lastThrown);
+      throw code === null
+        ? new Error(message)
+        : new UnreachableError(
+            { host: DRIVE_HOST, code, at: Date.now(), cause: lastThrown },
+            message,
+          );
     }
     await deps.sleep(stallDelay(stalls - 1));
   }

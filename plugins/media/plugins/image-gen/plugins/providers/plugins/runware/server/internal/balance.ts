@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   money,
-  type ReadResult,
+  type ReaderResult,
 } from "@plugins/integrations/plugins/billing/core";
 
 /**
@@ -51,7 +51,7 @@ export const RUNWARE_NO_KEY_DETAIL =
  * Runware unable to answer now, not a reading: it throws, and the read job
  * fails (the next due read asks again).
  */
-export function readBalanceAnswer(status: number, raw: string): ReadResult {
+export function readBalanceAnswer(status: number, raw: string): ReaderResult {
   let body: unknown;
   try {
     body = JSON.parse(raw);

@@ -2,6 +2,14 @@ import {
   SpawnFailedError,
   spawnExpectOk,
 } from "@plugins/infra/plugins/spawn/core";
+import {
+  UnreachableError,
+  unreachableCodeOfText,
+  type UnreachableCode,
+} from "@plugins/packages/plugins/unreachable/core";
+
+/** The host `gh api` calls (github.com's API). */
+const GH_API_HOST = "api.github.com";
 
 /** One `gh api` call's bound: a REST call, a few hundred ms when GitHub answers. */
 export const GH_API_TIMEOUT_MS = 30_000;
@@ -12,34 +20,42 @@ export const GH_API_TIMEOUT_MS = 30_000;
  * or the request, so it is a state to wait out — not a crash. A caller that
  * owes the work keeps owing it and asks again on its next signal.
  */
-export class GhUnreachableError extends Error {
+export class GhUnreachableError extends UnreachableError {
   constructor(
     readonly argv: readonly string[],
     /** gh's own words for it, first line. */
     readonly detail: string,
     cause: SpawnFailedError,
+    code: UnreachableCode,
   ) {
-    super(`could not reach GitHub (${detail})`, { cause });
+    super(
+      { host: GH_API_HOST, code, at: Date.now(), cause },
+      `could not reach GitHub (${detail})`,
+    );
     this.name = "GhUnreachableError";
   }
 }
 
 /**
- * The connect-level failures gh prints, lower-cased. gh writes
- * `error connecting to <host>` + `check your internet connection …` for a DNS
- * failure (its `printError`), and Go's own dial error for the rest
- * (`dial tcp …: connect: network is unreachable`).
+ * gh's own lead-in for a name that did not resolve (its `printError`:
+ * `error connecting to <host>` + `check your internet connection …`), which
+ * need not carry the resolver's words. Go's own dial errors for the rest
+ * (`dial tcp …: connect: network is unreachable`) are the OS's words,
+ * `unreachableCodeOfText`'s.
  */
-const UNREACHABLE = [
+const GH_DNS_LEAD_INS = [
   "error connecting to ",
   "check your internet connection",
-  "no such host",
-  "network is unreachable",
-  "no route to host",
-  "connection refused",
-  "temporary failure in name resolution",
-  "server misbehaving",
 ];
+
+/** The could-not-reach code a failed `gh api`'s stderr names, or `null`. */
+function ghUnreachableCode(stderr: string): UnreachableCode | null {
+  if (/\(HTTP \d{3}\)/.test(stderr)) return null;
+  const code = unreachableCodeOfText(stderr);
+  if (code !== null) return code;
+  const lower = stderr.toLowerCase();
+  return GH_DNS_LEAD_INS.some((p) => lower.includes(p)) ? "ENOTFOUND" : null;
+}
 
 /**
  * Why a failed `gh api` never reached GitHub, or `null` when it did (or may
@@ -49,9 +65,7 @@ const UNREACHABLE = [
  * have answered.
  */
 export function ghUnreachableDetail(stderr: string): string | null {
-  if (/\(HTTP \d{3}\)/.test(stderr)) return null;
-  const lower = stderr.toLowerCase();
-  if (!UNREACHABLE.some((p) => lower.includes(p))) return null;
+  if (ghUnreachableCode(stderr) === null) return null;
   return stderr.trim().split("\n")[0]?.trim() ?? "";
 }
 
@@ -75,8 +89,9 @@ export async function ghApiCall(
     return stdout;
   } catch (err) {
     if (!(err instanceof SpawnFailedError) || err.timedOut) throw err;
-    const detail = ghUnreachableDetail(err.stderr);
-    if (detail === null) throw err;
-    throw new GhUnreachableError(argv, detail, err);
+    const code = ghUnreachableCode(err.stderr);
+    if (code === null) throw err;
+    const detail = err.stderr.trim().split("\n")[0]?.trim() ?? "";
+    throw new GhUnreachableError(argv, detail, err, code);
   }
 }

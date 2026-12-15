@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { liveValue } from "@plugins/network/plugins/live/core";
+import { UnreachableFailureSchema } from "@plugins/packages/plugins/unreachable/core";
 
 /**
  * What the health report's Backup row needs, as one small value.
@@ -29,6 +30,13 @@ export const BackupHealthSchema = z.discriminatedUnion("kind", [
         status: z.enum(["ok", "partial", "failed"]),
         /** Epoch ms. */
         finishedAt: z.number(),
+        /**
+         * When the run fell short only because its targets never reached
+         * their hosts (every failed target carries `unreachable`, no source
+         * failed): the newest of those failures, which the row reads as
+         * caused by the internet. `null` otherwise, and for an `ok` run.
+         */
+        dial: UnreachableFailureSchema.nullable().default(null),
       })
       .nullable(),
     /**

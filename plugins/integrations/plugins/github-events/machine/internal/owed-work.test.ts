@@ -60,6 +60,7 @@ function harness(opts: { clock?: "readable" | "unreadable" } = {}) {
               stderr,
               ended: "exit 1",
             }),
+            "ENOTFOUND",
           ),
         ),
       );

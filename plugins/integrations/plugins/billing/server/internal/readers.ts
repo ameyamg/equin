@@ -13,8 +13,8 @@ import { ReportKind, type ReportRow } from "@plugins/reports/server";
 import {
   meterLevel,
   periodKey,
-  READ_FAILURES,
-  ReadResultSchema,
+  READER_FAILURES,
+  ReaderResultSchema,
   refreshMeter,
   setLiveMeterHeld,
   type LiveMeterDecl,
@@ -22,8 +22,13 @@ import {
   type MeterDecl,
   type MeterKind,
   type Reading,
+  type ReaderResult,
   type ReadResult,
 } from "../../core";
+import {
+  UnreachableError,
+  unreachableFailure,
+} from "@plugins/packages/plugins/unreachable/core";
 import { loadMeters } from "./served";
 import { ExternalService, type MeteredEntry } from "./service";
 import { _billingManualEntries, _billingReadings } from "./tables";
@@ -50,7 +55,7 @@ export interface BillingReaderEntry {
   /** `<service>.<meter>`. */
   readonly meter: string;
   readonly kind: MeterKind;
-  readonly read: (ctx: ReadContext) => Promise<ReadResult>;
+  readonly read: (ctx: ReadContext) => Promise<ReaderResult>;
 }
 
 export const BillingReader = defineServerContribution<BillingReaderEntry>(
@@ -69,7 +74,7 @@ export function defineBillingReader<
 >(
   service: { readonly entry: MeteredEntry<M> },
   meter: LiveMeterId<M>,
-  read: (ctx: ReadContext) => Promise<ReadResult>,
+  read: (ctx: ReadContext) => Promise<ReaderResult>,
 ): BillingReaderEntry {
   const { id, meters } = service.entry;
   const decl: MeterDecl | undefined = meters[meter];
@@ -83,7 +88,7 @@ export function defineBillingReader<
     meter: `${id}.${meter}`,
     kind,
     read: async (ctx) => {
-      const result = ReadResultSchema.parse(await read(ctx));
+      const result = ReaderResultSchema.parse(await read(ctx));
       if (result.ok && result.reading.kind !== kind)
         throw new Error(
           `[billing] ${id}.${meter} is a ${kind} meter; its reader read a ${result.reading.kind}`,
@@ -203,6 +208,33 @@ async function lastReadingOf(meter: string): Promise<Reading | null> {
 }
 
 /**
+ * One read: the reader's answer, or `unreachable` when it threw an
+ * `UnreachableError` (through a service client: `ServiceUnreachable`, which
+ * the client already told the internet monitor about) — the meter's state
+ * while the provider cannot be reached, which the health row reads as
+ * caused by the internet. Anything else it throws is thrown: the job retries.
+ */
+async function readOnce(
+  reader: BillingReaderEntry,
+  now: Date,
+): Promise<ReadResult> {
+  try {
+    return await reader.read({
+      now,
+      signal: awakeTimeoutSignal(READ_BUDGET_MS),
+    });
+  } catch (err) {
+    if (!(err instanceof UnreachableError)) throw err;
+    return {
+      ok: false,
+      reason: "unreachable",
+      detail: err.message,
+      dial: unreachableFailure(err),
+    };
+  }
+}
+
+/**
  * Read `meter` with its reader, store what it answered, and file its
  * reports. A meter the user marked unused since this read was queued is not
  * read: they said it is not theirs.
@@ -216,10 +248,7 @@ async function readMeter(meter: string): Promise<void> {
   if (await isMarkedNotHeld(meter)) return;
   const previous = await lastReadingOf(meter);
   const now = new Date();
-  const result = await reader.read({
-    now,
-    signal: awakeTimeoutSignal(READ_BUDGET_MS),
-  });
+  const result = await readOnce(reader, now);
   await storeReading(meter, result, now);
   const { decl, consoleUrl } = describeMeter(meter);
   for (const report of liveReports(meter, decl, consoleUrl, result, {
@@ -259,7 +288,9 @@ export function dueMeters(
     id: string;
     meter: MeterDecl;
     manual: ManualState | null;
-    live: { latest: { at: string } } | null;
+    live: {
+      latest: { at: string; result: { ok: boolean; reason?: string } };
+    } | null;
   }[],
   now: Date,
 ): string[] {
@@ -270,6 +301,12 @@ export function dueMeters(
     if (m.meter.source !== "live" || markedNotHeld(m.manual)) return [];
     const decl: LiveMeterDecl = m.meter;
     if (m.live === null) return [m.id];
+    // A read that never reached its provider is asked again at the next
+    // beat, not a cadence later: the provider may be back in a minute, and
+    // the meter must not read failed for hours (a backend restart also
+    // forgets the outage that explained it).
+    const { result } = m.live.latest;
+    if (!result.ok && result.reason === "unreachable") return [m.id];
     const age = now.getTime() - Date.parse(m.live.latest.at);
     return age + slackMs >= decl.everyMinutes * 60 * 1000 ? [m.id] : [];
   });
@@ -374,7 +411,8 @@ export const BILLING_LEVEL_REPORT_KIND = "billing-level";
 const ReadFailedSchema = z.object({
   meter: z.string(),
   label: z.string(),
-  reason: z.enum(READ_FAILURES),
+  // Never `unreachable`: a read that did not reach its provider files nothing.
+  reason: z.enum(READER_FAILURES),
   detail: z.string(),
   consoleUrl: z.string().nullable(),
 });
@@ -427,6 +465,8 @@ const LEVEL_RANK = { ok: 0, warn: 1, limit: 2 } as const;
  * - A balance that never expires files on the crossing only (its previous
  *   reading was at a lower level), keyed by that day: it has no reset or
  *   period to key it by, and a top-up then a new dip is a new report.
+ * - A read that never reached the provider files nothing (the health row
+ *   reads it as caused by the internet).
  * Pure.
  */
 export function liveReports(
@@ -439,6 +479,10 @@ export function liveReports(
   const { label } = decl;
   if (!result.ok) {
     if (result.reason === "no-credential" && previous === null) return [];
+    // Not the meter's failure: the provider could not be reached (the
+    // machine offline, its name not resolving). The health row shows it,
+    // caused by the internet; the next read asks again.
+    if (result.reason === "unreachable") return [];
     const data: ReadFailedData = {
       meter,
       label,

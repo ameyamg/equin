@@ -180,9 +180,17 @@ quotas of `google-maps-places` now.)
 
 `BillingReader(defineBillingReader(service, "<meter>", read))`, from the
 plugin holding the credential (server or machine barrel): `read({ now,
-signal })` answers a `ReadResult` — a reading of the meter's kind (another
+signal })` answers a `ReaderResult` — a reading of the meter's kind (another
 kind throws), or `no-credential` / `refused` / `unparseable` with a `detail`
-that tells the user what to do. Never a zero for a failure.
+that tells the user what to do. Never a zero for a failure. A reader that
+throws an `UnreachableError` (a service client's `ServiceUnreachable`, or
+one the reader classified itself and told the internet monitor about with
+`noteUnreachable` — `gh` for GitHub) is stored as the `unreachable` failure
+with its `dial` (the stored `ReadResult` is the reader's union plus that
+arm): a reader never writes it itself. It files no report; the meter reads
+`read-failed` carrying `dial`, and the Billing health row is caused by the
+internet when every meter needing a look is one. Such a meter is due again
+at the next hourly beat (`dueMeters`), not a cadence later.
 
 - `billing.refresh` (hourly cron, singleton): queues one `billing.read-meter`
   per live meter that is due (never read, or read `everyMinutes` ago, with 5
@@ -453,6 +461,7 @@ report for the period; the next crossing line, or a refusal, still files.
     - `network/live.LiveRowsCollection`
     - `network/live.liveValue`
     - `packages/list-bound.cappedList`
+    - `packages/unreachable.UnreachableFailureSchema`
     - `packages/wall-clock.wallClockToInstant`
     - `packages/wall-clock.zoneWallClock`
   - Exports (types):
@@ -492,6 +501,7 @@ report for the period; the next crossing line, or a refusal, still files.
     - `QuotaWarnAt`
     - `RateMeterDecl`
     - `RateWindow`
+    - `ReaderResult`
     - `ReadFailure`
     - `Reading`
     - `ReadResult`
@@ -557,6 +567,8 @@ report for the period; the next crossing line, or a refusal, still files.
     - `rate`
     - `RateMeterDeclSchema`
     - `READ_FAILURES`
+    - `READER_FAILURES`
+    - `ReaderResultSchema`
     - `ReadingSchema`
     - `ReadResultSchema`
     - `refreshMeter`

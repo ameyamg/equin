@@ -10,7 +10,13 @@ import {
 } from "@plugins/infra/plugins/jobs/core";
 import { isMain } from "@plugins/infra/plugins/runtime-identity/core";
 import { serveValue } from "@plugins/network/plugins/live/server";
-import { backupHealth, type BackupHealth } from "@plugins/backup/core";
+import {
+  backupHealth,
+  type BackupHealth,
+  type BackupSourceReport,
+  type BackupTargetResult,
+} from "@plugins/backup/core";
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 import { backupConfig } from "../../shared/config";
 import { _backupRuns } from "./tables";
 
@@ -29,7 +35,12 @@ export async function loadBackupHealth(): Promise<BackupHealth> {
   const tab = parseCrontab(cron);
 
   const [last] = await db
-    .select({ status: _backupRuns.status, finishedAt: _backupRuns.finishedAt })
+    .select({
+      status: _backupRuns.status,
+      finishedAt: _backupRuns.finishedAt,
+      manifest: _backupRuns.manifest,
+      targetResults: _backupRuns.targetResults,
+    })
     .from(_backupRuns)
     .where(
       and(isNotNull(_backupRuns.finishedAt), ne(_backupRuns.status, "running")),
@@ -55,10 +66,43 @@ export async function loadBackupHealth(): Promise<BackupHealth> {
       last.finishedAt === null ||
       last.status === "running"
         ? null
-        : { status: last.status, finishedAt: last.finishedAt.getTime() },
+        : {
+            status: last.status,
+            finishedAt: last.finishedAt.getTime(),
+            dial:
+              last.status === "ok"
+                ? null
+                : backupRunDial(last.manifest, last.targetResults),
+          },
     owed:
       latestStart === undefined ? null : owedAfter(tab, latestStart.startedAt),
   };
+}
+
+/**
+ * The failure that explains a run falling short — every failed target never
+ * reached its host, and no source failed — as the newest of them; `null`
+ * when the run has a gap of its own (a source, a target that was answered,
+ * a run with no target results). Old rows read through their decoders: a
+ * v1 manifest (no source list) or a target result with no `unreachable` is
+ * a gap of its own.
+ */
+export function backupRunDial(
+  manifest: { sources: readonly BackupSourceReport[] | object } | null,
+  targetResults: readonly BackupTargetResult[] | null,
+): UnreachableFailure | null {
+  if (manifest === null || targetResults === null) return null;
+  const { sources } = manifest;
+  if (!Array.isArray(sources)) return null;
+  if (sources.some((s: BackupSourceReport) => s.outcome === "failed"))
+    return null;
+  let newest: UnreachableFailure | null = null;
+  for (const t of targetResults) {
+    if (t.ok) continue;
+    if (t.unreachable === undefined) return null;
+    if (newest === null || t.unreachable.at > newest.at) newest = t.unreachable;
+  }
+  return newest;
 }
 
 /** The schedule's first and second firings after a run started. */

@@ -8,6 +8,7 @@ import { runBackupBody } from "./backup-body";
 import {
   claimBackupRun,
   closeBackupRow,
+  noteBackupUnreachable,
   listUnfinishedBackups,
   setBackupPid,
 } from "./run-state";
@@ -69,15 +70,19 @@ export const backupRunJob = defineSupervisedJob({
   // The `run` body: a backup has no command line of its own, so the child is
   // `./equin supervised-exec` running this function. The child writes its
   // own row (manifest, sizes, per-target results, `finished_at`) as its last
-  // act, which is why there is no `onEnded`: nothing outside the archive
-  // changes when a backup finishes, and `closeRow` covers a child that never
-  // got that far.
+  // act; `closeRow` covers a child that never got that far.
   // Debt: its child starts every plugin.
   wholeApp: {
     reason:
       "the backup body reads its sources, targets and exclusions through helpers outside the run body, which the build cannot follow yet",
   },
   run: (input, { runId }) => runBackupBody(runId, input.trigger),
+  // A target that never reached its host: the child cannot tell this
+  // backend's internet monitor (its own memory dies with it), so the backend
+  // does, seconds after the failure — an outage still under way opens back to
+  // it, and the Backup row folds. Idempotent: a failure the monitor already
+  // explained, or one before a probe that got through, asks nothing.
+  onEnded: (runId) => noteBackupUnreachable(runId),
 
   // The nightly tick, on the job itself. Recur on the user-configured cron;
   // empty disables. Read once at worker startup (a change takes effect on the

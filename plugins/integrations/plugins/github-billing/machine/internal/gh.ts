@@ -1,13 +1,17 @@
 import { z } from "zod";
-import { ghApiCall } from "@plugins/integrations/plugins/github-cli/core";
+import {
+  ghApiCall,
+  GhUnreachableError,
+} from "@plugins/integrations/plugins/github-cli/core";
+import { noteUnreachable } from "@plugins/infra/plugins/health/plugins/internet/server";
 import { SpawnFailedError } from "@plugins/infra/plugins/spawn/core";
-import type { ReadResult } from "@plugins/integrations/plugins/billing/core";
+import type { ReaderResult } from "@plugins/integrations/plugins/billing/core";
 import { NEEDS_USER_SCOPE_DETAIL } from "./usage";
 
 export const NO_GH_DETAIL =
   "Install the GitHub CLI and sign in: brew install gh && gh auth login";
 
-type Failure = Extract<ReadResult, { ok: false }>;
+type Failure = Extract<ReaderResult, { ok: false }>;
 
 /**
  * What a failed `gh api` said, as a read failure: not signed in →
@@ -41,9 +45,15 @@ export async function ghRead<T>(
     return { ok: false, reason: "no-credential", detail: NO_GH_DETAIL };
   let stdout: string;
   try {
-    // GitHub unreachable throws (GhUnreachableError): the job asks again.
     stdout = await ghApiCall(gh, [path], { signal });
   } catch (err) {
+    // GitHub never reached: told to the internet monitor (gh is no service
+    // client, so nothing else does), then thrown — the read job records it
+    // as the meter's `unreachable` state.
+    if (err instanceof GhUnreachableError) {
+      noteUnreachable(err);
+      throw err;
+    }
     if (err instanceof SpawnFailedError) {
       const failure = ghFailure(err.stderr);
       if (failure !== null) return failure;

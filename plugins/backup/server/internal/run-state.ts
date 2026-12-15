@@ -1,3 +1,5 @@
+import { noteUnreachable } from "@plugins/infra/plugins/health/plugins/internet/server";
+import { UnreachableError } from "@plugins/packages/plugins/unreachable/core";
 import { runtimeNamespace } from "@plugins/infra/plugins/runtime-identity/core";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@plugins/database/server";
@@ -164,4 +166,29 @@ export async function closeBackupRow(
     data: { runId, status: "failed", trigger: row.trigger, gaps },
     occurredAt: terminal.finishedAt.getTime(),
   });
+}
+
+/**
+ * Tell this backend's internet monitor about every target of `runId` that
+ * never reached its host (`unreachable` on its result). The supervised
+ * child recorded them; only a backend holds the monitor the health report
+ * reads outages from.
+ */
+export async function noteBackupUnreachable(runId: string): Promise<void> {
+  const [row] = await db
+    .select({ targetResults: _backupRuns.targetResults })
+    .from(_backupRuns)
+    .where(eq(_backupRuns.id, runId));
+  for (const t of row?.targetResults ?? []) {
+    if (t.unreachable === undefined) continue;
+    const { host, code, at } = t.unreachable;
+    noteUnreachable(
+      new UnreachableError({
+        host,
+        code,
+        at,
+        cause: `backup run ${runId}, target ${t.targetId}`,
+      }),
+    );
+  }
 }

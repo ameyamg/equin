@@ -2,9 +2,14 @@ import { eq } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import { getConfig } from "@plugins/config_v2/server";
 import { fileReportFromProcess } from "@plugins/reports/plugins/outbox/plugins/file/core";
+import {
+  UnreachableError,
+  unreachableFailure,
+} from "@plugins/packages/plugins/unreachable/core";
 import type {
   BackupSourceFailed,
   BackupSourceReport,
+  BackupTargetResult,
 } from "@plugins/backup/core";
 import { assembleArchive } from "./assemble-archive";
 import { BackupTarget } from "./contribution";
@@ -114,10 +119,16 @@ export async function runBackupBody(
 
   const results = await Promise.all(
     targets.map((t) =>
-      t.run(archive).catch((err) => ({
+      t.run(archive).catch((err): BackupTargetResult => ({
         targetId: t.id,
-        ok: false as const,
+        ok: false,
         detail: err instanceof Error ? err.message : String(err),
+        // A target whose host was never reached says so (it threw an
+        // UnreachableError): the health row reads it as caused by the
+        // internet.
+        ...(err instanceof UnreachableError
+          ? { unreachable: unreachableFailure(err) }
+          : {}),
       })),
     ),
   );

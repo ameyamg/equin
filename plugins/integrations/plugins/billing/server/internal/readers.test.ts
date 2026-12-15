@@ -103,13 +103,17 @@ describe("dueMeters", () => {
             id: "b",
             meter: decl(60),
             manual: null,
-            live: { latest: { at: "2026-12-11T11:08:00Z" } },
+            live: {
+              latest: { at: "2026-12-11T11:08:00Z", result: { ok: true } },
+            },
           },
           {
             id: "c",
             meter: decl(360),
             manual: null,
-            live: { latest: { at: "2026-12-11T11:08:00Z" } },
+            live: {
+              latest: { at: "2026-12-11T11:08:00Z", result: { ok: true } },
+            },
           },
           // Due, but the user said they do not use it: never read.
           {
@@ -138,6 +142,37 @@ describe("dueMeters", () => {
       ),
     ).toEqual(["a", "b"]);
   });
+  test("a read that never reached its provider is due at the next beat", () => {
+    expect(
+      dueMeters(
+        [
+          {
+            id: "u",
+            meter: decl(360),
+            manual: null,
+            live: {
+              latest: {
+                at: "2026-12-11T11:08:00Z",
+                result: { ok: false, reason: "unreachable" },
+              },
+            },
+          },
+          {
+            id: "r",
+            meter: decl(360),
+            manual: null,
+            live: {
+              latest: {
+                at: "2026-12-11T11:08:00Z",
+                result: { ok: false, reason: "refused" },
+              },
+            },
+          },
+        ],
+        now,
+      ),
+    ).toEqual(["u"]);
+  });
 });
 
 describe("liveReports", () => {
@@ -152,6 +187,27 @@ describe("liveReports", () => {
       { now, previous: null },
     );
     expect(r?.kind).toBe(BILLING_READ_FAILED_REPORT_KIND);
+  });
+  test("a read that never reached the provider files nothing: the health row shows it", () => {
+    expect(
+      liveReports(
+        "acme.balance",
+        decls.balance,
+        null,
+        {
+          ok: false,
+          reason: "unreachable",
+          detail: "could not reach api.acme.test",
+          dial: {
+            kind: "unreachable",
+            host: "api.acme.test",
+            code: "ENOTFOUND",
+            at: now.getTime(),
+          },
+        },
+        { now, previous: null },
+      ),
+    ).toEqual([]);
   });
   test("no credential files nothing: the meter is not set up, not failing", () => {
     expect(

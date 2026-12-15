@@ -21371,6 +21371,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `infra/endpoints.implement`
       - `infra/entities.defaultNow`
       - `infra/entities.defineEntity`
+      - `infra/health/internet.noteUnreachable`
       - `infra/jobs/supervised-job.defineSupervisedJob`
       - `infra/paths.backupsDir`
       - `network/live.serveValue`
@@ -21400,6 +21401,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `infra/entities.entityRef`
       - `network/live.liveValue`
       - `packages/list-bound.wholeList`
+      - `packages/unreachable.UnreachableFailureSchema`
       - `primitives/pane.defineRoute`
     - Exports (types):
       - `BackupArchive`
@@ -47460,6 +47462,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/deploy/box-link/link`
               - `apps/deploy/box-link/site-row`
+              - `backup`
+              - `debug/billing`
+              - `integrations/github-billing`
               - `integrations/github-events`
     - **`host`** — How much of the shared host machine may I take right now, and is the box still healthy? — the host-wide admission pools (host-admission), the heavy git/filesystem read budget declared through them (host-read-pool), the box's load snapshot (contention), and the 'the box is in trouble' latch plus the shed engine that rides it (duress).
       - Plugins:
@@ -51382,6 +51387,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live.LiveRowsCollection`
           - `network/live.liveValue`
           - `packages/list-bound.cappedList`
+          - `packages/unreachable.UnreachableFailureSchema`
           - `packages/wall-clock.wallClockToInstant`
           - `packages/wall-clock.zoneWallClock`
         - Exports (types):
@@ -51421,6 +51427,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `QuotaWarnAt`
           - `RateMeterDecl`
           - `RateWindow`
+          - `ReaderResult`
           - `ReadFailure`
           - `Reading`
           - `ReadResult`
@@ -51486,6 +51493,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `rate`
           - `RateMeterDeclSchema`
           - `READ_FAILURES`
+          - `READER_FAILURES`
+          - `ReaderResultSchema`
           - `ReadingSchema`
           - `ReadResultSchema`
           - `refreshMeter`
@@ -51561,6 +51570,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses:
           - `infra/spawn.spawnExpectOk`
           - `infra/spawn.SpawnFailedError`
+          - `packages/unreachable.UnreachableCode`
+          - `packages/unreachable.unreachableCodeOfText`
+          - `packages/unreachable.UnreachableError`
         - Exports (values):
           - `GH_API_TIMEOUT_MS`
           - `ghApiCall`
@@ -56190,11 +56202,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `apps/deploy/box-link`
           - `apps/deploy/box-link/link`
+          - `backup`
+          - `backup/targets/google-drive`
           - `infra/health/internet`
           - `infra/mcp/browser`
           - `infra/safe-fetch`
           - `infra/ssh`
           - `integrations/billing`
+          - `integrations/github-cli`
           - `integrations/github-events`
           - `media/image-gen/providers/google`
           - `media/image-gen/providers/runware`

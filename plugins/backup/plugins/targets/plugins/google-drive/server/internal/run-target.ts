@@ -13,6 +13,8 @@ import { ensureFolder } from "./folder";
 import { uploadToDrive } from "./upload";
 import { pruneOldBackups } from "./retention";
 import { DriveTokenError, type DriveToken } from "./token";
+import { DRIVE_HOST } from "./upload";
+import { classifyNetworkError } from "@plugins/packages/plugins/unreachable/core";
 
 export async function runGoogleDriveTarget(
   archive: BackupArchive,
@@ -29,7 +31,10 @@ export async function runGoogleDriveTarget(
   } catch (err) {
     // A grant revoked mid-run still offers Grant access.
     if (err instanceof DriveTokenError) return tokenFailureResult(err.failure);
-    throw err;
+    // Drive never reached (the machine offline): thrown as an UnreachableError,
+    // which the run records on the target and the health row reads as caused
+    // by the internet.
+    throw classifyNetworkError(err, DRIVE_HOST);
   }
 }
 

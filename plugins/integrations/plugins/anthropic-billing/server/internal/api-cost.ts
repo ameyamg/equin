@@ -9,7 +9,7 @@ import {
   periodKey,
   periodResetsAt,
   periodStartsAt,
-  type ReadResult,
+  type ReaderResult,
 } from "@plugins/integrations/plugins/billing/core";
 import {
   defineBillingReader,
@@ -69,7 +69,7 @@ export const NO_ADMIN_KEY_DETAIL =
  * `getTokenFromCentral`) or another token failure is a fault, thrown.
  */
 async function adminKey(): Promise<
-  { ok: true; key: string } | Extract<ReadResult, { ok: false }>
+  { ok: true; key: string } | Extract<ReaderResult, { ok: false }>
 > {
   const res = await getTokenFromCentral({
     providerId: ANTHROPIC_ADMIN_PROVIDER_ID,
@@ -87,7 +87,10 @@ async function adminKey(): Promise<
 }
 
 /** This UTC month's API cost: every page of the cost report from the month's start. */
-async function readApiCost({ now, signal }: ReadContext): Promise<ReadResult> {
+async function readApiCost({
+  now,
+  signal,
+}: ReadContext): Promise<ReaderResult> {
   const key = await adminKey();
   if (!key.ok) return key;
   const period = periodKey(COST_MONTH, now);

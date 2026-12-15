@@ -1,3 +1,4 @@
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 import {
   formatMoney,
   METER_STATUSES,
@@ -132,6 +133,7 @@ export const FAILURE_LABEL: Record<ReadFailure, string> = {
   "no-credential": "No credential",
   refused: "Refused",
   unparseable: "Unreadable answer",
+  unreachable: "Couldn't reach the provider",
 };
 
 /** A live meter's read interval in words: `every 60 min`, `every 6 h`. */
@@ -307,4 +309,21 @@ export function summarize(
       .filter((i) => needsLook(i.status))
       .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status]),
   };
+}
+
+/**
+ * The failure that explains every meter needing a look at once — each one's
+ * read never reached its provider — as the newest of them (a row has one
+ * time to fold by); `null` when one of them needs a look for a reason of
+ * its own.
+ */
+export function newestDial(
+  items: readonly BillingItem[],
+): UnreachableFailure | null {
+  let newest: UnreachableFailure | null = null;
+  for (const { state } of items) {
+    if (state.kind !== "read-failed" || state.dial === null) return null;
+    if (newest === null || state.dial.at > newest.at) newest = state.dial;
+  }
+  return newest;
 }

@@ -7,7 +7,11 @@ answers gh's stdout and throws one of two errors:
   `error connecting to <host>` (DNS) and Go's dial errors (`no such host`,
   `network is unreachable`, `no route to host`, `connection refused`). A
   laptop whose network is not back yet at a wake hits this. It is a state to
-  wait out, not a crash.
+  wait out, not a crash. It is an `UnreachableError` (`packages/unreachable`:
+  host `api.github.com`, the code read from gh's words by
+  `unreachableCodeOfText`, gh's own DNS lead-in `ENOTFOUND`), so a caller
+  hands it to the internet monitor (`noteUnreachable`) and a billing read
+  stores it as `unreachable` (`github-billing`).
 - `SpawnFailedError`: GitHub answered with an error. Its stderr names the
   HTTP status, so a caller can tell a 404 from a 5xx.
 
@@ -28,6 +32,9 @@ and `github-billing`.
   - Uses:
     - `infra/spawn.spawnExpectOk`
     - `infra/spawn.SpawnFailedError`
+    - `packages/unreachable.UnreachableCode`
+    - `packages/unreachable.unreachableCodeOfText`
+    - `packages/unreachable.UnreachableError`
   - Exports (values):
     - `GH_API_TIMEOUT_MS`
     - `ghApiCall`

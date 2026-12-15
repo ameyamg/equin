@@ -2,7 +2,11 @@ import type { HealthStatus } from "@plugins/shell/plugins/health-report/core";
 import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 import { INTERNET_CAUSE } from "./outages";
 
-type FailingStatus = Extract<HealthStatus, { state: "critical" | "attention" }>;
+type FailingState = "critical" | "attention";
+type FailingStatus<S extends FailingState> = Extract<
+  HealthStatus,
+  { state: S }
+>;
 
 /**
  * A row's status for a failure that never reached its host: red (or amber —
@@ -17,13 +21,21 @@ type FailingStatus = Extract<HealthStatus, { state: "critical" | "attention" }>;
  */
 export function unreachableStatus(
   failure: UnreachableFailure,
+  words: { summary: string; title?: string },
+): FailingStatus<"critical">;
+export function unreachableStatus<S extends FailingState>(
+  failure: UnreachableFailure,
+  words: { summary: string; title?: string; state: S },
+): FailingStatus<S>;
+export function unreachableStatus(
+  failure: UnreachableFailure,
   words: {
     summary: string;
     title?: string;
     /** Default `critical`. */
-    state?: "critical" | "attention";
+    state?: FailingState;
   },
-): FailingStatus {
+): FailingStatus<FailingState> {
   const causedBy = { cause: INTERNET_CAUSE, at: failure.at };
   const { summary, title } = words;
   return words.state === "attention"

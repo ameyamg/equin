@@ -36,7 +36,7 @@ describe("backupVerdict", () => {
     const v = verdict({
       kind: "active",
       running: false,
-      last: { status: "ok", finishedAt: at },
+      last: { status: "ok", finishedAt: at, dial: null },
       owed,
     });
     expect(v.status.state).toBe("ok");
@@ -48,7 +48,7 @@ describe("backupVerdict", () => {
     const data: BackupHealth = {
       kind: "active",
       running: false,
-      last: { status: "ok", finishedAt: at },
+      last: { status: "ok", finishedAt: at, dial: null },
       owed,
     };
     expect(ready(data, owed.dueAt + 60_000).state).toBe("ok");
@@ -67,7 +67,7 @@ describe("backupVerdict", () => {
         {
           kind: "active",
           running: true,
-          last: { status: "ok", finishedAt: at - DAY },
+          last: { status: "ok", finishedAt: at - DAY, dial: null },
           owed,
         },
         owed.staleAt + 1,
@@ -81,18 +81,47 @@ describe("backupVerdict", () => {
         ready({
           kind: "active",
           running: false,
-          last: { status, finishedAt: at },
+          last: { status, finishedAt: at, dial: null },
           owed,
         }).state,
       ).toBe("attention");
     }
   });
 
+  test("a run whose only gaps never reached their hosts is caused by the internet", () => {
+    const dial = {
+      kind: "unreachable" as const,
+      host: "www.googleapis.com",
+      code: "ENOTFOUND" as const,
+      at: at - 1_000,
+    };
+    expect(
+      ready({
+        kind: "active",
+        running: false,
+        last: { status: "failed", finishedAt: at, dial },
+        owed,
+      }),
+    ).toMatchObject({
+      state: "attention",
+      title: "Last backup failed",
+      causedBy: { cause: "internet", at: dial.at },
+    });
+    expect(
+      ready({
+        kind: "active",
+        running: false,
+        last: { status: "failed", finishedAt: at, dial: null },
+        owed,
+      }),
+    ).not.toHaveProperty("causedBy");
+  });
+
   test("a run in progress pulses and keeps the latest finished verdict", () => {
     const s = ready({
       kind: "active",
       running: true,
-      last: { status: "failed", finishedAt: at },
+      last: { status: "failed", finishedAt: at, dial: null },
       owed,
     });
     expect(s).toMatchObject({ state: "attention", transitioning: true });

@@ -495,8 +495,39 @@ describe("live meters", () => {
       kind: "read-failed",
       reason: "refused",
       detail: "check the key",
+      dial: null,
       at: "2026-12-11T11:00:00.000Z",
       last: { reading, at: "2026-12-10T11:00:00.000Z" },
+    });
+    expect(meterStatus(s)).toBe("failed");
+  });
+
+  test("a read that never reached its provider keeps the dial", () => {
+    const dial = {
+      kind: "unreachable" as const,
+      host: "api.example.com",
+      code: "ENOTFOUND" as const,
+      at: Date.parse("2026-12-11T11:00:00.000Z"),
+    };
+    const s = meterState(
+      liveRow({
+        latest: {
+          result: {
+            ok: false,
+            reason: "unreachable",
+            detail: "could not reach api.example.com",
+            dial,
+          },
+          at: "2026-12-11T11:00:00.000Z",
+        },
+        lastReading: null,
+      }),
+      now,
+    );
+    expect(s).toMatchObject({
+      kind: "read-failed",
+      reason: "unreachable",
+      dial,
     });
     expect(meterStatus(s)).toBe("failed");
   });

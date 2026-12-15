@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type {
   Money,
-  ReadResult,
+  ReaderResult,
 } from "@plugins/integrations/plugins/billing/core";
 
 // GitHub's enhanced billing platform, read through `gh api`:
@@ -54,7 +54,9 @@ export type PlanAllowance =
 /** The plan's allowance, or why there is none to measure against. */
 export function planAllowance(
   user: GhUser,
-): { ok: true; allowance: PlanAllowance } | Extract<ReadResult, { ok: false }> {
+):
+  | { ok: true; allowance: PlanAllowance }
+  | Extract<ReaderResult, { ok: false }> {
   if (user.plan === null || user.plan === undefined)
     return {
       ok: false,
@@ -104,7 +106,7 @@ export function actionsComputeReading(
   allowance: PlanAllowance,
   window: MonthWindow,
   forecast: (used: number) => number | null,
-): ReadResult {
+): ReaderResult {
   const minutes = items.filter(
     (i) => isProduct(i, "actions") && unitClass(i.unitType) === "minutes",
   );
@@ -139,7 +141,7 @@ export function storageReading(
   items: readonly UsageItem[],
   allowance: PlanAllowance,
   window: MonthWindow,
-): ReadResult {
+): ReaderResult {
   const unknown = items.filter(
     (i) =>
       isProduct(i, "actions", "packages") &&
@@ -181,7 +183,7 @@ export function storageReading(
 }
 
 /** What GitHub bills this month: every item's `netAmount` (after the included usage), in USD. */
-export function spendReading(items: readonly UsageItem[]): ReadResult {
+export function spendReading(items: readonly UsageItem[]): ReaderResult {
   const net = items.reduce((s, i) => s + i.netAmount, 0);
   if (net < 0)
     return {

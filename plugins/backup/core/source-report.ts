@@ -1,3 +1,5 @@
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
+
 /**
  * What became of one source during the assembly.
  *
@@ -99,4 +101,11 @@ export interface BackupTargetResult {
   needsConsent?: boolean;
   /** When needsConsent, the OAuth provider + scopes the user must grant to fix it. */
   consent?: { providerId: string; scopes: string[] };
+  /**
+   * When the target failed because it never reached its host (the name did
+   * not resolve, no route: the machine offline) — the target threw an
+   * `UnreachableError`. The Backup health row reads a run whose every gap is
+   * one as caused by the internet. Absent on rows written before it existed.
+   */
+  unreachable?: UnreachableFailure;
 }

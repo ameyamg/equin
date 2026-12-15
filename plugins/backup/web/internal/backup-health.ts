@@ -2,6 +2,8 @@ import type { ResourceResult } from "@plugins/network/plugins/live/plugins/live-
 import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
 import type { BackupHealth } from "../../core";
+import { unreachableStatus } from "@plugins/infra/plugins/health/plugins/internet/core";
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 
 export interface BackupVerdict {
   status: HealthStatus;
@@ -18,7 +20,8 @@ export interface BackupVerdict {
  *
  * - activated, latest finished run `ok` → green;
  * - latest finished run `partial` or `failed` (a run with no storage target
- *   enabled is recorded `failed`) → attention;
+ *   enabled is recorded `failed`) → attention; caused by the internet when
+ *   its only gaps were targets that never reached their hosts (`dial`);
  * - the schedule missed a whole firing since the latest run started (its
  *   `staleAt` passed) → attention, whatever that run's outcome: the schedule
  *   has stopped, and an ever-older "Last backup" must not stay green;
@@ -113,18 +116,31 @@ function activeStatus(
           }
         : { state: "ok", summary: `Last backup ${when}` };
     case "partial":
-      return {
-        state: "attention",
+      return shortfall(h.last.dial, h.running, {
         title: "Last backup was partial",
         summary: `Some sources or targets were missed, ${when}${running}`,
-        transitioning: h.running,
-      };
+      });
     case "failed":
-      return {
-        state: "attention",
+      return shortfall(h.last.dial, h.running, {
         title: "Last backup failed",
         summary: `Nothing was stored, ${when}${running}`,
-        transitioning: h.running,
-      };
+      });
   }
+}
+
+/**
+ * A run that fell short: attention in its own words — caused by the internet
+ * when every gap was a target that never reached its host (`dial`), so it
+ * folds while the machine was offline.
+ */
+function shortfall(
+  dial: UnreachableFailure | null,
+  running: boolean,
+  words: { title: string; summary: string },
+): HealthStatus {
+  const status =
+    dial === null
+      ? { state: "attention" as const, ...words }
+      : unreachableStatus(dial, { ...words, state: "attention" });
+  return { ...status, transitioning: running };
 }

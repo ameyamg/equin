@@ -5,7 +5,7 @@ import {
   periodKey,
   periodResetsAt,
   periodStartsAt,
-  type ReadResult,
+  type ReaderResult,
 } from "@plugins/integrations/plugins/billing/core";
 import {
   declareExternalService,
@@ -85,7 +85,7 @@ async function readUsage(
       allowance: PlanAllowance | null;
       window: MonthWindow;
     }
-  | Extract<ReadResult, { ok: false }>
+  | Extract<ReaderResult, { ok: false }>
 > {
   const user = await ghRead("user", GhUserSchema, signal);
   if (!user.ok) return user;

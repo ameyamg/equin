@@ -11,6 +11,7 @@ import {
 import {
   billingItems,
   conditionKey,
+  newestDial,
   readingText,
   summarize,
   worstStatus,
@@ -215,5 +216,55 @@ describe("conditionKey", () => {
   test("names the meter, its status and the period it belongs to", () => {
     const [missing] = billingItems([row("m", null)], now);
     expect(conditionKey(missing!)).toBe("m:missing@");
+  });
+});
+
+describe("newestDial", () => {
+  const dialAt = (host: string, at: string) => ({
+    kind: "unreachable" as const,
+    host,
+    code: "ENOTFOUND" as const,
+    at: Date.parse(at),
+  });
+  const unreachable = (id: string, at: string) =>
+    liveRow(id, {
+      latest: {
+        result: {
+          ok: false,
+          reason: "unreachable",
+          detail: "could not reach",
+          dial: dialAt(id, at),
+        },
+        at,
+      },
+      lastReading: null,
+    });
+
+  test("every failing meter never reached its provider: the newest dial explains them", () => {
+    const items = billingItems(
+      [
+        unreachable("a", "2026-12-11T09:00:00.000Z"),
+        unreachable("b", "2026-12-11T10:00:00.000Z"),
+      ],
+      now,
+    );
+    expect(newestDial(summarize(items, now).attention)).toEqual(
+      dialAt("b", "2026-12-11T10:00:00.000Z"),
+    );
+  });
+
+  test("one meter failing for its own reason keeps the row's own failure", () => {
+    const refused = liveRow("c", {
+      latest: {
+        result: { ok: false, reason: "refused", detail: "401" },
+        at: "2026-12-11T09:00:00.000Z",
+      },
+      lastReading: null,
+    });
+    const items = billingItems(
+      [unreachable("a", "2026-12-11T09:00:00.000Z"), refused],
+      now,
+    );
+    expect(newestDial(summarize(items, now).attention)).toBeNull();
   });
 });

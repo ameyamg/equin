@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { UnreachableError } from "@plugins/packages/plugins/unreachable/core";
 import { uploadToDrive, type DriveUploadDeps } from "./upload";
 
 const KIB256 = 256 * 1024;
@@ -212,6 +213,35 @@ describe("uploadToDrive", () => {
     ).rejects.toThrow(
       /gave up after 4 failures in a row with no progress, at 0 of \d+ bytes confirmed; last error: The socket connection was closed unexpectedly/,
     );
+  });
+
+  test("a give-up whose last failure never reached Drive is an UnreachableError", async () => {
+    const drive = fakeDrive(SIZE);
+    const offline: DriveUploadDeps["fetch"] = async (input, init) => {
+      // The session opens; every chunk after it finds no route.
+      if (init.method === "POST") return drive.fetchImpl(input, init);
+      const err = new Error(
+        "Unable to connect. Is the computer able to access the url?",
+      );
+      (err as Error & { code: string }).code = "ENETUNREACH";
+      throw err;
+    };
+    const err = await uploadToDrive(
+      archive,
+      "folder",
+      "a.tar.gz",
+      tok,
+      deps(offline, []),
+    ).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(UnreachableError);
+    expect(err).toMatchObject({
+      host: "www.googleapis.com",
+      code: "ENETUNREACH",
+    });
+    expect((err as Error).message).toMatch(/gave up after 4 failures in a row/);
   });
 
   test("gives up after maxFailures even when every failure made progress", async () => {

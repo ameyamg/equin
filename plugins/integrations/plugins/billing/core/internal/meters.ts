@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UnreachableFailureSchema } from "@plugins/packages/plugins/unreachable/core";
 import { MoneySchema } from "./money";
 import { periodKey, PeriodSchema, type Period } from "./period";
 
@@ -434,24 +435,53 @@ export const ReadingSchema = z.discriminatedUnion("kind", [
 ]);
 export type Reading = z.infer<typeof ReadingSchema>;
 
-/** Why a read gave no reading. */
-export const READ_FAILURES = [
+/** Why a reader's read gave no reading: what a reader answers itself. */
+export const READER_FAILURES = [
   "no-credential",
   "refused",
   "unparseable",
 ] as const;
+
+/**
+ * Why a read gave no reading: a reader's own answer, or `unreachable` — the
+ * read never reached the provider (the reader threw an `UnreachableError`:
+ * the machine offline, the provider's name not resolving). The billing
+ * read job records that one; a reader never answers it.
+ */
+export const READ_FAILURES = [...READER_FAILURES, "unreachable"] as const;
 export type ReadFailure = (typeof READ_FAILURES)[number];
 
 /**
  * What one read of a meter answered. A failure is the meter's state
- * ("failed 2 h ago: 401"), never a zero reading.
+ * ("failed 2 h ago: 401"), never a zero reading. An `unreachable` one keeps
+ * the failure's facts (`dial`): the health row reads it as caused by the
+ * internet.
  */
-export const ReadResultSchema = z.discriminatedUnion("ok", [
-  z.object({ ok: z.literal(true), reading: ReadingSchema }),
+const ReadingResultSchema = z.object({
+  ok: z.literal(true),
+  reading: ReadingSchema,
+});
+const ReaderFailureSchema = z.object({
+  ok: z.literal(false),
+  reason: z.enum(READER_FAILURES),
+  detail: z.string(),
+});
+
+/** What a reader answers: a reading, or one of {@link READER_FAILURES}. */
+export const ReaderResultSchema = z.union([
+  ReadingResultSchema,
+  ReaderFailureSchema,
+]);
+export type ReaderResult = z.infer<typeof ReaderResultSchema>;
+
+export const ReadResultSchema = z.union([
+  ReadingResultSchema,
+  ReaderFailureSchema,
   z.object({
     ok: z.literal(false),
-    reason: z.enum(READ_FAILURES),
+    reason: z.literal("unreachable"),
     detail: z.string(),
+    dial: UnreachableFailureSchema,
   }),
 ]);
 export type ReadResult = z.infer<typeof ReadResultSchema>;

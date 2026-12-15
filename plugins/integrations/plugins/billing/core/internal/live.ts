@@ -1,3 +1,4 @@
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 import { z } from "zod";
 import { nullable } from "@plugins/fields/core";
 import { jsonField } from "@plugins/fields/plugins/json/plugins/config/core";
@@ -193,6 +194,8 @@ export type MeterState =
       kind: "read-failed";
       reason: ReadFailure;
       detail: string;
+      /** The read never reached the provider (`reason` `unreachable`): its facts. */
+      dial: UnreachableFailure | null;
       at: string;
       last: { reading: Reading; at: string } | null;
     };
@@ -372,7 +375,8 @@ function unleveledState(row: MeterRow, now: Date): Unleveled {
       const r = l.latest.result;
       if (r.ok) {
         // A read that threw stores nothing (a 5xx, a timeout: the job
-        // retries), so a reading older than two cadences no longer says
+        // retries — one that never reached the provider is stored
+        // `unreachable`), so a reading older than two cadences no longer says
         // where the meter stands: it reads unconfirmed, never as current.
         const staleAt =
           Date.parse(l.latest.at) +
@@ -393,6 +397,7 @@ function unleveledState(row: MeterRow, now: Date): Unleveled {
         kind: "read-failed",
         reason: r.reason,
         detail: r.detail,
+        dial: r.reason === "unreachable" ? r.dial : null,
         at: l.latest.at,
         last: l.lastReading,
       };
