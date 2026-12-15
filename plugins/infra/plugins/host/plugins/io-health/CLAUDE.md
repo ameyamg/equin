@@ -110,6 +110,8 @@ enough ticks.
     - `primitives/css/inline.Inline`
     - `reports.Reports`
     - `shell/health-report.HealthReport`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
 - Server:
   - Contributes:
     - `report-kind` "host-io-degraded"

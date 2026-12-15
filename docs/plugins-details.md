@@ -3065,9 +3065,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `SiteLive.Section` "server" → `ServerSection`
                   - `SiteLive.Action` "retry" → `RetryAction`
                   - `SiteLive.Action` "open-site" → `OpenSiteAction`
-                - Uses: 21 symbols — full list in [`plugins/apps/plugins/deploy/plugins/box-link/plugins/site-row/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/box-link/plugins/site-row/REFERENCE.md)
+                - Uses: 22 symbols — full list in [`plugins/apps/plugins/deploy/plugins/box-link/plugins/site-row/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/box-link/plugins/site-row/REFERENCE.md)
+                  - `shell/health-report` ×4
                   - `network/live/live-state` ×3
-                  - `shell/health-report` ×3
                   - `primitives/css/ui-kit` ×2
                   - `fields/date/format.useDateFormatter`
                   - `infra/endpoints.useEndpointMutation`
@@ -3130,6 +3130,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/relative-time.RelativeTime`
               - `primitives/relative-time.useNow`
               - `shell/health-report.HealthReport`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
               - `ui/icons.Icon`
           - Server:
             - Contributes:
@@ -10054,6 +10056,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.Button`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
             - Exports (values):
               - `MailAppCalloutView`
               - `mailAppHop`
@@ -10634,6 +10638,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `EmailFlow`
               - `EmailFlowView`
+          - Core:
+            - Uses:
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
+            - Exports (types):
+              - `EmailFlow`
+              - `EmailFlowStep`
+              - `EmailHopEntry`
+              - `EmailHopId`
+              - `EmailHopLevel`
+              - `EmailHopStatus`
+              - `EmailHopVerdict`
+            - Exports (values):
+              - `EMAIL_HOP_IDS`
+              - `emailFlow`
+              - `focusIndex`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --border`
@@ -10648,19 +10668,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/cache`
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/hop-probes.tsx` (debt)
-          - Core:
-            - Exports (types):
-              - `EmailFlow`
-              - `EmailFlowStep`
-              - `EmailHopEntry`
-              - `EmailHopId`
-              - `EmailHopLevel`
-              - `EmailHopStatus`
-              - `EmailHopVerdict`
-            - Exports (values):
-              - `EMAIL_HOP_IDS`
-              - `emailFlow`
-              - `focusIndex`
         - **`isle-building`** — Mail's building on Isle: a post office built as a giant cast-iron pillar box in faded post-office red (the app's colour only on its signal flag) — letters fly into its slot, the signal arm rises when one lands, a carrier pigeon comes and goes.
           - Web:
             - Contributes: `Isle.Building` "mail"
@@ -11147,6 +11154,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/text.Text`
               - `primitives/relative-time.useNow`
               - `shell/health-report.HealthReport`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
             - Exports (values): `SortedMailCoverage`
           - Server:
             - Contributes:
@@ -21017,6 +21026,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit.Button`
           - `primitives/link-gesture/new-tab.NewTabButton`
           - `shell/health-report.HealthReport`
+          - `shell/health-report.HealthStatus`
+          - `shell/health-report.ownFailure`
     - **`privileged-access`** — Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse; one grant's card as its own pane (privilegedGrantPane, grant/:grantId), what a pgr-… id opens. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. The health report's open windows: one info row per open grant (a box window, a main write window, live account writes) saying until when and why, expanding to its GrantCard (Close now); nothing while none is open. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
       - Web:
         - Slots:
@@ -21343,8 +21354,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Pane.Register` "backup-run"
       - `DebugApp.Sidebar` "Backup"
       - `HealthReport.Row` "Backup"
-    - Uses: 26 symbols — full list in [`plugins/backup/REFERENCE.md`](../plugins/backup/REFERENCE.md)
+    - Uses: 28 symbols — full list in [`plugins/backup/REFERENCE.md`](../plugins/backup/REFERENCE.md)
       - `primitives/pane` ×5
+      - `shell/health-report` ×3
       - `network/live` ×2
       - `primitives/css/spacing` ×2
       - `runs` ×2
@@ -21361,7 +21373,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `primitives/detail-sections.defineDetailSections`
       - `primitives/icon-button.IconButton`
       - `primitives/loading.Loading`
-      - `shell/health-report.HealthReport`
       - `ui/icons.Icon`
     - Exports (values):
       - `backupPane`
@@ -30557,7 +30568,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Shell.Sidebar` "Claude account" → `ClaudeAccountFoot`
           - `ConfigV2.WebRegister` "runtime-sdk-auto-resume"
           - `ConfigV2.WebRegister` "runtime-sdk-context-nudge"
-        - Uses: 65 symbols — full list in [`plugins/conversations/plugins/runtime-sdk/REFERENCE.md`](../plugins/conversations/plugins/runtime-sdk/REFERENCE.md)
+        - Uses: 67 symbols — full list in [`plugins/conversations/plugins/runtime-sdk/REFERENCE.md`](../plugins/conversations/plugins/runtime-sdk/REFERENCE.md)
           - `primitives/css/ui-kit` ×8
           - `network/live/live-state` ×5
           - `infra/claude-cli/availability` ×4
@@ -30567,6 +30578,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2` ×3
           - `infra/claude-cli/sign-in` ×3
           - `primitives/data-view` ×3
+          - `shell/health-report` ×3
           - `apps-core/tabs` ×2
           - `network/live` ×2
           - `primitives/avatar` ×2
@@ -30586,7 +30598,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/pane.useOpenPane`
           - `primitives/relative-time.useNow`
           - `primitives/text-editor/inline-chip.renderInlineChip`
-          - `shell/health-report.HealthReport`
           - `shell.Shell`
           - `ui/icons.Icon`
         - Exports (types): `ClaudeQuota`
@@ -32720,6 +32731,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields/date/format.useDateFormatter`
               - `network/live.useLive`
               - `shell/health-report.HealthReport`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
           - Server:
             - Contributes:
               - `report-kind` "pg-major-upgrade-failed"
@@ -33281,6 +33294,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/inline.Inline`
           - `reports.Reports`
           - `shell/health-report.HealthReport`
+          - `shell/health-report.HealthStatus`
+          - `shell/health-report.ownFailure`
       - Server:
         - Contributes:
           - `report-kind` "db-abandon-cap"
@@ -33777,11 +33792,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Pane.Register` "debug-billing-meter"
           - `DebugApp.Sidebar` "Subscriptions & quotas"
           - `HealthReport.Row` "Billing"
-        - Uses: 46 symbols — full list in [`plugins/debug/plugins/billing/REFERENCE.md`](../plugins/debug/plugins/billing/REFERENCE.md)
+        - Uses: 48 symbols — full list in [`plugins/debug/plugins/billing/REFERENCE.md`](../plugins/debug/plugins/billing/REFERENCE.md)
           - `primitives/css/ui-kit` ×12
           - `primitives/pane` ×7
           - `network/live/live-state` ×3
           - `primitives/data-view` ×3
+          - `shell/health-report` ×3
           - `primitives/relative-time` ×2
           - `apps-core/tabs.useAppLinkProps`
           - `apps/debug/shell.DebugApp`
@@ -33801,7 +33817,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/link-gesture/new-tab.NewTabButton`
           - `primitives/link-gesture.activationProps`
           - `primitives/loading.Loading`
-          - `shell/health-report.HealthReport`
       - Cross-plugin:
         - Uses tokens:
           - `ui/tokens/color-palette --faint-foreground`
@@ -35855,27 +35870,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Reports.KindView` → `ClassStarvedSummary`
           - `Reports.KindView` → `WedgedSummary`
           - `HealthReport.Row` "Job queue" → `QueueDetail`
-        - Uses:
+        - Uses: 22 symbols — full list in [`plugins/debug/plugins/queue-health/REFERENCE.md`](../plugins/debug/plugins/queue-health/REFERENCE.md)
+          - `network/live/live-state` ×3
+          - `shell/health-report` ×3
+          - `primitives/css/status-dot` ×2
           - `apps-core/tabs.useAppLinkProps`
           - `config_v2.ConfigV2`
           - `network/live.useLive`
-          - `network/live/live-state.foldResource`
-          - `network/live/live-state.ResourceResult`
-          - `network/live/live-state.useNotificationsChannelStatuses`
           - `primitives/css/badge.Badge`
           - `primitives/css/fill.Fill`
           - `primitives/css/inline.Inline`
           - `primitives/css/line.Line`
           - `primitives/css/rigid.rigidClass`
           - `primitives/css/spacing.Stack`
-          - `primitives/css/status-dot.STATUS_TONE_TEXT`
-          - `primitives/css/status-dot.StatusDot`
           - `primitives/css/text.Text`
           - `primitives/css/ui-kit.cn`
           - `primitives/icon-button.IconButton`
           - `primitives/loading.Loading`
           - `reports.Reports`
-          - `shell/health-report.HealthReport`
       - Server:
         - Contributes:
           - `ConfigV2.Register` "queue-health"
@@ -36376,7 +36388,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.cn`
               - `primitives/loading.Loading`
               - `primitives/relative-time.useNow`
+              - `shell/health-report.HealthMark`
               - `shell/health-report.HealthReport`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --border`
@@ -45075,6 +45090,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live/live-state.ResourceErrorInline`
               - `primitives/icon-button.IconButton`
               - `primitives/setup-steps.StepNote`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
             - Exports (values):
               - `ClaudeCodeActions`
               - `ClaudeCodeDetail`
@@ -45179,9 +45196,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`sign-in`** — Signing in to Claude from the app, shown: the Claude Code row's pieces (ClaudeCodeSignInRemedy — the Sign in split button: Claude subscription / Anthropic Console / Single sign-on — ClaudeCodeSignInDetail — the run's panel: finish in your browser, Open the page again, Signing in on another device? with the copyable page and a code field, Cancel; failed: Claude Code's words, Close, Try again — and useClaudeCodeSignInHealth, 'Signing in…' while it runs), ClaudeCodeFix — a Claude Code block drawn with its fix inline (what is wrong, Sign in or the open run's panel, Check again), the one way a launch surface shows one — with ClaudeCodeFixButton (a Sign in button opening it, where a launch control has no room) and ClaudeCodeFixWhileBlocked (the fix only while the computer is blocked, for a past failure's record), and, at the root, the page a run this tab started opened in the browser and its outcome toasted, once.
           - Web:
             - Contributes: `Core.Root` → `ClaudeSignInHost`
-            - Uses: 25 symbols — full list in [`plugins/infra/plugins/claude-cli/plugins/sign-in/REFERENCE.md`](../plugins/infra/plugins/claude-cli/plugins/sign-in/REFERENCE.md)
+            - Uses: 27 symbols — full list in [`plugins/infra/plugins/claude-cli/plugins/sign-in/REFERENCE.md`](../plugins/infra/plugins/claude-cli/plugins/sign-in/REFERENCE.md)
               - `primitives/css/ui-kit` ×7
               - `infra/endpoints` ×3
+              - `shell/health-report` ×2
               - `infra/claude-cli/availability.useClaudeCodeStatus`
               - `network/live/live-state.foldResource`
               - `network/live.useLive`
@@ -45673,6 +45691,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `shell/health-report.HealthReport`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
           - Server:
             - Contributes:
               - `report-kind` "daemon-binary-rollback"
@@ -47432,6 +47452,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live/live-state.useLiveRecoveries`
               - `network/live/live-state.useNotificationsChannelStatuses`
               - `shell/health-report.HealthReport`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
         - **`internet`** — The health report's internet cause: Offline, its wifi-off mark on the dot while an outage lasts or explains a failure, its outages read live from internet.outages — so a row whose failure never reached its host (unreachableStatus) is folded grey under 'Offline since …' instead of counted red. Whether the machine reaches the internet, as the internet.outages live value (this backend's recent outages, kept in memory): a call that never reached its host — through any service client (billing's watchServiceCalls), or noteUnreachable(err) from a caller outside them — asks one confirming probe of Google's connectivity check (connectivity-check, http generate_204: anything but the 204 is a captive portal); a failed probe opens an outage at the earliest failure it answered. A network change (noteNetworkChange, from the machine half) always probes; a call that reached its host, and the internet.reprobe job enqueued 30 s after each failed probe, probe only while an outage is open; a probe that gets through closes it.
           - Web:
             - Contributes: `HealthReport.Cause` "internet"
@@ -47814,6 +47836,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/inline.Inline`
               - `reports.Reports`
               - `shell/health-report.HealthReport`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
           - Server:
             - Contributes:
               - `report-kind` "host-io-degraded"
@@ -48904,6 +48928,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/launch.LaunchAgentPopover`
               - `reports.Reports`
               - `shell/health-report.HealthReport`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
               - `ui/icons.Icon`
           - Server:
             - Contributes:
@@ -49284,6 +49310,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/data-view.FieldDef`
               - `primitives/relative-time.useNow`
               - `shell/health-report.HealthReport`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
           - Server:
             - Contributes:
               - `trigger` "mcp-browser.conversation-ended"
@@ -49378,6 +49406,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.Button`
               - `primitives/launch.LaunchAgentPopover`
               - `shell/health-report.HealthReport`
+              - `shell/health-report.HealthStatus`
+              - `shell/health-report.ownFailure`
               - `ui/icons.Icon`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
@@ -51603,6 +51633,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live.useLive`
           - `reports.Reports`
           - `shell/health-report.HealthReport`
+          - `shell/health-report.HealthStatus`
+          - `shell/health-report.ownFailure`
       - Server:
         - Contributes:
           - `resource.declare` "github-events.releases"
@@ -74861,9 +74893,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
           - `ui/tokens/type-scale --font-weight-semibold`
-        - Imported by: 28 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
-          - `infra` ×7
-          - `apps` ×5
+        - Imported by: 31 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+          - `infra` ×9
+          - `apps` ×6
           - `debug` ×3
           - `auth` ×2
           - `database` ×2
@@ -82752,9 +82784,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `HealthReport.Row` "Updates"
       - `HealthReport.Row` "Releases" → `ReleasesDetail`
       - `Notifications.Action` "equin-update"
-    - Uses: 32 symbols — full list in [`plugins/upstream/REFERENCE.md`](../plugins/upstream/REFERENCE.md)
+    - Uses: 33 symbols — full list in [`plugins/upstream/REFERENCE.md`](../plugins/upstream/REFERENCE.md)
       - `primitives/css/ui-kit` ×6
-      - `shell/health-report` ×4
+      - `shell/health-report` ×5
       - `config_v2` ×3
       - `network/live/live-state` ×3
       - `shell/notifications` ×2

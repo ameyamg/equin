@@ -279,9 +279,9 @@ that cannot run on this database).
     - `HealthReport.Row` "Updates"
     - `HealthReport.Row` "Releases" → `ReleasesDetail`
     - `Notifications.Action` "equin-update"
-  - Uses: 32 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×6
-    - `shell/health-report` ×4
+    - `shell/health-report` ×5
     - `config_v2` ×3
     - `network/live/live-state` ×3
     - `shell/notifications` ×2

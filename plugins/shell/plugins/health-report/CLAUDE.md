@@ -130,8 +130,12 @@ HealthReport.Row({
 
 ## Causes: a failure that is not the row's own
 
-A failure can say WHY it happened. `attention` and `critical` carry an
-optional `causedBy` (it becomes required, so a red row has to choose):
+A failure says WHY it happened. `attention` and `critical` REQUIRE
+`causedBy`: tsc refuses an amber or red status that does not choose. A
+failure that talks to an outside host returns `unreachableStatus(failure,
+words)` (`infra/health/internet` core — the cause and its time come from the
+classified `UnreachableFailure`, so it folds grey while the machine is
+offline); anything else writes `ownFailure`:
 
 ```ts
 import { ownFailure } from "@plugins/shell/plugins/health-report/core";
@@ -439,9 +443,9 @@ probes, is mounted per page.
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`
     - `ui/tokens/type-scale --font-weight-semibold`
-  - Imported by: 28 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `infra` ×7
-    - `apps` ×5
+  - Imported by: 31 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `infra` ×9
+    - `apps` ×6
     - `debug` ×3
     - `auth` ×2
     - `database` ×2

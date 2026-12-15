@@ -2,7 +2,10 @@ import type {
   ResourceResult,
   ResourceUnavailable,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import {
   installLabel,
   type DaemonBinaries,
@@ -87,6 +90,7 @@ export function daemonBinariesVerdict(
       if (verdicts.some((v) => v.level === "attention")) {
         return {
           state: "attention",
+          causedBy: ownFailure,
           summary: phrases.join("; "),
           title: "A daemon fell back to its previous binaries",
         };

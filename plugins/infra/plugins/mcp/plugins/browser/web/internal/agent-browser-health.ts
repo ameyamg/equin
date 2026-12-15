@@ -1,5 +1,8 @@
 import type { ResourceResult } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import type { AgentBrowserStatus } from "../../core";
 
 /** How recent a host error must be to put the row in attention (and show). */
@@ -69,6 +72,7 @@ export function agentBrowserVerdict(
     case "died":
       return {
         state: "attention",
+        causedBy: ownFailure,
         summary: `Host (pid ${s.host.pid}) died without closing its ${plural(s.host.sessions.length, "session")} — the next browser_* call restarts it`,
       };
     case "unreadable":
@@ -85,6 +89,7 @@ export function agentBrowserVerdict(
       if (last) {
         return {
           state: "attention",
+          causedBy: ownFailure,
           summary: `${last.during} failed: ${last.message.split("\n", 1)[0]}`,
         };
       }

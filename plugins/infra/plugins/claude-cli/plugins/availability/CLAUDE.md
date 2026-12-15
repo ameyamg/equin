@@ -141,6 +141,8 @@ computer's login — that is what they are about.
     - `network/live/live-state.ResourceErrorInline`
     - `primitives/icon-button.IconButton`
     - `primitives/setup-steps.StepNote`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
   - Exports (values):
     - `ClaudeCodeActions`
     - `ClaudeCodeDetail`

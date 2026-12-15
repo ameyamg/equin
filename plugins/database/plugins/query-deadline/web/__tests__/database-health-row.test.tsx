@@ -6,6 +6,7 @@
  * scheduled timer, no polling.
  */
 
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -150,6 +151,7 @@ describe("Database health row", () => {
     rerender();
     expect(result.current).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: `2 database calls got no reply in the last 10 min — last: jobs-enqueue, issued by tasks.maybe-launch, at ${clock(last)}`,
     });
     // One timer, aimed at the next expiry — not an interval.
@@ -161,6 +163,7 @@ describe("Database health row", () => {
     });
     expect(result.current).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: `1 database call got no reply in the last 10 min — jobs-enqueue, issued by tasks.maybe-launch, at ${clock(last)}`,
     });
     expect(vi.getTimerCount()).toBe(1);
@@ -192,6 +195,7 @@ describe("Database health row", () => {
     const { result } = renderHook(() => useDatabaseHealth());
     expect(result.current).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: `2 database calls got no reply in the last 10 min — last: opening an admin connection, at ${clock(START - 1 * MIN)}`,
     });
   });
@@ -222,6 +226,7 @@ describe("Database health row", () => {
     rerender();
     expect(result.current).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: `1 database call got no reply in the last 10 min — app, issued by push conversations-gone-stats, at ${clock(later)}`,
     });
 
@@ -258,6 +263,7 @@ describe("Database health row", () => {
     const { result } = renderHook(() => useDatabaseHealth());
     expect(result.current).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary: `Blocked now: conversations.usage:sync holds 15 sessions (longest wait 4 min), idle in its transaction for 5 min (+1 more) — as of ${clock(WATCHED_AT)}`,
     });
   });
@@ -270,6 +276,7 @@ describe("Database health row", () => {
     const { result } = renderHook(() => useDatabaseHealth());
     expect(result.current).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: `Now: conversations.usage:sync has sat idle in its transaction for 2 min — as of ${clock(WATCHED_AT)}; 1 database call got no reply in the last 10 min — app, issued by push conversations-gone-stats, at ${clock(START - MIN)}`,
     });
   });
@@ -285,6 +292,7 @@ describe("Database health row", () => {
     });
     expect(result.current).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: `The lock watch has not looked since ${clock(WATCHED_AT)}`,
     });
     expect(vi.getTimerCount()).toBe(0);
@@ -300,6 +308,7 @@ describe("Database health row", () => {
     const { result } = renderHook(() => useDatabaseHealth());
     expect(result.current).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: `Couldn't load the database lock watch; 1 database call got no reply in the last 10 min — app, issued by push conversations-gone-stats, at ${clock(START - MIN)}`,
     });
   });

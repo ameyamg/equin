@@ -32,7 +32,10 @@ on the row"); the view model is pure (`web/internal/vitals-view.ts`,
     - `primitives/css/ui-kit.cn`
     - `primitives/loading.Loading`
     - `primitives/relative-time.useNow`
+    - `shell/health-report.HealthMark`
     - `shell/health-report.HealthReport`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --border`

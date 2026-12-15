@@ -1,5 +1,8 @@
 import { buildStatusOf } from "@plugins/build/plugins/build-status/core";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/core";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/core";
 import type { BuildRun } from "../../core";
 
 /**
@@ -42,6 +45,7 @@ export function outOfMemoryHealth(runs: readonly BuildRun[]): HealthStatus {
     : " Closing other apps frees memory for the next attempt: equin retries a few times, then waits for the next update or for Build.";
   return {
     state: "attention",
+    causedBy: ownFailure,
     title: "Update not deployed",
     summary: `Your computer ran out of memory while checking the update${closed.commitHash !== null ? ` (${closed.commitHash.slice(0, 9)})` : ""}.${still}${next}`,
     transitioning: retrying,

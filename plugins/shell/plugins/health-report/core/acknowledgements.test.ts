@@ -1,3 +1,4 @@
+import { ownFailure } from "./causes";
 import { describe, expect, test } from "bun:test";
 import { effectiveStatus } from "./acknowledgements";
 import { mergeDot, standsOut, verdictOf } from "./merge";
@@ -5,6 +6,7 @@ import type { HealthStatus } from "./types";
 
 const ackable: HealthStatus = {
   state: "attention",
+  causedBy: ownFailure,
   summary: "Near its limit: Place Photos",
   acknowledge: "photos:warn@2027-01",
 };
@@ -34,9 +36,17 @@ describe("effectiveStatus", () => {
   });
 
   test("an attention without a key, and every other state, pass through", () => {
-    const plain: HealthStatus = { state: "attention", summary: "broken" };
+    const plain: HealthStatus = {
+      state: "attention",
+      causedBy: ownFailure,
+      summary: "broken",
+    };
     expect(effectiveStatus(plain, "loading")).toBe(plain);
-    const crit: HealthStatus = { state: "critical", summary: "down" };
+    const crit: HealthStatus = {
+      state: "critical",
+      causedBy: ownFailure,
+      summary: "down",
+    };
     expect(effectiveStatus(crit, "x")).toBe(crit);
   });
 });

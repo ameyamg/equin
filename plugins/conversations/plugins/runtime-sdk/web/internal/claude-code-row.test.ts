@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import type { ResourceResult } from "@plugins/network/plugins/live/plugins/live-state/web";
 import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
@@ -59,6 +60,7 @@ describe("claudeCodeRowVerdict", () => {
   test("Claude Code's own verdict wins when it is not ok", () => {
     const signedOut: HealthStatus = {
       state: "critical",
+      causedBy: ownFailure,
       summary: "signed out",
     };
     expect(claudeCodeRowVerdict(signedOut, ready("2.2.0"), NOW, FMT)).toBe(
@@ -73,6 +75,7 @@ describe("claudeCodeRowVerdict", () => {
   test("signed out on the system account stays critical", () => {
     const signedOut: HealthStatus = {
       state: "critical",
+      causedBy: ownFailure,
       summary: "signed out",
     };
     const inputs = loaded({ kind: "signed-out", version: "2.2.0" });
@@ -84,6 +87,7 @@ describe("claudeCodeRowVerdict", () => {
   test("the computer signed out does not redden the row while an added account is active", () => {
     const signedOut: HealthStatus = {
       state: "critical",
+      causedBy: ownFailure,
       summary: "signed out",
     };
     const inputs = loaded(
@@ -154,6 +158,7 @@ describe("usage limits", () => {
       claudeCodeRowVerdict(OK, ready("2.1.1", none, usage(1, 0.5)), NOW, FMT),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Session usage limit reached · resets in 1 h 30 m",
     });
   });
@@ -212,6 +217,7 @@ describe("agentsPhrase", () => {
       ),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "1 conversation stopped by an API error",
     });
   });

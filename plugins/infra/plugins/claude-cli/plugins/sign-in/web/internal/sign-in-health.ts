@@ -1,4 +1,7 @@
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import type { ClaudeSignInFlow } from "../../core";
 
 /**
@@ -17,12 +20,14 @@ export function signInHealth(
     case "waiting":
       return {
         state: "attention",
+        causedBy: ownFailure,
         summary: "Signing in…",
         transitioning: true,
       };
     case "failed":
       return {
         state: "critical",
+        causedBy: ownFailure,
         summary: "Sign-in didn't finish — agents can't start",
       };
     case "done":

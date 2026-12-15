@@ -140,8 +140,9 @@ failure (central's answer carries no network cause).
     - `Pane.Register` "backup-run"
     - `DebugApp.Sidebar` "Backup"
     - `HealthReport.Row` "Backup"
-  - Uses: 26 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×5
+    - `shell/health-report` ×3
     - `network/live` ×2
     - `primitives/css/spacing` ×2
     - `runs` ×2
@@ -158,7 +159,6 @@ failure (central's answer carries no network cause).
     - `primitives/detail-sections.defineDetailSections`
     - `primitives/icon-button.IconButton`
     - `primitives/loading.Loading`
-    - `shell/health-report.HealthReport`
     - `ui/icons.Icon`
   - Exports (values):
     - `backupPane`

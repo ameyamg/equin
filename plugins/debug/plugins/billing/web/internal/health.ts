@@ -1,4 +1,7 @@
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import { unreachableStatus } from "@plugins/infra/plugins/health/plugins/internet/core";
 import { useBillingItems } from "../components/billing-view";
 import {
@@ -30,6 +33,7 @@ export function useBillingHealth(): HealthStatus {
   if (result.status === "error")
     return {
       state: "attention",
+      causedBy: ownFailure,
       summary: `The meters failed to load: ${result.error.message}`,
     };
   if (items.length === 0) return { state: "absent" };
@@ -56,7 +60,7 @@ export function useBillingHealth(): HealthStatus {
   const acknowledge = attention.map(conditionKey).sort().join(" ");
   const dial = newestDial(attention);
   return dial === null
-    ? { state: "attention", summary, acknowledge }
+    ? { state: "attention", summary, acknowledge, causedBy: ownFailure }
     : {
         ...unreachableStatus(dial, { summary, state: "attention" }),
         acknowledge,

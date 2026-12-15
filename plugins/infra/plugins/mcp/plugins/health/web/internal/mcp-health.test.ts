@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import type { McpHealth } from "@plugins/infra/plugins/mcp/core";
 import { mcpVerdict } from "./mcp-health";
@@ -39,13 +40,18 @@ describe("mcpVerdict", () => {
   test("a failing latest request is critical, with why", () => {
     expect(
       ready({ requests: { kind: "failing", message: "boom", at: 1 } }),
-    ).toEqual({ state: "critical", summary: "Failing: boom" });
+    ).toEqual({
+      state: "critical",
+      causedBy: ownFailure,
+      summary: "Failing: boom",
+    });
   });
 
   test("a failing contribution is attention, named when alone", () => {
     const one = { what: 'tool "x" when', message: "m", at: 1 };
     expect(ready({ degraded: [one] })).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: 'Degraded: tool "x" when fails',
     });
     expect(ready({ degraded: [one], degradedMore: 2 }).summary).toBe(

@@ -2,7 +2,10 @@ import type {
   ResourceResult,
   ResourceUnavailable,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import { SORT_WAIT_ATTENTION_MS, type MailSortingStatus } from "../../core";
 
 const plural = (n: number, one: string, many = `${one}s`) =>
@@ -30,6 +33,7 @@ export function sortingHealth(
   if (s.claudeBlocked !== null && stuck > 0)
     return {
       state: "attention",
+      causedBy: ownFailure,
       title: "Mail sorting waiting",
       summary: `${plural(stuck, "message")} wait to be sorted: ${s.claudeBlocked}. They stay in the Inbox meanwhile.`,
     };
@@ -44,12 +48,14 @@ export function sortingHealth(
   )
     return {
       state: "attention",
+      causedBy: ownFailure,
       title: "Mail sorting slow",
       summary: `${plural(s.waiting, "message")} waiting, the oldest for ${Math.round((now - Date.parse(s.oldestQueuedAt)) / 60_000)} min${s.lastError === null ? "" : ` (last error: ${s.lastError})`}${why}`,
     };
   if (s.failed > 0)
     return {
       state: "attention",
+      causedBy: ownFailure,
       title: "Mail sorting failed",
       summary: `${plural(s.failed, "message")} could not be sorted${s.lastError === null ? "" : `: ${s.lastError}`}. They stay in the Inbox, marked so; tried again when what the model is asked changes, and — when the call itself failed — when Claude Code is back and once a day.`,
     };

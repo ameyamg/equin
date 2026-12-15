@@ -2,7 +2,10 @@ import type {
   ResourceResult,
   ResourceUnavailable,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import { unreachableStatus } from "@plugins/infra/plugins/health/plugins/internet/core";
 import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 import type { ForwarderStatus, GitHubEventsStatus } from "../../core";
@@ -56,6 +59,7 @@ export function githubEventsHealth(
     case "not-set-up":
       return {
         state: "attention",
+        causedBy: ownFailure,
         title: "GitHub events not set up",
         summary:
           status.fix === null
@@ -70,6 +74,7 @@ export function githubEventsHealth(
   if (failed.length > 0)
     return {
       state: "attention",
+      causedBy: ownFailure,
       title: "GitHub events stopped",
       summary: `Forwarder gave up — ${named(failed)}`,
     };
@@ -78,7 +83,12 @@ export function githubEventsHealth(
     const summary = `Reconnecting — ${named(reconnecting)}`;
     const dial = newestDial(reconnecting);
     return dial === null
-      ? { state: "attention", summary, transitioning: true }
+      ? {
+          state: "attention",
+          summary,
+          transitioning: true,
+          causedBy: ownFailure,
+        }
       : {
           ...unreachableStatus(dial, { summary, state: "attention" }),
           transitioning: true,

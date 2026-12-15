@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
 import type { ClaudeSignInFlow } from "../../core";
@@ -5,6 +6,7 @@ import { signInHealth } from "./sign-in-health";
 
 const signedOut: HealthStatus = {
   state: "critical",
+  causedBy: ownFailure,
   summary: "Claude Code is not signed in — agents cannot start",
 };
 
@@ -19,6 +21,7 @@ describe("signInHealth", () => {
     };
     expect(signInHealth(signedOut, flow)).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Signing in…",
       transitioning: true,
     });
@@ -33,6 +36,7 @@ describe("signInHealth", () => {
     };
     expect(signInHealth(signedOut, flow)).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary: "Sign-in didn't finish — agents can't start",
     });
   });

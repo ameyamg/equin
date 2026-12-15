@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import type {
   ChannelStatus,
@@ -35,14 +36,17 @@ describe("connectionHealth", () => {
   test("a closed socket is critical and names which", () => {
     expect(connectionHealth(sockets("closed", "open"))).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary: "Server disconnected",
     });
     expect(connectionHealth(sockets("open", "closed"))).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary: "Central disconnected",
     });
     expect(connectionHealth(sockets("closed", "closed"))).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary: "Server and central disconnected",
     });
   });
@@ -50,6 +54,7 @@ describe("connectionHealth", () => {
   test("closed outranks the other socket reconnecting", () => {
     expect(connectionHealth(sockets("reconnecting", "closed"))).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary: "Central disconnected",
     });
   });
@@ -57,11 +62,13 @@ describe("connectionHealth", () => {
   test("a (re)connecting socket is attention, transitioning, and names which", () => {
     expect(connectionHealth(sockets("reconnecting", "open"))).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Reconnecting to server…",
       transitioning: true,
     });
     expect(connectionHealth(sockets("open", "connecting"))).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Connecting to central…",
       transitioning: true,
     });
@@ -70,11 +77,13 @@ describe("connectionHealth", () => {
   test("both sockets on the way back share one verb when they can", () => {
     expect(connectionHealth(sockets("reconnecting", "reconnecting"))).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Reconnecting to server and central…",
       transitioning: true,
     });
     expect(connectionHealth(sockets("reconnecting", "connecting"))).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Reconnecting to server, connecting to central…",
       transitioning: true,
     });
@@ -92,11 +101,13 @@ describe("connectionHealth — a socket the page never opened", () => {
   test("central unopened leaves the server's own state", () => {
     expect(connectionHealth(sockets("reconnecting", "unopened"))).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Reconnecting to server…",
       transitioning: true,
     });
     expect(connectionHealth(sockets("closed", "unopened"))).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary: "Server disconnected",
     });
   });
@@ -115,6 +126,7 @@ describe("connectionHealth — live updates stuck behind a server flush", () => 
       connectionHealth(sockets("open", "open", { worktree: 3 * MIN + 20_000 })),
     ).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary:
         "Connected, but live updates have been stuck for 3 min — changes are saved but won't appear until the server restarts",
     });
@@ -122,6 +134,7 @@ describe("connectionHealth — live updates stuck behind a server flush", () => 
       connectionHealth(sockets("open", "open", { worktree: PUSH_STALL_MS })),
     ).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary:
         "Connected, but live updates have been stuck for 30 s — changes are saved but won't appear until the server restarts",
     });
@@ -132,6 +145,7 @@ describe("connectionHealth — live updates stuck behind a server flush", () => 
       connectionHealth(sockets("open", "open", { central: 25 * MIN })),
     ).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary:
         "Connected, but live updates have been stuck for 25 min — changes are saved but won't appear until central restarts",
     });
@@ -141,6 +155,7 @@ describe("connectionHealth — live updates stuck behind a server flush", () => 
       ),
     ).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary:
         "Connected, but live updates have been stuck for 1 h 5 min — changes are saved but won't appear until the server and central restart",
     });
@@ -158,6 +173,7 @@ describe("connectionHealth — live updates stuck behind a server flush", () => 
       ),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Reconnecting to central…",
       transitioning: true,
     });
@@ -166,7 +182,11 @@ describe("connectionHealth — live updates stuck behind a server flush", () => 
   test("a closed socket still outranks a stuck one", () => {
     expect(
       connectionHealth(sockets("open", "closed", { worktree: 10 * MIN })),
-    ).toEqual({ state: "critical", summary: "Central disconnected" });
+    ).toEqual({
+      state: "critical",
+      causedBy: ownFailure,
+      summary: "Central disconnected",
+    });
   });
 
   test("a stuck server outranks the other socket reconnecting", () => {
@@ -183,6 +203,7 @@ describe("connectionHealth — live updates stuck behind a server flush", () => 
       connectionHealth(sockets("reconnecting", "open", { worktree: 10 * MIN })),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Reconnecting to server…",
       transitioning: true,
     });
@@ -204,6 +225,7 @@ describe("connectionHealth — one resource stuck while the rest flow", () => {
       ),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary:
         "Live updates stuck for 1 min on host-fs.peek — everything else is still updating",
     });

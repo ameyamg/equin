@@ -1,6 +1,7 @@
 import { PRODUCT_NAME } from "@plugins/framework/plugins/product-name/core";
 import {
   behindMainSummary,
+  ownFailure,
   type HealthStatus,
 } from "@plugins/shell/plugins/health-report/web";
 import { INSTALLER_BINARIES } from "@plugins/installer/plugins/release-assets/core";
@@ -265,8 +266,15 @@ function withPulse(
   },
   pulsing: boolean,
 ): HealthStatus {
-  if (!pulsing) return status;
-  return status.state === "ok"
-    ? { ...status, state: "info", transitioning: true }
-    : { ...status, state: "attention", transitioning: true };
+  if (status.state === "ok")
+    return pulsing
+      ? { ...status, state: "info", transitioning: true }
+      : { ...status, state: "ok" };
+  // A failed publication on GitHub is the release's own failure.
+  return {
+    ...status,
+    state: "attention",
+    causedBy: ownFailure,
+    ...(pulsing ? { transitioning: true } : {}),
+  };
 }

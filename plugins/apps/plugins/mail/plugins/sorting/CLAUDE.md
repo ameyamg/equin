@@ -466,6 +466,8 @@ record to tune the prompt from; nothing reads it yet. Undo
     - `primitives/css/text.Text`
     - `primitives/relative-time.useNow`
     - `shell/health-report.HealthReport`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
   - Exports (values): `SortedMailCoverage`
 - Server:
   - Contributes:

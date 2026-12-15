@@ -2,7 +2,10 @@ import type {
   ResourceResult,
   ResourceUnavailable,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import {
   missingScopes,
   scopeLabel,
@@ -178,6 +181,7 @@ export function accountsHealth(
     const gap = gaps[0]!;
     return {
       state: "attention",
+      causedBy: ownFailure,
       title: gapTitle(gap),
       summary: [
         gapSentence(gap),
@@ -189,6 +193,7 @@ export function accountsHealth(
   }
   return {
     state: "attention",
+    causedBy: ownFailure,
     title: `${gaps.length} accounts need attention`,
     summary: gaps.map((g) => g.name).join(", "),
   };

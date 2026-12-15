@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, it } from "bun:test";
 import type { LinkState } from "@plugins/apps/plugins/deploy/plugins/box-link/core";
 import type { SiteHealth } from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link/core";
@@ -187,7 +188,7 @@ describe("siteStatus", () => {
         site({ kind: "unreachable", sshKind: "timeout", dial: null }),
         fmt,
       ),
-    ).not.toHaveProperty("causedBy");
+    ).toHaveProperty("causedBy", ownFailure);
   });
 
   // drun-1796750962-i6lise: a Retry deploy on equin.ai read as a red

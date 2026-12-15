@@ -1,5 +1,6 @@
 /** The Live reads health row's verdict over the page's failing reads. */
 
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import { ResourceError } from "@plugins/network/plugins/live/plugins/live-state/core";
 import { resourceErrorsVerdict } from "./resource-errors-health";
@@ -27,6 +28,7 @@ describe("resourceErrorsVerdict", () => {
       ]),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "2 resources failing: build.history — boom (and 1 more)",
     });
   });
@@ -38,6 +40,7 @@ describe("resourceErrorsVerdict", () => {
       ]),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "1 resource failing — this tab is out of date; reload to fix",
     });
   });

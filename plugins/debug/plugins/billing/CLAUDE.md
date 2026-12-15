@@ -70,11 +70,12 @@ quota and spend equin runs on. Design:
     - `Pane.Register` "debug-billing-meter"
     - `DebugApp.Sidebar` "Subscriptions & quotas"
     - `HealthReport.Row` "Billing"
-  - Uses: 46 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 48 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×12
     - `primitives/pane` ×7
     - `network/live/live-state` ×3
     - `primitives/data-view` ×3
+    - `shell/health-report` ×3
     - `primitives/relative-time` ×2
     - `apps-core/tabs.useAppLinkProps`
     - `apps/debug/shell.DebugApp`
@@ -94,7 +95,6 @@ quota and spend equin runs on. Design:
     - `primitives/link-gesture/new-tab.NewTabButton`
     - `primitives/link-gesture.activationProps`
     - `primitives/loading.Loading`
-    - `shell/health-report.HealthReport`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --faint-foreground`

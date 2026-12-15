@@ -24,6 +24,8 @@
     - `primitives/relative-time.RelativeTime`
     - `primitives/relative-time.useNow`
     - `shell/health-report.HealthReport`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
     - `ui/icons.Icon`
 - Server:
   - Contributes:

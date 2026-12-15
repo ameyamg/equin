@@ -229,6 +229,8 @@ effect with no timer to fire again.
     - `primitives/css/inline.Inline`
     - `reports.Reports`
     - `shell/health-report.HealthReport`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
 - Server:
   - Contributes:
     - `report-kind` "db-abandon-cap"

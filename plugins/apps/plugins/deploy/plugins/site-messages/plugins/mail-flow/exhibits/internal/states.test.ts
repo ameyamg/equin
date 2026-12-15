@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import {
   emailFlow,
@@ -53,6 +54,7 @@ describe("the Email row from the site's facts", () => {
     expect(focus("spam")).toBe("gmail");
     expect(flowOf("spam").flow.status).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Mail to hello@equin.ai lands in Gmail's Spam",
     });
   });

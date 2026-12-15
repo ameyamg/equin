@@ -2,7 +2,10 @@ import type {
   ResourceResult,
   ResourceUnavailable,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import type { GatewayDrift } from "../../core";
 
 /**
@@ -38,6 +41,7 @@ export function gatewayVerdict(
     case "stale":
       return {
         state: "attention",
+        causedBy: ownFailure,
         summary: "Out of date",
       };
     case "not-applicable":

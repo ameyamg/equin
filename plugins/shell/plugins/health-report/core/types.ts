@@ -78,7 +78,7 @@ export type HealthStatus =
       title?: string;
       transitioning?: boolean;
       /** Why it fails: see {@link CausedBy}. */
-      causedBy?: CausedBy;
+      causedBy: CausedBy;
     }
   | {
       state: "attention";
@@ -104,7 +104,7 @@ export type HealthStatus =
        */
       ambient?: readonly HealthMark[];
       /** Why it needs a look: see {@link CausedBy}. */
-      causedBy?: CausedBy;
+      causedBy: CausedBy;
     };
 
 /**
@@ -130,7 +130,9 @@ export interface CauseFailure {
 
 /**
  * Why an `attention` / `critical` status fails: its own failure, or a cause's.
- * Unset today means own; it becomes required, so a red row has to choose.
+ * Required, so a row that goes amber or red has to choose: a failure that
+ * talks to an outside host names the internet cause (`unreachableStatus` in
+ * `infra/health/internet`), anything else writes {@link ownFailure}.
  */
 export type CausedBy = OwnFailure | CauseFailure;
 

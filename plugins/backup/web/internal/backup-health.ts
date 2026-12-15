@@ -1,5 +1,8 @@
 import type { ResourceResult } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
 import type { BackupHealth } from "../../core";
 import { unreachableStatus } from "@plugins/infra/plugins/health/plugins/internet/core";
@@ -80,6 +83,7 @@ export function backupVerdict(
         return {
           status: {
             state: "attention",
+            causedBy: ownFailure,
             title: "Scheduled backups stopped",
             summary: `${since}${due}`,
             transitioning: h.running,
@@ -140,7 +144,7 @@ function shortfall(
 ): HealthStatus {
   const status =
     dial === null
-      ? { state: "attention" as const, ...words }
+      ? { state: "attention" as const, ...words, causedBy: ownFailure }
       : unreachableStatus(dial, { ...words, state: "attention" });
   return { ...status, transitioning: running };
 }

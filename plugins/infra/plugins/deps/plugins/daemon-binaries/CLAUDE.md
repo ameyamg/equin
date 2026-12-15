@@ -72,6 +72,8 @@ command.
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `shell/health-report.HealthReport`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
 - Server:
   - Contributes:
     - `report-kind` "daemon-binary-rollback"

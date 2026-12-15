@@ -6,6 +6,7 @@
  * cannot read one); and that the detail names only the jobs behind the colour.
  */
 
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as LiveStateWeb from "@plugins/network/plugins/live/plugins/live-state/web";
 
@@ -172,6 +173,7 @@ describe("useStatus", () => {
     const { result } = renderHook(() => useQueueHealth());
     expect(result.current).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "backup.run stuck 30m+",
     });
   });

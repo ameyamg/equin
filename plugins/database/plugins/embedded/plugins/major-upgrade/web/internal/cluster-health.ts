@@ -1,4 +1,7 @@
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
 import { describeDowntime, type ClusterStatus } from "../../core";
 
@@ -33,10 +36,12 @@ export function clusterHealth(
     if (f.step === "reverted")
       return {
         state: "attention",
+        causedBy: ownFailure,
         summary: `Reverted from PostgreSQL ${f.to} to ${f.from} on ${fmt.date(new Date(f.at))}; it will not upgrade again on its own — \`./equin db upgrade --retry\` does`,
       };
     return {
       state: "attention",
+      causedBy: ownFailure,
       title: `PostgreSQL ${f.from} → ${f.to} upgrade failed`,
       summary: `At "${f.step}" on ${fmt.date(new Date(f.at))}: ${f.error.split("\n", 1)[0]} — the cluster stays on PostgreSQL ${s.clusterMajor ?? f.from}. Fix it, then \`./equin db upgrade --retry\` (Debug → Reports has the pg-major-upgrade-failed report)`,
     };
@@ -44,6 +49,7 @@ export function clusterHealth(
   if (s.blocked !== null)
     return {
       state: "attention",
+      causedBy: ownFailure,
       title: `PostgreSQL ${s.blocked.from} → ${s.blocked.to} upgrade blocked`,
       summary: `${s.blocked.why} — \`./equin db upgrade --check\` shows the plan`,
     };

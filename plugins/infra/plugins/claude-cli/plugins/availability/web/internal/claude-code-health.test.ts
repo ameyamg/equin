@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import type { ResourceResult } from "@plugins/network/plugins/live/plugins/live-state/web";
 import type { ClaudeCodeStatus } from "../../core";
@@ -40,6 +41,7 @@ describe("claudeCodeVerdict", () => {
       claudeCodeVerdict(loaded({ kind: "signed-out", version: "1" })),
     ).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary: "Claude Code is not signed in — agents cannot start",
     });
   });
@@ -49,6 +51,7 @@ describe("claudeCodeVerdict", () => {
       claudeCodeVerdict(loaded({ kind: "sign-in-refused", version: "1" })),
     ).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary:
         "Claude refused this computer's sign-in (it may have expired) — agents cannot start",
     });

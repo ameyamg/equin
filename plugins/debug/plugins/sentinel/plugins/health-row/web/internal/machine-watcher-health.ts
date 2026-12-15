@@ -1,9 +1,10 @@
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
 import type { ResourceResult } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
-import type {
-  HealthMark,
-  HealthStatus,
+import {
+  ownFailure,
+  type HealthMark,
+  type HealthStatus,
 } from "@plugins/shell/plugins/health-report/web";
 import type {
   DiskAlarm,
@@ -35,16 +36,26 @@ function withError(summary: string, lastError: string | null): string {
  */
 const DISK_STATUS: Record<DiskAlarm, HealthStatus | null> = {
   ok: null,
-  low: { state: "attention", summary: "Disk space is running low" },
+  low: {
+    state: "attention",
+    summary: "Disk space is running low",
+    causedBy: ownFailure,
+  },
   filling: {
     state: "attention",
+    causedBy: ownFailure,
     summary: "The disk is filling fast — something is writing a lot",
   },
   "full-soon": {
     state: "critical",
+    causedBy: ownFailure,
     summary: "The disk will be full within the hour at this rate",
   },
-  full: { state: "critical", summary: "The disk is almost full" },
+  full: {
+    state: "critical",
+    summary: "The disk is almost full",
+    causedBy: ownFailure,
+  },
 };
 
 /**
@@ -140,6 +151,7 @@ export function machineWatcherVerdict(
   if (status.state === "disabled") {
     return {
       state: "attention",
+      causedBy: ownFailure,
       summary: `The machine watcher is turned off in config — ${CONSEQUENCE}`,
     };
   }
@@ -149,6 +161,7 @@ export function machineWatcherVerdict(
   if (!watch.ownerAlive) {
     return {
       state: "critical",
+      causedBy: ownFailure,
       summary: `Main is not running its machine watcher — ${CONSEQUENCE}`,
     };
   }
@@ -159,6 +172,7 @@ export function machineWatcherVerdict(
       if (cpu !== null) {
         return {
           state: "critical",
+          causedBy: ownFailure,
           summary: `CPU saturated since ${clockTime(cpu.since, fmt)} by normal-priority work${cpu.demoted > 0 ? ` · ${String(cpu.demoted)} agent process${cpu.demoted === 1 ? "" : "es"} moved to the background` : " · no agent's: look now"}`,
         };
       }
@@ -170,8 +184,13 @@ export function machineWatcherVerdict(
         // otherwise hide behind a mark that only says the machine is busy.
         const marks = diskStatus ? null : duressMarks(duress.holding);
         return marks === null
-          ? { state: "attention", summary }
-          : { state: "attention", summary, ambient: marks };
+          ? { state: "attention", summary, causedBy: ownFailure }
+          : {
+              state: "attention",
+              summary,
+              ambient: marks,
+              causedBy: ownFailure,
+            };
       }
       if (diskStatus) return diskStatus;
       return {
@@ -194,6 +213,7 @@ export function machineWatcherVerdict(
     case "down":
       return {
         state: "critical",
+        causedBy: ownFailure,
         summary: withError(
           `The machine watcher is not running — ${CONSEQUENCE}`,
           status.lastError,

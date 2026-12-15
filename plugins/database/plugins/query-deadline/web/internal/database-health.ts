@@ -1,5 +1,8 @@
 import type { ResourceResult } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import {
   describeLockHolder,
   type LockWatchObservation,
@@ -206,11 +209,10 @@ export function databaseVerdict(
 function healthStatus(state: Part["state"], summary: string): HealthStatus {
   switch (state) {
     case "unknown":
+    case "ok":
       return { state, summary };
     case "attention":
-      return { state, summary };
-    case "ok":
     case "critical":
-      return { state, summary };
+      return { state, summary, causedBy: ownFailure };
   }
 }

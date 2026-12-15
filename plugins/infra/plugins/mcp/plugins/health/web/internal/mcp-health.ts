@@ -2,7 +2,10 @@ import type {
   ResourceResult,
   ResourceUnavailable,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import type { McpHealth } from "@plugins/infra/plugins/mcp/core";
 
 /**
@@ -33,12 +36,17 @@ export function mcpVerdict(
   }
   const h = result.data;
   if (h.requests.kind === "failing") {
-    return { state: "critical", summary: `Failing: ${h.requests.message}` };
+    return {
+      state: "critical",
+      summary: `Failing: ${h.requests.message}`,
+      causedBy: ownFailure,
+    };
   }
   const failing = h.degraded.length + h.degradedMore;
   if (failing > 0) {
     return {
       state: "attention",
+      causedBy: ownFailure,
       summary:
         failing === 1
           ? `Degraded: ${h.degraded[0]?.what ?? "a contribution"} fails`

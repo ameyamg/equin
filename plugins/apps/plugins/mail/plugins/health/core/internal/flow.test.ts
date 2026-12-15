@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/core";
 import { describe, expect, test } from "bun:test";
 import {
   emailFlow,
@@ -67,6 +68,7 @@ describe("emailFlow — the prototype's states", () => {
     expect(focusOf(entries)).toBe("routing");
     expect(flow.status).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary: "No rule for hello@",
     });
     expect(flow.steps.map((s) => s.passed)).toEqual([
@@ -132,6 +134,7 @@ describe("emailFlow — the prototype's states", () => {
     expect(focusOf(entries)).toBe("gmail");
     expect(flow.status).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "gmail: Put in Spam",
       title: "Email lands in Spam",
     });

@@ -232,6 +232,8 @@ nor closed under it. Bounded, because the host cannot see the script end.
     - `primitives/data-view.FieldDef`
     - `primitives/relative-time.useNow`
     - `shell/health-report.HealthReport`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
 - Server:
   - Contributes:
     - `trigger` "mcp-browser.conversation-ended"

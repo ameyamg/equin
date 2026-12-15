@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import type { GatewayDrift } from "../../core";
 import { gatewayVerdict } from "./gateway-health";
@@ -21,6 +22,7 @@ describe("gatewayVerdict", () => {
       }),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Out of date",
     });
   });

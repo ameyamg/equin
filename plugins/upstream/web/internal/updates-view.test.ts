@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import type { ReleaseStatus } from "@plugins/upstream/plugins/release/core";
 import {
@@ -117,6 +118,7 @@ describe("the updates row", () => {
         }),
       ).toEqual({
         state: "attention",
+        causedBy: ownFailure,
         title: "Update in progress",
         summary: "2026.10.30 → 2026.11.14",
       });
@@ -126,7 +128,11 @@ describe("the updates row", () => {
   test("an update task never started needs the user", () => {
     expect(
       health({ task: ready({ taskId: "task-1" }), runs: ready([]) }),
-    ).toMatchObject({ state: "attention", title: "Update in progress" });
+    ).toMatchObject({
+      state: "attention",
+      causedBy: ownFailure,
+      title: "Update in progress",
+    });
   });
 
   test("installing while main does not serve a build of the release yet", () => {

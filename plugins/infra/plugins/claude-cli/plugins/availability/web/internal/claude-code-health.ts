@@ -2,7 +2,10 @@ import type {
   ResourceUnavailable,
   ResourceResult,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import { claudeCodeProblem, type ClaudeCodeStatus } from "../../core";
 
 /**
@@ -38,6 +41,7 @@ export function claudeCodeVerdict(
     case "sign-in-refused":
       return {
         state: "critical",
+        causedBy: ownFailure,
         summary: `${claudeCodeProblem(s)} — agents cannot start`,
       };
     case "unreadable":

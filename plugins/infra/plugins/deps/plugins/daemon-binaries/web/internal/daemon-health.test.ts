@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import type { DaemonBinaries, DaemonDepRow } from "../../core";
 import { daemonBinariesVerdict } from "./daemon-health";
@@ -68,6 +69,7 @@ describe("daemonBinariesVerdict", () => {
       ),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "postgres-binaries 18.6.0 failed to start — running 18.1.0",
       title: "A daemon fell back to its previous binaries",
     });

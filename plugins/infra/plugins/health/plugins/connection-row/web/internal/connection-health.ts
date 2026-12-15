@@ -2,7 +2,10 @@ import type {
   ChannelStatuses,
   LiveRecovery,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import { PUSH_STALL_MS } from "@plugins/infra/plugins/health/web";
 
 /** The two sockets the app lives on, in the order a summary names them. */
@@ -78,6 +81,7 @@ export function connectionHealth(
   if (closed.length > 0) {
     return {
       state: "critical",
+      causedBy: ownFailure,
       summary: `${capitalize(joinNames(closed.map((c) => c.name)))} disconnected`,
     };
   }
@@ -95,6 +99,7 @@ export function connectionHealth(
     const restarts = stuck.length > 1 ? "restart" : "restarts";
     return {
       state: "critical",
+      causedBy: ownFailure,
       summary: `Connected, but live updates have been stuck for ${formatStall(longest)} — changes are saved but won't appear until ${who} ${restarts}`,
     };
   }
@@ -112,6 +117,7 @@ export function connectionHealth(
       : pending.map((p) => `${p.verb} to ${p.name}`).join(", ");
     return {
       state: "attention",
+      causedBy: ownFailure,
       summary: `${capitalize(phrase)}…`,
       transitioning: true,
     };
@@ -129,6 +135,7 @@ export function connectionHealth(
     const keys = [...new Set(stalled.map((r) => r.key))];
     return {
       state: "attention",
+      causedBy: ownFailure,
       summary: `Live updates stuck for ${formatStall(longest)} on ${joinKeys(keys)} — everything else is still updating`,
     };
   }

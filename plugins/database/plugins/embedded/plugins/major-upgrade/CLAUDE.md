@@ -80,6 +80,8 @@ The window costs ~2 s per database, so fewer databases is a shorter window (D2).
     - `fields/date/format.useDateFormatter`
     - `network/live.useLive`
     - `shell/health-report.HealthReport`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
 - Server:
   - Contributes:
     - `report-kind` "pg-major-upgrade-failed"

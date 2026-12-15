@@ -35,7 +35,7 @@ export function explanationOf(
 ): Explanation {
   if (status?.state !== "attention" && status?.state !== "critical") return OWN;
   const causedBy = status.causedBy;
-  if (causedBy === undefined || causedBy.cause === null) return OWN;
+  if (causedBy.cause === null) return OWN;
   const cause = causes.find((c) => c.id === causedBy.cause);
   if (cause === undefined) return OWN;
   if (cause.outages.state === "pending") return { kind: "pending", cause };

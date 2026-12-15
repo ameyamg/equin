@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import type { ForwarderStatus, GitHubEventsStatus } from "../../core";
 import { githubEventsHealth } from "./status-view";
@@ -33,6 +34,7 @@ describe("the GitHub events row", () => {
       ),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       title: "GitHub events not set up",
       summary:
         "Not set up: the gh webhook extension is not installed — run `gh extension install cli/gh-webhook`",
@@ -72,6 +74,7 @@ describe("the GitHub events row", () => {
       ),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Reconnecting — a/x: websocket closed",
       transitioning: true,
     });
@@ -109,7 +112,7 @@ describe("the GitHub events row", () => {
           forwarders: [offline("a/x", 10), fwd("a/y", "reconnecting", "boom")],
         }),
       ),
-    ).not.toHaveProperty("causedBy");
+    ).toHaveProperty("causedBy", ownFailure);
   });
 
   test("a forwarder that gave up is attention, named", () => {
@@ -125,6 +128,7 @@ describe("the GitHub events row", () => {
       ),
     ).toMatchObject({
       state: "attention",
+      causedBy: ownFailure,
       title: "GitHub events stopped",
       summary: "Forwarder gave up — a/x: HTTP 404: Not Found",
     });

@@ -1,4 +1,7 @@
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import {
   BOX_OS_THRESHOLDS,
   boxOsProblems,
@@ -56,10 +59,12 @@ export function boxOsStatus(
     };
   }
   // An `ok` problem is in its grace: said, the row still green.
-  return {
-    state: level,
-    summary: [...problems.map((p) => p.text), other, asOf]
-      .filter((p) => p !== null)
-      .join(" · "),
-  };
+  const summary = [...problems.map((p) => p.text), other, asOf]
+    .filter((p) => p !== null)
+    .join(" · ");
+  // The box's own state, read over SSH that answered (a probe that could not
+  // reach the box is `unreadable` above): nothing outside the box explains it.
+  return level === "ok" || level === "info"
+    ? { state: level, summary }
+    : { state: level, summary, causedBy: ownFailure };
 }

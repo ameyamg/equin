@@ -3,7 +3,10 @@ import type {
   ResourceResult,
   ResourceUnavailable,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import type { ConversationStatus } from "@plugins/tasks/plugins/tasks-core/core";
 import {
   releaseVersion,
@@ -156,7 +159,12 @@ export function updatesHealth(view: UpdatesView): HealthStatus {
             summary,
             transitioning: true,
           }
-        : { state: "attention", title: IN_PROGRESS_TITLE, summary };
+        : {
+            state: "attention",
+            title: IN_PROGRESS_TITLE,
+            summary,
+            causedBy: ownFailure,
+          };
     }
     case "installing":
       return {

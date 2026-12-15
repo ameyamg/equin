@@ -661,6 +661,8 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.Button`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
   - Exports (values):
     - `MailAppCalloutView`
     - `mailAppHop`

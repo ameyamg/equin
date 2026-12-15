@@ -6,6 +6,7 @@
  * moving the count.
  */
 
+import { ownFailure } from "../../core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -207,8 +208,16 @@ describe("the health dot", () => {
   it("takes the worst tone and counts the rows that need a look", () => {
     renderReport([
       status("a", { state: "ok", summary: "fine" }),
-      status("b", { state: "attention", summary: "look" }),
-      status("c", { state: "critical", summary: "broken" }),
+      status("b", {
+        state: "attention",
+        causedBy: ownFailure,
+        summary: "look",
+      }),
+      status("c", {
+        state: "critical",
+        causedBy: ownFailure,
+        summary: "broken",
+      }),
     ]);
     expect(button().dataset.health).toBe("critical");
     expect(button().textContent).toBe("2");
@@ -219,7 +228,11 @@ describe("the health dot", () => {
   it("names the one row that needs a look", () => {
     renderReport([
       status("a", { state: "ok", summary: "fine" }),
-      status("b", { state: "attention", summary: "Reconnecting to server…" }),
+      status("b", {
+        state: "attention",
+        causedBy: ownFailure,
+        summary: "Reconnecting to server…",
+      }),
     ]);
     expect(button().dataset.health).toBe("attention");
     expect(button().textContent).toBe("1");
@@ -230,6 +243,7 @@ describe("the health dot", () => {
   it("lets an acknowledgeable attention be acknowledged, then reads it grey and uncounted", async () => {
     const row = status("billing", {
       state: "attention",
+      causedBy: ownFailure,
       summary: "Near its limit: Place Photos",
       acknowledge: "photos:warn",
     });
@@ -260,6 +274,7 @@ describe("the health dot", () => {
     renderReport([
       status("a", {
         state: "attention",
+        causedBy: ownFailure,
         summary: "Reconnecting…",
         transitioning: true,
       }),
@@ -394,7 +409,11 @@ describe("the report", () => {
   it("keeps the layout order whatever each row's kind or state", async () => {
     renderReport([
       status("calm", { state: "ok", summary: "calm-summary" }),
-      status("bad", { state: "critical", summary: "bad-summary" }),
+      status("bad", {
+        state: "critical",
+        causedBy: ownFailure,
+        summary: "bad-summary",
+      }),
       info("where", () => ({ title: "Worktree", summary: "where-summary" })),
     ]);
     await openReport();
@@ -411,7 +430,11 @@ describe("the report", () => {
     const useInfo = vi.fn(() => ({ title: "Worktree", summary: "att-1" }));
     renderReport([
       info("worktree", useInfo),
-      status("a", { state: "attention", summary: "look" }),
+      status("a", {
+        state: "attention",
+        causedBy: ownFailure,
+        summary: "look",
+      }),
     ]);
     expect(button().dataset.health).toBe("attention");
     expect(button().textContent).toBe("1");
@@ -446,7 +469,11 @@ describe("the report", () => {
   it("lists every row when the layout puts none in its overflow", async () => {
     renderReport([
       status("Connection", { state: "ok", summary: "conn-summary" }),
-      status("Live reads", { state: "attention", summary: "reads-summary" }),
+      status("Live reads", {
+        state: "attention",
+        causedBy: ownFailure,
+        summary: "reads-summary",
+      }),
     ]);
     await openReport();
     expect(summary("conn-summary")).toBeTruthy();
@@ -500,7 +527,11 @@ describe("the report", () => {
   it("brings an overflow row that needs a look into the list, after the placed rows", async () => {
     renderReport(
       [
-        status("Live reads", { state: "attention", summary: "reads-summary" }),
+        status("Live reads", {
+          state: "attention",
+          causedBy: ownFailure,
+          summary: "reads-summary",
+        }),
         status("Connection", { state: "ok", summary: "conn-summary" }),
         status("Database", { state: "ok", summary: "db-summary" }),
       ],
@@ -540,7 +571,13 @@ describe("the report", () => {
       ],
     } as unknown as LoadedPlugin;
     renderReport(
-      [status("a", { state: "attention", summary: "look-summary" })],
+      [
+        status("a", {
+          state: "attention",
+          causedBy: ownFailure,
+          summary: "look-summary",
+        }),
+      ],
       undefined,
       [pendingOrder],
     );
@@ -613,12 +650,16 @@ describe("row sets", () => {
         {
           key: "two",
           title: "two.example",
-          status: { state: "attention", summary: "deploy failed" },
+          status: {
+            state: "attention",
+            causedBy: ownFailure,
+            summary: "deploy failed",
+          },
         },
         {
           key: "three",
           title: "three.example",
-          status: { state: "critical", summary: "down" },
+          status: { state: "critical", causedBy: ownFailure, summary: "down" },
         },
       ],
     });
@@ -648,7 +689,7 @@ describe("row sets", () => {
         {
           key: "two",
           title: "two.example",
-          status: { state: "critical", summary: "down" },
+          status: { state: "critical", causedBy: ownFailure, summary: "down" },
         },
       ],
     });
@@ -707,7 +748,11 @@ describe("row sets", () => {
         {
           key: "two",
           title: "two.example",
-          status: { state: "critical", summary: "two-summary" },
+          status: {
+            state: "critical",
+            causedBy: ownFailure,
+            summary: "two-summary",
+          },
         },
       ],
     });

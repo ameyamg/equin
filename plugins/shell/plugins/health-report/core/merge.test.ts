@@ -16,11 +16,13 @@ const NO_CAUSES: readonly CauseTimeline[] = [];
 const ok = (summary = "fine"): HealthStatus => ({ state: "ok", summary });
 const attention = (summary = "look", transitioning = false): HealthStatus => ({
   state: "attention",
+  causedBy: ownFailure,
   summary,
   transitioning,
 });
 const critical = (summary = "broken"): HealthStatus => ({
   state: "critical",
+  causedBy: ownFailure,
   summary,
 });
 const info = (summary = "fyi", transitioning = false): HealthStatus => ({
@@ -41,6 +43,7 @@ describe("mergeDot", () => {
   });
   const busy = (...ids: string[]): HealthStatus => ({
     state: "attention",
+    causedBy: ownFailure,
     summary: "busy",
     ambient: ids.map(mark),
   });
@@ -244,7 +247,12 @@ describe("verdictOf", () => {
       verdictOf(
         [
           ok(),
-          { state: "attention", summary: "1.0 → 2.0", title: "Out of date" },
+          {
+            state: "attention",
+            causedBy: ownFailure,
+            summary: "1.0 → 2.0",
+            title: "Out of date",
+          },
         ],
         NO_CAUSES,
       ),
@@ -376,7 +384,10 @@ describe("the cause fold", () => {
   it("counts a failure outside every outage, and a past outage explaining nothing is inactive", () => {
     const causes = [offline(ready({ from: 100, to: 200 }))];
     const dot = mergeDot([failedAt(250)], causes);
-    expect(dot).toMatchObject({ state: "critical", count: 1 });
+    expect(dot).toMatchObject({
+      state: "critical",
+      count: 1,
+    });
     expect(dot.causes).toEqual([]);
     expect(dot.marks).toEqual([]);
     expect(verdictOf([failedAt(250)], causes)).toBe("Unreachable");
@@ -389,9 +400,16 @@ describe("the cause fold", () => {
       summary: "Refused",
       causedBy: ownFailure,
     };
-    const unset: HealthStatus = { state: "critical", summary: "Broken" };
-    const dot = mergeDot([own, unset, failedAt(150)], causes);
-    expect(dot).toMatchObject({ state: "critical", count: 2 });
+    const broken: HealthStatus = {
+      state: "critical",
+      summary: "Broken",
+      causedBy: ownFailure,
+    };
+    const dot = mergeDot([own, broken, failedAt(150)], causes);
+    expect(dot).toMatchObject({
+      state: "critical",
+      count: 2,
+    });
     expect(dot.causes[0]).toMatchObject({ explained: 1 });
     // The verdict names only the failures that count.
     expect(verdictOf([own, failedAt(150)], causes)).toBe("Refused");
@@ -400,7 +418,10 @@ describe("the cause fold", () => {
   it("counts a failure naming a cause nobody declares", () => {
     const causes = [offline(ready({ from: 100 }))];
     const dot = mergeDot([failedAt(150, "vpn")], causes);
-    expect(dot).toMatchObject({ state: "critical", count: 1 });
+    expect(dot).toMatchObject({
+      state: "critical",
+      count: 1,
+    });
   });
 
   it("holds a failure whose cause's outages are not known yet as not known yet", () => {

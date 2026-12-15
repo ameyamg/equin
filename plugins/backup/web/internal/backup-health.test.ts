@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import { formatterFor } from "@plugins/fields/plugins/date/plugins/format/core";
 import type { BackupHealth } from "../../core";
@@ -114,7 +115,7 @@ describe("backupVerdict", () => {
         last: { status: "failed", finishedAt: at, dial: null },
         owed,
       }),
-    ).not.toHaveProperty("causedBy");
+    ).toHaveProperty("causedBy", ownFailure);
   });
 
   test("a run in progress pulses and keeps the latest finished verdict", () => {

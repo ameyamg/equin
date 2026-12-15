@@ -1,4 +1,7 @@
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/core";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/core";
 import type { FailingResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 
 /**
@@ -20,12 +23,14 @@ export function resourceErrorsVerdict(
   if (outdated) {
     return {
       state: "attention",
+      causedBy: ownFailure,
       summary: `${lead} — this tab is out of date; reload to fix`,
     };
   }
   const more = failing.length > 1 ? ` (and ${failing.length - 1} more)` : "";
   return {
     state: "attention",
+    causedBy: ownFailure,
     summary: `${lead}: ${first.key} — ${first.error.message}${more}`,
   };
 }

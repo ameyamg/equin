@@ -173,6 +173,8 @@ ok, so the row still folds into the quiet card while current.
     - `primitives/launch.LaunchAgentPopover`
     - `reports.Reports`
     - `shell/health-report.HealthReport`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
     - `ui/icons.Icon`
 - Server:
   - Contributes:

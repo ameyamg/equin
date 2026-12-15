@@ -2,7 +2,10 @@ import type {
   ResourceUnavailable,
   ResourceResult,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import type { ClaudeCodeStatus } from "@plugins/infra/plugins/claude-cli/plugins/availability/core";
 import {
   SYSTEM_ACCOUNT_ID,
@@ -98,12 +101,14 @@ export function claudeCodeRowVerdict(
     const { label } = USAGE_WINDOWS[reached.id];
     return {
       state: "attention",
+      causedBy: ownFailure,
       summary: `${label} usage limit reached · ${formatResets(fmt, reached.id, reached.resetsAt, now)}`,
     };
   }
   if (stopped.length > 0) {
     return {
       state: "attention",
+      causedBy: ownFailure,
       summary: `${plural(stopped.length, "conversation")} stopped by an API error`,
     };
   }

@@ -3,6 +3,7 @@
  * when main's watcher is down or its process is gone, grey while it starts, restarts or stops.
  */
 
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, it } from "vitest";
 import type { ResourceResult } from "@plugins/network/plugins/live/plugins/live-state/web";
 import type {
@@ -123,6 +124,7 @@ describe("Machine watcher health row", () => {
       machineWatcherVerdict(recorded(running, true, null, "low"), FMT),
     ).toEqual({
       state: "attention",
+      causedBy: ownFailure,
       summary: "Disk space is running low",
     });
     expect(
@@ -183,6 +185,7 @@ describe("Machine watcher health row", () => {
       ),
     ).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary: "The disk will be full within the hour at this rate",
     });
     expect(
@@ -237,6 +240,7 @@ describe("Machine watcher health row", () => {
       ),
     ).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary:
         "Main is not running its machine watcher — builds are not held back when memory runs out",
     });

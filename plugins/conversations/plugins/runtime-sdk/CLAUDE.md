@@ -515,7 +515,7 @@ Gotchas the spike hit:
     - `Shell.Sidebar` "Claude account" → `ClaudeAccountFoot`
     - `ConfigV2.WebRegister` "runtime-sdk-auto-resume"
     - `ConfigV2.WebRegister` "runtime-sdk-context-nudge"
-  - Uses: 65 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 67 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×8
     - `network/live/live-state` ×5
     - `infra/claude-cli/availability` ×4
@@ -525,6 +525,7 @@ Gotchas the spike hit:
     - `config_v2` ×3
     - `infra/claude-cli/sign-in` ×3
     - `primitives/data-view` ×3
+    - `shell/health-report` ×3
     - `apps-core/tabs` ×2
     - `network/live` ×2
     - `primitives/avatar` ×2
@@ -544,7 +545,6 @@ Gotchas the spike hit:
     - `primitives/pane.useOpenPane`
     - `primitives/relative-time.useNow`
     - `primitives/text-editor/inline-chip.renderInlineChip`
-    - `shell/health-report.HealthReport`
     - `shell.Shell`
     - `ui/icons.Icon`
   - Exports (types): `ClaudeQuota`

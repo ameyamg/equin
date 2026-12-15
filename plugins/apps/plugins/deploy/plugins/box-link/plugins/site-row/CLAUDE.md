@@ -142,9 +142,9 @@ retries or opens anything.
     - `SiteLive.Section` "server" → `ServerSection`
     - `SiteLive.Action` "retry" → `RetryAction`
     - `SiteLive.Action` "open-site" → `OpenSiteAction`
-  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `shell/health-report` ×4
     - `network/live/live-state` ×3
-    - `shell/health-report` ×3
     - `primitives/css/ui-kit` ×2
     - `fields/date/format.useDateFormatter`
     - `infra/endpoints.useEndpointMutation`

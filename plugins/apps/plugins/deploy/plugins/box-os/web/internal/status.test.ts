@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,6 +33,7 @@ describe("boxOsStatus", () => {
   test("the public server today", () => {
     expect(boxOsStatus(row(), facts.readAt)).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary:
         "Reboot pending for 122 days (8 kernel updates, libc6) · 7 security updates waiting · Caddy 2.11.4, 2.11.9 available · 67 other updates waiting",
     });

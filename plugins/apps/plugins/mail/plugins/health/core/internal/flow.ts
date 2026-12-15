@@ -1,4 +1,7 @@
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/core";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/core";
 
 /**
  * The path a mail takes, in order, as the Email row draws it: the site that
@@ -159,6 +162,7 @@ function rowStatus(
       : "attention";
     return {
       state: worst,
+      causedBy: ownFailure,
       summary: f.summary ?? `${ordered[focus]!.name}: ${f.note}`,
       ...(f.title !== undefined ? { title: f.title } : {}),
     };

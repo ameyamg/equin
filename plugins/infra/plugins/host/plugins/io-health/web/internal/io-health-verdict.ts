@@ -2,7 +2,10 @@ import type {
   ResourceResult,
   ResourceUnavailable,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import { MONITOR_INTERVAL_MS, type IoHealth } from "../../core";
 import { START_MONITOR_COMMAND } from "@plugins/infra/plugins/host/plugins/io-health/plugins/monitor/core";
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
@@ -92,6 +95,7 @@ export function ioHealthVerdict(
     return {
       status: {
         state: "attention",
+        causedBy: ownFailure,
         summary: `Disk health is not watched: the fs-latency monitor is not installed — run \`${START_MONITOR_COMMAND}\``,
       },
       nextChangeAt: null,
@@ -102,6 +106,7 @@ export function ioHealthVerdict(
     return {
       status: {
         state: "attention",
+        causedBy: ownFailure,
         summary: `Disk health is not watched: the fs-latency monitor has written nothing since ${fmt.time(v.latest.at)}`,
       },
       nextChangeAt: null,
@@ -114,7 +119,11 @@ export function ioHealthVerdict(
       : "attention";
     const more = rest.length > 0 ? ` (+${rest.length} more)` : "";
     return {
-      status: { state: worst, summary: `${first.summary}${more}` },
+      status: {
+        state: worst,
+        summary: `${first.summary}${more}`,
+        causedBy: ownFailure,
+      },
       nextChangeAt: staleAt,
     };
   }

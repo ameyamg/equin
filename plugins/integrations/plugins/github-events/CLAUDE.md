@@ -183,6 +183,8 @@ GitHub's state, and a later green run does not close the report.
     - `network/live.useLive`
     - `reports.Reports`
     - `shell/health-report.HealthReport`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
 - Server:
   - Contributes:
     - `resource.declare` "github-events.releases"

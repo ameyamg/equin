@@ -2,7 +2,10 @@ import type {
   ResourceResult,
   ResourceUnavailable,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
 import type { MailAccountStatus } from "../../core";
 
@@ -72,6 +75,7 @@ export function mailHealthOf(
       // itself is reported by auth (auth-refresh-failed).
       return {
         state: "critical",
+        causedBy: ownFailure,
         title: "Mail not connected",
         summary: `${s.address} needs reconnecting: ${s.message}`,
       };
@@ -86,6 +90,7 @@ export function mailHealthOf(
   if (s.syncFailure !== null)
     return {
       state: "attention",
+      causedBy: ownFailure,
       title: "Mail sync failing",
       summary: `Since ${clock(s.syncFailure.at, fmt)}: ${s.syncFailure.message}`,
     };
@@ -93,6 +98,7 @@ export function mailHealthOf(
   if (push.kind === "down")
     return {
       state: "attention",
+      causedBy: ownFailure,
       title: "Mail instant updates down",
       summary: `Since ${clock(push.since, fmt)}: ${push.message} — ${arrival(s.changeSignal)}`,
     };

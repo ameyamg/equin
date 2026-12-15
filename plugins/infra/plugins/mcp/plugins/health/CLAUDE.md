@@ -36,6 +36,8 @@ not ok, so the row folds into the quiet card while fine.
     - `primitives/css/ui-kit.Button`
     - `primitives/launch.LaunchAgentPopover`
     - `shell/health-report.HealthReport`
+    - `shell/health-report.HealthStatus`
+    - `shell/health-report.ownFailure`
     - `ui/icons.Icon`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/shape --spacing`

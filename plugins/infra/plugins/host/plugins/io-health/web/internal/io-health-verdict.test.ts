@@ -1,3 +1,4 @@
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
 import { describe, expect, test } from "bun:test";
 import type { Finding, IoHealth } from "../../core";
 import { ioHealthVerdict, MONITOR_STALE_MS } from "./io-health-verdict";
@@ -100,6 +101,7 @@ describe("Disk I/O row verdict", () => {
     );
     expect(v.status).toEqual({
       state: "critical",
+      causedBy: ownFailure,
       summary: "daemon-cpu happened (+1 more)",
     });
   });

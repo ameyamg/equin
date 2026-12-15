@@ -4,7 +4,10 @@ import {
   type ResourceResult,
   useNotificationsChannelStatuses,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import {
+  ownFailure,
+  type HealthStatus,
+} from "@plugins/shell/plugins/health-report/web";
 import {
   queuePulse,
   queueVerdictValue,
@@ -66,8 +69,13 @@ export function queueHealthStatus(read: QueueRead<QueueVerdict>): HealthStatus {
       return { state: "unknown" };
     case "error":
       return { state: "unknown", summary: "Could not read the queue" };
-    case "ready":
-      return { state: read.value.state, summary: read.value.summary };
+    case "ready": {
+      const { state, summary } = read.value;
+      // The queue's own verdict: nothing outside the queue explains it.
+      return state === "ok"
+        ? { state, summary }
+        : { state, summary, causedBy: ownFailure };
+    }
   }
 }
 

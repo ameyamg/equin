@@ -3,6 +3,7 @@ import { unreachableStatus } from "@plugins/infra/plugins/health/plugins/interne
 import type { DeployVerb } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
 import {
   behindMainSummary,
+  ownFailure,
   type HealthStatus,
 } from "@plugins/shell/plugins/health-report/web";
 import {
@@ -145,6 +146,7 @@ export function siteStatus(site: SiteHealth, fmt: DateFormatter): HealthStatus {
     case "down":
       return {
         state: "critical",
+        causedBy: ownFailure,
         summary: `Not answering since ${clockTime(since ?? Date.now(), fmt)}`,
       };
     case "unreachable": {
@@ -152,23 +154,30 @@ export function siteStatus(site: SiteHealth, fmt: DateFormatter): HealthStatus {
       // A dial that never reached the box: the internet's to explain while
       // the machine was offline; otherwise (online, the box away) it counts.
       return linkState.dial === null
-        ? { state: "critical", summary }
+        ? { state: "critical", summary, causedBy: ownFailure }
         : unreachableStatus(linkState.dial, { summary });
     }
     case "refused":
       return {
         state: "critical",
+        causedBy: ownFailure,
         summary: `Can't connect · ${REFUSAL_WORDS[linkState.reason]}`,
       };
     case "outdated":
       return {
         state: "attention",
+        causedBy: ownFailure,
         summary: "Too old for the live link",
       };
     case "reconnecting": {
       const summary = "Reconnecting…";
       return linkState.dial === null
-        ? { state: "attention", transitioning: true, summary }
+        ? {
+            state: "attention",
+            transitioning: true,
+            summary,
+            causedBy: ownFailure,
+          }
         : {
             ...unreachableStatus(linkState.dial, {
               summary,
@@ -188,10 +197,12 @@ export function siteStatus(site: SiteHealth, fmt: DateFormatter): HealthStatus {
     return publicPath.misses >= PUBLIC_PATH_DOWN_MISSES
       ? {
           state: "critical",
+          causedBy: ownFailure,
           summary: `Public site down since ${clockTime(publicPath.since, fmt)}`,
         }
       : {
           state: "attention",
+          causedBy: ownFailure,
           transitioning: true,
           summary: "Public site not answering…",
         };
@@ -199,6 +210,7 @@ export function siteStatus(site: SiteHealth, fmt: DateFormatter): HealthStatus {
   if (run?.status === "failed") {
     return {
       state: "attention",
+      causedBy: ownFailure,
       summary: FAILED_WORDS[run.verb],
     };
   }
