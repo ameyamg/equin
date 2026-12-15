@@ -22,4 +22,27 @@ export const testRunRecordsDir = defineDataDir({
   reclaim: { kind: "ttl", ttlDays: 14 },
 });
 
-export default [testRunRecordsDir];
+/**
+ * vitest's module cache (`fsModuleCache`: each transformed module, keyed by its
+ * absolute path, its content and the config), one `<namespace>/` per checkout
+ * namespace. Outside every checkout on purpose: vitest's default,
+ * `node_modules/.vitest-cache`, sits under the checkout root that main's
+ * checkout watch follows, and a cold jsdom run writes it as tens of thousands
+ * of file events (28,186 for two files, measured) — enough for fseventsd to
+ * drop that stream's events ("Events were dropped by the FSEvents client").
+ * The runner removes a namespace's dir once that namespace is gone.
+ *
+ * @see plugins/framework/plugins/cli/plugins/test/cli/vitest-cache.ts
+ */
+export const vitestModuleCacheDir = defineDataDir({
+  kind: "cache",
+  name: "vitest-modules",
+  owner: "framework/cli/test",
+  description:
+    "vitest's transformed-module cache, one dir per checkout namespace (each holds only its own checkout's paths); a dead namespace's dir is removed by the next `./equin test` with jsdom files",
+  // A lost entry is re-transformed on the next run (a cold run of two jsdom
+  // files took 19 s against 8 s warm).
+  reclaim: { kind: "safe" },
+});
+
+export default [testRunRecordsDir, vitestModuleCacheDir];

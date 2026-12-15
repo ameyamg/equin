@@ -65,6 +65,11 @@ import {
 import { tmpdirEnv, withRunTmpdir } from "./run-tmpdir";
 import { tmpChurnLines, watchTmpChurn, type TmpChurnWatch } from "./tmp-churn";
 import { finishHarvest, startHarvest, type HarvestRunner } from "./harvest";
+import {
+  pruneVitestModuleCaches,
+  retireCheckoutVitestCache,
+  vitestModuleCachePath,
+} from "./vitest-cache";
 import { wallNow } from "@plugins/packages/plugins/deadline/core";
 
 // No args ⇒ every test in the repo. `plugins/` is the whole of it: both runners
@@ -762,7 +767,12 @@ const run: CliAction<[string[]], object> = async (paths) => {
           // vitest's workers share one process pool, so its files share one
           // TMPDIR and are counted together.
           const domTmp = join(scratch, "vitest-tmp");
+          // vitest's module cache, outside the checkout (vitest-cache.ts):
+          // its default under `node_modules` floods the checkout's watch.
+          const domCache =
+            dom.length > 0 ? await vitestModuleCachePath(slug) : null;
           if (dom.length > 0) {
+            await retireCheckoutVitestCache(root);
             mkdirSync(domTmp);
             churn?.track(
               "vitest-tmp",
@@ -786,6 +796,7 @@ const run: CliAction<[string[]], object> = async (paths) => {
                         "--reporter=default",
                         "--reporter=junit",
                         `--outputFile.junit=${domReport}`,
+                        `--fsModuleCachePath=${domCache}`,
                       ],
                       root,
                       {
@@ -887,6 +898,9 @@ const run: CliAction<[string[]], object> = async (paths) => {
               treeHashAfter: () => computeTreeHash(root),
               runners: harvested,
             });
+          // Cleanup, once the verdict and the harvest are written: a failure
+          // here must not cost the run its result.
+          if (domRun !== null) await pruneVitestModuleCaches();
           if (failed.length === 0) return "success";
           console.error(`\nFAILED: ${failed.join(", ")}`);
           await printStanding(root, slug, harvested);

@@ -153,6 +153,33 @@ is gone). A test that hardcodes `/tmp` escapes this — use `os.tmpdir()`.
 Each bun:test file's `TMPDIR` is a subdir of its own (`file-<n>`); vitest's
 pool shares `vitest-tmp`.
 
+## vitest's module cache lives outside the checkout
+
+vitest caches each transformed module on disk (`fsModuleCache`, on by default
+since vitest 5), by default in `<checkout>/node_modules/.vitest-cache`. That is
+under the checkout root, which main follows with an FSEvents stream per agent
+worktree (`infra/git/checkout-watch`; `node_modules` is dropped only in JS),
+and each entry is written as a temp dir, a file and a rename: a cold run of two
+jsdom files made 28,186 events under the root in under a minute. Of the 37
+"Events were dropped by the FSEvents client" drops on main's agent-worktree
+streams on Dec 9–15, 36 fell inside a test run in that worktree, and the main-slot
+drops fell inside main's post-build test runs. Each drop is an `onLost`, so a full resync of that checkout.
+
+So the runner passes `--fsModuleCachePath=<data root>/cache/vitest-modules/<namespace>`
+(`cli/vitest-cache.ts`, the `vitest-modules` data dir): one dir per namespace,
+since vitest's key holds the module's absolute path and root, so checkouts
+never share an entry. Measured on two jsdom files: 19.4 s cold, 4.6–7.9 s warm.
+Before a run with jsdom files, the runner:
+- moves the checkout's old `node_modules/.vitest-cache` out in one rename and
+  deletes it there;
+- drops the namespace's dir once it holds more than 40,000 entries (~550 MB).
+  vitest never evicts, and main's namespace, shared by its slots, never dies.
+
+Once the verdict and the harvest are written, it removes the dirs of namespaces
+whose registry dir (`worktreeDataDir`) is gone, plus any `.retired-*` leftovers,
+and names any entry that is not a namespace instead of failing. A bare `vitest`
+still writes the default: `./equin test` is the only way to run tests.
+
 ## Each file's temp-dir churn is counted
 
 `cli/tmp-churn.ts`: one recursive `fs.watch` (FSEvents) on the run's root
