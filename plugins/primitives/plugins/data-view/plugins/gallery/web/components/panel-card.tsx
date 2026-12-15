@@ -13,13 +13,10 @@ import {
   rowActionsAnchor,
 } from "@plugins/primitives/plugins/row-actions/web";
 import {
+  activationKeyDown,
   activationProps,
-  gestureOf,
 } from "@plugins/primitives/plugins/link-gesture/web";
-import {
-  runActivation,
-  type Activation,
-} from "@plugins/primitives/plugins/link-gesture/core";
+import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import { dataPart } from "@plugins/primitives/plugins/data-view/core";
 import type { DataCardActions } from "./data-card";
 
@@ -82,16 +79,7 @@ export function PanelCard({
             onPointerEnter: () => onHoverChange(true),
             onPointerLeave: () => onHoverChange(false),
           })}
-      onKeyDown={
-        activates
-          ? (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                runActivation(onActivate, gestureOf(e));
-              }
-            }
-          : undefined
-      }
+      onKeyDown={activationKeyDown(onActivate)}
       className={cn(
         rowActionsAnchor,
         "focus-ring transition-colors hover:border-primary/45",

@@ -22,6 +22,11 @@ is what keeps every such control agreeing on what a ⌘-click means.
   `undefined` nothing). `isolate: true` stops propagation of `click` and
   `auxclick` (never `mousedown` — editor drag/selection need it) before acting:
   the one answer for a chip inside a clickable row or the page editor.
+- `activationKeyDown(activation)` is the keyboard half for a `role="button"`
+  container (a DataView card): Enter / Space activate only when pressed ON the
+  container (`e.target === e.currentTarget`). React bubbles keydowns through
+  portals, so a field inside it (a card action's tag picker) would otherwise
+  open the card on Enter and swallow a typed Space.
 - **In a static render, `href()` runs during render** and lands in the markup as
   `data-link` (`linkProps`, and so `activationProps` with a `LinkTarget`,
   isolated or not, `appLinkProps`, `openPane.link`). That HTML (the website's
@@ -153,6 +158,7 @@ resolver returning one. Fix: spread `openPane.link(…)`, or pass `openPane.to(�
     - `primitives/scope/install-sink.defineInstallSink`
   - Exports (types): `LinkGestureProps`
   - Exports (values):
+    - `activationKeyDown`
     - `activationProps`
     - `browserTabAddressSink`
     - `browserTabUrl`

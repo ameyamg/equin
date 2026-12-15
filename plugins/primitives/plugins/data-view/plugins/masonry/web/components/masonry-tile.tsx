@@ -9,13 +9,10 @@ import {
   rowActionsAnchor,
 } from "@plugins/primitives/plugins/row-actions/web";
 import {
+  activationKeyDown,
   activationProps,
-  gestureOf,
 } from "@plugins/primitives/plugins/link-gesture/web";
-import {
-  runActivation,
-  type Activation,
-} from "@plugins/primitives/plugins/link-gesture/core";
+import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import {
   coverHeldAttr,
   coverHoverGroup,
@@ -148,16 +145,7 @@ export function MasonryTile({
               onPointerEnter: () => onHoverChange(true),
               onPointerLeave: () => onHoverChange(false),
             })}
-        onKeyDown={
-          activates
-            ? (e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  runActivation(onActivate, gestureOf(e));
-                }
-              }
-            : undefined
-        }
+        onKeyDown={activationKeyDown(onActivate)}
         style={corners}
         className={cn(
           rowActionsAnchor,

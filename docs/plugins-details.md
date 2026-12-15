@@ -67734,6 +67734,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/scope/install-sink.defineInstallSink`
         - Exports (types): `LinkGestureProps`
         - Exports (values):
+          - `activationKeyDown`
           - `activationProps`
           - `browserTabAddressSink`
           - `browserTabUrl`

@@ -5,13 +5,10 @@ import {
   rowActionsAnchor,
 } from "@plugins/primitives/plugins/row-actions/web";
 import {
+  activationKeyDown,
   activationProps,
-  gestureOf,
 } from "@plugins/primitives/plugins/link-gesture/web";
-import {
-  runActivation,
-  type Activation,
-} from "@plugins/primitives/plugins/link-gesture/core";
+import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
 import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
@@ -177,16 +174,7 @@ export function DataCard({
             onPointerEnter: () => onHoverChange(true),
             onPointerLeave: () => onHoverChange(false),
           })}
-      onKeyDown={
-        activates
-          ? (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                runActivation(onActivate, gestureOf(e));
-              }
-            }
-          : undefined
-      }
+      onKeyDown={activationKeyDown(onActivate)}
       // `rowActionsAnchor` carries `relative` too; the overlays anchor to the
       // cover frame (itself positioned), not to the card.
       className={cn(

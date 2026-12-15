@@ -1,8 +1,13 @@
 import { renderMode } from "@plugins/primitives/plugins/dom/plugins/render-mode/core";
 import { withActiveRoutePrefix } from "@plugins/primitives/plugins/pane/plugins/route-prefix/web";
 import { defineInstallSink } from "@plugins/primitives/plugins/scope/plugins/install-sink/web";
-import type { MouseEvent } from "react";
-import type { Activation, Gesture, LinkTarget } from "../../core";
+import type { KeyboardEvent, MouseEvent } from "react";
+import {
+  runActivation,
+  type Activation,
+  type Gesture,
+  type LinkTarget,
+} from "../../core";
 
 /**
  * Handler props that give any control the browser's own link gestures:
@@ -132,6 +137,28 @@ export function activationProps(
     ...(props["data-link"] === undefined
       ? {}
       : { "data-link": props["data-link"] }),
+  };
+}
+
+/**
+ * The keyboard half of a `role="button"` container's activation: Enter or
+ * Space runs `activation` (with its {@link gestureOf} gesture) — only when the
+ * key is pressed ON the container itself, never on something inside it. React
+ * bubbles a keydown up the component tree, through portals too, so without
+ * that test an Enter in a field inside the container (a tag picker's
+ * "Search or create" input, popped from a card's action) also opened the card,
+ * and a Space typed there was swallowed. `undefined` for no activation, like
+ * {@link activationProps}.
+ */
+export function activationKeyDown(
+  activation: Activation | undefined,
+): ((e: KeyboardEvent) => void) | undefined {
+  if (activation === undefined) return undefined;
+  return (e) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    runActivation(activation, gestureOf(e));
   };
 }
 
