@@ -10966,11 +10966,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `Pane.Register` "mail-attachment"
               - `mail-attachment.actions` "renderer-tabs" → `MailAttachmentTabs`
-            - Uses: 58 symbols — full list in [`plugins/apps/plugins/mail/plugins/reader/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/reader/REFERENCE.md)
+            - Uses: 60 symbols — full list in [`plugins/apps/plugins/mail/plugins/reader/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/reader/REFERENCE.md)
               - `primitives/pane` ×7
               - `primitives/file-viewer` ×6
+              - `network/live/live-state` ×5
               - `primitives/css/ui-kit` ×4
-              - `network/live/live-state` ×3
               - `primitives/collapsible` ×3
               - `primitives/css/spacing` ×3
               - `infra/endpoints` ×2

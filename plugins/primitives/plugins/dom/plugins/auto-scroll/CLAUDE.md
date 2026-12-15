@@ -38,6 +38,30 @@ that wants it. Today that is six roles:
 - **the browser's fragment hold released when the reader acts** — `BrowserHoldRelease`
   (mounted once at `Core.Root`; see below)
 
+## The invariant, in a real layout (`e2e/anchor-invariant.ts`)
+
+**What the reader pressed does not move.** The script scrolls a pane with the
+wheel, presses a fold trigger with the real mouse, and samples the pressed
+element's on-screen top every frame for 500 ms: it must stay within one device
+pixel. A Done row leaving is replaced by the row before it; a header pressed
+while partly above the pane may come down once to its pinned place. Opening a
+message must leave the start of its body under its header. It runs at
+`deviceScaleFactor` 2 and 1 on two exhibits, no account, no writes: `mail/thread`
+(apps/mail/reader) and `row-fold/scroller-folds` (a section at the end of a
+scroller, Show fewer below its rows, a row leaving through row-fold).
+
+```bash
+./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/anchor-invariant.ts \
+  [--dpr 2] [--only mail-open-first] [--out "$EQUIN_SCRATCH/anchor"]
+```
+
+A failure prints the displacement and `scrollTop` per frame. **Expected red**
+until the single scroll owner lands
+(`research/2026-12-15-global-single-scroll-owner.md`, task 5): opening the
+first message of a scrolled thread, and Show fewer at a scroller's end, move
+what was pressed. So it is declared `manual` and gates nothing; make it `auto`
+once green.
+
 ## `holdScrollRoom` — content shrinking at the end must not move the reader
 
 A scroller whose content gets shorter while the reader is at its end clamps

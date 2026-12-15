@@ -14,7 +14,9 @@ import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/we
 import { useLive } from "@plugins/network/plugins/live/web";
 import {
   foldResource,
+  mapResource,
   ResourceError,
+  type ResourceResult,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { assetPath } from "@plugins/infra/plugins/endpoints/core";
 import { useAssetSrc } from "@plugins/infra/plugins/endpoints/web";
@@ -161,20 +163,50 @@ export function ThreadReader({
   const live = useLive(mailThread, { id: threadId });
   const read = useMemo(
     () =>
-      live.status === "loading" ||
-      live.status === "error" ||
-      hide === undefined ||
-      hide.size === 0
+      hide === undefined || hide.size === 0
         ? live
-        : {
-            ...live,
-            data: {
-              ...live.data,
-              messages: live.data.messages.filter((m) => !hide.has(m.id)),
-            },
-          },
+        : mapResource(live, (thread) => ({
+            ...thread,
+            messages: thread.messages.filter((m) => !hide.has(m.id)),
+          })),
     [live, hide],
   );
+  return (
+    <ThreadReaderFrame
+      threadId={threadId}
+      read={read}
+      lead={lead}
+      tools={tools}
+      labels={labels}
+      footer={footer}
+      tail={tail}
+    />
+  );
+}
+
+/**
+ * `ThreadReader` given its thread instead of reading it: the header, the
+ * messages and the footer, drawn the same way. The reader's live read is
+ * the only caller in the app; the Mail thread exhibit hands it a static
+ * thread (no account, no mailbox).
+ */
+export function ThreadReaderFrame({
+  threadId,
+  read,
+  lead,
+  tools,
+  labels,
+  footer,
+  tail,
+}: {
+  threadId: string;
+  read: ResourceResult<ReaderThread>;
+  lead?: ReactNode;
+  tools?: ReactNode;
+  labels?: ReactNode;
+  footer?: (thread: ReaderThread) => ReactNode;
+  tail?: (thread: ReaderThread) => ReactNode;
+}): ReactNode {
   let body: ReactNode;
   if (read.status === "loading") {
     body = (

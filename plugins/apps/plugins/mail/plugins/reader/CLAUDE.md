@@ -166,6 +166,15 @@ history. The thread ends with the caller's `footer` (the
 thread pane passes compose's reply box), and the caller's `labels` sit at the
 top of the thread (the thread pane passes the thread's label chips).
 
+### Without an account: the `mail/thread` exhibit
+
+`ThreadReader` reads the thread live and hands it to `ThreadReaderFrame`,
+which draws a given `ResourceResult<ReaderThread>`. The exhibit
+(`exhibits/internal/thread.tsx`) hands it a static five-message text thread,
+sized to overflow a 963 px pane by a little:
+`/debug/exhibit-stage/mail/thread`. `dom/auto-scroll/e2e/anchor-invariant.ts`
+drives it.
+
 ## Emoji reactions (`server/internal/reactions.ts`)
 
 A Gmail email reaction is a reply whose `multipart/alternative` carries a
@@ -207,11 +216,11 @@ the painted body, prefetched vs cold.
   - Contributes:
     - `Pane.Register` "mail-attachment"
     - `mail-attachment.actions` "renderer-tabs" → `MailAttachmentTabs`
-  - Uses: 58 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 60 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×7
     - `primitives/file-viewer` ×6
+    - `network/live/live-state` ×5
     - `primitives/css/ui-kit` ×4
-    - `network/live/live-state` ×3
     - `primitives/collapsible` ×3
     - `primitives/css/spacing` ×3
     - `infra/endpoints` ×2
