@@ -2,6 +2,7 @@ import { anySignal } from "@plugins/packages/plugins/floor-compat/core";
 import { getTokenFromCentral } from "@plugins/auth/server";
 import { GEMINI_PROVIDER_ID } from "@plugins/auth/plugins/gemini/core";
 import { awakeTimeoutSignal } from "@plugins/packages/plugins/deadline/core";
+import { UnreachableError } from "@plugins/packages/plugins/unreachable/core";
 import type {
   ImageProviderInput,
   ProviderRequest,
@@ -77,9 +78,11 @@ async function oneImage(
         },
       };
     }
-    // fetch rejects with a TypeError when the network fails; anything else
+    // Google never reached (the client's UnreachableError), or the
+    // connection failed once reached (fetch's own TypeError); anything else
     // is a bug here.
-    if (!(err instanceof TypeError)) throw err;
+    if (!(err instanceof UnreachableError) && !(err instanceof TypeError))
+      throw err;
     return {
       ok: false,
       costUsd: null,

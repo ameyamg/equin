@@ -33,6 +33,7 @@ import {
 
 export {
   CallNotSentError,
+  ServiceUnreachable,
   declareExternalService,
   defineExternalService,
   ExternalService,

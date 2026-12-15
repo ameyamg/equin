@@ -129,6 +129,14 @@ different facts, so `free` can never stand in for `unlimited`:
   (`apps/deploy/box-link/link`, the public-path probe).
 - Every client sends inside its service's egress scope, so the egress audit
   tells a call through it from one around it.
+- A call sent that never reached the host (the name did not resolve,
+  nothing answered, no route: the machine offline) throws
+  `ServiceUnreachable` — an `UnreachableError` (`packages/unreachable`)
+  with `service`, `host`, `code` and `at`, fetch's own error its `cause` —
+  so a caller tells "could not get there" from a bug or the provider's
+  answer. Every other fetch failure (a reset, a deadline, a bug) is thrown
+  as fetch threw it. A call the client refused before sending is
+  `CallNotSentError`.
 - A request to a host the service does not declare throws; so does a call
   from a service no plugin lists in the catalogue, and a call in a process
   that installed no list entries (the check never skips).
@@ -411,6 +419,7 @@ report for the period; the next crossing line, or a refusal, still files.
     - `EGRESS_BYPASS_REPORT_KIND`
     - `EGRESS_UNDECLARED_REPORT_KIND`
     - `ExternalService`
+    - `ServiceUnreachable`
   - Register:
     - `defineJob('billing.unconfirmed')`
     - `defineJob('billing.refresh')`

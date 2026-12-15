@@ -15,6 +15,7 @@
  */
 import { lookup } from "node:dns/promises";
 import { awakeTimeoutSignal } from "@plugins/packages/plugins/deadline/core";
+import { unreachableCodeOf } from "@plugins/packages/plugins/unreachable/core";
 
 /** Thrown when a URL is disallowed (bad scheme, or resolves to a non-public IP). */
 export class SsrfError extends Error {
@@ -33,28 +34,22 @@ export class TooManyRedirectsError extends Error {
 }
 
 /**
- * The error codes of a target that cannot be reached: `node:dns`'s for a name
- * with no usable answer, and the socket ones Bun's fetch puts on the
- * `TypeError` it throws for a failed dial (`ECONNREFUSED`, `ENOTFOUND`, …).
+ * The codes, past {@link unreachableCodeOf}'s never-reached ones, that also
+ * make a fetched URL "could not be reached" here: an answer about the URL a
+ * user gave, not a bug — the host dropped the connection, refused the TLS
+ * handshake or its certificate, or its resolver answered nothing usable.
  */
-const UNREACHABLE_CODES = new Set([
-  "ENOTFOUND",
-  "EAI_AGAIN",
+const ALSO_UNREACHABLE_CODES = new Set([
   "EAI_NONAME",
   "EAI_FAIL",
   "ENODATA",
   "ESERVFAIL",
   "ETIMEOUT",
-  "ECONNREFUSED",
+  "ETIMEDOUT",
   "ECONNRESET",
   "ECONNABORTED",
-  "EHOSTUNREACH",
-  "ENETUNREACH",
-  "ETIMEDOUT",
   "EPIPE",
-  "ConnectionRefused",
   "ConnectionClosed",
-  "FailedToOpenSocket",
   "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
   "DEPTH_ZERO_SELF_SIGNED_CERT",
   "SELF_SIGNED_CERT_IN_CHAIN",
@@ -76,8 +71,9 @@ export function isUnreachableError(err: unknown): boolean {
   if (err instanceof TooManyRedirectsError) return true;
   if (!(err instanceof Error)) return false;
   if (err.name === "TimeoutError" || err.name === "AbortError") return true;
+  if (unreachableCodeOf(err) !== null) return true;
   const code = (err as { code?: unknown }).code;
-  return typeof code === "string" && UNREACHABLE_CODES.has(code);
+  return typeof code === "string" && ALSO_UNREACHABLE_CODES.has(code);
 }
 
 const DEFAULT_TIMEOUT_MS = 20_000;

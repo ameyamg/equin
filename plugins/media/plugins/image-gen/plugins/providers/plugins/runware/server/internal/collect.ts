@@ -6,6 +6,7 @@ import type {
   ProviderResult,
 } from "@plugins/media/plugins/image-gen/plugins/providers/server";
 import type { GenerateDeps } from "./generate";
+import { isNetworkFailure } from "./network-failure";
 import {
   batchOf,
   handoff,
@@ -77,7 +78,7 @@ export async function collectFromRunware(
     raw = await res.text();
   } catch (err) {
     if (signal.aborted) throw err;
-    if (deadline.aborted || err instanceof TypeError) return again();
+    if (deadline.aborted || isNetworkFailure(err)) return again();
     throw err;
   }
   if (res.status === 429 || res.status >= 500) return again();
@@ -172,7 +173,7 @@ async function download(
     }
     return { kind: "bytes", bytes: new Uint8Array(await res.arrayBuffer()) };
   } catch (err) {
-    if (signal.aborted || err instanceof TypeError) return { kind: "again" };
+    if (signal.aborted || isNetworkFailure(err)) return { kind: "again" };
     throw err;
   }
 }

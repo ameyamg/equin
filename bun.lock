@@ -6193,6 +6193,10 @@
       "name": "@equin/plugin-packages-timed-fs",
       "version": "0.0.1",
     },
+    "plugins/packages/plugins/unreachable": {
+      "name": "@equin/plugin-packages-unreachable",
+      "version": "0.0.1",
+    },
     "plugins/packages/plugins/value-patch": {
       "name": "@equin/plugin-packages-value-patch",
       "version": "0.0.1",
@@ -12186,6 +12190,8 @@
     "@equin/plugin-packages-ticket-line": ["@equin/plugin-packages-ticket-line@workspace:plugins/packages/plugins/ticket-line"],
 
     "@equin/plugin-packages-timed-fs": ["@equin/plugin-packages-timed-fs@workspace:plugins/packages/plugins/timed-fs"],
+
+    "@equin/plugin-packages-unreachable": ["@equin/plugin-packages-unreachable@workspace:plugins/packages/plugins/unreachable"],
 
     "@equin/plugin-packages-value-patch": ["@equin/plugin-packages-value-patch@workspace:plugins/packages/plugins/value-patch"],
 

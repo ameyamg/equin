@@ -1,3 +1,4 @@
+import { UnreachableError } from "@plugins/packages/plugins/unreachable/core";
 import { describe, expect, test } from "bun:test";
 import {
   ImageModelSpecSchema,
@@ -234,6 +235,25 @@ describe("generateBatch", () => {
       },
       costUsd: null,
     });
+  });
+
+  test("Google never reached (the client's UnreachableError) is a retryable provider failure", async () => {
+    const fetchImpl = async () => {
+      throw new UnreachableError({
+        host: "generativelanguage.googleapis.com",
+        code: "ENOTFOUND",
+        at: 0,
+        cause: null,
+      });
+    };
+    const result = await generateBatch(
+      KEY,
+      request(1),
+      new AbortController().signal,
+      { fetchImpl, deadlineMs: 60_000 },
+    );
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.error.kind).toBe("provider-failed");
   });
 
   test("the caller's abort is rethrown, not reported as Google's failure", async () => {

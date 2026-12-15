@@ -49,7 +49,13 @@ export class GmailApiError extends Error {
   }
 }
 
-/** Google could not be reached at all (DNS, offline, connection reset). */
+/**
+ * Google could not be reached at all (DNS, offline, connection reset), or did
+ * not answer within the request's bound. `cause` is what the request failed
+ * with: through the `gmail` service's client, a never-reached host is the
+ * client's `ServiceUnreachable` (an `UnreachableError`, packages/unreachable),
+ * a reset fetch's own error, a missed bound the `TimeoutError`.
+ */
 export class GmailUnreachableError extends Error {
   constructor(
     readonly what: string,

@@ -51293,6 +51293,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `EGRESS_BYPASS_REPORT_KIND`
           - `EGRESS_UNDECLARED_REPORT_KIND`
           - `ExternalService`
+          - `ServiceUnreachable`
         - Register:
           - `defineJob('billing.unconfirmed')`
           - `defineJob('billing.refresh')`
@@ -56119,6 +56120,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/host/io-health/monitor` (0 debt)
           - `infra/runtime-profiler` (0 debt)
           - `packages/timed-fs` (0 debt)
+    - **`unreachable`** — A failed network call told apart from a bug: UnreachableError (host, code, at — the host could not be reached: its name did not resolve, nothing answered, no route to it) and unreachableCodeOf(err) / classifyNetworkError(err, host), which read the error a Bun or Node network call threw (fetch's TypeError, a node:net or node:dns error) and turn only the could-not-reach codes into it, everything else rethrown as is.
+      - Cross-plugin:
+        - Imported by:
+          - `infra/mcp/browser`
+          - `infra/safe-fetch`
+          - `integrations/billing`
+          - `media/image-gen/providers/google`
+          - `media/image-gen/providers/runware`
+      - Core:
+        - Exports (types): `UnreachableCode`
+        - Exports (values):
+          - `classifyNetworkError`
+          - `UNREACHABLE_CODES`
+          - `unreachableCodeOf`
+          - `UnreachableError`
     - **`value-patch`** — A JSON value's change as what changed: diffValue(prev, next) → set / append / push ops at paths (null when the root itself changed), applyValuePatch(base, ops) → the next value, copy-on-write so every untouched subtree keeps its identity. What a pushed live value declared `patches: true` ships instead of its whole value.
       - Cross-plugin:
         - Imported by:

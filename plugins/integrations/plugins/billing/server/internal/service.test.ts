@@ -15,11 +15,19 @@ import {
   test,
 } from "bun:test";
 import { sql } from "drizzle-orm";
+import {
+  UnreachableError,
+  unreachableCodeOf,
+} from "@plugins/packages/plugins/unreachable/core";
 import type { ServerReport } from "@plugins/framework/plugins/server-core/core";
 import { type TestDb } from "@plugins/database/plugins/db-test-fixture/server/testing";
 import { createMigratedTestDb } from "@plugins/database/plugins/db-test-fixture/plugins/migrated/server/testing";
 import { day, live, manual, month, quota, rate } from "../../core";
-import { CallNotSentError, defineExternalService } from "./service";
+import {
+  CallNotSentError,
+  defineExternalService,
+  ServiceUnreachable,
+} from "./service";
 
 let t: TestDb;
 let sent: Request[];
@@ -331,6 +339,64 @@ describe("service.fetch", () => {
     );
     expect(thrown).toBeInstanceOf(CallNotSentError);
     expect((thrown as Error).message).toMatch(/does not declare/);
+  });
+
+  test("a call that never reached the host throws ServiceUnreachable, its cause fetch's error", async () => {
+    const raw = Object.assign(
+      new TypeError("getaddrinfo ENOTFOUND free.test"),
+      {
+        code: "ENOTFOUND",
+      },
+    );
+    const free = defineExternalService(
+      {
+        id: "free-api",
+        provider: "acme",
+        account: "public",
+        hosts: ["free.test"],
+        consoleUrl: "https://free.test",
+        cost: { free: "test" },
+        limits: { none: "test" },
+      },
+      { ...deps(), fetch: () => Promise.reject(raw) },
+    );
+    const thrown = await free.fetch(new Request("https://free.test/x")).then(
+      () => null,
+      (err: unknown) => err,
+    );
+    expect(thrown).toBeInstanceOf(ServiceUnreachable);
+    expect(thrown).toBeInstanceOf(UnreachableError);
+    expect(unreachableCodeOf(thrown)).toBe("ENOTFOUND");
+    const u = thrown as ServiceUnreachable;
+    expect(u.service).toBe("free-api");
+    expect(u.host).toBe("free.test");
+    expect(u.code).toBe("ENOTFOUND");
+    expect(u.at).toBe(now.getTime());
+    expect(u.cause).toBe(raw);
+    expect(reports).toEqual([]);
+  });
+
+  test("any other fetch failure is thrown as fetch threw it", async () => {
+    const reset = Object.assign(new TypeError("socket closed"), {
+      code: "ECONNRESET",
+    });
+    const free = defineExternalService(
+      {
+        id: "free-api",
+        provider: "acme",
+        account: "public",
+        hosts: ["free.test"],
+        consoleUrl: "https://free.test",
+        cost: { free: "test" },
+        limits: { none: "test" },
+      },
+      { ...deps(), fetch: () => Promise.reject(reset) },
+    );
+    const thrown = await free.fetch(new Request("https://free.test/x")).then(
+      () => null,
+      (err: unknown) => err,
+    );
+    expect(thrown).toBe(reset);
   });
 
   test("a free service takes no charge", async () => {

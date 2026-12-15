@@ -1,5 +1,10 @@
 import { db as appDb, type Db } from "@plugins/database/server";
 import {
+  UnreachableError,
+  unreachableCodeOf,
+  type UnreachableCode,
+} from "@plugins/packages/plugins/unreachable/core";
+import {
   defineServerContribution,
   reportServer,
   type ServerReport,
@@ -290,7 +295,19 @@ export function defineExternalService<
     : (spec.hosts as RuntimeHosts).allows;
   const run = (): MeteringDeps => ({ ...defaultDeps(), ...deps });
   const send = async (request: Request, d: MeteringDeps): Promise<Response> => {
-    const response = await inServiceScope(entry.id, () => d.fetch(request));
+    const response = await inServiceScope(entry.id, () =>
+      d.fetch(request),
+    ).catch((err: unknown) => {
+      const code = unreachableCodeOf(err);
+      if (code === null) throw err;
+      throw new ServiceUnreachable({
+        service: entry.id,
+        host: new URL(request.url).hostname,
+        code,
+        at: d.now().getTime(),
+        cause: err,
+      });
+    });
     const refusal = await refusalOf(response);
     if (refusal !== null)
       d.report(refusedReport({ service: entry }, request, refusal, d.now()));
@@ -596,6 +613,35 @@ export class CallNotSentError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = "CallNotSentError";
+  }
+}
+
+/**
+ * A call its client sent that never reached the provider's host: the name did
+ * not resolve, nothing answered, no route (the machine offline, the host
+ * gone). Not a bug and not the provider's answer — told apart from both so a
+ * caller (a health row, a meter read) can say so. Not a promise the request
+ * was never sent (a route lost mid-request reads the same): a call that must
+ * not run twice treats it as maybe-sent. `cause` is fetch's own error; every
+ * other fetch failure is thrown as fetch threw it.
+ */
+export class ServiceUnreachable extends UnreachableError {
+  /** The catalogue id of the service whose call failed. */
+  readonly service: string;
+
+  constructor(fields: {
+    service: string;
+    host: string;
+    code: UnreachableCode;
+    at: number;
+    cause: unknown;
+  }) {
+    super(
+      fields,
+      `[billing] ${fields.service}: could not reach ${fields.host} (${fields.code})`,
+    );
+    this.name = "ServiceUnreachable";
+    this.service = fields.service;
   }
 }
 

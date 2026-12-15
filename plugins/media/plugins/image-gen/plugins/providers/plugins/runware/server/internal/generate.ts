@@ -5,6 +5,7 @@ import type {
   ProviderRequest,
   ProviderResult,
 } from "@plugins/media/plugins/image-gen/plugins/providers/server";
+import { isNetworkFailure } from "./network-failure";
 import { buildInferenceTask } from "./request";
 import { handoff, parseInferenceResponse } from "./response";
 
@@ -82,7 +83,7 @@ export async function generateWithRunware(
     // waiting: the task may have been sent and be running (and billed) on
     // Runware's side. Asking about it by its UUID finds out; sending it again
     // would pay twice.
-    if (signal.aborted || deadline.aborted || err instanceof TypeError) {
+    if (signal.aborted || deadline.aborted || isNetworkFailure(err)) {
       return handoff({ taskUUID, checks: 0, sinceMs: deps.now() });
     }
     throw err;

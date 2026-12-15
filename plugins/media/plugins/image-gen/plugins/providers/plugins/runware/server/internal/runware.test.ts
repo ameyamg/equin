@@ -1,3 +1,4 @@
+import { UnreachableError } from "@plugins/packages/plugins/unreachable/core";
 import { describe, expect, test } from "bun:test";
 import {
   ASPECT_RATIOS,
@@ -656,6 +657,24 @@ describe("generateWithRunware", () => {
       deps({
         fetch: async () => {
           throw new TypeError("fetch failed");
+        },
+      }),
+    );
+    expect(result.ok).toBe("handoff");
+  });
+
+  test("Runware never reached (the client's UnreachableError) hands the task off too", async () => {
+    const result = await generateWithRunware(
+      req(NANO),
+      new AbortController().signal,
+      deps({
+        fetch: async () => {
+          throw new UnreachableError({
+            host: "api.runware.ai",
+            code: "ENOTFOUND",
+            at: 0,
+            cause: null,
+          });
         },
       }),
     );

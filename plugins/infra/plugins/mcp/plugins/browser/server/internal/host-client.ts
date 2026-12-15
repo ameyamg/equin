@@ -27,6 +27,7 @@ import {
   type AgentBrowserSession,
   type AgentBrowserStatus,
 } from "../../core";
+import { unreachableCodeOf } from "@plugins/packages/plugins/unreachable/core";
 import { agentBrowserBundlesDir, agentBrowserDir } from "../../data-dirs";
 import { hostCodeId } from "../../shared/code-id";
 import {
@@ -368,17 +369,6 @@ async function launchHost(): Promise<void> {
 
 // ── Talking to it ─────────────────────────────────────────────────────────
 
-/** A request the socket could not take: no host there (anymore). */
-function isUnreachable(err: unknown): boolean {
-  const code = (err as { code?: unknown } | null)?.code;
-  return (
-    code === "ENOENT" ||
-    code === "ECONNREFUSED" ||
-    code === "ConnectionRefused" ||
-    code === "FailedToOpenSocket"
-  );
-}
-
 /**
  * One request to the host, bounded by `timeoutMs` of awake time. A host that
  * has not answered by then fails naming the request, the bound and what the
@@ -428,7 +418,7 @@ export async function callHostTool(
   } catch (err) {
     // The host left between the status read and the call (idle exit, an
     // upgrade by main): find or launch the next one, once.
-    if (!isUnreachable(err)) throw err;
+    if (unreachableCodeOf(err) === null) throw err;
     await ensureHost();
     res = await post("/call", call, CALL_MS, `${call.tool}`);
   }
@@ -465,7 +455,7 @@ export async function callHostCapturePair(
   } catch (err) {
     // The host left between the status read and the call: find or launch the
     // next one, once (as for a tool call).
-    if (!isUnreachable(err)) throw err;
+    if (unreachableCodeOf(err) === null) throw err;
     await ensureHost();
     res = await post(
       "/capture-pair",
