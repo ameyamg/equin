@@ -1765,13 +1765,33 @@ export function onSlowSpan(
  *   "3,049 ms of its own" with 3,088 ms of `gmail-api` and ~12 ms of thread
  *   work (report-1796047458-sr2may), and enrich / prefetch / re-list the same
  *   way — while an unmetered fetch would have read as unattributed wait.
- * A `queue`, `join` or `remote` wait is never the WAITER's time (see
+ * - `event`: for something OUTSIDE to happen — a child that blocks until the
+ *   OS posts its next network change (`notifyutil -1`), a `LISTEN`-style wait.
+ *   Its length is how long nothing happened, not anyone's work or latency: it
+ *   is shown while in progress (a trace names what the span is waiting for),
+ *   charged into the waiter's waits by its layer, but never filed as a slow
+ *   op, never a gate's queue or busy stretch, never io or own time, and never
+ *   read as stuck (`debug/stuck-spans`). Before (until 2026-12-15) the only
+ *   spelling for such a child was an `io` spawn: the internet monitor's
+ *   network-change wait filed `wait spawn:notifyutil took 51645ms`
+ *   (report-1797345344-yny1z8) — 51 s of a quiet network.
+ * A `queue`, `join`, `remote` or `event` wait is never the WAITER's time (see
  * `slow-ops`' own-time rule); an `io` wait is, unless it was filed on its own.
  */
-export type WaitKind = "queue" | "join" | "io" | "remote";
+export type WaitKind = "queue" | "join" | "io" | "remote" | "event";
+
+/**
+ * The kinds a wait is judged by (filed as its own op, metered on its gate):
+ * every kind but `join` (the joined run's time) and `event` (no one's).
+ */
+type JudgedWaitKind = Exclude<WaitKind, "join" | "event">;
+
+function isJudgedWait(kind: WaitKind): kind is JudgedWaitKind {
+  return kind !== "join" && kind !== "event";
+}
 
 /** How a filed wait is handed on: a `remote` one is judged as `io` is (`WaitKind`). */
-function slowWaitKind(kind: "queue" | "io" | "remote"): "queue" | "io" {
+function slowWaitKind(kind: JudgedWaitKind): "queue" | "io" {
   return kind === "remote" ? "io" : kind;
 }
 
@@ -3563,12 +3583,13 @@ function chargeWaitIn(
   const waitEnd = now();
   // The interval this wait queued: where it lies on its gate's busy timeline.
   const queued: QueueSpan[] = [{ t0: waitEnd - ms, t1: waitEnd }];
-  if (kind !== "join") meterGateWait(layer, queued[0]!, slowWaitKind(kind));
+  if (isJudgedWait(kind)) meterGateWait(layer, queued[0]!, slowWaitKind(kind));
   // A context-less join is nobody's wait: the time is the joined run's, which
   // its own span counts, and there is no waiter to take it off — a fallback
-  // span would only inflate `db` call counts.
+  // span would only inflate `db` call counts. A context-less event wait is
+  // nobody's either: nothing happened, and no one waited on it.
   if (!cur) {
-    if (kind === "join") return;
+    if (!isJudgedWait(kind)) return;
     const caller: SpanRef = { kind: "db", label: `[${layer}]` };
     // A context-less `io` wait is one piece of another party's work with no
     // op awaiting it (a sampler's `ps`): offered as its own op and done —
@@ -3610,7 +3631,7 @@ function chargeWaitIn(
   // residue, never a gate's busy stretch (concurrent git children or file
   // calls are not a queue).
   const filed =
-    kind !== "join" &&
+    isJudgedWait(kind) &&
     notifySlowWait({
       kind: slowWaitKind(kind),
       layer,
@@ -3794,7 +3815,8 @@ const deferredWaits = new Set<DeferredWait>();
  */
 export function beginDeferredWait(
   layer: string,
-  kind: WaitKind,
+  // Never `event`: a deferred wait is a short call, judged past its floor.
+  kind: Exclude<WaitKind, "event">,
   floorMs: number,
 ): WaitEnd {
   if (profilingDisabled()) return NO_WAIT_END;
@@ -3878,7 +3900,8 @@ function announceWait(
  */
 export function gateWaitHooks(
   layer: string,
-  kind: WaitKind = "queue",
+  // Never `event`: a gate's wait is capacity, someone's latency.
+  kind: Exclude<WaitKind, "event"> = "queue",
 ): { onQueued: () => () => void; onWait: (ms: number) => void } {
   return {
     onQueued: () => {

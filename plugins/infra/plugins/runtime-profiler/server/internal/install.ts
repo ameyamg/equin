@@ -121,8 +121,10 @@ installKeyedMutexWaitMeter((layer) => beginWait(layer, "queue"));
 // `git:status`), shown while it runs and charged as it is reaped. So a slow
 // child is filed as `wait <layer>` whoever awaited it, and one under the bar
 // stays its waiter's work, named by its layer, instead of unnamed own time.
-installSpawnWaitMeter((layer) => {
-  const end = beginDescribedWait(layer, "io");
+// A child that waits for an outside event (`SpawnWait.for: "event"`) is an
+// `event` wait instead: how long nothing happened, never judged.
+installSpawnWaitMeter((layer, waitFor) => {
+  const end = beginDescribedWait(layer, waitFor === "event" ? "event" : "io");
   return (detail) => end(detail && waitDetailOf(detail));
 });
 

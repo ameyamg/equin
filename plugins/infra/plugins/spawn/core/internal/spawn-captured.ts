@@ -173,7 +173,10 @@ async function meteredSpawn(
   argv: string[],
   opts: SpawnOptions,
 ): Promise<SpawnResult> {
-  const end = beginSpawnWait(opts.wait?.layer ?? defaultWaitLayer(argv));
+  const end = beginSpawnWait(
+    opts.wait?.layer ?? defaultWaitLayer(argv),
+    opts.wait?.for ?? "work",
+  );
   let result: SpawnResult;
   try {
     result = await spawnCapturedNow(argv, opts);

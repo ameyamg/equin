@@ -18,6 +18,7 @@ export type {
   SpawnPassthroughResult,
   SpawnToFileOptions,
   SpawnWaitDetail,
+  SpawnWaitFor,
 } from "./internal/types";
 export {
   spawnCaptured,

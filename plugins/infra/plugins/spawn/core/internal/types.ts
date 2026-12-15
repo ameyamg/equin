@@ -120,9 +120,28 @@ export interface SpawnBaseOptions {
 /** How a child's run is named as a wait (`SpawnBaseOptions.wait`). */
 export interface SpawnWait {
   layer: string;
+  /**
+   * What the child's run stands for (`SpawnWaitFor`). Omitted, `work`.
+   */
+  for?: SpawnWaitFor;
   /** Told once the child is reaped, from its result; not called on a throw. */
   describe?: (result: SpawnResult) => SpawnWaitDetail | undefined;
 }
+
+/**
+ * What a child's run stands for, as a wait:
+ *
+ * - `work`: the child does work for the caller (`git status`, `ps`, a build):
+ *   its duration is that work's, judged as a slow op on its own when slow.
+ * - `event`: the child blocks until something OUTSIDE happens and then exits
+ *   (`notifyutil -1 <name>` until the OS posts it, the first line of `ip
+ *   monitor`): its duration is how long nothing happened. Shown in traces
+ *   while it runs, never judged slow, never stuck, never the caller's time
+ *   (runtime-profiler's `event` wait kind). Only for a child that exits on
+ *   the outside signal: nothing checks the claim, and real work marked
+ *   `event` would never be judged.
+ */
+export type SpawnWaitFor = "work" | "event";
 
 /**
  * What a child's run was for: the profiler's `WaitDetail`, restated here so

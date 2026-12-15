@@ -257,9 +257,10 @@ stays the WALL sum: a view, never a cost to judge. See
 A monitor judges a span on `durationMs − excludedMs`. An entry's
 `excludedUnion` holds, as an interval union over its own timeline:
 
-- **every `queue` / `join` / `remote` wait it made itself, filed or not** (it
-  was the innermost open entry): a queue is the gate's, a join the joined
-  run's, a remote wait the peer's (see *A remote peer's time* below);
+- **every `queue` / `join` / `remote` / `event` wait it made itself, filed or
+  not** (it was the innermost open entry): a queue is the gate's, a join the
+  joined run's, a remote wait the peer's (see *A remote peer's time* below),
+  an event wait no one's (see *Waiting for an outside event* below);
 - **every `io` wait it made itself that was filed as its own op** (`wait
   git:status`, `wait worker:<daemon>`): that work was judged where it
   happened. An `io` wait no subscriber filed is work the op awaited — a child
@@ -314,6 +315,20 @@ that reads its answer, so during a busy restart replay its event-loop delay
 lands in the waiter's own time too — restart `loader` traces judged slow 272
 → ~328 in the replay; restart `sub` 50 → 52 and `flush` 0 → 0 (their own
 time takes no child's).
+
+**Waiting for an outside event — an `event` wait is no one's time.** A wait
+for something outside to happen (a child blocked until the OS posts its next
+network change: `infra/spawn`'s `wait: { for: "event" }`) measures how long
+nothing happened. It is announced while in progress and charged into the
+waiter's `waits` by its layer (a trace names what the span waits for), but
+never offered to `onSlowWait`, never metered on a gate (no busy stretch, no
+residue), never io or off-thread time, never its waiter's own time, and
+never read as stuck (`debug/stuck-spans`). Context-less, it is dropped. As
+an `io` spawn it filed `wait spawn:notifyutil took 51645ms` (main,
+2026-12-15, report-1797345344-yny1z8). `gateWaitHooks` and
+`beginDeferredWait` refuse the kind (type): a gate's wait and a file call
+are latency. A `job` span that waits on one still reads, to queue-health, as
+holding its slot to wait — which it is.
 
 **A remote peer's time — a `remote` wait is never its waiter's.** A wait on
 a peer outside this machine answering over the network (Google's API:
@@ -614,7 +629,8 @@ imports `server/`, so on the client every entry point is a transparent passthrou
   (`packages/timed-fs`), a child process, a worker thread: offered
   to `onSlowWait` whoever waited, and, unfiled, its waiter's own time.
   `remote` means a peer outside this machine (Google's API): offered as
-  `io`, never its waiter's own time.
+  `io`, never its waiter's own time. `event` means something outside happening (a
+  network change): never offered, never anyone's time.
 - `onSlowWait(handler, { thresholdMs })` — the push seam for a slow `queue`
   or `io` wait (`kind` says which): called once per wait, from its charge (an ancestor's union would
   count it once per level), with the layer, the ms and the innermost open

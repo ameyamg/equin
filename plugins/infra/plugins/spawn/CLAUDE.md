@@ -96,6 +96,15 @@ layer is the program's basename up to its first space, so a binary named per
 process (`equin · <kind> · <id>`) is one layer. Installed, not
 imported: the profiler's server half imports this plugin.
 
+A child that blocks until something OUTSIDE happens and then exits
+(`notifyutil -1 <name>`, the first line of `ip monitor`) declares it:
+`opts.wait: { layer, for: "event" }` (`SpawnWaitFor`). Its run is how long
+nothing happened, so the profiler meters it as an `event` wait — shown in
+traces, never filed as slow, never stuck, never its caller's time. Before,
+the internet monitor's network-change wait filed `wait spawn:notifyutil
+took 51645ms` (report-1797345344-yny1z8). Only for such a child: nothing
+checks the claim.
+
 ## Children die with their parent
 
 A child started here cannot outlive the process that started it. Before
@@ -406,6 +415,7 @@ presence only — **no re-exports**; import from `core/`.
     - `SpawnResult`
     - `SpawnToFileOptions`
     - `SpawnWaitDetail`
+    - `SpawnWaitFor`
   - Exports (values):
     - `authoredSignalOf`
     - `ChildKilledError`

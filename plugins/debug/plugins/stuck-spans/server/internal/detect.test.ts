@@ -365,6 +365,21 @@ describe("a span queued on a gate is not stuck in its own work", () => {
     });
   });
 
+  test("a span waiting for an outside event is not stuck at all", () => {
+    // The internet monitor's network-change child (`event`): quiet network,
+    // not a gate and not its own work.
+    expect(
+      findStuckSpans([
+        {
+          ...queuedSub(1, "internet:network-change-watch", 10 * SUB),
+          waiting: [
+            { layer: "network-change", kind: "event", waitedMs: 10 * SUB },
+          ],
+        },
+      ]),
+    ).toEqual([]);
+  });
+
   test("a span that waited most of its life and runs now is judged on its own time", () => {
     // Open 2 thresholds, all but 10 s of it queued (ended) — not stuck.
     expect(

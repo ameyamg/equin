@@ -51,7 +51,12 @@ export function startNetworkChangeWatch(): void {
     async () => {
       for (;;) {
         try {
-          await spawnExpectOk(argv, { signal: controller.signal });
+          // The child's run is how long the network stayed quiet: an
+          // event wait, never a slow op.
+          await spawnExpectOk(argv, {
+            signal: controller.signal,
+            wait: { layer: "internet:network-change", for: "event" },
+          });
         } catch (err) {
           if (controller.signal.aborted) return;
           throw err;

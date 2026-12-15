@@ -50580,6 +50580,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SpawnResult`
           - `SpawnToFileOptions`
           - `SpawnWaitDetail`
+          - `SpawnWaitFor`
         - Exports (values):
           - `authoredSignalOf`
           - `ChildKilledError`

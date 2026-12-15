@@ -103,8 +103,11 @@ export function findStuckSpans(
       thresholdMs: p.thresholdMs,
       ancestors: ancestorsOf(s, byId),
     };
-    // `waiting` is oldest first: the longest wait in progress is the one.
-    const wait = s.waiting?.[0];
+    // `waiting` is oldest first: the longest wait in progress is the one. An
+    // `event` wait (a child blocked until the OS posts a network change) is
+    // waiting for something outside to happen, never stuck on anything: it
+    // names no gate, and its time is no one's own work either.
+    const wait = s.waiting?.find((w) => w.kind !== "event");
     if (wait && wait.waitedMs >= p.thresholdMs) {
       candidates.push({
         ...base,

@@ -1508,6 +1508,40 @@ describe("remote waits — a peer outside this machine, never the waiter's", () 
   });
 });
 
+describe("event waits — waiting for something outside to happen, no one's time", () => {
+  // main, 2026-12-15 (report-1797345344-yny1z8): the internet monitor's
+  // `notifyutil -1` (blocks until the next network change), metered as an
+  // `io` spawn, filed "wait spawn:notifyutil took 51645ms".
+  test("never offered as slow, never own time; a named wait on its span", async () => {
+    const offered: string[] = [];
+    const sub = onSlowWait(
+      (w) => {
+        offered.push(`${w.kind} ${w.layer} ${w.ms}`);
+        return true;
+      },
+      { thresholdMs: 0 },
+    );
+    try {
+      await recordEntrySpan("bg", "watch", async () => {
+        fakeNow += 7; // own code
+        const end = beginWait("network-change", "event");
+        fakeNow += 51_645;
+        end();
+      });
+      // Context-less: nobody's, nothing filed and no fallback span.
+      chargeWait("network-change", 60_000, "event");
+    } finally {
+      sub.dispose();
+    }
+    expect(offered).toEqual([]);
+    const span = getRuntimeProfile().slowest.bg[0]!;
+    expect(span.durationMs).toBe(51_652);
+    expect(span.durationMs - span.excludedMs).toBe(7);
+    expect(span.waits).toEqual({ "network-change": 51_645 });
+    expect(getRuntimeProfile().slowest.db ?? []).toEqual([]);
+  });
+});
+
 describe("io waits — no op awaiting, or a declared waiter", () => {
   test("a context-less io wait is offered as its own op, with no fallback db span", () => {
     const offered: SlowWait[] = [];

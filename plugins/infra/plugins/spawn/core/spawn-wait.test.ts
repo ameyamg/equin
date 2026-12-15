@@ -11,12 +11,15 @@ const BOUND = { timeoutMs: 10_000 };
 
 let ended: { layer: string; detail: SpawnWaitDetail | undefined }[] = [];
 let begun: string[] = [];
+let begunFor: string[] = [];
 
 function meter(): void {
   ended = [];
   begun = [];
-  installSpawnWaitMeter((layer) => {
+  begunFor = [];
+  installSpawnWaitMeter((layer, waitFor) => {
     begun.push(layer);
+    begunFor.push(waitFor);
     return (detail) => ended.push({ layer, detail });
   });
 }
@@ -29,6 +32,7 @@ describe("spawn wait meter", () => {
     const r = await spawnCaptured(["/bin/echo", "hi"], BOUND);
     expect(r.stdout).toBe("hi\n");
     expect(begun).toEqual(["spawn:echo"]);
+    expect(begunFor).toEqual(["work"]);
     expect(ended).toEqual([{ layer: "spawn:echo", detail: undefined }]);
   });
 
@@ -43,6 +47,19 @@ describe("spawn wait meter", () => {
     });
     expect(ended).toEqual([
       { layer: "test:echo", detail: { variant: "hi", measures: { ids: 1 } } },
+    ]);
+  });
+
+  test("a child waiting for an outside event is metered as an event wait", async () => {
+    meter();
+    await spawnCaptured(["/bin/echo", "hi"], {
+      ...BOUND,
+      wait: { layer: "test:network-change", for: "event" },
+    });
+    expect(begun).toEqual(["test:network-change"]);
+    expect(begunFor).toEqual(["event"]);
+    expect(ended).toEqual([
+      { layer: "test:network-change", detail: undefined },
     ]);
   });
 
