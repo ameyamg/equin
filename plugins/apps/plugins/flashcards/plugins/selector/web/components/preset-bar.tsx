@@ -27,8 +27,9 @@ const addIcon = symbol("add");
  * each a selection saved under a name, with how much of it is known —
  * pressed, its sections are picked again; the one the selection is, filled.
  * A selection that is none of them can be saved as one: the dashed chip
- * turns into a name field (Enter saves, Esc leaves). Nothing is drawn for a
- * deck with no preset and nothing picked.
+ * turns into a name field (Enter saves, Esc leaves). The row and the chip
+ * are always drawn, the chip disabled while there is nothing to save: picking
+ * a first section must not push the tree under the pointer.
  */
 export function PresetBar({
   deckId,
@@ -43,7 +44,7 @@ export function PresetBar({
   picked: ReadonlySet<string>;
   presets: readonly Preset[];
   onPick: (next: ReadonlySet<string>) => void;
-}): ReactElement | null {
+}): ReactElement {
   const save = useEndpointMutation(savePresetEndpoint);
   const remove = useEndpointMutation(deletePresetEndpoint);
   const toast = useToast();
@@ -52,7 +53,6 @@ export function PresetBar({
   const on = presetOf(nodes, presets, picked);
   // Saving is offered for a selection that is no preset yet.
   const savable = on === null && picked.size > 0;
-  if (presets.length === 0 && !savable) return null;
 
   const leave = () => {
     setNaming(false);
@@ -123,7 +123,7 @@ export function PresetBar({
           </span>
         );
       })}
-      {!savable ? null : naming ? (
+      {savable && naming ? (
         <form
           className="fc-preset-form"
           onSubmit={(e) => {
@@ -164,6 +164,14 @@ export function PresetBar({
         <button
           type="button"
           className="fc-preset fc-preset-new"
+          disabled={!savable}
+          title={
+            savable
+              ? undefined
+              : on === null
+                ? "Pick sections to save them as a preset"
+                : "This selection is already a preset"
+          }
           onClick={() => setNaming(true)}
         >
           <Icon icon={addIcon} className="fc-preset-new-icon" />

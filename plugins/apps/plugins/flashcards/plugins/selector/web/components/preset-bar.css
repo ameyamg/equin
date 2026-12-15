@@ -73,6 +73,13 @@
   border-style: dashed;
   cursor: pointer;
 }
+.fc-preset-new:disabled,
+.fc-preset-new:disabled:hover {
+  color: var(--muted-foreground);
+  border-color: var(--border);
+  opacity: 0.5;
+  cursor: default;
+}
 .fc-preset-new-icon { width: 12px; height: 12px; }
 
 .fc-preset-form {
