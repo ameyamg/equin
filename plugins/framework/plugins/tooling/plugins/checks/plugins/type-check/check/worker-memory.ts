@@ -25,6 +25,8 @@ import type {
 import {
   TYPE_CHECK_BACKSTOP_PEAK_BYTES,
   TYPE_CHECK_BACKSTOP_UNITS,
+  TYPE_CHECK_LIGHT_PEAK_BYTES,
+  TYPE_CHECK_LIGHT_UNITS,
   TYPE_CHECK_WORKER_PEAK_BYTES,
   TYPE_CHECK_WORKER_UNITS,
 } from "../core";
@@ -42,7 +44,8 @@ export type { WorkerMemoryRecord };
  * batches' peak at once — an UPPER bound, since the two need not coincide (a
  * worker sampled during its batches sat at 0.5–1.0 GB, below its own 1.5–2.9 GB
  * peak). Only a run that took the heavy pool, batched and ran the full memory
- * profile counts: that is the run the two units are reserved for. A light run (≤ 0.5–3.4 GB) is not.
+ * profile counts: that is the run the two units are reserved for. A light run
+ * weighs its own (`lightTreePeak`).
  */
 export function heavyTreePeak(r: WorkerMemoryRecord): number | null {
   if (r.admission === "light" || r.batches === null) return null;
@@ -51,6 +54,16 @@ export function heavyTreePeak(r: WorkerMemoryRecord): number | null {
   // roomy host never runs.
   if ((r.profile ?? "full") !== "full") return null;
   return r.workerBytes + r.batches.concurrentBytes;
+}
+
+/**
+ * A light run's peak, as `TYPE_CHECK_LIGHT_PEAK_BYTES` is defined: the worker
+ * of a keyed run admitted through `type-check-light` (it runs no batches).
+ * An escalated run's light attempt is not recorded on its own, so it is not here.
+ */
+export function lightTreePeak(r: WorkerMemoryRecord): number | null {
+  if (r.admission !== "light" || (r.mode ?? "keyed") !== "keyed") return null;
+  return r.workerBytes;
 }
 
 /**
@@ -154,15 +167,38 @@ export function judgeBackstopWeight(
   peaks: readonly number[],
   peakBytes: number,
 ): CheckResult {
-  const sum = summarize(
-    peaks,
-    "dual (backstop) type-check runs (larger of oracle or batches, beside the worker)",
-  );
+  return judgeDeclaredPeak(peaks, peakBytes, {
+    constant: "TYPE_CHECK_BACKSTOP_PEAK_BYTES",
+    what: "dual (backstop) type-check runs (larger of oracle or batches, beside the worker)",
+  });
+}
+
+/**
+ * The verdict on the light run's declared peak, given the light runs' peaks.
+ * Pure. Like the backstop's, its units are derived from the peak and the
+ * fleet's quantum, so only the peak is judged.
+ */
+export function judgeLightWeight(
+  peaks: readonly number[],
+  peakBytes: number,
+): CheckResult {
+  return judgeDeclaredPeak(peaks, peakBytes, {
+    constant: "TYPE_CHECK_LIGHT_PEAK_BYTES",
+    what: "light type-check runs (the worker, no batches)",
+  });
+}
+
+function judgeDeclaredPeak(
+  peaks: readonly number[],
+  peakBytes: number,
+  named: { constant: string; what: string },
+): CheckResult {
+  const sum = summarize(peaks, named.what);
   if (!("mean" in sum)) return sum;
   if (!off(peakBytes, sum.mean)) return { ok: true };
   return {
     ok: false,
-    message: `TYPE_CHECK_BACKSTOP_PEAK_BYTES is ${formatBytes(peakBytes)}, more than ${WEIGHT_TOLERANCE * 100} % from the measured mean — ${sum.measured}.`,
+    message: `${named.constant} is ${formatBytes(peakBytes)}, more than ${WEIGHT_TOLERANCE * 100} % from the measured mean — ${sum.measured}.`,
     hint: HINT,
   };
 }
@@ -218,7 +254,7 @@ export function combineVerdicts(verdicts: readonly CheckResult[]): CheckResult {
 export const workerWeightCheck: Check = {
   id: "type-check:worker-weight-measured",
   description:
-    "The type-check worker's declared peak (TYPE_CHECK_WORKER_PEAK_BYTES), host admission's RAM quantum per unit it spends (PER_UNIT_BYTES) and the backstop's declared peak (TYPE_CHECK_BACKSTOP_PEAK_BYTES) each agree within 20 % with the last 14 days of measured footprints on this host.",
+    "The type-check worker's declared peak (TYPE_CHECK_WORKER_PEAK_BYTES), host admission's RAM quantum per unit it spends (PER_UNIT_BYTES), the light run's declared peak (TYPE_CHECK_LIGHT_PEAK_BYTES) and the backstop's declared peak (TYPE_CHECK_BACKSTOP_PEAK_BYTES) each agree within 20 % with the last 14 days of measured footprints on this host.",
   // About this machine's record of runs, not the tree: every checkout's runs
   // land in the one host log.
   scope: "host",
@@ -233,6 +269,7 @@ export const workerWeightCheck: Check = {
       `day:${day}`,
       `peak:${TYPE_CHECK_WORKER_PEAK_BYTES}`,
       `units:${TYPE_CHECK_WORKER_UNITS}`,
+      `light:${TYPE_CHECK_LIGHT_PEAK_BYTES}:${TYPE_CHECK_LIGHT_UNITS}`,
       `backstop:${TYPE_CHECK_BACKSTOP_PEAK_BYTES}:${TYPE_CHECK_BACKSTOP_UNITS}`,
       `unit:${PER_UNIT_BYTES}`,
     ].join("\n");
@@ -245,6 +282,10 @@ export const workerWeightCheck: Check = {
         units: TYPE_CHECK_WORKER_UNITS,
         perUnitBytes: PER_UNIT_BYTES,
       }),
+      judgeLightWeight(
+        peaksOf(records, lightTreePeak),
+        TYPE_CHECK_LIGHT_PEAK_BYTES,
+      ),
       judgeBackstopWeight(
         peaksOf(records, backstopTreePeak),
         TYPE_CHECK_BACKSTOP_PEAK_BYTES,

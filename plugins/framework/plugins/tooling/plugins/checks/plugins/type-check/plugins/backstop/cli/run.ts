@@ -102,7 +102,7 @@ const run: CliAction<[], object> = async () => {
   // worker's weight. RIGID: the oracle is one process as large as the whole
   // program, so unlike a batched worker it cannot shrink to a short grant —
   // admitted on fewer units, it would take ~16 GB on a share of a few.
-  const units = typeCheckWorkerUnits("dual");
+  const units = typeCheckWorkerUnits("dual", "heavy");
   const inherited = inheritedGrant();
   if (inherited) {
     if (inherited.units < units)

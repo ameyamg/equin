@@ -42527,7 +42527,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `TYPE_CHECK_BATCH_FILES`
                   - `TYPE_CHECK_DIVERGENCE_KIND`
                   - `TYPE_CHECK_FULL_PROFILE`
+                  - `TYPE_CHECK_LIGHT_PEAK_BYTES`
                   - `TYPE_CHECK_LIGHT_SOURCES`
+                  - `TYPE_CHECK_LIGHT_UNITS`
                   - `TYPE_CHECK_ONE_UNIT_PROFILE`
                   - `TYPE_CHECK_WORKER_PEAK_BYTES`
                   - `TYPE_CHECK_WORKER_UNITS`

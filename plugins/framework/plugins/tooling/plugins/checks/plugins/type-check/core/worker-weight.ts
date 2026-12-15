@@ -40,9 +40,8 @@ import type { TscMode } from "./worker-protocol";
  * research/2026-11-12-global-type-check-worker-memory-split.md); the footprint
  * mean landed 3 % under it, inside the same 2 units.
  *
- * A LIGHT run (`type-check-light`, programs of ≤ 100 sources) is far smaller —
- * 0.2–3.4 GB, n = 14 the same day — but spends the same units: the weight is
- * charged inside the holder's own grant, never against the fleet window.
+ * A LIGHT run (`type-check-light`, programs of ≤ 100 sources) is far smaller
+ * and weighs its own measured peak: `TYPE_CHECK_LIGHT_PEAK_BYTES`.
  */
 export const TYPE_CHECK_WORKER_PEAK_BYTES = 7.0e9;
 
@@ -56,6 +55,31 @@ export const TYPE_CHECK_WORKER_PEAK_BYTES = 7.0e9;
  */
 export const TYPE_CHECK_WORKER_UNITS = Math.ceil(
   TYPE_CHECK_WORKER_PEAK_BYTES / PER_UNIT_BYTES,
+);
+
+/**
+ * A LIGHT run's peak physical footprint: a worker admitted through the
+ * `type-check-light` pool, whose every program holds at most
+ * `TYPE_CHECK_LIGHT_SOURCES` sources (it refuses a larger one and is
+ * re-admitted heavy, at the weight above). No batches.
+ *
+ * MEASURED 2026-12-15 over this host's worker memory log, keyed light runs
+ * 2026-12-01..15 (n = 4,302): mean 1.2 GB, p50 0.84 GB, p90 2.8 GB, max
+ * 5.1 GB; since 2026-11-13 (n = 9,420) mean 1.1 GB, p99 3.8 GB. The MEAN, as
+ * for the heavy weight.
+ *
+ * It used to spend the heavy weight's 2 units, being "charged inside the
+ * holder's own grant": on a build's 2-unit grant that made a 1–4 s light run
+ * wait for the unit another heavy-children check held (browser-floor's
+ * 12–25 s probe), and the grant's FIFO then held the next one behind it.
+ * Main's build type-check read 14–31 s instead of ~2 s on 22 of 51 builds
+ * (2026-12-15, report-1796865882-st0x92), its worker running 1.4 s.
+ */
+export const TYPE_CHECK_LIGHT_PEAK_BYTES = 1.2e9;
+
+/** The grant units a light run spends — derived, like `TYPE_CHECK_WORKER_UNITS`. */
+export const TYPE_CHECK_LIGHT_UNITS = Math.ceil(
+  TYPE_CHECK_LIGHT_PEAK_BYTES / PER_UNIT_BYTES,
 );
 
 /**
@@ -99,11 +123,17 @@ export const TYPE_CHECK_BACKSTOP_UNITS = Math.ceil(
 );
 
 /**
- * The units a worker of `mode` weighs: a `dual` run carries its whole-program
- * oracle, every other mode only batched programs. The one place a spawner
- * reads its weight from, so a mode cannot be admitted at another's.
+ * The units a worker weighs, by the pool that admits it: a light run
+ * (`type-check-light`) its small programs; a heavy one by `mode` — a `dual`
+ * run carries its whole-program oracle, every other mode only batched
+ * programs. The one place a spawner reads its weight from, so a run cannot be
+ * admitted at another's.
  */
-export function typeCheckWorkerUnits(mode: TscMode): number {
+export function typeCheckWorkerUnits(
+  mode: TscMode,
+  pool: "light" | "heavy",
+): number {
+  if (pool === "light") return TYPE_CHECK_LIGHT_UNITS;
   return mode === "dual" ? TYPE_CHECK_BACKSTOP_UNITS : TYPE_CHECK_WORKER_UNITS;
 }
 

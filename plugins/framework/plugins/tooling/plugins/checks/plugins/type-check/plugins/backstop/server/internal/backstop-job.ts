@@ -36,7 +36,7 @@ const backstopLog = defineLogSink({
  * `runAttempts: 1`: the next daily tick is the retry.
  *
  * `hostShare`: the child takes a RIGID background share of the dual weight
- * (`../../cli/run.ts`, the same `typeCheckWorkerUnits("dual")`). On a machine
+ * (`../../cli/run.ts`, the same `typeCheckWorkerUnits("dual", "heavy")`). On a machine
  * whose background lane can never hold it (under ~47 GB of RAM: a 16, 32 or 36 GB
  * Mac) the job is never scheduled and the Background catalog says what it
  * needs — not a failed run every night.
@@ -53,7 +53,10 @@ export const typeCheckBackstopJob = defineSupervisedJob({
   },
   schedule: { cron: "30 4 * * *" }, // daily at 04:30 UTC; main only
   runAttempts: 1,
-  hostShare: { lane: "background", units: typeCheckWorkerUnits("dual") },
+  hostShare: {
+    lane: "background",
+    units: typeCheckWorkerUnits("dual", "heavy"),
+  },
   argv: () => ({
     argv: [`./${CLI_NAME}`, "type-check-backstop"],
     cwd: REPO_ROOT,

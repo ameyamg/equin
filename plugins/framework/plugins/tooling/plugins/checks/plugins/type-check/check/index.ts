@@ -68,6 +68,7 @@ interface WorkerResult extends TypeCheckWorkerResult {
   cpuSystemMicros: number | undefined;
   wallMs: number;
   slotWaitMs: number;
+  grantWaitMs: number;
   admission: WorkerAdmission;
   profile: TypeCheckMemoryProfile;
 }
@@ -114,6 +115,7 @@ async function runWorker(
         cpuSystemMicros: run.cpuSystemMicros,
         wallMs: run.wallMs,
         slotWaitMs: run.slotWaitMs,
+        grantWaitMs: run.grantWaitMs,
         admission: run.admission,
         profile: run.profile,
       }),
@@ -207,6 +209,7 @@ function workerCostLine(
   cpuSystemMicros: number | undefined,
   wallMs: number | undefined,
   slotWaitMs: number | undefined,
+  grantWaitMs: number | undefined,
 ): string | null {
   const parts: string[] = [];
   if (cpuTimeMicros != null)
@@ -220,6 +223,9 @@ function workerCostLine(
   // cost, on the same line as what the worker then cost, so a wait that
   // replaced a thrash can be weighed against it.
   if (slotWaitMs != null) parts.push(`slot wait ${seconds(slotWaitMs)}s`);
+  // Then for its units of the build's grant, behind the build's other heavy
+  // children — inside this check's duration, outside the worker's wall.
+  if (grantWaitMs != null) parts.push(`grant wait ${seconds(grantWaitMs)}s`);
   return `${label}: ${parts.join(", ")}`;
 }
 
@@ -343,6 +349,7 @@ const check: Check = {
           result?.cpuSystemMicros,
           result?.wallMs,
           result?.slotWaitMs,
+          result?.grantWaitMs,
         );
         if (costLine !== null) ctx.log?.(costLine, "stderr");
         if (result) {
@@ -414,7 +421,7 @@ const check: Check = {
         // grant's lane — `type-check-light` for a run whose programs stay
         // small, else `type-check-worker`; the memory bound the grant's
         // clamped weight could not express — then
-        // `typeCheckWorkerUnits(mode)` of the CPU grant the invoking
+        // its pool's weight (`typeCheckWorkerUnits(mode, pool)`) of the CPU grant the invoking
         // build/check/push already holds (`ctx.grant`). The worker runs in the
         // foreground as the slot's holder, whatever the lane.
         // The record phase runs INSIDE the spawn's `consume`, so the worker's

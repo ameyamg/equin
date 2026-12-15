@@ -16,7 +16,7 @@ file.
 - Reproduce by hand with `../../scripts/dual-check.ts` on the trees before and
   after the commit in question.
 - Main only (a scheduled job's default), in a supervised child: a background
-  grant of the DUAL weight (`typeCheckWorkerUnits("dual")`, from the measured
+  grant of the DUAL weight (`typeCheckWorkerUnits("dual", "heavy")`, from the measured
   `TYPE_CHECK_BACKSTOP_PEAK_BYTES` — the oracle is one unbatched whole program,
   far heavier than a batched worker), then a worker slot. The grant is RIGID
   (`min: max`): unlike a batched worker the oracle cannot shrink to a short

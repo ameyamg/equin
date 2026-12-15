@@ -100,6 +100,13 @@ export interface TypeCheckWorkerRun {
    * the heavy pool's, or both when it was escalated.
    */
   slotWaitMs: number;
+  /**
+   * How long the run, once it held its slot, queued for its units of the
+   * holder's grant — behind the holder's other heavy children (another
+   * check's probe in the same build). Its own figure: a slot wait of 0 said
+   * nothing about the 25 s a light run spent here.
+   */
+  grantWaitMs: number;
   /** Which pool the worker that answered was admitted through, and why. */
   admission: WorkerAdmission;
   /**
@@ -171,8 +178,9 @@ function heavyFromTheStart(
  *    `TYPE_CHECK_BATCH_FILES`. The two slots are taken one after the other,
  *    never one inside the other. Before the split, a 4-s run waited up to
  *    16 min behind whole-tree runs on the heavy pool's one background slot;
- * 2. `typeCheckWorkerUnits(tscMode)` of the holder's grant — the CPU share
- *    (a dual run weighs its whole-program oracle, `TYPE_CHECK_BACKSTOP_UNITS`). A set
+ * 2. `typeCheckWorkerUnits(tscMode, pool)` of the holder's grant — the CPU
+ *    share (a light run weighs its small programs, `TYPE_CHECK_LIGHT_UNITS`;
+ *    a dual run its whole-program oracle, `TYPE_CHECK_BACKSTOP_UNITS`). A set
  *    larger than `TYPE_CHECK_BATCH_FILES` is checked in batch processes the
  *    worker runs one at a time, inside the same share
  *    (research/2026-10-23-global-type-check-bounded-batches.md).
@@ -247,6 +255,7 @@ export async function spawnTypeCheckWorker<T>(
   // it already fits one unit, and pacing it tighter would only cost CPU.
   const admitted = (
     pool: typeof typeCheckWorkerPool,
+    kind: "light" | "heavy",
     plan: (units: number) => {
       profile: TypeCheckMemoryProfile;
       batch: TypeCheckWorkerJob["batch"];
@@ -255,9 +264,11 @@ export async function spawnTypeCheckWorker<T>(
     const queuedAt = performance.now();
     return pool.run(
       (slot) => {
-        const slotWaitMs = performance.now() - queuedAt;
+        const slotHeldAt = performance.now();
+        const slotWaitMs = slotHeldAt - queuedAt;
         return grant.run(
           async (share) => {
+            const grantWaitMs = performance.now() - slotHeldAt;
             const { profile, batch } = plan(share.units);
             return {
               ...(await spawnWorker({
@@ -268,11 +279,13 @@ export async function spawnTypeCheckWorker<T>(
                 profile,
               })),
               slotWaitMs,
+              grantWaitMs,
               profile,
             };
           },
-          // A dual run weighs its whole-program oracle, not a batched run.
-          { units: typeCheckWorkerUnits(tscMode) },
+          // A light run weighs its small programs; a heavy one its batches,
+          // a dual one its whole-program oracle.
+          { units: typeCheckWorkerUnits(tscMode, kind) },
         );
       },
       { lane: grant.lane },
@@ -288,8 +301,15 @@ export async function spawnTypeCheckWorker<T>(
     };
     return { profile, batch };
   };
-  const heavy = async (admission: WorkerAdmission, waitedMs: number) => {
-    const { output, ...ran } = await admitted(typeCheckWorkerPool, heavyPlan);
+  const heavy = async (
+    admission: WorkerAdmission,
+    waited: { slotWaitMs: number; grantWaitMs: number },
+  ) => {
+    const { output, ...ran } = await admitted(
+      typeCheckWorkerPool,
+      "heavy",
+      heavyPlan,
+    );
     if (output.kind !== "done") {
       throw new Error(
         `type-check worker for "${name}" answered over-budget under batching ${opts.batch?.kind ?? "batches"}, which never refuses`,
@@ -298,7 +318,8 @@ export async function spawnTypeCheckWorker<T>(
     return {
       ...ran,
       result: output.result,
-      slotWaitMs: waitedMs + ran.slotWaitMs,
+      slotWaitMs: waited.slotWaitMs + ran.slotWaitMs,
+      grantWaitMs: waited.grantWaitMs + ran.grantWaitMs,
       admission,
     };
   };
@@ -306,12 +327,19 @@ export async function spawnTypeCheckWorker<T>(
   const why = heavyFromTheStart(tscMode, lintFiles.length, opts.batch);
   let run: TypeCheckWorkerRun;
   if (why !== null) {
-    run = await heavy({ kind: "heavy", why }, 0);
+    run = await heavy(
+      { kind: "heavy", why },
+      { slotWaitMs: 0, grantWaitMs: 0 },
+    );
   } else {
-    const { output, ...small } = await admitted(typeCheckLightPool, () => ({
-      profile: TYPE_CHECK_FULL_PROFILE,
-      batch: { kind: "refuse", sources: TYPE_CHECK_LIGHT_SOURCES },
-    }));
+    const { output, ...small } = await admitted(
+      typeCheckLightPool,
+      "light",
+      () => ({
+        profile: TYPE_CHECK_FULL_PROFILE,
+        batch: { kind: "refuse", sources: TYPE_CHECK_LIGHT_SOURCES },
+      }),
+    );
     run =
       output.kind === "done"
         ? { ...small, result: output.result, admission: { kind: "light" } }
@@ -323,7 +351,7 @@ export async function spawnTypeCheckWorker<T>(
               lightCpuMicros: small.cpuTimeMicros,
               lightWallMs: small.wallMs,
             },
-            small.slotWaitMs,
+            { slotWaitMs: small.slotWaitMs, grantWaitMs: small.grantWaitMs },
           );
   }
   // A miss in the affected set answered from one whole program: filed here,
@@ -399,7 +427,7 @@ async function spawnWorker(opts: {
 }): Promise<
   Omit<
     TypeCheckWorkerRun,
-    "slotWaitMs" | "admission" | "result" | "profile"
+    "slotWaitMs" | "grantWaitMs" | "admission" | "result" | "profile"
   > & {
     output: TypeCheckWorkerOutput;
   }

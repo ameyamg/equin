@@ -962,12 +962,12 @@ export async function fastValidationJobs(opts: {
       stream: "stdout",
     });
     // Where the step's wall goes (the parallel stage's longest job on a
-    // no-change build): the host slot queue, the worker process spawn to
+    // no-change build): the host slot queue, the wait for its units of the build grant, the worker process spawn to
     // reap, and the CPU it burned — the rest is this process reading the tree.
     lines.push({
       text:
         `tsc ${program.name}: step ${Math.round(performance.now() - start)}ms = ` +
-        `slot wait ${Math.round(run.slotWaitMs)}ms + worker ${Math.round(run.wallMs)}ms` +
+        `slot wait ${Math.round(run.slotWaitMs)}ms + grant wait ${Math.round(run.grantWaitMs)}ms + worker ${Math.round(run.wallMs)}ms` +
         (run.cpuTimeMicros === undefined
           ? ""
           : ` (cpu ${Math.round(run.cpuTimeMicros / 1000)}ms)`) +

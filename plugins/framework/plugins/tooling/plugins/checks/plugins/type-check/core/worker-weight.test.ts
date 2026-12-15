@@ -2,9 +2,27 @@ import { describe, expect, test } from "bun:test";
 import {
   TYPE_CHECK_FULL_PROFILE,
   TYPE_CHECK_ONE_UNIT_PROFILE,
+  TYPE_CHECK_BACKSTOP_UNITS,
+  TYPE_CHECK_LIGHT_UNITS,
   TYPE_CHECK_WORKER_UNITS,
   typeCheckProfileFor,
+  typeCheckWorkerUnits,
 } from "./worker-weight";
+
+describe("typeCheckWorkerUnits", () => {
+  test("a light run weighs one unit, below a heavy run's weight", () => {
+    // On a 2-unit build grant a light run must fit beside another heavy
+    // child's unit, not wait for the whole grant (report-1796865882-st0x92).
+    expect(TYPE_CHECK_LIGHT_UNITS).toBe(1);
+    expect(typeCheckWorkerUnits("keyed", "light")).toBe(1);
+    expect(typeCheckWorkerUnits("keyed", "heavy")).toBe(
+      TYPE_CHECK_WORKER_UNITS,
+    );
+    expect(typeCheckWorkerUnits("dual", "heavy")).toBe(
+      TYPE_CHECK_BACKSTOP_UNITS,
+    );
+  });
+});
 
 describe("typeCheckProfileFor", () => {
   test("a share holding the worker's weight runs the full profile", () => {
