@@ -1,0 +1,1058 @@
+import { describe, expect, test } from "bun:test";
+import {
+  chooseAnchor,
+  END_SLACK_PX,
+  followModeOf,
+  holdsClaim,
+  initialOwnerState,
+  PRESS_CLAIM_CAP_MS,
+  reconcile,
+  step,
+  type AnchorPosition,
+  type Candidate,
+  type Frame,
+  type Geometry,
+  type Intent,
+  type Reconciled,
+  type OwnerState,
+  type Sight,
+} from "./scroll-owner-machine";
+
+type S = OwnerState<string>;
+
+const geo = (p: Partial<Geometry> = {}): Geometry => ({
+  scrollTop: 500,
+  viewportHeight: 800,
+  scrollHeight: 3000,
+  devicePixelRatio: 1,
+  ...p,
+});
+
+const cand = (
+  ref: string,
+  top: number,
+  before?: [string, number],
+): Candidate<string> => ({
+  el: { ref, top, bottom: top + 40 },
+  before: before
+    ? { ref: before[0], top: before[1], bottom: before[1] + 40 }
+    : null,
+});
+
+const sight = (p: Partial<Sight<string>> = {}): Sight<string> => ({
+  geometry: geo(),
+  pressed: null,
+  focusVisible: null,
+  opener: null,
+  firstOnScreen: cand("first", 10),
+  ...p,
+});
+
+const frame = (
+  p: Partial<Omit<Frame<string>, "topOf">> & {
+    tops?: Record<string, number>;
+  } = {},
+): Frame<string> => {
+  const tops = p.tops ?? {};
+  return {
+    geometry: p.geometry ?? geo(),
+    motion: p.motion ?? false,
+    now: p.now ?? 0,
+    topOf: (ref) => tops[ref] ?? null,
+    precedingOf: p.precedingOf ?? (() => null),
+    firstOnScreen: p.firstOnScreen ?? (() => null),
+  };
+};
+
+const anchored = (
+  target: string,
+  wantedTop: number,
+  extra: Partial<S> = {},
+): S => ({
+  ...initialOwnerState<string>(),
+  position: { kind: "anchor", target, wantedTop, handover: null },
+  ...extra,
+});
+
+const follower = (threshold = 50): S =>
+  step(initialOwnerState<string>(), { t: "follow", threshold });
+
+const anchorOf = (s: S): AnchorPosition<string> => {
+  if (s.position.kind !== "anchor")
+    throw new Error(`expected an anchor, got ${s.position.kind}`);
+  return s.position;
+};
+
+// ── The resolution chain ────────────────────────────────────────────────────
+
+describe("chooseAnchor — what the reader acted on does not move", () => {
+  test("the pressed element wins over everything", () => {
+    const s = sight({
+      pressed: cand("pressed", 300),
+      focusVisible: cand("focus", 100),
+      opener: cand("opener", 50),
+    });
+    expect(chooseAnchor(s)).toEqual({
+      by: "pressed",
+      candidate: cand("pressed", 300),
+    });
+  });
+
+  test("then the focus-visible element, only while on screen", () => {
+    expect(
+      chooseAnchor(
+        sight({ focusVisible: cand("focus", 100), opener: cand("o", 1) }),
+      )?.by,
+    ).toBe("focus-visible");
+    // Scrolled away from: not what the reader looks at.
+    for (const top of [-500, 900])
+      expect(
+        chooseAnchor(
+          sight({ focusVisible: cand("focus", top), opener: cand("o", 1) }),
+        )?.by,
+      ).toBe("opener");
+  });
+
+  test("then a portal's opener, then the first element on screen", () => {
+    expect(chooseAnchor(sight({ opener: cand("o", 1) }))?.by).toBe("opener");
+    expect(chooseAnchor(sight())?.by).toBe("first-on-screen");
+    expect(chooseAnchor(sight({ firstOnScreen: null }))).toBeNull();
+  });
+});
+
+// ── Intent ──────────────────────────────────────────────────────────────────
+
+describe("step — act", () => {
+  test("a press anchors the pressed element at its top now, with a claim", () => {
+    const s = step(initialOwnerState<string>(), {
+      t: "act",
+      sight: sight({ pressed: cand("row", 120, ["prev", 60]) }),
+      now: 1000,
+    });
+    expect(s.position).toEqual({
+      kind: "anchor",
+      target: "row",
+      wantedTop: 120,
+      handover: { ref: "prev", offset: -60 },
+    });
+    expect(s.press).toEqual({
+      until: 1000 + PRESS_CLAIM_CAP_MS,
+      disturbed: false,
+    });
+    expect(holdsClaim(s)).toBe(true);
+  });
+
+  test("an act with nothing acted on re-captures without a claim", () => {
+    const s = step(initialOwnerState<string>(), {
+      t: "act",
+      sight: sight(),
+      now: 0,
+    });
+    expect(anchorOf(s).target).toBe("first");
+    expect(s.press).toBeNull();
+  });
+
+  test("not applied while following the end: a click must not park a follower", () => {
+    const f = follower();
+    expect(
+      step(f, {
+        t: "act",
+        sight: sight({ pressed: cand("card", 300) }),
+        now: 0,
+      }),
+    ).toBe(f);
+  });
+
+  test("an act keeps the room (it is the anchor's) and ends a drive", () => {
+    const s = step(
+      anchored("a", 0, {
+        room: 4000,
+        drive: { why: "reader", fromEnd: false, last: null },
+      }),
+      {
+        t: "act",
+        sight: sight({ pressed: cand("b", 10) }),
+        now: 0,
+      },
+    );
+    expect(s.room).toBe(4000);
+    expect(s.drive).toBeNull();
+  });
+});
+
+describe("step — reader scroll lowers the room, and only it", () => {
+  test("the room follows the viewport's bottom up, never down", () => {
+    const s = anchored("a", 0, { room: 4000 });
+    const up = step(s, {
+      t: "reader-scroll",
+      geometry: geo({
+        scrollTop: 2000,
+        viewportHeight: 800,
+        scrollHeight: 4000,
+      }),
+      movedDown: false,
+    });
+    expect(up.room).toBe(2801); // 2800, snapped, + 1
+    const down = step(up, {
+      t: "reader-scroll",
+      geometry: geo({ scrollTop: 2600, scrollHeight: 4000 }),
+      movedDown: true,
+    });
+    expect(down.room).toBe(2801);
+  });
+
+  test("at the top the room is released", () => {
+    const s = step(anchored("a", 0, { room: 4000 }), {
+      t: "reader-scroll",
+      geometry: geo({ scrollTop: 0 }),
+      movedDown: false,
+    });
+    expect(s.room).toBeNull();
+  });
+
+  test("it drives, ends the press claim, keeps the anchor until it settles", () => {
+    const s = step(
+      anchored("a", 5, { press: { until: 9e9, disturbed: true } }),
+      { t: "reader-scroll", geometry: geo(), movedDown: true },
+    );
+    expect(s.press).toBeNull();
+    expect(s.drive?.why).toBe("reader");
+    expect(anchorOf(s).target).toBe("a");
+    expect(followModeOf(s)).toBe("driving");
+  });
+});
+
+describe("step — settle", () => {
+  const driving = anchored("old", 0, {
+    drive: {
+      why: "reader",
+      fromEnd: false,
+      last: { distance: 900, movedDown: false },
+    },
+  });
+
+  test("re-captures through the chain, without a claim", () => {
+    const s = step(driving, {
+      t: "settle",
+      sight: sight({ focusVisible: cand("f", 200) }),
+    });
+    expect(anchorOf(s)).toMatchObject({ target: "f", wantedTop: 200 });
+    expect(s.drive).toBeNull();
+    expect(s.press).toBeNull();
+  });
+
+  test("at the top is the start", () => {
+    const s = step(driving, {
+      t: "settle",
+      sight: sight({ geometry: geo({ scrollTop: 0.25, devicePixelRatio: 2 }) }),
+    });
+    expect(s.position).toEqual({ kind: "start" });
+  });
+
+  test("an empty scroller is the start", () => {
+    expect(
+      step(driving, { t: "settle", sight: sight({ firstOnScreen: null }) })
+        .position,
+    ).toEqual({ kind: "start" });
+  });
+
+  test("without a drive it is nothing", () => {
+    const s = anchored("a", 1);
+    expect(step(s, { t: "settle", sight: sight() })).toBe(s);
+  });
+});
+
+describe("step — restore, jump, navigate", () => {
+  test("restore sets the position and drops room, claim and drive", () => {
+    const s = step(
+      anchored("a", 1, { room: 5000, press: { until: 1, disturbed: false } }),
+      {
+        t: "restore",
+        position: { kind: "offset", px: 1234 },
+      },
+    );
+    expect(s).toEqual({
+      ...initialOwnerState<string>(),
+      position: { kind: "offset", px: 1234 },
+    });
+    expect(holdsClaim(s)).toBe(true);
+  });
+
+  test("jump on a scroller that does not follow is a bug, loudly", () => {
+    expect(() => step(initialOwnerState<string>(), { t: "jump" })).toThrow(
+      /does not follow/,
+    );
+  });
+
+  test("navigate drives whatever the position, so no write fights it", () => {
+    for (const s of [follower(), anchored("a", 0), initialOwnerState<string>()])
+      expect(followModeOf(step(s, { t: "navigate" }))).toBe("driving");
+  });
+});
+
+// ── Reconcile ───────────────────────────────────────────────────────────────
+
+describe("reconcile — anchor", () => {
+  test("a correction is against the wanted top, never a running delta", () => {
+    const s = anchored("a", 100);
+    const r = reconcile(s, frame({ tops: { a: 160 } }));
+    expect(r.write).toEqual({ kind: "top", px: 560 });
+    // The same frame again: the same answer, not another +60.
+    expect(reconcile(r.state, frame({ tops: { a: 160 } })).write).toEqual(
+      r.write,
+    );
+    // After the write landed, nothing.
+    expect(
+      reconcile(
+        r.state,
+        frame({ geometry: geo({ scrollTop: 560 }), tops: { a: 100 } }),
+      ).write,
+    ).toBeNull();
+  });
+
+  test("an error under half a device pixel is the browser's snap: no write", () => {
+    const g = geo({ devicePixelRatio: 2 });
+    expect(
+      reconcile(anchored("a", 100), frame({ geometry: g, tops: { a: 100.25 } }))
+        .write,
+    ).toBeNull();
+    expect(
+      reconcile(anchored("a", 100), frame({ geometry: g, tops: { a: 100.5 } }))
+        .write,
+    ).toEqual({
+      kind: "top",
+      px: 500.5,
+    });
+  });
+
+  test("the room is raised, before the write, to what the anchor needs", () => {
+    // Content shrank: the end is at 1200, the anchor wants scrollTop 900.
+    const r = reconcile(
+      anchored("a", 100),
+      frame({
+        geometry: geo({ scrollTop: 400, scrollHeight: 1200 }),
+        tops: { a: 600 },
+      }),
+    );
+    expect(r.write).toEqual({ kind: "top", px: 900 });
+    expect(r.state.room).toBe(1701);
+  });
+
+  test("no room when the content reaches, or the anchor wants the top", () => {
+    expect(
+      reconcile(anchored("a", 100), frame({ tops: { a: 150 } })).state.room,
+    ).toBeNull();
+    const r = reconcile(
+      anchored("a", 100),
+      frame({
+        geometry: geo({ scrollTop: 50, scrollHeight: 600 }),
+        tops: { a: 0 },
+      }),
+    );
+    expect(r.write).toEqual({ kind: "top", px: 0 });
+    expect(r.state.room).toBeNull();
+  });
+
+  test("the room is released when the content alone reaches past it", () => {
+    const s = anchored("a", 100, { room: 1701 });
+    expect(
+      reconcile(
+        s,
+        frame({
+          geometry: geo({ scrollTop: 900, scrollHeight: 1701 }),
+          tops: { a: 100 },
+        }),
+      ).state.room,
+    ).toBe(1701);
+    expect(
+      reconcile(
+        s,
+        frame({
+          geometry: geo({ scrollTop: 900, scrollHeight: 2500 }),
+          tops: { a: 100 },
+        }),
+      ).state.room,
+    ).toBeNull();
+  });
+
+  test("a gone anchor hands over to its predecessor, the screen unmoved", () => {
+    const s: S = {
+      ...initialOwnerState<string>(),
+      position: {
+        kind: "anchor",
+        target: "done",
+        wantedTop: 300,
+        handover: { ref: "prev", offset: -80 },
+      },
+    };
+    const r = reconcile(s, frame({ tops: { prev: 220 } }));
+    expect(r.state.position).toEqual({
+      kind: "anchor",
+      target: "prev",
+      wantedTop: 220,
+      handover: null,
+    });
+    expect(r.write).toBeNull();
+    // It moved while handing over: corrected against the inherited top.
+    expect(reconcile(s, frame({ tops: { prev: 250 } })).write).toEqual({
+      kind: "top",
+      px: 530,
+    });
+  });
+
+  test("the heir is re-measured every frame, so a resize above is not replayed", () => {
+    // `prev` grows by 300 while `a` is held; then `a` leaves.
+    let s = anchored("a", 300);
+    s = reconcile(
+      s,
+      frame({
+        tops: { a: 300, prev: 240 },
+        precedingOf: () => ({ ref: "prev", top: 240, bottom: 300 }),
+      }),
+    ).state;
+    s = reconcile(
+      s,
+      frame({
+        tops: { a: 300, prev: -60 },
+        precedingOf: () => ({ ref: "prev", top: -60, bottom: 300 }),
+      }),
+    ).state;
+    const r = reconcile(s, frame({ tops: { prev: -60 } }));
+    expect(r.write).toBeNull();
+    expect(r.state.position).toMatchObject({ target: "prev", wantedTop: -60 });
+  });
+
+  test("two quick Dones: the heir gets an heir of its own", () => {
+    const rows: Record<string, [string, number] | null> = {
+      c: ["b", 200],
+      b: ["a", 100],
+      a: null,
+    };
+    const preceding = (ref: string) => {
+      const p = rows[ref];
+      return p ? { ref: p[0], top: p[1], bottom: p[1] + 100 } : null;
+    };
+    let s = anchored("c", 300);
+    s = reconcile(
+      s,
+      frame({ tops: { c: 300, b: 200, a: 100 }, precedingOf: preceding }),
+    ).state;
+    s = reconcile(
+      s,
+      frame({ tops: { b: 200, a: 100 }, precedingOf: preceding }),
+    ).state;
+    expect(s.position).toMatchObject({
+      target: "b",
+      wantedTop: 200,
+      handover: { ref: "a", offset: -100 },
+    });
+    const r = reconcile(s, frame({ tops: { a: 100 }, precedingOf: preceding }));
+    expect(r.state.position).toMatchObject({ target: "a", wantedTop: 100 });
+    expect(r.write).toBeNull();
+  });
+
+  test("an anchor lost with its handover re-captures what is on screen, writing nothing", () => {
+    const r = reconcile(
+      anchored("gone", 300, { press: { until: 9e9, disturbed: true } }),
+      frame({ firstOnScreen: () => cand("x", 42) }),
+    );
+    expect(r.write).toBeNull();
+    expect(anchorOf(r.state)).toMatchObject({ target: "x", wantedTop: 42 });
+    expect(r.state.press).toBeNull();
+    expect(reconcile(anchored("gone", 1), frame()).state.position).toEqual({
+      kind: "start",
+    });
+  });
+
+  test("nothing is written while a drive is in flight", () => {
+    const s = anchored("a", 100, {
+      drive: { why: "navigation", fromEnd: false, last: null },
+    });
+    expect(reconcile(s, frame({ tops: { a: 900 } })).write).toBeNull();
+  });
+});
+
+describe("reconcile — the press claim", () => {
+  const pressed = (): S =>
+    step(initialOwnerState<string>(), {
+      t: "act",
+      sight: sight({ pressed: cand("p", 100) }),
+      now: 0,
+    });
+
+  test("lasts through motion, ends at the first still frame after it", () => {
+    let s = pressed();
+    // Before the click acts: still, undisturbed — the claim waits.
+    s = reconcile(s, frame({ now: 50, tops: { p: 100 } })).state;
+    expect(s.press).not.toBeNull();
+    s = reconcile(s, frame({ now: 100, motion: true, tops: { p: 100 } })).state;
+    expect(s.press?.disturbed).toBe(true);
+    // Moved with no motion declared: still held.
+    s = reconcile(s, frame({ now: 150, tops: { p: 130 } })).state;
+    expect(s.press).not.toBeNull();
+    s = reconcile(s, frame({ now: 200, tops: { p: 100 } })).state;
+    expect(s.press).toBeNull();
+    // Nothing else on screen to fall back to: the anchor stays.
+    expect(anchorOf(s).target).toBe("p");
+  });
+
+  test("when it ends, the anchor falls back to the first element on screen", () => {
+    let s = reconcile(
+      pressed(),
+      frame({ now: 10, motion: true, tops: { p: 100 } }),
+    ).state;
+    s = reconcile(
+      s,
+      frame({
+        now: 20,
+        tops: { p: 100 },
+        firstOnScreen: () => cand("top-row", 4),
+      }),
+    ).state;
+    expect(s.press).toBeNull();
+    expect(s.position).toMatchObject({ target: "top-row", wantedTop: 4 });
+  });
+
+  test("is capped", () => {
+    const s = reconcile(
+      pressed(),
+      frame({ now: PRESS_CLAIM_CAP_MS, motion: true, tops: { p: 100 } }),
+    ).state;
+    expect(s.press).toBeNull();
+  });
+});
+
+describe("reconcile — start, end, offset", () => {
+  test("start holds 0", () => {
+    const s = initialOwnerState<string>();
+    expect(
+      reconcile(s, frame({ geometry: geo({ scrollTop: 40 }) })).write,
+    ).toEqual({ kind: "top", px: 0 });
+    expect(
+      reconcile(s, frame({ geometry: geo({ scrollTop: 0 }) })).write,
+    ).toBeNull();
+  });
+
+  test("end writes the end when more than the slack away", () => {
+    const f = follower();
+    expect(
+      reconcile(f, frame({ geometry: geo({ scrollTop: 2100 }) })).write,
+    ).toEqual({ kind: "end" });
+    expect(
+      reconcile(f, frame({ geometry: geo({ scrollTop: 2200 - END_SLACK_PX }) }))
+        .write,
+    ).toBeNull();
+  });
+
+  test("offset writes what is reachable, and stops once it is there", () => {
+    const s = step(initialOwnerState<string>(), {
+      t: "restore",
+      position: { kind: "offset", px: 5000 },
+    });
+    expect(
+      reconcile(s, frame({ geometry: geo({ scrollTop: 0 }) })).write,
+    ).toEqual({ kind: "top", px: 2200 });
+    expect(
+      reconcile(s, frame({ geometry: geo({ scrollTop: 2200 }) })).write,
+    ).toBeNull();
+    expect(
+      reconcile(
+        s,
+        frame({ geometry: geo({ scrollTop: 2200, scrollHeight: 9000 }) }),
+      ).write,
+    ).toEqual({
+      kind: "top",
+      px: 5000,
+    });
+  });
+});
+
+// ── Invariants, by enumeration ──────────────────────────────────────────────
+
+/** A small alphabet of after-layout frames: clamps, snaps, motion, shrinks. */
+/**
+ * A small alphabet of after-layout frames: clamps, snaps, motion, shrinks,
+ * the anchor leaving (its heir `prev` above it), the press cap passing.
+ * Something is always on screen (`first`), so a lost anchor re-captures.
+ */
+const FRAMES: Frame<string>[] = (() => {
+  const out: Frame<string>[] = [];
+  for (const scrollTop of [0, 43.5, 1700.5])
+    for (const scrollHeight of [900, 5000])
+      for (const aTop of [-300, 99.75, 160.5, 1200, null])
+        for (const [motion, now] of [
+          [false, 10],
+          [true, 10],
+          [false, 5000],
+        ] as const)
+          out.push({
+            geometry: geo({
+              scrollTop,
+              scrollHeight,
+              viewportHeight: 858.84,
+              devicePixelRatio: 2,
+            }),
+            motion,
+            now,
+            topOf: (ref) =>
+              ref === "a" ? aTop : ref === "prev" ? (aTop ?? 50) - 50 : null,
+            precedingOf: (ref) =>
+              ref === "a"
+                ? { ref: "prev", top: (aTop ?? 50) - 50, bottom: aTop ?? 50 }
+                : null,
+            firstOnScreen: () => cand("first", 5),
+          });
+  return out;
+})();
+
+const INTENTS: Intent<string>[] = [
+  { t: "act", sight: sight({ pressed: cand("p", 300) }), now: 0 },
+  { t: "reader-scroll", geometry: geo({ scrollTop: 300 }), movedDown: false },
+  { t: "reader-scroll", geometry: geo({ scrollTop: 2190 }), movedDown: true },
+  { t: "settle", sight: sight() },
+  { t: "navigate" },
+  { t: "find" },
+  { t: "jump" },
+  { t: "follow", threshold: 50 },
+  { t: "unfollow", sight: sight() },
+  { t: "restore", position: { kind: "offset", px: 10 } },
+];
+
+const STARTS: S[] = [
+  anchored("a", 100),
+  anchored("a", 100, { room: 3000 }),
+  anchored("a", 100, { press: { until: 1e9, disturbed: false } }),
+  anchored("a", 100, { press: { until: 1e9, disturbed: true }, room: 1801 }),
+  {
+    ...anchored("a", 100, { room: 1801 }),
+    position: {
+      kind: "anchor",
+      target: "a",
+      wantedTop: 100,
+      handover: { ref: "prev", offset: -50 },
+    },
+  },
+];
+
+/**
+ * What one frame may do, and nothing else. Returns why not, or null.
+ *
+ * - The anchor stays, with its wanted top — except when it is gone (its heir
+ *   takes over at its distance, else what is on screen is re-captured with
+ *   no write) or its press claim ends (rule 5: the first on screen).
+ * - The room is kept, raised, or released by the content or the top: never
+ *   lowered.
+ * - Every write is against the wanted top.
+ */
+function frameViolation(
+  s: S,
+  f: Frame<string>,
+  r: Reconciled<string>,
+): string | null {
+  if (s.drive !== null) {
+    if (r.write !== null) return "a write during a drive";
+    if (r.state.position !== s.position) return "a drive's position changed";
+  }
+  if (s.room !== null && r.state.room !== null && r.state.room < s.room)
+    return "the room fell";
+  if (s.position.kind !== "anchor" || s.drive !== null) {
+    if (s.position.kind !== "anchor" && r.state.position !== s.position)
+      return "a frame changed a non-anchor position";
+    return null;
+  }
+  const before = s.position;
+  const after = r.state.position;
+  if (after.kind !== "anchor") return "an anchor became " + after.kind;
+  const top = f.topOf(before.target);
+  const heirTop = before.handover ? f.topOf(before.handover.ref) : null;
+  const claimEnded = s.press !== null && r.state.press === null;
+  let held: { target: string; wantedTop: number; top: number } | null = null;
+  if (top !== null)
+    held = { target: before.target, wantedTop: before.wantedTop, top };
+  else if (before.handover && heirTop !== null)
+    held = {
+      target: before.handover.ref,
+      wantedTop: before.wantedTop + before.handover.offset,
+      top: heirTop,
+    };
+  if (held === null) {
+    if (r.write !== null) return "a write for a lost anchor";
+    if (after.target !== "first" || after.wantedTop !== 5)
+      return "a lost anchor not re-captured";
+    return null;
+  }
+  const kept =
+    after.target === held.target && after.wantedTop === held.wantedTop;
+  const recaptured =
+    claimEnded && after.target === "first" && after.wantedTop === 5;
+  if (!kept && !recaptured)
+    return `the anchor changed to ${after.target}@${after.wantedTop}`;
+  const desired = Math.max(0, f.geometry.scrollTop + held.top - held.wantedTop);
+  if (
+    s.room !== null &&
+    r.state.room === null &&
+    !(f.geometry.scrollHeight > s.room + 1 || desired <= 0)
+  )
+    return "the room was released while needed";
+  if (r.write !== null && (r.write.kind !== "top" || r.write.px !== desired))
+    return "a write not against the wanted top";
+  return null;
+}
+
+describe("invariants — no sequence of non-reader signals changes intent", () => {
+  test("frames alone: the anchor holds, the room never falls, writes are against the wanted top", () => {
+    // Plain checks inside the walk: an expect() per frame is slow.
+    let checked = 0;
+    for (const start of STARTS) {
+      const go = (s: S, d: number, path: string) => {
+        if (d === 0) return;
+        FRAMES.forEach((f, i) => {
+          const r = reconcile(s, f);
+          const why = frameViolation(s, f, r);
+          if (why) throw new Error(`${why} — frames ${path}${i}`);
+          checked++;
+          go(r.state, d - 1, `${path}${i},`);
+        });
+      };
+      go(start, 3, "");
+    }
+    expect(checked).toBeGreaterThan(1_000_000);
+  }, 120_000);
+
+  test("a follower stays following through any frames", () => {
+    const go = (s: S, d: number) => {
+      expect(followModeOf(s)).toBe("following");
+      if (d > 0) for (const f of FRAMES) go(reconcile(s, f).state, d - 1);
+    };
+    go(follower(), 2);
+  });
+
+  test("mixed with intents: frames obey the same rules, the room only falls at a reader scroll", () => {
+    const alphabet = [
+      ...FRAMES.filter((_, i) => i % 5 === 0).map((f) => ({ frame: f })),
+      ...INTENTS.map((i) => ({ intent: i })),
+    ];
+    const go = (s: S, d: number, path: string) => {
+      if (d === 0) return;
+      alphabet.forEach((a, i) => {
+        let next: S;
+        if ("frame" in a) {
+          const r = reconcile(s, a.frame);
+          const why = frameViolation(s, a.frame, r);
+          if (why) throw new Error(`${why} — ${path}${i}`);
+          next = r.state;
+        } else {
+          if (a.intent.t === "jump" && s.follow === null) return;
+          // Intents never write: `step` returns a state, nothing else.
+          next = step(s, a.intent);
+          if (
+            s.room !== null &&
+            next.room !== null &&
+            next.room < s.room &&
+            a.intent.t !== "reader-scroll"
+          )
+            throw new Error(`${a.intent.t} lowered the room — ${path}${i}`);
+        }
+        go(next, d - 1, `${path}${i},`);
+      });
+    };
+    for (const start of [...STARTS, follower()]) go(start, 4, "");
+  }, 120_000);
+});
+
+// ── A browser, at 2x with a fractional box ──────────────────────────────────
+
+/**
+ * A scroller as Chrome lays it out at DPR 2: its box at a fractional screen
+ * top (43.25), a fractional height (858.84), offsets snapped to device pixels
+ * and clamped to an end that is the content's or the room's, `scrollHeight`
+ * rounded.
+ */
+class FakeScroller {
+  readonly dpr = 2;
+  readonly boxTop = 43.25;
+  readonly height = 858.84;
+  scrollTop = 0;
+  room: number | null = null;
+  writes = 0;
+  constructor(public rows: { key: string; h: number }[]) {}
+
+  private contentEnd(): number {
+    return this.rows.reduce((y, r) => y + r.h, 0);
+  }
+  private end(): number {
+    return Math.max(this.contentEnd(), this.room ?? 0);
+  }
+  private max(): number {
+    return Math.max(
+      0,
+      Math.floor((this.end() - this.height) * this.dpr) / this.dpr,
+    );
+  }
+  /** The browser clamps after every layout. */
+  layout(): void {
+    this.scrollTop = Math.min(this.scrollTop, this.max());
+  }
+  set(px: number): void {
+    this.scrollTop = Math.min(
+      this.max(),
+      Math.max(0, Math.round(px * this.dpr) / this.dpr),
+    );
+    this.writes++;
+  }
+  geometry(): Geometry {
+    return {
+      scrollTop: this.scrollTop,
+      viewportHeight: this.height,
+      scrollHeight: Math.round(this.end()),
+      devicePixelRatio: this.dpr,
+    };
+  }
+  /** Measured as the wiring will: the element's screen top minus the box's. */
+  topOf(key: string): number | null {
+    let y = 0;
+    for (const r of this.rows) {
+      if (r.key === key) return this.boxTop + y - this.scrollTop - this.boxTop;
+      y += r.h;
+    }
+    return null;
+  }
+  frame(motion: boolean, now: number): Frame<string> {
+    return {
+      geometry: this.geometry(),
+      motion,
+      now,
+      topOf: (k) => this.topOf(k),
+      precedingOf: (k) => {
+        const i = this.rows.findIndex((r) => r.key === k);
+        if (i <= 0) return null;
+        const prev = this.rows[i - 1]!;
+        const top = this.topOf(prev.key)!;
+        return { ref: prev.key, top, bottom: top + prev.h };
+      },
+      firstOnScreen: () => null,
+    };
+  }
+  /** One after-layout pass: the room first, then the write. */
+  apply(s: S, motion: boolean, now: number): S {
+    const r = reconcile(s, this.frame(motion, now));
+    this.room = r.state.room;
+    this.layout();
+    if (r.write?.kind === "top") this.set(r.write.px);
+    if (r.write?.kind === "end") this.set(Infinity);
+    return r.state;
+  }
+  row(key: string): { key: string; h: number } {
+    return this.rows.find((r) => r.key === key)!;
+  }
+}
+
+const messages = (n: number) =>
+  Array.from({ length: n }, (_, i) => [
+    { key: `h${i}`, h: 48.5 },
+    { key: `b${i}`, h: 301.37 },
+  ]).flat();
+
+describe("a browser at 2x, box at 43.25, height 858.84", () => {
+  test("a fold at the end of a scrolled thread: nothing moves, during or after", () => {
+    const b = new FakeScroller(messages(6));
+    b.scrollTop = 1e9;
+    b.layout();
+    const press = cand("h5", b.topOf("h5")!);
+    let s = step(initialOwnerState<string>(), {
+      t: "act",
+      sight: sight({ pressed: press, geometry: b.geometry() }),
+      now: 0,
+    });
+    const wanted = press.el.top;
+    const tol = 0.5 / b.dpr + 1e-9;
+    let room = 0;
+    // The last body folds away over 12 frames.
+    for (let i = 1; i <= 12; i++) {
+      b.row("b5").h = 301.37 * (1 - i / 12);
+      b.layout(); // the browser's clamp
+      s = b.apply(s, true, i * 8);
+      expect(Math.abs(b.topOf("h5")! - wanted)).toBeLessThanOrEqual(tol);
+      expect(s.room ?? 0).toBeGreaterThanOrEqual(room);
+      room = s.room ?? 0;
+    }
+    // 600 frames at rest, the browser re-laying out each: no creep, no writes.
+    const settledTop = b.scrollTop;
+    const writes = b.writes;
+    for (let i = 0; i < 600; i++) {
+      b.layout();
+      s = b.apply(s, false, 200 + i * 8);
+      expect(b.scrollTop).toBe(settledTop);
+      expect(s.room).toBe(room);
+    }
+    expect(b.writes).toBe(writes);
+    expect(s.press).toBeNull();
+  });
+
+  test("opening the first message of a scrolled thread: its header stays", () => {
+    const b = new FakeScroller([
+      { key: "title", h: 40.25 },
+      { key: "h0", h: 48.5 },
+      { key: "preview0", h: 20 },
+      { key: "b0", h: 0 },
+      ...messages(5),
+    ]);
+    b.set(62);
+    const press = cand("h0", b.topOf("h0")!);
+    let s = step(initialOwnerState<string>(), {
+      t: "act",
+      sight: sight({ pressed: press, geometry: b.geometry() }),
+      now: 0,
+    });
+    for (let i = 1; i <= 10; i++) {
+      b.row("preview0").h = 20 * (1 - i / 10);
+      b.row("b0").h = 600.3 * (i / 10);
+      b.layout();
+      s = b.apply(s, true, i * 8);
+      expect(Math.abs(b.topOf("h0")! - press.el.top)).toBeLessThanOrEqual(
+        0.25 + 1e-9,
+      );
+    }
+    // The body starts under the header.
+    expect(b.topOf("b0")! - b.topOf("h0")!).toBeCloseTo(48.5);
+  });
+
+  test("never ratchets: our own writes and the clamps fed back for 2000 frames", () => {
+    const b = new FakeScroller(messages(4));
+    b.scrollTop = 1e9;
+    b.layout();
+    const press = cand("h3", b.topOf("h3")!);
+    let s = step(initialOwnerState<string>(), {
+      t: "act",
+      sight: sight({ pressed: press, geometry: b.geometry() }),
+      now: 0,
+    });
+    b.row("b3").h = 0;
+    b.layout();
+    s = b.apply(s, false, 1);
+    const top = b.scrollTop;
+    const room = s.room;
+    for (let i = 0; i < 2000; i++) {
+      // A sub-pixel jiggle in content above (a late-settling block).
+      b.row("b0").h = 301.37 + (i % 3) * 0.125;
+      b.layout();
+      s = b.apply(s, i % 5 === 0, 10 + i);
+      expect(Math.abs(b.topOf("h3")! - press.el.top)).toBeLessThanOrEqual(
+        0.25 + 1e-9,
+      );
+      expect(s.room).toBeGreaterThanOrEqual(room!);
+    }
+    expect(Math.abs(b.scrollTop - top)).toBeLessThanOrEqual(0.25);
+  });
+
+  test("the reader scrolling up gives the room back, and nothing moves as it goes", () => {
+    const b = new FakeScroller(messages(4));
+    b.scrollTop = 1e9;
+    b.layout();
+    let s = step(initialOwnerState<string>(), {
+      t: "act",
+      sight: sight({
+        pressed: cand("h3", b.topOf("h3")!),
+        geometry: b.geometry(),
+      }),
+      now: 0,
+    });
+    b.row("b3").h = 0;
+    b.layout();
+    s = b.apply(s, false, 1);
+    const held = s.room!;
+    b.set(b.scrollTop - 100);
+    s = step(s, {
+      t: "reader-scroll",
+      geometry: b.geometry(),
+      movedDown: false,
+    });
+    expect(s.room!).toBeLessThan(held);
+    const at = b.scrollTop;
+    b.room = s.room;
+    b.layout();
+    expect(b.scrollTop).toBe(at);
+  });
+});
+
+// ── The follower, as this machine's end mode ────────────────────────────────
+
+describe("follower — `useStickyScroll`'s rules as end mode", () => {
+  const T = 50;
+  const scrolled = (s: S, distance: number, movedDown: boolean): S =>
+    step(s, {
+      t: "reader-scroll",
+      geometry: geo({ scrollTop: 3000 - 800 - distance, scrollHeight: 3000 }),
+      movedDown,
+    });
+  const settled = (s: S) => step(s, { t: "settle", sight: sight() });
+
+  test("jump resumes following from anywhere", () => {
+    for (const s of [
+      follower(T),
+      scrolled(follower(T), 400, false),
+      settled(scrolled(follower(T), 400, false)),
+    ])
+      expect(followModeOf(step(s, { t: "jump" }))).toBe("following");
+  });
+
+  test("a scroll up drives; settling away parks, even inside the margin", () => {
+    const d = scrolled(follower(T), 40, false);
+    expect(followModeOf(d)).toBe("driving");
+    expect(followModeOf(settled(d))).toBe("anchored");
+  });
+
+  test("settling inside the margin on the way down follows", () => {
+    const d = scrolled(scrolled(follower(T), 400, false), 300, true);
+    expect(followModeOf(d)).toBe("driving");
+    expect(followModeOf(settled(d))).toBe("anchored");
+    const d2 = {
+      ...d,
+      drive: { ...d.drive!, last: { distance: 30, movedDown: true } },
+    };
+    expect(followModeOf(settled(d2))).toBe("following");
+    // At the very end, whatever the direction.
+    const d3 = {
+      ...d,
+      drive: { ...d.drive!, last: { distance: 0, movedDown: false } },
+    };
+    expect(followModeOf(settled(d3))).toBe("following");
+  });
+
+  test("a reader scroll arriving at the end resumes at once", () => {
+    const parked = settled(scrolled(follower(T), 400, false));
+    expect(followModeOf(scrolled(parked, 20, true))).toBe("following");
+  });
+
+  test("a navigation that moves keeps the reader where it took them", () => {
+    // Its scroll events are the drive's: fed as reader scrolls.
+    const nav = step(follower(T), { t: "navigate" });
+    expect(followModeOf(settled(scrolled(nav, 2000, false)))).toBe("anchored");
+  });
+
+  test("a settle never anchors on a press, whatever the wiring left in it", () => {
+    const d = scrolled(follower(T), 400, false);
+    const stale = { ...sight({ pressed: cand("scrollbar-press", 9) }) };
+    expect(anchorOf(step(d, { t: "settle", sight: stale })).target).toBe(
+      "first",
+    );
+  });
+
+  test("a navigation that moved nothing settles back to following", () => {
+    expect(followModeOf(settled(step(follower(T), { t: "navigate" })))).toBe(
+      "following",
+    );
+  });
+
+  test("find parks for good, even at the end", () => {
+    const f = scrolled(step(follower(T), { t: "find" }), 0, true);
+    expect(followModeOf(f)).toBe("driving");
+    expect(followModeOf(settled(f))).toBe("anchored");
+  });
+
+  test("unfollow at the end anchors on what is on screen", () => {
+    const s = step(follower(T), { t: "unfollow", sight: sight() });
+    expect(s.follow).toBeNull();
+    expect(anchorOf(s).target).toBe("first");
+  });
+});

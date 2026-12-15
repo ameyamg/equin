@@ -62,6 +62,26 @@ first message of a scrolled thread, and Show fewer at a scroller's end, move
 what was pressed. So it is declared `manual` and gates nothing; make it `auto`
 once green.
 
+## The scroll owner's machine — not wired yet
+
+`internal/scroll-owner-machine.ts` is the pure state machine of the single
+scroll owner
+([`research/2026-12-15-global-single-scroll-owner.md`](../../../../../../research/2026-12-15-global-single-scroll-owner.md)),
+which will replace every compensator below. **Nothing uses it yet**: the
+owner's wiring (plan task 4) and the migrations come later. Its shape:
+
+- **Position is state**: `start` | `end` (a follower) | `anchor` (an element
+  and the screen top it must keep, read once) | `offset`.
+- **`step(state, intent)`** takes reader input and declared navigations — the
+  only things that change intent — and never writes. **`reconcile(state,
+  frame)`** takes one measured after-layout pass and returns at most one
+  write, always against the wanted top. Own writes and browser clamps reach
+  it only as a frame, so they cannot move the anchor or lower the end room.
+- The end room is raised only by what the anchor needs, lowered only by a
+  reader scroll, released when the content reaches past it or at the top.
+- The follower's modes are `followModeOf(state)`; `sticky-scroll-machine.ts`
+  goes when the follower is ported (plan task 10).
+
 ## `holdScrollRoom` — content shrinking at the end must not move the reader
 
 A scroller whose content gets shorter while the reader is at its end clamps
