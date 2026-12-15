@@ -13,6 +13,7 @@ export {
   type FocusStopOptions,
   type FocusStopProps,
 } from "./internal/focus-group";
+export { useJoinedRef } from "./internal/use-joined-ref";
 
 export default {
   description:

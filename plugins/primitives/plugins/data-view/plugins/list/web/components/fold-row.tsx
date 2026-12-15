@@ -20,6 +20,7 @@ import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
   DataViewIdentityGlyph,
+  useDataViewRowStop,
   useFoldMembersRead,
   type DataViewFoldByConfig,
   type DataViewFoldGroup,
@@ -32,6 +33,7 @@ import {
   heldRowKeysProps,
 } from "@plugins/primitives/plugins/data-view/core";
 import { foldLiftClass, foldLiftStyle } from "./fold-lift";
+import { OutsideFocusGroup } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { OPEN_ROW_PIN } from "./open-row-top";
 import { FOLD_GROUP_ATTR } from "./use-fold-dismiss";
 import { useFoldMembers } from "./fold-members";
@@ -116,6 +118,9 @@ export function FoldRow({
   }
   const openAsView = foldBy?.openAsView;
   const actions = foldBy?.renderActions?.(group) ?? null;
+  // A stop of the DataView's focus group, like every row: Enter / Space
+  // open and close it, the arrows walk on into its members.
+  const rowStop = useDataViewRowStop(entry.key, onToggle);
   const gathered = entry.children ?? EMPTY_MEMBERS;
   // Open and headed: the value's own read once it answered (the head alone
   // until then).
@@ -178,7 +183,7 @@ export function FoldRow({
             {...(open ? {} : heldRowKeysProps(memberKeys(members).slice(1)))}
             {...dataPart("dv.fold-row")}
             size={size}
-            onClick={onToggle}
+            {...rowStop}
             aria-expanded={open}
             {...(leadForm === "lead"
               ? { lead: <Center as="span">{glyph}</Center>, leadAlign }
@@ -194,7 +199,9 @@ export function FoldRow({
             className="border-t border-border/60"
             {...dataPart("dv.fold-row-body")}
           >
-            {openBody}
+            {/* The surface's own body, not the list's rows: it keeps its own
+                keys and Tab stops (the members' walk is the list's). */}
+            <OutsideFocusGroup>{openBody}</OutsideFocusGroup>
           </div>
         ) : (
           <Stack gap="none">

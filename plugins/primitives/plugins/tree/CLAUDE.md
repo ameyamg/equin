@@ -330,10 +330,10 @@ that layout — while row-fold moves rows with transform / clip / opacity.
 - Web:
   - Slots: `Tree.Disclosure`
   - Slot contributors: `Tree.Disclosure` ← `ui.tree-disclosure`
-  - Uses: 36 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 37 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×7
+    - `primitives/dom/focus-group` ×5
     - `primitives/latest-ref` ×5
-    - `primitives/dom/focus-group` ×4
     - `primitives/css/spacing` ×2
     - `primitives/link-gesture` ×2
     - `primitives/row-actions` ×2
@@ -389,7 +389,6 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `treeRowGestures`
     - `treeRowIndentStyle`
     - `treeRowTrailing`
-    - `useJoinedRef`
     - `useOptionalRowControls`
     - `useOptionalTreeContext`
     - `useRowControls`

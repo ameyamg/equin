@@ -11,7 +11,6 @@ export type { TreeLeadingProps } from "./internal/tree-leading";
 export { TreeDropZones } from "./internal/tree-drop-zones";
 export type { TreeDropZonesProps } from "./internal/tree-drop-zones";
 export { treeRowGestures } from "./internal/tree-row-gestures";
-export { useJoinedRef } from "./internal/use-joined-ref";
 export type { RowSelectionClick } from "./internal/tree-row-gestures";
 export { SPRING_OPEN_MS, useSpringOpen } from "./internal/use-spring-open";
 export type { SpringOpen } from "./internal/use-spring-open";

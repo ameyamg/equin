@@ -181,6 +181,7 @@ import {
 } from "../internal/live-tree/use-live-tree";
 import { attachRoots } from "../internal/attach";
 import { HiddenRowsFooter } from "./hidden-rows-footer";
+import { FocusGroup } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { NarrowedEmptyState } from "./narrowed-empty-state";
 import type { CollectionActivation } from "../internal/fold-activations";
 import {
@@ -249,25 +250,29 @@ export function DataViewSectionsBody<TRow>(
     >
       {(collectionActivation) => (
         <CollectBodyFields source={props}>
-          {(fields, rowKeyOf) =>
-            instances.map((instance) => (
-              <DataViewBodyInner
-                key={instance.instance.id}
-                {...props}
-                // One notice for the surface, above its first section — never
-                // one per section.
-                notice={instance === instances[0] ? props.notice : undefined}
-                activeInstance={instance}
-                fields={fields as FieldDef<TRow>[]}
-                rowKeyOf={rowKeyOf}
-                collectionActivation={collectionActivation}
-                sectionActivation={{
-                  last: activatedIn,
-                  record: setActivatedIn,
-                }}
-              />
-            ))
-          }
+          {(fields, rowKeyOf) => (
+            // Every section's group joins this one: one Tab stop and one
+            // walk down the whole surface (Favorites into the page tree).
+            <FocusGroup>
+              {instances.map((instance) => (
+                <DataViewBodyInner
+                  key={instance.instance.id}
+                  {...props}
+                  // One notice for the surface, above its first section — never
+                  // one per section.
+                  notice={instance === instances[0] ? props.notice : undefined}
+                  activeInstance={instance}
+                  fields={fields as FieldDef<TRow>[]}
+                  rowKeyOf={rowKeyOf}
+                  collectionActivation={collectionActivation}
+                  sectionActivation={{
+                    last: activatedIn,
+                    record: setActivatedIn,
+                  }}
+                />
+              ))}
+            </FocusGroup>
+          )}
         </CollectBodyFields>
       )}
     </CollectRowActivation>
@@ -1885,18 +1890,26 @@ function DataViewBodyInner<TRow>(
   // The surface's band is its top bar when nothing is above it (read here,
   // outside the claim below); everything the surface draws — rows, aside, a
   // nested DataView — sits under that bar, so none of it is one.
+  //
+  // One focus group around band and body: every item a view draws is a stop
+  // of it (`useDataViewRowStop`) — one Tab stop for the whole surface, the
+  // selected row where Tab lands, the arrows walking the items as drawn,
+  // the toolbar's search a field above them (↓ enters, ↑ from the first item
+  // returns). A nested table's tree joins it as a segment.
   const framed = (node: ReactNode): ReactNode => (
-    <ActiveStateProvider state={activeState}>
-      <LiveReadProvider read={live?.read ?? NO_LIVE_READ}>
-        <TopChromeTaken>
-          {LoadedFrame === undefined ? (
-            node
-          ) : (
-            <LoadedFrame loaded={loadedWindow}>{node}</LoadedFrame>
-          )}
-        </TopChromeTaken>
-      </LiveReadProvider>
-    </ActiveStateProvider>
+    <FocusGroup preferred={selectedRowId}>
+      <ActiveStateProvider state={activeState}>
+        <LiveReadProvider read={live?.read ?? NO_LIVE_READ}>
+          <TopChromeTaken>
+            {LoadedFrame === undefined ? (
+              node
+            ) : (
+              <LoadedFrame loaded={loadedWindow}>{node}</LoadedFrame>
+            )}
+          </TopChromeTaken>
+        </LiveReadProvider>
+      </ActiveStateProvider>
+    </FocusGroup>
   );
   if (sectionHidden) {
     return framed(
@@ -2316,22 +2329,30 @@ function DataViewBodyInner<TRow>(
                 ? origin.readers
                 : null}
             {paging ? (
-              <InfiniteScrollFooter
-                handle={scrollHandle}
-                // The list's tail line says loading and failure itself.
-                statusless={typeof footnote === "function"}
-                truncated={
-                  paging.truncated === false
-                    ? false
-                    : {
-                        shown:
-                          origin?.kind === "sectioned"
-                            ? origin.sections.length
-                            : (pagedTail?.count ?? 0),
-                        hint: paging.truncated.hint,
-                      }
-                }
-              />
+              // Out of the browser's scroll anchoring, like the rows box
+              // above it (`KeepAnchorAcross`): anchored on this footer, a
+              // page landing while the reader sat at the list's end pushed
+              // them down by its height, kept the sentinel in view and
+              // loaded the next page, and the next (End in a paged list
+              // glued the view to its bottom, the focused row out of view).
+              <div style={{ overflowAnchor: "none" }}>
+                <InfiniteScrollFooter
+                  handle={scrollHandle}
+                  // The list's tail line says loading and failure itself.
+                  statusless={typeof footnote === "function"}
+                  truncated={
+                    paging.truncated === false
+                      ? false
+                      : {
+                          shown:
+                            origin?.kind === "sectioned"
+                              ? origin.sections.length
+                              : (pagedTail?.count ?? 0),
+                          hint: paging.truncated.hint,
+                        }
+                  }
+                />
+              </div>
             ) : null}
           </>
         );

@@ -29,6 +29,7 @@ export {
   useLinkedHover,
 } from "./internal/use-linked-hover";
 export { defineDataViewSources } from "./internal/define-data-view-sources";
+export { useDataViewRowStop, type DataViewRowStop } from "./internal/row-stop";
 export type {
   DataViewSources,
   DataViewSourceContribution,

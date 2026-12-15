@@ -39,6 +39,7 @@ suites went red. So the read has one home:
     - `primitives/css/ui-kit`
     - `primitives/dom/auto-scroll`
     - `primitives/dom/element-size/resize-loop-trace`
+    - `primitives/dom/focus-group`
     - `primitives/ui-context/element-picker`
     - `primitives/virtual-rows`
     - `search/find-in-surface`

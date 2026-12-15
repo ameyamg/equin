@@ -78,12 +78,12 @@ import {
   useSpringOpen,
   treeRowGestures,
   treeRowIndentStyle,
-  useJoinedRef,
   useTreeContext,
   useTreeModel,
   useTreeRow,
 } from "@plugins/primitives/plugins/tree/web";
 import { RankReorderDndContext } from "@plugins/primitives/plugins/rank-reorder/web";
+import { useJoinedRef } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Clip } from "@plugins/primitives/plugins/css/plugins/clip/web";
 import type { ViewSlots } from "@plugins/primitives/plugins/data-view/core";

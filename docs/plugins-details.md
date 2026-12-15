@@ -63105,6 +63105,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.Separator`
               - `primitives/css/ui-kit.useInSidebarPanel`
               - `primitives/css/ui-kit.useMenuSurface`
+              - `primitives/dom/focus-group.FocusStopProps`
+              - `primitives/dom/focus-group.useJoinedRef`
               - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/hover-reveal.hoverRevealClass`
               - `primitives/hover-reveal.useHoverReveal`
@@ -64304,17 +64306,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/notifications`
     - **`data-table`** — Sortable/filterable flex-layout data table primitive.
       - Web:
-        - Uses: 52 symbols — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
+        - Uses: 55 symbols — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
           - `primitives/css/ui-kit` ×13
           - `primitives/multi-select` ×5
           - `primitives/css/surface-parts` ×4
+          - `primitives/dom/focus-group` ×4
           - `primitives/css/sticky/stack` ×3
           - `primitives/css/text` ×3
           - `primitives/dom/element-size` ×3
           - `primitives/css/rail` ×2
           - `primitives/css/script-var` ×2
           - `primitives/css/sticky` ×2
-          - `primitives/link-gesture` ×2
           - `primitives/row-actions` ×2
           - `primitives/virtual-rows/row-fold` ×2
           - `primitives/virtual-rows` ×2
@@ -64324,6 +64326,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/z-layers.zLayerClass`
           - `primitives/dom/movable.useDragGesture`
           - `primitives/latest-ref.useEventCallback`
+          - `primitives/link-gesture.activationProps`
           - `ui/icons.Icon`
         - Exports (types):
           - `ColumnDef`
@@ -64411,17 +64414,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 194 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 201 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×12
           - `primitives/slot-render` ×8
           - `network/live/live-state` ×7
           - `primitives/dom/element-size` ×5
+          - `primitives/dom/focus-group` ×5
           - `primitives/pane` ×5
           - `primitives/css/control-panel` ×4
           - `primitives/css/sticky/stack` ×4
           - `primitives/rank-reorder` ×4
+          - `primitives/css/row` ×3
           - `primitives/css/spacing` ×3
           - `primitives/css/text` ×3
           - `primitives/css/toggle-chip` ×3
@@ -64432,7 +64437,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/collapsible` ×2
           - `primitives/css/fill` ×2
           - `primitives/css/overlay` ×2
-          - `primitives/css/row` ×2
           - `primitives/css/status-dot` ×2
           - `primitives/css/sticky` ×2
           - `primitives/cursor-pagination` ×2
@@ -64442,6 +64446,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/hover-reveal` ×2
           - `primitives/icon-button` ×2
           - `primitives/latest-ref` ×2
+          - `primitives/link-gesture` ×2
           - `primitives/search` ×2
           - `primitives/shortcuts` ×2
           - `primitives/sortable-list` ×2
@@ -64474,7 +64479,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/scroll-reveal.focusElement`
           - `primitives/dom/viewport-insets.VIEWPORT_INSETS_CLASS`
           - `primitives/dom/web-storage.defineStore`
-          - `primitives/link-gesture.activationProps`
           - `primitives/overlay/popover.InlinePopover`
           - `primitives/overlay/tooltip.Kbd`
           - `primitives/pane/back-claim.useClaimBack`
@@ -64520,6 +64524,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewReadFailure`
           - `DataViewRenderProps`
           - `DataViewRowEntry`
+          - `DataViewRowStop`
           - `DataViewSearchScope`
           - `DataViewSection`
           - `DataViewSettingContribution`
@@ -64699,6 +64704,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useDataViewActiveState`
           - `useDataViewControls`
           - `useDataViewLiveRead`
+          - `useDataViewRowStop`
           - `useDataViewSections`
           - `useDataViewViews`
           - `useFieldIdentities`
@@ -65003,6 +65009,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `react-compiler:no-silent-skips` — `web/components/creators-control.tsx`, `web/internal/collection-item-actions.tsx`, `web/internal/collection-row-activation.tsx`, `web/internal/define-item-actions.tsx`, `web/internal/derived-fields.tsx`, `web/internal/field-extensions.tsx`, `web/internal/live-source.tsx`, `web/internal/live-tree/use-live-tree.tsx`, `web/internal/row-reads.tsx`, `web/internal/use-filter-presets.ts`, `web/internal/use-item-action-zones.tsx`, `web/internal/use-sort-presets.ts`, `web/internal/use-visible-row-keys.ts` (debt)
         - Exempted by:
           - `primitives/data-view` (0 debt)
+          - `primitives/data-view/gallery` (1 debt)
+          - `primitives/data-view/icons` (1 debt)
+          - `primitives/data-view/masonry` (1 debt)
           - `primitives/tree` (0 debt)
           - `reorder/editor` (0 debt)
       - Test helpers:
@@ -65200,6 +65209,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density` ×9
               - `ui/tokens/color-palette` ×5
               - `ui/tokens/shape --radius-cover`
+          - Exemptions:
+            - Exempts itself from: `data-view/no-view-activation-props` — `web/components` (debt)
         - **`icons`** — Icons view child for the data-view primitive: a centred launcher grid of fixed-size tiles (the row's leading avatar filling a squircle) with the name underneath, drag-to-reorder in manual order.
           - Web:
             - Contributes: `DataViewSlots.View` "Icons" → `IconsView`
@@ -65239,17 +65250,20 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
           - Exemptions:
-            - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/icons-view.tsx` (debt)
+            - Exempts itself from:
+              - `react-compiler:no-silent-skips` — `web/components/icons-view.tsx` (debt)
+              - `data-view/no-view-activation-props` — `web/components/icons-view.tsx` (debt)
           - Core:
             - Exports (types): `IconsViewOptions`
         - **`list`** — List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item.
           - Web:
             - Contributes: `DataViewSlots.View` "List" → `ListView`
-            - Uses: 115 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
-              - `primitives/data-view` ×57
+            - Uses: 118 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
+              - `primitives/data-view` ×59
               - `primitives/rank-reorder` ×9
               - `primitives/multi-select` ×7
               - `primitives/shortcuts` ×5
+              - `primitives/dom/focus-group` ×3
               - `primitives/tree` ×3
               - `primitives/collapsible` ×2
               - `primitives/css/spacing` ×2
@@ -65274,10 +65288,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/after-layout.afterLayout`
               - `primitives/dom/auto-scroll.findScrollParent`
               - `primitives/dom/element-size.useResizeObserverSet`
-              - `primitives/dom/focus-group.useFocusStop`
               - `primitives/dom/scroll-reveal.revealElement`
               - `primitives/icon-button.IconButton`
-              - `primitives/link-gesture.activationProps`
               - `primitives/virtual-rows/row-fold.useRowFold`
               - `primitives/virtual-rows.VirtualRows`
               - `ui/icons.Icon`
@@ -65381,6 +65393,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/data-view --gallery-body-pad-y`
               - `ui/tokens/data-view --toolbar-slider-width`
               - `ui/tokens/density --space-xl`
+          - Exemptions:
+            - Exempts itself from: `data-view/no-view-activation-props` — `web/components` (debt)
           - Core:
             - Exports (types):
               - `MasonryGeometry`
@@ -65412,7 +65426,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes: `DataViewSlots.View` "Table" → `TableView`
             - Uses: 98 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/table/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/table/REFERENCE.md)
               - `primitives/data-view` ×47
-              - `primitives/tree` ×20
+              - `primitives/tree` ×19
               - `primitives/data-table` ×7
               - `primitives/latest-ref` ×4
               - `primitives/css/text` ×3
@@ -65428,6 +65442,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.Stack`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/yield.yieldClass`
+              - `primitives/dom/focus-group.useJoinedRef`
               - `primitives/dom/input-mode.useIsPhone`
               - `ui/icons.Icon`
               - `ui/tokens/density.treeIndentVar`
@@ -66000,6 +66015,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit`
               - `primitives/dom/auto-scroll`
               - `primitives/dom/element-size/resize-loop-trace`
+              - `primitives/dom/focus-group`
               - `primitives/ui-context/element-picker`
               - `primitives/virtual-rows`
               - `search/find-in-surface`
@@ -66168,6 +66184,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`focus-group`** — Arrow-key movement between focusable items, owned once: <FocusGroup movement? preferred?> (no element of its own; a group inside another joins it as a segment — one walk, one tab stop) and useFocusStop(key, { activate?, open? }) → the props that make an element focusable AND carry its keys (roving tabIndex, arrows / Home / End along the walk, Enter / Space; keys from a control inside the stop left alone; Escape never handled; outside a group, a group of one). useFocusSequence({ keys, movement?, onKey?, onFocusMove? }) gives a segment's model order (unmounted stops reachable), useFocusReveal({ has, reveal, element }) lets a window mount a stop a key moves to (VirtualRows registers it and keeps the tab stop's row mounted), useFocusField() lets ↓ enter from a search field and ↑ return, useTabStopKey() reads the tab stop without re-rendering. A focus move re-renders two stops.
           - Web:
             - Uses:
+              - `primitives/dom/box-presence.generatesBox`
               - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/latest-ref.LatestStore`
               - `primitives/latest-ref.useLatestRef`
@@ -66186,10 +66203,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useFocusReveal`
               - `useFocusSequence`
               - `useFocusStop`
+              - `useJoinedRef`
               - `useTabStopKey`
           - Cross-plugin:
             - Imported by:
+              - `primitives/css/row`
+              - `primitives/data-table`
+              - `primitives/data-view`
               - `primitives/data-view/list`
+              - `primitives/data-view/table`
               - `primitives/tree`
               - `primitives/virtual-rows`
               - `tag-tree/picker`
@@ -71745,10 +71767,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Web:
         - Slots: `Tree.Disclosure`
         - Slot contributors: `Tree.Disclosure` ← `ui.tree-disclosure`
-        - Uses: 36 symbols — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
+        - Uses: 37 symbols — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
           - `primitives/css/ui-kit` ×7
+          - `primitives/dom/focus-group` ×5
           - `primitives/latest-ref` ×5
-          - `primitives/dom/focus-group` ×4
           - `primitives/css/spacing` ×2
           - `primitives/link-gesture` ×2
           - `primitives/row-actions` ×2
@@ -71804,7 +71826,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `treeRowGestures`
           - `treeRowIndentStyle`
           - `treeRowTrailing`
-          - `useJoinedRef`
           - `useOptionalRowControls`
           - `useOptionalTreeContext`
           - `useRowControls`

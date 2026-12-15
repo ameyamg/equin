@@ -26,6 +26,10 @@ import {
 } from "@plugins/primitives/plugins/passthrough/core";
 import type React from "react";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
+import {
+  useJoinedRef,
+  type FocusStopProps,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 
 /**
  * `nav`: a sidebar's place to go — the sidebar-metrics row (its height,
@@ -228,6 +232,16 @@ export interface RowProps extends RowControlProps, Passthrough {
    * debuggable where the old silent no-op was not.
    */
   focusRef?: React.Ref<RowFocus>;
+  /**
+   * The row's control is a stop of the enclosing focus group
+   * (`dom/focus-group`'s `useFocusStop`): its ref, roving `tabIndex` and keys
+   * land on whichever node `Row` synthesized — the box, or the inner
+   * `<button>`/`<a>` of the split path — so the arrows reach the row however
+   * it is drawn. Only on an interactive row (`onClick` / `href`): a plain row
+   * has no control to be a stop, and saying so throws. Beside it, a caller's
+   * own `tabIndex` / `onKeyDown` / `onFocus` throw (two owners of one key).
+   */
+  stop?: FocusStopProps;
   disabled?: boolean;
   className?: string;
   title?: string;
@@ -262,6 +276,7 @@ export function Row({
   actionsAlwaysVisible,
   ref,
   focusRef,
+  stop,
   disabled,
   className,
   style,
@@ -278,10 +293,12 @@ export function Row({
   // destination exists is what tells a deliberate routing apart from the
   // accidental one, both to a reader and to the lint rule. `isControlKey` stays
   // here — WHICH keys describe the control is `Row`'s own vocabulary.
-  const { anchored: boxProps, routed: controlProps } = splitPassthrough(
+  const { anchored: boxProps, routed: ownControlProps } = splitPassthrough(
     rest,
     isControlKey,
   );
+  // A stop's keys and tab index are the control's: they join the routed bag.
+  const controlProps = withStop(ownControlProps, stop);
 
   // The element is inferred, never authored: a row with `href` is a link, a row
   // with `onClick`/`disabled` is a button, anything else is a plain container.
@@ -299,6 +316,12 @@ export function Row({
     href != null ? "a" : onClick != null || disabled != null ? "button" : "div";
   const isButton = Tag === "button";
   const interactive = Tag !== "div";
+  // No flaw: whether a row activates is its caller's data, so a stop on a
+  // row that draws no control can only be caught here.
+  if (stop !== undefined && !interactive)
+    throw new Error(
+      "Row: `stop` on a row that renders no control — a plain row is no focus stop. Give it an `onClick` / `href`, or drop the `stop`.",
+    );
 
   // WHICH node takes the focus is `Row`'s business, so it keeps a private handle
   // on it — the row box itself on the single-element path, the inner
@@ -348,6 +371,13 @@ export function Row({
   const setControl = useCallback((el: HTMLElement | null) => {
     controlRef.current = el;
   }, []);
+  // The control's node is the stop's too (one ref per path, joined, each
+  // cleanup kept).
+  const setBoxAndControlStop = useJoinedRef<HTMLElement>(
+    setBoxAndControl,
+    stop?.ref,
+  );
+  const setControlStop = useJoinedRef<HTMLElement>(setControl, stop?.ref);
   // The layered body's id: what names the overlay control it no longer wraps.
   const bodyId = useId();
   // Whether an island has ever mounted in this row's body. The body's layout
@@ -573,7 +603,7 @@ export function Row({
         <Tag
           aria-labelledby={named ? undefined : bodyId}
           {...controlProps}
-          ref={setControl}
+          ref={setControlStop}
           type={isButton ? "button" : undefined}
           disabled={isButton ? disabled : undefined}
           aria-current={isButton && selected ? true : undefined}
@@ -623,7 +653,7 @@ export function Row({
           // used to be `{...rest}` last, which let a passthrough quietly displace
           // `type`, `disabled` or the `aria-current` that `selected` derives.
           {...controlProps}
-          ref={setControl}
+          ref={setControlStop}
           type={isButton ? "button" : undefined}
           disabled={isButton ? disabled : undefined}
           aria-current={isButton && selected ? true : undefined}
@@ -675,7 +705,7 @@ export function Row({
       {...boxProps}
       {...controlProps}
       {...railCell}
-      ref={setBoxAndControl}
+      ref={setBoxAndControlStop}
       type={isButton ? "button" : undefined}
       disabled={isButton ? disabled : undefined}
       aria-current={isButton && selected ? true : undefined}
@@ -690,6 +720,30 @@ export function Row({
       {actionsCluster}
     </Line>
   );
+}
+
+/**
+ * The routed control bag with a focus stop's props on it. A caller's own
+ * `tabIndex` / `onKeyDown` / `onFocus` beside a stop would be a second owner
+ * of the row's keys (the stop's walk, Enter, Space) — refused.
+ */
+function withStop(
+  control: RowControlProps & Record<string, unknown>,
+  stop: FocusStopProps | undefined,
+): RowControlProps & Record<string, unknown> {
+  if (stop === undefined) return control;
+  for (const key of ["tabIndex", "onKeyDown", "onFocus"] as const)
+    if (control[key] !== undefined)
+      throw new Error(
+        `Row: \`${key}\` beside \`stop\` — the focus stop owns the row's tab index and keys`,
+      );
+  return {
+    ...control,
+    tabIndex: stop.tabIndex,
+    onKeyDown: stop.onKeyDown,
+    onFocus: stop.onFocus,
+    "data-focus-key": stop["data-focus-key"],
+  };
 }
 
 /**

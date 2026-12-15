@@ -184,6 +184,18 @@ schema. See the data-view CLAUDE.md "Per-view visible fields (Properties)".
 When `options.renderRow` is set it owns the whole body instead, but is still
 wrapped in the selectable/clickable `Row`.
 
+## Keys
+
+The list is a focus group of its rows (joining the DataView's): one Tab stop,
+↑ / ↓ / Home / End along the rows as drawn — section after section, open
+attached rows and open fold members in place, a collapsed section skipped,
+windowed rows reached and the focused one kept mounted
+(`VirtualRows.focusKeys`) — Enter / Space activate. Each row's stop comes from
+data-view's `useDataViewRowStop` (fold rows too: their toggle is the
+activation); a row that does not activate is no stop. A row's open detail
+renders under `OutsideFocusGroup`. j / k (`stepKeys`) still step the
+selection.
+
 ## Attached rows
 
 Over a source with `attach` (data-view CLAUDE.md, "Attached rows") the list
@@ -431,11 +443,12 @@ conditional hook.
 - Description: List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item.
 - Web:
   - Contributes: `DataViewSlots.View` "List" → `ListView`
-  - Uses: 115 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/data-view` ×57
+  - Uses: 118 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/data-view` ×59
     - `primitives/rank-reorder` ×9
     - `primitives/multi-select` ×7
     - `primitives/shortcuts` ×5
+    - `primitives/dom/focus-group` ×3
     - `primitives/tree` ×3
     - `primitives/collapsible` ×2
     - `primitives/css/spacing` ×2
@@ -460,10 +473,8 @@ conditional hook.
     - `primitives/dom/after-layout.afterLayout`
     - `primitives/dom/auto-scroll.findScrollParent`
     - `primitives/dom/element-size.useResizeObserverSet`
-    - `primitives/dom/focus-group.useFocusStop`
     - `primitives/dom/scroll-reveal.revealElement`
     - `primitives/icon-button.IconButton`
-    - `primitives/link-gesture.activationProps`
     - `primitives/virtual-rows/row-fold.useRowFold`
     - `primitives/virtual-rows.VirtualRows`
     - `ui/icons.Icon`

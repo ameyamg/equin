@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FocusGroup } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import {
   PluginProvider,
@@ -87,33 +88,35 @@ function renderToolbar(opts: {
   surfaceShortcuts.length = 0;
   return render(
     <PluginProvider plugins={[plugin]}>
-      <DataViewControlsProvider
-        {...({
-          promotedSettings: [],
-          searchScope: null,
-          ...opts.controls,
-        } as DataViewControlsContextValue)}
-      >
-        <DataViewToolbar
-          searchable={opts.searchable ?? true}
-          query=""
-          onQueryChange={() => {}}
-          creators={"creators" in opts ? opts.creators : CREATORS}
-          createLabel={opts.createLabel}
-          switcher={{
-            strip: <div data-testid="strip" />,
-            chip: <div data-testid="chip" />,
-          }}
-          switcherCount={2}
-          quickFilters={opts.quickFilters}
-          density={opts.density}
-          arrangement={opts.arrangement}
-          searchPlaceholder={opts.searchPlaceholder}
-          asideInset={opts.asideInset}
-          reservesFloatingBar={opts.reservesFloatingBar}
-          measured={opts.measured}
-        />
-      </DataViewControlsProvider>
+      <FocusGroup>
+        <DataViewControlsProvider
+          {...({
+            promotedSettings: [],
+            searchScope: null,
+            ...opts.controls,
+          } as DataViewControlsContextValue)}
+        >
+          <DataViewToolbar
+            searchable={opts.searchable ?? true}
+            query=""
+            onQueryChange={() => {}}
+            creators={"creators" in opts ? opts.creators : CREATORS}
+            createLabel={opts.createLabel}
+            switcher={{
+              strip: <div data-testid="strip" />,
+              chip: <div data-testid="chip" />,
+            }}
+            switcherCount={2}
+            quickFilters={opts.quickFilters}
+            density={opts.density}
+            arrangement={opts.arrangement}
+            searchPlaceholder={opts.searchPlaceholder}
+            asideInset={opts.asideInset}
+            reservesFloatingBar={opts.reservesFloatingBar}
+            measured={opts.measured}
+          />
+        </DataViewControlsProvider>
+      </FocusGroup>
     </PluginProvider>,
   );
 }

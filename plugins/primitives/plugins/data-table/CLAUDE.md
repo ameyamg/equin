@@ -347,6 +347,20 @@ Pinned by `data-view/plugins/table/e2e/sticky-scroll.ts` (Debug → Claude CLI
 Calls in the pane's scroller, and a card table: resize + persistence, no drop on
 narrowing, sideways scroll, freeze). Verified in Chromium only.
 
+## Keys: a flat table is a focus group
+
+A flat table renders a `FocusGroup` around its grid (inside a DataView it
+joins the host's) — always, so rows starting to activate never remount it. A
+flat table (no `tree`) whose rows activate (`rowActivation`) or open
+(`onRowOpen`) gives it `preferred={selectedRowId}` and one
+`useFocusSequence` over those rows in paint order (a collapsed group's rows left out): one Tab stop, ↑ / ↓ /
+Home / End between rows — a windowed body mounts the row a key moves to and
+keeps the focused one mounted — Enter opens (else activates), Space
+activates. Each such row is a `useFocusStop` (its ref joined with the
+decoration's and the measure ref); a row that does neither is no stop. A key
+from a control inside a cell is left alone. Under `tree` the rows are the
+caller's tree stops and the table draws no group.
+
 ## Rows are memoized: every row prop must keep its identity
 
 `DataTableRow` is `memo`: the body draws rows in a `.map`, where no compiler
@@ -404,17 +418,17 @@ step renders, to check a caller.
 
 - Description: Sortable/filterable flex-layout data table primitive.
 - Web:
-  - Uses: 52 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 55 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×13
     - `primitives/multi-select` ×5
     - `primitives/css/surface-parts` ×4
+    - `primitives/dom/focus-group` ×4
     - `primitives/css/sticky/stack` ×3
     - `primitives/css/text` ×3
     - `primitives/dom/element-size` ×3
     - `primitives/css/rail` ×2
     - `primitives/css/script-var` ×2
     - `primitives/css/sticky` ×2
-    - `primitives/link-gesture` ×2
     - `primitives/row-actions` ×2
     - `primitives/virtual-rows/row-fold` ×2
     - `primitives/virtual-rows` ×2
@@ -424,6 +438,7 @@ step renders, to check a caller.
     - `primitives/css/z-layers.zLayerClass`
     - `primitives/dom/movable.useDragGesture`
     - `primitives/latest-ref.useEventCallback`
+    - `primitives/link-gesture.activationProps`
     - `ui/icons.Icon`
   - Exports (types):
     - `ColumnDef`

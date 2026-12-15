@@ -124,7 +124,11 @@ import type { Rank } from "@plugins/primitives/plugins/rank/core";
 import { VirtualRows } from "@plugins/primitives/plugins/virtual-rows/web";
 import { useRowFold } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
-import { useIsHovered } from "@plugins/primitives/plugins/data-view/web";
+import {
+  useDataViewRowStop,
+  useIsHovered,
+  type DataViewRowStop,
+} from "@plugins/primitives/plugins/data-view/web";
 import {
   applySectionMove,
   applySectionMoves,
@@ -134,13 +138,17 @@ import {
   type LinkedHover,
   type ViewSelection,
 } from "@plugins/primitives/plugins/data-view/core";
-import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
 import {
   activationHref,
   runActivation,
+  type Activation,
   type Gesture,
 } from "@plugins/primitives/plugins/link-gesture/core";
-import { useFocusStop } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
+import {
+  FocusGroup,
+  OutsideFocusGroup,
+  useFocusSequence,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import {
   rowsQueryOf,
@@ -399,7 +407,17 @@ const ListEntry = memo(function ListEntry(props: ListEntryProps): ReactNode {
   // another surface showing the same rows. Read here, per row: a hover
   // re-renders the row it enters and the one it leaves, never the list.
   const hovered = useIsHovered(props.config.hover, props.rowKey);
-  const row = listRowNode({ ...props, hovered }, presentation);
+  // The row's one activation, and the stop and click it makes the row (a
+  // stop of the DataView's focus group: the arrows reach it). A row that
+  // does not activate is neither.
+  const activation = entryActivation(
+    props.config,
+    props.rowKey,
+    props.open,
+    props.row,
+  );
+  const rowStop = useDataViewRowStop(props.rowKey, activation);
+  const row = listRowNode({ ...props, hovered }, presentation, rowStop);
   const { dnd } = props.config;
   const node =
     dnd && !props.attached ? (
@@ -468,7 +486,21 @@ function DropRow({
  * `rows`/`fields` arrive type-erased as `unknown`; this is the documented re-cast
  * boundary for the view child.
  */
+/**
+ * The list is a focus group of its rows — one Tab stop, the selected row
+ * where Tab lands, ↑/↓ / Home / End along the rows as drawn. Inside a
+ * DataView it joins the host's group (the toolbar's search above it); alone
+ * it is a group of its own.
+ */
 export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
+  return (
+    <FocusGroup preferred={props.selectedRowId}>
+      <ListViewBody {...props} />
+    </FocusGroup>
+  );
+}
+
+function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
   const resolveCell = useResolveCell();
   // "Does this field render as a chip?", asked of the SAME registry `resolveCell`
   // consults — so the subtitle's separators follow the field types' own
@@ -1354,6 +1386,33 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
       beforeOpen: after !== undefined && foldOpen(after),
     };
   };
+  // The focus stops an entry draws, in the order drawn: the row (when it
+  // activates — `entryActivates`, the rule its `useDataViewRowStop` follows),
+  // then its open attached rows; a fold row, then — open onto its members —
+  // each member as a row of its own. A section's sequence lists them all, so
+  // the arrows reach a row its window has not mounted, and its window
+  // reveals the entry that draws one (`VirtualRows.focusKeys`).
+  const focusKeysOf = (entry: DataViewRowEntry<unknown>): string[] => {
+    const foldGroup = entry.foldGroup;
+    if (foldGroup) {
+      if (!foldOpen(entry)) return [entry.key];
+      // Open onto the surface's own body: not the list's rows.
+      if (foldBy?.renderOpen?.(foldGroup) !== undefined) return [entry.key];
+      const read =
+        membersRead?.value === foldGroup.valueKey ? membersRead.read : null;
+      if (read?.status === "ready")
+        return [
+          entry.key,
+          ...read.data.flatMap((row, i) =>
+            entryActivates(config, row) ? [rowKeyOf(row, i)] : [],
+          ),
+        ];
+      return [entry.key, ...(entry.children ?? []).flatMap(focusKeysOf)];
+    }
+    const own = entryActivates(config, entry.row) ? [entry.key] : [];
+    if (!entry.children || !childrenOpen(entry)) return own;
+    return [...own, ...entry.children.flatMap(focusKeysOf)];
+  };
   // Whether the surface windows: on every row it holds, across its sections.
   const surfaceWindowed = windowsSurface(sections, VIRTUALIZE_THRESHOLD);
   // One section's body: its rows — windowed past the threshold, else a plain
@@ -1394,6 +1453,8 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
                 cn("pt-section-body pb-sm", group !== null && "pt-none")
           }
         >
+          {/* The section's rows as one run of the DataView's focus walk. */}
+          <SectionStops keys={entries.flatMap(focusKeysOf)} />
           {/* A section whose rows are all folded draws no rows — its header and
             fold line say everything. A section holding no row at all (an
             `alwaysGroup` option) draws an empty band: the place a row is
@@ -1416,6 +1477,7 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
               revealKey={stepRevealKey ?? detailRevealKey}
               query={foldQuery}
               listedElsewhere={listed}
+              focusKeys={focusKeysOf}
             >
               {(entry, index, drawn) => framedEntry(entry, group, index, drawn)}
             </VirtualRows>
@@ -2008,15 +2070,15 @@ function titleRead(config: ListRowConfig, row: unknown): ReactNode {
 // 0, so the row matches a tree row of the same records by construction. One
 // label line — the title truncates; every other body field is a rigid inline
 // cell after it, the way the tree view draws its secondary fields. An
-// activating row is a stop (`useFocusStop`: Enter / Space activate it) — a
-// group of one until the DataView host's focus group joins the list's rows
-// (task-1797340675-qq0ixa).
+// activating row is a stop of the DataView's focus group (`rowStop`).
 function TreeChromeRow({
   props,
+  rowStop,
   labelClass,
   presentation,
 }: {
   props: ListEntryProps;
+  rowStop: DataViewRowStop | null;
   labelClass: string;
   presentation: FieldPresentation;
 }): ReactNode {
@@ -2030,15 +2092,13 @@ function TreeChromeRow({
   ].filter((f) => !isElidedRead(presentation, f, row));
   const hasCells =
     cellFields.length > 0 || (aggregateCount != null && aggregateCount > 1);
-  const activation = config.rowActivation?.(row);
-  const stop = useFocusStop(key, { activate: activation });
-  // `undefined` stays `undefined`: a non-activating row is no button, and no
-  // stop.
+  const activation = entryActivation(config, key, props.open, row);
+  // A non-activating row is no button, and no stop.
   const interaction =
-    activation === undefined
+    activation === undefined || rowStop === null
       ? {}
       : {
-          stop,
+          stop: rowStop.stop,
           onSelect: (gesture: Gesture) => runActivation(activation, gesture),
           selectHref: activationHref(activation),
         };
@@ -2153,6 +2213,26 @@ function PlainRows({
 
 const entryKey = (entry: DataViewRowEntry<unknown>): string => entry.key;
 
+/**
+ * A section's focus stops as one sequence of the DataView's focus group, in
+ * the order drawn — rows its window has not mounted included. Its keys keep
+ * their identity while unchanged, so a list re-render (a selection, a hover)
+ * re-reads no walk.
+ */
+function SectionStops({ keys }: { keys: readonly string[] }): null {
+  const [held, setHeld] = useState(keys);
+  const same = held === keys || sameKeys(held, keys);
+  if (!same) setHeld(keys);
+  useFocusSequence({ keys: same ? held : keys });
+  return null;
+}
+
+function sameKeys(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 // Single source of row markup — shared verbatim by the plain and virtualized
 // branches so the two render identically.
 /**
@@ -2183,6 +2263,7 @@ function rowCellOf(
 function listRowNode(
   props: ListEntryProps & { hovered: boolean },
   presentation: FieldPresentation,
+  rowStop: DataViewRowStop | null,
 ): ReactNode {
   const { config, row, rowKey: key, aggregateCount, open } = props;
   const { titleField, detail, thumbnail } = config;
@@ -2208,6 +2289,7 @@ function listRowNode(
       <LiveRowScope rowKey={key}>
         <TreeChromeRow
           props={props}
+          rowStop={rowStop}
           labelClass={toneClass}
           presentation={presentation}
         />
@@ -2270,18 +2352,6 @@ function listRowNode(
   // detail's toggle then stays a cluster action.
   const detailInCluster =
     detail != null && disclosure !== "detail" && !config.detailOnActivate;
-  // The row's one activation: the surface's, or — `detailOnActivate` — the
-  // toggle of its own detail (the two never both: it would be two answers to
-  // one click).
-  const surfaceActivation = config.rowActivation?.(row);
-  if (config.detailOnActivate && surfaceActivation !== undefined) {
-    throw new Error(
-      "data-view list: `detailOnActivate` makes the row's activation its detail's toggle — the surface activates it too",
-    );
-  }
-  const activation = config.detailOnActivate
-    ? () => config.toggleDetail(key, open)
-    : surfaceActivation;
   const disclosureNode = disclosure ? (
     <TreeLeading
       depth={0}
@@ -2333,13 +2403,14 @@ function listRowNode(
       )}
       {...hoverProps(config.hover, key)}
       size={config.rowSize}
-      // Straight through, `undefined` and all — NEVER `() => activate?.()`.
-      // `Row` infers its element from `onClick`, so a closure is never null and
-      // every row becomes a `<button>` that then nests whatever `renderRow`
-      // put inside it. A non-activating row is a plain container, which is
-      // what lets its body hold a real control. A link row also gets its
-      // middle- / ⌘-click (`Row` forwards the gesture handlers).
-      {...activationProps(activation)}
+      // The row's stop and click (`useDataViewRowStop`), `null` for a row
+      // that does not activate — NEVER a closure standing for one: `Row`
+      // infers its element from `onClick`, so every row would become a
+      // `<button>` nesting whatever `renderRow` put inside it. A
+      // non-activating row is a plain container, which is what lets its body
+      // hold a real control. A link row also gets its middle- / ⌘-click
+      // (`Row` forwards the gesture handlers).
+      {...rowStop}
       // A body holding controls (`RowIsland`s) is drawn beside the row's
       // control, never inside it.
       bodyControls={config.bodyControls ? true : undefined}
@@ -2529,7 +2600,13 @@ function listRowNode(
         ghostAtRest={config.frame === "fold"}
         open={open}
         row={withPrimary}
-        detail={detail ? detail(row, detailControls(config, key)) : null}
+        detail={
+          detail ? (
+            <OutsideFocusGroup>
+              {detail(row, detailControls(config, key))}
+            </OutsideFocusGroup>
+          ) : null
+        }
       />
     );
   if (!detail) return withPrimary;
@@ -2550,11 +2627,46 @@ function listRowNode(
     >
       <PinnedFold open={open} pin={OPEN_ROW_PIN} head={withPrimary}>
         <Inset x="sm" b="sm">
-          {detail(row, detailControls(config, key))}
+          {/* Not the list's items: what a detail holds (a nested DataView,
+              its controls) keeps its own keys and Tab stops. */}
+          <OutsideFocusGroup>
+            {detail(row, detailControls(config, key))}
+          </OutsideFocusGroup>
         </Inset>
       </PinnedFold>
     </Stack>
   );
+}
+
+/**
+ * The row's one activation: the surface's, or — `detailOnActivate` — the
+ * toggle of its own detail (the two never both: it would be two answers to
+ * one click). A bare row (`rowChrome: "none"`) has none: its body is the
+ * surface's own, with no control drawn around it.
+ */
+function entryActivation(
+  config: ListRowConfig,
+  key: string,
+  open: boolean,
+  row: unknown,
+): Activation | undefined {
+  if (config.rowChrome === "none") return undefined;
+  const surfaceActivation = config.rowActivation?.(row);
+  if (config.detailOnActivate && surfaceActivation !== undefined) {
+    throw new Error(
+      "data-view list: `detailOnActivate` makes the row's activation its detail's toggle — the surface activates it too",
+    );
+  }
+  return config.detailOnActivate
+    ? () => config.toggleDetail(key, open)
+    : surfaceActivation;
+}
+
+/** Whether a row is a stop — exactly when {@link entryActivation} gives it
+ *  an activation (its section's walk must list no key it never mounts). */
+function entryActivates(config: ListRowConfig, row: unknown): boolean {
+  if (config.rowChrome === "none") return false;
+  return config.detailOnActivate || config.rowActivation?.(row) !== undefined;
 }
 
 /** What a row's detail is handed: its own "next", bound to its key. */

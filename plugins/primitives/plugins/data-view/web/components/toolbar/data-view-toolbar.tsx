@@ -46,6 +46,10 @@ import { QuickFilters } from "./quick-filters";
 import { PillsRow, ToolbarPill } from "./pills-toolbar";
 import { BandAnchorsBarContext } from "./toolbar-line";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
+import {
+  useFocusField,
+  useJoinedRef,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { useDataViewControls } from "../controls/controls-context";
 import { DataViewSearchScopeChip } from "../search-scope-chip";
@@ -269,6 +273,13 @@ export function DataViewToolbar({
     [stickyRef],
   );
   const searchRef = useRef<HTMLInputElement>(null);
+  // The search is the field above the surface's items (the host's focus
+  // group): ↓ enters them at the first, ↑ from the first comes back.
+  const focusField = useFocusField();
+  const searchFieldRef = useJoinedRef<HTMLInputElement>(
+    searchRef,
+    focusField.ref,
+  );
   // A phone folds every band: its width (under 768px, a DataView most often
   // the whole of it) cannot hold the wide row's search lane, controls and
   // views at once, and the views were the cell squeezed to a sliver.
@@ -367,7 +378,7 @@ export function DataViewToolbar({
   const searchPick = DATA_VIEW_PICKS.search;
   const searchField = (
     <SearchInput
-      ref={searchRef}
+      ref={searchFieldRef}
       {...dataPart("dv.search")}
       {...(pickSearch
         ? {
@@ -382,15 +393,22 @@ export function DataViewToolbar({
       )}
       value={query}
       onChange={(e) => onQueryChange(e.target.value)}
-      {...(onSearchSubmit === undefined
-        ? {}
-        : {
-            onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
-              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-              e.preventDefault();
-              onSearchSubmit(query, { mod: e.metaKey || e.ctrlKey });
-            },
-          })}
+      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+        if (
+          onSearchSubmit !== undefined &&
+          e.key === "Enter" &&
+          !e.nativeEvent.isComposing
+        ) {
+          e.preventDefault();
+          onSearchSubmit(query, { mod: e.metaKey || e.ctrlKey });
+          return;
+        }
+        // An open suggestions panel takes ↓ (its own handler, on the
+        // field's wrapper); the compact fold's field sits in a popover, not
+        // above the items.
+        if (searchSuggestions?.open === true || compact) return;
+        focusField.onKeyDown(e);
+      }}
       placeholder={searchPlaceholder}
       appearance={appearance}
       keyHint={keyHint}

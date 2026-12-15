@@ -5,6 +5,7 @@ import type {
 } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import type { KeyboardEvent } from "react";
+import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 
 /**
  * The mutable model behind a `FocusGroup` tree: which stops are mounted,
@@ -163,15 +164,27 @@ export function windowOf(
   return null;
 }
 
-/** Where a sequence sits on the page: any mounted stop of it (sequences
- *  never interleave, so any one orders it — read over the few mounted stops,
- *  never the keys), else the element of the window drawing its first key. */
+/**
+ * Whether an element is out of the user's reach: under `display: none` (a
+ * collapsed section whose rows stay mounted while warm) or `inert` (content
+ * folding away). Such a stop is in no walk — focusing it would land nowhere.
+ */
+function outOfReach(el: Element): boolean {
+  return el.closest("[inert]") !== null || !generatesBox(el);
+}
+
+/** Where a sequence sits on the page: any mounted stop of it in reach
+ *  (sequences never interleave, so any one orders it — read over the few
+ *  mounted stops, never the keys), else the element of the window drawing
+ *  its first key. `null` — out of the walk — when that is out of reach too
+ *  (a collapsed section's rows). */
 function placeOfSequence(group: GroupNode, seq: SequenceEntry): Element | null {
   for (const [key, stop] of group.stops)
-    if (seq.keySet.has(key)) return stop.el;
+    if (seq.keySet.has(key) && !outOfReach(stop.el)) return stop.el;
   const first = seq.keys[0];
   if (first === undefined) return null;
-  return windowOf(group, first)?.element() ?? null;
+  const el = windowOf(group, first)?.element() ?? null;
+  return el === null || outOfReach(el) ? null : el;
 }
 
 /** Whether a stop is in one of its group's sequences. */
@@ -185,7 +198,8 @@ function inSequence(group: GroupNode, key: FocusKey): boolean {
  * loose stop (mounted, in no sequence) is placed by an element and the places
  * are sorted in document order — the renderers have no container in common,
  * so order is read from the page. A unit with no place (a sequence none of
- * whose stops is mounted and no window can mount) is not in the walk.
+ * whose stops is mounted and no window can mount) is not in the walk, nor is
+ * one out of reach (hidden or inert: a collapsed section, a row folding out).
  */
 export function unitsOf(group: GroupNode): {
   units: Unit[];
@@ -209,7 +223,7 @@ export function unitsOf(group: GroupNode): {
     });
   }
   for (const [key, stop] of group.stops) {
-    if (inSequence(group, key)) continue;
+    if (inSequence(group, key) || outOfReach(stop.el)) continue;
     placed.push({
       place: stop.el,
       units: [
@@ -249,8 +263,12 @@ function attached(group: GroupNode): boolean {
   return group.root.top !== null;
 }
 
+/** Whether the group holds `key` as a stop the user can reach: mounted and
+ *  in reach, or in one of its sequences and not mounted yet. */
 function holds(group: GroupNode, key: FocusKey): boolean {
-  return group.stops.has(key) || inSequence(group, key);
+  const stop = group.stops.get(key);
+  if (stop !== undefined) return !outOfReach(stop.el);
+  return inSequence(group, key);
 }
 
 function inWalk(id: StopId): boolean {

@@ -15,7 +15,7 @@ import {
 } from "@plugins/primitives/plugins/row-actions/web";
 import { TreeLeading } from "./tree-leading";
 import { treeRowGestures } from "./tree-row-gestures";
-import { useJoinedRef } from "./use-joined-ref";
+import { useJoinedRef } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import type { FocusStopProps } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { treeRowIndentStyle } from "./tree-indent";
 import { TREE_ROW_GROUP } from "./tree-disclosure-toggle";

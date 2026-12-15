@@ -129,6 +129,14 @@ export interface VirtualRowsProps<T> {
    *  does not fold out of this list. */
   listedElsewhere?: ReadonlySet<string>;
   /**
+   * The focus-group stops an item draws, when they are not just the item's
+   * own key: a row with stops drawn inside it (its attached rows, an open
+   * fold's members). A key moving to any of them reveals the item, and the
+   * tab stop being any of them keeps the item mounted. Default: the item's
+   * key — the row is its own one stop.
+   */
+  focusKeys?: (item: T, index: number) => readonly string[];
+  /**
    * One row. `drawn` is every row the list draws — `items` plus the rows
    * still folding away (`useRowFold`) — and `index` is `item`'s place in it,
    * so a row's look that depends on its neighbours is read from what is
@@ -153,6 +161,14 @@ export interface UseVirtualRowsOptions<T> {
   revealKey?: string | null;
   /** Item keys that must stay rendered even when scrolled out of the window. */
   keepMounted?: readonly string[];
+  /**
+   * The focus-group stops an item draws, when they are not just the item's
+   * own key: a row with stops drawn inside it (its attached rows, an open
+   * fold's members). A key moving to any of them reveals the item, and the
+   * tab stop being any of them keeps the item mounted. Default: the item's
+   * key — the row is its own one stop.
+   */
+  focusKeys?: (item: T, index: number) => readonly string[];
   /**
    * Rows drawn past the window's end on top of `overscan` — while a fold is
    * in flight, the rows it slides up through the viewport (or the ones it
@@ -370,6 +386,7 @@ export function useVirtualRows<T>({
   getKey,
   revealKey,
   keepMounted,
+  focusKeys,
   drawPastEnd = 0,
 }: UseVirtualRowsOptions<T>): UseVirtualRowsResult {
   "use no memo";
@@ -452,6 +469,21 @@ export function useVirtualRows<T>({
     });
     return out;
   }, [items, getKey]);
+  // Which item draws each focus key (a stop inside a row is reached through
+  // its row). Without `focusKeys`, every item draws its own key alone.
+  const itemOfFocusKey = useMemo(() => {
+    if (focusKeys === undefined) return null;
+    const out = new Map<string, number>();
+    items.forEach((item, i) => {
+      for (const key of focusKeys(item, i)) out.set(key, i);
+    });
+    return out;
+  }, [items, focusKeys]);
+  const indexOfFocusKey = useCallback(
+    (key: string): number | undefined =>
+      itemOfFocusKey === null ? indexByKey.get(key) : itemOfFocusKey.get(key),
+    [itemOfFocusKey, indexByKey],
+  );
 
   // The enclosing focus group's tab stop (`focus-group`): the row focus is on,
   // or comes back to on Tab. It stays mounted while scrolled away, like a
@@ -468,7 +500,7 @@ export function useVirtualRows<T>({
   // between drawn rows re-render no window).
   const tabStopIndex = (): number | undefined => {
     const key = tabStop.get();
-    return key === null ? undefined : indexByKey.get(key);
+    return key === null ? undefined : indexOfFocusKey(key);
   };
   const latestTabStopIndex = useLatestRef(tabStopIndex);
   const pinnedNow = (): readonly number[] => {
@@ -494,7 +526,7 @@ export function useVirtualRows<T>({
       const tabStopAt = latestTabStopIndex.current();
       const keptAt =
         kept !== null && tabStop.get() === kept.key
-          ? indexByKey.get(kept.key)
+          ? indexOfFocusKey(kept.key)
           : undefined;
       const extra = [tabStopAt, keptAt].filter(
         (i): i is number => i !== undefined,
@@ -510,7 +542,7 @@ export function useVirtualRows<T>({
       latestTabStopIndex,
       kept,
       tabStop,
-      indexByKey,
+      indexOfFocusKey,
       pinnedIndexes,
       items.length,
       drawPastEnd,
@@ -706,8 +738,8 @@ export function useVirtualRows<T>({
   // A focus group's key that moves to a row this window is not drawing
   // scrolls it in; the row's stop focuses itself when it mounts.
   useFocusReveal({
-    has: (key) => indexByKey.has(key),
-    reveal: (key) => scrollToIndex(indexByKey.get(key)!, { align: "auto" }),
+    has: (key) => indexOfFocusKey(key) !== undefined,
+    reveal: (key) => scrollToIndex(indexOfFocusKey(key)!, { align: "auto" }),
     keep: (key) => setKept({ key }),
     element: () => measureRef.current,
   });
@@ -958,6 +990,7 @@ export function VirtualRows<T>({
   isStandIn,
   query,
   listedElsewhere,
+  focusKeys,
   children,
 }: VirtualRowsProps<T>): ReactNode {
   const fold = useRowFold({
@@ -983,6 +1016,7 @@ export function VirtualRows<T>({
     getKey,
     revealKey,
     keepMounted,
+    focusKeys,
     drawPastEnd: Math.min(fold.inFlight, MAX_DRAW_PAST_END),
   });
 

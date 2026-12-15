@@ -1155,6 +1155,71 @@ describe("rowRead over a collection row", () => {
     );
   });
 
+  it("a change of the rows on screen never remounts the view below", async () => {
+    const c = nodes();
+    const own = withRowReadCells([
+      withLiveParentField<Node>(
+        [{ id: "title", label: "Title", primary: true, value: (r) => r.title }],
+        c as unknown as LiveCollection<unknown, unknown, string>,
+        { parent: "parentId", rank: "rank" },
+      ).find((f) => f.id === "parent")!,
+    ])[0]!;
+    const rowsShown = [row("a1", "a", "a0"), row("b1", "b", "a1")];
+    let mounts = 0;
+    function View() {
+      useEffect(() => {
+        mounts++;
+      }, []);
+      return (
+        <ul data-testid="cells">
+          {rowsShown.map((r) => (
+            <li key={r.id}>{own.cell!(r)}</li>
+          ))}
+        </ul>
+      );
+    }
+    const host = (onScreen: ReadonlySet<string>) => (
+      <PluginProvider plugins={[]}>
+        <RowReadsHost
+          onReaders={() => {}}
+          fields={[own] as FieldDef<unknown>[]}
+          rows={rowsShown}
+          rowKey={(r) => (r as Node).id}
+          onScreen={onScreen}
+        >
+          <View />
+        </RowReadsHost>
+      </PluginProvider>
+    );
+    const { rerender } = render(host(new Set(["a1"])));
+    const idsRead = (ids: string[]) =>
+      reads(c).find((r) => JSON.stringify(r.query.ids) === JSON.stringify(ids));
+    await waitFor(() => expect(idsRead(["a"])).toBeDefined());
+    answer(idsRead(["a"]), {
+      status: "ready",
+      data: [row("a", null, "a0")],
+      refetch: async () => {},
+    });
+    const cells = () =>
+      [...screen.getByTestId("cells").querySelectorAll("li")].map(
+        (li) => li.textContent,
+      );
+    await waitFor(() => expect(cells()).toEqual(["a", ""]));
+    // A scroll: the set read changes. The view stays mounted (the focused
+    // row and every row's state with it), and a row still on screen keeps
+    // its answer while the new set loads.
+    rerender(host(new Set(["a1", "b1"])));
+    await waitFor(() => expect(idsRead(["a", "b"])).toBeDefined());
+    expect(cells()).toEqual(["a", ""]);
+    answer(idsRead(["a", "b"]), {
+      status: "ready",
+      data: [row("a", null, "a0"), row("b", null, "a1")],
+      refetch: async () => {},
+    });
+    await waitFor(() => expect(cells()).toEqual(["a", "b"]));
+    expect(mounts).toBe(1);
+  });
+
   it("a row read field's cell drawn outside its DataView throws", () => {
     const declared = withLiveParentField<Node>(
       [{ id: "title", label: "Title", primary: true, value: (r) => r.title }],

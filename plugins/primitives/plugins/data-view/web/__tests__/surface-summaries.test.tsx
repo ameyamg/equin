@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FocusGroup } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import {
   PluginProvider,
@@ -101,15 +102,17 @@ function ctx(extra: Partial<DataViewControlsContextValue>) {
 function renderToolbar(extra: Partial<DataViewControlsContextValue>) {
   return render(
     <PluginProvider plugins={[plugin]}>
-      <DataViewControlsProvider {...ctx(extra)}>
-        <DataViewToolbar
-          searchable
-          query=""
-          onQueryChange={() => {}}
-          switcher={{ strip: <div />, chip: <div /> }}
-          switcherCount={1}
-        />
-      </DataViewControlsProvider>
+      <FocusGroup>
+        <DataViewControlsProvider {...ctx(extra)}>
+          <DataViewToolbar
+            searchable
+            query=""
+            onQueryChange={() => {}}
+            switcher={{ strip: <div />, chip: <div /> }}
+            switcherCount={1}
+          />
+        </DataViewControlsProvider>
+      </FocusGroup>
     </PluginProvider>,
   );
 }

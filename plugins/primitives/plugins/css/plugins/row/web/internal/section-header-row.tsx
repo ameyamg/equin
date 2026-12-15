@@ -15,7 +15,7 @@ import {
   hoverRevealClass,
   useHoverReveal,
 } from "@plugins/primitives/plugins/hover-reveal/web";
-import { Row } from "./row";
+import { Row, type RowFocus } from "./row";
 
 /**
  * What the header's text IS, which is what picks its treatment.
@@ -130,6 +130,10 @@ export interface SectionHeaderParts {
  * `actions`.
  */
 export interface SectionHeaderRowProps extends Passthrough {
+  /** The capability to move focus onto the header's control (`Row`'s
+   *  `focusRef`): a section collapsing around the focused row hands focus
+   *  to its header. */
+  focusRef?: React.Ref<RowFocus>;
   /**
    * Rotates the chevron and feeds aria-expanded. Optional: when omitted, falls
    * back to the surrounding <Collapsible> context.
@@ -215,6 +219,7 @@ export function SectionHeaderRow({
   parts,
   className: callerClassName,
   children: label,
+  focusRef,
   ...rest
 }: SectionHeaderRowProps) {
   // The metrics sit before the caller's classes, so a caller's own padding or
@@ -324,6 +329,7 @@ export function SectionHeaderRow({
 
     return (
       <Row
+        focusRef={focusRef}
         // A heading is no place to go: no rail cell, so an icon rail
         // does not draw it (its section's SidebarRailRule stands for it).
         rail="none"
@@ -380,6 +386,7 @@ export function SectionHeaderRow({
     // `contents` keeps the wrapper out of the actions cluster's layout.
     return (
       <Row
+        focusRef={focusRef}
         // A heading is no place to go: no rail cell, so an icon rail
         // does not draw it (its section's SidebarRailRule stands for it).
         rail="none"
@@ -433,6 +440,7 @@ export function SectionHeaderRow({
 
   return (
     <Row
+      focusRef={focusRef}
       // A heading is no place to go: no rail cell, so an icon rail
       // does not draw it (its section's SidebarRailRule stands for it).
       rail="none"

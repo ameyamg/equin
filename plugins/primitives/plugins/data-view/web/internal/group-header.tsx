@@ -1,9 +1,12 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import { Input } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { transient } from "@plugins/primitives/plugins/kept-state/core";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
-import { SectionHeaderRow } from "@plugins/primitives/plugins/css/plugins/row/web";
+import {
+  SectionHeaderRow,
+  type RowFocus,
+} from "@plugins/primitives/plugins/css/plugins/row/web";
 import { RowActions } from "@plugins/primitives/plugins/row-actions/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
@@ -202,6 +205,8 @@ function GroupLabel({
 export interface DataViewGroupHeaderProps {
   /** The section this header heads: its `label` and `count` are what it shows. */
   section: DataViewSection<unknown>;
+  /** Moves focus onto the header's toggle (`Row`'s `focusRef`). */
+  focusRef?: Ref<RowFocus>;
   /**
    * Expanded state and toggle. Optional: absent, both come from the surrounding
    * collapsible context (`GroupedSections` wraps each section in one); the table,
@@ -281,6 +286,7 @@ export function DataViewGroupHeader({
   className,
   rename,
   holdsSelection = false,
+  focusRef,
 }: DataViewGroupHeaderProps): ReactNode {
   // A nested section's header below the roots steps its label down a weight
   // (medium, against a root's semibold), so the levels read apart.
@@ -291,6 +297,7 @@ export function DataViewGroupHeader({
       // While its name is edited the header is no toggle: the field cannot sit
       // inside the row's button, and a click in it must not fold the section.
       collapsible={!editing}
+      focusRef={focusRef}
       // The `group` role: the heading of a group of rows, a value out of the
       // data (spelled as the data spells it), sized by the theme apart from
       // the rows it heads.

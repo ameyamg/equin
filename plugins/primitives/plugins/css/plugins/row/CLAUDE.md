@@ -104,6 +104,15 @@ contract is `focus: () => void`, which is why this is not a declarative `focused
 prop) and THROWS on a row that renders no control at all — a loud caller bug
 instead of a silent no-op.
 
+**A row that is a focus stop takes `stop`** (`useFocusStop`'s props,
+`dom/focus-group`): its ref, roving `tabIndex`, keys and `data-focus-key` land
+on the synthesized control, whichever node that is — never on the box. Beside
+a `tabIndex` / `onKeyDown` / `onFocus` of the caller's it throws (one owner of
+the keys), and on a row that renders no control it throws. A DataView view
+gets it from `useDataViewRowStop`. `SectionHeaderRow` passes `focusRef`
+through to its collapsible row (a DataView group header takes focus when its
+section collapses around the focused row).
+
 ## The passthrough goes where `ref` goes
 
 The rule itself is no longer Row's — it lives in
@@ -227,6 +236,8 @@ genuine transient-chrome list escapes with
     - `primitives/css/ui-kit.Separator`
     - `primitives/css/ui-kit.useInSidebarPanel`
     - `primitives/css/ui-kit.useMenuSurface`
+    - `primitives/dom/focus-group.FocusStopProps`
+    - `primitives/dom/focus-group.useJoinedRef`
     - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/hover-reveal.hoverRevealClass`
     - `primitives/hover-reveal.useHoverReveal`

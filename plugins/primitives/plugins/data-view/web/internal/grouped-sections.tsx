@@ -1,4 +1,10 @@
-import { type CSSProperties, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import type { RowFocus } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { sectionOffsetVar } from "./script-vars";
 import {
   useRankDragState,
@@ -329,9 +335,21 @@ function SectionFrame({
     style: blockStyle,
     isDragging: blockDragging,
   } = sort ?? STATIC_BLOCK;
+  // A section collapsing around the focused row hands focus to its header:
+  // the row is folding away (inert, then unmounted), and focus left there
+  // would fall to the page with nothing to come back to.
+  const headerFocus = useRef<RowFocus>(null);
+  const bodyBox = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!collapsed) return;
+    const active = document.activeElement;
+    if (active !== null && bodyBox.current?.contains(active) === true)
+      headerFocus.current?.focus({ reveal: false });
+  }, [collapsed]);
   const header = (
     <DataViewGroupHeader
       section={section}
+      focusRef={headerFocus}
       holdsSelection={holdsSelection}
       actionSlot={actionSlot}
       summary={summary}
@@ -384,6 +402,7 @@ function SectionFrame({
     // (lifting the body would raise every one of its rows over the card).
     // Nothing else in it opens a layer mid-drag: row actions are hidden.
     <CollapsibleContent
+      ref={bodyBox}
       className={holdsDrag ? DRAG_UNSEAL : "isolate"}
       data-holds-drag={holdsDrag && !sort ? "" : undefined}
       style={sectionOffsetVar.style(below)}

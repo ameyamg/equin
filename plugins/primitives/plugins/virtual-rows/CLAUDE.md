@@ -64,8 +64,11 @@
   `scrollToIndex`, align auto — and the row's stop focuses itself on mount)
   and pins the group's tab stop row in its range, read when the range is
   computed (`useTabStopKey`, never subscribed): the row focus is on never
-  unmounts mid-scroll. Its item keys must be the rows' focus keys. Pinned by
-  `web/__tests__/focus-group.test.tsx`.
+  unmounts mid-scroll. Its item keys are the rows' focus keys, unless an
+  item draws several stops or none (a list entry: its row, then its open
+  attached rows or fold members): `focusKeys(item, index)` names the stops
+  it draws, and the reveal and the pin find the item by any of them. Pinned
+  by `web/__tests__/focus-group.test.tsx`.
 
 - **A row sits at its offset by `top`, never `translate`.** A sticky box
   inside a windowed row (an open fold row's header, an open detail's row) is

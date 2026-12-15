@@ -52,6 +52,7 @@ export type ExemptableRuleId =
   | "data-files/no-direct-store"
   | "data-view/no-adhoc-row-list"
   | "data-view/no-cell-live-read"
+  | "data-view/no-view-activation-props"
   | "database/no-pool-await-in-transaction"
   | "database/no-pure-write-transaction"
   | "date-format/no-raw-date-format"

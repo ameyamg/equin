@@ -91,14 +91,14 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/rail/web";
 import { frozenLeftVar, useColumnFit } from "./use-column-fit";
 import { usePinnedTracks } from "./use-pinned-tracks";
+import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
+import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
 import {
-  runActivation,
-  type Activation,
-} from "@plugins/primitives/plugins/link-gesture/core";
-import {
-  activationProps,
-  gestureOf,
-} from "@plugins/primitives/plugins/link-gesture/web";
+  FocusGroup,
+  useFocusSequence,
+  useFocusStop,
+  useJoinedRef,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import type { Hook } from "@plugins/framework/plugins/hook-value/core";
 
@@ -606,6 +606,22 @@ export function DataTable<TRow>({
         : rows.map((row) => ({ row }))
       ).flatMap(({ row }, i) =>
         tree?.fullSpan?.(row) != null ? [] : [rowKey(row, i)],
+      )
+    : [];
+
+  // A flat table whose rows activate or open is a focus group of those rows
+  // (inside a DataView it joins the host's): one Tab stop, ↑/↓ / Home / End
+  // between rows, Enter opens, Space activates. A nesting table's rows are
+  // the caller's tree's stops instead (`DataTableTree`).
+  const rowsFocus = !tree && (rowActivation != null || onRowOpen != null);
+  const focusKeys = rowsFocus
+    ? (groups
+        ? groups.flatMap((g) => (g.collapsed ? [] : g.rows))
+        : rows
+      ).flatMap((row, i) =>
+        onRowOpen != null || rowActivation?.(row) !== undefined
+          ? [rowKey(row, i)]
+          : [],
       )
     : [];
 
@@ -1159,13 +1175,47 @@ export function DataTable<TRow>({
       </div>
     </ControlSizeProvider>
   );
+  // A flat table is always the group, its sequence empty when no row is a
+  // stop: rows that start (or stop) activating keep its tree — a bare
+  // `table` in one render and a grouped one in the next remounted every
+  // row and lost the scroll. A nesting table draws none: its rows are stops
+  // of the caller's tree group, around the table (a group here would take
+  // them from it).
+  const focusable = tree ? (
+    table
+  ) : (
+    <FocusGroup preferred={rowsFocus ? selectedRowId : undefined}>
+      <RowStops keys={focusKeys} />
+      {table}
+    </FocusGroup>
+  );
   return selection ? (
     <WithSelection selection={selection} orderedIds={selectableKeys}>
-      {table}
+      {focusable}
     </WithSelection>
   ) : (
-    table
+    focusable
   );
+}
+
+/**
+ * The table's activating rows as one sequence of its focus group, in paint
+ * order — rows its window has not mounted included (the window reveals them:
+ * a row's line key is its row key). Its keys keep their identity while
+ * unchanged, so a table re-render re-reads no walk.
+ */
+function RowStops({ keys }: { keys: readonly string[] }): null {
+  const [held, setHeld] = useState(keys);
+  const same = held === keys || sameKeys(held, keys);
+  if (!same) setHeld(keys);
+  useFocusSequence({ keys: same ? held : keys });
+  return null;
+}
+
+function sameKeys(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 /** A row's touch selection handlers composed after the decoration's own
@@ -1320,6 +1370,15 @@ function DataTableRowImpl<TRow>({
   // open its href in a browser tab instead of opening it here.
   const activation = rowActivation?.(row);
   const gestures = activationProps(activation);
+  // A flat row that activates or opens is a stop of the table's focus group
+  // (its keys: the arrows, Enter opens, Space activates). A nesting row is
+  // its tree's stop, carried by its decoration; this one is then never
+  // attached.
+  const isStop = !tree && (activation !== undefined || onRowOpen != null);
+  const stop = useFocusStop(key, {
+    activate: activation,
+    open: onRowOpen ? () => onRowOpen(row) : undefined,
+  });
   // Destructure-and-rename so render never does inline `decoration.ref` member
   // access on the hook output (react-hooks/refs flags member access on a ref
   // value in render; destructuring is fine).
@@ -1341,7 +1400,8 @@ function DataTableRowImpl<TRow>({
   // A decorated row in a windowed body is BOTH a drag source and a measurement
   // target, so the two refs compose (they were mutually exclusive back when
   // decoration disabled virtualization).
-  const rowRef = useComposedRef<HTMLElement>(decorationRef, measureRef);
+  const rowRefs = useComposedRef<HTMLElement>(decorationRef, measureRef);
+  const rowRef = useJoinedRef(rowRefs, isStop ? stop.ref : undefined);
   const look = ROW_LOOK[presentation];
   const selected = decorationSelected ?? selectedByKey;
   // The row's fold props (`useRowFold().rowProps`), keyed by its body line —
@@ -1378,7 +1438,7 @@ function DataTableRowImpl<TRow>({
         selected && look.selected,
         selectable && look.touchSelected,
         decorationHighlighted && ROW_HIGHLIGHT[presentation],
-        (rowActivation || onRowOpen) && "cursor-pointer",
+        isStop && "cursor-pointer",
         decorationClassName,
       )}
       style={
@@ -1408,30 +1468,11 @@ function DataTableRowImpl<TRow>({
       onAuxClick={gestures.onAuxClick}
       onMouseDown={gestures.onMouseDown}
       onDoubleClick={onRowOpen ? () => onRowOpen(row) : undefined}
-      role={rowActivation || onRowOpen ? "button" : undefined}
-      tabIndex={rowActivation || onRowOpen ? 0 : undefined}
-      onKeyDown={
-        rowActivation || onRowOpen
-          ? (e) => {
-              // Only the row's own Enter opens — never one bubbling out of a
-              // control inside a cell.
-              if (
-                e.key === "Enter" &&
-                onRowOpen &&
-                e.target === e.currentTarget
-              ) {
-                e.preventDefault();
-                onRowOpen(row);
-              } else if (
-                (e.key === "Enter" || e.key === " ") &&
-                activation !== undefined
-              ) {
-                e.preventDefault();
-                runActivation(activation, gestureOf(e));
-              }
-            }
-          : undefined
-      }
+      role={isStop ? "button" : undefined}
+      tabIndex={isStop ? stop.tabIndex : undefined}
+      onKeyDown={isStop ? stop.onKeyDown : undefined}
+      onFocus={isStop ? stop.onFocus : undefined}
+      data-focus-key={isStop ? stop["data-focus-key"] : undefined}
       {...decorationProps}
       // After the decoration's: its own contextmenu runs first and, if it
       // claims the press (a row menu), the selection leaves it alone.

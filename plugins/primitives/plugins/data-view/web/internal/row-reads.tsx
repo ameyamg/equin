@@ -1,7 +1,9 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -387,45 +389,74 @@ function ReadRowField(props: {
   // The `row-reads` measurement: the ids the last `{ ids }` read answered —
   // what the next one (a new set) loads again.
   const answeredIdsRef = useRef<ReadonlySet<string>>(NO_IDS);
-  // No row on screen names one: nothing to read.
-  if (idKey === "") {
-    return (
-      <WithReads before={before} field={field.id} byRow={NO_ROW_READS}>
+  // The read is keyed by its id set (its query never changes under it) and
+  // draws NOTHING: it reports its answer here. Wrapping `children` in it
+  // remounted the whole view below on every change of the on-screen ids — a
+  // scroll — dropping the focused row and every row's state.
+  const [reported, setReported] = useState<IdsAnswer | null>(null);
+  // The last answer a set's read gave (not loading) — what a row still
+  // naming the same id draws while a new set loads.
+  const [answered, setAnswered] = useState<IdsAnswer | null>(null);
+  const onAnswer = useCallback((a: IdsAnswer) => {
+    setReported(a);
+    if (a.answered) setAnswered(a);
+  }, []);
+  const byRow = useMemo(() => {
+    if (idKey === "") return NO_ROW_READS;
+    const now = reported?.wanted === wanted ? reported : null;
+    if (now?.answered === true) return now.byRow;
+    const out = new Map<string, unknown>();
+    for (const [key, id] of wanted.byKey) {
+      if (answered !== null && answered.wanted.byKey.get(key) === id) {
+        out.set(key, answered.byRow.get(key));
+      } else if (now !== null) {
+        out.set(key, now.byRow.get(key));
+      }
+    }
+    return out;
+  }, [idKey, reported, answered, wanted]);
+  return (
+    <>
+      {idKey === "" ? null : (
+        <IdsRead
+          key={idKey}
+          field={field.id}
+          collection={spec.collection}
+          wanted={wanted}
+          answeredIdsRef={answeredIdsRef}
+          onAnswer={onAnswer}
+        />
+      )}
+      <WithReads before={before} field={field.id} byRow={byRow}>
         {children}
       </WithReads>
-    );
-  }
-  return (
-    <IdsRead
-      key={idKey}
-      field={field.id}
-      collection={spec.collection}
-      wanted={wanted}
-      answeredIdsRef={answeredIdsRef}
-    >
-      {(byRow) => (
-        <WithReads before={before} field={field.id} byRow={byRow}>
-          {children}
-        </WithReads>
-      )}
-    </IdsRead>
+    </>
   );
+}
+
+/** What an `{ ids }` read answered, for the set it was asked. */
+interface IdsAnswer {
+  wanted: { byKey: ReadonlyMap<string, string>; ids: readonly string[] };
+  byRow: ReadonlyMap<string, unknown>;
+  /** The read answered (anything but loading). */
+  answered: boolean;
 }
 
 type Keyed = { readonly [k: string]: unknown };
 
 /**
  * ONE `{ ids }` read of `collection` (keyed by the set, so its query never
- * changes under it), each wanting row handed the row its id names.
+ * changes under it), each wanting row's answer — the row its id names —
+ * reported through `onAnswer` before paint. Draws nothing.
  */
 function IdsRead(props: {
   field: string;
   collection: LiveCollection<unknown, unknown, string>;
   wanted: { byKey: ReadonlyMap<string, string>; ids: readonly string[] };
   answeredIdsRef: { current: ReadonlySet<string> };
-  children: (byRow: ReadonlyMap<string, unknown>) => ReactNode;
-}): ReactNode {
-  const { field, collection, wanted, answeredIdsRef, children } = props;
+  onAnswer: (answer: IdsAnswer) => void;
+}): null {
+  const { field, collection, wanted, answeredIdsRef, onAnswer } = props;
   const read = useLive(
     collection as LiveCollection<Keyed, Record<string, never>, string>,
     { ids: wanted.ids },
@@ -470,7 +501,10 @@ function IdsRead(props: {
     }
     return out;
   }, [read, wanted, idField]);
-  return children(byRow);
+  useLayoutEffect(() => {
+    onAnswer({ wanted, byRow, answered: read.status !== "loading" });
+  }, [onAnswer, wanted, byRow, read.status]);
+  return null;
 }
 
 /** The reads so far, with this field's added. */

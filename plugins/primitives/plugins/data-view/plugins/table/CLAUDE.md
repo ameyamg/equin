@@ -220,7 +220,7 @@ see `data-view/CLAUDE.md` ("The rail") and `data-table/CLAUDE.md`.
   - Contributes: `DataViewSlots.View` "Table" → `TableView`
   - Uses: 98 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×47
-    - `primitives/tree` ×20
+    - `primitives/tree` ×19
     - `primitives/data-table` ×7
     - `primitives/latest-ref` ×4
     - `primitives/css/text` ×3
@@ -236,6 +236,7 @@ see `data-view/CLAUDE.md` ("The rail") and `data-table/CLAUDE.md`.
     - `primitives/css/spacing.Stack`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/yield.yieldClass`
+    - `primitives/dom/focus-group.useJoinedRef`
     - `primitives/dom/input-mode.useIsPhone`
     - `ui/icons.Icon`
     - `ui/tokens/density.treeIndentVar`

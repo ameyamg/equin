@@ -277,3 +277,44 @@ what differs from the sketch above, and what parts 2–5 must know:
 - **Part 4 (list)**: the list's `rowChrome: "tree"` rows (Pages' Favorites)
   call `useFocusStop(key, { activate })` with no group around them — groups
   of one until part 4 puts the list in its focus group.
+
+## 2026-12-15 — part 4 landed (DataView host): deviations and notes for part 5
+
+- **Each view is a group of its own** (`ListView`, a flat `DataTable` with
+  activating rows) that joins the host's `FocusGroup` (band + body,
+  `data-view-body.tsx`; one more around every section of a sections
+  toolbar). The plan had the host group alone: a view mounted without the
+  host (every list unit test, a bare `DataTable`) needs its own, and a
+  window must register its reveal inside the group its stops are in.
+- **`useDataViewRowStop(key, activation)`** returns `{ stop, ...activationProps }`
+  or `null`; no `role` / `data-row-key` (the `Row` infers its element, the
+  view stamps the key). `Row` gained `stop` (lands on its synthesized
+  control; throws beside a caller's `tabIndex` / `onKeyDown` / `onFocus`).
+- **The lint bans `activationProps` / `activationKeyDown` only** in view
+  children (`data-view/no-view-activation-props`), not `runActivation`: j / k,
+  map pins and a tree row's `onSelect` run an activation without drawing.
+  Gallery, masonry and icons carry debt exemptions naming
+  task-1797340688-hcbqmq — **part 5 removes them** (delete
+  `plugins/{gallery,masonry}/exempt/index.ts` and the icons entry).
+- **The flat table needed no data-view hook**: `DataTable` itself makes each
+  activating row a `useFocusStop` and the hand-rolled `role` / `tabIndex` /
+  Enter / Space are gone; its sequence is the rows in paint order. A table's
+  section headers stay ordinary Tab stops.
+- **Out of reach**: the primitive leaves a mounted stop under `inert` or
+  without a box (`generatesBox`) out of the walk, so a collapsed section
+  kept warm (`display: none`) or folding (`inert`) is skipped with no
+  per-view code. `GroupedSections` focuses the header when the focused row's
+  section collapses (the header's `focusRef`).
+- **`OutsideFocusGroup`** wraps content drawn beside a sequence's rows that
+  is not one of them (a list row's detail, a fold row's custom body):
+  a sequence is one atomic unit of the walk.
+- **`VirtualRows.focusKeys(item)`**: a list entry draws several stops (its
+  row, open attached rows, open fold members); the reveal and the tab-stop
+  pin find the entry by any of them.
+- `useJoinedRef` moved from tree to focus-group (row and data-table use it).
+- **For part 5**: gallery / icons / masonry are inside the host group already
+  (their cards are plain tabbables there, not stops). Moving them means: a
+  `useFocusSequence({ keys, movement: "grid", layout? })` per section (the
+  list's `SectionStops` is the pattern), each card's element from
+  `useDataViewRowStop`, icons' own ArrowUp/Down handler deleted, and their
+  windows given `focusKeys` if an item draws more than one stop.

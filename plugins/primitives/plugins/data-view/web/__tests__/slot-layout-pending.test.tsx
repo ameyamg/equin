@@ -11,6 +11,7 @@
  *   with a last-known layout draws by it.
  */
 
+import { FocusGroup } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const buildModel = vi.fn();
@@ -179,18 +180,20 @@ const EXPAND = DataViewSlots.Control({
 function mountToolbar(density?: "compact") {
   return render(
     <PluginProvider plugins={[plugin([FILTER, EXPAND])]}>
-      <DataViewControlsProvider
-        {...ctx({ expandAll: { allExpanded: false, setAll: () => {} } })}
-      >
-        <DataViewToolbar
-          searchable
-          query=""
-          onQueryChange={() => {}}
-          switcher={{ strip: <div />, chip: <div /> }}
-          switcherCount={1}
-          {...(density ? { density } : {})}
-        />
-      </DataViewControlsProvider>
+      <FocusGroup>
+        <DataViewControlsProvider
+          {...ctx({ expandAll: { allExpanded: false, setAll: () => {} } })}
+        >
+          <DataViewToolbar
+            searchable
+            query=""
+            onQueryChange={() => {}}
+            switcher={{ strip: <div />, chip: <div /> }}
+            switcherCount={1}
+            {...(density ? { density } : {})}
+          />
+        </DataViewControlsProvider>
+      </FocusGroup>
     </PluginProvider>,
   );
 }
