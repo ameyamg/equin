@@ -15,14 +15,19 @@ import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { ControlSizeProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import type { SealContributions } from "@plugins/framework/plugins/web-sdk/core";
 import {
+  explanationOf,
   mergeDot,
   placeRows,
   verdictOf,
+  type CauseTimeline,
   type HealthReportRow,
+  type HealthStatus,
   type ReportedStatus,
+  viewOf,
 } from "../../core";
 import { HealthReport } from "../slots";
 import {
+  causeTimelinesOf,
   HealthStore,
   reportedStatusesOf,
   setItemId,
@@ -30,6 +35,7 @@ import {
 } from "../internal/store";
 import { HealthDot } from "./health-dot";
 import {
+  CauseLineView,
   InfoRowView,
   MoreRowsView,
   StatusRowView,
@@ -201,11 +207,14 @@ export function HealthReportHeader() {
       : rows.flatMap((row) =>
           row.kind === "info" ? [] : reportedStatusesOf(state, row),
         );
+  const causes = HealthReport.Cause.useContributions();
+  const timelines = causeTimelinesOf(state, causes);
   // The same dot as the action bar's: an ambient row (the machine busy) is
   // shown as it is in its own row and named by the verdict, but never
-  // colours the dot — here or in the bar.
-  const merged = mergeDot(statusList);
-  const verdict = verdictOf(statusList);
+  // colours the dot — here or in the bar; a failure its cause explains
+  // neither colours nor counts.
+  const merged = mergeDot(statusList, timelines);
+  const verdict = verdictOf(statusList, timelines);
   return (
     <Line className="gap-sm">
       <ControlSizeProvider size="lg">
@@ -244,6 +253,54 @@ export function HealthReportPanel() {
   }
 }
 
+/** Every status line, nodes' members included. */
+function statusLinesIn(lines: readonly ReportLine[]): ReportLine[] {
+  return lines.flatMap((line) =>
+    line.kind === "node" ? statusLinesIn(line.members) : [line],
+  );
+}
+
+/**
+ * The lines with every one in `explained` taken out, nodes' members included;
+ * a container left with no member (all of them explained) goes with them.
+ */
+function withoutExplained<L extends { row: ReportLine }>(
+  lines: readonly L[],
+  explained: ReadonlySet<string>,
+): L[] {
+  const strip = (line: ReportLine): ReportLine | null => {
+    if (line.kind !== "node") return explained.has(line.id) ? null : line;
+    const members = line.members.flatMap((m) => strip(m) ?? []);
+    if (line.node.container && line.members.length > 0 && members.length === 0)
+      return null;
+    return { ...line, members };
+  };
+  return lines.flatMap((entry) => {
+    const row = strip(entry.row);
+    return row === null ? [] : [{ ...entry, row }];
+  });
+}
+
+/**
+ * Where each failure a cause explains goes: under its cause, in layout order,
+ * drawn grey (`explainedView`) — out of its own place in the list.
+ */
+function explainedLines(
+  lines: readonly ReportLine[],
+  statuses: Readonly<Record<string, ReportedStatus>>,
+  timelines: readonly CauseTimeline[],
+): Map<string, ReportLine[]> {
+  const byCause = new Map<string, ReportLine[]>();
+  for (const line of statusLinesIn(lines)) {
+    const explanation = explanationOf(statuses[line.id], timelines);
+    if (explanation.kind !== "explained") continue;
+    const under = byCause.get(explanation.cause.id) ?? [];
+    under.push(line);
+    byCause.set(explanation.cause.id, under);
+  }
+  return byCause;
+}
+
 /** The report once its rows' layout is known — see {@link HealthReportPanel}. */
 function HealthReportPanelReady({
   layout,
@@ -251,16 +308,51 @@ function HealthReportPanelReady({
   layout: readonly SlotLayoutEntry<SealedRow>[];
 }) {
   const state = HealthStore.useStore();
-  const { statuses } = state;
+  const causes = HealthReport.Cause.useContributions();
+  const timelines = causeTimelinesOf(state, causes);
+  const placed = placedLines(layout, state, false);
+  const byCause = explainedLines(
+    placed.map((p) => p.row),
+    state.statuses,
+    timelines,
+  );
+  const explainedIds = new Set(
+    [...byCause.values()].flat().map((line) => line.id),
+  );
+  // An explained failure is drawn grey, under its cause; one whose cause is
+  // not known yet is drawn not known yet, as the dot reads it.
+  const statuses: Record<string, HealthStatus> = {};
+  for (const [id, status] of Object.entries(state.statuses))
+    statuses[id] = viewOf(status, explanationOf(status, timelines));
   const statusOf = (line: ReportLine) =>
     line.kind === "status" ? statuses[line.id] : undefined;
-  const lines = placedLines(layout, state, false);
+  const lines = withoutExplained(placed, explainedIds);
   const { shown, tucked } = placeRows(lines, statusOf);
+  const active = mergeDot(
+    statusLinesIn(placed.map((p) => p.row)).map((l) => state.statuses[l.id]),
+    timelines,
+  ).causes;
 
   return (
     <>
-      {shown.length + tucked.length > 0 ? (
+      {active.length + shown.length + tucked.length > 0 ? (
         <Stack gap="2xs">
+          {active.map((cause) => {
+            const under = byCause.get(cause.id) ?? [];
+            return (
+              <CauseLineView key={`cause:${cause.id}`} cause={cause}>
+                {under.length === 0
+                  ? undefined
+                  : under.map((line) => (
+                      <ContributedRow
+                        key={line.id}
+                        line={line}
+                        statuses={statuses}
+                      />
+                    ))}
+              </CauseLineView>
+            );
+          })}
           {/* Not a DataView: these are slot contributions — a handful at
               most — in the slot's layout order, inside a transient popover. */}
           {shown.map((line) => (

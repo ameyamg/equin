@@ -30,9 +30,11 @@ import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/c
 import {
   isPulsing,
   levelOf,
+  type ActiveCause,
   type HealthReportRow,
   type ReportedStatus,
 } from "../../core";
+import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
 import { HealthReport } from "../slots";
 import { SUMMARY_CLASS } from "../internal/tone";
 import { HealthDot } from "./health-dot";
@@ -510,5 +512,59 @@ export function InfoRowView({
         summaryClassName={SUMMARY_CLASS.unknown}
       />
     </StaticRow>
+  );
+}
+
+function checks(n: number): string {
+  return n === 1 ? "1 check" : `${n} checks`;
+}
+
+/**
+ * A cause the report folds failures under (`HealthReport.Cause`): its icon,
+ * "<label> since 14:02" while its outage lasts ("<label> 14:02–14:10" once
+ * over), what it does to the checks, and — under it, indented — the failures
+ * it explains, drawn grey by the caller (`children`).
+ */
+export function CauseLineView({
+  cause,
+  children,
+}: {
+  cause: ActiveCause;
+  children?: ReactNode;
+}) {
+  const fmt = useDateFormatter();
+  const { outage, explained } = cause;
+  const ongoing = outage.to === undefined;
+  const title = ongoing
+    ? `${cause.label} since ${fmt.time(outage.from)}`
+    : `${cause.label} ${fmt.time(outage.from)}–${fmt.time(outage.to ?? outage.from)}`;
+  const summary =
+    explained === 0
+      ? "No check is failing because of it"
+      : ongoing
+        ? `${checks(explained)} failing because of it, not counted`
+        : `${checks(explained)} failed during it, not rechecked yet`;
+  return (
+    <Stack gap="2xs">
+      <StaticRow actions={null}>
+        <RowText
+          leading={
+            <Icon icon={cause.icon} className="size-4 text-muted-foreground" />
+          }
+          title={title}
+          summary={summary}
+          summaryClassName={SUMMARY_CLASS.unknown}
+        />
+      </StaticRow>
+      {children === undefined ? null : (
+        // Indented by an empty lead box: the explained rows hang under the cause.
+        <Stack direction="row" gap="sm" align="start">
+          <LeadBox />
+          <Fill>
+            <Stack gap="2xs">{children}</Stack>
+          </Fill>
+        </Stack>
+      )}
+    </Stack>
   );
 }

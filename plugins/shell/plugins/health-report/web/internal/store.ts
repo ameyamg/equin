@@ -1,6 +1,9 @@
 import { defineScopedStore } from "@plugins/primitives/plugins/scope/plugins/scoped-store/web";
 import {
   isTransitioning,
+  type CauseTimeline,
+  type HealthCause,
+  type HealthOutages,
   type HealthStatus,
   type ReportedStatus,
   type SetRows,
@@ -31,6 +34,8 @@ export interface SetEntry {
 export interface HealthReportState {
   statuses: HealthStatuses;
   sets: Readonly<Record<string, readonly SetEntry[]>>;
+  /** Each cause's outages, keyed by cause id; none yet = not known yet. */
+  outages: Readonly<Record<string, HealthOutages>>;
 }
 
 /**
@@ -41,6 +46,7 @@ export interface HealthReportState {
 export const HealthStore = defineScopedStore<HealthReportState>(() => ({
   statuses: {},
   sets: {},
+  outages: {},
 }));
 
 /** The status key of one item of a row set. */
@@ -64,6 +70,70 @@ export function reportedStatusesOf(
       return items.map((item) => state.statuses[setItemId(row.id, item.key)]);
   }
   return [state.statuses[row.id]];
+}
+
+/**
+ * Every declared cause with its outages as the store holds them — what the
+ * merge folds against. A cause whose probe has not published is `pending`.
+ */
+export function causeTimelinesOf(
+  state: HealthReportState,
+  causes: readonly Pick<HealthCause, "id" | "label" | "icon">[],
+): CauseTimeline[] {
+  const ids = causes.map((c) => c.id);
+  if (new Set(ids).size !== ids.length) {
+    throw new Error(
+      `health-report: two HealthReport.Cause contributions share an id (${ids.join(", ")})`,
+    );
+  }
+  return causes.map(({ id, label, icon }) => ({
+    id,
+    label,
+    icon,
+    outages: state.outages[id] ?? PENDING,
+  }));
+}
+
+const PENDING: HealthOutages = { state: "pending" };
+
+function sameOutages(a: HealthOutages, b: HealthOutages): boolean {
+  if (a.state === "pending" || b.state === "pending")
+    return a.state === b.state;
+  return (
+    a.outages.length === b.outages.length &&
+    a.outages.every(
+      (o, i) => o.from === b.outages[i]?.from && o.to === b.outages[i]?.to,
+    )
+  );
+}
+
+/** Record one cause's outages; the SAME state when nothing changed (see `withStatus`). */
+export function withOutages(
+  state: HealthReportState,
+  id: string,
+  outages: HealthOutages,
+): HealthReportState {
+  const prev = state.outages[id];
+  if (prev !== undefined && sameOutages(prev, outages)) return state;
+  return { ...state, outages: { ...state.outages, [id]: outages } };
+}
+
+/** Drop one cause's outages (its probe unmounted). */
+export function withoutOutages(
+  state: HealthReportState,
+  id: string,
+): HealthReportState {
+  if (!(id in state.outages)) return state;
+  const outages = { ...state.outages };
+  delete outages[id];
+  return { ...state, outages };
+}
+
+/** The cause a failure names, as one comparable key ("" for none or its own). */
+function causedByKey(status: HealthStatus): string {
+  if (status.state !== "attention" && status.state !== "critical") return "";
+  const by = status.causedBy;
+  return by === undefined || by.cause === null ? "" : `${by.cause}@${by.at}`;
 }
 
 /** The marks an ambient status carries, as one comparable key ("" for none). */
@@ -95,7 +165,8 @@ function sameStatus(a: HealthStatus, b: HealthStatus): boolean {
     aTitle === bTitle &&
     isTransitioning(a) === isTransitioning(b) &&
     marksKey(a) === marksKey(b) &&
-    ackKeyOf(a) === ackKeyOf(b)
+    ackKeyOf(a) === ackKeyOf(b) &&
+    causedByKey(a) === causedByKey(b)
   );
 }
 
@@ -198,7 +269,7 @@ export function withStatusesUnder(
   const sets = { ...state.sets };
   if (entries === undefined) delete sets[setId];
   else sets[setId] = entries;
-  return { statuses, sets };
+  return { ...state, statuses, sets };
 }
 
 /** Drop everything one row set has published (its probe unmounted). */
@@ -213,5 +284,5 @@ export function withoutSet(
     if (!isUnder(setId, k)) statuses[k] = v;
   const sets = { ...state.sets };
   delete sets[setId];
-  return { statuses, sets };
+  return { ...state, statuses, sets };
 }

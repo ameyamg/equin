@@ -6,14 +6,21 @@ import {
   type ReactNode,
 } from "react";
 import { boundaryReportSink } from "@plugins/primitives/plugins/error-boundary/web";
-import { effectiveStatus, type HealthStatus, type SetRows } from "../../core";
+import {
+  effectiveStatus,
+  type HealthOutages,
+  type HealthStatus,
+  type SetRows,
+} from "../../core";
 import { HealthReport } from "../slots";
 import { storedKeyOf, useAcknowledgedKeys } from "../internal/acknowledgements";
 import {
   HealthStore,
   setItemId,
   withStatus,
+  withOutages,
   withStatusesUnder,
+  withoutOutages,
   withoutSet,
   withoutStatus,
 } from "../internal/store";
@@ -124,6 +131,45 @@ function SetProbe({
   return null;
 }
 
+/** Publish one cause's outages into the store, and drop them on unmount. */
+function usePublishOutages(id: string, outages: HealthOutages): void {
+  const store = HealthStore.useStoreApi();
+  useEffect(() => {
+    store.setState((state) => withOutages(state, id, outages));
+  }, [store, id, outages]);
+  useEffect(() => {
+    return () => {
+      store.setState((state) => withoutOutages(state, id));
+    };
+  }, [store, id]);
+}
+
+/** One cause's always-on reader. */
+function CauseProbe({
+  id,
+  useOutages,
+}: {
+  id: string;
+  useOutages: Hook<() => HealthOutages>;
+}): ReactNode {
+  usePublishOutages(id, useOutages());
+  return null;
+}
+
+/** No outage known: a crashed cause explains nothing. */
+const NO_OUTAGES: HealthOutages = { state: "ready", outages: [] };
+
+/**
+ * Stands in for a cause whose hook threw: it explains nothing, so every
+ * failure naming it counts as it is (the loud side) — never a grey that
+ * hides it, never a "Checking…" that lasts forever. The boundary reports
+ * the crash.
+ */
+function CrashedCauseProbe({ id }: { id: string }): ReactNode {
+  usePublishOutages(id, NO_OUTAGES);
+  return null;
+}
+
 const CRASHED_SET: SetRows = { kind: "error", summary: CRASHED_SUMMARY };
 
 /** A set whose hook threw: one grey row under the set's id, its items dropped. */
@@ -195,6 +241,7 @@ class ProbeBoundary extends Component<
  */
 export function StatusProbes(): ReactNode {
   const rows = HealthReport.Row.useContributions();
+  const causes = HealthReport.Cause.useContributions();
   const slot = HealthReport.Row.id;
   // Read once for every probe: an acknowledged attention is published as
   // the grey `info` it now is, so the merge, verdict and placement read it
@@ -235,6 +282,16 @@ export function StatusProbes(): ReactNode {
             return null;
         }
       })}
+      {causes.map((cause) => (
+        <ProbeBoundary
+          key={`cause:${cause.id}`}
+          crashed={<CrashedCauseProbe id={cause.id} />}
+          slot={HealthReport.Cause.id}
+          label={cause._pluginId ?? cause.id}
+        >
+          <CauseProbe id={cause.id} useOutages={cause.useOutages} />
+        </ProbeBoundary>
+      ))}
     </OnScreenScope>
   );
 }

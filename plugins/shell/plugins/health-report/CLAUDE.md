@@ -128,6 +128,63 @@ HealthReport.Row({
 - **Point at your own pane from `actions`.** The report has no footer and never
   names a contributor's pane.
 
+## Causes: a failure that is not the row's own
+
+A failure can say WHY it happened. `attention` and `critical` carry an
+optional `causedBy` (it becomes required, so a red row has to choose):
+
+```ts
+import { ownFailure } from "@plugins/shell/plugins/health-report/core";
+
+{ state: "critical", summary: "Resend refused the key", causedBy: ownFailure }
+{ state: "critical", summary: "Unreachable since 14:02",
+  causedBy: { cause: "internet", at: failure.at } } // the failure's own time
+```
+
+`ownFailure` (`{ cause: null }`) is a local breakage, a refusal, a bug: it
+always counts. `{ cause, at }` names a cause contributed beside the rows, by
+the plugin that owns that fact — the report names none:
+
+```ts
+HealthReport.Cause({
+  id: "internet",
+  label: "Offline",               // drawn "Offline since 14:02"
+  icon: symbol("wifi-off"),       // its mark on the dot
+  useOutages: useInternetOutages, // () => HealthOutages
+});
+```
+
+`useOutages` runs all the time (one probe per cause, like `useStatus`) and
+returns `{ state: "pending" }` or `{ state: "ready", outages: { from, to? }[] }`
+(`to` unset = ongoing). Read `at` off the failure itself, never the render
+time: an outage TIMELINE, not an "offline now" flag, is what keeps a row that
+has not retried since the reconnect grey instead of flashing red, and keeps a
+failure outside any outage (your own box down while online) red.
+A cause opens an outage at its FIRST failed observation (the failure that
+made it look), never the later moment it confirmed it: a failure lands before
+the detector notices, and an outage that starts after it explains nothing.
+Two causes sharing an id throw.
+
+The fold (`explanationOf`, inside `mergeHealth` / `mergeDot`, pure, tested):
+
+- `causedBy.at` inside an outage of its cause → **explained**: like an
+  acknowledged attention it is not counted and does not colour the dot; the
+  report lists it grey (`explainedView`) under its cause's line, first in the
+  report, out of its own place;
+- the cause's outages still `pending` → the failure is not known yet (grey,
+  pulsing), never a red that turns grey a moment later;
+- own failure, outside every outage, or a cause nobody declares (a typo, a
+  plugin not loaded) → counted as it is (the loud side). A cause whose hook
+  throws explains nothing.
+
+A cause is **active** (`HealthMerge.causes`) while an outage of it lasts or it
+explains a failure: the dot shows its mark (after the ambient marks), the
+report draws its line ("Offline since 14:02", or "Offline 14:02–14:10" once
+over), and with nothing else wrong the verdict is its words ("Offline", or
+"Offline earlier · 2 checks not rechecked yet" — another row worth knowing or
+needing a look speaks first). An explained ambient attention is listed under
+its cause too. Exhibit: `health-report/cause`.
+
 ## Merge
 
 `mergeHealth` (`core/merge.ts`, pure, bun-tested): precedence
@@ -141,6 +198,9 @@ The dot pulses while any row is not known yet or is `transitioning`.
 **Zero rows is `ok`** ("All systems normal"): with nothing registered there is
 nothing that could be wrong and nothing pending. The report then shows only its
 header.
+
+Both merges take the causes' timelines and fold explained failures out (see
+Causes above).
 
 The verdict (`verdictOf`) is the header text, the button's tooltip and its
 accessible name: "All systems normal", "Checking…", the one non-green row's own
@@ -225,13 +285,15 @@ probes, is mounted per page.
 
 ## Plugin reference
 
-- Description: Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. An attention a row gives an `acknowledge` key draws Acknowledge: acknowledged, its row is shown as a grey info with Undo, while the dot and the verdict read it as ok, until its key changes. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor. Owns the health_acknowledgement table — one row per acknowledged health row (the condition key acknowledged, when) — served as the health-report.acknowledgements live collection (boot-preloaded), with the acknowledge upsert and the un-acknowledge delete.
+- Description: Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. An attention a row gives an `acknowledge` key draws Acknowledge: acknowledged, its row is shown as a grey info with Undo, while the dot and the verdict read it as ok, until its key changes. A failure whose causedBy names a HealthReport.Cause and lies inside one of that cause's outages is explained: not counted, no colour, listed grey under a '<label> since <time>' line first in the report, the cause's mark on the dot while its outage lasts or it explains a failure. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor. Owns the health_acknowledgement table — one row per acknowledged health row (the condition key acknowledged, when) — served as the health-report.acknowledgements live collection (boot-preloaded), with the acknowledge upsert and the un-acknowledge delete.
 - Web:
-  - Slots: `HealthReport.Row`
+  - Slots:
+    - `HealthReport.Row`
+    - `HealthReport.Cause`
   - Slot contributors: 26 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `HealthReport.Row` ×26
   - Contributes: `ActionBar.Lead` → `HealthReportButton`
-  - Uses: 41 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 42 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/slot-render` ×7
     - `primitives/collapsible` ×4
     - `network/live/live-state` ×3
@@ -239,6 +301,7 @@ probes, is mounted per page.
     - `primitives/css/ui-kit` ×3
     - `primitives/css/status-dot` ×2
     - `primitives/error-boundary` ×2
+    - `fields/date/format.useDateFormatter`
     - `infra/endpoints.useFetchEndpoint`
     - `network/live.useLive`
     - `primitives/action-presentation.PanelActionRow`
@@ -257,12 +320,18 @@ probes, is mounted per page.
     - `shell/action-bar.ActionBar`
     - `ui/icons.Icon`
   - Exports (types):
+    - `CausedBy`
+    - `CauseFailure`
+    - `HealthCause`
     - `HealthInfo`
     - `HealthMark`
+    - `HealthOutage`
+    - `HealthOutages`
     - `HealthReportRow`
     - `HealthState`
     - `HealthStatus`
     - `InfoRow`
+    - `OwnFailure`
     - `SetItem`
     - `SetItemProps`
     - `SetRow`
@@ -273,6 +342,7 @@ probes, is mounted per page.
     - `HealthLineView`
     - `HealthReport`
     - `HealthStepButton`
+    - `ownFailure`
 - Server:
   - Contributes:
     - `resource.declare` "health-report.acknowledgements"
@@ -302,17 +372,26 @@ probes, is mounted per page.
     - `infra/entities.entityRef`
     - `network/live.liveCollection`
   - Exports (types):
+    - `ActiveCause`
+    - `CausedBy`
+    - `CauseFailure`
+    - `CauseTimeline`
     - `DotMerge`
+    - `Explanation`
     - `GlanceProps`
     - `HealthAcknowledgement`
+    - `HealthCause`
     - `HealthInfo`
     - `HealthLevel`
     - `HealthMark`
     - `HealthMerge`
+    - `HealthOutage`
+    - `HealthOutages`
     - `HealthReportRow`
     - `HealthState`
     - `HealthStatus`
     - `InfoRow`
+    - `OwnFailure`
     - `ReportedStatus`
     - `RowLevel`
     - `SetItem`
@@ -324,6 +403,8 @@ probes, is mounted per page.
     - `AcknowledgeBodySchema`
     - `acknowledgeHealthEndpoint`
     - `effectiveStatus`
+    - `explainedView`
+    - `explanationOf`
     - `healthAcknowledgementEntityRef`
     - `healthAcknowledgements`
     - `HealthAcknowledgementSchema`
@@ -334,11 +415,15 @@ probes, is mounted per page.
     - `levelOf`
     - `mergeDot`
     - `mergeHealth`
+    - `ongoingOutage`
+    - `outageContains`
+    - `ownFailure`
     - `placeRows`
     - `standsOut`
     - `UnacknowledgeBodySchema`
     - `unacknowledgeHealthEndpoint`
     - `verdictOf`
+    - `viewOf`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --destructive`

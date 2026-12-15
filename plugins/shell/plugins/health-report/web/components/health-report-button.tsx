@@ -17,7 +17,11 @@ import {
   type ReportedStatus,
 } from "../../core";
 import { HealthReport } from "../slots";
-import { HealthStore, reportedStatusesOf } from "../internal/store";
+import {
+  causeTimelinesOf,
+  HealthStore,
+  reportedStatusesOf,
+} from "../internal/store";
 import { BUTTON_TINT_CLASS } from "../internal/tone";
 import { HealthDot } from "./health-dot";
 import { HealthReportHeader, HealthReportPanel } from "./health-report-panel";
@@ -53,16 +57,63 @@ function useDotView(): DotView {
   const merged = rows.flatMap((row) =>
     row.kind === "info" ? [] : [{ kind: row.kind, id: row.id }],
   );
-  const idsKey = merged.map((row) => `${row.kind}:${row.id}`).join("\n");
+  const causes = HealthReport.Cause.useContributions();
+  const idsKey = [
+    ...merged.map((row) => `${row.kind}:${row.id}`),
+    ...causes.map((cause) => `cause:${cause.id}:${cause.label}`),
+  ].join("\n");
   return HealthStore.useSelector(
     (state): DotView => {
       const statuses: ReportedStatus[] = merged.flatMap((row) =>
         reportedStatusesOf(state, row),
       );
-      return { ...mergeDot(statuses), verdict: verdictOf(statuses) };
+      const timelines = causeTimelinesOf(state, causes);
+      return {
+        ...mergeDot(statuses, timelines),
+        verdict: verdictOf(statuses, timelines),
+      };
     },
     [idsKey],
     sameView,
+  );
+}
+
+/**
+ * What the button shows inside its pill: the dot (ringed by the activities'
+ * ring), the count while some row needs a look, then the marks (ambient
+ * conditions, active causes).
+ */
+export function DotFace({
+  view,
+  ring,
+}: {
+  view: DotMerge;
+  ring: ActivityState | null;
+}) {
+  const needsLook = view.state === "attention" || view.state === "critical";
+  return (
+    <>
+      <ControlSizeProvider size="md">
+        <ActivityRing state={ring}>
+          <HealthDot
+            halo
+            level={view.state}
+            pulsing={view.pending || view.transitioning}
+          />
+        </ActivityRing>
+      </ControlSizeProvider>
+      {needsLook ? (
+        <span className="font-semibold tabular-nums">{view.count}</span>
+      ) : null}
+      {view.marks.map((mark) => (
+        <Icon
+          key={mark.id}
+          icon={mark.icon}
+          title={mark.label}
+          className="size-4 text-muted-foreground"
+        />
+      ))}
+    </>
   );
 }
 
@@ -170,26 +221,7 @@ function HealthReportTrigger({
             data-health={view.state}
             className={tint}
           >
-            <ControlSizeProvider size="md">
-              <ActivityRing state={ringOf(activities)}>
-                <HealthDot
-                  halo
-                  level={view.state}
-                  pulsing={view.pending || view.transitioning}
-                />
-              </ActivityRing>
-            </ControlSizeProvider>
-            {needsLook ? (
-              <span className="font-semibold tabular-nums">{view.count}</span>
-            ) : null}
-            {view.marks.map((mark) => (
-              <Icon
-                key={mark.id}
-                icon={mark.icon}
-                title={mark.label}
-                className="size-4 text-muted-foreground"
-              />
-            ))}
+            <DotFace view={view} ring={ringOf(activities)} />
           </Button>
         )
       }

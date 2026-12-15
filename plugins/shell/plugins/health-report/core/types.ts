@@ -77,6 +77,8 @@ export type HealthStatus =
       summary: string;
       title?: string;
       transitioning?: boolean;
+      /** Why it fails: see {@link CausedBy}. */
+      causedBy?: CausedBy;
     }
   | {
       state: "attention";
@@ -101,7 +103,92 @@ export type HealthStatus =
        * list keeps the dot green and unmarked.
        */
       ambient?: readonly HealthMark[];
+      /** Why it needs a look: see {@link CausedBy}. */
+      causedBy?: CausedBy;
     };
+
+/**
+ * A failure that is the row's own: a local breakage, a refusal, a bug — nothing
+ * outside the row explains it, so it always counts. Write it as {@link ownFailure}.
+ */
+export interface OwnFailure {
+  cause: null;
+  at?: never;
+}
+
+/**
+ * A failure that happened because of a cause (`HealthReport.Cause`), at `at`
+ * (epoch ms) — read off the failure itself (the error's own time), never the
+ * time the row rendered. The report folds it while `at` lies inside one of the
+ * cause's outages: grey, uncounted, listed under the cause.
+ */
+export interface CauseFailure {
+  /** The `HealthReport.Cause` id. */
+  cause: string;
+  at: number;
+}
+
+/**
+ * Why an `attention` / `critical` status fails: its own failure, or a cause's.
+ * Unset today means own; it becomes required, so a red row has to choose.
+ */
+export type CausedBy = OwnFailure | CauseFailure;
+
+/** One stretch during which a cause held (the machine offline): `to` unset = still ongoing. */
+export interface HealthOutage {
+  /** Epoch ms. */
+  from: number;
+  /** Epoch ms; unset while the outage lasts. */
+  to?: number;
+}
+
+/**
+ * What a cause's `useOutages` returns on every render: its recent outages, or
+ * not known yet. A failure naming a cause whose outages are pending is itself
+ * not known yet (grey, pulsing) — never a red that turns grey a moment later.
+ */
+export type HealthOutages =
+  { state: "pending" } | { state: "ready"; outages: readonly HealthOutage[] };
+
+/**
+ * One contribution to `HealthReport.Cause`: something outside every row that
+ * makes rows fail (the machine offline). A row names it in its failure's
+ * `causedBy`; the report never names one.
+ *
+ * `useOutages` is called on EVERY render of the report's host, like a row's
+ * `useStatus`: read a value that is already resident.
+ */
+export interface HealthCause {
+  /** Stable id rows name in `causedBy.cause` ("internet"). */
+  id: string;
+  /** What the cause is, as a state ("Offline"): the report says "<label> since 14:02". */
+  label: string;
+  /** Its mark on the dot while it matters (`wifi_off`). */
+  icon: IconRef;
+  useOutages: Hook<() => HealthOutages>;
+}
+
+/** A cause with its outages read: what the merge folds against. */
+export interface CauseTimeline {
+  id: string;
+  label: string;
+  icon: IconRef;
+  outages: HealthOutages;
+}
+
+/**
+ * A cause that matters right now, as the merge found it: an outage ongoing, or
+ * one that explains at least one failure. `outage` is the one to name (the
+ * ongoing one, else the latest that explains a failure).
+ */
+export interface ActiveCause {
+  id: string;
+  label: string;
+  icon: IconRef;
+  outage: HealthOutage;
+  /** How many failures it explains (folded out of the count). */
+  explained: number;
+}
 
 /** A small icon the dot shows for an ambient condition (`HealthStatus.ambient`). */
 export interface HealthMark {
@@ -264,10 +351,12 @@ export interface HealthMerge {
   transitioning: boolean;
   /** Some row is not known yet (unreported, or `unknown` without a summary). */
   pending: boolean;
+  /** The causes that matter now, in contribution order (`ActiveCause`). */
+  causes: ActiveCause[];
 }
 
 /** What the dot shows: the merge with ambient rows folded as `ok`, and their marks. */
 export interface DotMerge extends HealthMerge {
-  /** Every ambient row's marks, in row order. */
+  /** Every ambient row's marks, in row order, then each active cause's. */
   marks: HealthMark[];
 }

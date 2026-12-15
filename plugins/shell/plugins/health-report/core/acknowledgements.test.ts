@@ -17,10 +17,10 @@ describe("effectiveStatus", () => {
       summary: "Near its limit: Place Photos · acknowledged",
       acknowledged: "photos:warn@2027-01",
     });
-    expect(mergeDot([s]).count).toBe(0);
+    expect(mergeDot([s], []).count).toBe(0);
     // The dot goes back to green; the row stays listed.
-    expect(mergeDot([s]).state).toBe("ok");
-    expect(verdictOf([s])).toBe("All systems normal");
+    expect(mergeDot([s], []).state).toBe("ok");
+    expect(verdictOf([s], [])).toBe("All systems normal");
     expect(standsOut(s)).toBe(true);
   });
 

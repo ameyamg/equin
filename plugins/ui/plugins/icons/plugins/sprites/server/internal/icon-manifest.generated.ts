@@ -440,6 +440,7 @@ export const ICON_MANIFEST: {
     "web-asset",
     "webhook",
     "widgets",
+    "wifi-off",
     "wifi-tethering",
     "work",
     "wrap-text",

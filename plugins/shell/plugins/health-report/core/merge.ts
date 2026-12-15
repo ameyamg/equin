@@ -1,4 +1,7 @@
+import { explanationOf, ongoingOutage } from "./causes";
 import type {
+  ActiveCause,
+  CauseTimeline,
   DotMerge,
   HealthLevel,
   HealthMark,
@@ -86,9 +89,16 @@ export function isPulsing(status: ReportedStatus): boolean {
  */
 export function mergeHealth(
   statuses: ReadonlyArray<ReportedStatus>,
+  causes: readonly CauseTimeline[],
 ): HealthMerge {
-  const { state, count, transitioning, pending } = fold(statuses, false);
-  return { state, count, transitioning, pending };
+  const {
+    state,
+    count,
+    transitioning,
+    pending,
+    causes: active,
+  } = fold(statuses, causes, false);
+  return { state, count, transitioning, pending, causes: active };
 }
 
 /**
@@ -98,12 +108,24 @@ export function mergeHealth(
  * header's dot is this one too, so the two never disagree; the condition
  * itself is shown as it is in its own row, and the verdict still names it.
  */
-export function mergeDot(statuses: ReadonlyArray<ReportedStatus>): DotMerge {
-  return fold(statuses, true);
+export function mergeDot(
+  statuses: ReadonlyArray<ReportedStatus>,
+  causes: readonly CauseTimeline[],
+): DotMerge {
+  return fold(statuses, causes, true);
 }
 
+/**
+ * Both merges, and both apply the cause fold (`explanationOf`): a failure
+ * whose `causedBy.at` lies inside an outage of its cause is EXPLAINED — like
+ * an acknowledged attention it neither counts nor colours, and it is listed
+ * under its cause instead; a failure whose cause's outages are not known yet
+ * is not known yet itself. A cause is active (`causes`, and its mark on the
+ * dot) while an outage of it is ongoing or it explains a failure.
+ */
 function fold(
   statuses: ReadonlyArray<ReportedStatus>,
+  causes: readonly CauseTimeline[],
   quietAmbient: boolean,
 ): DotMerge {
   let state: HealthLevel = "ok";
@@ -111,10 +133,36 @@ function fold(
   let transitioning = false;
   let pending = false;
   const marks: HealthMark[] = [];
+  const explaining = new Map<string, ActiveCause>();
   for (const status of statuses) {
+    // Explained first: a failure its cause explains is listed under the cause
+    // whatever else it is (ambient included), so the panel, the header and
+    // the dot read it the same way.
+    const explanation = explanationOf(status, causes);
+    if (explanation.kind === "explained") {
+      const { cause, outage } = explanation;
+      const seen = explaining.get(cause.id);
+      explaining.set(cause.id, {
+        id: cause.id,
+        label: cause.label,
+        icon: cause.icon,
+        // The latest outage that explains something is the one to name.
+        outage:
+          seen === undefined || seen.outage.from < outage.from
+            ? outage
+            : seen.outage,
+        explained: (seen?.explained ?? 0) + 1,
+      });
+      continue;
+    }
     const ambient = status?.state === "attention" ? status.ambient : undefined;
     if (quietAmbient && ambient !== undefined) {
       marks.push(...ambient);
+      continue;
+    }
+    if (explanation.kind === "pending") {
+      if (RANK.unknown < RANK[state]) state = "unknown";
+      pending = true;
       continue;
     }
     const level = mergedLevelOf(status);
@@ -124,14 +172,35 @@ function fold(
     if (isPending(status)) pending = true;
     if (isTransitioning(status)) transitioning = true;
   }
-  return { state, count, transitioning, pending, marks };
+  const active: ActiveCause[] = [];
+  for (const cause of causes) {
+    const ongoing = ongoingOutage(cause);
+    const seen = explaining.get(cause.id);
+    const outage = ongoing ?? seen?.outage;
+    if (outage === undefined) continue;
+    active.push({
+      id: cause.id,
+      label: cause.label,
+      icon: cause.icon,
+      outage,
+      explained: seen?.explained ?? 0,
+    });
+  }
+  for (const cause of active)
+    marks.push({
+      id: `cause:${cause.id}`,
+      icon: cause.icon,
+      label: cause.label,
+    });
+  return { state, count, transitioning, pending, marks, causes: active };
 }
 
 /**
  * The report's one-line verdict — the header of the report, and the button's
  * tooltip and accessible name.
  *
- * - `ok` → "All systems normal"
+ * - `ok` → "All systems normal"; with an active cause, its words instead
+ *   ("Offline", or once over "Offline earlier · 2 checks not rechecked yet")
  * - `info`: exactly one informative row → its own words (its state's `title`,
  *   else its summary); more → "N things to know"
  * - some row needs attention: exactly one → that row's own summary (its
@@ -140,13 +209,23 @@ function fold(
  * - `unknown` where every unknown row said why → its reason, or
  *   "N checks can't be read right now"
  *
- * `not-applicable` and `absent` rows are left out, as in the merge.
+ * `not-applicable` and `absent` rows are left out, as in the merge, and a
+ * failure its cause explains is never the one named. An active cause is
+ * named only when nothing else is (`ok`): a row worth knowing or needing a
+ * look speaks first, and the cause's mark on the dot still says it.
  */
-export function verdictOf(statuses: ReadonlyArray<ReportedStatus>): string {
-  const merged = mergeHealth(statuses);
+export function verdictOf(
+  statuses: ReadonlyArray<ReportedStatus>,
+  causes: readonly CauseTimeline[],
+): string {
+  const merged = mergeHealth(statuses, causes);
   switch (merged.state) {
-    case "ok":
-      return "All systems normal";
+    case "ok": {
+      const [first, ...rest] = merged.causes;
+      if (first === undefined) return "All systems normal";
+      if (rest.length > 0) return merged.causes.map((c) => c.label).join(" · ");
+      return causeWords(first);
+    }
     case "info": {
       const informative = statuses.filter((s) => mergedLevelOf(s) === "info");
       const only = informative.length === 1 ? informative[0] : undefined;
@@ -165,13 +244,27 @@ export function verdictOf(statuses: ReadonlyArray<ReportedStatus>): string {
       if (merged.count > 1) return `${merged.count} things need attention`;
       const only = statuses.find((s) => {
         const level = levelOf(s);
-        return level === "attention" || level === "critical";
+        return (
+          (level === "attention" || level === "critical") &&
+          explanationOf(s, causes).kind === "own"
+        );
       });
       // `count === 1` guarantees a match; the fallback only satisfies the type.
       const words = only === undefined ? undefined : wordsOf(only);
       return words ?? "1 thing needs attention";
     }
   }
+}
+
+/**
+ * What an active cause says on its own: its label while its outage lasts
+ * ("Offline"); once over, that it still explains failures not rechecked yet.
+ */
+function causeWords(cause: ActiveCause): string {
+  if (cause.outage.to === undefined) return cause.label;
+  const checks =
+    cause.explained === 1 ? "1 check" : `${cause.explained} checks`;
+  return `${cause.label} earlier · ${checks} not rechecked yet`;
 }
 
 /** A row's own words for the verdict: a row whose state names itself says its title, else its summary. */

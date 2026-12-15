@@ -8,7 +8,10 @@ import {
   verdictOf,
   type ReportedStatus,
 } from "./merge";
-import type { HealthStatus } from "./types";
+import { explanationOf, ownFailure, viewOf } from "./causes";
+import type { CauseTimeline, HealthStatus } from "./types";
+
+const NO_CAUSES: readonly CauseTimeline[] = [];
 
 const ok = (summary = "fine"): HealthStatus => ({ state: "ok", summary });
 const attention = (summary = "look", transitioning = false): HealthStatus => ({
@@ -43,178 +46,213 @@ describe("mergeDot", () => {
   });
 
   it("folds an ambient row as ok and carries its marks", () => {
-    const dot = mergeDot([ok(), busy("cpu", "memory")]);
+    const dot = mergeDot([ok(), busy("cpu", "memory")], NO_CAUSES);
     expect(dot.state).toBe("ok");
     expect(dot.count).toBe(0);
     expect(dot.marks.map((m) => m.id)).toEqual(["cpu", "memory"]);
   });
 
   it("still colours the dot for every other row", () => {
-    const dot = mergeDot([busy("cpu"), attention()]);
+    const dot = mergeDot([busy("cpu"), attention()], NO_CAUSES);
     expect(dot.state).toBe("attention");
     expect(dot.count).toBe(1);
     expect(dot.marks.map((m) => m.id)).toEqual(["cpu"]);
   });
 
   it("leaves the report's own merge counting the ambient row", () => {
-    expect(mergeHealth([ok(), busy("cpu")]).state).toBe("attention");
-    expect(verdictOf([ok(), busy("cpu")])).toBe("busy");
+    expect(mergeHealth([ok(), busy("cpu")], NO_CAUSES).state).toBe("attention");
+    expect(verdictOf([ok(), busy("cpu")], NO_CAUSES)).toBe("busy");
   });
 });
 
 describe("info", () => {
   it("ranks below attention and unknown, above ok, and is never counted", () => {
-    expect(mergeHealth([ok(), info()])).toMatchObject({
+    expect(mergeHealth([ok(), info()], NO_CAUSES)).toMatchObject({
       state: "info",
       count: 0,
     });
-    expect(mergeHealth([info(), attention()]).state).toBe("attention");
-    expect(mergeHealth([info(), { state: "unknown" }]).state).toBe("unknown");
-    expect(mergeHealth([info(), attention()]).count).toBe(1);
+    expect(mergeHealth([info(), attention()], NO_CAUSES).state).toBe(
+      "attention",
+    );
+    expect(mergeHealth([info(), { state: "unknown" }], NO_CAUSES).state).toBe(
+      "unknown",
+    );
+    expect(mergeHealth([info(), attention()], NO_CAUSES).count).toBe(1);
   });
 
   it("pulses while transitioning (work under way)", () => {
-    expect(mergeDot([ok(), info("Deploying", true)])).toMatchObject({
+    expect(mergeDot([ok(), info("Deploying", true)], NO_CAUSES)).toMatchObject({
       state: "info",
       transitioning: true,
     });
   });
 
   it("says the one informative row's own words, or how many", () => {
-    expect(verdictOf([ok(), info("142 commits behind main")])).toBe(
+    expect(verdictOf([ok(), info("142 commits behind main")], NO_CAUSES)).toBe(
       "142 commits behind main",
     );
     expect(
-      verdictOf([
-        { state: "info", title: "equin is out of date", summary: "a → b" },
-      ]),
+      verdictOf(
+        [{ state: "info", title: "equin is out of date", summary: "a → b" }],
+        NO_CAUSES,
+      ),
     ).toBe("equin is out of date");
-    expect(verdictOf([info(), info()])).toBe("2 things to know");
+    expect(verdictOf([info(), info()], NO_CAUSES)).toBe("2 things to know");
   });
 });
 
 describe("mergeHealth", () => {
   it("is ok, with nothing pending, over zero rows", () => {
-    expect(mergeHealth([])).toEqual({
+    expect(mergeHealth([], NO_CAUSES)).toEqual({
       state: "ok",
       count: 0,
       transitioning: false,
       pending: false,
+      causes: [],
     });
   });
 
   it("is ok when every row is ok", () => {
-    expect(mergeHealth([ok(), ok()]).state).toBe("ok");
+    expect(mergeHealth([ok(), ok()], NO_CAUSES).state).toBe("ok");
   });
 
   it("ranks critical over attention over unknown over ok", () => {
-    expect(mergeHealth([ok(), attention(), critical()]).state).toBe("critical");
-    expect(mergeHealth([ok(), attention(), { state: "unknown" }]).state).toBe(
-      "attention",
+    expect(mergeHealth([ok(), attention(), critical()], NO_CAUSES).state).toBe(
+      "critical",
     );
-    expect(mergeHealth([ok(), { state: "unknown" }]).state).toBe("unknown");
+    expect(
+      mergeHealth([ok(), attention(), { state: "unknown" }], NO_CAUSES).state,
+    ).toBe("attention");
+    expect(mergeHealth([ok(), { state: "unknown" }], NO_CAUSES).state).toBe(
+      "unknown",
+    );
   });
 
   it("lets an unreported row outrank ok, so green is never claimed early", () => {
-    const merged = mergeHealth([ok(), undefined]);
+    const merged = mergeHealth([ok(), undefined], NO_CAUSES);
     expect(merged.state).toBe("unknown");
     expect(merged.pending).toBe(true);
   });
 
   it("treats an unknown with a summary as unreadable, not pending", () => {
-    const merged = mergeHealth([
-      ok(),
-      { state: "unknown", summary: "This check crashed" },
-    ]);
+    const merged = mergeHealth(
+      [ok(), { state: "unknown", summary: "This check crashed" }],
+      NO_CAUSES,
+    );
     expect(merged.state).toBe("unknown");
     expect(merged.pending).toBe(false);
   });
 
   it("counts only attention and critical rows", () => {
     expect(
-      mergeHealth([
-        ok(),
-        attention(),
-        critical(),
-        undefined,
-        { state: "unknown" },
-      ]).count,
+      mergeHealth(
+        [ok(), attention(), critical(), undefined, { state: "unknown" }],
+        NO_CAUSES,
+      ).count,
     ).toBe(2);
   });
 
   it("leaves a not-applicable row out, as if it were not registered", () => {
-    expect(mergeHealth([ok(), notApplicable()])).toEqual(mergeHealth([ok()]));
-    expect(mergeHealth([notApplicable()])).toEqual(mergeHealth([]));
-    expect(mergeHealth([attention(), notApplicable()]).count).toBe(1);
+    expect(mergeHealth([ok(), notApplicable()], NO_CAUSES)).toEqual(
+      mergeHealth([ok()], NO_CAUSES),
+    );
+    expect(mergeHealth([notApplicable()], NO_CAUSES)).toEqual(
+      mergeHealth([], NO_CAUSES),
+    );
+    expect(mergeHealth([attention(), notApplicable()], NO_CAUSES).count).toBe(
+      1,
+    );
   });
 
   it("leaves an absent row out, as if it were not registered", () => {
     const absent: HealthStatus = { state: "absent" };
-    expect(mergeHealth([ok(), absent])).toEqual(mergeHealth([ok()]));
-    expect(mergeHealth([absent])).toEqual(mergeHealth([]));
+    expect(mergeHealth([ok(), absent], NO_CAUSES)).toEqual(
+      mergeHealth([ok()], NO_CAUSES),
+    );
+    expect(mergeHealth([absent], NO_CAUSES)).toEqual(
+      mergeHealth([], NO_CAUSES),
+    );
   });
 
   it("is transitioning when any row is transitioning", () => {
-    expect(mergeHealth([ok(), attention("x", true)]).transitioning).toBe(true);
-    expect(mergeHealth([ok(), attention("x", false)]).transitioning).toBe(
-      false,
-    );
+    expect(
+      mergeHealth([ok(), attention("x", true)], NO_CAUSES).transitioning,
+    ).toBe(true);
+    expect(
+      mergeHealth([ok(), attention("x", false)], NO_CAUSES).transitioning,
+    ).toBe(false);
   });
 });
 
 describe("verdictOf", () => {
   it("says all systems normal when everything is ok, and over zero rows", () => {
-    expect(verdictOf([ok()])).toBe("All systems normal");
-    expect(verdictOf([])).toBe("All systems normal");
+    expect(verdictOf([ok()], NO_CAUSES)).toBe("All systems normal");
+    expect(verdictOf([], NO_CAUSES)).toBe("All systems normal");
   });
 
   it("says checking while a row has not reported", () => {
-    expect(verdictOf([ok(), undefined])).toBe("Checking…");
-    expect(verdictOf([ok(), { state: "unknown" }])).toBe("Checking…");
+    expect(verdictOf([ok(), undefined], NO_CAUSES)).toBe("Checking…");
+    expect(verdictOf([ok(), { state: "unknown" }], NO_CAUSES)).toBe(
+      "Checking…",
+    );
   });
 
   it("names the one unreadable row's reason once everything has reported", () => {
     expect(
-      verdictOf([ok(), { state: "unknown", summary: "This check crashed" }]),
+      verdictOf(
+        [ok(), { state: "unknown", summary: "This check crashed" }],
+        NO_CAUSES,
+      ),
     ).toBe("This check crashed");
     expect(
-      verdictOf([
-        { state: "unknown", summary: "a" },
-        { state: "unknown", summary: "b" },
-      ]),
+      verdictOf(
+        [
+          { state: "unknown", summary: "a" },
+          { state: "unknown", summary: "b" },
+        ],
+        NO_CAUSES,
+      ),
     ).toBe("2 checks can't be read right now");
   });
 
   it("uses the one non-green row's own summary", () => {
-    expect(verdictOf([ok(), critical("Server disconnected")])).toBe(
+    expect(verdictOf([ok(), critical("Server disconnected")], NO_CAUSES)).toBe(
       "Server disconnected",
     );
-    expect(verdictOf([attention("Reconnecting…"), undefined])).toBe(
+    expect(verdictOf([attention("Reconnecting…"), undefined], NO_CAUSES)).toBe(
       "Reconnecting…",
     );
   });
 
   it("ignores not-applicable rows", () => {
-    expect(verdictOf([ok(), notApplicable()])).toBe("All systems normal");
-    expect(verdictOf([notApplicable(), notApplicable()])).toBe(
+    expect(verdictOf([ok(), notApplicable()], NO_CAUSES)).toBe(
+      "All systems normal",
+    );
+    expect(verdictOf([notApplicable(), notApplicable()], NO_CAUSES)).toBe(
       "All systems normal",
     );
     expect(
-      verdictOf([notApplicable(), { state: "unknown", summary: "crashed" }]),
+      verdictOf(
+        [notApplicable(), { state: "unknown", summary: "crashed" }],
+        NO_CAUSES,
+      ),
     ).toBe("crashed");
   });
 
   it("names the one row needing a look by its state's own title", () => {
     expect(
-      verdictOf([
-        ok(),
-        { state: "attention", summary: "1.0 → 2.0", title: "Out of date" },
-      ]),
+      verdictOf(
+        [
+          ok(),
+          { state: "attention", summary: "1.0 → 2.0", title: "Out of date" },
+        ],
+        NO_CAUSES,
+      ),
     ).toBe("Out of date");
   });
 
   it("counts several non-green rows", () => {
-    expect(verdictOf([attention(), critical(), ok()])).toBe(
+    expect(verdictOf([attention(), critical(), ok()], NO_CAUSES)).toBe(
       "2 things need attention",
     );
   });
@@ -279,5 +317,154 @@ describe("placeRows", () => {
       shown: [],
       tucked: ["x"],
     });
+  });
+});
+
+describe("the cause fold", () => {
+  const offline = (
+    outages: CauseTimeline["outages"],
+    id = "internet",
+  ): CauseTimeline => ({
+    id,
+    label: "Offline",
+    icon: symbol("wifi-off"),
+    outages,
+  });
+  const ready = (...outages: { from: number; to?: number }[]) =>
+    ({ state: "ready", outages }) as const;
+  const failedAt = (at: number, cause = "internet"): HealthStatus => ({
+    state: "critical",
+    summary: "Unreachable",
+    causedBy: { cause, at },
+  });
+
+  it("folds a failure inside a past outage: uncounted, the cause active", () => {
+    const causes = [offline(ready({ from: 100, to: 200 }))];
+    const dot = mergeDot([ok(), failedAt(150)], causes);
+    expect(dot).toMatchObject({ state: "ok", count: 0 });
+    expect(dot.causes).toEqual([
+      expect.objectContaining({
+        id: "internet",
+        outage: { from: 100, to: 200 },
+        explained: 1,
+      }),
+    ]);
+    expect(dot.marks.map((m) => m.id)).toEqual(["cause:internet"]);
+    expect(verdictOf([ok(), failedAt(150)], causes)).toBe(
+      "Offline earlier · 1 check not rechecked yet",
+    );
+  });
+
+  it("folds a failure inside an ongoing outage, and the cause marks the dot", () => {
+    const causes = [offline(ready({ from: 100 }))];
+    const dot = mergeDot([failedAt(150), failedAt(900)], causes);
+    expect(dot).toMatchObject({ state: "ok", count: 0 });
+    expect(dot.causes[0]).toMatchObject({
+      outage: { from: 100 },
+      explained: 2,
+    });
+    expect(verdictOf([failedAt(150)], causes)).toBe("Offline");
+  });
+
+  it("marks the dot for an ongoing outage that explains nothing", () => {
+    const dot = mergeDot([ok()], [offline(ready({ from: 100 }))]);
+    expect(dot.state).toBe("ok");
+    expect(dot.causes[0]).toMatchObject({ explained: 0 });
+    expect(dot.marks.map((m) => m.id)).toEqual(["cause:internet"]);
+  });
+
+  it("counts a failure outside every outage, and a past outage explaining nothing is inactive", () => {
+    const causes = [offline(ready({ from: 100, to: 200 }))];
+    const dot = mergeDot([failedAt(250)], causes);
+    expect(dot).toMatchObject({ state: "critical", count: 1 });
+    expect(dot.causes).toEqual([]);
+    expect(dot.marks).toEqual([]);
+    expect(verdictOf([failedAt(250)], causes)).toBe("Unreachable");
+  });
+
+  it("never folds an own failure, even during an outage", () => {
+    const causes = [offline(ready({ from: 100 }))];
+    const own: HealthStatus = {
+      state: "attention",
+      summary: "Refused",
+      causedBy: ownFailure,
+    };
+    const unset: HealthStatus = { state: "critical", summary: "Broken" };
+    const dot = mergeDot([own, unset, failedAt(150)], causes);
+    expect(dot).toMatchObject({ state: "critical", count: 2 });
+    expect(dot.causes[0]).toMatchObject({ explained: 1 });
+    // The verdict names only the failures that count.
+    expect(verdictOf([own, failedAt(150)], causes)).toBe("Refused");
+  });
+
+  it("counts a failure naming a cause nobody declares", () => {
+    const causes = [offline(ready({ from: 100 }))];
+    const dot = mergeDot([failedAt(150, "vpn")], causes);
+    expect(dot).toMatchObject({ state: "critical", count: 1 });
+  });
+
+  it("holds a failure whose cause's outages are not known yet as not known yet", () => {
+    const causes = [offline({ state: "pending" })];
+    const dot = mergeDot([ok(), failedAt(150)], causes);
+    expect(dot).toMatchObject({ state: "unknown", count: 0, pending: true });
+    expect(verdictOf([ok(), failedAt(150)], causes)).toBe("Checking…");
+  });
+
+  it("names the latest outage that explains a failure", () => {
+    const causes = [
+      offline(ready({ from: 100, to: 200 }, { from: 300, to: 400 })),
+    ];
+    const dot = mergeDot([failedAt(350), failedAt(150)], causes);
+    expect(dot.causes[0]).toMatchObject({
+      outage: { from: 300, to: 400 },
+      explained: 2,
+    });
+  });
+});
+
+describe("the cause fold, with ambient and the panel's view", () => {
+  const causes: CauseTimeline[] = [
+    {
+      id: "internet",
+      label: "Offline",
+      icon: symbol("wifi-off"),
+      outages: { state: "ready", outages: [{ from: 100 }] },
+    },
+  ];
+
+  it("lists an explained ambient attention under its cause, not as a mark", () => {
+    const status: HealthStatus = {
+      state: "attention",
+      summary: "busy",
+      ambient: [{ id: "cpu", icon: symbol("speed"), label: "cpu" }],
+      causedBy: { cause: "internet", at: 150 },
+    };
+    const dot = mergeDot([status], causes);
+    expect(dot.causes[0]).toMatchObject({ explained: 1 });
+    expect(dot.marks.map((m) => m.id)).toEqual(["cause:internet"]);
+    expect(mergeHealth([status], causes).causes[0]).toMatchObject({
+      explained: 1,
+    });
+  });
+
+  it("views a failure grey when explained, not known yet while its cause is pending", () => {
+    const failure: HealthStatus = {
+      state: "critical",
+      summary: "Unreachable",
+      title: "Site down",
+      causedBy: { cause: "internet", at: 150 },
+    };
+    expect(viewOf(failure, explanationOf(failure, causes))).toEqual({
+      state: "info",
+      summary: "Unreachable",
+      title: "Site down",
+    });
+    const pending: CauseTimeline[] = [
+      { ...causes[0]!, outages: { state: "pending" } },
+    ];
+    expect(viewOf(failure, explanationOf(failure, pending))).toEqual({
+      state: "unknown",
+    });
+    expect(viewOf(failure, explanationOf(failure, []))).toBe(failure);
   });
 });

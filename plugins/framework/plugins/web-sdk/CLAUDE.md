@@ -522,18 +522,18 @@ An umbrella is a grouping shell that nests related sub-plugins under `plugins/`.
     - `whenPageCanFetch`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/shadow --shadow`
-  - Imported by: 131 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 132 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives` ×30
     - `apps` ×24
     - `ui` ×11
     - `reports` ×9
     - `apps-core` ×7
     - `debug` ×6
+    - `shell` ×5
     - `config_v2` ×4
     - `framework` ×4
     - `infra` ×4
     - `page` ×4
-    - `shell` ×4
     - `conversations` ×3
     - `fields` ×3
     - `auth` ×2

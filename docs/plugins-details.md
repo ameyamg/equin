@@ -38296,7 +38296,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `formatterFor`
               - `prefsOf`
           - Cross-plugin:
-            - Imported by: 67 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
+            - Imported by: 68 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
               - `apps` ×27
               - `debug` ×9
               - `conversations` ×7
@@ -38312,6 +38312,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `integrations/google-maps/usage`
               - `page/inline-date`
               - `review`
+              - `shell/health-report`
               - `stats/responsiveness`
           - Exemptions:
             - Exempts itself from: `date-format/no-raw-date-format` — `core/internal/formatter.ts` (sanctioned)
@@ -43810,18 +43811,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenPageCanFetch`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 131 plugins — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
+        - Imported by: 132 plugins — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
           - `primitives` ×30
           - `apps` ×24
           - `ui` ×11
           - `reports` ×9
           - `apps-core` ×7
           - `debug` ×6
+          - `shell` ×5
           - `config_v2` ×4
           - `framework` ×4
           - `infra` ×4
           - `page` ×4
-          - `shell` ×4
           - `conversations` ×3
           - `fields` ×3
           - `auth` ×2
@@ -74526,13 +74527,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from:
           - `page-hosts-on-demand` — `web/index.ts` (sanctioned)
           - `react-compiler:no-silent-skips` — `web/internal/use-bar-activities.tsx` (debt)
-    - **`health-report`** — Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. An attention a row gives an `acknowledge` key draws Acknowledge: acknowledged, its row is shown as a grey info with Undo, while the dot and the verdict read it as ok, until its key changes. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor. Owns the health_acknowledgement table — one row per acknowledged health row (the condition key acknowledged, when) — served as the health-report.acknowledgements live collection (boot-preloaded), with the acknowledge upsert and the un-acknowledge delete.
+    - **`health-report`** — Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. An attention a row gives an `acknowledge` key draws Acknowledge: acknowledged, its row is shown as a grey info with Undo, while the dot and the verdict read it as ok, until its key changes. A failure whose causedBy names a HealthReport.Cause and lies inside one of that cause's outages is explained: not counted, no colour, listed grey under a '<label> since <time>' line first in the report, the cause's mark on the dot while its outage lasts or it explains a failure. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor. Owns the health_acknowledgement table — one row per acknowledged health row (the condition key acknowledged, when) — served as the health-report.acknowledgements live collection (boot-preloaded), with the acknowledge upsert and the un-acknowledge delete.
       - Web:
-        - Slots: `HealthReport.Row`
+        - Slots:
+          - `HealthReport.Row`
+          - `HealthReport.Cause`
         - Slot contributors: 26 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `HealthReport.Row` ×26
         - Contributes: `ActionBar.Lead` → `HealthReportButton`
-        - Uses: 41 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+        - Uses: 42 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `primitives/slot-render` ×7
           - `primitives/collapsible` ×4
           - `network/live/live-state` ×3
@@ -74540,6 +74543,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit` ×3
           - `primitives/css/status-dot` ×2
           - `primitives/error-boundary` ×2
+          - `fields/date/format.useDateFormatter`
           - `infra/endpoints.useFetchEndpoint`
           - `network/live.useLive`
           - `primitives/action-presentation.PanelActionRow`
@@ -74558,12 +74562,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/action-bar.ActionBar`
           - `ui/icons.Icon`
         - Exports (types):
+          - `CausedBy`
+          - `CauseFailure`
+          - `HealthCause`
           - `HealthInfo`
           - `HealthMark`
+          - `HealthOutage`
+          - `HealthOutages`
           - `HealthReportRow`
           - `HealthState`
           - `HealthStatus`
           - `InfoRow`
+          - `OwnFailure`
           - `SetItem`
           - `SetItemProps`
           - `SetRow`
@@ -74574,6 +74584,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `HealthLineView`
           - `HealthReport`
           - `HealthStepButton`
+          - `ownFailure`
       - Server:
         - Contributes:
           - `resource.declare` "health-report.acknowledgements"
@@ -74603,17 +74614,26 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/entities.entityRef`
           - `network/live.liveCollection`
         - Exports (types):
+          - `ActiveCause`
+          - `CausedBy`
+          - `CauseFailure`
+          - `CauseTimeline`
           - `DotMerge`
+          - `Explanation`
           - `GlanceProps`
           - `HealthAcknowledgement`
+          - `HealthCause`
           - `HealthInfo`
           - `HealthLevel`
           - `HealthMark`
           - `HealthMerge`
+          - `HealthOutage`
+          - `HealthOutages`
           - `HealthReportRow`
           - `HealthState`
           - `HealthStatus`
           - `InfoRow`
+          - `OwnFailure`
           - `ReportedStatus`
           - `RowLevel`
           - `SetItem`
@@ -74625,6 +74645,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `AcknowledgeBodySchema`
           - `acknowledgeHealthEndpoint`
           - `effectiveStatus`
+          - `explainedView`
+          - `explanationOf`
           - `healthAcknowledgementEntityRef`
           - `healthAcknowledgements`
           - `HealthAcknowledgementSchema`
@@ -74635,11 +74657,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `levelOf`
           - `mergeDot`
           - `mergeHealth`
+          - `ongoingOutage`
+          - `outageContains`
+          - `ownFailure`
           - `placeRows`
           - `standsOut`
           - `UnacknowledgeBodySchema`
           - `unacknowledgeHealthEndpoint`
           - `verdictOf`
+          - `viewOf`
       - Cross-plugin:
         - Uses tokens:
           - `ui/tokens/color-palette --destructive`

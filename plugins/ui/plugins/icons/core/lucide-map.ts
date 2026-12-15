@@ -479,6 +479,7 @@ export const LUCIDE_MAP = {
   "web-asset": "app-window",
   webhook: "webhook",
   widgets: "blocks",
+  "wifi-off": "wifi-off",
   "wifi-tethering": "radio",
   work: "briefcase",
   "wrap-text": "text-wrap",

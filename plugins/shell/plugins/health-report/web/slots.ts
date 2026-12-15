@@ -1,5 +1,6 @@
 import { defineRenderSlot } from "@plugins/primitives/plugins/slot-render/web";
-import type { HealthReportRow } from "../core";
+import { defineSlot } from "@plugins/framework/plugins/web-sdk/core";
+import type { HealthCause, HealthReportRow } from "../core";
 
 /**
  * The health report's one extension point.
@@ -25,4 +26,21 @@ export const HealthReport = {
   Row: defineRenderSlot<HealthReportRow>({
     docLabel: (row) => (row.kind === "info" ? row.id : row.title),
   }),
+  /**
+   * Something outside every row that makes rows fail (the machine offline),
+   * with its recent outages. A row names it in its failure's `causedBy`; a
+   * failure inside one of its outages is folded under it (`mergeDot`). A data
+   * slot: the report draws each active cause itself, first, in contribution
+   * order.
+   *
+   * ```ts
+   * HealthReport.Cause({
+   *   id: "internet",
+   *   label: "Offline",
+   *   icon: symbol("wifi-off"),
+   *   useOutages: useInternetOutages, // () => HealthOutages
+   * })
+   * ```
+   */
+  Cause: defineSlot<HealthCause>({ docLabel: (cause) => cause.id }),
 };

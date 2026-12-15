@@ -1,5 +1,13 @@
 export type {
+  ActiveCause,
+  CausedBy,
+  CauseFailure,
+  CauseTimeline,
   DotMerge,
+  HealthCause,
+  HealthOutage,
+  HealthOutages,
+  OwnFailure,
   GlanceProps,
   HealthInfo,
   HealthLevel,
@@ -16,6 +24,15 @@ export type {
   SetRows,
   StatusRow,
 } from "./types";
+export {
+  explainedView,
+  explanationOf,
+  ongoingOutage,
+  outageContains,
+  ownFailure,
+  viewOf,
+  type Explanation,
+} from "./causes";
 export {
   isAcknowledged,
   isPending,

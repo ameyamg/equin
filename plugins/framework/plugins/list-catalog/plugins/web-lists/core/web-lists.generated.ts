@@ -457,6 +457,7 @@ export const webLists: readonly WebListDeclaration[] = [
   {"id":"shell.action-bar.item","plugin":"shell.action-bar","key":"item","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"shell.action-bar.lead","plugin":"shell.action-bar","key":"lead","meta":{"kind":"render","reorderable":true,"layoutNodes":true,"companions":true},"inMain":true},
   {"id":"shell.action-bar.view-option","plugin":"shell.action-bar","key":"view-option","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
+  {"id":"shell.health-report.cause","plugin":"shell.health-report","key":"cause","meta":{"kind":"slot","reorderable":false,"layoutNodes":false},"inMain":true},
   {"id":"shell.health-report.row","plugin":"shell.health-report","key":"row","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"shell.notifications.action","plugin":"shell.notifications","key":"action","meta":{"kind":"slot","reorderable":false,"layoutNodes":false},"inMain":true},
   {"id":"shell.notifications.pane.notification-actions","plugin":"shell.notifications.pane","key":"notification-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},

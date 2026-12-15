@@ -53,7 +53,7 @@ browser, month first, day first).
     - `formatterFor`
     - `prefsOf`
 - Cross-plugin:
-  - Imported by: 67 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 68 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×27
     - `debug` ×9
     - `conversations` ×7
@@ -69,6 +69,7 @@ browser, month first, day first).
     - `integrations/google-maps/usage`
     - `page/inline-date`
     - `review`
+    - `shell/health-report`
     - `stats/responsiveness`
 - Exemptions:
   - Exempts itself from: `date-format/no-raw-date-format` — `core/internal/formatter.ts` (sanctioned)
