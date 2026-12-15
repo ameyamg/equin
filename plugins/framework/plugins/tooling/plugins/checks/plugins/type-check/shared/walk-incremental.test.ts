@@ -37,10 +37,10 @@ import { dirname, join } from "path";
 import ts from "typescript";
 import { signatureEmitOptions } from "./emit-options";
 import { compareResults, fullCheck } from "./full-check";
-import { inProcessBatches } from "./batch-run";
+import { inProcessBatches, OverBudget, refuseBatches } from "./batch-run";
 import { createSourceFileCache } from "./name-host";
 import { splitKey } from "./name-records";
-import { runNameCheck, type NameRunOutput } from "./name-run";
+import { runNameCheck, type LintHook, type NameRunOutput } from "./name-run";
 import {
   bufferedNameStore,
   memoryNameStore,
@@ -667,4 +667,107 @@ test("a run that throws writes no base: the next run walks from the last one", a
   }
   expect(String(thrown)).toContain("no blob");
   expect(wstore.pointer(tree)).toBeUndefined();
+});
+
+/**
+ * A base of CHAIN, then a run over CHAIN with one leaf edited, through a
+ * refusing batching of `bound` and a lint hook sending every file whose typed
+ * lint is always wanted — as when a typed rule moved. What the run did:
+ * thrown, and how often the lint that needs no program ran.
+ */
+async function rulesMovedRun(
+  bound: number,
+): Promise<{ thrown: unknown; before: number; files: number }> {
+  const root = freshRoot();
+  const store = memoryNameStore();
+  const wstore = openWalkBaseStore();
+  const list = Object.keys(CHAIN).sort();
+  const runOver = (
+    files: Record<string, string>,
+    tree: string,
+    base: OpenedWalkBase,
+    extra: { lint?: LintHook; batching?: ReturnType<typeof refuseBatches> },
+  ) =>
+    runNameCheck({
+      view: viewOf(root, files, tree),
+      options: optionsFor(root),
+      roots: list,
+      engine: "fixture",
+      store,
+      cache: createSourceFileCache(),
+      onMiss: "throw",
+      base,
+      ...extra,
+    });
+  writeTree(root, CHAIN, {});
+  const t0 = nextTree();
+  const first = await runOver(CHAIN, t0, { kind: "none", reason: "first" }, {});
+  const written = writeWalkBase({
+    store: wstore,
+    treeHash: t0,
+    checkout: root,
+    global: first.walk.global,
+    globals: first.walk.globals,
+    listings: first.walk.listings,
+    view: viewOf(root, CHAIN, t0),
+    base: first.walk.base,
+    files: first.walk.files,
+    removed: first.walk.removed,
+    meaning: first.walk.meaning,
+    touch: (p, f) => store.touch(p, f.v, f.c, f.r),
+  });
+  const edited = {
+    ...CHAIN,
+    "lone.ts": "export const lone = 1;\nconst unused = 2;\nvoid unused;\n",
+  };
+  writeTree(root, edited, CHAIN);
+  let before = 0;
+  const lint: LintHook = {
+    beforeProgram() {
+      before++;
+      return Promise.resolve();
+    },
+    wants: () => true,
+    run: () => Promise.resolve(),
+    spec: () => undefined,
+    lintIn: () => Promise.resolve({}),
+    adopt() {},
+    discard() {},
+    jobs: list,
+  };
+  let thrown: unknown;
+  try {
+    await runOver(
+      edited,
+      nextTree(),
+      openWalkBase(wstore, written.hash, "t0"),
+      {
+        lint,
+        batching: refuseBatches(bound),
+      },
+    );
+  } catch (err) {
+    thrown = err;
+  }
+  return { thrown, before, files: list.length };
+}
+
+test("a small run refuses before program 1 when the fixed files program 2 must lint already outgrow its bound", async () => {
+  // A typed rule moved: every carried file is sent to be linted under its
+  // base key, so program 2 holds them all. Program 1 (the one edited file)
+  // fits the bound; were it built first, the lint that needs no program
+  // (every carried file's moved syntactic groups) would run and be thrown
+  // away when program 2 is refused.
+  const { thrown, before, files } = await rulesMovedRun(2);
+  expect(thrown).toBeInstanceOf(OverBudget);
+  // Every file but the edited one is fixed, and program 2 must hold it.
+  expect((thrown as OverBudget).sources).toBe(files - 1);
+  expect(before).toBe(0);
+});
+
+test("a small run whose bound holds those fixed files builds program 1 as before", async () => {
+  const { thrown, before } = await rulesMovedRun(Object.keys(CHAIN).length);
+  expect(thrown).toBeUndefined();
+  // The hook is called before each program built here (it is idempotent).
+  expect(before).toBeGreaterThan(0);
 });

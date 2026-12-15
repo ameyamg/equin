@@ -138,7 +138,8 @@ export type WorkerAdmission =
  * the worker runs: its mode, and the files it is sent to lint (each one is a
  * source of some program, so more than the bound can never fit). The program
  * sizes themselves are known only inside the worker, which refuses past the
- * bound.
+ * bound — as soon as it knows one (a lint-rules move's carried files, before
+ * program 1: `../../shared/name-run.ts`), so a refused attempt costs seconds.
  */
 function heavyFromTheStart(
   tscMode: TypeCheckWorkerJob["tscMode"],

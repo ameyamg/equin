@@ -34,6 +34,7 @@ import type { TscPredictionMiss } from "../core";
 import {
   checkSet,
   ContractMissing,
+  OverBudget,
   type BatchContext,
   type BatchLintOut,
   type BatchLintSpec,
@@ -821,6 +822,25 @@ async function walkAndCheck(a: Attempt): Promise<NameRunOutput> {
     global,
   };
   batchCtx.globals = globals;
+
+  // ── Program 2's floor, known before program 1 ──
+  // A fixed file sent to be linted whose typed lint must run under its base
+  // key is held in program 2 (the lint-only loop below): when typed rules
+  // moved, that is every file the base carries. A worker that refuses a
+  // program over its bound refuses it NOW, before program 1 is built — whose
+  // `beforeProgram` would run every carried file's moved syntactic groups
+  // (2026-12-15: a lint-rules move spent 429 CPU-s in a light attempt, then
+  // refused program 2's 21,816 sources and threw all of it away). A floor,
+  // never more: such a file can only leave program 2 if the walk later moves
+  // its key AND a result under the new key is already stored.
+  if (input.batching?.refuses === true && input.lint?.jobs !== undefined) {
+    let floor = 0;
+    for (const p of input.lint.jobs) {
+      if (files.has(p) || !sourceSet.has(p)) continue;
+      if (input.lint.wants(p, base!.file(p)!.r)) floor++;
+    }
+    if (floor > input.batching.k) throw new OverBudget(floor, input.batching.k);
+  }
 
   // ── Program 1 ──
   let served = new Map<string, string>();

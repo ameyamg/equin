@@ -64,11 +64,12 @@ export class ContractMissing extends Error {
  */
 export class OverBudget extends Error {
   constructor(
+    /** The program's size — or, refused before it was built, a floor on it. */
     readonly sources: number,
     readonly bound: number,
   ) {
     super(
-      `type-check: a program of ${sources} sources, over this worker's bound of ${bound}`,
+      `type-check: a program of at least ${sources} sources, over this worker's bound of ${bound}`,
     );
     this.name = "OverBudget";
   }
@@ -81,6 +82,7 @@ export class OverBudget extends Error {
 export function refuseBatches(bound: number): Batching {
   return {
     k: bound,
+    refuses: true,
     open(_ctx, sources) {
       throw new OverBudget(sources, bound);
     },
@@ -173,6 +175,13 @@ export interface BatchRunner {
 export interface Batching {
   /** The most files one program holds (an import cycle larger is one batch). */
   k: number;
+  /**
+   * Whether a set of more than `k` files is refused (`OverBudget`) rather than
+   * batched: a SMALL run's (`refuseBatches`). Read by the walk to refuse as
+   * soon as a program is known to outgrow `k`, before any work a later
+   * refusal would throw away (`./name-run.ts`).
+   */
+  refuses: boolean;
   /** Open a runner for a set of `sources` files (more than `k`). */
   open(ctx: BatchContext, sources: number): BatchRunner;
 }
@@ -582,6 +591,7 @@ async function checkInBatches(
 export function inProcessBatches(k: number): Batching {
   return {
     k,
+    refuses: false,
     open(ctx) {
       const published = new Map<string, string>();
       return {

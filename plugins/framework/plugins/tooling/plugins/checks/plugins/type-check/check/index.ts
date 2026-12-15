@@ -124,7 +124,7 @@ async function runWorker(
 
 // Which pool the worker was admitted through (one line per run), e.g.
 // "type-check worker repo: admitted light (type-check-light)", or
-// "… admitted heavy (type-check-worker), escalated: a program of 409 sources
+// "… admitted heavy (type-check-worker), escalated: a program of at least 409 sources
 // > 100; the light attempt cpu 3.1s, wall 4.0s". What says whether the small
 // pool is sized right: escalations, and what each one wasted.
 function admissionLine(label: string, a: WorkerAdmission): string {
@@ -136,7 +136,7 @@ function admissionLine(label: string, a: WorkerAdmission): string {
     a.lightCpuMicros === undefined
       ? ""
       : `cpu ${(a.lightCpuMicros / 1e6).toFixed(1)}s, `;
-  return `${label}: admitted heavy (type-check-worker), escalated: a program of ${a.sources} sources > ${a.bound}; the light attempt ${cpu}wall ${seconds(a.lightWallMs)}s`;
+  return `${label}: admitted heavy (type-check-worker), escalated: a program of at least ${a.sources} sources > ${a.bound}; the light attempt ${cpu}wall ${seconds(a.lightWallMs)}s`;
 }
 
 // Which scheduling tier the worker runs in, and why — one greppable line beside

@@ -58,6 +58,7 @@ export function processBatches(opts: {
 }): Batching {
   return {
     k: opts.k,
+    refuses: false,
     open(ctx) {
       const spool = asAppPath(
         mkdtempSync(join(opts.scratch, "type-check-batches-")),
