@@ -347,6 +347,16 @@ following siblings. So a collapsed container always paints one line, whatever a 
 - **You cannot restructure what you cannot see**: on a collapsed container's borrowed
   line, Backspace-at-start and Shift+Tab resolve to `{type:"expand"}`.
 - **A block is born expanded** (every creation path).
+- **A fold moves** (`virtual-rows/row-fold`): `SelectionLayer` runs `useRowFold`
+  over `flat`, its open set every row's `expanded` — so a collapse or expand
+  folds whoever wrote it (this viewer, another tab, an agent), and the chevron's
+  `aria-expanded` is `fold.disclosure(id)`, never hand-written. What is PLACED on
+  the grid (rows, frames, rail seats, feet, bands) is resolved over
+  `fold.items` (`flat` plus the rows folding away, inert); what the caret,
+  keyboard and selection walk stays `flat`, and `blockRowsIn` skips inert rows
+  (no drop, marquee or pointer read lands on one). Accepted: a container frame
+  spans the rows as drawn, so it holds its old extent through a collapse and
+  takes its new one at once on an expand — it snaps where the rows glide.
 - **Read-only surfaces, markdown, copy/paste and search ignore the fold** — collapse
   is editing-surface view state.
 
@@ -986,7 +996,8 @@ overhang, no change; rounding stays at the run's ends.
 
 > A row that another writer (an agent, another tab) adds while the page is open
 > eases in (`<Arrival>`, `primitives/css/motion`: slot opens, row fades) so a live
-> write reads as one build, not a series of jolts. Nothing else animates.
+> write reads as one build, not a series of jolts. Besides a fold (*A container
+> folds to its borrowed line*), nothing else animates.
 
 - **Who decides**: `arrivedRemotely(block)` on the context, read at the row
   cell's mount — in server truth now, in no push this editor already rendered,
@@ -2365,7 +2376,7 @@ mint a dangling one.
     - `Editor.TurnInto` ×2
     - `Editor.BlockMenuItem` ← `page.open-as-page`
   - Contributes: `IdKinds.Kind` "block"
-  - Uses: 110 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 112 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/live-state` ×6
     - `primitives/text-editor/caret-trigger` ×5
     - `primitives/undo-redo` ×5
@@ -2391,6 +2402,7 @@ mint a dangling one.
     - `primitives/dom/scroll-reveal` ×2
     - `primitives/latest-ref` ×2
     - `primitives/text-editor/token-extension/node` ×2
+    - `primitives/virtual-rows/row-fold` ×2
     - `ids.IdKinds`
     - `primitives/announce.announce`
     - `primitives/copy-to-clipboard.useCopyToClipboard`

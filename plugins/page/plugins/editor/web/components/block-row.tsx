@@ -24,6 +24,7 @@ import {
   isSelectAllKey,
 } from "../internal/select-all-ladder";
 import "./block-document-scale.css";
+import type { RowFoldTriggerProps } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 
 /** Where a row's first line is centred, measured from the row's top edge. */
@@ -121,6 +122,7 @@ export function BlockRow({
   isSelected,
   dropZone,
   seat,
+  disclosure,
 }: {
   block: Block;
   depth: number;
@@ -153,6 +155,10 @@ export function BlockRow({
    * what makes a control targeting the wrong block unwriteable.
    */
   seat: RailSeat;
+  /** The block list's fold triggers (`useRowFold().disclosure`), handed to the
+   * rail's chevron: its `aria-expanded` is read from the open set the rows
+   * were drawn under. */
+  disclosure: (blockId: string) => RowFoldTriggerProps;
 }) {
   const { focusedBlockId, makeBlockAPI, loadingBelow, failedBelow } =
     useBlockEditor();
@@ -331,7 +337,7 @@ export function BlockRow({
       }
     >
       <SelectionMarker isSelected={isSelected} />
-      <BlockRail seat={seat} />
+      <BlockRail seat={seat} disclosure={disclosure} />
       {/* Shift+click anywhere on the row extends the block selection instead of
           placing a caret. mousedown + preventDefault stops the text selection /
           focus that a click would otherwise start.

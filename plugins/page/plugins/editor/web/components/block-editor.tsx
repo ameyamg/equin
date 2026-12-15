@@ -101,6 +101,10 @@ import {
 } from "../slots";
 import { computeFrameSpans, type FlatBlock } from "../internal/block-frames";
 import { flattenVisible, subtreeOf } from "../internal/flatten-blocks";
+import {
+  useRowFold,
+  type RowFoldProps,
+} from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import { resolveFramePadInsets, resolveRailSeats } from "../internal/rail-seat";
 import { resolveFrameFeet, type FootSeat } from "../internal/frame-foot";
 import {
@@ -217,6 +221,11 @@ function isCaretHost(el: HTMLElement): boolean {
 // Takes the ROWS rather than finding them, because there is no such thing as
 // "the" rows of the document: two page panes side by side are two editors, each
 // with its own. See `blockRows` below.
+/** A flat row's fold key: its block id (the key space of `openKeys`). */
+function flatBlockKey(f: FlatBlock): string {
+  return f.block.id;
+}
+
 function rowAtPointer(
   els: readonly HTMLElement[],
   y: number,
@@ -292,6 +301,7 @@ function PageBlockDocsHold({ pageId }: { pageId: string }) {
  * change to any `gridRow` arithmetic — see `components/frame-foot.tsx`.
  */
 function RowCell({
+  fold,
   blockId,
   row,
   arrived,
@@ -300,6 +310,9 @@ function RowCell({
   onOverhang,
   children,
 }: {
+  /** The row's fold box (`useRowFold().rowProps`): a row folding away stays
+   * drawn, inert, until the fold ends. */
+  fold: RowFoldProps;
   blockId: string;
   row: number;
   /** Another writer added this block while the page was open
@@ -319,6 +332,7 @@ function RowCell({
   const setFrameHover = useSetFrameHover();
   return (
     <div
+      {...fold}
       // eslint-disable-next-line layout/no-adhoc-layout -- explicit grid line placement keeps rows ordered independently of the frames; not a ramp-expressible anchor
       className="col-start-1"
       style={{ gridRow: row + 1 }}
@@ -2290,9 +2304,27 @@ function SelectionLayer({
   // boundary, remounting the block's Lexical instance and losing the caret.
   const isFramed = useIsFramedBlock();
   const frameGeometry = useFrameGeometry();
+
+  // Collapsing or expanding a block's children folds (`virtual-rows/row-fold`):
+  // the open set is the `expanded` of every line `flat` draws — the state it
+  // was flattened under, whoever flipped it (this viewer, another tab, an
+  // agent) — so the fold reads its own toggles. Drawn lines only: a key of a
+  // hidden descendant or of a block outside the zoom bounds no line, and its
+  // coming or going (deleting a collapsed container) would read an ordinary
+  // edit as a toggle. `drawn` is `flat` plus the rows still folding
+  // away, in their old places and inert: everything PLACED on the grid (rows,
+  // frames, rail seats, feet, bands) is resolved over it, while everything the
+  // caret, the keyboard and the selection walk stays `flat`. A frame spans the
+  // rows as drawn, so it snaps to its new extent when the fold ends.
+  const openKeys = useMemo(
+    () => new Set(flat.filter((f) => f.block.expanded).map((f) => f.block.id)),
+    [flat],
+  );
+  const fold = useRowFold({ items: flat, getKey: flatBlockKey, openKeys });
+  const drawn = fold.items;
   const frameSpans = useMemo(
-    () => computeFrameSpans(flat, isFramed),
-    [flat, isFramed],
+    () => computeFrameSpans(drawn, isFramed),
+    [drawn, isFramed],
   );
 
   // Every row's RAIL SEAT — where its hover controls sit, WHICH BLOCK they act
@@ -2316,14 +2348,14 @@ function SelectionLayer({
   const railSeats = useMemo(
     () =>
       resolveRailSeats(
-        flat,
+        drawn,
         frameSpans,
         handleOf,
         (t) => frameGeometry.get(t)?.pads === true,
         (t) => frameGeometry.get(t)?.absorbs === true,
         hasFoot,
       ),
-    [flat, frameSpans, handleOf, frameGeometry, hasFoot],
+    [drawn, frameSpans, handleOf, frameGeometry, hasFoot],
   );
   // Each frame's OWN box insets. Per-FRAME, where the seats are per-row, and
   // deliberately not derived from a seat: a vertical side depends on whether an
@@ -2332,22 +2364,22 @@ function SelectionLayer({
   const frameInsets = useMemo(
     () =>
       resolveFramePadInsets(
-        flat,
+        drawn,
         frameSpans,
         handleOf,
         (t) => frameGeometry.get(t)?.pads === true,
         hasFoot,
       ),
-    [flat, frameSpans, handleOf, frameGeometry, hasFoot],
+    [drawn, frameSpans, handleOf, frameGeometry, hasFoot],
   );
   // Each footed container's foot, placed. Per-FRAME like the insets (a foot
   // belongs to a card, at whatever row that card's box ends), then grouped by
   // row for the cells that host them — innermost first within a row, which is
   // the order their pads stack in below them.
   const feetByRow = useMemo(() => {
-    const out: FootSeat[][] = flat.map(() => []);
+    const out: FootSeat[][] = drawn.map(() => []);
     for (const seat of resolveFrameFeet(
-      flat,
+      drawn,
       frameSpans,
       (t) => frameGeometry.get(t)?.pads === true,
       (t) => frameGeometry.get(t)?.absorbs === true,
@@ -2355,20 +2387,20 @@ function SelectionLayer({
     ))
       out[seat.row]!.push(seat);
     return out;
-  }, [flat, frameSpans, frameGeometry, hasFoot]);
+  }, [drawn, frameSpans, frameGeometry, hasFoot]);
 
   // Which container frames cover each row, outermost first. It is what a row
   // hands the hover store on the way in, so a card's corner name can reveal
   // itself: the frame is a grid SIBLING of the rows it spans, so no ancestor
   // exists for a CSS `:hover` to travel up — see `internal/frame-hover.ts`.
   const frameIdsByRow = useMemo(() => {
-    const out: string[][] = flat.map(() => []);
+    const out: string[][] = drawn.map(() => []);
     for (const span of frameSpans) {
       for (let i = span.start; i <= span.end; i += 1)
         out[i]!.push(span.block.id);
     }
     return out;
-  }, [flat, frameSpans]);
+  }, [drawn, frameSpans]);
 
   // The selection highlight, as runs of consecutive selected LINES rather than
   // one box per row — see `internal/selection-bands.ts` for why that is the
@@ -2433,8 +2465,8 @@ function SelectionLayer({
     [],
   );
   const selectionBands = useMemo(
-    () => resolveSelectionBands(flat, frameSpans, painted, rowOverhangs),
-    [flat, frameSpans, painted, rowOverhangs],
+    () => resolveSelectionBands(drawn, frameSpans, painted, rowOverhangs),
+    [drawn, frameSpans, painted, rowOverhangs],
   );
   // A span END that leaves the document (another client deleted the line, an
   // undo removed it) leaves offsets into nothing: the span is gone with it.
@@ -2446,6 +2478,9 @@ function SelectionLayer({
     if (!has(textSpan.from.blockId) || !has(textSpan.to.blockId))
       clearSelection();
   }, [textSpan, flat, clearSelection]);
+
+  // eslint-disable-next-line layout/no-adhoc-layout -- the block list is a single-column grid so container frames can span row lines; the ramp has no primitive for line-spanning overlays
+  const blockGridClass = cn("relative grid grid-cols-1", contentClassName);
 
   return (
     <SelectionControlProvider value={selectionControl}>
@@ -2584,56 +2619,56 @@ function SelectionLayer({
             {/* The dormant lines' chip reads, held while a line is far from
                 the screen and batched per collection (internal/line-reads). */}
             <LineReadsHost>
-            {/* The pointer-inside-this-card signal, scoped to this block list.
+              {/* The pointer-inside-this-card signal, scoped to this block list.
                 It wraps the grid rather than the whole surface so the store dies
                 with the list it describes, and it adds no DOM. */}
-            <SurfaceWidthContext value={surfaceWidth}>
-              <FrameHoverProvider>
-                <div
-                  ref={publishContentRef}
-                  // eslint-disable-next-line layout/no-adhoc-layout -- the block list is a single-column grid so container frames can span row lines; the ramp has no primitive for line-spanning overlays
-                  className={cn("relative grid grid-cols-1", contentClassName)}
-                  style={{ paddingLeft: 0, paddingRight: BLOCK_GUTTER }}
-                  {...{ [BLOCK_GRID_ATTR]: "" }}
-                >
-                  {/* Frames first in DOM order so they paint BEHIND the rows they
+              <SurfaceWidthContext value={surfaceWidth}>
+                <FrameHoverProvider>
+                  <div
+                    ref={publishContentRef}
+                    className={blockGridClass}
+                    style={{ paddingLeft: 0, paddingRight: BLOCK_GUTTER }}
+                    {...{ [BLOCK_GRID_ATTR]: "" }}
+                    {...fold.hostProps}
+                  >
+                    {/* Frames first in DOM order so they paint BEHIND the rows they
                   span (equal stacking level → document order decides). */}
-                  {frameSpans.map((span) => {
-                    const seat = railSeats[span.start];
-                    const insets = frameInsets.get(span.block.id);
-                    return (
-                      <div
-                        key={`frame:${span.block.id}`}
-                        // eslint-disable-next-line layout/no-adhoc-layout -- grid-row span placement is the point of this element; `relative` gives the frame a positioned box to paint into
-                        className="pointer-events-none relative col-start-1"
-                        style={{
-                          gridRow: `${span.start + 1} / ${span.end + 2}`,
-                        }}
-                      >
-                        <Editor.BlockFrame.Dispatch
-                          type={span.block.type}
-                          data={span.block.data}
-                          blockId={span.block.id}
-                          // The container's OWN content edge — so the box lands on
-                          // the prose x however deeply the cards nest.
-                          inset={blockContentLeft(
-                            span.depth,
-                            seat?.absorbedIndent ?? 0,
-                          )}
-                          // Three DIFFERENT counts, resolved together above: the
-                          // right edge clears every enclosing frame, while a
-                          // vertical edge clears only the ones whose pad is
-                          // reserved on this frame's own opening / closing row. A
-                          // `"rule"` container is in none of them, so its bar spans
-                          // its rows exactly.
-                          rightInset={framePadX(insets?.right ?? 0)}
-                          topInset={framePadY(insets?.top ?? 0)}
-                          bottomInset={framePadY(insets?.bottom ?? 0)}
-                        />
-                      </div>
-                    );
-                  })}
-                  {/* The block-selection highlight, over the frames and under the
+                    {frameSpans.map((span) => {
+                      const seat = railSeats[span.start];
+                      const insets = frameInsets.get(span.block.id);
+                      return (
+                        <div
+                          key={`frame:${span.block.id}`}
+                          // eslint-disable-next-line layout/no-adhoc-layout -- grid-row span placement is the point of this element; `relative` gives the frame a positioned box to paint into
+                          className="pointer-events-none relative col-start-1"
+                          style={{
+                            gridRow: `${span.start + 1} / ${span.end + 2}`,
+                          }}
+                        >
+                          <Editor.BlockFrame.Dispatch
+                            type={span.block.type}
+                            data={span.block.data}
+                            blockId={span.block.id}
+                            // The container's OWN content edge — so the box lands on
+                            // the prose x however deeply the cards nest.
+                            inset={blockContentLeft(
+                              span.depth,
+                              seat?.absorbedIndent ?? 0,
+                            )}
+                            // Three DIFFERENT counts, resolved together above: the
+                            // right edge clears every enclosing frame, while a
+                            // vertical edge clears only the ones whose pad is
+                            // reserved on this frame's own opening / closing row. A
+                            // `"rule"` container is in none of them, so its bar spans
+                            // its rows exactly.
+                            rightInset={framePadX(insets?.right ?? 0)}
+                            topInset={framePadY(insets?.top ?? 0)}
+                            bottomInset={framePadY(insets?.bottom ?? 0)}
+                          />
+                        </div>
+                      );
+                    })}
+                    {/* The block-selection highlight, over the frames and under the
                   rows. It is resolved here — with the whole flatten in view —
                   rather than per row, because "is the line above me selected
                   too" is not knowable from a row alone, and it is the answer to
@@ -2641,62 +2676,64 @@ function SelectionLayer({
                   passage. A selected CONTAINER needs no special case either: it
                   paints over its frame span, which is what covers a zero-height
                   anchor row's box. */}
-                  {serverSync
-                    ? textPageIds.map((id) => (
-                        <PageBlockDocsHold key={id} pageId={id} />
-                      ))
-                    : null}
-                  <SelectionBands bands={selectionBands} />
-                  {spanPaint && (
-                    <TextSpanHighlight
-                      lines={spanPaint.lines}
-                      readsOf={textReadsOf}
-                      subscribeReads={subscribeTextReads}
-                      readsVersion={textReadsVersion}
-                    />
-                  )}
-                  {flat.map((f, i) => (
-                    <RowCell
-                      key={f.block.id}
-                      blockId={f.block.id}
-                      row={i}
-                      arrived={arrivals.get(f.block.id) ?? false}
-                      frames={frameIdsByRow[i]!}
-                      feet={feetByRow[i]!}
-                      onOverhang={reportRowOverhang}
-                    >
-                      <BlockRow
-                        block={f.block}
-                        depth={f.depth}
-                        hasVisibleChildren={f.firstVisibleChildType !== null}
-                        ordinal={f.ordinal}
-                        seat={railSeats[i]!}
-                        isSelected={painted.has(f.block.id)}
-                        isDragging={
-                          activeId === f.block.id ||
-                          (bulkDrag?.subtree.has(f.block.id) ?? false)
-                        }
-                        dropZone={
-                          activeDropTarget?.id === f.block.id
-                            ? activeDropTarget.zone
-                            : null
-                        }
+                    {serverSync
+                      ? textPageIds.map((id) => (
+                          <PageBlockDocsHold key={id} pageId={id} />
+                        ))
+                      : null}
+                    <SelectionBands bands={selectionBands} />
+                    {spanPaint && (
+                      <TextSpanHighlight
+                        lines={spanPaint.lines}
+                        readsOf={textReadsOf}
+                        subscribeReads={subscribeTextReads}
+                        readsVersion={textReadsVersion}
                       />
-                    </RowCell>
-                  ))}
-                  {marquee && (
-                    <div
-                      // The lasso is drawn OVER the blocks it is sweeping, so its
-                      // fill stays fainter than the selection band underneath it —
-                      // it reads as the gesture, not as a second highlight.
-                      // eslint-disable-next-line layout/no-adhoc-layout -- marquee rectangle positioned via JS-computed top/height coords (inset-x-2 insets its sides within the content box); not a ramp-expressible anchor
-                      className="bg-primary/5 border-primary/25 pointer-events-none absolute inset-x-2 z-base rounded-sm border"
-                      style={{ top: marquee.top, height: marquee.height }}
-                    />
-                  )}
-                </div>
-              </FrameHoverProvider>
-            </SurfaceWidthContext>
+                    )}
+                    {drawn.map((f, i) => (
+                      <RowCell
+                        key={f.block.id}
+                        fold={fold.rowProps(f.block.id)}
+                        blockId={f.block.id}
+                        row={i}
+                        arrived={arrivals.get(f.block.id) ?? false}
+                        frames={frameIdsByRow[i]!}
+                        feet={feetByRow[i]!}
+                        onOverhang={reportRowOverhang}
+                      >
+                        <BlockRow
+                          block={f.block}
+                          depth={f.depth}
+                          hasVisibleChildren={f.firstVisibleChildType !== null}
+                          ordinal={f.ordinal}
+                          seat={railSeats[i]!}
+                          disclosure={fold.disclosure}
+                          isSelected={painted.has(f.block.id)}
+                          isDragging={
+                            activeId === f.block.id ||
+                            (bulkDrag?.subtree.has(f.block.id) ?? false)
+                          }
+                          dropZone={
+                            activeDropTarget?.id === f.block.id
+                              ? activeDropTarget.zone
+                              : null
+                          }
+                        />
+                      </RowCell>
+                    ))}
+                    {marquee && (
+                      <div
+                        // The lasso is drawn OVER the blocks it is sweeping, so its
+                        // fill stays fainter than the selection band underneath it —
+                        // it reads as the gesture, not as a second highlight.
+                        // eslint-disable-next-line layout/no-adhoc-layout -- marquee rectangle positioned via JS-computed top/height coords (inset-x-2 insets its sides within the content box); not a ramp-expressible anchor
+                        className="bg-primary/5 border-primary/25 pointer-events-none absolute inset-x-2 z-base rounded-sm border"
+                        style={{ top: marquee.top, height: marquee.height }}
+                      />
+                    )}
+                  </div>
+                </FrameHoverProvider>
+              </SurfaceWidthContext>
             </LineReadsHost>
           </Overlay>
         </ContentScope>

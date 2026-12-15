@@ -30,7 +30,12 @@ export const blockContentScope = defineDomScope<HTMLDivElement>({
  * to call this without having named an editor first.
  */
 export function blockRowsIn(root: HTMLElement): readonly HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>("[data-block-id]")];
+  // A row folding away (`useRowFold`: still drawn, `inert`, until the fold
+  // ends) is no longer in the document: a drop, a marquee or a pointer read
+  // never lands on it.
+  return [...root.querySelectorAll<HTMLElement>("[data-block-id]")].filter(
+    (el) => el.closest<HTMLElement>("[data-row-fold]")?.inert !== true,
+  );
 }
 
 /**

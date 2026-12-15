@@ -5,6 +5,7 @@ import { useBlockEditor } from "../block-editor-context";
 import { useInsertBlockBelow } from "./use-insert-block-below";
 import { BlockActionsMenu } from "./block-actions-menu";
 import type { RailSeat } from "../internal/rail-seat";
+import type { RowFoldTriggerProps } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 
@@ -100,7 +101,14 @@ function RailButton({ left, className, ref, ...rest }: RailButtonProps) {
  * Every control is a `RailButton` — read its note before adding a fourth one, or
  * before writing a raw `<button>` beside them.
  */
-export function BlockRail({ seat }: { seat: RailSeat }) {
+export function BlockRail({
+  seat,
+  disclosure,
+}: {
+  seat: RailSeat;
+  /** The fold trigger of a block's children (`useRowFold().disclosure`). */
+  disclosure: (blockId: string) => RowFoldTriggerProps;
+}) {
   const { makeBlockAPI, scope } = useBlockEditor();
   const insertBelow = useInsertBlockBelow();
   const owner = seat.owner.block;
@@ -127,12 +135,14 @@ export function BlockRail({ seat }: { seat: RailSeat }) {
           chevron of its own keeps the single slot, because the container has a
           popover fallback and the child has none (see `resolveRailSeats`).
           Closest to the content; pinned visible while collapsed so hidden
-          content is discoverable, otherwise hover-only like the +/drag cluster. */}
+          content is discoverable, otherwise hover-only like the +/drag cluster.
+          Its trigger props come from the block list's fold, so the children
+          it opens and closes fold with motion (`useRowFold`). */}
       {chevron && (
         <RailButton
           left={seat.left - 20}
           aria-label={chevron.collapsed ? "Expand" : "Collapse"}
-          aria-expanded={!chevron.collapsed}
+          {...disclosure(chevron.blockId)}
           data-chevron-for={chevron.blockId}
           onClick={() =>
             makeBlockAPI(chevron.blockId).setExpanded(chevron.collapsed)

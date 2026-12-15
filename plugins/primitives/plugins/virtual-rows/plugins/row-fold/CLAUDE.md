@@ -65,8 +65,9 @@ every row below it each frame; tree CLAUDE.md, "Rows are flat").
   through it. An owner whose open set is re-derived by something that is no
   disclosure (the review's folds start open by comparing the shown columns)
   remounts the column on that change (`key`), so it lands as it is.
-- **A renderer placing rows itself** (a window, a grid's subgrid rows) calls
-  `useRowFold` and spreads `hostProps` and `rowProps(key)` itself.
+- **A renderer placing rows itself** (a window, a grid's subgrid rows, the
+  page editor's block grid) calls `useRowFold` and spreads `hostProps` and
+  `rowProps(key)` itself.
 - **The trigger** is `disclosure(key)` (`useRowFold().disclosure`, handed to
   each `RowFoldColumn` row): `{ "aria-expanded" }` read from `openKeys` —
   spread it on the control that opens and closes `key`. So the trigger reads
@@ -190,6 +191,7 @@ starts with it, for a list inside a card closed on load (`--path /flashcards
     - `apps/flashcards/selector`
     - `config_v2/auto-merge`
     - `debug/trace/spans`
+    - `page/editor`
     - `primitives/data-table`
     - `primitives/data-view`
     - `primitives/data-view/list`

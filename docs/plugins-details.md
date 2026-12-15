@@ -57335,7 +57335,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Editor.TurnInto` ×2
           - `Editor.BlockMenuItem` ← `page.open-as-page`
         - Contributes: `IdKinds.Kind` "block"
-        - Uses: 110 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
+        - Uses: 112 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
           - `network/live/live-state` ×6
           - `primitives/text-editor/caret-trigger` ×5
           - `primitives/undo-redo` ×5
@@ -57361,6 +57361,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/scroll-reveal` ×2
           - `primitives/latest-ref` ×2
           - `primitives/text-editor/token-extension/node` ×2
+          - `primitives/virtual-rows/row-fold` ×2
           - `ids.IdKinds`
           - `primitives/announce.announce`
           - `primitives/copy-to-clipboard.useCopyToClipboard`
@@ -72312,6 +72313,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/selector`
               - `config_v2/auto-merge`
               - `debug/trace/spans`
+              - `page/editor`
               - `primitives/data-table`
               - `primitives/data-view`
               - `primitives/data-view/list`
