@@ -1,6 +1,7 @@
 "use client";
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
+import { FocusBoundary } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import type { ReactElement, ReactNode } from "react";
 
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/lib/utils";
@@ -104,6 +105,7 @@ function TooltipContent({
   const container = usePortalContainer();
   return (
     <TooltipPrimitive.Portal container={container}>
+      <FocusBoundary>
       <TooltipPrimitive.Positioner
         {...forwarded}
         align={align}
@@ -129,6 +131,7 @@ function TooltipContent({
           <TooltipPrimitive.Arrow className="z-popover tooltip-arrow translate-y-[calc(-50%-2px)] rotate-45 rounded-sm bg-tooltip fill-tooltip data-[side=bottom]:top-1 data-[side=inline-end]:top-1/2! data-[side=inline-end]:-left-1 data-[side=inline-end]:-translate-y-1/2 data-[side=inline-start]:top-1/2! data-[side=inline-start]:-right-1 data-[side=inline-start]:-translate-y-1/2 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5" />
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>
+      </FocusBoundary>
     </TooltipPrimitive.Portal>
   );
 }
@@ -164,6 +167,7 @@ function TooltipCardContent({
   const container = usePortalContainer();
   return (
     <TooltipPrimitive.Portal container={container}>
+      <FocusBoundary>
       <TooltipPrimitive.Positioner
         {...forwarded}
         anchor={anchor}
@@ -186,6 +190,7 @@ function TooltipCardContent({
           }
         />
       </TooltipPrimitive.Positioner>
+      </FocusBoundary>
     </TooltipPrimitive.Portal>
   );
 }

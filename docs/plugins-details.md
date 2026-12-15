@@ -7075,7 +7075,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConfigV2.WebRegister` "files"
               - `FieldPresentation.Register` "collection:file-explorer.entry"
               - `ThemeEngine.SubTheme` "Files document"
-            - Uses: 117 symbols — full list in [`plugins/apps/plugins/file-explorer/plugins/browser/REFERENCE.md`](../plugins/apps/plugins/file-explorer/plugins/browser/REFERENCE.md)
+            - Uses: 118 symbols — full list in [`plugins/apps/plugins/file-explorer/plugins/browser/REFERENCE.md`](../plugins/apps/plugins/file-explorer/plugins/browser/REFERENCE.md)
               - `primitives/pane` ×13
               - `primitives/data-view` ×11
               - `primitives/css/ui-kit` ×7
@@ -7111,6 +7111,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/text.Text`
               - `primitives/css/theme-boundary.Theme`
               - `primitives/dom/element-size.useElementSize`
+              - `primitives/dom/focus-group/boundary.createPortal`
               - `primitives/dom/input-mode.useIsPhone`
               - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/file-type.FileTypeIcon`
@@ -9694,7 +9695,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConfigV2.WebRegister` "config"
               - `BackgroundMusic.Source` "jukebox"
               - `JukeboxShell.BottomBar` → `PlayerBar`
-            - Uses: 51 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
+            - Uses: 52 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
               - `integrations/youtube` ×6
               - `apps/jukebox/library-core` ×3
               - `config_v2` ×3
@@ -9722,6 +9723,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/css/yield.yieldClass`
+              - `primitives/dom/focus-group/boundary.createPortal`
               - `primitives/dom/scroll-reveal.useRevealOnActive`
               - `primitives/icon-button.IconButton`
               - `primitives/networking.useTransport`
@@ -16459,7 +16461,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConfigV2.WebRegister` "sonata.recording"
               - `ConfigV2.WebRegister` "sonata.recording-video"
               - `SonataSession.Provider` → `RecordingProvider`
-            - Uses: 25 symbols — full list in [`plugins/apps/plugins/sonata/plugins/recording/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/recording/REFERENCE.md)
+            - Uses: 26 symbols — full list in [`plugins/apps/plugins/sonata/plugins/recording/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/recording/REFERENCE.md)
               - `integrations/youtube` ×5
               - `config_v2` ×3
               - `apps/sonata/session` ×2
@@ -16473,6 +16475,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/switch.Switch`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.Button`
+              - `primitives/dom/focus-group/boundary.createPortal`
               - `primitives/dom/render-mode.useOwnedElement`
               - `primitives/icon-button.IconButton`
               - `primitives/latest-ref.useLatestRef`
@@ -18616,7 +18619,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `Website.Resident` "Live demo" → `DemoResident`
               - `Pane.Register` "website-demo"
-            - Uses: 26 symbols — full list in [`plugins/apps/plugins/website/plugins/live-demo/REFERENCE.md`](../plugins/apps/plugins/website/plugins/live-demo/REFERENCE.md)
+            - Uses: 27 symbols — full list in [`plugins/apps/plugins/website/plugins/live-demo/REFERENCE.md`](../plugins/apps/plugins/website/plugins/live-demo/REFERENCE.md)
               - `primitives/pane` ×5
               - `apps/website/landing/screenshot/chrome` ×4
               - `apps-core/app-embed` ×2
@@ -18627,6 +18630,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/analytics/collect.track`
               - `primitives/css/inline.Inline`
               - `primitives/css/ui-kit.Button`
+              - `primitives/dom/focus-group/boundary.createPortal`
               - `primitives/dom/movable.Movable`
               - `primitives/pane/route-prefix.withActiveRoutePrefix`
               - `primitives/slot-render.defineRenderSlot`
@@ -52850,7 +52854,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GeoMap.Renderer` "Google Maps" → `LazyBoundary`
           - `ExternalHosts.Declare` "maps.googleapis.com, maps.gstatic.com, mapsresources-pa.googleapis.com, fonts.googleapis.com, fonts.gstatic.com"
           - `LiveMapSetup.MapIdPreview` → `MapIdPreview`
-        - Uses: 33 symbols — full list in [`plugins/map/plugins/google/REFERENCE.md`](../plugins/map/plugins/google/REFERENCE.md)
+        - Uses: 34 symbols — full list in [`plugins/map/plugins/google/REFERENCE.md`](../plugins/map/plugins/google/REFERENCE.md)
           - `integrations/google-maps` ×5
           - `map` ×5
           - `map/pin-layer` ×3
@@ -52863,6 +52867,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/center.Center`
           - `primitives/css/surface.Surface`
           - `primitives/css/text.Text`
+          - `primitives/dom/focus-group/boundary.createPortal`
           - `primitives/dom/gestures.onOneFingerZoom`
           - `primitives/dom/input-mode.isFingerPointer`
           - `primitives/dom/render-mode.useBrowserValue`
@@ -53359,7 +53364,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ThemeEngine.FixedTheme` "Media player controls"
           - `ThemeEngine.SubTheme` "Media player settings panel"
           - `ThemeEngine.SubTheme` "Media player volume"
-        - Uses: 30 symbols — full list in [`plugins/media/plugins/player/REFERENCE.md`](../plugins/media/plugins/player/REFERENCE.md)
+        - Uses: 31 symbols — full list in [`plugins/media/plugins/player/REFERENCE.md`](../plugins/media/plugins/player/REFERENCE.md)
           - `primitives/css/ui-kit` ×7
           - `primitives/shortcuts` ×3
           - `primitives/dom/media-element` ×2
@@ -53370,6 +53375,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/text.Text`
           - `primitives/css/theme-boundary.Theme`
           - `primitives/dom/element-fullscreen.fullscreenSupport`
+          - `primitives/dom/focus-group/boundary.createPortal`
           - `primitives/dom/in-view.useInView`
           - `primitives/dom/input-mode.useIsTouch`
           - `primitives/dom/scroll-reveal.focusElement`
@@ -61446,7 +61452,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CHROME_PHONE_ATTR`
     - **`adaptive-bar`** — Overflow as relocation, not transformation: a bar that asks each widget for a smaller form of itself and moves the rest — as themselves, ONE live instance each, never rendered twice — into an always-mounted panel. Each occupant owns one stable portal container the bar re-parents imperatively, so a relocated slider is still the same slider mid-drag; measurement reads the real nodes, and every policy (which forms exist, how eagerly to yield) comes from the widget through action-presentation rather than from the host.
       - Web:
-        - Uses: 26 symbols — full list in [`plugins/primitives/plugins/adaptive-bar/REFERENCE.md`](../plugins/primitives/plugins/adaptive-bar/REFERENCE.md)
+        - Uses: 27 symbols — full list in [`plugins/primitives/plugins/adaptive-bar/REFERENCE.md`](../plugins/primitives/plugins/adaptive-bar/REFERENCE.md)
           - `primitives/css/ui-kit` ×6
           - `primitives/dom/element-size` ×3
           - `primitives/action-presentation/action-form` ×2
@@ -61459,6 +61465,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/yield.yieldClass`
           - `primitives/dom/after-layout.watchMutations`
           - `primitives/dom/box-presence.generatesBox`
+          - `primitives/dom/focus-group/boundary.createPortal`
           - `primitives/dom/scroll-reveal.focusElement`
           - `primitives/icon-button.IconButton`
           - `primitives/latest-ref.useLatestRef`
@@ -62383,7 +62390,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `line/no-raw-single-line-provider` — `web/internal/column.tsx` (sanctioned)
         - **`control-panel`** — The control-panel vocabulary: ControlPanel plus its closed set of members (Section, Subhead, Row, Setting, Block, Group, RuleList, RuleRow, Field, Footer, Empty, Stack, LabelMark) and its four surfaces: ControlPanelPopover (a menu of choices), ControlPanelPane (a settings pane), ControlPanelCard (a titled settings card under a gear — sections drawn as headings over prose) and ControlPanelForm (a record's fields as a form: label over description beside a control column aligned at every depth, nesting as tinted boxes). The container draws the hairlines, the row is a grid so every label starts at one x, selection has one language per meaning, and width is a role rather than a measurement.
           - Web:
-            - Uses: 28 symbols — full list in [`plugins/primitives/plugins/css/plugins/control-panel/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/control-panel/REFERENCE.md)
+            - Uses: 29 symbols — full list in [`plugins/primitives/plugins/css/plugins/control-panel/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/control-panel/REFERENCE.md)
               - `primitives/css/ui-kit` ×12
               - `primitives/dom/element-size` ×2
               - `primitives/row-actions` ×2
@@ -62394,6 +62401,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/switch.SwitchIndicator`
               - `primitives/css/text.Text`
               - `primitives/dom/after-layout.watchMutations`
+              - `primitives/dom/focus-group/boundary.createPortal`
               - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/icon-button.IconButton`
               - `primitives/latest-ref.useEventCallback`
@@ -64181,6 +64189,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/z-layers.zLayerClass`
               - `primitives/css/z-layers/stack.ZStack`
               - `primitives/css/z-layers/stack.ZStackLayer`
+              - `primitives/dom/focus-group/boundary.createPortal`
               - `primitives/overlay/portal-host.PortalHost`
               - `primitives/slot-render.useSlotOrder`
             - Exports (types):
@@ -66263,14 +66272,31 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useFocusSequence` — Declare the model order of some of the group's stops — a segment of its walk.
               - `useFocusStop` — Make an element a stop of the enclosing `FocusGroup`: the props carry its focusability AND its keys — one tab stop per group (`tabIndex` 0 on it alone), the arrows, Home / End, Enter / Space.
           - Plugins:
-            - **`boundary`** — React-only leaf: <FocusBoundary> makes its content a focus scope of its own, so a FocusGroup inside never joins one outside it (React context crosses portals: a popover opened from a gallery card joined the gallery's arrow-key walk). ui-kit's OverlayPanel wraps every floating surface in one; focus-group reads useFocusScope(). Sits below ui-kit, importing only react.
+            - **`boundary`** — Every portal is a focus scope: <FocusBoundary> makes its content a focus scope of its own, so a FocusGroup inside never joins one outside it (React context crosses portals: a popover opened from a gallery card joined the gallery's arrow-key walk), and createPortal — the only one the repo may call — is react-dom's with its content in one. Its lint (focus-scope/portal-is-a-focus-scope) refuses react-dom's createPortal anywhere else and a base-ui <X.Portal> whose child is not a <FocusBoundary>, so no portalled surface (sheet, window, overlay, menu) can join the page's walk. focus-group reads useFocusScope(). Sits below ui-kit, importing only react and react-dom.
               - Cross-plugin:
                 - Imported by:
+                  - `apps/file-explorer/browser`
+                  - `apps/jukebox/player`
+                  - `apps/sonata/recording`
+                  - `apps/website/live-demo`
+                  - `map/google`
+                  - `media/player`
+                  - `primitives/adaptive-bar`
+                  - `primitives/css/control-panel`
                   - `primitives/css/ui-kit`
+                  - `primitives/css/viewport-overlay`
                   - `primitives/dom/focus-group`
+                  - `primitives/overlay/cursor-menu`
+                  - `primitives/overlay/surface-overlay`
+                  - `primitives/row-actions`
+                  - `shell/toast`
+              - Exemptions:
+                - Exempts itself from: `focus-scope/portal-is-a-focus-scope` — `web/internal/create-portal.tsx` (sanctioned)
+                - Exempted by: `primitives/dom/focus-group/boundary` (0 debt)
               - Web:
                 - Exports (types): `FocusScope`
                 - Exports (values):
+                  - `createPortal`
                   - `FocusBoundary`
                   - `useFocusScope`
         - **`gesture-origin`** — Whether a pointer gesture a chrome surface caught (a drag handle's press, a header's double-click) is its own: isChromeGesture(event) — false for an event bubbled through React from a portal (a popover opened from the surface, outside it in the DOM) and for one landing in text entry (input, textarea, select, editable region), where a press-and-drag selects text and a double-click picks a word. Read by the sortable-list pointer sensor and the pane header's double-click.
@@ -68961,6 +68987,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.DropdownMenu`
               - `primitives/css/ui-kit.DropdownMenuContent`
               - `primitives/css/ui-kit.DropdownMenuTrigger`
+              - `primitives/dom/focus-group/boundary.createPortal`
             - Exports (types):
               - `CursorAnchor`
               - `CursorAnchoredMenuProps`
@@ -69395,6 +69422,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.usePortalForwardedAttrs`
               - `primitives/css/z-layers.InTreeLayer`
               - `primitives/css/z-layers.zLayerClass`
+              - `primitives/dom/focus-group/boundary.createPortal`
               - `primitives/dom/render-mode.useOwnedElement`
             - Exports (types): `SurfaceOverlayProps`
             - Exports (values):
@@ -70419,23 +70447,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `discardHeldReports` — Drop every report held by every report sink, with no handler told.
     - **`row-actions`** — Hover-revealed row-action cluster: a row of ordinary IconButtons revealed when their row is hovered/focused. The primitive owns the reveal (opacity↔pointer-events coupled, so a hidden action is never a live click-target), the right-edge Pin positioning, and the icon-xs sizing and muted resting tone it applies to its children — so it ships no button of its own and stays BELOW icon-button, which is what lets css/row compose it. Reveal is driven by the primitive's own `group/row-actions` group, applied to the row via the exported `rowActionsAnchor` class — so it never piggybacks on a consumer's group name.
       - Web:
-        - Uses:
+        - Uses: 21 symbols — full list in [`plugins/primitives/plugins/row-actions/REFERENCE.md`](../plugins/primitives/plugins/row-actions/REFERENCE.md)
+          - `primitives/css/ui-kit` ×8
+          - `primitives/css/pin` ×2
+          - `primitives/css/spacing` ×2
+          - `primitives/dom/element-size` ×2
           - `primitives/action-presentation/action-form.PanelRowsForm`
-          - `primitives/css/pin.Pin`
-          - `primitives/css/pin.PinAnchor`
-          - `primitives/css/spacing.insetClass`
-          - `primitives/css/spacing.Stack`
           - `primitives/css/text.Text`
-          - `primitives/css/ui-kit.Button`
-          - `primitives/css/ui-kit.cn`
-          - `primitives/css/ui-kit.ControlSizeProvider`
-          - `primitives/css/ui-kit.Popover`
-          - `primitives/css/ui-kit.PopoverContent`
-          - `primitives/css/ui-kit.PopoverTrigger`
-          - `primitives/css/ui-kit.SURFACE_LEVELS`
-          - `primitives/css/ui-kit.WithTooltip`
-          - `primitives/dom/element-size.layoutWidthPx`
-          - `primitives/dom/element-size.useResizeObserver`
+          - `primitives/dom/focus-group/boundary.createPortal`
           - `primitives/dom/input-mode.useIsTouch`
           - `primitives/dom/scroll-reveal.focusElement`
           - `primitives/overlay/popup-open.PopupOpenScope`
@@ -75267,7 +75286,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Contributes:
           - `Core.Root` → `ToasterHost`
           - `ZStack.Layer` "Toasts and their Dismiss all strip"
-        - Uses: 23 symbols — full list in [`plugins/shell/plugins/toast/REFERENCE.md`](../plugins/shell/plugins/toast/REFERENCE.md)
+        - Uses: 24 symbols — full list in [`plugins/shell/plugins/toast/REFERENCE.md`](../plugins/shell/plugins/toast/REFERENCE.md)
           - `primitives/css/ui-kit` ×3
           - `apps-core/chrome-theme` ×2
           - `primitives/dom/viewport-insets` ×2
@@ -75279,6 +75298,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/viewport-overlay.ViewportOverlay`
           - `primitives/css/z-layers/stack.defineZLayer`
           - `primitives/dom/element-size.useElementSize`
+          - `primitives/dom/focus-group/boundary.createPortal`
           - `primitives/dom/input-mode.useIsPhone`
           - `primitives/latest-ref.useEventCallback`
           - `primitives/log-channels.clientLog`

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { FocusBoundary } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useHoldDragDismiss } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/hold-drag-dismiss";
 import { MenuSurfaceProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/menu-surface";
@@ -112,6 +113,7 @@ export function BottomSheet({
       >
         <MenuSurfaceProvider value={false}>
           <DialogPrimitive.Portal container={container}>
+            <FocusBoundary>
             {modal && (
               <DialogPrimitive.Backdrop
                 {...forwarded}
@@ -145,6 +147,7 @@ export function BottomSheet({
                 </OverlayPanel>
               }
             />
+            </FocusBoundary>
           </DialogPrimitive.Portal>
         </MenuSurfaceProvider>
       </DialogPrimitive.Root>

@@ -1,4 +1,4 @@
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import type { ComponentProps, ReactNode } from "react";
 import { renderMode } from "@plugins/primitives/plugins/dom/plugins/render-mode/core";
 import {

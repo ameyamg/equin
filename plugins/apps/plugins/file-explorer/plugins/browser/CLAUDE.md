@@ -29,7 +29,7 @@
     - `ConfigV2.WebRegister` "files"
     - `FieldPresentation.Register` "collection:file-explorer.entry"
     - `ThemeEngine.SubTheme` "Files document"
-  - Uses: 117 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 118 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×13
     - `primitives/data-view` ×11
     - `primitives/css/ui-kit` ×7
@@ -65,6 +65,7 @@
     - `primitives/css/text.Text`
     - `primitives/css/theme-boundary.Theme`
     - `primitives/dom/element-size.useElementSize`
+    - `primitives/dom/focus-group/boundary.createPortal`
     - `primitives/dom/input-mode.useIsPhone`
     - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/file-type.FileTypeIcon`

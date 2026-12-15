@@ -39,7 +39,7 @@ import {
 import { useIsTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { PanelRowsForm } from "@plugins/primitives/plugins/action-presentation/plugins/action-form/web";
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import {

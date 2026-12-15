@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { toast as sonnerToast } from "sonner";
 import { chromeThemeScope } from "@plugins/apps-core/plugins/chrome-theme/web";
 import { Theme } from "@plugins/primitives/plugins/css/plugins/theme-boundary/web";

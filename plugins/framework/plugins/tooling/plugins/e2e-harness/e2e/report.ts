@@ -74,6 +74,44 @@ export function onBeforeFinish(fn: () => Promise<void>): () => void {
 const openReports: Report[] = [];
 
 /**
+ * What a report counted, for the report the run ends through: every open
+ * report's checks count in the one verdict, so a script with two reports
+ * that finishes one cannot drop the other's failures.
+ */
+interface Tally {
+  passed: number;
+  failures: string[];
+  skipped: string[];
+}
+const tallies = new WeakMap<Report, Tally>();
+
+/**
+ * End the run through its reports when the script ends without `finish()`.
+ *
+ * The verdict lived in `finish()` alone, so a script that never called it
+ * (arrow-keys.ts, and a score of others) printed its FAIL lines and then
+ * exited 0 when the event loop drained — a failing run read as a pass, and
+ * was cited as one ("10/10"). Now the drained loop (`beforeExit`, which a
+ * `process.exit` never reaches) finishes the newest open report, counting
+ * every open one, so a check that failed always fails the run whether the
+ * script finishes its report or not.
+ */
+let finishingOnDrain = false;
+function finishOnDrain(): void {
+  if (finishingOnDrain) return;
+  finishingOnDrain = true;
+  process.on("beforeExit", () => {
+    const last = openReports.at(-1);
+    if (last === undefined) return;
+    // finish() exits; a throw inside it must not let the drained loop exit 0.
+    last.finish().catch((err: unknown) => {
+      console.log(`FAIL  harness finish threw: ${String(err)}`);
+      process.exit(1);
+    });
+  });
+}
+
+/**
  * End the run on a throw that escaped the script — never returns.
  *
  * An uncaught throw (a Playwright `TimeoutError`, say) used to end the process
@@ -186,8 +224,9 @@ export interface Report {
 export function report(title?: string): Report {
   const failures: string[] = [];
   const skipped: string[] = [];
-  let passed = 0;
+  const tally: Tally = { passed: 0, failures, skipped };
   watchAsyncFailures();
+  finishOnDrain();
   if (title) console.log(`\n=== ${title} ===`);
 
   const record = (name: string, detail?: string): void => {
@@ -200,7 +239,7 @@ export function report(title?: string): Report {
 
     ok(name, condition, detail) {
       if (condition) {
-        passed++;
+        tally.passed++;
         console.log(`ok    ${name}`);
       } else {
         record(name, detail);
@@ -211,7 +250,7 @@ export function report(title?: string): Report {
       // JSON equality: every pre-move call site compared primitives or values
       // the script had already JSON.stringify'd by hand.
       if (JSON.stringify(actual) === JSON.stringify(expected)) {
-        passed++;
+        tally.passed++;
         console.log(`ok    ${name}`);
       } else {
         record(
@@ -235,8 +274,15 @@ export function report(title?: string): Report {
     },
 
     async finish(): Promise<never> {
-      const open = openReports.indexOf(self);
-      if (open >= 0) openReports.splice(open, 1);
+      // Every other open report ends with this one: its checks count here
+      // (they printed their own lines already).
+      for (const other of openReports.splice(0)) {
+        if (other === self) continue;
+        const t = tallies.get(other)!;
+        tally.passed += t.passed;
+        failures.push(...t.failures);
+        skipped.push(...t.skipped);
+      }
       // Registered teardown first, and its failures are FAILURES. A revert that
       // could not restore the user's config must not be followed by ALL CHECKS
       // PASSED — same reasoning as asyncFailures below: a green verification
@@ -257,7 +303,7 @@ export function report(title?: string): Report {
       // already printed a FAIL line when they were caught; adding them here is
       // what stops the run exiting 0 with an error in flight.
       failures.push(...asyncFailures);
-      const total = passed + failures.length;
+      const total = tally.passed + failures.length;
 
       // Non-fatal notices (a screenshot that could not be written, say) are
       // surfaced but never counted: a diagnostic must not decide the verdict of
@@ -283,6 +329,7 @@ export function report(title?: string): Report {
       process.exit(1);
     },
   };
+  tallies.set(self, tally);
   openReports.push(self);
   return self;
 }

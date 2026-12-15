@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { activationKeyDown } from "../internal/link-gesture";
 

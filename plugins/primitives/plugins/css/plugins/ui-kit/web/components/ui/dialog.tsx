@@ -1,4 +1,5 @@
 import * as React from "react";
+import { FocusBoundary } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { MenuSurfaceProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/menu-surface";
 import { useHoldDragDismiss } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/hold-drag-dismiss";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
@@ -67,14 +68,16 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
-function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
+function DialogPortal({ children, ...props }: DialogPrimitive.Portal.Props) {
   const container = usePortalContainer();
   return (
     <DialogPrimitive.Portal
       data-slot="dialog-portal"
       container={container}
       {...props}
-    />
+    >
+      <FocusBoundary>{children}</FocusBoundary>
+    </DialogPrimitive.Portal>
   );
 }
 

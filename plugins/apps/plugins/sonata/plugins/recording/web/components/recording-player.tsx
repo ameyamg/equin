@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { useSession } from "@plugins/apps/plugins/sonata/plugins/session/web";
 import {
   YouTubePlayer,

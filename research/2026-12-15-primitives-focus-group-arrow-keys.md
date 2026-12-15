@@ -461,3 +461,28 @@ what differs from the sketch above, and what parts 2–5 must know:
   data-view's anchor key also changes with a server section's paging state
   (its footer, and growing ending when its page lands) — not its row count,
   so a live insert at a section's head still shows.
+
+## 2026-12-15 — every portal is a focus scope; the e2e verdict (task-1797359250-itkh7x)
+
+- **The scope moved from `OverlayPanel` to the portal.** `OverlayPanel` scoped
+  the popovers, but sheets (`SheetContent`: the metrics drill drawer),
+  `ViewportOverlay` / `SurfaceOverlay` (windows), the bottom sheet, the
+  cursor menu and every raw `createPortal` were not, so a list in one of
+  them still joined the page's walk. Now `focus-group/boundary` owns the one
+  `createPortal` (react-dom's, its content in a `FocusBoundary`), every
+  base-ui `<X.Portal>` in ui-kit holds a `<FocusBoundary>` as its one child,
+  and the `focus-scope/portal-is-a-focus-scope` lint refuses any other
+  portal. `OverlayPanel` no longer wraps one: every portalled panel is
+  scoped by its portal, and the one drawn inline (`FloatingAction`'s, a
+  panel morphing out of an on-page button, not a separate surface) is
+  page content and joins the page's walk like any inline content (no stops
+  in it today). Pinned by focus-group's `portal-surfaces.test.tsx` (a
+  list in a popover, menu, dialog, sheet and bottom sheet opened inside a
+  page group: two tab stops, Home stays in the surface — all five fail
+  without the change) and focus-group's portal tests.
+- **`arrow-keys.ts` exited 0 on a failed check** because it never called
+  `finish()`, and the harness's verdict lived there alone: the process ended
+  when its loop drained, with the runtime's exit 0. Twenty-odd scripts had
+  the same shape. The harness now finishes the newest open report on
+  `beforeExit`, and whichever report ends the run counts every open one
+  (`e2e-harness/e2e/report.test.ts`).

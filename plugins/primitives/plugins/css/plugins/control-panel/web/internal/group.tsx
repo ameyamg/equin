@@ -1,7 +1,7 @@
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import type React from "react";
 import { useEffect, useId, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 

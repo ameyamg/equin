@@ -583,6 +583,15 @@ returns a promise and why `no-floating-promises` requires `await r.finish()`.
 Before this, `await browser.close()` in `withBrowser`'s `finally` was silently
 skipped for those scripts, leaking a Chromium process per run.
 
+**A script that never calls `finish()` still gets its verdict.** The verdict
+lived in `finish()` alone, so a script that forgot it (data-view's
+`arrow-keys.ts`, and a score of others) printed its FAIL lines and exited 0
+when the event loop drained — a failing run read as a pass and was cited as
+one. Now the drained loop (`beforeExit`, which a `process.exit` never
+reaches) finishes the newest open report. And whichever report ends the run
+counts every other open one: a script with two reports that finishes one
+cannot drop the other's failures. Pinned by `e2e/report.test.ts`.
+
 ## A throwing script still ends with a verdict
 
 A throw that escapes the `withBrowser` callback (an uncaught Playwright

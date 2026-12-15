@@ -10,7 +10,7 @@
     - `ConfigV2.WebRegister` "config"
     - `BackgroundMusic.Source` "jukebox"
     - `JukeboxShell.BottomBar` → `PlayerBar`
-  - Uses: 51 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 52 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `integrations/youtube` ×6
     - `apps/jukebox/library-core` ×3
     - `config_v2` ×3
@@ -38,6 +38,7 @@
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `primitives/css/yield.yieldClass`
+    - `primitives/dom/focus-group/boundary.createPortal`
     - `primitives/dom/scroll-reveal.useRevealOnActive`
     - `primitives/icon-button.IconButton`
     - `primitives/networking.useTransport`

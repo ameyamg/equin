@@ -10,7 +10,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { watchMutations } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import {
   ActionFormProvider,

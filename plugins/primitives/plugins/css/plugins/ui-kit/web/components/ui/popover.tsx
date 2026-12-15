@@ -1,4 +1,5 @@
 import * as React from "react";
+import { FocusBoundary } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { MenuSurfaceProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/menu-surface";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 
@@ -335,6 +336,7 @@ function PopoverContent({
         container={container}
         keepMounted={everOpened && !resetOnClose}
       >
+        <FocusBoundary>
         {sheet && (
           <PopoverPrimitive.Backdrop {...forwarded} className={SHEET_SCRIM} />
         )}
@@ -390,6 +392,7 @@ function PopoverContent({
             }
           />
         </PopoverPrimitive.Positioner>
+        </FocusBoundary>
       </PopoverPrimitive.Portal>
     </MenuSurfaceProvider>
   );

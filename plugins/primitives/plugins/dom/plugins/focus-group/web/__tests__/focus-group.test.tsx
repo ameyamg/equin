@@ -1,4 +1,4 @@
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { memo, useState, type ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -18,7 +18,6 @@ import {
   useFocusStop,
   type FocusStopOptions,
 } from "../internal/focus-group";
-import { FocusBoundary } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 
 afterEach(cleanup);
 beforeAll(() => {
@@ -539,20 +538,19 @@ describe("the tab stop's life", () => {
     expect(document.activeElement).toBe(el("elsewhere"));
   });
 
-  it("keeps a group inside a FocusBoundary (a popover) out of the page's walk", async () => {
+  it("keeps a group drawn through a portal (a popover, a sheet) out of the page's walk", async () => {
     // A tag picker opened from a gallery card: React context crosses the
-    // popover's portal, and Home in the picker went to the first card.
+    // popover's portal, and Home in the picker went to the first card. The
+    // portal itself is the scope (boundary's createPortal): nothing to place.
     render(
       <FocusGroup>
         <Stop id="card-1" />
         <Stop id="card-2">
           {createPortal(
-            <FocusBoundary>
-              <FocusGroup>
-                <Stop id="row-1" />
-                <Stop id="row-2" />
-              </FocusGroup>
-            </FocusBoundary>,
+            <FocusGroup>
+              <Stop id="row-1" />
+              <Stop id="row-2" />
+            </FocusGroup>,
             document.body,
           )}
         </Stop>
@@ -566,6 +564,24 @@ describe("the tab stop's life", () => {
     expect(document.activeElement).toBe(el("row-1"));
     key("row-1", "End");
     expect(document.activeElement).toBe(el("row-2"));
+  });
+
+  it("keeps a loose stop drawn through a portal out of the page's walk", async () => {
+    // A stop with no group of its own in the portal (a window's one button)
+    // is a group of one, never a stop of the page's group.
+    render(
+      <FocusGroup>
+        <Stop id="card-1" />
+        <Stop id="card-2">
+          {createPortal(<Stop id="lone" />, document.body)}
+        </Stop>
+      </FocusGroup>,
+    );
+    await settle();
+    expect(tabStops()).toEqual(["card-1", "lone"]);
+    act(() => el("card-2").focus());
+    key("card-2", "End");
+    expect(document.activeElement).toBe(el("card-2"));
   });
 
   it("lets a copy of a stop live outside the group", async () => {

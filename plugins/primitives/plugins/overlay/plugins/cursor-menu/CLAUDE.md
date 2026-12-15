@@ -22,6 +22,7 @@ intact, and `DropdownMenuContent` already self-portals + theme-forwards.
     - `primitives/css/ui-kit.DropdownMenu`
     - `primitives/css/ui-kit.DropdownMenuContent`
     - `primitives/css/ui-kit.DropdownMenuTrigger`
+    - `primitives/dom/focus-group/boundary.createPortal`
   - Exports (types):
     - `CursorAnchor`
     - `CursorAnchoredMenuProps`

@@ -241,23 +241,14 @@ each, moved, never drawn twice — and unfolds once the row has room again.
 
 - Description: Hover-revealed row-action cluster: a row of ordinary IconButtons revealed when their row is hovered/focused. The primitive owns the reveal (opacity↔pointer-events coupled, so a hidden action is never a live click-target), the right-edge Pin positioning, and the icon-xs sizing and muted resting tone it applies to its children — so it ships no button of its own and stays BELOW icon-button, which is what lets css/row compose it. Reveal is driven by the primitive's own `group/row-actions` group, applied to the row via the exported `rowActionsAnchor` class — so it never piggybacks on a consumer's group name.
 - Web:
-  - Uses:
+  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/css/ui-kit` ×8
+    - `primitives/css/pin` ×2
+    - `primitives/css/spacing` ×2
+    - `primitives/dom/element-size` ×2
     - `primitives/action-presentation/action-form.PanelRowsForm`
-    - `primitives/css/pin.Pin`
-    - `primitives/css/pin.PinAnchor`
-    - `primitives/css/spacing.insetClass`
-    - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
-    - `primitives/css/ui-kit.Button`
-    - `primitives/css/ui-kit.cn`
-    - `primitives/css/ui-kit.ControlSizeProvider`
-    - `primitives/css/ui-kit.Popover`
-    - `primitives/css/ui-kit.PopoverContent`
-    - `primitives/css/ui-kit.PopoverTrigger`
-    - `primitives/css/ui-kit.SURFACE_LEVELS`
-    - `primitives/css/ui-kit.WithTooltip`
-    - `primitives/dom/element-size.layoutWidthPx`
-    - `primitives/dom/element-size.useResizeObserver`
+    - `primitives/dom/focus-group/boundary.createPortal`
     - `primitives/dom/input-mode.useIsTouch`
     - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/overlay/popup-open.PopupOpenScope`

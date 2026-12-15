@@ -15,7 +15,6 @@ import { SingleLineProvider } from "@plugins/primitives/plugins/css/plugins/ui-k
 import { SidewaysScrollProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/sideways-scroll";
 import { scopeSelectAllKeyDown } from "@plugins/primitives/plugins/select-scope/web";
 import { OverlayBoundary } from "@plugins/primitives/plugins/overlay/plugins/overlay-boundary/web";
-import { FocusBoundary } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { PopupSurface } from "@plugins/primitives/plugins/overlay/plugins/popup-open/web";
 import { ActionFormShield } from "@plugins/primitives/plugins/action-presentation/plugins/action-form/web";
 import { useScrollFade } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/use-scroll-fade";
@@ -354,10 +353,6 @@ export function OverlayPanel({
               arrows, a picker's buttons — is drawn as itself. A region that
               wants rows inside a panel says so inside it (`PanelRowsForm`). */}
           <ActionFormShield>
-            {/* A focus scope of its own: a list inside never joins the
-                arrow-key walk of the page behind it (React context crosses
-                the portal — dom/focus-group/boundary). */}
-            <FocusBoundary>
             <OverlayBoundary>
               {sheet !== undefined && (
                 // A sheet's top strip: the grabber, then the header.
@@ -399,7 +394,6 @@ export function OverlayPanel({
                 </div>
               )}
             </OverlayBoundary>
-            </FocusBoundary>
           </ActionFormShield>
         </SidewaysScrollProvider>
       </SingleLineProvider>

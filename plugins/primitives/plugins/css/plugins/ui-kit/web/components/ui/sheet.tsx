@@ -1,4 +1,5 @@
 import * as React from "react";
+import { FocusBoundary } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { PopupSurface } from "@plugins/primitives/plugins/overlay/plugins/popup-open/web";
 import { MenuSurfaceProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/menu-surface";
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
@@ -48,14 +49,16 @@ function SheetClose({ ...props }: SheetPrimitive.Close.Props) {
   return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
 }
 
-function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
+function SheetPortal({ children, ...props }: SheetPrimitive.Portal.Props) {
   const container = usePortalContainer();
   return (
     <SheetPrimitive.Portal
       data-slot="sheet-portal"
       container={container}
       {...props}
-    />
+    >
+      <FocusBoundary>{children}</FocusBoundary>
+    </SheetPrimitive.Portal>
   );
 }
 

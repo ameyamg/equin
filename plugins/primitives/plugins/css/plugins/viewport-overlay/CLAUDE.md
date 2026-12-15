@@ -174,6 +174,7 @@ looks equivalent and silently discards the caller's.
     - `primitives/css/z-layers.zLayerClass`
     - `primitives/css/z-layers/stack.ZStack`
     - `primitives/css/z-layers/stack.ZStackLayer`
+    - `primitives/dom/focus-group/boundary.createPortal`
     - `primitives/overlay/portal-host.PortalHost`
     - `primitives/slot-render.useSlotOrder`
   - Exports (types):

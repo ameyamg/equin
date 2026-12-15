@@ -68,7 +68,7 @@ return to the frame) is module state in `web/internal/demo-store.ts`.
   - Contributes:
     - `Website.Resident` "Live demo" → `DemoResident`
     - `Pane.Register` "website-demo"
-  - Uses: 26 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 27 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×5
     - `apps/website/landing/screenshot/chrome` ×4
     - `apps-core/app-embed` ×2
@@ -79,6 +79,7 @@ return to the frame) is module state in `web/internal/demo-store.ts`.
     - `apps/deploy/analytics/collect.track`
     - `primitives/css/inline.Inline`
     - `primitives/css/ui-kit.Button`
+    - `primitives/dom/focus-group/boundary.createPortal`
     - `primitives/dom/movable.Movable`
     - `primitives/pane/route-prefix.withActiveRoutePrefix`
     - `primitives/slot-render.defineRenderSlot`

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { useTreeFocus } from "../internal/use-tree-focus";
 
 afterEach(cleanup);

@@ -1,6 +1,6 @@
 import { act, cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setTouchMode } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { MultiSelectProvider } from "../internal/multi-select-provider";

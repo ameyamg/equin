@@ -1,4 +1,5 @@
 import * as React from "react";
+import { FocusBoundary } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { MenuSurfaceProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/menu-surface";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 
@@ -75,14 +76,19 @@ function DropdownMenu({
   );
 }
 
-function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
+function DropdownMenuPortal({
+  children,
+  ...props
+}: MenuPrimitive.Portal.Props) {
   const container = usePortalContainer();
   return (
     <MenuPrimitive.Portal
       data-slot="dropdown-menu-portal"
       container={container}
       {...props}
-    />
+    >
+      <FocusBoundary>{children}</FocusBoundary>
+    </MenuPrimitive.Portal>
   );
 }
 
@@ -144,6 +150,7 @@ function DropdownMenuContent({
   return (
     <MenuSurfaceProvider value={true}>
       <MenuPrimitive.Portal container={container}>
+        <FocusBoundary>
         {sheet && (
           <MenuPrimitive.Backdrop {...forwarded} className={SHEET_SCRIM} />
         )}
@@ -186,6 +193,7 @@ function DropdownMenuContent({
             }
           />
         </MenuPrimitive.Positioner>
+        </FocusBoundary>
       </MenuPrimitive.Portal>
     </MenuSurfaceProvider>
   );

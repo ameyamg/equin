@@ -5,7 +5,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { useMap, useMapsLibrary } from "@vis.gl/react-google-maps";
 import type { LatLng } from "@plugins/map/core";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";

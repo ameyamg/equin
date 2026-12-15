@@ -1,6 +1,6 @@
 import { absolutePath } from "@plugins/infra/plugins/host-account/core";
 import { useMemo, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { createPortal } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 import { Rank } from "@plugins/primitives/plugins/rank/core";
 import {
   DataView,
