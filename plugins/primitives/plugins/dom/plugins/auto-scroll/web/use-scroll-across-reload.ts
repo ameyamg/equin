@@ -5,6 +5,7 @@ import {
   useStore,
 } from "@plugins/primitives/plugins/dom/plugins/web-storage/web";
 import { listenForNavigation } from "./announce-navigation";
+import { listenForReaderInput } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 import { useScrollRevival } from "./scroll-revival";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 import { watchMutations } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
@@ -56,17 +57,6 @@ function setAnchoring(scroller: HTMLElement, value: string): void {
   scroller.style.overflowAnchor = value;
 }
 
-/** Keys that scroll the focused scroller (or the one under the last click). */
-const SCROLL_KEYS = new Set([
-  "ArrowUp",
-  "ArrowDown",
-  "PageUp",
-  "PageDown",
-  "Home",
-  "End",
-  " ",
-]);
-
 /**
  * Keep a scroller's offset across a reload of the page: the browser's own
  * scroll restoration only knows the document's scroller, never an inner one,
@@ -78,8 +68,8 @@ const SCROLL_KEYS = new Set([
  * it is put back as content arrives — every DOM change under the scroller
  * re-applies it (clamped, so a windowed list reaching its end loads
  * the next page and the restore carries on), with the browser's scroll
- * anchoring off, until the reader takes over (wheel, touch, a pointer down, a key pressed in it or a scroll
- * key, an announced navigation). A restore is a compensation, not a
+ * anchoring off, until the reader takes over (reader input as `reader-input`
+ * defines it, or an announced navigation). A restore is a compensation, not a
  * navigation: it announces nothing.
  *
  * On a stick-to-bottom follower's scroller (`useStickyScroll`) the follower
@@ -216,19 +206,14 @@ export function useScrollAcrossReload(
       if (why !== "follows") setAnchoring(el, anchoring);
       endRestore?.(why === "abandoned");
     };
+    // Reader input ends it (a press, a gesture, a scroll key, find): what
+    // they do with the scroller from then on is theirs.
     const readerTakesOver = () => stopRestoring();
     const apply = () => {
       if (target === null) return;
       const max = Math.max(0, el.scrollHeight - el.clientHeight);
       const top = Math.min(target, max);
       if (el.scrollTop !== top) el.scrollTop = top;
-    };
-    // Any key the reader presses here is theirs to act on — a scroll key moves
-    // the scroller, typing edits content that must not then be scrolled away.
-    const onKeyDown = (e: KeyboardEvent) => {
-      const inside = e.target instanceof Node && el.contains(e.target);
-      if (inside || (e.target === document.body && SCROLL_KEYS.has(e.key)))
-        readerTakesOver();
     };
 
     if (target !== null) {
@@ -248,19 +233,15 @@ export function useScrollAcrossReload(
       release();
       stopRestoring();
       unlisten();
+      unlistenInput();
       el.removeEventListener("scroll", onScroll);
-      el.removeEventListener("wheel", readerTakesOver);
-      el.removeEventListener("touchstart", readerTakesOver);
-      el.removeEventListener("pointerdown", readerTakesOver);
-      window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("pagehide", flush);
     };
     el.addEventListener("scroll", onScroll, { passive: true });
-    el.addEventListener("wheel", readerTakesOver, { passive: true });
-    el.addEventListener("touchstart", readerTakesOver, { passive: true });
-    el.addEventListener("pointerdown", readerTakesOver);
-    // eslint-disable-next-line shortcuts/no-window-key-listener -- observes, never handles: a key the reader presses in this scroller (or a scroll key on the body) ends the restore; nothing is prevented
-    window.addEventListener("keydown", onKeyDown);
+    // A release ends nothing: its press already did.
+    const unlistenInput = listenForReaderInput(el, (input) => {
+      if (input !== "release") readerTakesOver();
+    });
     // A reload unmounts nothing: the page hiding is the last chance to save.
     window.addEventListener("pagehide", flush);
     // Standing down: this keep no longer owns the scroller's offset, and

@@ -1,7 +1,5 @@
 import { useEffect } from "react";
-
-/** The reader's own input: what WebKit itself counts as "the user took over". */
-const READER_INPUT = ["touchstart", "wheel", "pointerdown", "keydown"] as const;
+import { listenForReaderInput } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 
 /**
  * Hand the scroll back to the reader once they act, when the browser is still
@@ -38,11 +36,14 @@ export function BrowserHoldRelease() {
     const rearm = () => {
       armed = true;
     };
-    const opts = { capture: true, passive: true } as const;
-    for (const type of READER_INPUT) addEventListener(type, release, opts);
+    // Anywhere on the page: the hold is the document's. A release ends
+    // nothing — its press already did.
+    const unlisten = listenForReaderInput(document, (input) => {
+      if (input !== "release") release();
+    });
     addEventListener("hashchange", rearm);
     return () => {
-      for (const type of READER_INPUT) removeEventListener(type, release, opts);
+      unlisten();
       removeEventListener("hashchange", rearm);
     };
   }, []);

@@ -24,6 +24,11 @@ import { findViewAnchor } from "./internal/view-anchor";
 import { claimBottomPin, releaseBottomPin } from "./internal/bottom-pin";
 import { listenForNavigation } from "./announce-navigation";
 import {
+  listenForReaderInput,
+  READER_SETTLE_MS,
+  type ReaderInput,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
+import {
   followerMoved,
   joinReloadRestore,
   markFollows,
@@ -126,39 +131,11 @@ const positionStore = defineStore<PersistedMode>({
 const PERSIST_DEBOUNCE_MS = 150;
 
 /**
- * How long after the reader's last input or scroll their scroll counts as
- * settled. A trailing debounce over input events, not a poll: momentum and
- * smooth scrolls keep emitting `scroll`, which keeps it open until they end.
- */
-const SETTLE_MS = 150;
-
-/** Keys that scroll the focused scroller (or the one under the last click). */
-const SCROLL_KEYS = new Set([
-  "ArrowUp",
-  "ArrowDown",
-  "PageUp",
-  "PageDown",
-  "Home",
-  "End",
-  " ",
-]);
-
-function isEditable(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      target instanceof HTMLInputElement ||
-      target instanceof HTMLTextAreaElement ||
-      target instanceof HTMLSelectElement)
-  );
-}
-
-/**
  * Stick-to-bottom streaming, as an *intent* the user sets rather than a state
  * the hook infers.
  *
- * You are following until YOU scroll away — reader input (wheel, touch, a
- * pointer down in the scroller, a scroll key) or a navigation you asked for
+ * You are following until YOU scroll away — reader input (`reader-input`:
+ * wheel, touch, a pointer down in the scroller, a scroll key, find) or a navigation you asked for
  * (`announceNavigation`, called by every sanctioned scroll funnel) — and your
  * scroll settles away from the bottom. Stopping within the threshold on the
  * way down, or coming back to it, follows again; any scroll up parks. Everything else — content settling,
@@ -508,10 +485,10 @@ export function useStickyScroll(
   }, [sentinelEl, writeToBottom]);
 
   // ---- intent: reader input arms, the reader's scroll settles -------------
-  // Only an ARMED scroll — one that lands within SETTLE_MS of reader input or
+  // Only an ARMED scroll — one that lands within READER_SETTLE_MS of reader input or
   // an announced navigation — is the reader's; while driving, every scroll is.
   // Any other scroll is nobody's request and the machine puts a follower back
-  // at the bottom. Settling (no input, no scroll for SETTLE_MS, the pointer
+  // at the bottom. Settling (no input, no scroll for READER_SETTLE_MS, the pointer
   // up) ends the window and lets the machine decide where the reader stopped.
   useEffect(() => {
     const el = scrollRef.current;
@@ -535,7 +512,7 @@ export function useStickyScroll(
     };
     const restartSettle = () => {
       if (timer !== null) clearTimeout(timer);
-      timer = pointerDown ? null : setTimeout(settle, SETTLE_MS);
+      timer = pointerDown ? null : setTimeout(settle, READER_SETTLE_MS);
     };
     const arm = () => {
       armed = true;
@@ -556,27 +533,24 @@ export function useStickyScroll(
       }
       dispatch({ t: "scroll", ours, armed, movedDown, distance });
     };
-    const onPointerDown = () => {
-      pointerDown = true;
-      arm();
-    };
-    const onPointerUp = () => {
-      if (!pointerDown) return;
-      pointerDown = false;
-      if (armed) restartSettle();
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
-        dispatch({ t: "find" });
-        return;
+    const onReaderInput = (input: ReaderInput) => {
+      switch (input) {
+        case "find":
+          dispatch({ t: "find" });
+          return;
+        case "press":
+          pointerDown = true;
+          arm();
+          return;
+        case "release":
+          pointerDown = false;
+          if (armed) restartSettle();
+          return;
+        case "gesture":
+        case "key":
+          arm();
+          return;
       }
-      if (!SCROLL_KEYS.has(e.key) || isEditable(e.target)) return;
-      const target = e.target;
-      if (
-        target === document.body ||
-        (target instanceof Node && el.contains(target))
-      )
-        arm();
     };
 
     // An announced navigation hands the offset to the reader at once, not at
@@ -591,25 +565,12 @@ export function useStickyScroll(
     };
 
     const unlisten = listenForNavigation(el, onNavigate);
+    const unlistenInput = listenForReaderInput(el, onReaderInput);
     el.addEventListener("scroll", onScroll, { passive: true });
-    el.addEventListener("wheel", arm, { passive: true });
-    el.addEventListener("touchstart", arm, { passive: true });
-    el.addEventListener("touchmove", arm, { passive: true });
-    el.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerUp);
-    // eslint-disable-next-line shortcuts/no-window-key-listener -- observes, never handles: the browser performs the scroll (a scroll key) or the find (⌘F) and nothing is prevented; a scroll key arms only when its target is this scroller or the body, and find-in-page is page-wide by nature
-    window.addEventListener("keydown", onKeyDown);
     return () => {
       unlisten();
+      unlistenInput();
       el.removeEventListener("scroll", onScroll);
-      el.removeEventListener("wheel", arm);
-      el.removeEventListener("touchstart", arm);
-      el.removeEventListener("touchmove", arm);
-      el.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
-      window.removeEventListener("keydown", onKeyDown);
       if (timer !== null) clearTimeout(timer);
     };
   }, [sentinelEl, dispatch]);

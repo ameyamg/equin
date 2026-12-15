@@ -1,4 +1,8 @@
 import { useEffect, useRef } from "react";
+import {
+  listenForReaderInput,
+  READER_SETTLE_MS,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 import { watchMutations } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import {
   layoutWidthPx,
@@ -20,8 +24,10 @@ interface State {
    *  scroll event that offset fires (its own write, or the browser clamping
    *  the offset as the content shrank) is not the reader's. */
   settled: Map<HTMLElement, number>;
-  /** When the reader last acted in `box` (wheel, touch, key, press). */
+  /** When the reader last acted in `box` (`reader-input`'s rule). */
   inputAt: number;
+  /** A press in `box` is held: everything it scrolls is the reader's. */
+  pressed: boolean;
 }
 
 /** The step of the hit tests down a scroller's view, from its top edge, until
@@ -29,12 +35,6 @@ interface State {
  *  hold none, and a few of them can stand above the first row. Below a row's
  *  height, so no row is stepped over. */
 const ANCHOR_PROBE_STEP_PX = 8;
-
-/** How long after reader input a scroll is the reader's, even while the width
- *  is still moving (the sidebar's width transition). */
-const READER_SCROLL_MS = 200;
-
-const READER_INPUTS = ["wheel", "touchmove", "keydown", "pointerdown"] as const;
 
 /**
  * Keeps each scroller inside `box` on what its reader saw when `box` changes
@@ -67,6 +67,7 @@ export function useAnchorAcrossResize(
     anchors: new Map(),
     settled: new Map(),
     inputAt: -Infinity,
+    pressed: false,
   });
 
   useEffect(() => {
@@ -74,15 +75,20 @@ export function useAnchorAcrossResize(
     const s = state.current;
     s.anchors.clear();
     s.settled.clear();
-    const onInput = (): void => {
+    // A scroll within READER_SETTLE_MS of input, or under a held press, is
+    // the reader's even while the width is still moving (the sidebar's width
+    // transition).
+    const stopInput = listenForReaderInput(box, (input) => {
+      s.pressed = input === "press" || (s.pressed && input !== "release");
       s.inputAt = performance.now();
-    };
+    });
     const onScroll = (event: Event): void => {
       const scroller = event.target;
       if (!(scroller instanceof HTMLElement) || !box.contains(scroller)) return;
       const settled = s.settled.get(scroller);
       s.settled.delete(scroller);
-      const reader = performance.now() - s.inputAt < READER_SCROLL_MS;
+      const reader =
+        s.pressed || performance.now() - s.inputAt < READER_SETTLE_MS;
       if (!reader) {
         if (settled === scroller.scrollTop) return;
         // Not at the width the anchors were taken at: the change is being
@@ -122,13 +128,10 @@ export function useAnchorAcrossResize(
       },
     );
     const options = { capture: true, passive: true } as const;
-    for (const type of READER_INPUTS)
-      box.addEventListener(type, onInput, options);
     box.addEventListener("scroll", onScroll, options);
     return () => {
       stopWatching();
-      for (const type of READER_INPUTS)
-        box.removeEventListener(type, onInput, options);
+      stopInput();
       box.removeEventListener("scroll", onScroll, options);
     };
   }, [box, anchorAttr]);

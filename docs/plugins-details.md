@@ -65966,6 +65966,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.Button`
               - `primitives/css/ui-kit.cn`
               - `primitives/dom/after-layout.watchMutations`
+              - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
+              - `primitives/dom/auto-scroll/reader-input.READER_SETTLE_MS`
+              - `primitives/dom/auto-scroll/reader-input.ReaderInput`
               - `primitives/dom/box-presence.generatesBox`
               - `primitives/dom/element-size.useResizeObserver`
               - `primitives/dom/in-view.useInView`
@@ -66049,10 +66052,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/dom/auto-scroll`
               - Core:
                 - Exports (values): `FOLLOW_MOTION_ATTR`
+            - **`reader-input`** — The one definition of "the reader acted on this scroller": listenForReaderInput(scope, onInput) reports a gesture (wheel, touchstart, touchmove), a press (pointerdown — the scrollbar's target is the scroller itself) and its release, a scroll key not typed into an editable (focus in scope or on the body), and find (⌘F / Ctrl+F, page-wide); READER_SETTLE_MS is how long after input a scroll is still the reader's. A leaf with no imports, so auto-scroll and its resize-anchor child (imported by ui-kit) share it without the cycle auto-scroll → ui-kit.
+              - Cross-plugin:
+                - Imported by:
+                  - `primitives/dom/auto-scroll`
+                  - `primitives/dom/auto-scroll/resize-anchor`
+              - Web:
+                - Exports (types): `ReaderInput`
+                - Exports (values):
+                  - `listenForReaderInput`
+                  - `READER_SETTLE_MS`
             - **`resize-anchor`** — useAnchorAcrossResize(box, anchorAttr): when `box` changes width (a sidebar resting as its icon rail, peeking, or back to full), every scroller inside it keeps the first marked element the reader saw at the same place on screen, instead of keeping its scroll offset in pixels while the content above re-lays out. A child of auto-scroll with no ui-kit import, so ui-kit's sidebar can use it without the cycle auto-scroll → ui-kit.
               - Web:
                 - Uses:
                   - `primitives/dom/after-layout.watchMutations`
+                  - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
+                  - `primitives/dom/auto-scroll/reader-input.READER_SETTLE_MS`
                   - `primitives/dom/element-size.layoutWidthPx`
                   - `primitives/dom/element-size.useResizeObserver`
                 - Exports (values): `useAnchorAcrossResize`

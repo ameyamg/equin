@@ -27,9 +27,10 @@ an ancestor of its anchor suppresses it by design.
   moved, and the scroll event of the offset it leaves (its own write, or the
   browser clamping as the content shrank) is ignored once, so the anchor from
   before the change survives a round trip (full → rail → full).
-- **The reader wins mid-change.** A scroll within 200ms of reader input
-  (wheel, touch, key, press) re-takes the anchor even while the width is still
-  moving (the sidebar's 200ms width transition), so the correction never
+- **The reader wins mid-change.** A scroll under a held press or within
+  `READER_SETTLE_MS` of reader input (auto-scroll's `reader-input`: wheel,
+  touch, a press, a scroll key, find) re-takes the anchor even while the width
+  is still moving (the sidebar's width transition), so the correction never
   fights a reader scrolling as the peek opens.
 - **The element itself, not a name.** It holds only where a width change
   re-styles the content without re-creating it (the sidebar: "one tree,
@@ -50,6 +51,8 @@ consumer.
 - Web:
   - Uses:
     - `primitives/dom/after-layout.watchMutations`
+    - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
+    - `primitives/dom/auto-scroll/reader-input.READER_SETTLE_MS`
     - `primitives/dom/element-size.layoutWidthPx`
     - `primitives/dom/element-size.useResizeObserver`
   - Exports (values): `useAnchorAcrossResize`

@@ -155,10 +155,35 @@ write instead of keeping a row. Keeping a row there scrolled the follower up by
 whatever a commit released above it — a paged transcript's window sliding as a
 new event lands — which the follower read as the reader leaving, and parked.
 
+## Reader input — one definition (`plugins/reader-input`)
+
+Every mechanism here that asks "is this scroll the reader's?" asks
+`listenForReaderInput(scope, onInput)` — the follower, the reload restore,
+`useAnchorAcrossResize` and `BrowserHoldRelease`. They used to keep four
+event lists (touchstart vs touchmove, any key vs scroll keys, 150 vs 200 ms),
+so one scroll was the reader's for one mechanism and not for the next. The
+rule, from the 2026-10-23 rebuttal table:
+
+| Input | Counts when | Why |
+|---|---|---|
+| `gesture`: wheel, touchstart, touchmove | inside the scope | the reader moving content |
+| `press`: pointerdown, any button | inside the scope, the scroller itself included | a scrollbar drag's target is the scroller; middle-click and drag-select autoscroll start here |
+| `release` | the pointerup / pointercancel ending that press | a press held still (a paused scrollbar drag) is still the reader's |
+| `key`: arrows, PageUp/PageDown, Home, End, Space | not typed into an editable; focus in the scope or on the body | the browser scrolls the focused scroller, or the one under the last click |
+| `find`: ⌘F / Ctrl+F | anywhere | find-in-page scrolls to its match; the find bar's own keys never reach the page |
+
+Input moves nothing by itself: a click with no scroll after it changes
+nothing. A scroll is the reader's under a held press or within
+`READER_SETTLE_MS` (150) of input; the follower also extends that window on
+each of the reader's scrolls (momentum). Listeners observe in the capture
+phase and prevent nothing. Programmatic navigation is not input — the
+sanctioned funnels announce it (`announceNavigation`). It is a child plugin
+with no imports so `resize-anchor` (imported by ui-kit) can use it without the
+cycle auto-scroll → ui-kit.
+
 ## `useStickyScroll` — only reader evidence stops following
 
-You follow until **you** scroll away: reader input (wheel, touch, a pointer
-down in the scroller, a scroll key) or a navigation you asked for, and your
+You follow until **you** scroll away: reader input (above) or a navigation you asked for, and your
 scroll settles away from the bottom. Stopping within `threshold` on the way
 down, or coming back to it, follows again; a scroll up parks however short (one
 wheel notch stops inside the margin, and used to be snapped back). Content settling, reflow and new messages only
@@ -272,8 +297,7 @@ flushed on `pagehide` since a reload unmounts nothing) under a caller key that
 survives a reload (`PaneScroll` keys by tab, pane instance — its uuid, so one pane opened twice in a chain gets two keys — address and views). After a
 reload it puts the offset back as content arrives — every DOM change under the
 scroller re-applies it, clamped, so a windowed list reaching its end loads more
-and the restore carries on — until the reader takes over (wheel, touch,
-pointer down, a key pressed in it, `announceNavigation`).
+and the restore carries on — until the reader takes over (reader input, or `announceNavigation`).
 
 **Held, not just reached.** Content above keeps settling after the offset is
 first reachable (late blocks, highlighting), and the browser's scroll anchoring
@@ -352,7 +376,7 @@ target on every frame: equin.ai's text-fragment links "bounced" on iOS.
 
 A programmatic scroll of the frame ends the hold (`setScrollOffsetWithOptions`
 clears the anchor and cancels the pending text fragment), so on the reader's
-first input (touch, wheel, pointer down, key) after a load or a `hashchange`,
+first reader input anywhere on the page (as `reader-input` defines it) after a load or a `hashchange`,
 the root mount writes the scrolling element's own offset back to it. That moves
 nothing and costs one layout per arming. Chrome and Firefox have no such hold;
 there it is a no-op. Repro: `e2e/fragment-hold.ts`.
@@ -403,6 +427,9 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `primitives/css/ui-kit.Button`
     - `primitives/css/ui-kit.cn`
     - `primitives/dom/after-layout.watchMutations`
+    - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
+    - `primitives/dom/auto-scroll/reader-input.READER_SETTLE_MS`
+    - `primitives/dom/auto-scroll/reader-input.ReaderInput`
     - `primitives/dom/box-presence.generatesBox`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/in-view.useInView`
@@ -479,6 +506,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `react-compiler:no-silent-skips` — `web/use-edge-auto-scroll.ts`, `web/use-sticky-scroll.ts` (debt)
 - Sub-plugins:
   - **`follow-motion`** — FOLLOW_MOTION_ATTR: the attribute an element whose animation grows a stick-to-bottom surface's content carries, so the surface follows it frame by frame. A leaf with no imports, so an animator…
+  - **`reader-input`** — The one definition of "the reader acted on this scroller": listenForReaderInput(scope, onInput) reports a gesture (wheel, touchstart, touchmove), a press (pointerdown — the scrollbar's target is the…
   - **`resize-anchor`** [exempt] — useAnchorAcrossResize(box, anchorAttr): when `box` changes width (a sidebar resting as its icon rail, peeking, or back to full), every scroller inside it keeps the first marked element the reader…
 
 <!-- AUTOGENERATED:END -->
