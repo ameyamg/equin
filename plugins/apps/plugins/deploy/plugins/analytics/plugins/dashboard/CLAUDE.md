@@ -221,6 +221,7 @@ Run with `./equin test plugins/apps/plugins/deploy/plugins/analytics/plugins/das
   - Uses tokens:
     - `ui/tokens/chart --chart-1`
     - `ui/tokens/chart --chart-3`
+    - `ui/tokens/chart --chart-hue`
     - `ui/tokens/color-palette --border`
     - `ui/tokens/color-palette --destructive`
     - `ui/tokens/color-palette --foreground`

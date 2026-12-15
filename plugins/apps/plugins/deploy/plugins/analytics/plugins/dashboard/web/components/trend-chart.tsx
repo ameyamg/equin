@@ -126,10 +126,12 @@ export function TrendChart({
               />
             ))
           ) : (
+            // One series: the theme's one-hue chart colour, which follows the
+            // app's accent unless the theme sets it apart.
             <Line
               name={kpi.label}
               dataKey="current"
-              stroke="var(--chart-1)"
+              stroke="var(--chart-hue)"
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 4 }}
