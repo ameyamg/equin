@@ -45,10 +45,23 @@ function tileOf(source: BackgroundMusicSource) {
   return appIcon(source.app.icon, { color: source.app.iconColor });
 }
 
-/** Pause / resume / stop what plays — on this page, or on the page playing it. */
-function control(now: NowPlaying, cmd: "pause" | "resume" | "stop") {
+/** Pause / stop what plays — on this page, or on the page playing it. */
+function control(now: NowPlaying, cmd: "pause" | "stop") {
   if (now.where === "here") dispatch({ kind: cmd });
   else command(now.pageId, cmd);
+}
+
+/**
+ * Play what is paused — on this page, the one the user pressed Play in. Music
+ * another tab holds paused moves here (as the source's own "Play here" does:
+ * the Jukebox picks up where that tab is), unless this page cannot play it (a
+ * source with no music here — a Sonata song only that tab adopted): then that
+ * tab resumes it.
+ */
+function resume(now: NowPlaying, playableHere: boolean) {
+  if (now.where === "here") dispatch({ kind: "resume" });
+  else if (playableHere) dispatch({ kind: "play", sourceId: now.sourceId });
+  else command(now.pageId, "resume");
 }
 
 /** Skip to the track before or the next one — on this page, or on the page playing it. */
@@ -74,6 +87,7 @@ export function MusicPanel({ onLeave }: { onLeave: () => void }) {
       <ControlPanel.Section label="Now playing">
         {now && source ? (
           <NowPlayingCard
+            key={source.id}
             now={now}
             source={source}
             title={label?.title ?? ""}
@@ -120,6 +134,9 @@ function NowPlayingCard({
 }) {
   const appLinkProps = useAppLinkProps();
   const volume = useVolume();
+  // Keyed by source at the call site, so this hook stays one per mount.
+  const useAvailable = source.useAvailable ?? useAlwaysAvailable;
+  const playableHere = useAvailable();
   const skips =
     now.where === "here" ? source.useTrackSkip !== undefined : now.skips;
   const pageLink = appLinkProps(href);
@@ -173,7 +190,9 @@ function NowPlayingCard({
         <IconButton
           icon={now.playing ? pauseIcon : playIcon}
           label={now.playing ? "Pause" : "Play"}
-          onClick={() => control(now, now.playing ? "pause" : "resume")}
+          onClick={() =>
+            now.playing ? control(now, "pause") : resume(now, playableHere)
+          }
         />
         {skips ? (
           <IconButton
