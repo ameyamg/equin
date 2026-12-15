@@ -39,7 +39,10 @@ import {
 } from "@plugins/primitives/plugins/virtual-rows/web";
 import {
   useRowFold,
+  type RowFold,
   type RowFoldProps,
+  type RowFoldTriggerProps,
+  type RowFoldWithDisclosures,
 } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import {
   Sticky,
@@ -644,15 +647,16 @@ export function DataTable<TRow>({
   // line, drawn before a live section's rows arrive) and a nested row's lazy
   // placeholder. Rows landing in their place fold in.
   const fullSpan = tree?.fullSpan;
-  const fold = useRowFold({
-    items: lines,
-    getKey: lineKeyOf,
-    openKeys,
-    query,
-    isStandIn: (line) =>
-      line.kind === "footer" ||
-      (line.kind === "row" && fullSpan?.(line.row) != null),
-  });
+  const fold: RowFold<BodyLine<TRow>> | RowFoldWithDisclosures<BodyLine<TRow>> =
+    useRowFold({
+      items: lines,
+      getKey: lineKeyOf,
+      openKeys,
+      query,
+      isStandIn: (line) =>
+        line.kind === "footer" ||
+        (line.kind === "row" && fullSpan?.(line.row) != null),
+    });
   // A grouped body as what draws it: per group, its rows plain or windowed.
   const segments = groups ? bodySegments(fold.items, windows) : null;
   const windowed = segments
@@ -993,6 +997,7 @@ export function DataTable<TRow>({
           line,
           line.first ? firstGroupLabels : undefined,
           foldProps,
+          groupTrigger(fold, line.key),
           pinBands,
         );
       case "footer":
@@ -2043,6 +2048,8 @@ function renderGroupHeader<TRow>(
   line: Extract<BodyLine<TRow>, { kind: "header" }>,
   labels: FirstGroupLabels | undefined,
   foldProps: RowFoldProps,
+  /** The group's fold trigger, handed to its header. */
+  trigger: RowFoldTriggerProps,
   /** Pin the band to the visible part of a sideways-scrolling table. */
   pinBand: boolean,
 ): ReactNode {
@@ -2067,7 +2074,7 @@ function renderGroupHeader<TRow>(
         className="min-w-0"
         style={{ gridColumn: `span ${labels.leadSpan}` }}
       >
-        {group.header}
+        {group.header(trigger)}
       </div>
       {labels.cells}
     </StickyStackItem>
@@ -2085,9 +2092,26 @@ function renderGroupHeader<TRow>(
       // scroll leaves the label (and its count) in view.
       style={pinBand ? GROUP_BAND_PIN : undefined}
     >
-      {group.header}
+      {group.header(trigger)}
     </StickyStackItem>
   );
+}
+
+/**
+ * A group header's fold trigger: the group's line key is in the open set
+ * exactly while its rows are drawn (`openKeys`), so the fold reads it. A
+ * grouped body always folds over an open set, so a fold without disclosures
+ * here is a bug of this file.
+ */
+function groupTrigger<T>(
+  fold: RowFold<T> | RowFoldWithDisclosures<T>,
+  key: string,
+): RowFoldTriggerProps {
+  if (!("disclosure" in fold))
+    throw new Error(
+      "DataTable: a grouped body's fold has no open set — its group headers have no trigger",
+    );
+  return fold.disclosure(key);
 }
 
 /** A windowed row's measurement ref (the virtualizer's `measureElement`, or

@@ -293,8 +293,8 @@ export function FoldMotion({
   children,
   ...props
 }: FoldMotionProps) {
-  const { ref, present } = useFoldMotion(open, onOpened, onClosed);
-  useFoldRegistration(fold, open, present || warm);
+  const { ref, present, opened } = useFoldMotion(open, onOpened, onClosed);
+  useFoldRegistration(fold, open, opened);
   // A static render (HTML for robots, never hydrated) has no click to open a
   // fold with, so a closed disclosure's content is written into the markup,
   // hidden. A closed state is not content: it is left out, as live.
@@ -328,20 +328,21 @@ export function FoldMotion({
 }
 
 /**
- * Registers a mounted `FoldMotion` under its fold token, with the open state
- * it draws (re-registered on each flip) — what the fold check (task A2) reads to tell a region that
- * folds from one nothing draws. Registered while the box is drawn (present,
- * or warm), so a fold that unmounted is not counted.
+ * Registers a mounted `FoldMotion` under its fold token — closed and cold
+ * (drawing nothing) included: the component is there, so a flip reaches it —
+ * with the open state it renders and whether it saw a flip to open
+ * (re-registered on each change). What the fold check (`fold-check.ts`) reads
+ * to tell a region that unfolds from one nothing draws or one gated on `open`.
  */
 function useFoldRegistration(
   fold: FoldToken | undefined,
   open: boolean,
-  drawn: boolean,
+  opened: boolean,
 ) {
   useLayoutEffect(() => {
-    if (fold === undefined || !drawn) return;
-    return registerFold(fold, { open });
-  }, [fold, drawn, open]);
+    if (fold === undefined) return;
+    return registerFold(fold, { open, opened });
+  }, [fold, open, opened]);
 }
 
 /**
@@ -566,7 +567,8 @@ function useFoldMotion(
     };
   }, [motion, onOpenedRef, onClosedRef, watch]);
 
-  return { ref, present };
+  // Saw a flip to open while mounted: the unfold this fold drew.
+  return { ref, present, opened: motion?.opening === true };
 }
 
 /**

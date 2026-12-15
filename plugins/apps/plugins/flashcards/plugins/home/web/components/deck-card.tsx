@@ -65,9 +65,27 @@ export function DeckCard({
     generations: detail.generations,
     presets: detail.presets,
   });
-  if (all.status === "loading" || all.status === "error")
+  // While the deck's detail loads (or failed), the card is still a
+  // disclosure: its fold is drawn and opens onto that state, so the trigger
+  // never opens onto no fold.
+  if (all.status === "loading" || all.status === "error") {
+    const state =
+      all.status === "loading" ? (
+        <Loading variant="text" />
+      ) : (
+        <ResourceErrorInline
+          variant="block"
+          subject="this deck"
+          error={all.error}
+          refetch={all.refetch}
+        />
+      );
     return (
-      <div className="fc-deck" data-name={deck.name}>
+      <div
+        className="fc-deck"
+        data-name={deck.name}
+        data-open={open ? "" : undefined}
+      >
         <div className="fc-deck-top">
           <DeckInfo
             deck={deck}
@@ -76,18 +94,16 @@ export function DeckCard({
             summary={null}
           />
         </div>
-        {all.status === "loading" ? (
-          <Loading variant="text" />
-        ) : (
-          <ResourceErrorInline
-            variant="block"
-            subject="this deck"
-            error={all.error}
-            refetch={all.refetch}
-          />
-        )}
+        {/* In the known strip's place while closed: the other half of the
+            swap, folding the other way. Same position as the strip, so the
+            content fold below keeps its instance when the detail lands. */}
+        <FoldMotion open={!open}>{state}</FoldMotion>
+        <FoldMotion {...fold.contentProps}>
+          <div className="fc-deck-body">{state}</div>
+        </FoldMotion>
       </div>
     );
+  }
 
   const { nodes, placements, progress, generations, presets } = all.data;
   const picked = closeChecked(nodes, deck.pickedNodeIds);

@@ -8249,6 +8249,10 @@
       "name": "@equin/plugin-reports-turn-unconfirmed",
       "version": "0.0.1",
     },
+    "plugins/reports/plugins/unanimated-disclosure": {
+      "name": "@equin/plugin-reports-unanimated-disclosure",
+      "version": "0.0.1",
+    },
     "plugins/reports/plugins/unbounded-window": {
       "name": "@equin/plugin-reports-unbounded-window",
       "version": "0.0.1",
@@ -13152,6 +13156,8 @@
     "@equin/plugin-reports-tool-input-drift": ["@equin/plugin-reports-tool-input-drift@workspace:plugins/reports/plugins/tool-input-drift"],
 
     "@equin/plugin-reports-turn-unconfirmed": ["@equin/plugin-reports-turn-unconfirmed@workspace:plugins/reports/plugins/turn-unconfirmed"],
+
+    "@equin/plugin-reports-unanimated-disclosure": ["@equin/plugin-reports-unanimated-disclosure@workspace:plugins/reports/plugins/unanimated-disclosure"],
 
     "@equin/plugin-reports-unbounded-window": ["@equin/plugin-reports-unbounded-window@workspace:plugins/reports/plugins/unbounded-window"],
 

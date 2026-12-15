@@ -2,7 +2,6 @@ import type { ReactNode, Ref } from "react";
 import {
   Collapsible,
   CollapsibleContent,
-  useCollapsible,
 } from "@plugins/primitives/plugins/collapsible/web";
 import { Part } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
 import { SectionHeaderRow } from "@plugins/primitives/plugins/css/plugins/row/web";
@@ -130,19 +129,20 @@ function FoldingCardSection({
   ref,
   children,
 }: SectionProps) {
-  const { open, toggle } = useCollapsible({
-    open: controlledOpen,
-    onOpenChange,
-    defaultOpen,
-    keep: `section-card:${title}`,
-  });
+  // The card's own collapsible takes the options: one hook, so its head is
+  // the trigger of the fold it draws.
   return (
     <Part.Card
       ref={ref}
       title={title}
       icon={icon}
       actions={actions}
-      collapsible={{ open, onOpenChange: toggle }}
+      collapsible={{
+        open: controlledOpen,
+        onOpenChange,
+        defaultOpen,
+        keep: `section-card:${title}`,
+      }}
     >
       {/* One box around a body this card did not write: a card's body lays its
           blocks out as a column with the card's rhythm between them, and a

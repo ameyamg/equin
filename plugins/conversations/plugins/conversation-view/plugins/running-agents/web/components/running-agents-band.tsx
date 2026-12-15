@@ -56,8 +56,6 @@ const checkIcon = symbol("check");
 
 const RUNNING_AGENTS_VIEW = defineDataView("running-agents");
 
-const NO_ROWS: RunningAgentRow[] = [];
-
 /**
  * What the card's own header shows — the half of the band that is NOT the
  * DataView's.
@@ -445,23 +443,55 @@ export function RunningAgentsBand({
   conversation: ConversationRecord;
 }) {
   // Shared with the transcript's agents stat, which toggles `showAll`.
-  const { view, setOpen } = useAgentsBandView(conversation.id);
+  const { view } = useAgentsBandView(conversation.id);
   const state = useRunningAgents(conversation.id, view.showAll);
+
+  if (state.kind === "pending") return null;
+  // No sub-agent reads on this host: the band has nothing honest to say.
+  if (state.kind === "unavailable") return null;
+  // A failed read is not "nothing working": say so, with Retry, in the band's
+  // own place above the prompt box.
+  if (state.kind === "failed")
+    return (
+      <ResourceErrorInline
+        variant="inline"
+        subject="the running agents"
+        error={state.error}
+        refetch={state.refetch}
+      />
+    );
+  if (state.rows.length === 0) return null;
+  return <DrawnBand conversationId={conversation.id} rows={state.rows} />;
+}
+
+/**
+ * The band once it has rows. Its fold lives here, not above the early returns:
+ * the agents stat can open the band in the same commit that draws it, and a
+ * fold that mounts already open has nothing to tween (the fold check would
+ * report it, `primitives/collapsible` § The fold check).
+ */
+function DrawnBand({
+  conversationId,
+  rows,
+}: {
+  conversationId: ConversationRecord["id"];
+  rows: RunningAgentRow[];
+}) {
+  const { view, setOpen } = useAgentsBandView(conversationId);
   const openPane = useOpenPane();
   const collapsible = useCollapsible({
     open: view.open,
     onOpenChange: setOpen,
   });
 
-  const rows = state.kind === "known" ? state.rows : NO_ROWS;
   const chrome = useMemo<BandChrome>(
     () => ({
       summary: summarizeAgents(rows),
       collapsible,
-      conversationId: conversation.id,
+      conversationId,
       showAll: view.showAll,
     }),
-    [rows, collapsible, conversation.id, view.showAll],
+    [rows, collapsible, conversationId, view.showAll],
   );
   // Each sub-agent sits under the one that spawned it. Siblings keep launch
   // order: the rows arrive in start order, and their ranks are minted from that
@@ -479,22 +509,6 @@ export function RunningAgentsBand({
       getRank: (row) => ranks.get(row.key)!,
     };
   }, [rows]);
-
-  if (state.kind === "pending") return null;
-  // No sub-agent reads on this host: the band has nothing honest to say.
-  if (state.kind === "unavailable") return null;
-  // A failed read is not "nothing working": say so, with Retry, in the band's
-  // own place above the prompt box.
-  if (state.kind === "failed")
-    return (
-      <ResourceErrorInline
-        variant="inline"
-        subject="the running agents"
-        error={state.error}
-        refetch={state.refetch}
-      />
-    );
-  if (rows.length === 0) return null;
 
   return (
     <BandChromeContext.Provider value={chrome}>
@@ -521,13 +535,13 @@ export function RunningAgentsBand({
             case "agent":
               return openPane.to(
                 agentReportPane,
-                { by: "agent", key: row.key, conv: conversation.id },
+                { by: "agent", key: row.key, conv: conversationId },
                 { mode: "push" },
               );
             case "shell":
               return openPane.to(
                 shellOutputPane,
-                { shellId: row.shellId, conv: conversation.id },
+                { shellId: row.shellId, conv: conversationId },
                 { mode: "push" },
               );
             case "workflow":

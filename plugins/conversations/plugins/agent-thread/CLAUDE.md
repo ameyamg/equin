@@ -136,8 +136,10 @@ newest turn's finished steps, its running step, its accepted results, and
   folds the thread: its title and status are the trigger
   (`useCollapsible({ defaultOpen: true, keep })`, a chevron before them;
   `headerAction` stays a button of its own beside it, never nested); folded,
-  the thread is that one line with its live status — the turns and the
-  composer are not drawn. A host `header` is never folded.
+  the thread is that one line with its live status. The turns and the
+  composer are the fold's two `parts`, each a `FoldMotion` always rendered,
+  so they fold away and back with motion (and are not drawn once folded). A
+  host `header` is never folded.
 - `AgentThreadView` — the same look over given turns, every live part handed
   in. The exhibits render it.
 - `AgentThreadSlots.StepLabel` — dispatch on the tool's own name; the host

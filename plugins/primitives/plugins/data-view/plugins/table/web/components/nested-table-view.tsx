@@ -1043,11 +1043,13 @@ export function NestedTableView(
             collapsed,
             focusHeader: headerFocus.focus(key),
             rows,
-            header: (
+            header: (trigger) => (
               <DataViewGroupHeader
                 section={section}
-                open={!collapsed}
-                onClick={() => setSectionCollapsed?.(key, !collapsed)}
+                fold={{
+                  ...trigger,
+                  onClick: () => setSectionCollapsed?.(key, !collapsed),
+                }}
                 summary={sectionSummary?.(section)}
                 focusRef={headerFocus.ref(key)}
                 // Fold / unfold this group's subtrees (a group holds whole

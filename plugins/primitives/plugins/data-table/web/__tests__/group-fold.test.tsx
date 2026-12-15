@@ -17,11 +17,11 @@ function groups(collapsed: boolean): DataTableGroup<Row>[] {
   return [
     {
       key: "g",
-      header: "Group",
+      header: () => "Group",
       collapsed,
       rows: [{ id: "r1" }, { id: "r2" }],
     },
-    { key: "h", header: "Other", collapsed: false, rows: [{ id: "r3" }] },
+    { key: "h", header: () => "Other", collapsed: false, rows: [{ id: "r3" }] },
   ];
 }
 

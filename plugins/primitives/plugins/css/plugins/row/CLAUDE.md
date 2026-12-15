@@ -174,7 +174,11 @@ outside one it takes `trigger={useCollapsible(…).triggerControlProps}`
 (`Part.Card`, the reorder header). The bag carries the open state
 (`aria-expanded`, the chevron), the region it controls (`aria-controls`, an
 id only the collapsible hands out), the toggle and the warm handlers
-(composed with a caller's own). A collapsible header with neither throws;
+(composed with a caller's own). A header over rows that fold in a flat list
+(`row-fold`) takes that fold's trigger instead —
+`SectionHeaderRowFoldTrigger`: `aria-expanded` from the fold's open set plus
+the click that flips it, no region and no warm-up (the DataView table's group
+header, handed it by `DataTable`). A collapsible header with neither throws;
 `collapsible={false}` needs none.
 
 `disclosure` places its chevron:
@@ -259,6 +263,7 @@ genuine transient-chrome list escapes with
     - `RowProps`
     - `RowSize`
     - `SectionHeaderDisclosure`
+    - `SectionHeaderRowFoldTrigger`
     - `SectionHeaderRowProps`
     - `SectionHeaderVariant`
   - Exports (values):

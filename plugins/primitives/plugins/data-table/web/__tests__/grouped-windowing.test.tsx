@@ -18,13 +18,13 @@ function groups(): DataTableGroup<Row>[] {
   return [
     {
       key: "big",
-      header: "Big",
+      header: () => "Big",
       collapsed: false,
       rows: Array.from({ length: BIG }, (_, i) => ({ id: `b${i}` })),
     },
     {
       key: "small",
-      header: "Small",
+      header: () => "Small",
       collapsed: false,
       rows: [{ id: "s1" }, { id: "s2" }],
     },
@@ -69,7 +69,7 @@ describe("DataTable grouped windowing", () => {
         groups={[
           {
             key: "g",
-            header: "G",
+            header: () => "G",
             collapsed: false,
             rows: Array.from({ length: VIRTUALIZE_THRESHOLD }, (_, i) => ({
               id: `r${i}`,

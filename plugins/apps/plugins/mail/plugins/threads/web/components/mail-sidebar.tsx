@@ -1,5 +1,4 @@
-import { useCallback, useMemo } from "react";
-import { useCollapsible } from "@plugins/primitives/plugins/collapsible/web";
+import { useCallback, useMemo, useState } from "react";
 import { TagPickerPanel } from "@plugins/tag-tree/plugins/picker/web";
 import {
   DataViewViewList,
@@ -94,10 +93,14 @@ function ReadySidebar({ viewModel }: { viewModel: ReadyViewModel }) {
   const { state: mailboxes } = useMailboxes();
   const activeViewId = viewModel.activeId;
   const { drafts, setRenamingId, instances } = viewModel;
-  // More is a disclosure: it folds Spam and Trash open in their places.
-  // Its rows sit among the other views (no one region to point
-  // `aria-controls` at), so the trigger reports its state and toggles only.
-  const { open: more, toggle: toggleMore } = useCollapsible();
+  // More shows Spam and Trash in their places. Not a `useCollapsible`: its
+  // rows sit among the other views and are filtered in and out with no fold
+  // drawn, which the collapsible's fold check reports. Giving it one fold per
+  // list (`useCollapsible({ parts })` through view-core's `tucked`) is task
+  // A4 of research/2026-12-15-global-disclosure-fold-structural.md
+  // (task-1797358691-23x03v).
+  const [more, setMore] = useState(false);
+  const toggleMore = useCallback(() => setMore((open) => !open), []);
 
   const upcoming = useUpcomingCount();
   const deliveries = useDeliveriesCount();

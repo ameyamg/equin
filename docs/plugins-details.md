@@ -11637,7 +11637,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailShell.Provider` → `MailViewsScope`
               - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
               - `MailSources` "Mail" → `ThreadsSource`
-            - Uses: 94 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
+            - Uses: 93 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
               - `primitives/data-view` ×20
               - `primitives/css/ui-kit` ×11
               - `primitives/pane` ×6
@@ -11660,7 +11660,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/shell.MailShell`
               - `fields/date/format.useDateFormatter`
               - `network/live/optimistic-mutation.writeRows`
-              - `primitives/collapsible.useCollapsible`
               - `primitives/css/center.Center`
               - `primitives/css/cluster.Cluster`
               - `primitives/css/fit-row.FitRow`
@@ -61871,6 +61870,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `FoldMotionProps`
           - `FoldToken`
           - `PinnedFoldProps`
+          - `UnanimatedDisclosureCause`
+          - `UnanimatedDisclosureFault`
           - `UseCollapsibleOptions`
           - `UseCollapsiblePartsOptions`
           - `UseCollapsiblePartsReturn`
@@ -61886,6 +61887,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `FoldMotion`
           - `PinnedFold`
           - `startFold`
+          - `unanimatedDisclosureSink`
           - `useCollapsible`
           - `useCollapsibleContext`
           - `useExpandAll`
@@ -61903,7 +61905,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --line-height-caption`
         - Imported by: 70 plugins — full list in [`plugins/primitives/plugins/collapsible/REFERENCE.md`](../plugins/primitives/plugins/collapsible/REFERENCE.md)
           - `conversations` ×16
-          - `apps` ×14
+          - `apps` ×13
           - `ui` ×13
           - `primitives` ×11
           - `plugin-meta` ×4
@@ -61915,6 +61917,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/claude-cli/sign-in`
           - `page/code-block`
           - `reorder/node-types/header`
+          - `reports/unanimated-disclosure`
           - `shell/health-report`
       - Exemptions:
         - Exempts itself from:
@@ -62182,11 +62185,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 218 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+            - Imported by: 219 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
               - `apps` ×45
               - `debug` ×44
               - `conversations` ×34
-              - `reports` ×23
+              - `reports` ×24
               - `tasks` ×14
               - `primitives` ×12
               - `plugin-meta` ×8
@@ -62672,8 +62675,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `InlineProps`
             - Exports (values): `Inline`
           - Cross-plugin:
-            - Imported by: 129 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
-              - `reports` ×24
+            - Imported by: 130 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
+              - `reports` ×25
               - `apps` ×23
               - `debug` ×23
               - `primitives` ×15
@@ -63196,6 +63199,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `RowProps`
               - `RowSize`
               - `SectionHeaderDisclosure`
+              - `SectionHeaderRowFoldTrigger`
               - `SectionHeaderRowProps`
               - `SectionHeaderVariant`
             - Exports (values):
@@ -63615,6 +63619,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `primitives/collapsible.FoldMotion`
               - `primitives/collapsible.useCollapsible`
+              - `primitives/collapsible.UseCollapsibleOptions`
               - `primitives/css/row.SectionHeaderRow`
               - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/scroll.Scroll`
@@ -64386,10 +64391,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/notifications`
     - **`data-table`** — Sortable/filterable flex-layout data table primitive.
       - Web:
-        - Uses: 55 symbols — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
+        - Uses: 58 symbols — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
           - `primitives/css/ui-kit` ×13
           - `primitives/dom/focus-group` ×5
           - `primitives/multi-select` ×5
+          - `primitives/virtual-rows/row-fold` ×5
           - `primitives/css/surface-parts` ×4
           - `primitives/css/sticky/stack` ×3
           - `primitives/css/text` ×3
@@ -64398,7 +64404,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/script-var` ×2
           - `primitives/css/sticky` ×2
           - `primitives/row-actions` ×2
-          - `primitives/virtual-rows/row-fold` ×2
           - `primitives/virtual-rows` ×2
           - `primitives/css/center.Center`
           - `primitives/css/scroll.useScrollsSideways`
@@ -64503,10 +64508,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/element-size` ×5
           - `primitives/pane` ×5
           - `primitives/css/control-panel` ×4
+          - `primitives/css/row` ×4
           - `primitives/css/sticky/stack` ×4
           - `primitives/rank-reorder` ×4
-          - `primitives/collapsible` ×3
-          - `primitives/css/row` ×3
           - `primitives/css/spacing` ×3
           - `primitives/css/text` ×3
           - `primitives/css/toggle-chip` ×3
@@ -64514,6 +64518,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/loading` ×3
           - `primitives/row-actions` ×3
           - `config_v2` ×2
+          - `primitives/collapsible` ×2
           - `primitives/css/fill` ×2
           - `primitives/css/overlay` ×2
           - `primitives/css/status-dot` ×2
@@ -70468,9 +70473,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useNow`
     - **`report-sink`** — Web presence for the report-sink primitive; the runtime-agnostic factories live in ./core so both web and server can import them. defineReportSink() is fire-and-forget and holds reports emitted before a handler registers (bounded), replaying them on register; defineRequestSink() returns the handler's answer and never holds. emit() never throws — it is called on error paths. drain(sink, handler) is how a browser collector of another plugin's sink is spelled (a reports.collectors Collector contribution), attached ref-counted per sink.
       - Cross-plugin:
-        - Imported by: 53 plugins — full list in [`plugins/primitives/plugins/report-sink/REFERENCE.md`](../plugins/primitives/plugins/report-sink/REFERENCE.md)
-          - `reports` ×24
-          - `primitives` ×11
+        - Imported by: 55 plugins — full list in [`plugins/primitives/plugins/report-sink/REFERENCE.md`](../plugins/primitives/plugins/report-sink/REFERENCE.md)
+          - `reports` ×25
+          - `primitives` ×12
           - `infra` ×4
           - `network` ×4
           - `debug` ×2
@@ -70781,7 +70786,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses:
           - `primitives/collapsible.Collapsible`
           - `primitives/collapsible.CollapsibleContent`
-          - `primitives/collapsible.useCollapsible`
           - `primitives/css/row.SectionHeaderRow`
           - `primitives/css/surface-parts.Part`
           - `primitives/css/ui-kit.cn`
@@ -72070,9 +72074,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useRecordScope`
           - `watchPickableFrames`
       - Cross-plugin:
-        - Imported by: 22 plugins — full list in [`plugins/primitives/plugins/ui-context/REFERENCE.md`](../plugins/primitives/plugins/ui-context/REFERENCE.md)
+        - Imported by: 23 plugins — full list in [`plugins/primitives/plugins/ui-context/REFERENCE.md`](../plugins/primitives/plugins/ui-context/REFERENCE.md)
+          - `reports` ×7
           - `primitives` ×6
-          - `reports` ×6
           - `layouts` ×2
           - `tasks` ×2
           - `active-data/show-me`
@@ -72894,8 +72898,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`reports`** — Reports uncaught browser errors to the server, and registers the reports engine's fan-out ceiling config (per-window distinct-fingerprint budget, window, storm roster cap) for Settings → Config. The reports table and its live read (reports.list), the ReportKind / ReportNoiseRule slots every kind and rule contributes to, and the fan-out ceiling config; recording is the engine's (reports/plugins/engine).
   - Web:
     - Slots: `Reports.KindView`
-    - Slot contributors: 58 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `Reports.KindView` ×58
+    - Slot contributors: 59 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `Reports.KindView` ×59
     - Contributes:
       - `IdKinds.Kind` "report|crash"
       - `ConfigV2.WebRegister` "reports"
@@ -73058,8 +73062,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `versionSkewExplains`
       - `withoutFitNote`
   - Cross-plugin:
-    - Imported by: 110 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `reports` ×37
+    - Imported by: 111 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `reports` ×38
       - `debug` ×25
       - `apps` ×8
       - `conversations` ×8
@@ -73191,13 +73195,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`collectors`** — The browser's sink collectors, opted into as a set: owns ReportSinks.Collector — a companion keyed by its producer's plugin id (`from`), so a collector ships only where this plugin (named by the reporters pack) AND the producer whose sink it drains both ship — and the host that attaches every collector it sees, at the page root and inside every plugin scope.
       - Web:
         - Slots: `ReportSinks.Collector`
-        - Slot contributors: 22 contributors — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
-          - `ReportSinks.Collector` ×22
+        - Slot contributors: 23 contributors — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
+          - `ReportSinks.Collector` ×23
         - Contributes: `Core.Root` → `SinkCollectors`
         - Exports (values): `ReportSinks`
       - Cross-plugin:
-        - Imported by: 22 plugins — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
-          - `reports` ×22
+        - Imported by: 23 plugins — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
+          - `reports` ×23
     - **`crash`** — Crash report kind: browser crash collector and the Debug → Reports summary view. Crash report kind: validates crash payloads, fingerprints by error + stack, and renders per-crash tasks.
       - Web:
         - Contributes:
@@ -74067,6 +74071,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `turnUnconfirmedFingerprint`
           - `TurnUnconfirmedPayloadSchema`
+    - **`unanimated-disclosure`** — Unanimated-disclosure collector: drains collapsible's unanimatedDisclosureSink into a deduped report whenever a collapsible's trigger flips open with no mounted FoldMotion holding its fold token to unfold it (no-fold: nothing drew the region; mounted-open: the fold was itself gated on open), naming the trigger (lineage, source line, owner), plus the Debug → Reports summary view. Unanimated-disclosure report kind: validates collapsible's fold-check faults (a trigger flipped open with no mounted FoldMotion holding its fold token to unfold it — nothing drew the region, or the fold was itself gated on open), fingerprints by cause + trigger, and renders a task naming the trigger. Re-arms every 6h.
+      - Web:
+        - Contributes:
+          - `ReportSinks.Collector` "primitives.collapsible"
+          - `Reports.KindView` → `UnanimatedDisclosureKindView`
+        - Uses:
+          - `primitives/collapsible.unanimatedDisclosureSink`
+          - `primitives/css/badge.Badge`
+          - `primitives/css/inline.Inline`
+          - `primitives/report-sink.drain`
+          - `primitives/ui-context.collectMeta`
+          - `reports.report`
+          - `reports.Reports`
+          - `reports/collectors.ReportSinks`
+      - Server:
+        - Contributes: `report-kind` "unanimated-disclosure"
+        - Uses: `reports.ReportKind`
+      - Core:
+        - Exports (types): `UnanimatedDisclosurePayload`
+        - Exports (values):
+          - `unanimatedDisclosureFingerprint`
+          - `UnanimatedDisclosurePayloadSchema`
     - **`unbounded-window`** — Unbounded-window collector: drains virtual-rows' unboundedWindowReportSink into a deduped report whenever a windowed list's scroller grows with its content (so every row is drawn), plus the Debug → Reports summary view. Unbounded-window report kind: validates virtual-rows' fault payloads (a windowed list whose scroller grows with its content, so the window's viewport is the whole list and every row is drawn), fingerprints by the list's pane (innermost UI-context region) + origin (excluding the scroller's description, sizes and counts), and renders a task naming the scroller and how to bound it. Re-arms periodically (6h) since the layout reproduces on every mount.
       - Web:
         - Contributes:

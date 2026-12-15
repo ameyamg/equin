@@ -6,6 +6,7 @@ import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import {
   SectionHeaderRow,
   type RowFocus,
+  type SectionHeaderRowFoldTrigger,
 } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { RowActions } from "@plugins/primitives/plugins/row-actions/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
@@ -15,7 +16,6 @@ import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { DATA_VIEW_PICKS } from "@plugins/ui/plugins/tokens/plugins/data-view/core";
-import { useCollapsible } from "@plugins/primitives/plugins/collapsible/web";
 import {
   dataPart,
   formatSectionCount,
@@ -209,16 +209,13 @@ export interface DataViewGroupHeaderProps {
   /** Moves focus onto the header's toggle (`Row`'s `focusRef`). */
   focusRef?: Ref<RowFocus>;
   /**
-   * Expanded state and toggle. Optional: absent, the header is the trigger of
-   * the surrounding collapsible context (`GroupedSections` wraps each section
-   * in one); the table, which has no such wrapper, passes them, and the header
-   * makes its trigger from them (a controlled `useCollapsible`). The table's
-   * rows fold by `row-fold`, not a `FoldMotion`, so that trigger's
-   * `aria-controls` names no box yet — `row-fold`'s own trigger (task B1 of
-   * research/2026-12-15-global-disclosure-fold-structural.md) replaces it.
+   * The fold this header triggers, when its rows fold in a flat list: the
+   * table's (`DataTableGroup.header` hands it the group's row-fold trigger),
+   * plus the click that flips it. Absent: the header is the trigger of the
+   * surrounding collapsible context (`GroupedSections` wraps each section in
+   * one, its body a `FoldMotion`).
    */
-  open?: boolean;
-  onClick?: () => void;
+  fold?: SectionHeaderRowFoldTrigger;
   /**
    * The header's action slot: present when the VIEW declares header actions
    * (`GroupedSectionsProps.headerActions`, a nested table's group fold), its
@@ -282,18 +279,9 @@ export interface DataViewGroupHeaderProps {
  * and metrics are the `ui/tokens/data-view` group's (`groupLabel` /
  * `groupCount` picks, the `group-header` metrics of `SectionHeaderRow`).
  */
-const noop = (): void => undefined;
-const NO_WARM = {
-  onPointerEnter: noop,
-  onPointerLeave: noop,
-  onFocus: noop,
-  onBlur: noop,
-} as const;
-
 export function DataViewGroupHeader({
   section,
-  open,
-  onClick,
+  fold,
   actionSlot,
   summary,
   className,
@@ -305,15 +293,6 @@ export function DataViewGroupHeader({
   // (medium, against a root's semibold), so the levels read apart.
   const sub = (section.nesting?.depth ?? 0) >= 1;
   const editing = rename?.editing === true;
-  // Always called (a hook); used only when the caller holds the state.
-  const own = useCollapsible({
-    open: open ?? false,
-    ...(onClick === undefined ? {} : { onOpenChange: () => onClick() }),
-  });
-  // Its rows fold by row-fold, not a FoldMotion: nothing to warm, so the
-  // warm handlers are inert (no hover re-render of every group header).
-  const trigger =
-    open === undefined ? undefined : { ...own.triggerControlProps, ...NO_WARM };
   return (
     <SectionHeaderRow
       // While its name is edited the header is no toggle: the field cannot sit
@@ -332,7 +311,7 @@ export function DataViewGroupHeader({
       parts={HEADER_PARTS}
       selected={holdsSelection}
       data-holds-selection={holdsSelection ? "" : undefined}
-      trigger={trigger}
+      trigger={fold}
       className={className}
       {...dataPart("dv.group-header")}
       // No slot and no summary ⇒ no trailing cluster at all: an empty one is

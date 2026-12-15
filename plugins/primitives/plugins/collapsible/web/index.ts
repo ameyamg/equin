@@ -33,6 +33,11 @@ export type {
   UseCollapsiblePartsReturn,
 } from "./internal/use-collapsible";
 export type { FoldToken } from "./internal/fold-token";
+export { unanimatedDisclosureSink } from "./internal/fold-check";
+export type {
+  UnanimatedDisclosureCause,
+  UnanimatedDisclosureFault,
+} from "./internal/fold-check";
 
 export { PinnedFold } from "./internal/pinned-fold";
 export type { PinnedFoldProps } from "./internal/pinned-fold";

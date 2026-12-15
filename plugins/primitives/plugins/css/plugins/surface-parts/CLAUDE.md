@@ -501,6 +501,7 @@ Geometry assertions are mostly about x: check a screenshot too.
   - Uses:
     - `primitives/collapsible.FoldMotion`
     - `primitives/collapsible.useCollapsible`
+    - `primitives/collapsible.UseCollapsibleOptions`
     - `primitives/css/row.SectionHeaderRow`
     - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/scroll.Scroll`

@@ -18,8 +18,11 @@ import {
   FoldMotion,
   useCollapsible,
   type CollapsibleContentBindProps,
-  type UseCollapsibleReturn,
+  type UseCollapsiblePartsReturn,
 } from "@plugins/primitives/plugins/collapsible/web";
+
+/** The thread's two folding regions: the turns and the composer. */
+const THREAD_PARTS = ["body", "composer"] as const;
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { growClass } from "@plugins/primitives/plugins/css/plugins/grow/web";
@@ -129,7 +132,10 @@ function ThreadHeader({
   title?: ReactNode;
   action?: ReactNode;
   /** The fold's state, when the thread folds: title and status are its trigger. */
-  fold: Pick<UseCollapsibleReturn, "open" | "triggerProps"> | null;
+  fold: Pick<
+    UseCollapsiblePartsReturn<(typeof THREAD_PARTS)[number]>,
+    "open" | "triggerProps"
+  > | null;
 }) {
   const status = (
     <>
@@ -277,7 +283,8 @@ interface AgentThreadViewBaseProps<D extends ThreadResultDef> {
    * Fold the thread from its header: the title and status become the
    * trigger (open by default, remembered under `keep`); folded, the thread is
    * its one-line header with its live status, the turns and the composer not
-   * drawn. A host header (`header`) is not folded: it owns its own row.
+   * drawn once the fold-away has run. A host header (`header`) is not folded:
+   * it owns its own row.
    */
   fold?: ThreadFold;
   /**
@@ -314,13 +321,15 @@ export function AgentThreadView<D extends ThreadResultDef>(
     fold,
   } = props;
   const headerOptions: ThreadHeaderOptions = props;
-  // Always called (a hook); without `fold` it is never toggled, so it reads open.
+  // Always called (a hook); without `fold` it is never toggled, so it reads
+  // open. Two regions under one trigger: the turns and the composer, each
+  // folding with motion — both always rendered, never gated on `open`.
   const collapsible = useCollapsible({
     defaultOpen: true,
+    parts: THREAD_PARTS,
     ...(fold === undefined ? {} : { keep: fold.keep }),
   });
   const folds = fold !== undefined && headerOptions.header === undefined;
-  const open = !folds || collapsible.open;
   const { scrollRef, bottomSentinel, isFollowing, jumpToBottom } =
     useStickyScroll({ followKey });
   const attachScroll = useCallback(
@@ -355,26 +364,23 @@ export function AgentThreadView<D extends ThreadResultDef>(
         }
         scrollBody={false}
         body={
-          !open ? null : (
-            // The positioning host for the jump-to-bottom pin — and, when the
-            // thread folds, the region its header's trigger controls (the
-            // fold's box carries the region's id; it starts open, so it does
-            // not move yet — task A2 of
-            // research/2026-12-15-global-disclosure-fold-structural.md).
-            <ThreadBodyBox fold={folds ? collapsible.contentProps : null}>
-              <Scroll axis="y" ref={attachScroll} className="h-full">
-                <Stack gap="lg" className="min-h-full p-md">
-                  {turns.length === 0 && trailing == null ? (
-                    <Center className={growClass()}>
-                      {state === "working" ? (
-                        <BouncingDots />
-                      ) : (
-                        <Text variant="caption" tone="muted">
-                          {state === "failed"
-                            ? "The agent ended before it started."
-                            : state === "ended"
-                              ? "Ended before the agent said anything."
-                              : "Nothing here yet."}
+          // The positioning host for the jump-to-bottom pin — and, when the
+          // thread folds, the turns' region: a `FoldMotion` always rendered,
+          // so a fold and an unfold both move.
+          <ThreadBodyBox fold={folds ? collapsible.partProps("body") : null}>
+            <Scroll axis="y" ref={attachScroll} className="h-full">
+              <Stack gap="lg" className="min-h-full p-md">
+                {turns.length === 0 && trailing == null ? (
+                  <Center className={growClass()}>
+                    {state === "working" ? (
+                      <BouncingDots />
+                    ) : (
+                      <Text variant="caption" tone="muted">
+                        {state === "failed"
+                          ? "The agent ended before it started."
+                          : state === "ended"
+                            ? "Ended before the agent said anything."
+                            : "Nothing here yet."}
                       </Text>
                     )}
                   </Center>
@@ -404,10 +410,17 @@ export function AgentThreadView<D extends ThreadResultDef>(
               // eslint-disable-next-line layout/no-adhoc-layout -- corner pin on an external Button (self-renders null when hidden), as in TranscriptView
               className="absolute bottom-2 right-2 z-nav"
             />
-            </ThreadBodyBox>
+          </ThreadBodyBox>
+        }
+        footer={
+          folds ? (
+            <FoldMotion {...collapsible.partProps("composer")}>
+              {composer}
+            </FoldMotion>
+          ) : (
+            composer
           )
         }
-        footer={open ? composer : null}
       />
     </PromptComposerProvider>
   );

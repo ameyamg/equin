@@ -33,7 +33,6 @@ for the pane's declared `chrome`. Exhibits: `section-card/region`,
   - Uses:
     - `primitives/collapsible.Collapsible`
     - `primitives/collapsible.CollapsibleContent`
-    - `primitives/collapsible.useCollapsible`
     - `primitives/css/row.SectionHeaderRow`
     - `primitives/css/surface-parts.Part`
     - `primitives/css/ui-kit.cn`

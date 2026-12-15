@@ -886,7 +886,10 @@ and while collapsed).
 - The theme token **`groupHeaderStyle`** (`ui/tokens/data-view`, via container
   style queries) picks `caption` (default) / `rule` / `pill`.
 - Pinned by `web/__tests__/grouped-sections.test.tsx`.
-- The table draws the same node in its own `col-span-full` rows.
+- The table draws the same node in its own `col-span-full` rows, its
+  trigger the table fold's (`fold`: the row-fold trigger `DataTable` hands
+  a group header, plus the toggle); elsewhere it is the trigger of the
+  section's `CollapsibleProvider`.
 - **A collapsed section holding the selected row wears the selected tier**
   (`holdsSelection`, `data-holds-selection`): `sectionsHoldingRow(sections,
   selectedRowId)` (core) — the section whose entries draw the row (attached
@@ -3252,10 +3255,9 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/dom/element-size` ×5
     - `primitives/pane` ×5
     - `primitives/css/control-panel` ×4
+    - `primitives/css/row` ×4
     - `primitives/css/sticky/stack` ×4
     - `primitives/rank-reorder` ×4
-    - `primitives/collapsible` ×3
-    - `primitives/css/row` ×3
     - `primitives/css/spacing` ×3
     - `primitives/css/text` ×3
     - `primitives/css/toggle-chip` ×3
@@ -3263,6 +3265,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/loading` ×3
     - `primitives/row-actions` ×3
     - `config_v2` ×2
+    - `primitives/collapsible` ×2
     - `primitives/css/fill` ×2
     - `primitives/css/overlay` ×2
     - `primitives/css/status-dot` ×2

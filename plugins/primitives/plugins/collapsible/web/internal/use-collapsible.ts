@@ -1,8 +1,16 @@
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { createHoverIntent } from "@plugins/primitives/plugins/overlay/plugins/hover-popover/core";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { foldRegionId, mintFoldToken, type FoldToken } from "./fold-token";
+import { checkFoldAfterOpen } from "./fold-check";
 import { z } from "zod";
 import {
   defineKept,
@@ -214,6 +222,19 @@ export function useCollapsible(
     }),
     [intent],
   );
+
+  // The fold check (`fold-check.ts`): a flip to open after mount must reach
+  // a mounted `FoldMotion` under each region's token. A passive effect runs
+  // after every layout effect of the commit — every `FoldMotion` the flip
+  // rendered has registered by then. Content that starts open, and a close,
+  // are not flips to open.
+  const seenOpen = useRef(open);
+  useEffect(() => {
+    const was = seenOpen.current;
+    seenOpen.current = open;
+    if (was || !open) return;
+    tokens.forEach((token) => checkFoldAfterOpen(token));
+  }, [open, tokens]);
 
   const toggle = useCallback(() => {
     const next = !open;

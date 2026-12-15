@@ -11,6 +11,7 @@ export {
 export {
   SectionHeaderRow,
   type SectionHeaderRowProps,
+  type SectionHeaderRowFoldTrigger,
   type SectionHeaderVariant,
   type SectionHeaderDisclosure,
 } from "./internal/section-header-row";

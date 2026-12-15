@@ -16,7 +16,25 @@ import {
   hoverRevealClass,
   useHoverReveal,
 } from "@plugins/primitives/plugins/hover-reveal/web";
+import type { RowFoldTriggerProps } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import { Row, type RowFocus } from "./row";
+
+/**
+ * A header over rows that fold in a flat list (`row-fold`): the fold's own
+ * trigger (`aria-expanded` read from the open set its rows were folded under —
+ * `useRowFold().disclosure(key)`, or what `DataTable` hands a group header),
+ * plus the click that flips that open set. There is no region to name and
+ * nothing to warm: the rows are the list's own.
+ */
+export type SectionHeaderRowFoldTrigger = RowFoldTriggerProps & {
+  onClick: () => void;
+};
+
+function isCollapsibleBag(
+  trigger: CollapsibleTriggerBag | SectionHeaderRowFoldTrigger,
+): trigger is CollapsibleTriggerBag {
+  return "aria-controls" in trigger;
+}
 
 /**
  * What the header's text IS, which is what picks its treatment.
@@ -139,10 +157,12 @@ export interface SectionHeaderRowProps extends Passthrough {
    * The disclosure this header triggers: `useCollapsible`'s
    * `triggerControlProps` (its open state, the region it controls, the toggle
    * and the warm-up of that region). Optional: when omitted, the surrounding
-   * <Collapsible>'s trigger bag. A header is never a trigger over a bare
-   * `open` + `onClick`: what it controls comes with what it toggles.
+   * <Collapsible>'s trigger bag. Over rows that fold in a flat list, the
+   * fold's trigger ({@link SectionHeaderRowFoldTrigger}). A header is never a
+   * trigger over a bare `open` + `onClick`: what it controls comes with what
+   * it toggles.
    */
-  trigger?: CollapsibleTriggerBag;
+  trigger?: CollapsibleTriggerBag | SectionHeaderRowFoldTrigger;
   /**
    * Typographic variant — see {@link SectionHeaderVariant}. Defaults to
    * `"eyebrow"`; a header showing DATA rather than a label wants `"value"`.
@@ -257,6 +277,10 @@ export function SectionHeaderRow({
     throw new Error(
       "SectionHeaderRow: a collapsible header needs a `trigger` (useCollapsible's triggerControlProps) or a surrounding <Collapsible> — or collapsible={false}",
     );
+  // A collapsible's bag names its region and warms it; a row fold's trigger
+  // does neither (its rows are the list's own).
+  const bag =
+    trigger !== undefined && isCollapsibleBag(trigger) ? trigger : undefined;
   // Resting the pointer on (or focusing) the header warms its content, so the
   // click that opens it does not first pay for mounting it (the trigger bag's
   // warm handlers); leaving lets it go. Each collapsible path below lands
@@ -267,7 +291,7 @@ export function SectionHeaderRow({
   const warmOn =
     (warmer: keyof CollapsibleWarmHandlers, caller: WarmHandler) =>
     (e: React.SyntheticEvent<HTMLElement>) => {
-      trigger?.[warmer]();
+      if (bag !== undefined) bag[warmer]();
       caller?.(e);
     };
   const onWarmEnter = warmOn(
@@ -282,7 +306,7 @@ export function SectionHeaderRow({
   const onWarmBlur = warmOn("onBlur", rest.onBlur as WarmHandler);
   const open = trigger?.["aria-expanded"] ?? false;
   const onClick = trigger?.onClick;
-  const controls = trigger?.["aria-controls"];
+  const controls = bag?.["aria-controls"];
   const trailing = disclosure === "trailing";
   const lead = disclosure === "lead";
   // Called unconditionally (hooks), but only WIRED on the trailing path: a lead

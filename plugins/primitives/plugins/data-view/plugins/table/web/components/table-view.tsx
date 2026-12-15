@@ -538,15 +538,17 @@ function FlatTableView(props: DataViewRenderProps<unknown>): ReactNode {
               // so every group-header style reads identically here.
               // A nested section's header steps in by its depth. The band
               // around it already paid the rail, so no guides (they start at it).
-              header: (
+              header: (trigger) => (
                 <NestedSectionIndent
                   depth={section.nesting?.depth ?? 0}
                   guides={false}
                 >
                   <DataViewGroupHeader
                     section={section}
-                    open={!collapsed}
-                    onClick={() => setSectionCollapsed?.(key, !collapsed)}
+                    fold={{
+                      ...trigger,
+                      onClick: () => setSectionCollapsed?.(key, !collapsed),
+                    }}
                     summary={sectionSummary?.(section)}
                     focusRef={headerFocus.ref(key)}
                     holdsSelection={holdsSelection}

@@ -270,7 +270,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `MailShell.Provider` → `MailViewsScope`
     - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
     - `MailSources` "Mail" → `ThreadsSource`
-  - Uses: 94 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 93 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×20
     - `primitives/css/ui-kit` ×11
     - `primitives/pane` ×6
@@ -293,7 +293,6 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `apps/mail/shell.MailShell`
     - `fields/date/format.useDateFormatter`
     - `network/live/optimistic-mutation.writeRows`
-    - `primitives/collapsible.useCollapsible`
     - `primitives/css/center.Center`
     - `primitives/css/cluster.Cluster`
     - `primitives/css/fit-row.FitRow`

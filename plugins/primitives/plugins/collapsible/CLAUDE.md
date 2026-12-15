@@ -123,12 +123,51 @@ needs the trigger's attributes (a `Row`, a fact row) spreads the trigger bag
 when it must leave the warm handlers out (the health report mounts a row's
 detail only once expanded).
 
-A mounted `FoldMotion` registers under its token (`registerFold`, with the
-open state it draws) while it is drawn — present, or warm. Nothing reads the
-registry yet: it is what the fold check (task A2 of
-`research/2026-12-15-global-disclosure-fold-structural.md`) reads on a
-closed→open flip to tell a region that folds from one nothing draws. A token
-the hook did not mint throws.
+A mounted `FoldMotion` registers under its token (`registerFold`) for as
+long as the component is mounted — closed and cold too, drawing nothing —
+with the open state it renders and whether it saw a flip to open while
+mounted (`opened`). The fold check reads it. A token the hook did not mint
+throws.
+
+### The fold check: a trigger that opens onto no fold is reported
+
+`useCollapsible` hands out `open`, which legitimate readers need (a chevron,
+a label, a socket enabled only while open), so content can still be gated on
+it in any spelling — in another component, through a derived local, behind
+an early return or a loading branch — and no type or lint follows every one.
+So the hook checks at run time (`web/internal/fold-check.ts`): when `open`
+flips false → true after mount, once the commit's layout effects have run
+(a passive effect), every region's token must hold a mounted `FoldMotion`
+that is open and saw that flip. Otherwise:
+
+- **`no-fold`** — no `FoldMotion` holds the token: the content bag was never
+  spread on one, or the one it was spread on is not rendered (the trigger
+  drawn over a loading branch, `{open && <FoldMotion …>}`).
+- **`mounted-open`** — one holds it, but it mounted already open in the
+  flip's commit: it is gated on `open` somewhere above it.
+
+Either is emitted into `unanimatedDisclosureSink` (drained into an
+`unanimated-disclosure` report by `reports/unanimated-disclosure`, naming the
+trigger — the element whose `aria-controls` lists the region) and, in dev, a
+`console.error`. It never throws: the content still shows. Not checked: content
+that starts open (no flip), a close, a reopen mid-fold or a warm mount (the
+`FoldMotion` was there), a static render (no effects), and
+`prefers-reduced-motion` (a fold lands in one frame anyway). With `parts`,
+each region is checked.
+
+The fix is always the same: render the `FoldMotion` whenever its trigger is
+drawn, and put what gates the content (loading, an error, an empty state)
+INSIDE it. The flashcards deck card draws its fold while its detail loads,
+opening onto the loading state; the agent thread folds its turns and composer
+as two `parts`. A hook used only as state, with no content of its own, is no
+collapsible — hold the state yourself (Mail's sidebar "More", until it gets
+its folds). Rows that fold in a flat list are not a collapsible's either:
+their header takes row-fold's trigger (`SectionHeaderRow`'s
+`SectionHeaderRowFoldTrigger`, what `DataTable` hands a group header).
+
+`Compensates for:` `useCollapsible` hands out `open`, so content can be gated
+on it in any spelling (task-1797347932-nyb2mp). Jsdom cases:
+`web/__tests__/fold-check.test.tsx`.
 
 ### One trigger over several regions: `parts`
 
@@ -325,6 +364,8 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `FoldMotionProps`
     - `FoldToken`
     - `PinnedFoldProps`
+    - `UnanimatedDisclosureCause`
+    - `UnanimatedDisclosureFault`
     - `UseCollapsibleOptions`
     - `UseCollapsiblePartsOptions`
     - `UseCollapsiblePartsReturn`
@@ -340,6 +381,7 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `FoldMotion`
     - `PinnedFold`
     - `startFold`
+    - `unanimatedDisclosureSink`
     - `useCollapsible`
     - `useCollapsibleContext`
     - `useExpandAll`
@@ -357,7 +399,7 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `ui/tokens/type-scale --line-height-caption`
   - Imported by: 70 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×16
-    - `apps` ×14
+    - `apps` ×13
     - `ui` ×13
     - `primitives` ×11
     - `plugin-meta` ×4
@@ -369,6 +411,7 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `infra/claude-cli/sign-in`
     - `page/code-block`
     - `reorder/node-types/header`
+    - `reports/unanimated-disclosure`
     - `shell/health-report`
 - Exemptions:
   - Exempts itself from:

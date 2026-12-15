@@ -153,6 +153,12 @@ its own open set, keyed by the header line); a host disclosure folds through
 Every line's outermost element carries `rowProps` — rows, full-span lines,
 group headers, footers — so the lines below a fold slide with it.
 
+A group's header is drawn from its fold's trigger: `DataTableGroup.header` is
+`(trigger) => ReactNode`, handed `useRowFold().disclosure(<the group's line>)`
+(`aria-expanded` read from the open set its rows were folded under), which
+the caller spreads on its toggle (data-view's `DataViewGroupHeader fold`). So
+a group header is never a collapsible's trigger over no fold.
+
 ## Presentation: grid, outline or soft
 
 `presentation` (default `"grid"`) is how the table looks. `grid` is the header
@@ -418,10 +424,11 @@ step renders, to check a caller.
 
 - Description: Sortable/filterable flex-layout data table primitive.
 - Web:
-  - Uses: 55 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 58 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×13
     - `primitives/dom/focus-group` ×5
     - `primitives/multi-select` ×5
+    - `primitives/virtual-rows/row-fold` ×5
     - `primitives/css/surface-parts` ×4
     - `primitives/css/sticky/stack` ×3
     - `primitives/css/text` ×3
@@ -430,7 +437,6 @@ step renders, to check a caller.
     - `primitives/css/script-var` ×2
     - `primitives/css/sticky` ×2
     - `primitives/row-actions` ×2
-    - `primitives/virtual-rows/row-fold` ×2
     - `primitives/virtual-rows` ×2
     - `primitives/css/center.Center`
     - `primitives/css/scroll.useScrollsSideways`

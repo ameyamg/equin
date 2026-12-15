@@ -4,6 +4,7 @@ import type { SortState } from "./use-data-table";
 import type { Hook } from "@plugins/framework/plugins/hook-value/core";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
+import type { RowFoldTriggerProps } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 
 export interface ColumnDef<TRow> {
   id: string;
@@ -83,8 +84,14 @@ export interface DataTableColumnMenu {
 export interface DataTableGroup<TRow> {
   /** Stable key (React key for the header row). */
   key: string;
-  /** Full-span header content (the caller owns the toggle + chevron + count). */
-  header: ReactNode;
+  /**
+   * Full-span header content, drawn from the group's fold trigger: the table
+   * folds a group's rows (`row-fold`) and hands its header the trigger of
+   * that fold (`aria-expanded` read from the open set the rows were folded
+   * under) — spread it on the header's toggle. The caller owns the toggle's
+   * click, chevron and count.
+   */
+  header: (trigger: RowFoldTriggerProps) => ReactNode;
   /** Hide this group's rows (the header still renders, to allow re-expanding). */
   collapsed: boolean;
   /**

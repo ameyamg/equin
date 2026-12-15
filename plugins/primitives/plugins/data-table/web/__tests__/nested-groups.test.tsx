@@ -20,7 +20,7 @@ const group = (
   collapsed = false,
 ): DataTableGroup<Row> => ({
   key,
-  header: <span>{key}</span>,
+  header: () => <span>{key}</span>,
   collapsed,
   rows: [{ id: `${key}-row` }],
   parentKey,

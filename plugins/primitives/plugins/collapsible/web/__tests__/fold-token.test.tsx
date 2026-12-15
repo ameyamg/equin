@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -58,15 +58,35 @@ describe("the fold token", () => {
     expect(foldsUnder(token!).size).toBe(0);
   });
 
-  it("a closed, cold FoldMotion is not drawn, so not registered", () => {
+  it("a closed, cold FoldMotion draws nothing but is registered: a flip reaches it", () => {
     let token: FoldToken | null = null;
     function Own() {
-      const { contentProps } = useCollapsible();
+      const { triggerProps, contentProps } = useCollapsible();
+      token = contentProps.fold;
+      return (
+        <>
+          <button {...triggerProps}>Own</button>
+          <FoldMotion {...contentProps}>body</FoldMotion>
+        </>
+      );
+    }
+    render(<Own />);
+    expect(screen.queryByText("body")).toBeNull();
+    expect([...foldsUnder(token!)]).toEqual([{ open: false, opened: false }]);
+    fireEvent.click(screen.getByText("Own"));
+    // Saw the flip while mounted: it unfolds.
+    expect([...foldsUnder(token!)]).toEqual([{ open: true, opened: true }]);
+  });
+
+  it("a FoldMotion mounted already open did not see a flip", () => {
+    let token: FoldToken | null = null;
+    function Own() {
+      const { contentProps } = useCollapsible({ defaultOpen: true });
       token = contentProps.fold;
       return <FoldMotion {...contentProps}>body</FoldMotion>;
     }
     render(<Own />);
-    expect(foldsUnder(token!).size).toBe(0);
+    expect([...foldsUnder(token!)]).toEqual([{ open: true, opened: false }]);
   });
 
   it("refuses a token the hook did not mint", () => {

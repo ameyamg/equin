@@ -10,6 +10,7 @@ import {
 import {
   FoldMotion,
   useCollapsible,
+  type UseCollapsibleOptions,
 } from "@plugins/primitives/plugins/collapsible/web";
 import { SectionHeaderRow } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { selectScopeProps } from "@plugins/primitives/plugins/select-scope/web";
@@ -398,11 +399,12 @@ function FadingBody({
   );
 }
 
-/** A fold whose state the caller holds. */
-export interface PartFoldState {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
+/**
+ * A fold the caller configures: held by it (`open` + `onOpenChange`), or
+ * kept (`defaultOpen`, `keep`) — the card's own `useCollapsible` takes it
+ * as is, so the card's head and its fold are always one collapsible.
+ */
+export type PartFoldState = UseCollapsibleOptions;
 
 /**
  * A card's head: a title, which may fold the card — or no title, and then no
@@ -413,8 +415,9 @@ type PartCardHead =
       /** The card's title, in its header bar. */
       title: ReactNode;
       /**
-       * Make the header fold the card: starting `open` or `closed`, or held
-       * by the caller (a host that remembers which of its cards are open).
+       * Make the header fold the card: starting `open` or `closed`, or the
+       * collapsible's options (a host that holds or keeps which of its cards
+       * are open).
        */
       collapsible?: "open" | "closed" | PartFoldState;
       /** Lines under the title line: a description, a run of chips. */

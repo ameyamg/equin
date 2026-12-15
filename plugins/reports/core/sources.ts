@@ -172,6 +172,9 @@ export const CLIENT_REPORT_SOURCES = [
   // An app sidebar's icon rail drew a glyph off its axis
   // (reports/rail-cell-fault).
   "client-rail-cell-fault",
+  // A collapsible's trigger opened onto content that did not fold with motion
+  // (reports/unanimated-disclosure).
+  "client-unanimated-disclosure",
   // A dispatch slot fell back inside a PluginScope though the page holds a
   // matching contribution the scope dropped (reports/scoped-out-dispatch).
   "client-scoped-out-dispatch",

@@ -8,8 +8,7 @@
  * registers under it while mounted. A box hand-built with the id cannot be
  * written: the id is not handed out, and a hand-built box registers nothing.
  *
- * The registry is what the fold check (task A2 of
- * research/2026-12-15-global-disclosure-fold-structural.md) reads: on a
+ * The registry is what the fold check (`fold-check.ts`) reads: on a
  * closed→open flip, did a `FoldMotion` holding this token see it?
  */
 
@@ -18,9 +17,16 @@ declare const foldBrand: unique symbol;
 /** Opaque: carried from `contentProps` to `FoldMotion`, never read. */
 export type FoldToken = { readonly [foldBrand]: true };
 
-/** One mounted `FoldMotion` under a token: the open state it last drew. */
+/** One mounted `FoldMotion` under a token. */
 export interface FoldEntry {
+  /** The open state it last rendered. */
   open: boolean;
+  /**
+   * It saw its `open` flip to true while mounted (so it unfolded with
+   * motion) — false for one that mounted already open, which is content
+   * gated on `open` somewhere above it.
+   */
+  opened: boolean;
 }
 
 interface TokenState {
@@ -51,7 +57,7 @@ export function foldRegionId(token: FoldToken): string {
   return stateOf(token).id;
 }
 
-/** Registers a mounted `FoldMotion` under its token; returns the release. */
+/** Registers a mounted `FoldMotion` under its token (drawn or not); returns the release. */
 export function registerFold(token: FoldToken, entry: FoldEntry): () => void {
   const { folds } = stateOf(token);
   folds.add(entry);

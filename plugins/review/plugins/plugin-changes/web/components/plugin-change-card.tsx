@@ -30,53 +30,67 @@ export function PluginChangeCard({
 }: PluginReviewProps & { expanded: boolean; onToggle: () => void }) {
   const sections = PluginChanges.Section.useContributions();
   const hasExpandable = sections.some((s) => s.hasContent?.(plugin) ?? false);
+  // Expand all flips every card's `expanded`; a card with nothing to unfold
+  // stays closed, or its open would reveal no fold (the fold check reports it).
   const { open, triggerProps, contentProps } = useCollapsible({
-    open: expanded,
+    open: hasExpandable && expanded,
     onOpenChange: onToggle,
   });
+
+  const head = (
+    <>
+      <Text as="span" variant="label" className="truncate">
+        {plugin.pluginId}
+      </Text>
+      {/* Empty grow cell: gives the status badge + summaries their own
+          flush-right track instead of an `ml-auto` hint. */}
+      <Fill />
+      <Badge
+        // A kind of change, worn like a git status chip (added green,
+        // modified blue) — the badge variants' look, not a status tone.
+        variant={plugin.status === "added" ? "categorical-7" : "primary"}
+        className={cn(rigidClass(), "font-semibold")}
+      >
+        {formatStatusLabel(plugin.status)}
+      </Badge>
+      {sections.map((s) => {
+        const S = s.summary;
+        return S ? (
+          <S key={s.id} conversationId={conversationId} plugin={plugin} />
+        ) : null;
+      })}
+    </>
+  );
 
   return (
     <Clip
       as={Card}
       className="rounded-lg border-border/60 p-none bg-transparent"
     >
-      <Line
-        as="button"
-        {...triggerProps}
-        className="w-full gap-sm px-md py-sm text-left hover:bg-muted/30"
-      >
-        {open ? (
-          <Icon
-            icon={keyboardArrowUpIcon}
-            className={cn("size-4 text-muted-foreground", rigidClass())}
-          />
-        ) : (
-          <Icon
-            icon={keyboardArrowDownIcon}
-            className={cn("size-4 text-muted-foreground", rigidClass())}
-          />
-        )}
-        <Text as="span" variant="label" className="truncate">
-          {plugin.pluginId}
-        </Text>
-        {/* Empty grow cell: gives the status badge + summaries their own
-            flush-right track instead of an `ml-auto` hint. */}
-        <Fill />
-        <Badge
-          // A kind of change, worn like a git status chip (added green,
-          // modified blue) — the badge variants' look, not a status tone.
-          variant={plugin.status === "added" ? "categorical-7" : "primary"}
-          className={cn(rigidClass(), "font-semibold")}
+      {/* A plugin with nothing to unfold is a plain row: no trigger, no
+          chevron, so the header never opens onto nothing. */}
+      {hasExpandable ? (
+        <Line
+          as="button"
+          {...triggerProps}
+          className="w-full gap-sm px-md py-sm text-left hover:bg-muted/30"
         >
-          {formatStatusLabel(plugin.status)}
-        </Badge>
-        {sections.map((s) => {
-          const S = s.summary;
-          return S ? (
-            <S key={s.id} conversationId={conversationId} plugin={plugin} />
-          ) : null;
-        })}
-      </Line>
+          {open ? (
+            <Icon
+              icon={keyboardArrowUpIcon}
+              className={cn("size-4 text-muted-foreground", rigidClass())}
+            />
+          ) : (
+            <Icon
+              icon={keyboardArrowDownIcon}
+              className={cn("size-4 text-muted-foreground", rigidClass())}
+            />
+          )}
+          {head}
+        </Line>
+      ) : (
+        <Line className="w-full gap-sm px-md py-sm">{head}</Line>
+      )}
       {hasExpandable && (
         <FoldMotion {...contentProps}>
           <Stack
