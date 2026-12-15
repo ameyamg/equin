@@ -1,3 +1,5 @@
+import { googleApisService } from "@plugins/auth/plugins/google/server";
+import { CallNotSentError } from "@plugins/integrations/plugins/billing/server";
 import type { z } from "zod";
 import {
   PubSubApiError,
@@ -26,7 +28,11 @@ export type PubSubClientOptions = {
    * (the broker refreshes it if it still holds that one); a second 401 throws.
    */
   accessToken: (o?: { refused?: string }) => Promise<string>;
-  /** Tests replay recorded answers through this. Default: global `fetch`. */
+  /**
+   * Tests replay recorded answers through this. Default: the `google-apis`
+   * service's client (auth/google), so a request that never reached Google
+   * is a classified `ServiceUnreachable` and the internet monitor hears of it.
+   */
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
 };
 
@@ -183,7 +189,9 @@ function parseBody<T>(
  */
 export function createPubSubClient(opts: PubSubClientOptions) {
   const doFetch =
-    opts.fetch ?? ((url: string, init: RequestInit) => fetch(url, init));
+    opts.fetch ??
+    ((url: string, init: RequestInit) =>
+      googleApisService.fetch(new Request(url, init)));
 
   async function send(
     what: string,
@@ -208,6 +216,9 @@ export function createPubSubClient(opts: PubSubClientOptions) {
         return { status: res.status, text: await res.text(), token };
       } catch (err) {
         if (signal?.aborted) throw err;
+        // Refused before sending (an undeclared host, no catalogue): a bug
+        // in this process, never "could not reach Pub/Sub".
+        if (err instanceof CallNotSentError) throw err;
         throw new PubSubUnreachableError(what, err);
       }
     };

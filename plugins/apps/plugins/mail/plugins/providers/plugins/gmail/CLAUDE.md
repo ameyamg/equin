@@ -234,7 +234,10 @@ what moved). Design §5, task 8.
   cut at 60 s and sent again — the bound around a connection that died
   without a reset, which would otherwise hold `live` with nothing arriving.
   Each batch is signalled, then acked. A failure is `down` (with Google's
-  words) and a reconnect after 1 s doubling to 60 s; `live` again once a pull
+  words, and a `dial` when the pull never reached Google — the Pub/Sub
+  client goes through auth/google's `google-apis` service client, so offline
+  is a classified `ServiceUnreachable` and the Email row folds under the
+  internet cause) and a reconnect after 1 s doubling to 60 s; `live` again once a pull
   answers or is held to its bound.
 - **The watch lapse** is judged on main only (it renews the one per-user
   watch; a worktree's row never sees those renewals): `live` past the lapse
@@ -306,6 +309,7 @@ what moved). Design §5, task 8.
   - Uses:
     - `infra/endpoints.defineEndpoint`
     - `network/live.liveValue`
+    - `packages/unreachable.UnreachableFailureSchema`
   - Exports (types):
     - `GmailPushSetupResult`
     - `GmailPushStatus`

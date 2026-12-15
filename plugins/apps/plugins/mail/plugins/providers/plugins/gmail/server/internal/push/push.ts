@@ -12,6 +12,7 @@ import {
   runtimeNamespace,
 } from "@plugins/infra/plugins/runtime-identity/core";
 import { serveValue } from "@plugins/network/plugins/live/server";
+import { unreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 import {
   createPubSubClient,
   getPubSubToken,
@@ -147,6 +148,7 @@ function pushState(): MailPushState {
       kind: "down",
       since: lapse.toISOString(),
       message: "the Gmail watch lapsed (its daily renewal has been failing)",
+      dial: null,
     };
   return consumerState;
 }
@@ -198,6 +200,10 @@ function startConsumer(row: SetupRow): void {
       consumerState = s;
       emitState();
     },
+    dialOf: (err) =>
+      err instanceof PubSubUnreachableError && err.unreachable !== null
+        ? unreachableFailure(err.unreachable)
+        : null,
     sleep: abortableSleep,
     after: afterMs,
     now: () => wallNow("external"),

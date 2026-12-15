@@ -1,3 +1,5 @@
+import { UnreachableError } from "@plugins/packages/plugins/unreachable/core";
+
 /**
  * Pub/Sub did not do what it was asked, in Google's words: the HTTP status,
  * Google's ErrorInfo reason or status (`NOT_FOUND`, `ALREADY_EXISTS`,
@@ -31,8 +33,18 @@ export class PubSubApiError extends Error {
   }
 }
 
-/** Pub/Sub could not be reached at all (DNS, offline, connection reset). */
+/**
+ * Pub/Sub could not be reached at all (DNS, offline, connection reset).
+ * `unreachable` is the classified failure when the host was never reached
+ * (the `google-apis` client's `ServiceUnreachable`: no name, no route,
+ * nothing answered — already told to the internet monitor), so a caller
+ * keeps it with `unreachableFailure` and its health row folds under the
+ * internet cause; `null` for every other way the request failed (a reset
+ * mid-answer, a bug), which is the caller's own failure.
+ */
 export class PubSubUnreachableError extends Error {
+  readonly unreachable: UnreachableError | null;
+
   constructor(
     readonly what: string,
     cause: unknown,
@@ -42,6 +54,7 @@ export class PubSubUnreachableError extends Error {
       { cause },
     );
     this.name = "PubSubUnreachableError";
+    this.unreachable = cause instanceof UnreachableError ? cause : null;
   }
 }
 

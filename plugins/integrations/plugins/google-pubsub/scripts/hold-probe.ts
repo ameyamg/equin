@@ -29,6 +29,9 @@ const client = createPubSubClient({
     if (!r.ok) throw new Error(r.message);
     return r.accessToken;
   },
+  // A one-off probe outside the server: plain fetch, as before the client
+  // went through the google-apis service (whose catalogue a script does not load).
+  fetch: (url, init) => fetch(url, init),
 });
 const topic = flag("topic");
 if (t.ok && topic) {

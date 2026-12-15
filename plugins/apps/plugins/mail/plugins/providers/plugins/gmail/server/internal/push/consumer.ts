@@ -1,8 +1,8 @@
+import type { MailPushState } from "@plugins/apps/plugins/mail/plugins/provider/core";
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
+
 /** The consumer's state, as the provider contract's MailPushState spells it (minus not-set-up). */
-export type PushConsumerState =
-  | { kind: "starting" }
-  | { kind: "live"; since: string }
-  | { kind: "down"; since: string; message: string };
+export type PushConsumerState = Exclude<MailPushState, { kind: "not-set-up" }>;
 
 export type PushConsumerDeps = {
   /**
@@ -19,6 +19,12 @@ export type PushConsumerDeps = {
   /** The account changed (a notification arrived). */
   changed: () => void;
   onState: (s: PushConsumerState) => void;
+  /**
+   * The failure to keep when `err` never reached the host (offline), else
+   * null: the `down` state's `dial`, which folds the health row under the
+   * internet cause.
+   */
+  dialOf: (err: unknown) => UnreachableFailure | null;
   /** A wait the signal cuts short (resolving, not rejecting). */
   sleep: (ms: number, signal: AbortSignal) => Promise<void>;
   /** Calls `fn` after `ms` unless cancelled (the pull's bound). */
@@ -52,7 +58,8 @@ export function reconnectDelayMs(failures: number): number {
  * user), so a change reaches `changed` within the pull's round trip. Every
  * batch is signalled before it is acked (a lost ack is a redelivery: one
  * more sync step, harmless). A failure (offline, a refusal, the subscription
- * gone) is `down` with its message, then a reconnect after
+ * gone) is `down` with its message and, when it never reached the host,
+ * its `dial` (`dialOf`, the latest failure's), then a reconnect after
  * `reconnectDelayMs` — the bound around Google, which we do not control —
  * and `live` again once a pull answers.
  * `stop()` aborts the pull in flight and resolves once the loop ended.
@@ -136,6 +143,7 @@ export function startPushConsumer(deps: PushConsumerDeps): {
           kind: "down",
           since: downSince,
           message: err instanceof Error ? err.message : String(err),
+          dial: deps.dialOf(err),
         });
         await deps.sleep(reconnectDelayMs(failures), ac.signal);
       }

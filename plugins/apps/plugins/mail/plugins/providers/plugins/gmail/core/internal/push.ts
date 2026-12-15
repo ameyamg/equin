@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineEndpoint } from "@plugins/infra/plugins/endpoints/core";
 import { liveValue } from "@plugins/network/plugins/live/core";
+import { UnreachableFailureSchema } from "@plugins/packages/plugins/unreachable/core";
 
 /** Where Gmail push stands on this backend (the provider contract's MailPushState). */
 export const GmailPushStateSchema = z.discriminatedUnion("kind", [
@@ -11,6 +12,7 @@ export const GmailPushStateSchema = z.discriminatedUnion("kind", [
     kind: z.literal("down"),
     since: z.string(),
     message: z.string(),
+    dial: UnreachableFailureSchema.nullable(),
   }),
 ]);
 

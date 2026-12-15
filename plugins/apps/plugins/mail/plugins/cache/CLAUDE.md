@@ -743,7 +743,7 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
     - `PATCH /api/mail/labels/:id`
     - `DELETE /api/mail/labels/:id`
 - Core:
-  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/mail/provider` ×6
     - `network/live/filter` ×5
     - `network/live` ×3
@@ -758,6 +758,7 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
     - `fields/string-list/config.stringListField`
     - `fields.nullable`
     - `infra/endpoints.defineEndpoint`
+    - `packages/unreachable.UnreachableFailureSchema`
     - `tag-tree/engine.TagNameSchema`
   - Exports (types):
     - `MailAccountStatus`

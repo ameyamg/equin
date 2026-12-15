@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { MailAccountStatus } from "../../core";
 import { mailHealth } from "./status-view";
+import { ownFailure } from "@plugins/shell/plugins/health-report/web";
+import { INTERNET_CAUSE } from "@plugins/infra/plugins/health/plugins/internet/core";
 import {
   createDateFormatter,
   DEFAULT_DATE_FORMAT_PREFS,
@@ -142,6 +144,7 @@ describe("the Mail row", () => {
               kind: "down",
               since: "2026-11-26T10:00:00.000Z",
               message: "subscription deleted",
+              dial: null,
             },
             everyMs: 30_000,
             idleEveryMs: 600_000,
@@ -153,7 +156,41 @@ describe("the Mail row", () => {
       fmt,
     );
     expect(h.state).toBe("attention");
+    expect(h.state === "attention" && h.causedBy).toBe(ownFailure);
     expect(h.summary).toContain("subscription deleted");
     expect(h.summary).toContain("every 30 s");
+  });
+
+  test("push down because Google was never reached is caused by the internet", () => {
+    const dial = {
+      kind: "unreachable",
+      host: "pubsub.googleapis.com",
+      code: "ENOTFOUND",
+      at: Date.parse("2026-11-26T10:00:00.000Z"),
+    } as const;
+    const h = mailHealth(
+      ready(
+        account({
+          changeSignal: {
+            push: {
+              kind: "down",
+              since: "2026-11-26T10:00:00.000Z",
+              message: "Could not reach Pub/Sub",
+              dial,
+            },
+            everyMs: 30_000,
+            idleEveryMs: 600_000,
+            watching: true,
+            ticking: true,
+          },
+        }),
+      ),
+      fmt,
+    );
+    expect(h).toMatchObject({
+      state: "attention",
+      title: "Mail instant updates down",
+      causedBy: { cause: INTERNET_CAUSE, at: dial.at },
+    });
   });
 });

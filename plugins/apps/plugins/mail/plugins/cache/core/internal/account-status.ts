@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { liveValue } from "@plugins/network/plugins/live/core";
+import { UnreachableFailureSchema } from "@plugins/packages/plugins/unreachable/core";
 
 /**
  * The provider's push as the cache sees it: `none` (the provider has no
  * push), else its `MailPushState` — not set up, starting, live (changes
- * arrive as they happen) or down (set up, not delivering: `message`).
+ * arrive as they happen) or down (set up, not delivering: `message`, and
+ * `dial` when the failure never reached the provider's host — offline).
  */
 export const MailPushStatusSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("none") }),
@@ -15,6 +17,7 @@ export const MailPushStatusSchema = z.discriminatedUnion("kind", [
     kind: z.literal("down"),
     since: z.string(),
     message: z.string(),
+    dial: UnreachableFailureSchema.nullable(),
   }),
 ]);
 export type MailPushStatus = z.infer<typeof MailPushStatusSchema>;

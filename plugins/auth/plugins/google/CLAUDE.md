@@ -27,7 +27,9 @@
     - `auth.registerAuthProvider`
     - `fields/secret/config.readSecretConfig`
 - Cross-plugin:
-  - Imported by: `apps/mail/avatars`
+  - Imported by:
+    - `apps/mail/avatars`
+    - `integrations/google-pubsub`
 - Exemptions:
   - Exempts itself from: `billing:no-undeclared-host` — `central/internal/descriptor.ts` (sanctioned)
 - Shared:

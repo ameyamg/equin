@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { PubSubApiError } from "../../core";
+import { UnreachableError } from "@plugins/packages/plugins/unreachable/core";
+import { PubSubApiError, PubSubUnreachableError } from "../../core";
 import {
   createPubSubClient,
   messageText,
@@ -286,6 +287,32 @@ describe("the Pub/Sub client", () => {
     expect(await f.client.pull(S, { maxMessages: 10 })).toEqual({
       kind: "gone",
     });
+  });
+
+  test("a request that never reached Google keeps its classified failure; any other failure has none", async () => {
+    const offline = new UnreachableError({
+      host: "pubsub.googleapis.com",
+      code: "ENOTFOUND",
+      at: 42,
+      cause: new Error("getaddrinfo ENOTFOUND"),
+    });
+    const failingWith = (err: Error) =>
+      createPubSubClient({
+        accessToken: async () => "t",
+        fetch: async () => {
+          throw err;
+        },
+      });
+    const a = await failingWith(offline)
+      .pull(S, { maxMessages: 10 })
+      .catch((e: unknown) => e);
+    expect(a).toBeInstanceOf(PubSubUnreachableError);
+    expect((a as PubSubUnreachableError).unreachable).toBe(offline);
+    const b = await failingWith(new Error("socket reset"))
+      .pull(S, { maxMessages: 10 })
+      .catch((e: unknown) => e);
+    expect(b).toBeInstanceOf(PubSubUnreachableError);
+    expect((b as PubSubUnreachableError).unreachable).toBeNull();
   });
 
   test("a 401 is sent once more with a token asked past the refused one", async () => {

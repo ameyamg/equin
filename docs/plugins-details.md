@@ -10138,7 +10138,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PATCH /api/mail/labels/:id`
               - `DELETE /api/mail/labels/:id`
           - Core:
-            - Uses: 28 symbols — full list in [`plugins/apps/plugins/mail/plugins/cache/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/cache/REFERENCE.md)
+            - Uses: 29 symbols — full list in [`plugins/apps/plugins/mail/plugins/cache/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/cache/REFERENCE.md)
               - `apps/mail/provider` ×6
               - `network/live/filter` ×5
               - `network/live` ×3
@@ -10153,6 +10153,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields/string-list/config.stringListField`
               - `fields.nullable`
               - `infra/endpoints.defineEndpoint`
+              - `packages/unreachable.UnreachableFailureSchema`
               - `tag-tree/engine.TagNameSchema`
             - Exports (types):
               - `MailAccountStatus`
@@ -10898,6 +10899,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Uses:
                   - `infra/endpoints.defineEndpoint`
                   - `network/live.liveValue`
+                  - `packages/unreachable.UnreachableFailureSchema`
                 - Exports (types):
                   - `GmailPushSetupResult`
                   - `GmailPushStatus`
@@ -20905,7 +20907,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth.registerAuthProvider`
           - `fields/secret/config.readSecretConfig`
       - Cross-plugin:
-        - Imported by: `apps/mail/avatars`
+        - Imported by:
+          - `apps/mail/avatars`
+          - `integrations/google-pubsub`
       - Exemptions:
         - Exempts itself from: `billing:no-undeclared-host` — `central/internal/descriptor.ts` (sanctioned)
       - Shared:
@@ -47494,6 +47498,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/deploy/box-link/link`
               - `apps/deploy/box-link/site-row`
+              - `apps/mail/cache`
               - `backup`
               - `debug/billing`
               - `integrations/github-billing`
@@ -51549,8 +51554,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unconfirmedAt`
           - `WARN_FRACTION`
       - Cross-plugin:
-        - Imported by: 30 plugins — full list in [`plugins/integrations/plugins/billing/REFERENCE.md`](../plugins/integrations/plugins/billing/REFERENCE.md)
-          - `integrations` ×9
+        - Imported by: 31 plugins — full list in [`plugins/integrations/plugins/billing/REFERENCE.md`](../plugins/integrations/plugins/billing/REFERENCE.md)
+          - `integrations` ×10
           - `apps` ×8
           - `infra` ×6
           - `auth` ×2
@@ -52276,7 +52281,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PubSubGrantButton`
           - `usePubSubAccess`
       - Server:
-        - Uses: `auth.getTokenFromCentral`
+        - Uses:
+          - `auth.getTokenFromCentral`
+          - `auth/google.googleApisService`
+          - `integrations/billing.CallNotSentError`
         - DB schema: `plugins/integrations/plugins/google-pubsub/server/internal/schemas.ts`
         - Exports (types):
           - `PubSubClient`
@@ -52291,14 +52299,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PUBSUB_PULL_MAX`
           - `subscriptionName`
           - `topicName`
-      - Cross-plugin:
-        - Imported by: `apps/mail/providers/gmail`
       - Core:
+        - Uses: `packages/unreachable.UnreachableError`
         - Exports (values):
           - `PUBSUB_SCOPES`
           - `PubSubApiError`
           - `PubSubResponseShapeError`
           - `PubSubUnreachableError`
+      - Cross-plugin:
+        - Imported by: `apps/mail/providers/gmail`
     - **`hooktheory`** — Hooktheory (TheoryTab) API client: getTrendNodes / getTrendSongs (signed-in account, token read from auth/central) and getTheorytabSection (public), every body zod-parsed at the fetch boundary; plus GET /api/hooktheory/{trends/nodes,trends/songs,sections/:id} wrappers. Core adds pure readers: sectionFromHookpadDoc (a Hookpad document to a section) and hookpadChordSound (a chord to its root pitch class and intervals, ported from Sheet Sage and checked against its whole dataset).
       - Server:
         - Contributes: `external-services` "hooktheory"
@@ -56245,6 +56254,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `apps/deploy/box-link`
           - `apps/deploy/box-link/link`
+          - `apps/mail/cache`
+          - `apps/mail/providers/gmail`
           - `backup`
           - `backup/targets/google-drive`
           - `infra/health/internet`
@@ -56254,6 +56265,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `integrations/billing`
           - `integrations/github-cli`
           - `integrations/github-events`
+          - `integrations/google-pubsub`
           - `media/image-gen/providers/google`
           - `media/image-gen/providers/runware`
       - Core:

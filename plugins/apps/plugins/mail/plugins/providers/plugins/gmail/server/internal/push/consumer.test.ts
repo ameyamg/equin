@@ -69,6 +69,16 @@ function harness(script: PullAnswer[], prepareFails: Error[] = []) {
       changed++;
     },
     onState: (s) => states.push(s),
+    // The fake marks an offline failure by its message.
+    dialOf: (err) =>
+      err instanceof Error && err.message === "offline"
+        ? {
+            kind: "unreachable",
+            host: "pubsub.googleapis.com",
+            code: "ENOTFOUND",
+            at: clock,
+          }
+        : null,
     sleep: async (ms) => {
       sleeps.push(ms);
       clock += ms;
@@ -136,6 +146,20 @@ describe("the push consumer", () => {
     expect(h.sleeps).toEqual([reconnectDelayMs(1), reconnectDelayMs(2)]);
     expect(h.prepares()).toBe(3);
     expect(h.changed()).toBe(1);
+  });
+
+  test("a down state keeps the latest failure's dial: offline, then Google's refusal", async () => {
+    const h = harness([
+      { kind: "messages", ackIds: ["x"] },
+      { kind: "throw", error: new Error("offline") },
+      { kind: "throw", error: new Error("403 PERMISSION_DENIED") },
+      { kind: "messages", ackIds: ["y"] },
+    ]);
+    await h.idle;
+    await h.c.stop();
+    const downs = h.states.filter((s) => s.kind === "down");
+    expect(downs.map((d) => d.dial?.code ?? null)).toEqual(["ENOTFOUND", null]);
+    expect(downs[0]!.dial?.host).toBe("pubsub.googleapis.com");
   });
 
   test("a failing prepare stays down and retries with a growing wait", async () => {

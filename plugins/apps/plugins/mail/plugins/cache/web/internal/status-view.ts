@@ -6,6 +6,7 @@ import {
   ownFailure,
   type HealthStatus,
 } from "@plugins/shell/plugins/health-report/web";
+import { unreachableStatus } from "@plugins/infra/plugins/health/plugins/internet/core";
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
 import type { MailAccountStatus } from "../../core";
 
@@ -47,7 +48,8 @@ function arrival(
  * The Mail app's verdict (the Email row's last step). Absent until Mail has
  * been opened with an account (nothing cached, nothing to say); critical
  * while the account needs reconnecting; attention while the last sync step failed, or push is set up but down (changes then come
- * by the slower fallback); unknown (still) while offline; ok once synced,
+ * by the slower fallback — caused by the internet when the pull never
+ * reached Google); unknown (still) while offline; ok once synced,
  * saying how changes arrive — pushed, or the fallback tick.
  */
 export function mailHealth(
@@ -95,13 +97,18 @@ export function mailHealthOf(
       summary: `Since ${clock(s.syncFailure.at, fmt)}: ${s.syncFailure.message}`,
     };
   const push = s.changeSignal.push;
-  if (push.kind === "down")
-    return {
-      state: "attention",
-      causedBy: ownFailure,
+  if (push.kind === "down") {
+    const words = {
+      state: "attention" as const,
       title: "Mail instant updates down",
       summary: `Since ${clock(push.since, fmt)}: ${push.message} — ${arrival(s.changeSignal)}`,
     };
+    // Never reached Google: folded under the internet cause while the
+    // machine is offline, the row's own failure otherwise.
+    return push.dial === null
+      ? { ...words, causedBy: ownFailure }
+      : unreachableStatus(push.dial, words);
+  }
   if (s.syncedAt === null)
     return {
       state: "info",

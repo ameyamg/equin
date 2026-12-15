@@ -1,3 +1,4 @@
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 import type {
   ChangeCursor,
   DraftId,
@@ -162,12 +163,21 @@ export type MailWriteTarget = {
  * - `starting` — set up, connecting;
  * - `live` — changes are pushed as they happen (since `since`, ISO);
  * - `down` — set up but not delivering (`message` says why), retrying.
+ *   `dial` is the latest failure when it never reached the provider's host
+ *   (offline: the health row folds it under the internet cause), else
+ *   `null` — the provider's refusal, a lapse, a bug: its own failure.
+ *   Required, so a writer of `down` always says which it is.
  */
 export type MailPushState =
   | { kind: "not-set-up" }
   | { kind: "starting" }
   | { kind: "live"; since: string }
-  | { kind: "down"; since: string; message: string };
+  | {
+      kind: "down";
+      since: string;
+      message: string;
+      dial: UnreachableFailure | null;
+    };
 
 /**
  * A provider's change signal: it calls `changed` whenever the account's mail
