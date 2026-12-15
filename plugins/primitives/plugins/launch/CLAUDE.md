@@ -103,8 +103,8 @@ started" notification confirms it), so its props are the form's minus
     - `ui/tokens/density --space-sm`
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shape --spacing`
-  - Imported by: 22 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×5
+  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×6
     - `conversations` ×4
     - `tasks` ×3
     - `infra` ×2

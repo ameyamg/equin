@@ -153,7 +153,7 @@ shown as its sections and card counts against the deck now).
 
 ## Plugin reference
 
-- Description: Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.FieldType — every field type's renderer, dispatched on the type id (with its picker sample, section example and ask rows beside it) — and the one card composition every view draws a card with: CardFace (a face, its attachments above it, at answer size its extras folded under it, one fold open at a time), FieldView and CardChip. useDeckModel compiles a deck's fields against the field types here. Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); the field-type registries — FlashcardsServer.FieldType (portable: a deck's cards and faces are checked on every host), FieldDerive (a write-computed field's maker, partial), Generator (“10 more”, partial), Template (a ready-made deck's fields) and SourceFormat; the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
+- Description: Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.FieldType — every field type's renderer, dispatched on the type id (with its picker sample, section example and ask rows beside it) — and the one card composition every view draws a card with: CardFace (a face, its attachments above it, at answer size its extras folded under it, one fold open at a time), FieldView and CardChip. useDeckModel compiles a deck's fields against the field types here. Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); the field-type registries — FlashcardsServer.FieldType (portable: a deck's cards and faces are checked on every host), FieldDerive (a write-computed field's maker, partial), Generator (“10 more”, partial), Template (a ready-made deck's fields) and SourceFormat; the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode); and the Flashcards task category, the one a new deck asked of an agent is filed under.
 - Web:
   - Slots: `Flashcards.FieldType`
   - Slot contributors:
@@ -180,6 +180,7 @@ shown as its sections and card counts against the deck now).
     - `useFieldTypeParts`
 - Server:
   - Contributes:
+    - `taskCategory` "flashcards"
     - `ids.kind` "fccard"
     - `ids.kind` "fcdeck"
     - `ids.kind` "fcnode"
@@ -203,6 +204,7 @@ shown as its sections and card counts against the deck now).
     - `infra/entities.defineEntity`
     - `infra/mcp.Mcp`
     - `network/live.serveCollection`
+    - `tasks/task-category.TaskCategory`
   - DB schema: `plugins/apps/plugins/flashcards/plugins/decks/server/internal/tables.ts`
   - Exports (types):
     - `CardState`
@@ -340,6 +342,7 @@ shown as its sections and card counts against the deck now).
     - `FACES_MAX`
     - `FIELD_ROLES`
     - `FIELDS_MAX`
+    - `FLASHCARDS_CATEGORY_ID`
     - `flashcardsCards`
     - `flashcardsDecks`
     - `flashcardsNodes`

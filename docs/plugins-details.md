@@ -7544,7 +7544,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `presets`
           - Exemptions:
             - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/ask.css` (local-part)
-        - **`decks`** — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.FieldType — every field type's renderer, dispatched on the type id (with its picker sample, section example and ask rows beside it) — and the one card composition every view draws a card with: CardFace (a face, its attachments above it, at answer size its extras folded under it, one fold open at a time), FieldView and CardChip. useDeckModel compiles a deck's fields against the field types here. Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); the field-type registries — FlashcardsServer.FieldType (portable: a deck's cards and faces are checked on every host), FieldDerive (a write-computed field's maker, partial), Generator (“10 more”, partial), Template (a ready-made deck's fields) and SourceFormat; the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
+        - **`decks`** — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.FieldType — every field type's renderer, dispatched on the type id (with its picker sample, section example and ask rows beside it) — and the one card composition every view draws a card with: CardFace (a face, its attachments above it, at answer size its extras folded under it, one fold open at a time), FieldView and CardChip. useDeckModel compiles a deck's fields against the field types here. Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); the field-type registries — FlashcardsServer.FieldType (portable: a deck's cards and faces are checked on every host), FieldDerive (a write-computed field's maker, partial), Generator (“10 more”, partial), Template (a ready-made deck's fields) and SourceFormat; the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode); and the Flashcards task category, the one a new deck asked of an agent is filed under.
           - Web:
             - Slots: `Flashcards.FieldType`
             - Slot contributors:
@@ -7571,6 +7571,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useFieldTypeParts`
           - Server:
             - Contributes:
+              - `taskCategory` "flashcards"
               - `ids.kind` "fccard"
               - `ids.kind` "fcdeck"
               - `ids.kind` "fcnode"
@@ -7594,6 +7595,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/entities.defineEntity`
               - `infra/mcp.Mcp`
               - `network/live.serveCollection`
+              - `tasks/task-category.TaskCategory`
             - DB schema: `plugins/apps/plugins/flashcards/plugins/decks/server/internal/tables.ts`
             - Exports (types):
               - `CardState`
@@ -7731,6 +7733,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `FACES_MAX`
               - `FIELD_ROLES`
               - `FIELDS_MAX`
+              - `FLASHCARDS_CATEGORY_ID`
               - `flashcardsCards`
               - `flashcardsDecks`
               - `flashcardsNodes`
@@ -7929,7 +7932,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Slots: `flashcards-home.actions`
             - Slot contributors: `flashcards-home.actions` ← `primitives.pane`
             - Contributes: `Pane.Register` "flashcards-home"
-            - Uses: 24 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md)
+            - Uses: 25 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md)
               - `apps/flashcards/selector` ×7
               - `network/live/live-state` ×3
               - `primitives/data-view` ×2
@@ -7942,6 +7945,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.Button`
               - `primitives/icon-button.IconButton`
+              - `primitives/launch.LaunchAgentPopover`
               - `primitives/loading.Loading`
               - `ui/icons.Icon`
           - Cross-plugin:
@@ -7951,6 +7955,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --foreground`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary`
+              - `ui/tokens/density --space-sm`
               - `ui/tokens/font-family --font-serif`
               - `ui/tokens/shadow --shadow-lg`
           - Exemptions:
@@ -41376,8 +41381,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `UNDOCUMENTED_RUNTIME_FOLDERS`
           - `VERIFYING_FOLDERS`
       - Cross-plugin:
-        - Imported by: 109 plugins — full list in [`plugins/framework/plugins/plugin-id/REFERENCE.md`](../plugins/framework/plugins/plugin-id/REFERENCE.md)
-          - `apps` ×21
+        - Imported by: 110 plugins — full list in [`plugins/framework/plugins/plugin-id/REFERENCE.md`](../plugins/framework/plugins/plugin-id/REFERENCE.md)
+          - `apps` ×22
           - `plugin-meta` ×21
           - `tasks` ×14
           - `framework` ×11
@@ -67619,8 +67624,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-sm`
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --spacing`
-        - Imported by: 22 plugins — full list in [`plugins/primitives/plugins/launch/REFERENCE.md`](../plugins/primitives/plugins/launch/REFERENCE.md)
-          - `apps` ×5
+        - Imported by: 23 plugins — full list in [`plugins/primitives/plugins/launch/REFERENCE.md`](../plugins/primitives/plugins/launch/REFERENCE.md)
+          - `apps` ×6
           - `conversations` ×4
           - `tasks` ×3
           - `infra` ×2
@@ -78199,8 +78204,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `task-categories.by-id:rows` (keyed, point)
           - `task-category.registry` (push, fixed, whole: one entry per registered task category — declared in code, a few dozen)
       - Cross-plugin:
-        - Imported by: 31 plugins — full list in [`plugins/tasks/plugins/task-category/REFERENCE.md`](../plugins/tasks/plugins/task-category/REFERENCE.md)
-          - `apps` ×8
+        - Imported by: 32 plugins — full list in [`plugins/tasks/plugins/task-category/REFERENCE.md`](../plugins/tasks/plugins/task-category/REFERENCE.md)
+          - `apps` ×9
           - `tasks` ×6
           - `conversations` ×3
           - `debug` ×2
@@ -81516,8 +81521,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 382 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×88
+            - Tokens used by: 383 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×89
               - `primitives` ×75
               - `conversations` ×51
               - `ui` ×30

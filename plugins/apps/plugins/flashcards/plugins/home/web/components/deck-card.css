@@ -118,3 +118,14 @@
   padding: 0 6px;
   margin: 0 -6px;
 }
+
+/* `+ New deck` under the decks (the prototype's .add): a dashed slot as tall
+   and as round as a deck card, one deck gap (the last card's 14px margin)
+   under the last one. The list's body ends on its own `pb-sm`; the slot
+   steps back over it so the gap stays the decks' own. */
+.fc-new-deck {
+  height: 56px;
+  border-radius: 20px;
+  font-weight: 600;
+  margin-top: calc(-1 * var(--space-sm));
+}

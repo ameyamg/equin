@@ -11,12 +11,22 @@ import {
   type DeckRow,
 } from "@plugins/apps/plugins/flashcards/plugins/selector/web";
 import { DeckCard } from "./deck-card";
+import { NewDeckButton } from "./new-deck";
 
 const DECKS_VIEW = defineDataView("flashcards.decks");
 
-/** The deck list draws no band: the pane's header is the page's. */
+/**
+ * The deck list draws no band: the pane's header is the page's. Under the
+ * decks, `+ New deck` asks an agent for one (`new-deck.tsx`) — drawn here so
+ * it sits in the list's own flow, one deck gap under the last card.
+ */
 function BodyOnly({ body }: HostedToolbarParts): ReactElement {
-  return <>{body}</>;
+  return (
+    <>
+      {body}
+      <NewDeckButton />
+    </>
+  );
 }
 const HOSTED = { kind: "hosted", frame: BodyOnly } as const;
 

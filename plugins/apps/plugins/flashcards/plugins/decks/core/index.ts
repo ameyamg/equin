@@ -100,3 +100,4 @@ export {
   type ReadWriteDeckAnswer,
   type WriteDeckAnswer,
 } from "./internal/tool-answer";
+export { FLASHCARDS_CATEGORY_ID } from "./internal/task-category";

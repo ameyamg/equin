@@ -18,7 +18,7 @@ restorable) instead of Play.
   - Slots: `flashcards-home.actions`
   - Slot contributors: `flashcards-home.actions` ← `primitives.pane`
   - Contributes: `Pane.Register` "flashcards-home"
-  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 25 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/flashcards/selector` ×7
     - `network/live/live-state` ×3
     - `primitives/data-view` ×2
@@ -31,6 +31,7 @@ restorable) instead of Play.
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.Button`
     - `primitives/icon-button.IconButton`
+    - `primitives/launch.LaunchAgentPopover`
     - `primitives/loading.Loading`
     - `ui/icons.Icon`
 - Cross-plugin:
@@ -40,6 +41,7 @@ restorable) instead of Play.
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --primary`
+    - `ui/tokens/density --space-sm`
     - `ui/tokens/font-family --font-serif`
     - `ui/tokens/shadow --shadow-lg`
 - Exemptions:
