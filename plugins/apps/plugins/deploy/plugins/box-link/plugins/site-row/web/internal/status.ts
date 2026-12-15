@@ -1,4 +1,5 @@
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
+import { unreachableStatus } from "@plugins/infra/plugins/health/plugins/internet/core";
 import type { DeployVerb } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
 import {
   behindMainSummary,
@@ -99,7 +100,7 @@ const REFUSAL_FIX: Record<LinkRefusal, string> = {
  * | reconnecting | `attention`, transitioning |
  * | public site failing, box up | `attention`, transitioning; `critical` from `PUBLIC_PATH_DOWN_MISSES` misses |
  * | deploy failed / outdated | `attention` |
- * | down / unreachable / refused | `critical` |
+ * | down / unreachable / refused | `critical` (unreachable for a dial that never reached the box: caused by the internet, folded while the machine was offline) |
  *
  * A real box seen from a worktree (`main-only`) has no link state here: the
  * line says what the runs and the running commit do.
@@ -146,11 +147,14 @@ export function siteStatus(site: SiteHealth, fmt: DateFormatter): HealthStatus {
         state: "critical",
         summary: `Not answering since ${clockTime(since ?? Date.now(), fmt)}`,
       };
-    case "unreachable":
-      return {
-        state: "critical",
-        summary: `Unreachable since ${clockTime(since ?? Date.now(), fmt)}`,
-      };
+    case "unreachable": {
+      const summary = `Unreachable since ${clockTime(since ?? Date.now(), fmt)}`;
+      // A dial that never reached the box: the internet's to explain while
+      // the machine was offline; otherwise (online, the box away) it counts.
+      return linkState.dial === null
+        ? { state: "critical", summary }
+        : unreachableStatus(linkState.dial, { summary });
+    }
     case "refused":
       return {
         state: "critical",
@@ -161,12 +165,18 @@ export function siteStatus(site: SiteHealth, fmt: DateFormatter): HealthStatus {
         state: "attention",
         summary: "Too old for the live link",
       };
-    case "reconnecting":
-      return {
-        state: "attention",
-        transitioning: true,
-        summary: "Reconnecting…",
-      };
+    case "reconnecting": {
+      const summary = "Reconnecting…";
+      return linkState.dial === null
+        ? { state: "attention", transitioning: true, summary }
+        : {
+            ...unreachableStatus(linkState.dial, {
+              summary,
+              state: "attention",
+            }),
+            transitioning: true,
+          };
+    }
     case "live":
     case undefined:
       break;

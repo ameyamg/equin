@@ -9,6 +9,7 @@ import {
   materializeHermetic,
   sshTunnelArgv,
   tunnelFailureMessage,
+  tunnelUnreachableCode,
   type HermeticHandle,
   type SshTarget,
 } from "@plugins/infra/plugins/ssh/server";
@@ -26,6 +27,7 @@ import {
   defineFileWatcher,
   type FileWatcher,
 } from "@plugins/infra/plugins/file-watcher/server";
+import type { UnreachableCode } from "@plugins/packages/plugins/unreachable/core";
 import type { LinkDeployment } from "./targets";
 
 /**
@@ -69,8 +71,16 @@ export interface TunnelEvents {
    * (ssh: `open failed: connect failed`) — SSH is up, nothing listens behind.
    */
   answered(): void;
-  /** An incarnation ended; the daemon respawns it. */
-  lost(kind: SshTunnelFailureKind, message: string): void;
+  /**
+   * An incarnation ended; the daemon respawns it. `unreachable`: the code
+   * of a dial that never reached the box, read from ssh's stderr (`null`
+   * when it did or may have).
+   */
+  lost(
+    kind: SshTunnelFailureKind,
+    message: string,
+    unreachable: UnreachableCode | null,
+  ): void;
   /** ssh said something a respawn cannot fix: the tunnel is stopped for good. */
   refused(kind: SshTunnelFailureKind, message: string): void;
 }
@@ -171,7 +181,7 @@ export async function openTunnel(
     const kind = classifyTunnelStderr(text);
     const message = tunnelFailureMessage(kind, text);
     if (!tunnelFailureRetryable(kind)) refuse(kind, message);
-    else events.lost(kind, message);
+    else events.lost(kind, message, tunnelUnreachableCode(text));
   }
 
   try {

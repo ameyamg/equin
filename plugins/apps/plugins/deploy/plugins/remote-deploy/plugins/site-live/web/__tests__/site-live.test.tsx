@@ -55,7 +55,7 @@ const LINK_STATES: LinkState[] = [
   { kind: "refused", reason: "auth" },
   { kind: "refused", reason: "host-key-mismatch" },
   { kind: "down" },
-  { kind: "unreachable", sshKind: null },
+  { kind: "unreachable", sshKind: null, dial: null },
   { kind: "outdated", reason: "route-missing" },
   { kind: "connecting" },
   { kind: "live" },

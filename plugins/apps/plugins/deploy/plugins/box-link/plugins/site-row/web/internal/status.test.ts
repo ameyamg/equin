@@ -132,6 +132,7 @@ describe("siteStatus", () => {
         graceUntil: T + 60_000,
         then: "down",
         sshKind: null,
+        dial: null,
       }),
       fmt,
     );
@@ -141,13 +142,52 @@ describe("siteStatus", () => {
   it("is critical while down, unreachable or refused, with no run in flight", () => {
     for (const state of [
       { kind: "down" },
-      { kind: "unreachable", sshKind: null },
+      { kind: "unreachable", sshKind: null, dial: null },
       { kind: "refused", reason: "forwarding-refused" },
     ] satisfies LinkState[]) {
       for (const run of [null, "failed", "succeeded"] as const) {
         expect(siteStatus(site(state, { run }), fmt).state).toBe("critical");
       }
     }
+  });
+
+  it("reads a dial that never reached the box as caused by the internet", () => {
+    const dial = {
+      kind: "unreachable",
+      host: "box.example.com",
+      code: "ENOTFOUND",
+      at: T - 5_000,
+    } as const;
+    expect(
+      siteStatus(site({ kind: "unreachable", sshKind: "dns", dial }), fmt),
+    ).toMatchObject({
+      state: "critical",
+      causedBy: { cause: "internet", at: T - 5_000 },
+    });
+    expect(
+      siteStatus(
+        site({
+          kind: "reconnecting",
+          cause: "network",
+          graceUntil: T + 60_000,
+          then: "unreachable",
+          sshKind: "unreachable",
+          dial,
+        }),
+        fmt,
+      ),
+    ).toMatchObject({
+      state: "attention",
+      transitioning: true,
+      causedBy: { cause: "internet", at: T - 5_000 },
+    });
+    // A transport failure that may have reached the box stays the row's own.
+    expect(
+      siteStatus(
+        site({ kind: "unreachable", sshKind: "timeout", dial: null }),
+        fmt,
+      ),
+    ).not.toHaveProperty("causedBy");
   });
 
   // drun-1796750962-i6lise: a Retry deploy on equin.ai read as a red
@@ -157,7 +197,7 @@ describe("siteStatus", () => {
       { kind: "refused", reason: "auth" },
       { kind: "refused", reason: "host-key-mismatch" },
       { kind: "down" },
-      { kind: "unreachable", sshKind: null },
+      { kind: "unreachable", sshKind: null, dial: null },
       { kind: "outdated", reason: "route-missing" },
       { kind: "connecting" },
       {
@@ -166,6 +206,7 @@ describe("siteStatus", () => {
         graceUntil: T + 60_000,
         then: "down",
         sshKind: null,
+        dial: null,
       },
       LIVE,
     ] satisfies LinkState[]) {

@@ -7,9 +7,4 @@ export {
   type InternetOutage,
   type InternetOutages,
 } from "./internal/outages";
-export {
-  unreachableFailure,
-  UnreachableFailureSchema,
-  unreachableStatus,
-  type UnreachableFailure,
-} from "./internal/status";
+export { unreachableStatus } from "./internal/status";

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SshTunnelFailureKindSchema } from "@plugins/infra/plugins/ssh/core";
+import { UnreachableFailureSchema } from "@plugins/packages/plugins/unreachable/core";
 import { wholeRecord } from "@plugins/packages/plugins/list-bound/core";
 import { liveValue } from "@plugins/network/plugins/live/core";
 import { BoxBeatFrameSchema } from "./protocol";
@@ -66,6 +67,14 @@ export const REFUSAL_FIXED_BY_DEPLOY: Record<LinkRefusal, boolean> = {
 };
 
 /**
+ * The dial that never reached the box, when the SSH transport's failure was
+ * one (`null`: it was not — a timeout, a dropped session — or `then` is
+ * `down`). Defaults to `null` for a state persisted before it existed (the
+ * side-table's `state` is compared at boot, never restored).
+ */
+const LinkDialFailureSchema = UnreachableFailureSchema.nullable().default(null);
+
+/**
  * Where one deployment's link stands. Deploying, failed and behind-main are
  * NOT link states: the site row overlays them from the deploy runs and the
  * running commit (`deploy.site-health`).
@@ -76,7 +85,10 @@ export const REFUSAL_FIXED_BY_DEPLOY: Record<LinkRefusal, boolean> = {
  *   ms); `then` is what it will be once the grace runs out (and `sshKind`
  *   the transport's own failure kind, carried into `unreachable`);
  * - `down` — SSH answers, equin does not;
- * - `unreachable` — the SSH transport fails (`sshKind` when ssh said why);
+ * - `unreachable` — the SSH transport fails (`sshKind` when ssh said why;
+ *   `dial` when the dial never reached the box — the name did not
+ *   resolve, no route, nothing on its port — from the latest attempt: what
+ *   the health row reads as caused by the internet);
  * - `refused` — see {@link LinkRefusalSchema};
  * - `outdated` — the box's release has no stream route (`route-missing`) or
  *   speaks another protocol version (`protocol`): deploy it again. Retried
@@ -92,11 +104,13 @@ export const LinkStateSchema = z.discriminatedUnion("kind", [
     then: LinkFailureClassSchema,
     /** What ssh said, when `then` is `unreachable` and it said why. */
     sshKind: SshTunnelFailureKindSchema.nullable(),
+    dial: LinkDialFailureSchema,
   }),
   z.object({ kind: z.literal("down") }),
   z.object({
     kind: z.literal("unreachable"),
     sshKind: SshTunnelFailureKindSchema.nullable(),
+    dial: LinkDialFailureSchema,
   }),
   z.object({ kind: z.literal("refused"), reason: LinkRefusalSchema }),
   z.object({

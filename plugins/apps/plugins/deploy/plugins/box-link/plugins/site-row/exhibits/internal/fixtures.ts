@@ -135,6 +135,7 @@ export function siteIn(state: SiteExhibitState): SiteHealth {
               graceUntil: now + MIN,
               then: "down",
               sshKind: null,
+              dial: null,
             },
             { heardAgoMin: 4 },
           ),

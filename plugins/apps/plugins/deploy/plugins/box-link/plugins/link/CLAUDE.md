@@ -67,7 +67,10 @@ stream filed as a 1,651 s slow op, report-1795399008-z56qqe).
 Request-level outcomes map onto the reducer, on evidence: 404 → `outdated
 (route-missing)`; the box ANSWERING with a failure (a non-OK status, the
 stream it closed, a bad frame) → a `down` failure; the tunnel's exit → an
-`unreachable` failure (`sshKind` from its stderr). A failure with NO answer
+`unreachable` failure (`sshKind` from its stderr, and `dial` when ssh's
+stderr says the dial never reached the box — `tunnelUnreachableCode` —
+noted with the internet monitor through `noteUnreachable`, which answers
+the facts kept). A failure with NO answer
 (the request or the connection broke, the watchdog) cannot tell the tunnel
 dying from equin not listening — when a tunnel dies, the stream's failure
 lands before the tunnel's exit. Through a tunnel it is an `unanswered`
@@ -81,7 +84,7 @@ session answered after the attempt began (a forward's target refused —
 ## The state machine (`shared/reducer.ts`, pure)
 
 `reduceLink(prev, event, env)` — events `hello`, `beat`, `heard`, `failure {
-failure: down | unreachable, sshKind, error }`, `unanswered { error }`, `refused`, `route-missing`,
+failure: down | unreachable, sshKind, dial, error }`, `unanswered { error }`, `refused`, `route-missing`,
 `grace-check`, `wake`, `restart`; `env` the facts read at the instant
 (`sleptMs` since the box was last heard — `machine-sleep`'s `sleptDuring` —
 and whether a deploy run of the deployment is active). Grace is 2 min:

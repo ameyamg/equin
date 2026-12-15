@@ -29,7 +29,10 @@ through `githubWatches()` / `watchedRepos()` / `watchFor()` /
   `resolveUpstreamRemote` → `is-publisher`), started in `onReady` — never in a
   worktree, a clone, or an exec child. Everywhere else the status is `off`.
 - **One forwarder per watched repo** (`github-events.forwarder`, a
-  `defineDaemon` with backoff): `gh webhook forward --repo=<r>
+  `defineDaemon` with backoff that never gives up, at most 2 min apart —
+  offline, a forwarder dies at once, and five rapid deaths left it stopped
+  for good once the network was back; one that can never work stays
+  `reconnecting` with its own words, attention): `gh webhook forward --repo=<r>
   --events=workflow_run,workflow_job,release --url=<main's delivery URL>
   --secret=<random per start>`. Per repo, not per org: org hooks need the
   `admin:org_hook` scope; repo hooks work with `repo` + `workflow`.
@@ -158,7 +161,12 @@ GitHub's state, and a later green run does not close the report.
   tables.
 - `github-events.status` — `off` / `not-set-up { reason, fix }` / `on` with
   each forwarder's `connecting | connected | reconnecting | failed`; the
-  **GitHub events** health row.
+  **GitHub events** health row. A forwarder reconnecting because its start
+  never reached GitHub (its last words about its own way there — a line
+  naming main's delivery URL is a failed post to main, never read so — name
+  a could-not-reach failure, `unreachableCodeOfText`) carries `dial`, noted with the internet monitor;
+  when every reconnecting forwarder has one, the row is caused by the
+  internet (folded while the machine was offline).
 - `newestRunOf` / `releaseOf` / `forwarderStatusOf` (machine) — what the
   publisher's releases row (`upstream`) reads of the newest tag.
 
@@ -242,6 +250,7 @@ GitHub's state, and a later green run does not close the report.
     - `network/live.liveCollection`
     - `network/live.liveValue`
     - `packages/list-bound.cappedList`
+    - `packages/unreachable.UnreachableFailureSchema`
   - Exports (types):
     - `FailedJob`
     - `ForwarderState`

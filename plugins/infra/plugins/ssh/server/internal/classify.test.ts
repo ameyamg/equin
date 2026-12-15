@@ -14,6 +14,7 @@ import { tunnelFailureRetryable } from "../../core/failure-kind";
 import {
   classify,
   classifyTunnelStderr,
+  tunnelUnreachableCode,
   classifyTunnelStderrLine,
   isForwardTargetRefusal,
   failureMessage,
@@ -295,5 +296,39 @@ describe("tunnel (long-lived ssh -N -L)", () => {
     expect(tunnelFailureMessage("unknown", "something new\n")).toBe(
       "something new",
     );
+  });
+});
+
+describe("tunnelUnreachableCode", () => {
+  test("a dial failure names its code", () => {
+    expect(
+      tunnelUnreachableCode(
+        "ssh: Could not resolve hostname box.example.com: nodename nor servname provided, or not known",
+      ),
+    ).toBe("ENOTFOUND");
+    expect(
+      tunnelUnreachableCode(
+        "ssh: connect to host 1.2.3.4 port 22: Network is unreachable",
+      ),
+    ).toBe("ENETUNREACH");
+  });
+
+  test("a forward target's refusal is not the session's", () => {
+    expect(
+      tunnelUnreachableCode(
+        "channel 2: open failed: connect failed: Connection refused\nConnection to 1.2.3.4 closed by remote host.",
+      ),
+    ).toBeNull();
+  });
+
+  test("a timeout or a dropped session may have reached the host", () => {
+    expect(
+      tunnelUnreachableCode(
+        "ssh: connect to host 1.2.3.4 port 22: Operation timed out",
+      ),
+    ).toBeNull();
+    expect(
+      tunnelUnreachableCode("Timeout, server 1.2.3.4 not responding."),
+    ).toBeNull();
   });
 });

@@ -10,7 +10,7 @@ const fwd = (
   repo: string,
   state: ForwarderStatus["state"],
   detail: string | null = null,
-): ForwarderStatus => ({ repo, state, detail, since });
+): ForwarderStatus => ({ repo, state, detail, since, dial: null });
 
 describe("the GitHub events row", () => {
   test("is absent off the publisher and without the computer", () => {
@@ -75,6 +75,41 @@ describe("the GitHub events row", () => {
       summary: "Reconnecting — a/x: websocket closed",
       transitioning: true,
     });
+  });
+
+  test("reconnecting forwarders that never reached GitHub are the internet's", () => {
+    const dial = (at: number) =>
+      ({
+        kind: "unreachable",
+        host: "github.com",
+        code: "ENOTFOUND",
+        at,
+      }) as const;
+    const offline = (repo: string, at: number): ForwarderStatus => ({
+      ...fwd(repo, "reconnecting", "dial tcp: lookup github.com: no such host"),
+      dial: dial(at),
+    });
+    expect(
+      githubEventsHealth(
+        ready({
+          kind: "on",
+          forwarders: [offline("a/x", 10), offline("a/y", 20)],
+        }),
+      ),
+    ).toMatchObject({
+      state: "attention",
+      transitioning: true,
+      causedBy: { cause: "internet", at: 20 },
+    });
+    // One that died for its own reason keeps the row's own failure.
+    expect(
+      githubEventsHealth(
+        ready({
+          kind: "on",
+          forwarders: [offline("a/x", 10), fwd("a/y", "reconnecting", "boom")],
+        }),
+      ),
+    ).not.toHaveProperty("causedBy");
   });
 
   test("a forwarder that gave up is attention, named", () => {

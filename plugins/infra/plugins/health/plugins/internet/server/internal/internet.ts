@@ -4,8 +4,11 @@ import {
   watchServiceCalls,
   type ServiceCallOutcome,
 } from "@plugins/integrations/plugins/billing/server";
-import type { UnreachableError } from "@plugins/packages/plugins/unreachable/core";
-import { unreachableFailure, type UnreachableFailure } from "../../core";
+import {
+  unreachableFailure,
+  type UnreachableError,
+  type UnreachableFailure,
+} from "@plugins/packages/plugins/unreachable/core";
 import { runTracked } from "@plugins/infra/plugins/runtime-profiler/core";
 import { createInternetMonitor } from "./monitor";
 import { connectivityCheck, probeInternet } from "./probe";

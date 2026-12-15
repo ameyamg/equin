@@ -2849,6 +2849,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.liveValue`
               - `packages/list-bound.cappedList`
               - `packages/list-bound.wholeRecord`
+              - `packages/unreachable.UnreachableFailureSchema`
             - Exports (types):
               - `BoxBeat`
               - `BoxBeatFrame`
@@ -47445,21 +47446,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `network/live.liveValue`
               - `packages/list-bound.cappedList`
-              - `packages/unreachable.UNREACHABLE_CODES`
-              - `packages/unreachable.UnreachableError`
             - Exports (types):
               - `InternetOutage`
               - `InternetOutages`
-              - `UnreachableFailure`
             - Exports (values):
               - `INTERNET_CAUSE`
               - `internetOutages`
               - `InternetOutageSchema`
               - `InternetOutagesSchema`
               - `OUTAGES_MAX`
-              - `unreachableFailure`
-              - `UnreachableFailureSchema`
               - `unreachableStatus`
+          - Cross-plugin:
+            - Imported by:
+              - `apps/deploy/box-link/link`
+              - `apps/deploy/box-link/site-row`
+              - `integrations/github-events`
     - **`host`** — How much of the shared host machine may I take right now, and is the box still healthy? — the host-wide admission pools (host-admission), the heavy git/filesystem read budget declared through them (host-read-pool), the box's load snapshot (contention), and the 'the box is in trouble' latch plus the shed engine that rides it (duress).
       - Plugins:
         - **`contention`** — Cached, cluster-wide system-contention snapshot (OS load average + Postgres backend counts) stamped onto slow ops.
@@ -50759,6 +50760,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sshTunnelArgv`
           - `sshUpload`
           - `tunnelFailureMessage`
+          - `tunnelUnreachableCode`
       - Core:
         - Exports (types):
           - `SshFailureKind`
@@ -51644,6 +51646,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live.liveCollection`
           - `network/live.liveValue`
           - `packages/list-bound.cappedList`
+          - `packages/unreachable.UnreachableFailureSchema`
         - Exports (types):
           - `FailedJob`
           - `ForwarderState`
@@ -56185,19 +56188,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`unreachable`** — A failed network call told apart from a bug: UnreachableError (host, code, at — the host could not be reached: its name did not resolve, nothing answered, no route to it) and unreachableCodeOf(err) / classifyNetworkError(err, host), which read the error a Bun or Node network call threw (fetch's TypeError, a node:net or node:dns error) and turn only the could-not-reach codes into it, everything else rethrown as is.
       - Cross-plugin:
         - Imported by:
+          - `apps/deploy/box-link`
+          - `apps/deploy/box-link/link`
           - `infra/health/internet`
           - `infra/mcp/browser`
           - `infra/safe-fetch`
+          - `infra/ssh`
           - `integrations/billing`
+          - `integrations/github-events`
           - `media/image-gen/providers/google`
           - `media/image-gen/providers/runware`
       - Core:
-        - Exports (types): `UnreachableCode`
+        - Exports (types):
+          - `UnreachableCode`
+          - `UnreachableFailure`
         - Exports (values):
           - `classifyNetworkError`
           - `UNREACHABLE_CODES`
           - `unreachableCodeOf`
+          - `unreachableCodeOfText`
           - `UnreachableError`
+          - `unreachableFailure`
+          - `UnreachableFailureSchema`
     - **`value-patch`** — A JSON value's change as what changed: diffValue(prev, next) → set / append / push ops at paths (null when the root itself changed), applyValuePatch(base, ops) → the next value, copy-on-write so every untouched subtree keeps its identity. What a pushed live value declared `patches: true` ships instead of its whole value.
       - Cross-plugin:
         - Imported by:

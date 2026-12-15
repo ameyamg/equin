@@ -9,6 +9,7 @@ import {
   type ReconnectCause,
 } from "@plugins/apps/plugins/deploy/plugins/box-link/core";
 import type { SshTunnelFailureKind } from "@plugins/infra/plugins/ssh/core";
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 
 // The link's state machine, per deployment, as a PURE function: what the
 // driver (`server/internal/link-manager.ts`) observed, plus the facts it read
@@ -31,13 +32,15 @@ export type LinkEvent =
    * evidence for which way: `down` (SSH answered while equin did not — the
    * box answered HTTP with an error or closed the stream, or ssh said the
    * forward's target refused the connection) or `unreachable` (the SSH
-   * transport failed, `sshKind` when ssh said why).
+   * transport failed, `sshKind` when ssh said why, `dial` when the dial
+   * never reached the box — the internet monitor already asked about it).
    */
   | {
       kind: "failure";
       at: number;
       failure: LinkFailureClass;
       sshKind: SshTunnelFailureKind | null;
+      dial: UnreachableFailure | null;
       error: string;
     }
   /**
@@ -102,10 +105,11 @@ function withState(prev: BoxLink, state: LinkState, at: number): BoxLink {
 function settled(
   failure: LinkFailureClass,
   sshKind: SshTunnelFailureKind | null,
+  dial: UnreachableFailure | null,
 ): LinkState {
   return failure === "down"
     ? { kind: "down" }
-    : { kind: "unreachable", sshKind };
+    : { kind: "unreachable", sshKind, dial };
 }
 
 /** Why the link is being re-established, or `null` when nothing excuses the loss. */
@@ -126,18 +130,19 @@ function excuse(env: LinkEnv): ReconnectCause | null {
 function pendingClass(s: LinkState): {
   then: LinkFailureClass;
   sshKind: SshTunnelFailureKind | null;
+  dial: UnreachableFailure | null;
 } {
   switch (s.kind) {
     case "reconnecting":
-      return { then: s.then, sshKind: s.sshKind };
+      return { then: s.then, sshKind: s.sshKind, dial: s.dial };
     case "unreachable":
-      return { then: "unreachable", sshKind: s.sshKind };
+      return { then: "unreachable", sshKind: s.sshKind, dial: s.dial };
     case "connecting":
     case "live":
     case "down":
     case "refused":
     case "outdated":
-      return { then: "down", sshKind: null };
+      return { then: "down", sshKind: null, dial: null };
   }
 }
 
@@ -157,6 +162,7 @@ function onFailure(
       ? {
           then: ev.failure,
           sshKind: ev.failure === "unreachable" ? ev.sshKind : null,
+          dial: ev.failure === "unreachable" ? ev.dial : null,
         }
       : null;
   const cause = excuse(env);
@@ -164,7 +170,11 @@ function onFailure(
     const inGrace = s.kind === "live" || ev.at < s.graceUntil;
     if (!inGrace && cause === null) {
       if (known === null) return next;
-      return withState(next, settled(known.then, known.sshKind), ev.at);
+      return withState(
+        next,
+        settled(known.then, known.sshKind, known.dial),
+        ev.at,
+      );
     }
     const graceUntil =
       s.kind === "reconnecting" && inGrace
@@ -203,7 +213,7 @@ function onFailure(
   // Unanswered: still connecting (or still what it settled on) until the
   // tunnel's exit or ssh answering says which it is.
   if (known === null) return next;
-  return withState(next, settled(known.then, known.sshKind), ev.at);
+  return withState(next, settled(known.then, known.sshKind, known.dial), ev.at);
 }
 
 /** The next record of one deployment's link. */
@@ -256,7 +266,7 @@ export function reduceLink(
           ev.at,
         );
       }
-      return withState(prev, settled(s.then, s.sshKind), ev.at);
+      return withState(prev, settled(s.then, s.sshKind, s.dial), ev.at);
     }
     case "wake": {
       const s = prev.state;
@@ -269,10 +279,10 @@ export function reduceLink(
       ) {
         const then: LinkFailureClass =
           s.kind === "reconnecting" ? s.then : s.kind;
-        const sshKind =
+        const { sshKind, dial } =
           s.kind === "unreachable" || s.kind === "reconnecting"
-            ? s.sshKind
-            : null;
+            ? s
+            : { sshKind: null, dial: null };
         return withState(
           prev,
           {
@@ -281,6 +291,7 @@ export function reduceLink(
             graceUntil: ev.at + LINK_GRACE_MS,
             then,
             sshKind,
+            dial,
           },
           ev.at,
         );
@@ -293,11 +304,25 @@ export function reduceLink(
 }
 
 /**
- * Whether the side-table must be written: the state moved, not just a beat
- * or a later deadline. `graceUntil` is ignored (a deadline, not a state).
+ * Whether what the link's state says moved: not just a beat or a later
+ * deadline (`graceUntil` is ignored — a deadline, not a state). A dial
+ * failure's new `at` IS a move: the site row folds by it.
  */
 export function linkStateChanged(a: LinkState, b: LinkState): boolean {
   const strip = (s: LinkState) =>
     s.kind === "reconnecting" ? { ...s, graceUntil: 0 } : s;
   return JSON.stringify(strip(a)) !== JSON.stringify(strip(b));
+}
+
+/**
+ * Whether the side-table must be written: {@link linkStateChanged}, except a
+ * dial failure's `at` alone (each failed respawn's own time: the side-table's
+ * state is never restored, so a write per respawn would buy nothing).
+ */
+export function linkRecordChanged(a: LinkState, b: LinkState): boolean {
+  const strip = (s: LinkState): LinkState =>
+    (s.kind === "reconnecting" || s.kind === "unreachable") && s.dial !== null
+      ? { ...s, dial: { ...s.dial, at: 0 } }
+      : s;
+  return linkStateChanged(strip(a), strip(b));
 }

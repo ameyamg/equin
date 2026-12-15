@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { liveValue } from "@plugins/network/plugins/live/core";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
+import { UnreachableFailureSchema } from "@plugins/packages/plugins/unreachable/core";
 
 /** The most watched repos the status lists (three today). */
 export const WATCHED_REPOS_MAX = 50;
@@ -10,8 +11,10 @@ export const WATCHED_REPOS_MAX = 50;
  *
  * - `connecting`   — started, GitHub has not pinged it yet.
  * - `connected`    — GitHub pinged it: deliveries flow.
- * - `reconnecting` — it exited; the daemon respawns it (`detail`: why it died).
- * - `failed`       — it kept dying at once and the daemon gave up (`detail`).
+ * - `reconnecting` — it exited; the daemon respawns it, forever — a link to
+ *                    a remote peer outlasts any outage (`detail`: why it
+ *                    died; `dial`: when it never reached GitHub).
+ * - `failed`       — it exited and is not respawned (`detail`).
  */
 export const ForwarderStateSchema = z.enum([
   "connecting",
@@ -28,6 +31,12 @@ export const ForwarderStatusSchema = z.object({
   detail: z.string().nullable(),
   /** When it entered `state` (ISO). */
   since: z.string(),
+  /**
+   * `reconnecting` because its last start never reached GitHub (the name did
+   * not resolve, no route — the machine offline), read from its last words;
+   * `null` otherwise. What the health row reads as caused by the internet.
+   */
+  dial: UnreachableFailureSchema.nullable(),
 });
 export type ForwarderStatus = z.infer<typeof ForwarderStatusSchema>;
 

@@ -24,8 +24,11 @@ import {
   type LinkRefusal,
 } from "@plugins/apps/plugins/deploy/plugins/box-link/core";
 import type { SshTunnelFailureKind } from "@plugins/infra/plugins/ssh/core";
+import { UnreachableError } from "@plugins/packages/plugins/unreachable/core";
+import { noteUnreachable } from "@plugins/infra/plugins/health/plugins/internet/server";
 import {
   initialLink,
+  linkRecordChanged,
   linkStateChanged,
   reduceLink,
   type LinkEnv,
@@ -115,7 +118,7 @@ function dispatch(deploymentId: string, ev: LinkEvent): void {
   setLink(next);
   boxLinksServed.notify();
   if (linkStateChanged(prev.state, next.state)) {
-    persist(deploymentId);
+    if (linkRecordChanged(prev.state, next.state)) persist(deploymentId);
     siteHealthServed.notify();
   }
   armGrace(next);
@@ -225,6 +228,7 @@ function downFailure(deploymentId: string, error: string): void {
     at: Date.now(),
     failure: "down",
     sshKind: null,
+    dial: null,
     error,
   });
 }
@@ -367,15 +371,31 @@ async function openServer(target: LinkTarget): Promise<void> {
               downFailure(deploymentId, error);
             }
           },
-          lost(kind, message) {
+          lost(kind, message, unreachable) {
             entry.evidence.reset();
             for (const s of entry.streams.values()) s.disable();
+            const at = Date.now();
+            // A dial that never reached the box asks the internet monitor
+            // whether the machine is offline; the row reads it as caused by
+            // the internet only while an outage the probe confirmed holds it.
+            const dial =
+              unreachable === null
+                ? null
+                : noteUnreachable(
+                    new UnreachableError({
+                      host: target.target.host,
+                      code: unreachable,
+                      at,
+                      cause: new Error(message),
+                    }),
+                  );
             for (const id of ids) {
               dispatch(id, {
                 kind: "failure",
-                at: Date.now(),
+                at,
                 failure: "unreachable",
                 sshKind: kind,
+                dial,
                 error: message,
               });
             }

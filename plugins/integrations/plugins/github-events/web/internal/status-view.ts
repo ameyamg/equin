@@ -3,6 +3,8 @@ import type {
   ResourceUnavailable,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
 import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
+import { unreachableStatus } from "@plugins/infra/plugins/health/plugins/internet/core";
+import type { UnreachableFailure } from "@plugins/packages/plugins/unreachable/core";
 import type { ForwarderStatus, GitHubEventsStatus } from "../../core";
 
 /** One read as `useLive` hands it back — a value read may be `unavailable`. */
@@ -20,10 +22,25 @@ function named(fs: readonly ForwarderStatus[]): string {
 }
 
 /**
+ * The failure that explains every reconnecting forwarder at once — each one's
+ * start never reached GitHub — as the newest of them (they die together
+ * when the machine goes offline, and a row has one time to fold by); `null`
+ * when one of them died for a reason of its own.
+ */
+function newestDial(fs: readonly ForwarderStatus[]): UnreachableFailure | null {
+  let newest: UnreachableFailure | null = null;
+  for (const f of fs) {
+    if (f.dial === null) return null;
+    if (newest === null || f.dial.at > newest.at) newest = f.dial;
+  }
+  return newest;
+}
+
+/**
  * The GitHub events row. Absent wherever no forwarder is meant to run (not
  * the publisher, or no computer); `attention` while it cannot be set up or a
- * forwarder gave up; pulsing while one (re)connects; `ok` once GitHub pinged
- * every one.
+ * forwarder stopped; pulsing while one (re)connects — caused by the internet
+ * when none of them reached GitHub; `ok` once GitHub pinged every one.
  */
 export function githubEventsHealth(
   read: Read<GitHubEventsStatus>,
@@ -57,12 +74,16 @@ export function githubEventsHealth(
       summary: `Forwarder gave up — ${named(failed)}`,
     };
   const reconnecting = fs.filter((f) => f.state === "reconnecting");
-  if (reconnecting.length > 0)
-    return {
-      state: "attention",
-      summary: `Reconnecting — ${named(reconnecting)}`,
-      transitioning: true,
-    };
+  if (reconnecting.length > 0) {
+    const summary = `Reconnecting — ${named(reconnecting)}`;
+    const dial = newestDial(reconnecting);
+    return dial === null
+      ? { state: "attention", summary, transitioning: true }
+      : {
+          ...unreachableStatus(dial, { summary, state: "attention" }),
+          transitioning: true,
+        };
+  }
   const connecting = fs.filter((f) => f.state === "connecting");
   if (connecting.length > 0)
     return {

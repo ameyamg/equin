@@ -50,9 +50,9 @@ every reconnect runs one catch-up pull.
 |---|---|
 | `connecting` | started (tunnel spawned / stream opened), no hello yet |
 | `live` | hello received, beats current |
-| `reconnecting { cause, graceUntil, then, sshKind }` | was live, lost, within its 2 min grace. `cause`: `slept` (this computer slept since the box was last heard), `restarting` (a deploy run of the deployment is active), `network` (otherwise). `then`: what it settles on once the grace runs out |
+| `reconnecting { cause, graceUntil, then, sshKind, dial }` | was live, lost, within its 2 min grace. `cause`: `slept` (this computer slept since the box was last heard), `restarting` (a deploy run of the deployment is active), `network` (otherwise). `then`: what it settles on once the grace runs out |
 | `down` | SSH answers, equin does not — on positive evidence only: the box answered with a failure (502, a closed stream), or ssh said nothing listens behind the forward |
-| `unreachable { sshKind }` | the SSH transport fails |
+| `unreachable { sshKind, dial }` | the SSH transport fails; `dial` (an `UnreachableFailure`, the latest attempt's) when the dial never reached the box — the name did not resolve, no route, nothing on port 22 — which the site row returns as caused by the internet (folded while the machine was offline, red otherwise) |
 | `refused { reason }` | `auth` (the box refused the link key), `host-key-mismatch`, `forwarding-refused` (a site's port is not permitted), `no-link-key` (no link key yet), `unverified` — the user must act; deploying a site fixes `auth`, `forwarding-refused` and `no-link-key` (`no-ssh-key`, from when the link used the deploy key, is only read back from old rows), and a successful deploy run reopens the link |
 | `outdated { reason }` | the box answers 404 (`route-missing`: its release predates the stream) or another protocol `v` — deploy it again; retried after the next successful deploy run |
 
@@ -71,6 +71,7 @@ overlays them from the deploy runs and the running commit.
     - `network/live.liveValue`
     - `packages/list-bound.cappedList`
     - `packages/list-bound.wholeRecord`
+    - `packages/unreachable.UnreachableFailureSchema`
   - Exports (types):
     - `BoxBeat`
     - `BoxBeatFrame`

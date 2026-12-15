@@ -101,6 +101,7 @@ Every other flag of the block is the same for both (`isolationOptions`).
     - `sshTunnelArgv`
     - `sshUpload`
     - `tunnelFailureMessage`
+    - `tunnelUnreachableCode`
 - Core:
   - Exports (types):
     - `SshFailureKind`

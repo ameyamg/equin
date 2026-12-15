@@ -6,6 +6,7 @@ import type {
 import {
   LINK_GRACE_MS,
   initialLink,
+  linkRecordChanged,
   linkStateChanged,
   reduceLink,
   type LinkEnv,
@@ -32,6 +33,7 @@ const reconnecting = (
   graceUntil,
   then,
   sshKind: null,
+  dial: null,
 });
 
 const down = (at: number): LinkEvent => ({
@@ -39,6 +41,7 @@ const down = (at: number): LinkEvent => ({
   at,
   failure: "down",
   sshKind: null,
+  dial: null,
   error: "HTTP 502",
 });
 const unreachable = (at: number): LinkEvent => ({
@@ -46,6 +49,7 @@ const unreachable = (at: number): LinkEvent => ({
   at,
   failure: "unreachable",
   sshKind: "timeout",
+  dial: null,
   error: "ssh: connect timed out",
 });
 
@@ -90,6 +94,7 @@ describe("reduceLink", () => {
         graceUntil: T0 + 10 + LINK_GRACE_MS,
         then: "unreachable",
         sshKind: "timeout",
+        dial: null,
       },
     },
     {
@@ -103,6 +108,7 @@ describe("reduceLink", () => {
         graceUntil: T0 + 10 + LINK_GRACE_MS,
         then: "down",
         sshKind: null,
+        dial: null,
       },
     },
     {
@@ -116,6 +122,7 @@ describe("reduceLink", () => {
         graceUntil: T0 + 10 + LINK_GRACE_MS,
         then: "down",
         sshKind: null,
+        dial: null,
       },
     },
     {
@@ -123,7 +130,11 @@ describe("reduceLink", () => {
       prev: linkIn(reconnecting(T0 + 100)),
       ev: unreachable(T0 + 50),
       env: quiet,
-      expect: { ...reconnecting(T0 + 100, "unreachable"), sshKind: "timeout" },
+      expect: {
+        ...reconnecting(T0 + 100, "unreachable"),
+        sshKind: "timeout",
+        dial: null,
+      },
     },
     {
       name: "a failure past the grace, nothing excusing it → down",
@@ -143,6 +154,7 @@ describe("reduceLink", () => {
         graceUntil: T0 + 200 + LINK_GRACE_MS,
         then: "down",
         sshKind: null,
+        dial: null,
       },
     },
     {
@@ -164,10 +176,11 @@ describe("reduceLink", () => {
       prev: linkIn({
         ...reconnecting(T0 + 100, "unreachable"),
         sshKind: "dns",
+        dial: null,
       }),
       ev: { kind: "grace-check", at: T0 + 100 },
       env: quiet,
-      expect: { kind: "unreachable", sshKind: "dns" },
+      expect: { kind: "unreachable", sshKind: "dns", dial: null },
     },
     {
       name: "grace-check while a deploy still runs → extended, restarting",
@@ -191,7 +204,7 @@ describe("reduceLink", () => {
       prev: linkIn({ kind: "connecting" }),
       ev: unreachable(T0 + 5),
       env: quiet,
-      expect: { kind: "unreachable", sshKind: "timeout" },
+      expect: { kind: "unreachable", sshKind: "timeout", dial: null },
     },
     {
       name: "connecting just after a sleep → reconnecting (slept)",
@@ -204,6 +217,7 @@ describe("reduceLink", () => {
         graceUntil: T0 + 5 + LINK_GRACE_MS,
         then: "unreachable",
         sshKind: "timeout",
+        dial: null,
       },
     },
     {
@@ -224,6 +238,7 @@ describe("reduceLink", () => {
         graceUntil: T0 + 5 + LINK_GRACE_MS,
         then: "down",
         sshKind: null,
+        dial: null,
       },
     },
     {
@@ -263,6 +278,7 @@ describe("reduceLink", () => {
         graceUntil: T0 + 5 + LINK_GRACE_MS,
         then: "down",
         sshKind: null,
+        dial: null,
       },
     },
     {
@@ -349,6 +365,7 @@ describe("a stream that got no answer (the tunnel or equin: unknown)", () => {
     at,
     failure: "unreachable",
     sshKind: "disconnected",
+    dial: null,
     error: "The SSH session was lost",
   });
   const connecting = linkIn({ kind: "connecting" });
@@ -370,6 +387,7 @@ describe("a stream that got no answer (the tunnel or equin: unknown)", () => {
     expect(seen.at(-1)).toEqual({
       kind: "unreachable",
       sshKind: "disconnected",
+      dial: null,
     });
   });
 
@@ -380,7 +398,7 @@ describe("a stream that got no answer (the tunnel or equin: unknown)", () => {
 
   test("it records the error without moving a settled link", () => {
     for (const state of [
-      { kind: "unreachable", sshKind: "timeout" },
+      { kind: "unreachable", sshKind: "timeout", dial: null },
       { kind: "down" },
     ] as const) {
       const next = reduceLink(linkIn(state), unanswered(T0 + 1), quiet);
@@ -398,6 +416,7 @@ describe("a stream that got no answer (the tunnel or equin: unknown)", () => {
       graceUntil: T0 + 1 + LINK_GRACE_MS,
       then: "unreachable",
       sshKind: "disconnected",
+      dial: null,
     });
   });
 
@@ -405,6 +424,7 @@ describe("a stream that got no answer (the tunnel or equin: unknown)", () => {
     const prev = linkIn({
       ...reconnecting(T0 + LINK_GRACE_MS, "unreachable"),
       sshKind: "timeout",
+      dial: null,
     });
     expect(reduceLink(prev, unanswered(T0 + 1), quiet).state).toEqual(
       prev.state,
@@ -426,8 +446,58 @@ describe("a stream that got no answer (the tunnel or equin: unknown)", () => {
         graceUntil: T0 + 1 + LINK_GRACE_MS,
         then: "down",
         sshKind: null,
+        dial: null,
       },
     );
+  });
+});
+
+describe("a dial that never reached the box", () => {
+  const dial = (at: number) =>
+    ({
+      kind: "unreachable",
+      host: "box.example.com",
+      code: "ENOTFOUND",
+      at,
+    }) as const;
+  const offline = (at: number): LinkEvent => ({
+    kind: "failure",
+    at,
+    failure: "unreachable",
+    sshKind: "dns",
+    dial: dial(at),
+    error: "ssh: Could not resolve hostname",
+  });
+
+  test("is kept through the grace and settles with it", () => {
+    const lost = reduceLink(linkIn({ kind: "live" }), offline(T0 + 1), quiet);
+    expect(lost.state).toMatchObject({
+      kind: "reconnecting",
+      dial: dial(T0 + 1),
+    });
+    const settled = reduceLink(
+      lost,
+      { kind: "grace-check", at: T0 + 1 + LINK_GRACE_MS },
+      quiet,
+    );
+    expect(settled.state).toEqual({
+      kind: "unreachable",
+      sshKind: "dns",
+      dial: dial(T0 + 1),
+    });
+  });
+
+  test("is the latest attempt's: the row moves, the side-table does not", () => {
+    const first = reduceLink(
+      linkIn({ kind: "connecting" }),
+      offline(T0),
+      quiet,
+    );
+    const again = reduceLink(first, offline(T0 + 30_000), quiet);
+    expect(again.state).toMatchObject({ dial: dial(T0 + 30_000) });
+    expect(again.since).toBe(first.since);
+    expect(linkStateChanged(first.state, again.state)).toBe(true);
+    expect(linkRecordChanged(first.state, again.state)).toBe(false);
   });
 });
 

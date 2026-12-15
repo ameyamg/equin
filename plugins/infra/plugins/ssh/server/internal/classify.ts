@@ -13,6 +13,10 @@
  * what makes `classify.test.ts` able to pin every branch against verbatim
  * OpenSSH samples.
  */
+import {
+  unreachableCodeOfText,
+  type UnreachableCode,
+} from "@plugins/packages/plugins/unreachable/core";
 import type { SshFailureKind, SshTunnelFailureKind } from "../../core";
 
 /**
@@ -259,6 +263,28 @@ export function classifyTunnelStderr(stderr: string): SshTunnelFailureKind {
     .filter((line) => !isForwardTargetLine(line))
     .join("\n");
   return matchTunnel(evidence) ?? "unknown";
+}
+
+/**
+ * The could-not-reach code of a long-lived `ssh` that ended for a dial
+ * failure (`dns` / `unreachable`: the name did not resolve, no route,
+ * nothing listening on its port), read from the same stderr as
+ * {@link classifyTunnelStderr} — `null` for any other end (a timeout, a
+ * dropped session, a refusal: the host may have been reached). A forward
+ * target's own refusal is never read as the session's.
+ */
+export function tunnelUnreachableCode(stderr: string): UnreachableCode | null {
+  const kind = classifyTunnelStderr(stderr);
+  if (kind !== "dns" && kind !== "unreachable") return null;
+  const evidence = stderr
+    .split("\n")
+    .filter((line) => !isForwardTargetLine(line.toLowerCase()))
+    .join("\n");
+  // ssh's own words for a name that did not resolve may be none of the
+  // resolver's (an old OpenSSH): the kind says it.
+  return (
+    unreachableCodeOfText(evidence) ?? (kind === "dns" ? "ENOTFOUND" : null)
+  );
 }
 
 /** The one-line summary of a tunnel failure — {@link failureMessage}'s twin. */

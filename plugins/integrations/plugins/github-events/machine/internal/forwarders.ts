@@ -29,6 +29,12 @@ import { githubEventsLog } from "./log";
 import { createOwedWork } from "./owed-work";
 import { hookIdOf, type ForwarderHook } from "./refusal";
 import { signatureMatches } from "./signature";
+import {
+  UnreachableError,
+  unreachableCodeOfText,
+  type UnreachableFailure,
+} from "@plugins/packages/plugins/unreachable/core";
+import { noteUnreachable } from "@plugins/infra/plugins/health/plugins/internet/server";
 
 /**
  * One `gh webhook forward --repo=<repo>` per watched repo: GitHub creates a
@@ -43,7 +49,17 @@ export const forwarderDaemon = defineDaemon({
     "`gh webhook forward` per watched GitHub repo: streams its workflow_run / workflow_job / release deliveries to main's /api/github-events/deliveries, signed with a secret minted per start. Main only, on the checkout that publishes releases.",
   startedBy: "boot",
   where: "main",
-  restart: { kind: "backoff", healthy: "survival" },
+  // Never gives up: a forwarder dies at once while the machine is offline,
+  // and five rapid deaths (~30 s offline) left it stopped for good once the
+  // network was back. A link to a remote peer outlasts any outage (as the
+  // box-link tunnel: at most 2 min apart). A forwarder that can never work
+  // stays `reconnecting` with its own words — attention, never folded.
+  restart: {
+    kind: "backoff",
+    healthy: "survival",
+    giveUp: "never",
+    maxMs: 120_000,
+  },
 });
 
 interface Forwarder {
@@ -52,6 +68,13 @@ interface Forwarder {
   status: ForwarderStatus;
   /** The forwarder's last stderr line — what a death is explained with. */
   lastLine: string | null;
+  /**
+   * The last stderr line about its own way to GitHub — every line but one
+   * about posting a delivery to main (`Error forwarding event: Post
+   * "<main's delivery URL>": … connection refused` while main's gateway
+   * restarts): what a death is read for a could-not-reach failure from.
+   */
+  lastGitHubLine: string | null;
   /**
    * The current start's hook on GitHub, as its ping or a delivery it signed
    * named it; `null` until then. A refused delivery is told apart by it
@@ -124,11 +147,34 @@ function setState(
   repo: string,
   state: ForwarderState,
   detail: string | null,
+  dial: UnreachableFailure | null = null,
 ): void {
   const f = forwarders.get(repo);
   if (f === undefined) return;
-  f.status = { repo, state, detail, since: new Date().toISOString() };
+  f.status = { repo, state, detail, since: new Date().toISOString(), dial };
   changed();
+}
+
+/** Where a forwarder's start connects: its hook (the API) and the relay. */
+const GITHUB_HOST = "github.com";
+
+/**
+ * A start that died without reaching GitHub, from its last words: noted with
+ * the internet monitor (which asks whether the machine is offline) and kept
+ * for the row. `null` when the words name no could-not-reach failure.
+ */
+function dialFailure(words: string | null): UnreachableFailure | null {
+  if (words === null) return null;
+  const code = unreachableCodeOfText(words);
+  if (code === null) return null;
+  return noteUnreachable(
+    new UnreachableError({
+      host: GITHUB_HOST,
+      code,
+      at: Date.now(),
+      cause: new Error(words),
+    }),
+  );
 }
 
 /**
@@ -290,7 +336,16 @@ function onTransition(repo: string, t: DaemonTransition): void {
       // Its hook went with it: the next start owes a ping of its own.
       forwarderPings.settle(repo);
       forwarderHookChecks.settle(repo);
-      setState(repo, "reconnecting", f.lostHook ?? f.lastLine ?? t.lastError);
+      // A lost hook is the reason when there is one: the start reached GitHub.
+      if (f.lostHook !== null) setState(repo, "reconnecting", f.lostHook);
+      else {
+        setState(
+          repo,
+          "reconnecting",
+          f.lastLine ?? t.lastError,
+          dialFailure(f.lastGitHubLine ?? t.lastError),
+        );
+      }
       return;
     case "gave-up":
     case "exited":
@@ -320,6 +375,7 @@ export function startForwarders(
   setup = { kind: "on" };
   pingGh = tools.gh;
   const url = deliveryUrl();
+  const deliveryHost = new URL(url).host;
   for (const repo of repos) {
     if (forwarders.has(repo)) continue;
     const forwarder: Forwarder = {
@@ -329,8 +385,10 @@ export function startForwarders(
         state: "connecting",
         detail: null,
         since: new Date().toISOString(),
+        dial: null,
       },
       lastLine: null,
+      lastGitHubLine: null,
       hookId: null,
       lostHook: null,
       replacedSinceConnect: 0,
@@ -344,6 +402,7 @@ export function startForwarders(
       argv: () => {
         forwarder.secret = randomBytes(32).toString("hex");
         forwarder.lastLine = null;
+        forwarder.lastGitHubLine = null;
         forwarder.hookId = null;
         forwarder.lostHook = null;
         forwarder.replacement = null;
@@ -357,7 +416,9 @@ export function startForwarders(
       },
       onStderrLine: (line) => {
         const text = line.trim();
-        if (text !== "") forwarder.lastLine = text;
+        if (text === "") return;
+        forwarder.lastLine = text;
+        if (!text.includes(deliveryHost)) forwarder.lastGitHubLine = text;
         // Its socket is open: ask for the ping the hook's creation may have
         // sent before anyone listened (`pingForwarderHook`).
         if (text === FORWARDER_READY_LINE) forwarderPings.owe(repo);

@@ -11,6 +11,7 @@ export {
   classifyTunnelStderrLine,
   isForwardTargetRefusal,
   tunnelFailureMessage,
+  tunnelUnreachableCode,
 } from "./internal/classify";
 export type {
   SshCredential,

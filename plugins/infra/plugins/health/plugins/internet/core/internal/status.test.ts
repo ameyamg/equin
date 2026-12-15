@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { UnreachableError } from "@plugins/packages/plugins/unreachable/core";
-import { unreachableFailure, unreachableStatus } from "./status";
+import {
+  UnreachableError,
+  unreachableFailure,
+} from "@plugins/packages/plugins/unreachable/core";
+import { unreachableStatus } from "./status";
 
 describe("unreachableStatus", () => {
   const err = new UnreachableError({
