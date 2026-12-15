@@ -76,7 +76,7 @@ function renderDescription(row: ReportRow, d: OpRatePayload): string {
   lines.push(`**Threshold:** ${d.threshold}`);
   if (d.automatedCalls !== undefined)
     lines.push(
-      `**Not judged:** ${d.automatedCalls} calls in the window that tripped came from agent-marked clients (e2e runs, the agent browser, an agent's CLI) — left out of the judged calls and of the op's history`,
+      `**Not judged:** ${d.automatedCalls} calls in the window that tripped came from automated browser sessions (e2e runs' browsers, the agent browser) — left out of the judged calls and of the op's history`,
     );
   if (d.topVariants !== undefined && d.topVariants.length > 0) {
     lines.push("");
@@ -89,7 +89,7 @@ function renderDescription(row: ReportRow, d: OpRatePayload): string {
   if (d.byClient !== undefined && d.byClient.length > 0) {
     lines.push("");
     lines.push(
-      "**Whose calls, in the window that tripped** (the request or socket each ran for — `automated` carries the agent mark and its source):",
+      "**Whose calls, in the window that tripped** (the request or socket each ran for — `automated browser` and `agent-marked` carry the agent mark and its source; only browser calls are left out of the count):",
     );
     for (const c of d.byClient)
       lines.push(`- ${clientInWords(c)} — ${c.calls} calls`);

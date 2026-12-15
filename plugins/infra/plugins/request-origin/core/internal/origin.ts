@@ -3,7 +3,7 @@ import { LEGACY_IDS } from "@plugins/framework/plugins/product-name/core";
 /**
  * Provenance for a request, and for the durable writes it causes.
  *
- * The two headers are stamped on every request an automated browser session
+ * The agent headers are stamped on every request an automated browser session
  * issues — set once in the e2e harness's `withBrowser`, which applies them to
  * the whole browser context, so they cover the SPA's own `fetch` calls too and
  * no script has to opt in. See
@@ -27,6 +27,19 @@ export const ORIGIN_SOURCE_HEADER = `${LEGACY_IDS.headerPrefix}origin-source`;
 
 /** The only value of {@link ORIGIN_HEADER} that means "not a person". */
 export const AGENT_ORIGIN = "agent";
+
+/**
+ * Says the agent-marked request came from an automated BROWSER session (an
+ * e2e run's browser, the agent browser, a Playwright an agent launched):
+ * stamped only through {@link agentBrowserMark}, so a direct client of the
+ * same source (the harness's Node-side `agentFetch`, the agent browser's
+ * revert call, a CLI) never carries it. Read for attribution only
+ * ({@link requestClientKey}), never by {@link originOf}.
+ */
+export const ORIGIN_CLIENT_HEADER = `${LEGACY_IDS.headerPrefix}origin-client`;
+
+/** The value of {@link ORIGIN_CLIENT_HEADER}: a browser session. */
+const BROWSER_CLIENT = "browser";
 
 /**
  * Stamped by `fetchEndpoint` on every WRITE to an endpoint that does not
@@ -147,6 +160,16 @@ export async function markAgentContext(
 }
 
 /**
+ * Every header a browser's agent mark stamps: what a route keeping the mark
+ * on its own target strips from every other request.
+ */
+export const AGENT_MARK_HEADER_NAMES: readonly string[] = [
+  ORIGIN_HEADER,
+  ORIGIN_SOURCE_HEADER,
+  ORIGIN_CLIENT_HEADER,
+];
+
+/**
  * Both halves of the agent mark as plain data: the headers every request
  * carries and the init script every document runs. {@link markAgentContext}
  * applies it to one context; an agent session carries it in its environment
@@ -161,7 +184,10 @@ export interface AgentBrowserMark {
 
 export function agentBrowserMark(source: string): AgentBrowserMark {
   return {
-    headers: agentOriginHeaders(source),
+    headers: {
+      ...agentOriginHeaders(source),
+      [ORIGIN_CLIENT_HEADER]: BROWSER_CLIENT,
+    },
     initScript: `globalThis[${JSON.stringify(PAGE_ORIGIN_GLOBAL)}] = ${JSON.stringify(source)};`,
   };
 }
@@ -175,19 +201,35 @@ export function agentSessionBrowserSource(conversationId: string): string {
 }
 
 /**
- * Who sent a request, as ONE string a counter can key on: `agent:<source>`
- * for an automated session, `user` for a request with no agent mark (a
- * person's tab, but also any client that stamps none — the CLI, an MCP tool's
- * own fetch). The runtime profiler counts each op's calls per key
- * (`Aggregate.byClient`), so an op-rate report can say whose calls they were.
- * {@link parseRequestClientKey} is the one reading back.
+ * Who sent a request, as ONE string a counter can key on:
+ * `agent-browser:<source>` for an automated browser session (the mark's
+ * {@link ORIGIN_CLIENT_HEADER}, or a socket dialed with the page's mark —
+ * only a marked page dials one), `agent:<source>` for any other agent-marked
+ * client (the harness's `agentFetch`, a revert call, a CLI), `user` for a
+ * request with no agent mark (a person's tab, but also any client that stamps
+ * none — an MCP tool's own fetch). The runtime profiler counts each op's
+ * calls per key (`Aggregate.byClient`), so an op-rate report can say whose
+ * calls they were. {@link parseRequestClientKey} is the one reading back.
  */
 export function requestClientKey(req: Request): string {
   const origin = originOf(req);
-  if (origin.kind === "agent") return `agent:${origin.source}`;
+  if (origin.kind === "agent")
+    return req.headers.get(ORIGIN_CLIENT_HEADER) === BROWSER_CLIENT
+      ? `agent-browser:${origin.source}`
+      : `agent:${origin.source}`;
   const socketMark = new URL(req.url).searchParams.get(AGENT_SOCKET_PARAM);
-  return socketMark === null ? "user" : `agent:${socketMark}`;
+  return socketMark === null ? "user" : `agent-browser:${socketMark}`;
 }
+
+/** Who a {@link requestClientKey} names. */
+export type RequestClient =
+  | { readonly kind: "user" }
+  | {
+      readonly kind: "agent";
+      readonly source: string;
+      /** An automated browser session, not a direct client. */
+      readonly browser: boolean;
+    };
 
 /**
  * The query parameter an automated page's live socket carries its agent mark
@@ -214,9 +256,19 @@ export function agentMarkedSocketUrl(url: string): string {
 }
 
 /** The reading of {@link requestClientKey}; any other string is refused. */
-export function parseRequestClientKey(key: string): PageOrigin {
+export function parseRequestClientKey(key: string): RequestClient {
   if (key === "user") return { kind: "user" };
+  if (key.startsWith("agent-browser:"))
+    return {
+      kind: "agent",
+      source: key.slice("agent-browser:".length),
+      browser: true,
+    };
   if (key.startsWith("agent:"))
-    return { kind: "agent", source: key.slice("agent:".length) };
+    return {
+      kind: "agent",
+      source: key.slice("agent:".length),
+      browser: false,
+    };
   throw new Error(`not a request client key: ${JSON.stringify(key)}`);
 }

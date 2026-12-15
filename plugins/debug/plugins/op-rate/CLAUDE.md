@@ -104,7 +104,7 @@ only the module-level baseline maps and report emission.
   other entry takes its parent's, so a watcher or timer a subscription starts
   (which keeps that request's async context for as long as it lives) runs for
   no client. An op-rate report carries the window's `byClient`: the five
-  busiest clients (`agent` with its source, `user`), `unknown` — the calls
+  busiest clients (`browser` / `agent` with its source, `user`), `unknown` — the calls
   run for no request or socket (a job, a watcher, a push cascade), measured,
   never folded into `user` — and `other`: the rest, including the calls of a
   client the bounded table evicted before the tick. `user` means no agent
@@ -113,16 +113,19 @@ only the module-level baseline maps and report emission.
   client that started it. Added after report-1796474100-1xyykn: every boot
   loader called ~105× in 5 min by four agents' Playwright runs, found only
   by a transcript search.
-- **Agent-marked clients' calls are not judged, nor learned.** An op's
-  window is judged on its calls minus those of agent-marked clients (an e2e
-  run, the agent browser, an agent's CLI: `automatedCalls`, a lower bound over the byClient
-  table, so the rest errs toward firing), and only those enter its history:
-  an e2e run reloads the app dozens of times, crossing every boot read's bar
-  and raising its usual count. A report that still trips carries the
-  left-out calls as `automatedCalls`; `byClient` still lists every client. A
-  loop only an agent's client drives (even against main) is not seen here;
-  work it sets off outside its client scope (a watcher, a push cascade) still
-  counts.
+- **Automated browser sessions' calls are not judged, nor learned.** An
+  op's window is judged on its calls minus those of `browser` clients (the
+  browser agent mark: an e2e run's browser, the agent browser, a Playwright
+  an agent launched — request-origin's `agent-browser:` key;
+  `automatedBrowserCalls`, a lower bound, so the rest errs toward firing),
+  and only the rest enters its history: an e2e run reloads the app dozens of
+  times, crossing every boot read's bar and raising its usual count. Other
+  agent-marked clients (a CLI, a proposal send, the harness's Node-side
+  fetch) are judged like a user. A report that still trips carries the
+  left-out calls as `automatedCalls`; `byClient` lists every client. A loop
+  only an automated browser drives (even against main) is not seen here;
+  work it sets off outside its client scope (a watcher, a push cascade)
+  still counts.
 - **A sampled label is not judged.** A latency leaf recorded with `sampled`
   (a throttled probe: the watch delivery-lag probe, one sample per instance
   every 5 s) marks its aggregate `sampled`; its count says how many probes

@@ -27,7 +27,7 @@ import {
   computeRollup,
   topVariantCalls,
   clientCalls,
-  automatedCalls,
+  automatedBrowserCalls,
   type VariantCalls,
   type VariantReading,
   gateTrips,
@@ -206,7 +206,7 @@ export const opRateMonitorJob = defineJob({
         : new Map<string, ReadonlyMap<string, VariantReading>>();
     const nextClients = new Map<string, ReadonlyMap<string, VariantReading>>();
     const nextNoClient = new Map<string, number>();
-    // Each op's calls from agent-marked clients this window (per standard
+    // Each op's calls from automated browser sessions this window (per standard
     // window, like its judged calls), left out of those and of its history.
     const windowAutomated = new Map<string, number>();
     // Computed only for an op that trips (`clientsOf`): the inputs are kept.
@@ -284,13 +284,14 @@ export const opRateMonitorJob = defineJob({
             (prevClients === lastClients ? (lastNoClient.get(key) ?? 0) : 0);
           const prevForKey = prevClients.get(key);
           const nowClients = agg.byClient ?? [];
-          // Agent-marked clients' calls (an e2e run reloading the app dozens
-          // of times, the agent browser, an agent's CLI) are neither judged
-          // nor learned: the
-          // op is judged on its users' and its background work's calls, and
-          // its history holds only those, so an e2e run is never a finding
-          // and never raises the bar a real loop is judged against.
-          const automated = automatedCalls(prevForKey, nowClients);
+          // Automated browser sessions' calls (an e2e run reloading the app
+          // dozens of times, the agent browser) are neither judged nor
+          // learned: the op is judged on everyone else's calls — users,
+          // background work and other agent-marked clients (a CLI, a
+          // proposal send) — and its history holds only those, so a browser
+          // run is never a finding and never raises the bar a real loop is
+          // judged against.
+          const automated = automatedBrowserCalls(prevForKey, nowClients);
           if (automated > 0)
             windowAutomated.set(key, callsPerWindow(automated, plan.windowMs));
           const calls = callsPerWindow(
@@ -398,7 +399,7 @@ export const opRateMonitorJob = defineJob({
         const automated = windowAutomated.get(`${h.kind}:${h.label}`) ?? 0;
         const notJudged =
           automated > 0
-            ? `; ${automated} more calls this window from agent-marked clients, not judged`
+            ? `; ${automated} more calls this window from automated browsers, not judged`
             : "";
         const topVariants = windowVariants.get(`${h.kind}:${h.label}`) ?? [];
         const byClient = windowClients.get(`${h.kind}:${h.label}`)?.() ?? [];

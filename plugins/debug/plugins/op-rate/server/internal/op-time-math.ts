@@ -208,9 +208,13 @@ export function clientCalls(
   const named = known.slice(0, OP_RATE_TOP_CLIENTS);
   const out: OpRateClientCalls[] = named.map(({ client, calls }) => {
     const origin = parseRequestClientKey(client);
-    return origin.kind === "agent"
-      ? { client: "agent", source: origin.source, calls }
-      : { client: "user", calls };
+    return origin.kind === "user"
+      ? { client: "user", calls }
+      : {
+          client: origin.browser ? "browser" : "agent",
+          source: origin.source,
+          calls,
+        };
   });
   let namedCalls = 0;
   for (const k of named) namedCalls += k.calls;
@@ -221,20 +225,24 @@ export function clientCalls(
 }
 
 /**
- * How many of an op's window calls an automated browser made (clients with
- * the agent mark: an e2e run, the agent browser), from the per-client table
- * diffed like {@link clientCalls}. A lower bound: an entrant reads what it
- * surely made, and a client the bounded table evicted is not counted — so the
- * rest of the window, judged as the op's own traffic, errs toward firing.
+ * How many of an op's window calls an automated browser session made (the
+ * browser agent mark: an e2e run's browser, the agent browser), from the
+ * per-client table diffed like {@link clientCalls}. Other agent-marked
+ * clients (a CLI, a proposal send, a Node-side fetch) are not counted: their
+ * load is judged. A lower bound: an entrant reads what it surely made, and a
+ * client the bounded table evicted is not counted — so the rest of the
+ * window, judged as the op's own traffic, errs toward firing.
  */
-export function automatedCalls(
+export function automatedBrowserCalls(
   prev: ReadonlyMap<string, VariantReading> | undefined,
   now: readonly ({ client: string } & VariantReading)[],
 ): number {
   let calls = 0;
-  for (const c of now)
-    if (parseRequestClientKey(c.client).kind === "agent")
+  for (const c of now) {
+    const origin = parseRequestClientKey(c.client);
+    if (origin.kind === "agent" && origin.browser)
       calls += Math.max(0, readingCalls(prev?.get(c.client), c));
+  }
   return calls;
 }
 

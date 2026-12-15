@@ -34,13 +34,17 @@ const calls = z.number().int();
 
 /**
  * Whose calls an op's window held (the profiler's `Aggregate.byClient`): an
- * automated session by its source (`agent`: the request carried the agent
- * mark, e.g. `e2e:surface-shots`), `user` (no agent mark — a person's tab, or
- * a client stamping none: the CLI, an MCP tool's fetch), `other` (clients
- * past the top {@link OP_RATE_TOP_CLIENTS}), `unknown` (calls run on behalf
- * of no request or socket: a job, a watcher, a push cascade).
+ * automated browser session by its source (`browser`: the browser agent mark,
+ * e.g. `e2e:surface-shots`, `mcp-browser:conv-…`), another agent-marked
+ * client by its source (`agent`: the harness's Node-side fetch, a CLI, a
+ * proposal send; on reports filed before the two were told apart, browsers
+ * too), `user` (no agent mark — a person's tab, or a client stamping none: an
+ * MCP tool's fetch), `other` (clients past the top
+ * {@link OP_RATE_TOP_CLIENTS}), `unknown` (calls run on behalf of no request
+ * or socket: a job, a watcher, a push cascade).
  */
 export const OpRateClientCallsSchema = z.discriminatedUnion("client", [
+  z.object({ client: z.literal("browser"), source: z.string(), calls }),
   z.object({ client: z.literal("agent"), source: z.string(), calls }),
   z.object({ client: z.literal("user"), calls }),
   z.object({ client: z.literal("other"), calls }),
@@ -48,11 +52,13 @@ export const OpRateClientCallsSchema = z.discriminatedUnion("client", [
 ]);
 export type OpRateClientCalls = z.infer<typeof OpRateClientCallsSchema>;
 
-/** One client's row in words: `automated (e2e:surface-shots)`, `user`, … */
+/** One client's row in words: `automated browser (e2e:surface-shots)`, `user`, … */
 export function clientInWords(c: OpRateClientCalls): string {
   switch (c.client) {
+    case "browser":
+      return `automated browser (${c.source})`;
     case "agent":
-      return `automated (${c.source})`;
+      return `agent-marked (${c.source})`;
     case "user":
       return "user or unmarked client";
     case "other":
@@ -62,7 +68,7 @@ export function clientInWords(c: OpRateClientCalls): string {
   }
 }
 
-/** A window's clients in one line: `automated (e2e:x) ×98, user or unmarked client ×8`. */
+/** A window's clients in one line: `automated browser (e2e:x) ×98, user or unmarked client ×8`. */
 export function clientsInWords(rows: readonly OpRateClientCalls[]): string {
   return rows.map((c) => `${clientInWords(c)} ×${c.calls}`).join(", ");
 }
@@ -99,10 +105,12 @@ export const OpRatePayloadSchema = z.object({
     .max(OP_RATE_TOP_CLIENTS + 2)
     .optional(),
   /**
-   * The window's calls from agent-marked clients (an e2e run, the agent
-   * browser, an agent's CLI), per standard window. Never judged nor learned:
-   * `callsInWindow` (and the history `baseline` was read from) counts the
-   * op's other calls only; `byClient` still lists every client, raw.
+   * The window's calls from automated browser sessions (`browser` clients:
+   * an e2e run's browser, the agent browser), per standard window. Never
+   * judged nor learned: `callsInWindow` (and the history `baseline` was read
+   * from) counts the op's other calls only — other agent-marked clients (a
+   * CLI, a proposal send, the harness's Node-side fetch) included; `byClient`
+   * still lists every client, raw.
    * Absent when there were none, and on reports filed before they were left
    * out.
    */

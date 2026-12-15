@@ -1423,7 +1423,8 @@ export function runInBackgroundLane<T>(fn: () => T): T {
 // --- Client scope ---
 // Who the work in a scope is for: the host opens one per request and per
 // socket message (`runAsClient`), keyed by the sender (request-origin's
-// `requestClientKey`: `user`, `agent:<source>`), and every entry opened inside
+// `requestClientKey`: `user`, `agent:<source>`, `agent-browser:<source>`),
+// and every entry opened inside
 // it counts its records under that key (`Aggregate.byClient`) — so an
 // over-called op can say whose calls they were. A run another caller joins
 // (a coalesced read) is counted for the client that started it. Same

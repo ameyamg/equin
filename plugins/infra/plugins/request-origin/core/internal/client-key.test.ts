@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import {
   AGENT_SOCKET_PARAM,
+  agentBrowserMark,
   agentOriginHeaders,
   parseRequestClientKey,
   requestClientKey,
 } from "./origin";
 
 describe("request client key", () => {
-  test("an agent request keys by its source, and reads back", () => {
+  test("an agent client keys by its source, and reads back as no browser", () => {
     const req = new Request("http://x/", {
       headers: agentOriginHeaders("e2e:surface-shots"),
     });
@@ -15,6 +16,19 @@ describe("request client key", () => {
     expect(parseRequestClientKey(requestClientKey(req))).toEqual({
       kind: "agent",
       source: "e2e:surface-shots",
+      browser: false,
+    });
+  });
+
+  test("a browser carrying the agent browser mark keys as a browser session", () => {
+    const req = new Request("http://x/", {
+      headers: agentBrowserMark("e2e:surface-shots").headers,
+    });
+    expect(requestClientKey(req)).toBe("agent-browser:e2e:surface-shots");
+    expect(parseRequestClientKey(requestClientKey(req))).toEqual({
+      kind: "agent",
+      source: "e2e:surface-shots",
+      browser: true,
     });
   });
 
@@ -28,7 +42,7 @@ describe("request client key", () => {
     const req = new Request(
       `http://x/ws/notifications?${AGENT_SOCKET_PARAM}=e2e%3Asurface-shots`,
     );
-    expect(requestClientKey(req)).toBe("agent:e2e:surface-shots");
+    expect(requestClientKey(req)).toBe("agent-browser:e2e:surface-shots");
   });
 
   test("any other key is refused", () => {

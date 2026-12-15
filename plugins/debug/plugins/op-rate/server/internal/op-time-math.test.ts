@@ -5,7 +5,7 @@ import {
   gateTrips,
   topVariantCalls,
   clientCalls,
-  automatedCalls,
+  automatedBrowserCalls,
   type GateBaseline,
 } from "./op-time-math";
 
@@ -264,23 +264,26 @@ describe("clientCalls", () => {
 
   test("names automated sources and users, and the measured no-client calls as unknown", () => {
     const prev = new Map([
-      ["agent:e2e:surface-shots", r(10)],
+      ["agent-browser:e2e:surface-shots", r(10)],
+      ["agent:equin-propose", r(0)],
       ["user", r(5)],
     ]);
     expect(
       clientCalls(
         prev,
         [
-          { client: "agent:e2e:surface-shots", ...r(108) },
+          { client: "agent-browser:e2e:surface-shots", ...r(108) },
+          { client: "agent:equin-propose", ...r(3) },
           { client: "user", ...r(13) },
         ],
-        110,
+        113,
         4,
       ),
     ).toEqual([
-      { client: "agent", source: "e2e:surface-shots", calls: 98 },
+      { client: "browser", source: "e2e:surface-shots", calls: 98 },
       { client: "user", calls: 8 },
       { client: "unknown", calls: 4 },
+      { client: "agent", source: "equin-propose", calls: 3 },
     ]);
   });
 
@@ -325,19 +328,22 @@ describe("clientCalls", () => {
   });
 });
 
-describe("automatedCalls", () => {
+describe("automatedBrowserCalls", () => {
   const r = (count: number, overcount = 0) => ({ count, overcount });
 
-  test("sums the agent-marked clients' window calls, never a user's", () => {
+  test("sums the browser sessions' window calls, never a user's or another agent client's", () => {
     const prev = new Map([
-      ["agent:e2e:dialog-behaviour", r(10)],
-      ["agent:e2e:popover-behaviour", r(4)],
+      ["agent-browser:e2e:dialog-behaviour", r(10)],
+      ["agent-browser:mcp-browser:conv-1", r(4)],
+      ["agent:equin-propose", r(1)],
       ["user", r(5)],
     ]);
     expect(
-      automatedCalls(prev, [
-        { client: "agent:e2e:dialog-behaviour", ...r(74) },
-        { client: "agent:e2e:popover-behaviour", ...r(22) },
+      automatedBrowserCalls(prev, [
+        { client: "agent-browser:e2e:dialog-behaviour", ...r(74) },
+        { client: "agent-browser:mcp-browser:conv-1", ...r(22) },
+        { client: "agent:equin-propose", ...r(301) },
+        { client: "agent:e2e:dialog-behaviour", ...r(40) },
         { client: "user", ...r(13) },
       ]),
     ).toBe(64 + 18);
@@ -345,14 +351,19 @@ describe("automatedCalls", () => {
 
   test("an entrant counts only what it surely made (errs toward judging)", () => {
     expect(
-      automatedCalls(undefined, [
-        { client: "agent:mcp-browser:conv-1", ...r(30, 12) },
+      automatedBrowserCalls(undefined, [
+        { client: "agent-browser:mcp-browser:conv-1", ...r(30, 12) },
       ]),
     ).toBe(18);
   });
 
-  test("a window with no automated client is 0", () => {
-    expect(automatedCalls(undefined, [{ client: "user", ...r(9) }])).toBe(0);
-    expect(automatedCalls(undefined, [])).toBe(0);
+  test("a window with no browser session is 0", () => {
+    expect(
+      automatedBrowserCalls(undefined, [
+        { client: "user", ...r(9) },
+        { client: "agent:equin-deploy-update", ...r(9) },
+      ]),
+    ).toBe(0);
+    expect(automatedBrowserCalls(undefined, [])).toBe(0);
   });
 });

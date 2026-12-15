@@ -4,7 +4,7 @@ Who caused a request, and the durable writes it causes.
 
 ## The signal
 
-An automated browser session stamps two headers on every request it issues.
+An automated browser session stamps the agent headers on every request it issues.
 `withBrowser` sets them on the browser CONTEXT, so they cover the SPA's own
 `fetch` calls too — one edit marks every e2e script, every future one, and every
 ad-hoc `screenshot.ts --click` drive, with nothing to opt into.
@@ -19,6 +19,15 @@ ad-hoc `screenshot.ts --click` drive, with nothing to opt into.
 Read them with `originOf(req)`; send them with `agentOriginHeaders(source)`. A
 write with no request behind it (a job, boot propagation, a CLI verb) spells
 itself `systemOrigin("…")`.
+
+A browser's mark (`agentBrowserMark` — `markAgentContext`, the Playwright
+patch) adds `<prefix>origin-client: browser`, and a marked page's live socket
+carries `AGENT_SOCKET_PARAM`: so `requestClientKey` tells an automated browser
+session (`agent-browser:<source>`) from a direct agent client of the same
+source (`agent:<source>` — the harness's `agentFetch`, the agent browser's
+revert, a CLI, a proposal send). Attribution only (op-rate leaves browser
+sessions' calls unjudged); `originOf` ignores it. A route that keeps the mark
+on its own target strips `AGENT_MARK_HEADER_NAMES`.
 
 **The page mark.** A page cannot read its own request headers (the shell is a
 static file), so an automated session also marks every document it loads with
@@ -164,8 +173,10 @@ own server half.)
     - `AgentBrowserMark`
     - `AgentMarkableContext`
     - `PageOrigin`
+    - `RequestClient`
     - `WriteOrigin`
   - Exports (values):
+    - `AGENT_MARK_HEADER_NAMES`
     - `AGENT_ORIGIN`
     - `AGENT_SOCKET_PARAM`
     - `agentBrowserMark`
@@ -173,6 +184,7 @@ own server half.)
     - `agentOriginHeaders`
     - `agentSessionBrowserSource`
     - `markAgentContext`
+    - `ORIGIN_CLIENT_HEADER`
     - `ORIGIN_HEADER`
     - `ORIGIN_SOURCE_HEADER`
     - `originOf`

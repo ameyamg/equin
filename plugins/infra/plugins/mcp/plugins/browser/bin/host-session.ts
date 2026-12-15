@@ -5,9 +5,8 @@ import { armAwakeDeadline } from "@plugins/packages/plugins/deadline/core";
 import { launchChromium } from "@plugins/infra/plugins/deps/plugins/playwright-browser/deps";
 import { chromium } from "@plugins/infra/plugins/safe-fetch/plugins/browser-fetch/deps";
 import {
+  AGENT_MARK_HEADER_NAMES,
   markAgentContext,
-  ORIGIN_HEADER,
-  ORIGIN_SOURCE_HEADER,
 } from "@plugins/infra/plugins/request-origin/core";
 import {
   isGatewayPort,
@@ -388,8 +387,7 @@ export async function getSession(
     (url) => !isDeployOrigin(url),
     async (route) => {
       const headers = { ...route.request().headers() };
-      delete headers[ORIGIN_HEADER];
-      delete headers[ORIGIN_SOURCE_HEADER];
+      for (const name of AGENT_MARK_HEADER_NAMES) delete headers[name];
       await route.continue({ headers });
     },
   );

@@ -258,7 +258,7 @@ The provenance headers go on the app's requests **only**. Playwright's
 `extraHTTPHeaders` is context-wide, and a custom header turns a cross-origin
 fetch into a preflighted one that Google Fonts, unpkg and every other CDN
 refuse — so a prototype's web font silently fell back to the system face in
-every capture. `withBrowser` strips the two headers from any request leaving
+every capture. `withBrowser` strips the agent headers from any request leaving
 the target origin (`keepOriginHeadersOnTarget`, gated on `isTargetOrigin`, a
 predicate the harness keeps internal so no script gains an origin string).
 

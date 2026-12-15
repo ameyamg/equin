@@ -7,7 +7,7 @@ import { clientInWords, OpRatePayloadSchema } from "../../core";
 // "`sub reports.list:rows` ×1912 — usually ≤249 (steady window)", or, judged on
 // the warm-up bar, "… ×6204 — warm-up threshold 5000". The op (`kind:label`)
 // renders as a mono chip; the per-window call count and its bar trail, then
-// the busiest client ("— mostly automated (e2e:surface-shots) ×98").
+// the busiest client ("— mostly automated browser (e2e:surface-shots) ×98").
 export function OpRateSummary({ report }: { report: Report }) {
   const parsed = OpRatePayloadSchema.safeParse(report.data);
   if (!parsed.success) return <>{report.message}</>;

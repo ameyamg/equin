@@ -4,6 +4,8 @@
 export {
   ORIGIN_HEADER,
   ORIGIN_SOURCE_HEADER,
+  ORIGIN_CLIENT_HEADER,
+  AGENT_MARK_HEADER_NAMES,
   AGENT_ORIGIN,
   UNREVERTED_WRITE_HEADER,
   originOf,
@@ -21,6 +23,7 @@ export {
 export type {
   WriteOrigin,
   PageOrigin,
+  RequestClient,
   AgentMarkableContext,
   AgentBrowserMark,
 } from "./internal/origin";

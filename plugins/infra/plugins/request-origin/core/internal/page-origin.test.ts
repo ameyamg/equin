@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { agentOriginHeaders, markAgentContext, pageOrigin } from "./origin";
+import { agentBrowserMark, markAgentContext, pageOrigin } from "./origin";
 
 const GLOBAL = "__equinAgentOrigin";
 
@@ -26,7 +26,7 @@ describe("page origin", () => {
       },
       "e2e:some-flow",
     );
-    expect(headers).toEqual(agentOriginHeaders("e2e:some-flow"));
+    expect(headers).toEqual(agentBrowserMark("e2e:some-flow").headers);
     expect(scripts).toHaveLength(1);
     // Run the init script as the page would, before its own scripts.
     new Function(scripts[0]!)();

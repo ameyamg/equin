@@ -50032,8 +50032,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `AgentBrowserMark`
           - `AgentMarkableContext`
           - `PageOrigin`
+          - `RequestClient`
           - `WriteOrigin`
         - Exports (values):
+          - `AGENT_MARK_HEADER_NAMES`
           - `AGENT_ORIGIN`
           - `AGENT_SOCKET_PARAM`
           - `agentBrowserMark`
@@ -50041,6 +50043,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `agentOriginHeaders`
           - `agentSessionBrowserSource`
           - `markAgentContext`
+          - `ORIGIN_CLIENT_HEADER`
           - `ORIGIN_HEADER`
           - `ORIGIN_SOURCE_HEADER`
           - `originOf`
