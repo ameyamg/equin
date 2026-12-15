@@ -22,17 +22,23 @@ export interface TagNameNote {
  * is typed: an error is shown in the field and never committed (Enter keeps
  * the field open, blur reverts), a hint is shown under it. The row's own
  * gestures (pick, drag, open) never see the input's clicks and keys.
+ * Committed by a key, the field hands focus to `returnFocus` (it is about to
+ * unmount, and focus would fall to the page); a blur leaves focus where it
+ * went.
  */
 export function TagNameInput({
   initial,
   placeholder,
   note,
   onCommit,
+  returnFocus,
 }: {
   initial: string;
   placeholder: string;
   note(text: string): TagNameNote;
   onCommit(name: string): void;
+  /** Where focus goes after Enter or Escape: the row renamed, or the draft's parent. */
+  returnFocus(): void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const done = useRef(false);
@@ -67,10 +73,13 @@ export function TagNameInput({
           e.stopPropagation();
           if (e.key === "Enter" && note(e.currentTarget.value).error === null) {
             commit(e.currentTarget.value);
+            // After the commit: the blur this causes finds it done.
+            returnFocus();
           }
           if (e.key === "Escape") {
             e.preventDefault();
             commit(initial);
+            returnFocus();
           }
         }}
         onBlur={(e) =>

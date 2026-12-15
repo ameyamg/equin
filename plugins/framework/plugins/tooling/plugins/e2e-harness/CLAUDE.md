@@ -636,7 +636,7 @@ own `requestfailed` listener calls it too. Diagnosis:
     - `isE2eScriptPath`
     - `MANUAL_REASONS`
 - Cross-plugin:
-  - Imported by: 234 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 235 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×73
     - `primitives` ×36
     - `conversations` ×27
@@ -667,6 +667,7 @@ own `requestfailed` listener calls it too. Diagnosis:
     - `reorder/node-types`
     - `runs`
     - `screenshot`
+    - `tag-tree/picker`
 - Exemptions:
   - Exempts itself from:
     - `agent-origin-safety/no-unmarked-app-fetch` — `e2e/app-fetch.ts`, `e2e/deploy-identity.ts` (sanctioned)

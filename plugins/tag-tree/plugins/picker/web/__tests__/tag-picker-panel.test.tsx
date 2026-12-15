@@ -99,6 +99,105 @@ describe("the keys (the tree is a focus-only tree)", () => {
   });
 });
 
+describe("one walk: the search field, No tag, the tree, Create and New tag", () => {
+  it("↓ from the search enters at No tag, walks the tree to New tag; ↑ from the top returns", () => {
+    renderPanel({ selected: ["home"], offerNone: true });
+    fireEvent.keyDown(search(), { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rowOf("No tag"));
+    fireEvent.keyDown(rowOf("No tag"), { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rowOf("app"));
+    fireEvent.keyDown(rowOf("app"), { key: "End" });
+    expect(document.activeElement).toBe(rowOf("New tag"));
+    fireEvent.keyDown(rowOf("New tag"), { key: "ArrowUp" });
+    expect(document.activeElement).toBe(rowOf("theme"));
+    fireEvent.keyDown(rowOf("theme"), { key: "Home" });
+    expect(document.activeElement).toBe(rowOf("No tag"));
+    fireEvent.keyDown(rowOf("No tag"), { key: "ArrowUp" });
+    expect(document.activeElement).toBe(search());
+  });
+
+  it("the rows hold one tab stop", async () => {
+    renderPanel({ selected: ["home"], offerNone: true });
+    await vi.waitFor(() =>
+      expect(
+        [...document.querySelectorAll("[data-tree-row]")].filter(
+          (r) => r.getAttribute("tabindex") === "0",
+        ),
+      ).toHaveLength(1),
+    );
+  });
+
+  it("a query: ↓ walks the results to Create; Enter on Create creates the path", async () => {
+    const { writes: w } = renderPanel();
+    fireEvent.change(search(), { target: { value: "app/website/h" } });
+    // The one result (its leaf's "h" highlighted, so found by id).
+    const home = document.querySelector<HTMLElement>('[data-tree-id="home"]')!;
+    fireEvent.keyDown(search(), { key: "ArrowDown" });
+    expect(document.activeElement).toBe(home);
+    fireEvent.keyDown(home, { key: "ArrowDown" });
+    const create = screen.getByText(/^Create/).closest("[data-tree-row]")!;
+    expect(document.activeElement).toBe(create);
+    fireEvent.keyDown(create, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(home);
+    fireEvent.keyDown(create, { key: "Enter" });
+    await vi.waitFor(() =>
+      expect(w.createPath).toHaveBeenCalledWith(["app", "website", "h"]),
+    );
+  });
+
+  it("a query: Enter on a focused result picks it", () => {
+    const { onPick } = renderPanel();
+    fireEvent.change(search(), { target: { value: "web" } });
+    fireEvent.keyDown(search(), { key: "ArrowDown" });
+    const first = document.activeElement as HTMLElement;
+    expect(first.textContent).toBe("app / website");
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    expect((document.activeElement as HTMLElement).textContent).toBe(
+      "app / website / homepage",
+    );
+    fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+    expect(onPick).toHaveBeenCalledWith("home");
+  });
+
+  it("Enter on New tag opens its draft; Escape drops it and focus returns to New tag", () => {
+    renderPanel();
+    fireEvent.keyDown(rowOf("New tag"), { key: "Enter" });
+    const draft = screen.getByRole("textbox", { name: "Tag name" });
+    expect(document.activeElement).toBe(draft);
+    fireEvent.keyDown(draft, { key: "Escape" });
+    expect(screen.queryByRole("textbox", { name: "Tag name" })).toBeNull();
+    expect(document.activeElement).toBe(rowOf("New tag"));
+  });
+
+  it("a sub-tag's draft ended by a key returns focus to its parent row", async () => {
+    const { writes: w } = renderPanel();
+    const add = screen
+      .getAllByRole("button", { name: "Add sub-tag" })
+      .find((b) => b.closest('[data-tree-id="theme"]') !== null)!;
+    fireEvent.click(add);
+    const draft = screen.getByRole("textbox", { name: "Sub-tag name" });
+    fireEvent.change(draft, { target: { value: "jobs" } });
+    fireEvent.keyDown(draft, { key: "Enter" });
+    expect(screen.queryByRole("textbox", { name: "Sub-tag name" })).toBeNull();
+    expect(document.activeElement).toBe(rowOf("theme"));
+    await vi.waitFor(() => expect(w.create).toHaveBeenCalled());
+  });
+
+  it("a rename ended by a key leaves focus on its row", () => {
+    renderPanel();
+    fireEvent.keyDown(rowOf("theme"), { key: "F2" });
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Tag name" }), {
+      key: "Escape",
+    });
+    expect(document.activeElement).toBe(rowOf("theme"));
+    fireEvent.keyDown(rowOf("theme"), { key: "F2" });
+    const field = screen.getByRole("textbox", { name: "Tag name" });
+    fireEvent.change(field, { target: { value: "themes" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(document.activeElement).toBe(rowOf("theme"));
+  });
+});
+
 describe("the tree (no query)", () => {
   it("shows the whole tree unfolded, ✓ on the selected tag", () => {
     renderPanel({ selected: ["home"] });

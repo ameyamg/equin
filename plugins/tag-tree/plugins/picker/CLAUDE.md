@@ -6,9 +6,10 @@
 
 - Description: The shared tag picker: TagPickerPanel (pure — search or create a typed path, the foldable tree with rolled-up counts, inline create and rename, a ⋯ menu to recolour, nest out and delete, whole-row drag to reorder and nest), TagPickerPopover wiring it to a declared tree or to any other backend (a TagPickerSource: rows, writes, and the TagPickerAbilities it has — manual order, icons, shading, its colour palette, clearing a colour — so the picker offers only what the backend can do; without writes the panel is a read-only picking tree), the TagPathChip header chip and TagMark.
 - Web:
-  - Uses: 37 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×9
     - `primitives/tree` ×5
+    - `primitives/dom/focus-group` ×3
     - `primitives/css/control-panel` ×2
     - `primitives/css/fill` ×2
     - `primitives/css/spacing` ×2
@@ -19,7 +20,6 @@
     - `primitives/css/grid.Grid`
     - `primitives/css/line.Line`
     - `primitives/css/text.Text`
-    - `primitives/dom/focus-group.useFocusStop`
     - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/icon-button.IconButton`
     - `primitives/icon-picker.IconPicker`
@@ -122,6 +122,22 @@ Two shapes of use, one component:
   (every label one full dot of the colour it shows in — no faded inherited
   dot, no dashed "no colour" ring), `noun="label"` ("New label", "Add
   sub-label").
+
+## Keys
+
+The whole panel is one focus group (`primitives/dom/focus-group`): the search
+field is its field (↓ enters the rows, ↑ from the first row returns), then
+one walk in page order over No tag, the tree (its own group, joined),
+the search results, Create and New tag — one Tab stop for all the rows.
+
+- ↑ / ↓ / Home / End only move focus; ← / → fold, unfold and step (tree rows).
+- Enter and Space pick the focused tag (a dimmed row folds); on No tag,
+  Create or New tag they do what a click does.
+- Rename is double-click, F2 or the ⋯ menu — never Enter.
+- A rename or a draft ended by a key (Enter, Escape) hands focus back: to the
+  row renamed, or to a draft's parent row (New tag for a root draft), so the
+  keys go on from there. A blur leaves focus where it went.
+- Escape is never taken by the rows: it closes the popover.
 
 ## Backends that are not a tag tree
 

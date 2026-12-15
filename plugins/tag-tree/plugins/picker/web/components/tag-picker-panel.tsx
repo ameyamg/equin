@@ -1,4 +1,12 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type Ref,
+  type ReactNode,
+} from "react";
 import {
   isTagUnder,
   parseTagPath,
@@ -17,7 +25,12 @@ import {
   useTreeRow,
 } from "@plugins/primitives/plugins/tree/web";
 import { RankReorderDndContext } from "@plugins/primitives/plugins/rank-reorder/web";
-import { useFocusStop } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
+import {
+  FocusGroup,
+  useFocusField,
+  useFocusStop,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
+import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import { SearchInput } from "@plugins/primitives/plugins/search/web";
 import { transient } from "@plugins/primitives/plugins/kept-state/core";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
@@ -86,6 +99,17 @@ type Mark = "picked" | "negated" | "partial" | "off";
 
 /** The id of the inline row a new tag is typed into. */
 const DRAFT_ID = "\u0000draft";
+
+/**
+ * The focus keys of the action rows (No tag, Create, New tag): stops of the
+ * panel's group beside the search results, which are keyed by tag id — so
+ * spelled as no backend's id can be.
+ */
+const ACTION_KEY = {
+  none: "\u0000none",
+  create: "\u0000create",
+  new: "\u0000new",
+} as const;
 
 /** A tree line the panel paints: a tag adapted to the tree primitive's row. */
 interface PickerRow<Row extends TagPickerRow> {
@@ -216,97 +240,159 @@ export function TagPickerPanel<Row extends TagPickerRow>({
     [writes, onPick, pickCreated],
   );
 
+  // Where focus goes once a new tag's draft row is committed or dropped by a
+  // key (the row itself unmounts): its parent's row, else "New tag".
+  const rootRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const draftReturn = useCallback((parentId: string | null) => {
+    const target =
+      parentId === null
+        ? footerRef.current
+        : (rootRef.current?.querySelector<HTMLElement>(
+            `[data-tree-id="${CSS.escape(parentId)}"]`,
+          ) ?? null);
+    if (target !== null) focusElement(target, { reveal: true });
+  }, []);
+
+  const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter" || !searching) return;
+    e.preventDefault();
+    const segments = parseTagPath(needle);
+    const exact = findByPath(segments, tags);
+    if (exact === undefined) {
+      if (writes) fireWrite(createPath(segments));
+    } else if (visible.pickable.has(exact.id)) onPick(exact.id);
+  };
+
   return (
-    // `data-tag-picker`: the panel's identity on the DOM (e2e scripts find
-    // its rows as `[data-tag-picker] [data-tree-id]`).
-    <Stack direction="col" gap="none" data-tag-picker>
-      {/* The panel declares NO inset: its host owns it (the popover's `xs`
+    // One walk for the whole panel: ↓ from the search field enters it, and
+    // No tag, the tree (a group of its own, joined), the search results,
+    // Create and New tag follow in page order; ↑ from the top returns to the
+    // field. Arrows only move focus; Enter / Space pick.
+    <FocusGroup>
+      {/* `data-tag-picker`: the panel's identity on the DOM (e2e scripts find
+        its rows as `[data-tag-picker] [data-tree-id]`). */}
+      <Stack direction="col" gap="none" data-tag-picker ref={rootRef}>
+        {/* The panel declares NO inset: its host owns it (the popover's `xs`
           rail, the Places sidebar column's `sm` one), so the search, the tree
           and the footer share the host's one edge by doing nothing. */}
-      {search ? (
-        <>
-          <SearchInput
-            appearance="menu"
-            autoFocus={autoFocus}
-            keep={transient(
-              "picker query: one panel per popover, many in a pane — a pane-scoped view key would carry one picker's query into another",
-            )}
-            value={query}
-            placeholder={writes ? "Search or create…" : "Search…"}
-            aria-label={
-              writes ? `Search or create a ${noun}` : `Search ${noun}s`
-            }
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter" || !searching) return;
-              e.preventDefault();
-              const segments = parseTagPath(needle);
-              const exact = findByPath(segments, tags);
-              if (exact === undefined) {
-                if (writes) fireWrite(createPath(segments));
-              } else if (visible.pickable.has(exact.id)) onPick(exact.id);
-            }}
-          />
-          {/* Hairlines spanning the host's region, whatever rail it is on; the
-          search field keeps its own room above and below (`menu-field`). */}
-      <Separator bleed />
-        </>
-      ) : null}
-      <Stack direction="col" gap="none">
-        {searching ? (
-          <SearchResults
-            query={needle}
-            tags={tags}
-            pickable={visible.pickable}
-            markOf={markOf}
-            indicator={indicator}
-            counts={counts}
-            flatMarks={marks === "flat"}
-            onPick={onPick}
-            onCreate={writes ? createPath : undefined}
-          />
-        ) : (
+        {search ? (
           <>
-            {offerNone && selected.length > 0 ? (
-              <NoTagRow onPick={() => onPick(null)} />
-            ) : null}
-            <TagTreeBody
+            <PanelSearch
+              autoFocus={autoFocus}
+              value={query}
+              placeholder={writes ? "Search or create…" : "Search…"}
+              label={writes ? `Search or create a ${noun}` : `Search ${noun}s`}
+              onChange={setQuery}
+              onKeyDown={onSearchKey}
+            />
+            {/* Hairlines spanning the host's region, whatever rail it is on; the
+          search field keeps its own room above and below (`menu-field`). */}
+            <Separator bleed />
+          </>
+        ) : null}
+        <Stack direction="col" gap="none">
+          {searching ? (
+            <SearchResults
+              query={needle}
               tags={tags}
-              visible={visible}
-              collapsed={collapsed}
-              setCollapsed={setCollapsed}
-              draftParent={draftParent}
-              renamingId={renamingId}
+              pickable={visible.pickable}
               markOf={markOf}
               indicator={indicator}
               counts={counts}
-              countsOf={countsOf}
               flatMarks={marks === "flat"}
-              fadeEmpty={fadeEmpty}
-              noun={noun}
-              writes={writes}
-              abilities={abilities}
-              canDelete={canDelete}
-              rowMenuExtra={rowMenuExtra}
               onPick={onPick}
-              onNegate={onNegate}
-              onAddChild={openDraft}
-              onRename={setRenamingId}
-              noteName={noteName}
-              onCommitDraft={commitDraft}
-              onCommitRename={commitRename}
+              onCreate={writes ? createPath : undefined}
+            />
+          ) : (
+            <>
+              {offerNone && selected.length > 0 ? (
+                <NoTagRow onPick={() => onPick(null)} />
+              ) : null}
+              <TagTreeBody
+                tags={tags}
+                visible={visible}
+                collapsed={collapsed}
+                setCollapsed={setCollapsed}
+                draftParent={draftParent}
+                renamingId={renamingId}
+                markOf={markOf}
+                indicator={indicator}
+                counts={counts}
+                countsOf={countsOf}
+                flatMarks={marks === "flat"}
+                fadeEmpty={fadeEmpty}
+                noun={noun}
+                writes={writes}
+                abilities={abilities}
+                canDelete={canDelete}
+                rowMenuExtra={rowMenuExtra}
+                onPick={onPick}
+                onNegate={onNegate}
+                onAddChild={openDraft}
+                onRename={setRenamingId}
+                noteName={noteName}
+                onCommitDraft={commitDraft}
+                onCommitRename={commitRename}
+                draftReturn={draftReturn}
+              />
+            </>
+          )}
+        </Stack>
+        {searching || writes === undefined ? null : (
+          <>
+            {/* No "New tag" in an icon rail: a rail lists places. */}
+            <Separator bleed />
+            <FooterRow
+              noun={noun}
+              rowRef={footerRef}
+              onClick={() => openDraft(null)}
             />
           </>
         )}
       </Stack>
-      {searching || writes === undefined ? null : (
-        <>
-          {/* No "New tag" in an icon rail: a rail lists places. */}
-          <Separator bleed />
-          <FooterRow noun={noun} onClick={() => openDraft(null)} />
-        </>
+    </FocusGroup>
+  );
+}
+
+/**
+ * The panel's search field, the head of its walk: ↓ enters the rows (the
+ * focus group's field), Enter is the panel's own (pick or create the typed
+ * path).
+ */
+function PanelSearch({
+  autoFocus,
+  value,
+  placeholder,
+  label,
+  onChange,
+  onKeyDown,
+}: {
+  autoFocus: boolean;
+  value: string;
+  placeholder: string;
+  label: string;
+  onChange(value: string): void;
+  onKeyDown(e: KeyboardEvent<HTMLInputElement>): void;
+}) {
+  const { ref: fieldRef, onKeyDown: fieldKeyDown } = useFocusField();
+  return (
+    <SearchInput
+      appearance="menu"
+      ref={fieldRef}
+      autoFocus={autoFocus}
+      keep={transient(
+        "picker query: one panel per popover, many in a pane — a pane-scoped view key would carry one picker's query into another",
       )}
-    </Stack>
+      value={value}
+      placeholder={placeholder}
+      aria-label={label}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        onKeyDown(e);
+        fieldKeyDown(e);
+      }}
+    />
   );
 }
 
@@ -410,6 +496,8 @@ interface TagTreeBodyProps<Row extends TagPickerRow> {
   ): TagNameNote;
   onCommitDraft(name: string): void;
   onCommitRename(id: string, name: string): void;
+  /** Focus where a key-committed draft row leaves it (it unmounts). */
+  draftReturn(parentId: string | null): void;
 }
 
 function TagTreeBody<Row extends TagPickerRow>({
@@ -437,6 +525,7 @@ function TagTreeBody<Row extends TagPickerRow>({
   noteName,
   onCommitDraft,
   onCommitRename,
+  draftReturn,
 }: TagTreeBodyProps<Row>) {
   const rows = useMemo(() => {
     const out: PickerRow<Row>[] = tags
@@ -523,6 +612,7 @@ function TagTreeBody<Row extends TagPickerRow>({
                 noun={noun}
                 note={(text) => noteName(text, null, line.node.parentId)}
                 onCommit={onCommitDraft}
+                returnFocus={() => draftReturn(line.node.parentId)}
               />
             ) : (
               <TagTreeRow
@@ -643,8 +733,10 @@ function TagTreeRow<Row extends TagPickerRow>({
   // tab stop, and the row's element must not be detached on a focus move.
   const { childRef, dragSource } = controls;
   const dragRef = dragSource.ref;
+  const rowEl = useRef<HTMLDivElement | null>(null);
   const rowRef = useCallback(
     (el: HTMLDivElement | null) => {
+      rowEl.current = el;
       childRef(el);
       dragRef(el);
     },
@@ -737,6 +829,8 @@ function TagTreeRow<Row extends TagPickerRow>({
             placeholder={nameHint(noun, tag.parentId !== null)}
             note={(text) => noteName(text, tag, tag.parentId)}
             onCommit={(name) => onCommitRename(tag.id, name)}
+            // The rename ends on its row, so the keys go on from there.
+            returnFocus={() => focusElement(rowEl.current, { reveal: false })}
           />
         ) : (
           <TagName
@@ -764,6 +858,7 @@ function DraftRow({
   noun,
   note,
   onCommit,
+  returnFocus,
 }: {
   /** Its line's id: a line of the tree, so a stop of its walk. */
   id: string;
@@ -771,6 +866,7 @@ function DraftRow({
   noun: string;
   note(text: string): TagNameNote;
   onCommit(name: string): void;
+  returnFocus(): void;
 }) {
   const stop = useFocusStop(id);
   return (
@@ -782,6 +878,7 @@ function DraftRow({
           placeholder={nameHint(noun, depth > 0)}
           note={note}
           onCommit={onCommit}
+          returnFocus={returnFocus}
         />
       </Fill>
     </TreeRowChrome>
@@ -841,7 +938,7 @@ function SearchResults<Row extends TagPickerRow>({
       ))}
       {exact === undefined && onCreate !== undefined ? (
         <ActionRow
-          focusKey="create"
+          focusKey={ACTION_KEY.create}
           onActivate={() => fireWrite(onCreate(segments))}
         >
           <Icon icon={addIcon} className="size-4 text-muted-foreground" />
@@ -926,11 +1023,13 @@ function ActionRow({
   focusKey,
   onActivate,
   rail,
+  rowRef,
   children,
 }: {
   focusKey: string;
   onActivate(): void;
   rail?: "none";
+  rowRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
   const stop = useFocusStop(focusKey, { activate: onActivate });
@@ -942,6 +1041,7 @@ function ActionRow({
       isOpen={false}
       onSelect={onActivate}
       rail={rail}
+      rowRef={rowRef}
     >
       {children}
     </TreeRowChrome>
@@ -1001,7 +1101,7 @@ function Highlighted({
 
 function NoTagRow({ onPick }: { onPick(): void }) {
   return (
-    <ActionRow focusKey="none" onActivate={onPick}>
+    <ActionRow focusKey={ACTION_KEY.none} onActivate={onPick}>
       <TagDot />
       <Fill>
         <Text tone="muted">No tag</Text>
@@ -1010,10 +1110,23 @@ function NoTagRow({ onPick }: { onPick(): void }) {
   );
 }
 
-function FooterRow({ noun, onClick }: { noun: string; onClick(): void }) {
+function FooterRow({
+  noun,
+  rowRef,
+  onClick,
+}: {
+  noun: string;
+  rowRef: Ref<HTMLDivElement>;
+  onClick(): void;
+}) {
   return (
     // A rail lists places to go, never "New tag".
-    <ActionRow focusKey="new" onActivate={onClick} rail="none">
+    <ActionRow
+      focusKey={ACTION_KEY.new}
+      onActivate={onClick}
+      rail="none"
+      rowRef={rowRef}
+    >
       <Icon icon={addIcon} className="size-4 text-muted-foreground" />
       <Fill>
         <Text tone="muted">New {noun}</Text>

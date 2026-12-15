@@ -42827,7 +42827,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 234 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+            - Imported by: 235 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
               - `apps` ×73
               - `primitives` ×36
               - `conversations` ×27
@@ -42858,6 +42858,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `reorder/node-types`
               - `runs`
               - `screenshot`
+              - `tag-tree/picker`
           - Exemptions:
             - Exempts itself from:
               - `agent-origin-safety/no-unmarked-app-fetch` — `e2e/app-fetch.ts`, `e2e/deploy-identity.ts` (sanctioned)
@@ -75749,9 +75750,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tag-tree/picker`
     - **`picker`** — The shared tag picker: TagPickerPanel (pure — search or create a typed path, the foldable tree with rolled-up counts, inline create and rename, a ⋯ menu to recolour, nest out and delete, whole-row drag to reorder and nest), TagPickerPopover wiring it to a declared tree or to any other backend (a TagPickerSource: rows, writes, and the TagPickerAbilities it has — manual order, icons, shading, its colour palette, clearing a colour — so the picker offers only what the backend can do; without writes the panel is a read-only picking tree), the TagPathChip header chip and TagMark.
       - Web:
-        - Uses: 37 symbols — full list in [`plugins/tag-tree/plugins/picker/REFERENCE.md`](../plugins/tag-tree/plugins/picker/REFERENCE.md)
+        - Uses: 39 symbols — full list in [`plugins/tag-tree/plugins/picker/REFERENCE.md`](../plugins/tag-tree/plugins/picker/REFERENCE.md)
           - `primitives/css/ui-kit` ×9
           - `primitives/tree` ×5
+          - `primitives/dom/focus-group` ×3
           - `primitives/css/control-panel` ×2
           - `primitives/css/fill` ×2
           - `primitives/css/spacing` ×2
@@ -75762,7 +75764,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/grid.Grid`
           - `primitives/css/line.Line`
           - `primitives/css/text.Text`
-          - `primitives/dom/focus-group.useFocusStop`
           - `primitives/dom/scroll-reveal.focusElement`
           - `primitives/icon-button.IconButton`
           - `primitives/icon-picker.IconPicker`
