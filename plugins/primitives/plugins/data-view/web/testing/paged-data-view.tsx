@@ -120,12 +120,14 @@ export function mountPagedDataView<TRow>(opts: {
   view: PagedViewUnderTest;
   bundle: () => DataViewSourceBundle<TRow>;
   layout: PagedLayout;
+  /** The view's state (sort, filter, group-by); default: none of them. */
+  state?: ViewState;
 }): PagedDataView {
   const page = new LaidOutPage(opts.layout);
   page.install();
   onTestFinished(() => page.restore());
 
-  const model = viewModel(opts.view);
+  const model = viewModel(opts.view, opts.state ?? STATE);
   const live = createLiveStateHarness();
   vi.spyOn(live.notifications, "hasEverBeenReady").mockReturnValue(true);
   const tree = () => (
@@ -218,7 +220,7 @@ export function consumerPaging<TRow>(
 }
 
 /** A one-instance ready view model showing `view`. */
-function viewModel(view: PagedViewUnderTest): ViewModel {
+function viewModel(view: PagedViewUnderTest, state: ViewState): ViewModel {
   const noop = () => {};
   return {
     ready: true,
@@ -242,7 +244,7 @@ function viewModel(view: PagedViewUnderTest): ViewModel {
     ],
     activeId: "all",
     setActiveView: noop,
-    stateFor: fakeViewGetter(() => STATE),
+    stateFor: fakeViewGetter(() => state),
     setSort: noop,
     setSortRules: noop,
     setProperties: noop,

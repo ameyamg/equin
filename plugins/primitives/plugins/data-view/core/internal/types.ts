@@ -2668,6 +2668,12 @@ export interface DataViewPagePlaceholder {
   /** Unique among the read's placeholders and row keys. */
   key: string;
   rows: number;
+  /**
+   * Rows never loaded yet (a declared section's first page on its way), not
+   * released ones: no room of their own to keep, so it is drawn at the
+   * CURRENT row pitch while it stands.
+   */
+  loading?: true;
 }
 
 /**

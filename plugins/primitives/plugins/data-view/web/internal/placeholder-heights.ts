@@ -29,7 +29,13 @@ const DEFAULT_ROW_PITCH = 32;
  * anchored.
  *
  * A placeholder is sized once, in the render it first appears in, and keeps
- * that height while it stands (a later change of the row pitch resizes none).
+ * that height while it stands (a later change of the row pitch resizes none)
+ * — except one standing for rows not loaded yet (`loading`: a declared
+ * section's first page, live-sections' `sectionLoadingPaging`), drawn at the
+ * CURRENT pitch: it may appear before any row is measured, at the default
+ * pitch, and must take its rows' room by the time they land. A released
+ * page's stays frozen: above the reader, a pitch moving while scrolling
+ * would move the rows read.
  * It is sized from what it replaced: the entries of the read's previous
  * layout between its surviving neighbours (the nearest entries before and
  * after it present in both layouts) — the released rows, at their measured
@@ -68,7 +74,7 @@ export function usePlaceholderHeights(
   const fallback = pitch ?? DEFAULT_ROW_PITCH;
   return (p) => {
     const s = sized.get(p.key);
-    if (s === undefined) return p.rows * fallback;
+    if (s === undefined || p.loading) return p.rows * fallback;
     return s.rows === p.rows || s.rows === 0 ? s.px : (s.px * p.rows) / s.rows;
   };
 }

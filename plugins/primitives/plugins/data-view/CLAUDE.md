@@ -1367,6 +1367,13 @@ const { pages, paging } = useLivePagesPaging(conversationsGone, {});
   - **Height = exactly the room its rows took** (`placeholder-heights.ts`,
     `PlaceholderHeightContext`) — so releasing a page changes no layout. Unmeasured
     rows count at the mean advance.
+  - **A declared section loading its first page holds its rows' room**: its
+    paging carries one `after` placeholder of `min(count, page size)` rows,
+    marked `loading` — drawn at the CURRENT pitch while it stands
+    (live-sections' `sectionLoadingPaging`), so the sections below it are drawn
+    where they will stay instead of jumping when its rows land. Every grouped view gets it through
+    `SectionBody` (the table in its group footer). An e2e walking the rows
+    as drawn waits until no `[data-page-placeholder]` is drawn.
   - **Anchoring** the residue: the rows box is `KeepAnchorAcross`, and opts out of
     browser scroll anchoring (`overflow-anchor: none`) — browser anchoring on
     recycled virtual rows scrolled whole pages. The paging footer under it opts out

@@ -17,7 +17,10 @@
  *   pages leaving the rows above the viewport are anchored all the same;
  * - a live source scrolled deep: the rows drawn stay bounded (the live band
  *   plus the stale budget) whatever the depth, the rest standing as
- *   placeholders — every row of the read accounted for.
+ *   placeholders — every row of the read accounted for;
+ * - a live source grouped into server sections: a section whose first page
+ *   is still loading holds the room of its counted rows, so the sections
+ *   below it do not move when its rows land.
  */
 
 import type { DataViewId } from "../../core";
@@ -33,6 +36,7 @@ vi.mock(
 
 import { act, cleanup, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { markDeferredLoadComplete } from "@plugins/framework/plugins/web-sdk/core";
 import { resetDeferredLoadStateForTests } from "@plugins/framework/plugins/web-sdk/core/testing";
 import { queryKeyFor } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
@@ -44,7 +48,9 @@ import type {
   DataViewVisibleRows,
   FieldDef,
 } from "../../core";
+import { fieldOverrides } from "../../core";
 import { liveDataSource } from "../internal/live-data-source";
+import { SectionBody } from "../components/section-body";
 import type { DataViewSourceBundle } from "../internal/body-types";
 import {
   consumerPaging,
@@ -358,6 +364,158 @@ describe("page placeholders — a live source scrolled deep", () => {
       view.layoutOf(shown[0]!).top,
     );
   }, 60_000);
+});
+
+// ── Server sections: a section loading late ─────────────────────────────
+
+let g = 0;
+const grouped_ = () =>
+  liveCollection(`test.data-view.section-loading-${g++}`, {
+    fields: { g: textField({ label: "G" }), n: floatField({ label: "N" }) },
+    carry: { fields: { id: textField() } },
+    id: "id",
+    sortable: ["n"],
+    default: { orderBy: [["n", "asc"]], limit: 10 },
+    maxLimit: 20,
+  });
+
+type GRow = { id: string; g: string; n: number };
+
+/** Each section: its value and the ids of its rows (one row per id). */
+const SECTIONS: Record<string, string[]> = {
+  a: ["a0", "a1"],
+  b: ["b0", "b1", "b2"],
+  c: ["c0", "c1"],
+};
+
+/**
+ * The declared sections as a grouped view draws them: each section's rows
+ * (marked, 20 px each in the stack layout), then its band — the section's
+ * paging footer and, while it loads, the room it holds.
+ */
+function SectionedList(props: DataViewRenderProps<unknown>): ReactElement {
+  if (props.sectioning.kind !== "declared") {
+    return <div data-testid="not-declared">{props.sectioning.kind}</div>;
+  }
+  return (
+    <div>
+      {props.sectioning.sections.map((section) => (
+        <section key={section.key}>
+          {(section.rows as GRow[]).map((r, i) => (
+            <div key={props.rowKey(r, i)} data-row-key={props.rowKey(r, i)}>
+              {r.id}
+            </div>
+          ))}
+          <SectionBody
+            section={{
+              key: section.key,
+              label: section.label,
+              count: { kind: "exact", n: section.count },
+              entries: [],
+              paging: section.paging,
+            }}
+            foldLines={undefined}
+          >
+            {null}
+          </SectionBody>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+describe("page placeholders — a server section loading late", () => {
+  it("holds its counted rows' room, so nothing below it moves when they land", async () => {
+    const c = grouped_();
+    const source = liveDataSource(c, { searchable: [], ...TEST_SURFACE });
+    const overrides = fieldOverrides(c, { g: { groupable: true } });
+    const view = mountPagedDataView<GRow>({
+      view: { type: "list", component: SectionedList },
+      bundle: () => ({ source, overrides }) as DataViewSourceBundle<GRow>,
+      layout: "stack",
+      state: {
+        sort: [],
+        filter: null,
+        query: "",
+        groupBy: { fieldId: "g", groupingId: "value" },
+      },
+    });
+    // Every plugin tier is loaded: a field's operators and groupings resolve.
+    act(() => markDeferredLoadComplete());
+    const { notifications, queryClient } = view;
+    const rowsOf = (value: string) =>
+      SECTIONS[value]!.map((id, i) => ({
+        id,
+        g: value,
+        n: i,
+        $key: JSON.stringify([String(i), id]),
+      }));
+    // "b"'s first page waits until the test lets it land; the others answer
+    // a tick after they are asked, as a sub-ack would.
+    let landB: (() => void) | null = null;
+    const observe = notifications.observe.bind(notifications);
+    vi.spyOn(notifications, "observe").mockImplementation(
+      (key, params = {}, ...rest) => {
+        observe(key, params, ...rest);
+        const answer = (data: unknown) => () =>
+          act(() => {
+            queryClient.setQueryData(queryKeyFor(key, params), data);
+          });
+        if (key !== c.key) return;
+        const where = String((params as Record<string, string>).where);
+        const value = ["a", "b", "c"].find((v) => where.includes(`"${v}"`))!;
+        if (value === "b") landB = answer(rowsOf("b"));
+        else setTimeout(answer(rowsOf(value)));
+      },
+    );
+
+    // The grouping read (subscribed at mount) answers: three sections.
+    act(() => {
+      queryClient.setQueryData(
+        queryKeyFor(
+          `${c.key}:groups`,
+          c.groups.groups.encode({
+            groupBy: "g",
+            limit: c.groups.groups.maxLimit,
+          }),
+        ),
+        Object.entries(SECTIONS).map(([value, ids]) => ({
+          value,
+          count: ids.length,
+        })),
+      );
+    });
+    await waitFor(() =>
+      expect(view.drawnRows()).toEqual(["a0", "a1", "c0", "c1"]),
+    );
+    await waitFor(() => expect(landB).not.toBeNull());
+    // Before any row was measured "b" stood at the default pitch; once the
+    // drawn rows settle it follows their measured pitch.
+    await view.settle();
+    // "b" is loading: one placeholder holds its 3 rows' room at the rows'
+    // pitch, between "a"'s rows and "c"'s.
+    expect(view.placeholders()).toEqual([
+      { key: "dv-section-loading:b", height: "60px" },
+    ]);
+    const before = view.layoutOf("c0").top;
+    expect(before).toBe(40 + 60);
+
+    landB!();
+    await waitFor(() =>
+      expect(view.drawnRows()).toEqual([
+        "a0",
+        "a1",
+        "b0",
+        "b1",
+        "b2",
+        "c0",
+        "c1",
+      ]),
+    );
+    expect(view.placeholders()).toEqual([]);
+    // Nothing below "b" moved.
+    expect(view.layoutOf("c0").top).toBe(before);
+  });
 });
 
 const TEST_SURFACE = {

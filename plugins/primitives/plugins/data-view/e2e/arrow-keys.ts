@@ -131,6 +131,12 @@ await withBrowser(async (h) => {
       marker: "[data-row-key][data-focus-key]",
       settleMs: 1000,
     });
+    // The rows are walked as drawn, so every row must be drawn first: no
+    // section still loading its first page (it holds its rows' room as a
+    // page placeholder until they land, then they join the walk).
+    await page.waitForFunction(
+      () => document.querySelector("[data-page-placeholder]") === null,
+    );
     const at = await probe(page);
     r.ok(
       `${surface.name}: one Tab stop among its rows`,
@@ -147,17 +153,20 @@ await withBrowser(async (h) => {
     );
     let p = await probe(page);
     const start = p.focused;
-    let walked = true;
+    // The first step that went wrong, said: what was wanted, what got focus.
+    let broke: string | null = null;
     for (let i = 0; i < 4; i++) {
       const before = p;
       p = await press(page, "ArrowDown");
       const next = before.keys[before.keys.indexOf(before.focused!) + 1];
-      if (p.focused !== next || !p.focusedInView) walked = false;
+      if (broke === null && (p.focused !== next || !p.focusedInView)) {
+        broke = `step ${i + 1}: wanted ${next}, focused ${p.focused} (in view: ${p.focusedInView}; drawn before ${before.keys.slice(0, 8).join(" ")}, after ${p.keys.slice(0, 8).join(" ")})`;
+      }
     }
     r.ok(
       `${surface.name}: ↓ moves focus row by row as drawn`,
-      walked && p.focused !== start,
-      `from ${start} to ${p.focused}`,
+      broke === null && p.focused !== start,
+      broke ?? `from ${start} to ${p.focused}`,
     );
     p = await press(page, "ArrowUp");
     const up = p.focused;

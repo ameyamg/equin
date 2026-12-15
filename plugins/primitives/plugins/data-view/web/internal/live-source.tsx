@@ -52,6 +52,8 @@ import {
 import {
   GroupsRead,
   SectionRead,
+  sectionFirstPageRows,
+  sectionLoadingPaging,
   sectionWhere,
   serverSections,
   type GroupsResult,
@@ -973,12 +975,21 @@ function useSectionedReads<TRow>(args: {
           : { identity: section.identity }),
         count: section.count,
         rows: (report?.rows ?? NO_ROWS) as readonly TRow[],
-        paging: (isActive
-          ? (report?.paging ?? SECTION_PENDING)
-          : unreadPaging(() => activate(section.key))) as DataViewPaging<TRow>,
+        paging: (!isActive
+          ? unreadPaging(() => activate(section.key))
+          : report === null || report.paging === "loading"
+            ? // Its first page on its way (or its read not reported yet).
+              sectionLoadingPaging(
+                section.key,
+                sectionFirstPageRows(
+                  source as LiveDataSource<unknown>,
+                  section.count,
+                ),
+              )
+            : report.paging) as DataViewPaging<TRow>,
       };
     });
-  }, [declared, active, reports, resetKey, activate]);
+  }, [declared, active, reports, resetKey, activate, source]);
 
   const rows = useMemo(() => sections.flatMap((s) => s.rows), [sections]);
   const full =
@@ -1076,21 +1087,6 @@ function unreadPaging(activate: () => void): DataViewPaging<unknown> {
     placeholders: NO_PLACEHOLDERS,
   };
 }
-
-/** An active section whose read has not reported yet: the footer spins. */
-const SECTION_PENDING: DataViewPaging<unknown> = {
-  canGrow: false,
-  growing: true,
-  loadMore: () => {
-    throw new Error("live-source: a section's loadMore() before it reported");
-  },
-  complete: false,
-  stalled: null,
-  truncated: false,
-  notices: [],
-  viewport: NO_VIEWPORT,
-  placeholders: NO_PLACEHOLDERS,
-};
 
 const GROUPS_TRUNCATED_HINT =
   "the smallest groups are not listed; narrow the filter to see them";

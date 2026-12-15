@@ -192,10 +192,14 @@ export function GroupsRead(props: {
   return null;
 }
 
-/** What one section's read reports: its rows so far, and how it pages. */
+/**
+ * What one section's read reports: its rows so far, and how it pages —
+ * `"loading"` while its first page is on its way (the sections hook draws
+ * that, knowing the section's count: `sectionLoadingPaging`).
+ */
 export interface SectionReport<TRow> {
   rows: readonly TRow[];
-  paging: DataViewPaging<TRow>;
+  paging: DataViewPaging<TRow> | "loading";
 }
 
 /** The section's query: everything but its `where` is the view's. */
@@ -240,14 +244,14 @@ export function SectionRead(props: {
   const report = useMemo((): SectionReport<unknown> => {
     switch (read.status) {
       case "loading":
-        return { rows: NO_ROWS, paging: SECTION_LOADING };
+        return LOADING_REPORT;
       case "error":
         // The section's first page failed with nothing to show: its footer's
         // Retry re-reads it.
         return {
           rows: NO_ROWS,
           paging: {
-            ...SECTION_LOADING,
+            ...sectionLoadingPaging(sectionKey, 0),
             growing: false,
             stalled: { retry: () => void read.refetch() },
           },
@@ -255,7 +259,7 @@ export function SectionRead(props: {
       case "ready":
         return { rows: read.rows, paging: paging! };
     }
-  }, [read, paging]);
+  }, [read, paging, sectionKey]);
   useEffect(
     () => onResult(sectionKey, resetKey, report),
     [onResult, sectionKey, resetKey, report],
@@ -263,19 +267,63 @@ export function SectionRead(props: {
   return null;
 }
 
-/** A section whose first page is on its way: the footer spins, nothing pages. */
-const SECTION_LOADING: DataViewPaging<unknown> = {
-  canGrow: false,
-  growing: true,
-  loadMore: () => {
-    throw new Error("live-sections: loadMore() before the section settled");
-  },
-  complete: false,
-  stalled: null,
-  truncated: false,
-  notices: [],
-  viewport: NO_VIEWPORT,
-  placeholders: NO_PLACEHOLDERS,
-};
+/**
+ * How many rows a section's first page holds: its counted rows, up to the
+ * page size its read asks first (the collection's default limit — page 0 at
+ * the step).
+ */
+export function sectionFirstPageRows(
+  source: LiveDataSource<unknown>,
+  count: number,
+): number {
+  return Math.min(count, source.collection.window.window.defaultLimit);
+}
+
+/**
+ * A section whose first page is on its way (`rows` the rows it will hold):
+ * the footer spins, nothing pages, and the room those rows will take is held
+ * by one placeholder after its (no) rows — so the sections below it are drawn
+ * where they will stay, never first right under its header and then pushed
+ * down when its rows land. A not-known-yet section is never drawn as an empty
+ * one. The placeholder is sized at the rows' measured pitch
+ * (`usePlaceholderHeights`: nothing replaced, so `rows` × pitch).
+ */
+export function sectionLoadingPaging(
+  sectionKey: string,
+  rows: number,
+): DataViewPaging<unknown> {
+  return {
+    canGrow: false,
+    growing: true,
+    loadMore: () => {
+      throw new Error("live-sections: loadMore() before the section settled");
+    },
+    complete: false,
+    stalled: null,
+    truncated: false,
+    notices: [],
+    viewport: NO_VIEWPORT,
+    placeholders:
+      rows > 0
+        ? {
+            before: [],
+            after: [
+              {
+                key: `${SECTION_LOADING_KEY}${sectionKey}`,
+                rows,
+                loading: true,
+              },
+            ],
+          }
+        : NO_PLACEHOLDERS,
+  };
+}
+
+/** The prefix of a loading section's placeholder key (never a row key's). */
+const SECTION_LOADING_KEY = "dv-section-loading:";
 
 const NO_ROWS: readonly unknown[] = [];
+const LOADING_REPORT: SectionReport<unknown> = {
+  rows: NO_ROWS,
+  paging: "loading",
+};
