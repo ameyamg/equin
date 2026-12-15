@@ -105,8 +105,14 @@ to the `github-events` log channel beside it.
   slept through (its sleep clock moved between its start and its failure)
   was cut by the sleep (begun in a dark wake, reset at the next wake), so it
   is run again at once and logged on the `github-events` channel, not
-  reported. Any other failure, or one where the sleep clock cannot be read,
-  is reported every time.
+  reported. An attempt that never reached GitHub (`GhUnreachableError` from
+  `integrations/github-cli`: DNS, connect, network unreachable — the Wi-Fi
+  not back yet at a wake, 9 false crashes on 12-15) is logged and stays
+  owed until the next ping or wake, never reported. The same holds for the
+  per-wake hook check and the ping. Any other failure (GitHub answered an
+  HTTP error, or the sleep clock cannot be read) is reported every time.
+  No network-reachability signal exists yet, so an attempt deferred this way
+  waits for the next wake or reconnect, not for the network to come back.
 - `workflow_run` of a watched workflow: upsert into `github_runs` (key
   `<repo>#<run id>#<attempt>`; an older `updated_at` never overwrites a newer
   one). When it completes: file its failure, and re-read the repo's releases

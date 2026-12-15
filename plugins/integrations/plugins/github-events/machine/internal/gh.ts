@@ -1,14 +1,9 @@
 import { join } from "node:path";
 import { z } from "zod";
 import { HOME_DIR } from "@plugins/infra/plugins/paths/plugins/data-root-layout/core";
-import {
-  SpawnFailedError,
-  spawnExpectOk,
-} from "@plugins/infra/plugins/spawn/core";
+import { ghApiCall } from "@plugins/integrations/plugins/github-cli/core";
+import { SpawnFailedError } from "@plugins/infra/plugins/spawn/core";
 import { exists } from "@plugins/packages/plugins/timed-fs/core";
-
-/** One `gh api` call's bound: a REST read, a few hundred ms when GitHub answers. */
-const GH_API_TIMEOUT_MS = 30_000;
 
 /** The extension the forwarders run (`gh extension install cli/gh-webhook`). */
 export const WEBHOOK_EXTENSION = "cli/gh-webhook";
@@ -61,16 +56,17 @@ export async function resolveGhTools(): Promise<
   return { kind: "ready", tools: { gh, webhook: EXTENSION_BIN } };
 }
 
-/** `gh api <path>`, its JSON parsed by `schema`. Throws on any failure. */
+/**
+ * `gh api <path>`, its JSON parsed by `schema`. Throws on any failure —
+ * `GhUnreachableError` when GitHub was never reached, which the owed-work
+ * ledger waits out instead of reporting (`./owed-work`).
+ */
 export async function ghApi<T>(
   gh: string,
   path: string,
   schema: z.ZodType<T>,
 ): Promise<T> {
-  const { stdout } = await spawnExpectOk([gh, "api", path], {
-    timeoutMs: GH_API_TIMEOUT_MS,
-  });
-  return parseGhAnswer(path, stdout, schema);
+  return parseGhAnswer(path, await ghApiCall(gh, [path]), schema);
 }
 
 /**
@@ -221,9 +217,6 @@ export async function pingForwarderHook(
     throw new Error(
       `[github-events] expected at most one forwarder hook on ${repo}, found ${hooks.length} (${hooks.map((h) => h.id).join(", ")})`,
     );
-  await spawnExpectOk(
-    [gh, "api", "-X", "POST", `repos/${repo}/hooks/${hook.id}/pings`],
-    { timeoutMs: GH_API_TIMEOUT_MS },
-  );
+  await ghApiCall(gh, ["-X", "POST", `repos/${repo}/hooks/${hook.id}/pings`]);
   return { kind: "pinged", hookId: hook.id };
 }

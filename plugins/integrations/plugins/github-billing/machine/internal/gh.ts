@@ -1,13 +1,8 @@
 import { z } from "zod";
-import {
-  SpawnFailedError,
-  spawnExpectOk,
-} from "@plugins/infra/plugins/spawn/core";
+import { ghApiCall } from "@plugins/integrations/plugins/github-cli/core";
+import { SpawnFailedError } from "@plugins/infra/plugins/spawn/core";
 import type { ReadResult } from "@plugins/integrations/plugins/billing/core";
 import { NEEDS_USER_SCOPE_DETAIL } from "./usage";
-
-/** One `gh api` call's bound: a REST read, a few hundred ms when GitHub answers. */
-const GH_API_TIMEOUT_MS = 30_000;
 
 export const NO_GH_DETAIL =
   "Install the GitHub CLI and sign in: brew install gh && gh auth login";
@@ -46,10 +41,8 @@ export async function ghRead<T>(
     return { ok: false, reason: "no-credential", detail: NO_GH_DETAIL };
   let stdout: string;
   try {
-    ({ stdout } = await spawnExpectOk([gh, "api", path], {
-      timeoutMs: GH_API_TIMEOUT_MS,
-      signal,
-    }));
+    // GitHub unreachable throws (GhUnreachableError): the job asks again.
+    stdout = await ghApiCall(gh, [path], { signal });
   } catch (err) {
     if (err instanceof SpawnFailedError) {
       const failure = ghFailure(err.stderr);

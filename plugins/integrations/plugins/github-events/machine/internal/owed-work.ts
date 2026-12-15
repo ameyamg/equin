@@ -1,4 +1,5 @@
 import { createKeyedCoalescer } from "@plugins/packages/plugins/coalesce/core";
+import { GhUnreachableError } from "@plugins/integrations/plugins/github-cli/core";
 import {
   sleptBetween,
   type SleepStamp,
@@ -16,7 +17,10 @@ export interface OwedWorkDeps {
   sleepStamp(): SleepStamp | null;
   /** A failure no sleep explains: the loud path. */
   report(repo: string, err: unknown): void;
-  /** A failure a sleep explains, retried at once: a line, not a report. */
+  /**
+   * A failure a sleep explains (retried at once), or GitHub not reached
+   * (owed until the next signal): a line, not a report.
+   */
   log(line: string): void;
 }
 
@@ -50,8 +54,13 @@ export interface OwedWork {
  * or that GitHub dropped during the nap after it (`connection reset by peer`,
  * or our own 30 s bound expiring at the next wake). It says nothing about
  * GitHub or the request, so it is run again at once, on the machine now
- * awake, and logged. Any other failure — one an awake machine met, or one
- * where the sleep clock cannot be read — is reported, and stays owed.
+ * awake, and logged. An attempt that never reached GitHub
+ * (`GhUnreachableError`: DNS, connect, network unreachable — a laptop whose
+ * Wi-Fi is not back yet at the wake, report-1797323411-58wxhu) is no fault
+ * either: it stays owed, is logged, and runs again on the next signal (a
+ * reconnect, the next wake) — never on a timer, and never reported. Any other
+ * failure — one GitHub answered, one an awake machine met, or one where the
+ * sleep clock cannot be read — is reported, and stays owed.
  *
  * One attempt per repo at a time (a keyed coalescer): an owe or wake landing
  * mid-attempt folds into one more attempt after it.
@@ -81,6 +90,12 @@ export function createOwedWork(deps: OwedWorkDeps): OwedWork {
           `${deps.what(repo)} was cut by a ${Math.round(slept / 1000)} s machine sleep (${errorText(err)}); running it again`,
         );
         attempts.trigger(repo);
+        return;
+      }
+      if (err instanceof GhUnreachableError) {
+        deps.log(
+          `${deps.what(repo)} could not reach GitHub (${err.detail}); owed until the next reconnect or wake`,
+        );
         return;
       }
       deps.report(repo, err);

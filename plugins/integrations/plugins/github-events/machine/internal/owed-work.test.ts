@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { SpawnFailedError } from "@plugins/infra/plugins/spawn/core";
+import { GhUnreachableError } from "@plugins/integrations/plugins/github-cli/core";
 import type { SleepStamp } from "@plugins/packages/plugins/sleep-clock/plugins/stamp/core";
 import { createOwedWork } from "./owed-work";
 
@@ -39,6 +41,28 @@ function harness(opts: { clock?: "readable" | "unreadable" } = {}) {
     },
     succeedNext() {
       steps.push(() => Promise.resolve());
+    },
+    /** The next attempt never reaches GitHub: gh's own DNS failure. */
+    failUnreachableNext() {
+      const stderr =
+        "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com";
+      const argv = ["gh", "api", `repos/${REPO}/hooks`];
+      steps.push(() =>
+        Promise.reject(
+          new GhUnreachableError(
+            argv,
+            "error connecting to api.github.com",
+            new SpawnFailedError(argv, {
+              exitCode: 1,
+              signalCode: null,
+              timedOut: false,
+              stdout: "",
+              stderr,
+              ended: "exit 1",
+            }),
+          ),
+        ),
+      );
     },
     /** The next catch-up waits on `gate` (a reconnect lands mid-attempt). */
     holdNext(gate: Promise<void>) {
@@ -86,6 +110,41 @@ describe("owed work", () => {
     await h.ledger.idle(REPO);
     expect(h.calls).toEqual([REPO, REPO]);
     expect(h.ledger.owed()).toEqual([]);
+  });
+
+  test("GitHub not reached (network not back at the wake) is not reported, and stays owed until the next wake (report-1797323411-58wxhu)", async () => {
+    const h = harness();
+    h.failUnreachableNext();
+    h.ledger.owe(REPO);
+    await h.ledger.idle(REPO);
+    expect(h.reports).toEqual([]);
+    // Not retried at once: no timer, no loop — the next signal asks again.
+    expect(h.calls).toEqual([REPO]);
+    expect(h.ledger.owed()).toEqual([REPO]);
+    expect(h.logs).toHaveLength(1);
+    expect(h.logs[0]).toContain("could not reach GitHub");
+
+    h.succeedNext();
+    h.ledger.retryOwed();
+    await h.ledger.idle(REPO);
+    expect(h.calls).toEqual([REPO, REPO]);
+    expect(h.ledger.owed()).toEqual([]);
+    expect(h.reports).toEqual([]);
+  });
+
+  test("GitHub answering an error (4xx / 5xx) is still reported", async () => {
+    const h = harness();
+    h.failNext("gh: Not Found (HTTP 404)");
+    h.failNext("gh: Server Error (HTTP 502)");
+    h.ledger.owe(REPO);
+    await h.ledger.idle(REPO);
+    h.ledger.retryOwed();
+    await h.ledger.idle(REPO);
+    expect(h.reports.map((r) => r.message)).toEqual([
+      "gh: Not Found (HTTP 404)",
+      "gh: Server Error (HTTP 502)",
+    ]);
+    expect(h.ledger.owed()).toEqual([REPO]);
   });
 
   test("a failure that persists is reported at every attempt", async () => {

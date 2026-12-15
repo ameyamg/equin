@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-integrations-github-cli",
+  "private": true,
+  "version": "0.0.1",
+  "description": "One `gh api` call, its failure told apart: ghApiCall(gh, args) answers gh's stdout, throws GhUnreachableError when GitHub was never reached (DNS, connect, network unreachable: a laptop whose network is not back yet), and SpawnFailedError when GitHub answered with an error (an HTTP 4xx / 5xx, read from gh's own stderr)."
+}

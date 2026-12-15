@@ -423,17 +423,17 @@ presence only — **no re-exports**; import from `core/`.
     - `spawnToFile`
     - `watchChildKills`
 - Cross-plugin:
-  - Imported by: 128 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 129 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra` ×36
     - `framework` ×34
     - `apps` ×15
     - `database` ×7
     - `debug` ×5
     - `conversations` ×4
+    - `integrations` ×3
     - `build` ×2
     - `code-explorer` ×2
     - `installer` ×2
-    - `integrations` ×2
     - `primitives` ×2
     - `release` ×2
     - `reports` ×2

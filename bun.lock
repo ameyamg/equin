@@ -5740,6 +5740,10 @@
       "name": "@equin/plugin-integrations-github-billing",
       "version": "0.0.1",
     },
+    "plugins/integrations/plugins/github-cli": {
+      "name": "@equin/plugin-integrations-github-cli",
+      "version": "0.0.1",
+    },
     "plugins/integrations/plugins/github-events": {
       "name": "@equin/plugin-integrations-github-events",
       "version": "0.0.1",
@@ -11966,6 +11970,8 @@
     "@equin/plugin-integrations-cloudflare": ["@equin/plugin-integrations-cloudflare@workspace:plugins/integrations/plugins/cloudflare"],
 
     "@equin/plugin-integrations-github-billing": ["@equin/plugin-integrations-github-billing@workspace:plugins/integrations/plugins/github-billing"],
+
+    "@equin/plugin-integrations-github-cli": ["@equin/plugin-integrations-github-cli@workspace:plugins/integrations/plugins/github-cli"],
 
     "@equin/plugin-integrations-github-events": ["@equin/plugin-integrations-github-events@workspace:plugins/integrations/plugins/github-events"],
 

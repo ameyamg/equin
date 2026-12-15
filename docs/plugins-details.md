@@ -50536,17 +50536,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `spawnToFile`
           - `watchChildKills`
       - Cross-plugin:
-        - Imported by: 128 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
+        - Imported by: 129 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
           - `infra` ×36
           - `framework` ×34
           - `apps` ×15
           - `database` ×7
           - `debug` ×5
           - `conversations` ×4
+          - `integrations` ×3
           - `build` ×2
           - `code-explorer` ×2
           - `installer` ×2
-          - `integrations` ×2
           - `primitives` ×2
           - `release` ×2
           - `reports` ×2
@@ -51496,6 +51496,20 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `billing-readers` "github.actions-compute"
           - `billing-readers` "github.spend"
           - `billing-readers` "github.storage"
+    - **`github-cli`** — One `gh api` call, its failure told apart: ghApiCall(gh, args) answers gh's stdout, throws GhUnreachableError when GitHub was never reached (DNS, connect, network unreachable: a laptop whose network is not back yet), and SpawnFailedError when GitHub answered with an error (an HTTP 4xx / 5xx, read from gh's own stderr).
+      - Core:
+        - Uses:
+          - `infra/spawn.spawnExpectOk`
+          - `infra/spawn.SpawnFailedError`
+        - Exports (values):
+          - `GH_API_TIMEOUT_MS`
+          - `ghApiCall`
+          - `ghUnreachableDetail`
+          - `GhUnreachableError`
+      - Cross-plugin:
+        - Imported by:
+          - `integrations/github-billing`
+          - `integrations/github-events`
     - **`github-events`** — GitHub events in the browser: the health report's GitHub events row (on the publisher's main only — absent elsewhere): connected once GitHub pinged every watched repo's forwarder, pulsing while one connects, attention while one reconnects or gave up (naming why) or while forwarding is not set up (with the command that sets it up); and the github-run-failed report kind's Debug → Reports summary line. GitHub events, every host's half: the GitHubEvents.Watch contribution (repo, workflow file, releases?, remedy? — an open set each repo's owner contributes, read through githubWatches / watchedRepos / watchFor), the github_runs table (one row per run attempt of a watched workflow: status, conclusion, head, failed jobs and steps, reported_at) and github_releases (one per release of a watched repo: draft, asset names), served as the github-events.runs / github-events.releases live windows and swept after 180 days / 2 years, and the github-run-failed report kind (fingerprint repo + workflow + head; its task names the failed jobs and steps, the run, `gh run view <id> --log-failed`, and the watch's own remedy).
       - Web:
         - Contributes:
