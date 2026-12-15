@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { linkifyBareUrls } from "./linkify";
+import { findBareUrls, linkifyBareUrls } from "./linkify";
 
 describe("linkifyBareUrls", () => {
   test("a bare URL in text becomes a link; every other byte stays", () => {
@@ -43,5 +43,36 @@ describe("linkifyBareUrls", () => {
   test("not glued to a word or an address; a bare scheme is no URL", () => {
     const html = "a.www.b.com me@www.x.com xhttps://y.com https:// www.";
     expect(linkifyBareUrls(html)).toBe(html);
+  });
+});
+
+describe("findBareUrls", () => {
+  test("plain text's URLs, trimmed as in HTML", () => {
+    const text =
+      "Join: https://teams.microsoft.com/l/x?a=1&b=2.\n(see www.example.com)";
+    expect(findBareUrls(text)).toEqual([
+      {
+        start: 6,
+        end: 45,
+        text: "https://teams.microsoft.com/l/x?a=1&b=2",
+        href: "https://teams.microsoft.com/l/x?a=1&b=2",
+      },
+      {
+        start: 52,
+        end: 67,
+        text: "www.example.com",
+        href: "https://www.example.com",
+      },
+    ]);
+  });
+
+  test("a & in plain text is not a character reference", () => {
+    expect(findBareUrls("https://a.com/?x&nbsp;y")[0]?.text).toBe(
+      "https://a.com/?x&nbsp;y",
+    );
+  });
+
+  test("no URL, or only a scheme: none", () => {
+    expect(findBareUrls("mail me at a@www.b.com or https://")).toEqual([]);
   });
 });

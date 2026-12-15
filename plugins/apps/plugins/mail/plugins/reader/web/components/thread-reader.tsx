@@ -40,6 +40,8 @@ import {
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import { useCopyToClipboard } from "@plugins/primitives/plugins/copy-to-clipboard/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
+import { newTabAnchorProps } from "@plugins/primitives/plugins/link-gesture/plugins/new-tab/web";
+import { findBareUrls } from "@plugins/infra/plugins/html-decode/core";
 import { useOpenPane } from "@plugins/primitives/plugins/pane/web";
 import {
   AssetThumbnail,
@@ -928,9 +930,34 @@ function MessageBody({
       variant="body"
       className="max-w-[66ch] whitespace-pre-wrap [overflow-wrap:anywhere]"
     >
-      {m.text}
+      <LinkedText text={m.text} />
     </Text>
   );
+}
+
+/**
+ * A plain-text body with every bare URL in it a link opening a new tab, as
+ * Gmail shows one — found by `html-decode`'s `findBareUrls`, which reads a
+ * URL the same way the HTML path's `linkifyBareUrls` does.
+ */
+function LinkedText({ text }: { text: string }): ReactNode {
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const u of findBareUrls(text)) {
+    if (u.start > at) parts.push(text.slice(at, u.start));
+    parts.push(
+      <a
+        key={u.start}
+        {...newTabAnchorProps(u.href)}
+        className="text-primary-text underline underline-offset-2"
+      >
+        {u.text}
+      </a>,
+    );
+    at = u.end;
+  }
+  if (at < text.length) parts.push(text.slice(at));
+  return parts;
 }
 
 /**

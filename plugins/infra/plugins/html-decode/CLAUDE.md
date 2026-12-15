@@ -152,6 +152,7 @@ attribute values and text, as the `HTMLRewriter` callers always did.
 - Core:
   - Exports (types):
     - `AttributeSource`
+    - `BareUrl`
     - `HtmlEdit`
     - `ScanHandlers`
     - `ScannedElement`
@@ -160,6 +161,7 @@ attribute values and text, as the `HTMLRewriter` callers always did.
     - `VisibleTextOptions`
   - Exports (values):
     - `decodeHtmlText`
+    - `findBareUrls`
     - `htmlVisibleText`
     - `linkifyBareUrls`
     - `readHtmlAttr`

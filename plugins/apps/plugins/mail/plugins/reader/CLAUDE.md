@@ -34,7 +34,9 @@ in the header (`ThreadReader`'s `tools`).
   links to a new tab
   (`allow-popups-to-escape-sandbox`) — a URL the sender wrote as bare text
   (Outlook's Teams invite) made a link first (`html-decode`'s
-  `linkifyBareUrls`), as Gmail shows it. It cuts what the policy cannot: a
+  `linkifyBareUrls`), as Gmail shows it. A plain-text body (no HTML part) is
+  drawn as text with its URLs links to a new tab (`html-decode`'s
+  `findBareUrls`: the same matching and trimming). It cuts what the policy cannot: a
   `<meta http-equiv="refresh">`, `<link>` prefetches, `<base>`. An image in a
   `<style>` block is not rewritten: the policy blocks it.
 - **Inline images are the page's to resolve** (`web/internal/inline-images.ts`):
@@ -192,7 +194,7 @@ the painted body, prefetched vs cold.
   - Contributes:
     - `Pane.Register` "mail-attachment"
     - `mail-attachment.actions` "renderer-tabs" → `MailAttachmentTabs`
-  - Uses: 54 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 55 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×7
     - `primitives/file-viewer` ×6
     - `primitives/css/ui-kit` ×4
@@ -220,6 +222,7 @@ the painted body, prefetched vs cold.
     - `primitives/css/yield.yieldClass`
     - `primitives/embed/frame.InlineFrame`
     - `primitives/icon-button.IconButton`
+    - `primitives/link-gesture/new-tab.newTabAnchorProps`
     - `primitives/loading.Loading`
     - `primitives/networking.useTransport`
     - `ui/icons.Icon`
@@ -301,6 +304,7 @@ the painted body, prefetched vs cold.
     - `ui/tokens/color-palette --faint-foreground`
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --muted-foreground`
+    - `ui/tokens/color-palette --primary-text`
     - `ui/tokens/color-palette --ring`
     - `ui/tokens/color-palette --success`
     - `ui/tokens/color-palette --warning`

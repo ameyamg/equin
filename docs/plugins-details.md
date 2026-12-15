@@ -10923,7 +10923,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `Pane.Register` "mail-attachment"
               - `mail-attachment.actions` "renderer-tabs" → `MailAttachmentTabs`
-            - Uses: 54 symbols — full list in [`plugins/apps/plugins/mail/plugins/reader/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/reader/REFERENCE.md)
+            - Uses: 55 symbols — full list in [`plugins/apps/plugins/mail/plugins/reader/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/reader/REFERENCE.md)
               - `primitives/pane` ×7
               - `primitives/file-viewer` ×6
               - `primitives/css/ui-kit` ×4
@@ -10951,6 +10951,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/yield.yieldClass`
               - `primitives/embed/frame.InlineFrame`
               - `primitives/icon-button.IconButton`
+              - `primitives/link-gesture/new-tab.newTabAnchorProps`
               - `primitives/loading.Loading`
               - `primitives/networking.useTransport`
               - `ui/icons.Icon`
@@ -11032,6 +11033,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --faint-foreground`
               - `ui/tokens/color-palette --foreground`
               - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --primary-text`
               - `ui/tokens/color-palette --ring`
               - `ui/tokens/color-palette --success`
               - `ui/tokens/color-palette --warning`
@@ -48157,6 +48159,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Core:
         - Exports (types):
           - `AttributeSource`
+          - `BareUrl`
           - `HtmlEdit`
           - `ScanHandlers`
           - `ScannedElement`
@@ -48165,6 +48168,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `VisibleTextOptions`
         - Exports (values):
           - `decodeHtmlText`
+          - `findBareUrls`
           - `htmlVisibleText`
           - `linkifyBareUrls`
           - `readHtmlAttr`
@@ -67790,8 +67794,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `NewTabLink`
               - `NewTabMenuItem`
           - Cross-plugin:
-            - Imported by: 30 plugins — full list in [`plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md)
-              - `apps` ×17
+            - Imported by: 31 plugins — full list in [`plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md)
+              - `apps` ×18
               - `conversations` ×3
               - `primitives` ×3
               - `page` ×2

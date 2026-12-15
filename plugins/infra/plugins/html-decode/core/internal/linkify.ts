@@ -48,10 +48,12 @@ const CLOSERS: Readonly<Record<string, string>> = {
 };
 
 /** The URL `raw` (a match of {@link BARE_URL}) really is, or null when only a scheme is left. */
-function trimUrl(raw: string): string | null {
+function trimUrl(raw: string, form: TextForm): string | null {
   let url = raw;
-  const ending = URL_ENDING_REFERENCE.exec(url);
-  if (ending !== null) url = url.slice(0, ending.index);
+  if (form === "html") {
+    const ending = URL_ENDING_REFERENCE.exec(url);
+    if (ending !== null) url = url.slice(0, ending.index);
+  }
   // Peel sentence punctuation and closers the URL did not open, in turns:
   // "(see https://x.com/a_(b))." keeps its own `)`, drops the sentence's.
   for (;;) {
@@ -67,6 +69,49 @@ function trimUrl(raw: string): string | null {
     if (url === before) break;
   }
   return /^(?:https?:\/\/|www\.)[^./]/i.test(url) ? url : null;
+}
+
+/**
+ * How the searched text is written: `plain` as read, `html` an HTML text run
+ * with its character references not decoded (a `&nbsp;` ends a URL).
+ */
+type TextForm = "plain" | "html";
+
+/** A bare URL found in text: where it is, as written, and where it points. */
+export interface BareUrl {
+  /** Its first character's index in the searched text. */
+  readonly start: number;
+  /** The index just past its last character. */
+  readonly end: number;
+  /** The URL as written (`text.slice(start, end)`). */
+  readonly text: string;
+  /** Where it points: as written, a `www.` one at `https://`. */
+  readonly href: string;
+}
+
+function bareUrlsIn(text: string, form: TextForm): BareUrl[] {
+  const found: BareUrl[] = [];
+  for (const m of text.matchAll(BARE_URL)) {
+    const url = trimUrl(m[0], form);
+    if (url === null) continue;
+    found.push({
+      start: m.index,
+      end: m.index + url.length,
+      text: url,
+      href: /^www\./i.test(url) ? `https://${url}` : url,
+    });
+  }
+  return found;
+}
+
+/**
+ * Every bare URL in plain text (`http(s)://…`, `www.…`), in order, read the
+ * same way {@link linkifyBareUrls} reads an HTML body's text: trailing
+ * sentence punctuation and a closing bracket the URL did not open are not
+ * part of it. For a plain-text body drawn with its URLs as links.
+ */
+export function findBareUrls(text: string): BareUrl[] {
+  return bareUrlsIn(text, "plain");
 }
 
 /**
@@ -96,15 +141,11 @@ export function linkifyBareUrls(html: string): string {
     },
     onText(raw, start) {
       if (inside.size > 0) return;
-      for (const m of raw.matchAll(BARE_URL)) {
-        const url = trimUrl(m[0]);
-        if (url === null) continue;
-        const href = /^www\./i.test(url) ? `https://${url}` : url;
-        const at = start + m.index;
+      for (const u of bareUrlsIn(raw, "html")) {
         splices.push({
-          start: at,
-          end: at + url.length,
-          text: `<a href="${href}">${url}</a>`,
+          start: start + u.start,
+          end: start + u.end,
+          text: `<a href="${u.href}">${u.text}</a>`,
         });
       }
     },

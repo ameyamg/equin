@@ -13,6 +13,7 @@ export {
   rewriteStartTags,
   scanHtml,
 } from "./internal/scan";
-export { linkifyBareUrls } from "./internal/linkify";
+export type { BareUrl } from "./internal/linkify";
+export { findBareUrls, linkifyBareUrls } from "./internal/linkify";
 export type { VisibleTextOptions } from "./internal/visible-text";
 export { htmlVisibleText } from "./internal/visible-text";
