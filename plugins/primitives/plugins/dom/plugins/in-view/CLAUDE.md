@@ -93,13 +93,14 @@ allowlisting a copy.
     - `useInView`
     - `useNear`
 - Cross-plugin:
-  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 24 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×9
     - `primitives` ×6
     - `conversations` ×4
     - `hints`
     - `media/player`
     - `network/live/live-state`
+    - `page/editor`
     - `stats`
 - Exemptions:
   - Exempts itself from:

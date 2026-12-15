@@ -1285,6 +1285,7 @@
   {"list":"framework.web-sdk.root","plugin":"primitives.announce","fact":{"component":{"$code":true},"scope":"page"}},
   {"list":"framework.web-sdk.root","plugin":"primitives.command-palette","fact":{"component":{"$code":true},"scope":"page"}},
   {"list":"framework.web-sdk.root","plugin":"primitives.css.ui-kit","fact":{"component":{"$code":true},"scope":"page"}},
+  {"list":"framework.web-sdk.root","plugin":"primitives.css.ui-kit","fact":{"component":{"$code":true},"scope":"page"}},
   {"list":"framework.web-sdk.root","plugin":"primitives.dom.auto-scroll","fact":{"component":{"$code":true},"scope":"page"}},
   {"list":"framework.web-sdk.root","plugin":"primitives.dom.copy-source-text","fact":{"component":{"$code":true},"scope":"page"}},
   {"list":"framework.web-sdk.root","plugin":"primitives.dom.gestures","fact":{"component":{"$code":true},"scope":"page"}},

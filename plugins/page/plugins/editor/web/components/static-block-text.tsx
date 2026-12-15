@@ -1,3 +1,4 @@
+import { LineReadScope } from "../internal/line-reads";
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { insetClass } from "@plugins/primitives/plugins/css/plugins/spacing/web";
@@ -66,6 +67,7 @@ export function StaticBlockText({
 }) {
   const { registerFocusHandle, liveTextEditors, selectText } = useBlockEditor();
   const rootRef = useRef<HTMLParagraphElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const runs = runsOf((block.data as Record<string, unknown> | null)?.text);
   const runsRef = useLatestRef(runs);
   const listeners = useRef(new Set<() => void>());
@@ -143,6 +145,7 @@ export function StaticBlockText({
 
   return (
     <div
+      ref={boxRef}
       {...selectableText}
       data-static-text=""
       {...{ [BLOCK_TEXT_ATTR]: "" }}
@@ -157,7 +160,11 @@ export function StaticBlockText({
     >
       <p ref={rootRef}>
         {runsLength(runs) > 0 ? (
-          <RunsRenderer value={runs} />
+          // The line's chips read only while the line is near the screen
+          // (`../internal/line-reads.tsx`).
+          <LineReadScope blockId={block.id} box={boxRef}>
+            <RunsRenderer value={runs} />
+          </LineReadScope>
         ) : (
           <br {...{ [EMPTY_LINE_ATTR]: "" }} />
         )}

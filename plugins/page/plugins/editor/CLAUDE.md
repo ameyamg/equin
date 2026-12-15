@@ -2366,7 +2366,7 @@ mint a dangling one.
     - `Editor.TurnInto` ×2
     - `Editor.BlockMenuItem` ← `page.open-as-page`
   - Contributes: `IdKinds.Kind` "block"
-  - Uses: 104 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 110 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/live-state` ×6
     - `primitives/text-editor/caret-trigger` ×5
     - `primitives/undo-redo` ×5
@@ -2378,6 +2378,7 @@ mint a dangling one.
     - `primitives/networking` ×4
     - `primitives/slot-render` ×4
     - `network/live/optimistic-mutation` ×3
+    - `network/live` ×3
     - `primitives/css/control-panel` ×3
     - `primitives/css/coords` ×3
     - `primitives/css/spacing` ×3
@@ -2385,12 +2386,13 @@ mint a dangling one.
     - `primitives/text-editor/caret-motion` ×3
     - `reorder` ×3
     - `primitives/css/motion` ×2
+    - `primitives/dom/auto-scroll` ×2
     - `primitives/dom/element-size` ×2
+    - `primitives/dom/in-view` ×2
     - `primitives/dom/scroll-reveal` ×2
     - `primitives/latest-ref` ×2
     - `primitives/text-editor/token-extension/node` ×2
     - `ids.IdKinds`
-    - `network/live.useLive`
     - `primitives/announce.announce`
     - `primitives/copy-to-clipboard.useCopyToClipboard`
     - `primitives/css/badge.Badge`
@@ -2405,7 +2407,7 @@ mint a dangling one.
     - `primitives/css/surface.Surface`
     - `primitives/css/text.Text`
     - `primitives/css/viewport-overlay.ViewportOverlay`
-    - `primitives/dom/auto-scroll.useEdgeAutoScroll`
+    - `primitives/dom/page-styles.usePageStylesApplied`
     - `primitives/dom/tree-focus.useTreeFocus`
     - `primitives/icon-button.IconButton`
     - `primitives/loading.Loading`

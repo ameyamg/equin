@@ -48069,7 +48069,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `boundaries/no-platform-api` — `server/internal/sweep.ts` (debt)
         - **`user-path`** — Which host paths a synchronous fs call may touch: AppPath (a path the app owns — its data dirs, its checkout; the only kind a sync fs call in runtime code may take) and UserPath (one the user or their config chose), with the type-aware lint that refuses a sync fs call on any path not proven app-owned — so a macOS Files & Folders prompt can never freeze a backend's JS thread, whether or not anyone marked the user's path.
           - Cross-plugin:
-            - Imported by: 123 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
+            - Imported by: 124 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
               - `infra` ×47
               - `framework` ×23
               - `apps` ×9
@@ -48086,6 +48086,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives` ×2
               - `backup/sources/project-memory`
               - `integrations/youtube/audio-fetch`
+              - `page/editor`
               - `reports/outbox/file`
               - `review/plugin-changes`
               - `toolchain`
@@ -49505,7 +49506,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `worktreeDataDir`
           - `worktreesDir`
       - Cross-plugin:
-        - Imported by: 168 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
+        - Imported by: 169 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
           - `infra` ×40
           - `framework` ×29
           - `apps` ×26
@@ -49528,6 +49529,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2`
           - `installer`
           - `media/speech`
+          - `page/editor`
           - `review/plugin-changes`
           - `shell/document-head`
       - Exemptions:
@@ -57136,7 +57138,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Editor.TurnInto` ×2
           - `Editor.BlockMenuItem` ← `page.open-as-page`
         - Contributes: `IdKinds.Kind` "block"
-        - Uses: 104 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
+        - Uses: 110 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
           - `network/live/live-state` ×6
           - `primitives/text-editor/caret-trigger` ×5
           - `primitives/undo-redo` ×5
@@ -57148,6 +57150,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/networking` ×4
           - `primitives/slot-render` ×4
           - `network/live/optimistic-mutation` ×3
+          - `network/live` ×3
           - `primitives/css/control-panel` ×3
           - `primitives/css/coords` ×3
           - `primitives/css/spacing` ×3
@@ -57155,12 +57158,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/text-editor/caret-motion` ×3
           - `reorder` ×3
           - `primitives/css/motion` ×2
+          - `primitives/dom/auto-scroll` ×2
           - `primitives/dom/element-size` ×2
+          - `primitives/dom/in-view` ×2
           - `primitives/dom/scroll-reveal` ×2
           - `primitives/latest-ref` ×2
           - `primitives/text-editor/token-extension/node` ×2
           - `ids.IdKinds`
-          - `network/live.useLive`
           - `primitives/announce.announce`
           - `primitives/copy-to-clipboard.useCopyToClipboard`
           - `primitives/css/badge.Badge`
@@ -57175,7 +57179,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/surface.Surface`
           - `primitives/css/text.Text`
           - `primitives/css/viewport-overlay.ViewportOverlay`
-          - `primitives/dom/auto-scroll.useEdgeAutoScroll`
+          - `primitives/dom/page-styles.usePageStylesApplied`
           - `primitives/dom/tree-focus.useTreeFocus`
           - `primitives/icon-button.IconButton`
           - `primitives/loading.Loading`
@@ -63687,7 +63691,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shell/notifications`
         - **`ui-kit`** — Global UI kit: the cn() class-merge util, the 14 shadcn/ui primitives (on a phone — `useIsPhone()`: a real phone, or a tab in Mobile view — popovers, menus, listboxes and dialogs draw as bottom sheets by themselves: full width, a scrim, a grabber a finger drags down to dismiss, clear of the home bar and lifted by the keyboard; `phone="anchored"` keeps one beside its anchor), BottomSheet (the same sheet used directly for an app panel, modal or not), DetentSheet (a sheet standing on the bottom edge of its box at peek / half / full — dragged between them, the view behind it live, its resting height reported for the padding of a map), the theme/app.css global stylesheet, and the ControlSize affordance-sizing context, and the page's input modality (pointer / keyboard) the focus-ring utilities read.
           - Web:
-            - Contributes: `Core.Root` → `InputModalityTracker`
+            - Contributes:
+              - `Core.Root` → `InputModalityTracker`
+              - `Core.Root` → `BaseUiProperties`
             - Uses: 35 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `primitives/overlay/popup-open` ×5
               - `primitives/dom/gestures` ×4
@@ -66092,13 +66098,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useInView`
               - `useNear`
           - Cross-plugin:
-            - Imported by: 23 plugins — full list in [`plugins/primitives/plugins/dom/plugins/in-view/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/in-view/REFERENCE.md)
+            - Imported by: 24 plugins — full list in [`plugins/primitives/plugins/dom/plugins/in-view/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/in-view/REFERENCE.md)
               - `apps` ×9
               - `primitives` ×6
               - `conversations` ×4
               - `hints`
               - `media/player`
               - `network/live/live-state`
+              - `page/editor`
               - `stats`
           - Exemptions:
             - Exempts itself from:
@@ -66282,6 +66289,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/pages/vision`
               - `apps/website/shell`
               - `framework/tooling/web-artifacts`
+              - `page/editor`
               - `primitives/data-view`
               - `primitives/data-view/masonry`
               - `primitives/dom/auto-scroll`

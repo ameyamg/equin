@@ -1,3 +1,4 @@
+import { LineReadsHost } from "../internal/line-reads";
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import {
   useCallback,
@@ -2580,6 +2581,9 @@ function SelectionLayer({
                 parent (and its live Lexical instance + caret). Rows are placed
                 explicitly rather than auto-flowed so the frames, which ARE
                 explicitly placed, cannot perturb their order. */}
+            {/* The dormant lines' chip reads, held while a line is far from
+                the screen and batched per collection (internal/line-reads). */}
+            <LineReadsHost>
             {/* The pointer-inside-this-card signal, scoped to this block list.
                 It wraps the grid rather than the whole surface so the store dies
                 with the list it describes, and it adds no DOM. */}
@@ -2693,6 +2697,7 @@ function SelectionLayer({
                 </div>
               </FrameHoverProvider>
             </SurfaceWidthContext>
+            </LineReadsHost>
           </Overlay>
         </ContentScope>
         <DragOverlay dropAnimation={null}>

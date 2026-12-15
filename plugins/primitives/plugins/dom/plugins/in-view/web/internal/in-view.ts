@@ -27,6 +27,9 @@ export type InViewOptions = {
 export interface InViewWatcher {
   /** Idempotent: a node already watched is skipped, so a re-enrollment pass costs nothing. */
   observe(el: Element): void;
+  /** Stop watching `el`: the observer holds its targets strongly, so a
+   * surface whose elements leave (a list's removed rows) releases them here. */
+  unobserve(el: Element): void;
   disconnect(): void;
 }
 
@@ -66,6 +69,10 @@ export function createInViewWatcher(
       if (enrolled.has(el)) return;
       enrolled.add(el);
       observer.observe(el);
+    },
+    unobserve(el) {
+      if (!enrolled.delete(el)) return;
+      observer.unobserve(el);
     },
     disconnect() {
       observer.disconnect();
