@@ -18,6 +18,7 @@ import {
 } from "@plugins/primitives/plugins/data-table/web";
 import {
   DataViewGroupHeader,
+  useSectionHeaderFocus,
   DROP_TARGET_RING,
   drawnFields,
   DROP_TARGET_WASH,
@@ -466,6 +467,8 @@ export function NestedTableView(
   const resolveCell = useResolveCell();
   const resolveEditor = useResolveCellEditor();
   const isChipField = useIsChipField();
+  // Where focus falls when a section folds away its focused row.
+  const headerFocus = useSectionHeaderFocus();
   // A phone draws each row in ONE column: the title wrapping onto two lines,
   // every other column a read-only meta line under it (`PhoneTitleCell`). A
   // 390px screen cannot hold the columns side by side: the title was cut to
@@ -1041,6 +1044,7 @@ export function NestedTableView(
           ({ section, key, collapsed, rows }): DataTableGroup<Line> => ({
             key,
             collapsed,
+            focusHeader: headerFocus.focus(key),
             rows,
             header: (
               <DataViewGroupHeader
@@ -1048,6 +1052,7 @@ export function NestedTableView(
                 open={!collapsed}
                 onClick={() => setSectionCollapsed?.(key, !collapsed)}
                 summary={sectionSummary?.(section)}
+                focusRef={headerFocus.ref(key)}
                 // Fold / unfold this group's subtrees (a group holds whole
                 // subtrees: every descendant follows its root).
                 actionSlot={{

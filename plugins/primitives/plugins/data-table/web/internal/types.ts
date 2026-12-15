@@ -87,6 +87,12 @@ export interface DataTableGroup<TRow> {
   header: ReactNode;
   /** Hide this group's rows (the header still renders, to allow re-expanding). */
   collapsed: boolean;
+  /**
+   * Moves focus onto the header's toggle (the caller's, like `header`): where
+   * focus falls when the group's focused row leaves — the group collapsing
+   * folds its rows away. Absent: the row after it (focus-group's rescue).
+   */
+  focusHeader?: () => void;
   rows: readonly TRow[];
   /**
    * Optional full-span row after the group's rows (hidden with them when

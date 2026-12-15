@@ -399,3 +399,39 @@ what differs from the sketch above, and what parts 2–5 must know:
 - The lint and its test are deleted. Residue, not a hole: a view can still
   build an activation of its own and spread `activationProps` on it — that
   is a view inventing a click, not drawing the row's.
+
+## 2026-12-15 — focus is put back when the focused stop leaves (task-1797352860-c185yo)
+
+- The hole: a stop holding focus that unmounts, goes inert, hidden or
+  `visibility: hidden` dropped focus on `<body>`, and the arrow keys
+  answered nothing until a click. The list had a private fix
+  (`GroupedSections`' layout effect on `collapsed`); the grouped tables and
+  the tag picker (a rename moving the row under a folded parent) had none.
+- Now the primitive owns it (`group.ts`, "Losing the focused stop"). Two
+  signals, no polling, checked in Chromium: a removed focused element blurs
+  synchronously, but React detaches its ref first, so the stop's ref cleanup
+  sees focus still on it; a hidden / inert / `visibility: hidden` one is
+  blurred at the next rendering update with a `focusout` whose
+  `relatedTarget` is null and `activeElement` is `<body>`, which the root
+  watches on the document. The rescue runs a microtask later, only if focus
+  is still on the page: the same key remounted (a moved row) → the
+  segment's `lostTo(key)` (the tree answers the ancestors) → the
+  `FocusFallback`s around the stop (a section header) → the walk's next
+  stop, else the previous.
+- `GroupedSections`' private effect is deleted: its body is a
+  `FocusFallback` to its header. `DataTableGroup.focusHeader` does the same
+  for the flat and nested grouped tables (`useSectionHeaderFocus`, data-view
+  web, keeps one `RowFocus` per section key).
+- Review fixes: a row moved by a keyed reorder (same element, blurred while
+  detached) takes focus back; `<FocusFallback leaving>` (a section's
+  `collapsed`) moves focus to the header in the collapsing commit, so the
+  sections do not depend on the browser's blur of a hidden row (Firefox /
+  WebKit not checked); one pair of `wanted` listeners per root; the rescue
+  checks the walk through a set; nothing runs when the whole group unmounts.
+- `outOfReach` also leaves `visibility: hidden` stops out of the walk
+  (computed visibility).
+- Verified on a build: `/agents/tasks` (grouped nested table) and
+  `/debug/logs` (grouped flat table, and its List view) — a focused row's
+  section collapsed by a click that does not move focus lands focus on the
+  header (main: `<body>`); the Prototypes tag picker — "Slides" renamed to
+  "App / Slides" with App folded lands focus on App, and → unfolds it.

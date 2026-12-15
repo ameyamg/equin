@@ -8,6 +8,7 @@ import {
   screen,
 } from "@testing-library/react";
 import {
+  FocusFallback,
   FocusGroup,
   OutsideFocusGroup,
   useFocusField,
@@ -549,5 +550,207 @@ describe("the tab stop's life", () => {
     );
     await settle();
     expect(tabStops()).toEqual(["row", "row"]);
+  });
+});
+
+describe("losing the focused stop", () => {
+  /** Rows `keys` with a header button before them, each row drawn unless in
+   *  `gone`; rows in `hidden` stay mounted under display: none. */
+  function Rows({
+    keys,
+    gone = [],
+    hidden = [],
+    fallback = false,
+  }: {
+    keys: string[];
+    gone?: string[];
+    hidden?: string[];
+    fallback?: boolean;
+  }) {
+    const rows = keys
+      .filter((k) => !gone.includes(k))
+      .map((k) => (
+        <div
+          key={k}
+          style={{ display: hidden.includes(k) ? "none" : undefined }}
+        >
+          <Stop id={k} />
+        </div>
+      ));
+    return (
+      <FocusGroup>
+        <button data-testid="header">header</button>
+        {fallback ? (
+          <FocusFallback focus={() => el("header").focus()}>
+            {rows}
+          </FocusFallback>
+        ) : (
+          rows
+        )}
+        <input data-testid="elsewhere" />
+      </FocusGroup>
+    );
+  }
+
+  it("moves focus to the stop after it when it unmounts, else the one before", async () => {
+    const { rerender } = render(<Rows keys={["a", "b", "c"]} />);
+    await settle();
+    act(() => el("b").focus());
+    rerender(<Rows keys={["a", "b", "c"]} gone={["b"]} />);
+    await settle();
+    expect(document.activeElement).toBe(el("c"));
+    rerender(<Rows keys={["a", "b", "c"]} gone={["b", "c"]} />);
+    await settle();
+    expect(document.activeElement).toBe(el("a"));
+    // The arrow keys answer again: it is a stop of the walk.
+    expect(tabStops()).toEqual(["a"]);
+  });
+
+  it("moves focus to the FocusFallback around it first", async () => {
+    const { rerender } = render(<Rows keys={["a", "b"]} fallback />);
+    await settle();
+    act(() => el("b").focus());
+    rerender(<Rows keys={["a", "b"]} gone={["a", "b"]} fallback />);
+    await settle();
+    expect(document.activeElement).toBe(el("header"));
+  });
+
+  it("gives focus back to the stop itself when it mounts again elsewhere", async () => {
+    function Moving({ at }: { at: "top" | "bottom" }) {
+      return (
+        <FocusGroup>
+          <div key={at === "top" ? "t" : "b"}>
+            {at === "bottom" && <Stop id="x" />}
+          </div>
+          <Stop id="y" />
+          <section>{at === "top" && <Stop id="moved" />}</section>
+          <section>{at === "bottom" && <Stop id="moved" />}</section>
+        </FocusGroup>
+      );
+    }
+    const { rerender } = render(<Moving at="top" />);
+    await settle();
+    act(() => el("moved").focus());
+    const before = el("moved");
+    rerender(<Moving at="bottom" />);
+    await settle();
+    expect(el("moved")).not.toBe(before);
+    expect(document.activeElement).toBe(el("moved"));
+  });
+
+  it("goes to where the segment says the stop now is", async () => {
+    function Tree({ folded }: { folded: boolean }) {
+      useFocusSequence({
+        keys: folded ? ["root", "parent"] : ["root", "parent", "child"],
+        lostTo: (k) => (k === "child" ? ["parent", "root"] : []),
+      });
+      return (
+        <>
+          <Stop id="root" />
+          <Stop id="parent" />
+          {!folded && <Stop id="child" />}
+        </>
+      );
+    }
+    const { rerender } = render(
+      <FocusGroup>
+        <Tree folded={false} />
+        <Stop id="after" />
+      </FocusGroup>,
+    );
+    await settle();
+    act(() => el("child").focus());
+    rerender(
+      <FocusGroup>
+        <Tree folded />
+        <Stop id="after" />
+      </FocusGroup>,
+    );
+    await settle();
+    expect(document.activeElement).toBe(el("parent"));
+  });
+
+  it("rescues a stop hidden while focused (the browser blurs it)", async () => {
+    const { rerender } = render(<Rows keys={["a", "b", "c"]} fallback />);
+    await settle();
+    act(() => el("b").focus());
+    rerender(<Rows keys={["a", "b", "c"]} hidden={["b"]} fallback />);
+    // The browser's focus fixup: a blur with nowhere to go.
+    act(() => el("b").blur());
+    await settle();
+    expect(document.activeElement).toBe(el("header"));
+  });
+
+  it("moves focus to the fallback as soon as its stops are leaving", () => {
+    function Section({ collapsed }: { collapsed: boolean }) {
+      return (
+        <FocusGroup>
+          <button data-testid="header">header</button>
+          <FocusFallback focus={() => el("header").focus()} leaving={collapsed}>
+            <Stop id="a" />
+            <Stop id="b" />
+          </FocusFallback>
+        </FocusGroup>
+      );
+    }
+    const { rerender } = render(<Section collapsed={false} />);
+    act(() => el("b").focus());
+    // Still mounted and drawn — no blur from the browser needed.
+    rerender(<Section collapsed />);
+    expect(document.activeElement).toBe(el("header"));
+  });
+
+  it("gives focus back to a stop that is back in reach before the rescue", async () => {
+    const { rerender } = render(<Rows keys={["a", "b", "c"]} />);
+    await settle();
+    act(() => el("b").focus());
+    // A keyed move detaches the element for a moment: the browser blurs it.
+    // Each step commits; nothing awaits between them, so the rescue (a
+    // microtask) runs after the element is back.
+    rerender(<Rows keys={["a", "b", "c"]} hidden={["b"]} />);
+    act(() => el("b").blur());
+    rerender(<Rows keys={["a", "b", "c"]} />);
+    await settle();
+    expect(document.activeElement).toBe(el("b"));
+  });
+
+  it("never takes focus back from where the user put it", async () => {
+    const { rerender } = render(<Rows keys={["a", "b", "c"]} />);
+    await settle();
+    act(() => el("b").focus());
+    act(() => el("elsewhere").focus());
+    rerender(<Rows keys={["a", "b", "c"]} gone={["b"]} />);
+    await settle();
+    expect(document.activeElement).toBe(el("elsewhere"));
+    // Blurred to the page by the user, its stop still drawn: left there.
+    act(() => el("a").focus());
+    act(() => el("a").blur());
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("does nothing when the whole group leaves", async () => {
+    const { rerender } = render(<Rows keys={["a", "b"]} />);
+    await settle();
+    act(() => el("a").focus());
+    rerender(<div />);
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("leaves a stop under visibility: hidden out of the walk", async () => {
+    render(
+      <FocusGroup>
+        <Stop id="a" />
+        <div style={{ visibility: "hidden" }}>
+          <Stop id="unseen" />
+        </div>
+        <Stop id="b" />
+      </FocusGroup>,
+    );
+    await settle();
+    act(() => el("a").focus());
+    key("a", "ArrowDown");
+    expect(document.activeElement).toBe(el("b"));
   });
 });

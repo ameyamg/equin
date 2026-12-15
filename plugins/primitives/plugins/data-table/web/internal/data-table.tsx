@@ -94,6 +94,7 @@ import { usePinnedTracks } from "./use-pinned-tracks";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import {
+  FocusFallback,
   FocusGroup,
   useActivationStop,
   useFocusSequence,
@@ -963,11 +964,30 @@ export function DataTable<TRow>({
 
   // One body line, whichever body draws it — the fold's row props on its
   // outermost element, which is a direct child of the grid.
+  const collapsedGroups = new Set(
+    groups?.flatMap((g) => (g.collapsed ? [g.key] : [])),
+  );
   const renderLine = (line: BodyLine<TRow>, measure?: RowMeasure) => {
     const foldProps = fold.rowProps(line.key);
     switch (line.kind) {
-      case "row":
-        return renderRow(line.row, line.index, foldProps, measure);
+      case "row": {
+        const row = renderRow(line.row, line.index, foldProps, measure);
+        const group = line.group;
+        // The group's header takes focus when its focused row folds away.
+        // A row folding out still carries the group as it was: whether the
+        // group is collapsed NOW is read by its key.
+        return group?.focusHeader === undefined ? (
+          row
+        ) : (
+          <FocusFallback
+            key={line.key}
+            focus={group.focusHeader}
+            leaving={collapsedGroups.has(group.key)}
+          >
+            {row}
+          </FocusFallback>
+        );
+      }
       case "header":
         return renderGroupHeader(
           line,
@@ -2077,7 +2097,14 @@ type RowMeasure = (el: Element | null) => void;
  * header alone.
  */
 type BodyLine<TRow> =
-  | { kind: "row"; key: string; row: TRow; index: number }
+  | {
+      kind: "row";
+      key: string;
+      row: TRow;
+      index: number;
+      /** The group it is drawn in (grouped). */
+      group?: DataTableGroup<TRow>;
+    }
   | {
       kind: "header";
       key: string;
@@ -2132,7 +2159,7 @@ function bodyLines<TRow>(
     });
     if (group.collapsed) return;
     for (const row of group.rows) {
-      out.push({ kind: "row", key: rowKey(row, index), row, index });
+      out.push({ kind: "row", key: rowKey(row, index), row, index, group });
       index++;
     }
     if (group.footer != null)

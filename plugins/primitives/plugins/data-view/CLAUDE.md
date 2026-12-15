@@ -2134,7 +2134,9 @@ Enter opens (`onRowOpen`), else activates, Space activates.
   drawn — open attached rows and open fold members in place, unmounted rows
   included. A collapsed section's rows are skipped (the primitive leaves
   `inert` / box-less stops out of the walk); collapsing the section holding
-  focus moves focus to its header (`GroupedSections`).
+  focus moves focus to its header — the header is the section's
+  `FocusFallback` (`GroupedSections`; the tables' `DataTableGroup.focusHeader`,
+  wired by `useSectionHeaderFocus`).
 - **Content beside the rows** (a list row's detail, a fold row's custom
   body) renders under `OutsideFocusGroup`: a sequence is one unit of the walk.
 - **Grids** (gallery, icons, masonry) are groups of their own too, each
@@ -3240,11 +3242,11 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
-  - Uses: 204 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 205 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live` ×31
     - `primitives/css/ui-kit` ×20
     - `primitives/data-view/view-core` ×12
-    - `primitives/dom/focus-group` ×9
+    - `primitives/dom/focus-group` ×10
     - `primitives/slot-render` ×8
     - `network/live/live-state` ×7
     - `primitives/dom/element-size` ×5
@@ -3438,6 +3440,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `RowSelectionConfig`
     - `RowTone`
     - `SectionBodyProps`
+    - `SectionHeaderFocus`
     - `SelectionConfig`
     - `SelectionReveal`
     - `SortController`
@@ -3567,6 +3570,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `useRowDnd`
     - `useRowDropState`
     - `useRowFilter`
+    - `useSectionHeaderFocus`
     - `useSelectionReveal`
     - `useSortController`
     - `useViewRowCounts`

@@ -75,10 +75,32 @@ function Row({ row }) {
   atomic unit of the walk, so a stray stop inside it would be a unit of its
   own wedged between its rows.
 - **A stop out of reach is out of the walk**: a mounted stop under `inert`
-  (a row folding away, a closing section) or with no box (`generatesBox`:
-  a collapsed section kept mounted under `display: none`) is skipped, and
-  a sequence is placed by its first stop in reach. So a collapsed section's
-  rows are never stepped to.
+  (a row folding away, a closing section), with no box (`generatesBox`:
+  a collapsed section kept mounted under `display: none`) or under
+  `visibility: hidden` (computed) is skipped, and a sequence is placed by
+  its first stop in reach. So a collapsed section's rows are never stepped
+  to.
+- **When the focused stop leaves, focus is put back** — it unmounts (seen
+  in its ref's cleanup, which React runs before it removes the element, so
+  focus is still on it), or goes out of reach while mounted (the browser
+  blurs it to the page at its next frame: a `focusout` with no
+  `relatedTarget`, watched by the root on the document). Its place in the
+  walk is read then; once the change is in (a microtask) and only if focus
+  really fell to the page (`document.activeElement` is `<body>`), focus
+  goes, in order, to: the stop itself when it is back (the same key
+  mounted again — its ref takes focus back through `wanted` — or the same
+  element moved by a keyed reorder, which blurs it for a moment); the first stop in the walk the
+  segment names with `useFocusSequence`'s `lostTo(key)` (the tree: the
+  row's ancestors, so a row renamed under a folded parent lands on it); the
+  nearest `<FocusFallback focus>` around the stop, then the next one out
+  (a section's header — `GroupedSections`, and `DataTableGroup.focusHeader`
+  in a grouped `DataTable`); else the stop after it in the walk, else the
+  one before. Focus the user put elsewhere, or blurred to the page with the
+  stop still drawn, is left alone; a group unmounting whole moves nothing.
+  `<FocusFallback leaving>` says its stops are going now (the section
+  collapsed): focus on one of them goes to the fallback in that commit,
+  not waiting for the browser to blur a hidden row (Chromium does; not every
+  engine does for `display: none` or `inert`).
 - **Sealed activations: `stopActivation(activation)`.** A host handing its
   items their activation (DataView's `rowActivation`) seals it: a
   `StopActivation` is an object with nothing on it to read, so an item cannot
@@ -95,7 +117,7 @@ function Row({ row }) {
 
 ## Plugin reference
 
-- Description: Arrow-key movement between focusable items, owned once: <FocusGroup movement? preferred?> (no element of its own; a group inside another joins it as a segment — one walk, one tab stop) and useFocusStop(key, { activate?, open? }) → the props that make an element focusable AND carry its keys (roving tabIndex, arrows / Home / End along the walk, Enter / Space; keys from a control inside the stop left alone; Escape never handled; outside a group, a group of one). useFocusSequence({ keys, movement?, onKey?, onFocusMove? }) gives a segment's model order (unmounted stops reachable), useFocusReveal({ has, reveal, element }) lets a window mount a stop a key moves to (VirtualRows registers it and keeps the tab stop's row mounted), useFocusField() lets ↓ enter from a search field and ↑ return, useTabStopKey() reads the tab stop without re-rendering. stopActivation(activation) seals an activation a host hands its items, so they draw it only as a stop (useActivationStop: the stop and the click's link gestures together) or run it from a path that draws nothing (runStopActivation, stopActivationHref). A focus move re-renders two stops.
+- Description: Arrow-key movement between focusable items, owned once: <FocusGroup movement? preferred?> (no element of its own; a group inside another joins it as a segment — one walk, one tab stop) and useFocusStop(key, { activate?, open? }) → the props that make an element focusable AND carry its keys (roving tabIndex, arrows / Home / End along the walk, Enter / Space; keys from a control inside the stop left alone; Escape never handled; outside a group, a group of one). useFocusSequence({ keys, movement?, onKey?, onFocusMove? }) gives a segment's model order (unmounted stops reachable), useFocusReveal({ has, reveal, element }) lets a window mount a stop a key moves to (VirtualRows registers it and keeps the tab stop's row mounted), useFocusField() lets ↓ enter from a search field and ↑ return, useTabStopKey() reads the tab stop without re-rendering. When the focused stop leaves (unmounts, hidden, inert) and focus falls to the page, the group puts it back: where the segment says the stop now is (useFocusSequence lostTo — a tree row under a folded parent), else the nearest <FocusFallback focus> (a section header), else the neighbouring stop. stopActivation(activation) seals an activation a host hands its items, so they draw it only as a stop (useActivationStop: the stop and the click's link gestures together) or run it from a path that draws nothing (runStopActivation, stopActivationHref). A focus move re-renders two stops.
 - Web:
   - Uses:
     - `primitives/dom/box-presence.generatesBox`
@@ -114,6 +136,7 @@ function Row({ row }) {
     - `FocusStopOptions`
     - `FocusStopProps`
   - Exports (values):
+    - `FocusFallback`
     - `FocusGroup`
     - `OutsideFocusGroup`
     - `runStopActivation`

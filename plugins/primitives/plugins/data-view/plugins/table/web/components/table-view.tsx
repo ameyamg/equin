@@ -11,6 +11,7 @@ import {
 import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
 import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
 import {
+  useSectionHeaderFocus,
   DataViewGroupHeader,
   FieldCell,
   NestedSectionIndent,
@@ -170,6 +171,8 @@ function FlatTableView(props: DataViewRenderProps<unknown>): ReactNode {
     hasPrimarySlot: thumb !== null,
     editFields: drawnAll,
   });
+  // Where focus falls when a section folds away its focused row.
+  const headerFocus = useSectionHeaderFocus();
   const sections = useDataViewSections(
     props.rows,
     props.fields,
@@ -519,6 +522,7 @@ function FlatTableView(props: DataViewRenderProps<unknown>): ReactNode {
             return {
               key,
               collapsed,
+              focusHeader: headerFocus.focus(key),
               rows: section.entries.map((e) => e.row),
               // Past the stack's cap a nested header pins below its parents.
               parentKey: section.nesting?.parentKey ?? undefined,
@@ -544,6 +548,7 @@ function FlatTableView(props: DataViewRenderProps<unknown>): ReactNode {
                     open={!collapsed}
                     onClick={() => setSectionCollapsed?.(key, !collapsed)}
                     summary={sectionSummary?.(section)}
+                    focusRef={headerFocus.ref(key)}
                     holdsSelection={holdsSelection}
                   />
                 </NestedSectionIndent>

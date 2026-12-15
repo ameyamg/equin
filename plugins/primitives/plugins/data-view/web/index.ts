@@ -202,6 +202,10 @@ export {
 export { useGroupingClock } from "./internal/use-grouping-clock";
 export { GroupedSections } from "./internal/grouped-sections";
 export {
+  useSectionHeaderFocus,
+  type SectionHeaderFocus,
+} from "./internal/section-header-focus";
+export {
   DataViewGroupHeader,
   DataViewIdentityGlyph,
 } from "./internal/group-header";

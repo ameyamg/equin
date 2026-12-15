@@ -28,4 +28,7 @@ export type TreeFocus = {
     drawn: readonly string[] | undefined,
   ) => KeyResult;
   onFocusMove: (key: string) => void;
+  /** The rows a row that left is now behind, nearest first: its ancestors
+   *  (`useFocusSequence`'s `lostTo`). */
+  lostTo: (key: string) => readonly string[];
 };

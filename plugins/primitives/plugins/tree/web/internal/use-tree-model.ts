@@ -488,9 +488,20 @@ export function useTreeModel<T extends TreeItem>(
   const onFocusMove = useEventCallback((key: string) => {
     if (selectionFollowsFocus && !isMoreLineId(key)) selectByKey(key);
   });
+  // A row that left while focused (moved under a folded parent, its parent
+  // folded) is behind its ancestors: the nearest one drawn takes focus.
+  const lostTo = useEventCallback((key: string): string[] =>
+    ancestorIds(rows, key),
+  );
   const focus = useMemo<TreeFocus>(
-    () => ({ keys: focusKeys, preferred: selectedId, onKey, onFocusMove }),
-    [focusKeys, selectedId, onKey, onFocusMove],
+    () => ({
+      keys: focusKeys,
+      preferred: selectedId,
+      onKey,
+      onFocusMove,
+      lostTo,
+    }),
+    [focusKeys, selectedId, onKey, onFocusMove, lostTo],
   );
 
   // What changes as the tree is used goes to the rows through a store, each
@@ -589,4 +600,20 @@ function filterSubtree<T extends TreeItem>(
     }
   }
   return rows.filter((r) => keep.has(r.id));
+}
+
+/** The ids above `id` in `rows`, nearest first (none for a row not there). */
+function ancestorIds<T extends TreeItem>(
+  rows: readonly T[],
+  id: string,
+): string[] {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const out: string[] = [];
+  const seen = new Set<string>([id]);
+  for (let cur = byId.get(id)?.parentId; cur; cur = byId.get(cur)?.parentId) {
+    if (seen.has(cur)) break;
+    seen.add(cur);
+    out.push(cur);
+  }
+  return out;
 }

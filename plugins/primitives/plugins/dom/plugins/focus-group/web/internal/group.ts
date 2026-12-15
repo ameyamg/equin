@@ -6,6 +6,7 @@ import type {
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import type { KeyboardEvent } from "react";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
+import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 
 /**
  * The mutable model behind a `FocusGroup` tree: which stops are mounted,
@@ -19,6 +20,17 @@ import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presen
 export interface StopActions {
   activate?: Activation;
   open?: () => void;
+  /** The `FocusFallback`s around the stop, innermost first (`null`: none). */
+  fallback: FallbackChain | null;
+}
+
+/** A `FocusFallback` and the ones around it: where focus falls when a stop
+ *  under it leaves while holding focus. */
+export interface FallbackChain {
+  readonly focus: () => void;
+  readonly parent: FallbackChain | null;
+  /** The mounted stops under it (nested fallbacks' included). */
+  readonly stops: Set<HTMLElement>;
 }
 
 export interface StopEntry {
@@ -30,6 +42,7 @@ export interface StopEntry {
 export interface SequenceHandlers {
   onKey?: (e: KeyboardEvent<HTMLElement>, at: FocusKey) => KeyResult;
   onFocusMove?: (key: FocusKey) => void;
+  lostTo?: (key: FocusKey) => readonly FocusKey[];
 }
 
 export interface SequenceEntry {
@@ -88,6 +101,10 @@ export interface FocusRoot {
   wanted: StopId | null;
   /** The tab stop last published. */
   current: StopId | null;
+  /** A stop that left while holding focus, waiting for its rescue. */
+  lost: LostStop | null;
+  /** Whether `wanted` has its drop listeners on the document. */
+  watchingWanted: boolean;
   readonly publish: (tabStop: StopId | null) => void;
   pending: boolean;
   mounted: boolean;
@@ -103,6 +120,8 @@ export function createRoot(
     remembered: null,
     wanted: null,
     current: null,
+    lost: null,
+    watchingWanted: false,
     publish,
     pending: false,
     mounted: false,
@@ -169,8 +188,16 @@ export function windowOf(
  * collapsed section whose rows stay mounted while warm) or `inert` (content
  * folding away). Such a stop is in no walk — focusing it would land nowhere.
  */
-function outOfReach(el: Element): boolean {
-  return el.closest("[inert]") !== null || !generatesBox(el);
+export function outOfReach(el: Element): boolean {
+  return el.closest("[inert]") !== null || !generatesBox(el) || invisible(el);
+}
+
+/** `visibility: hidden` (or `collapse`) — computed, so a child made visible
+ *  again under a hidden parent counts as drawn. It has a box but no one sees
+ *  it, and the browser will not keep focus on it. */
+function invisible(el: Element): boolean {
+  const view = el.ownerDocument.defaultView;
+  return view !== null && view.getComputedStyle(el).visibility !== "visible";
 }
 
 /** Where a sequence sits on the page: any mounted stop of it in reach
@@ -334,10 +361,14 @@ function holdsFocus(id: StopId): boolean {
  */
 export function setWanted(root: FocusRoot, id: StopId): void {
   root.wanted = id;
+  // One pair of listeners per root, however many stops were wanted since.
+  if (root.watchingWanted) return;
+  root.watchingWanted = true;
   const drop = () => {
     document.removeEventListener("focusin", drop, true);
     document.removeEventListener("pointerdown", drop, true);
-    if (root.wanted === id) root.wanted = null;
+    root.watchingWanted = false;
+    root.wanted = null;
   };
   document.addEventListener("focusin", drop, true);
   document.addEventListener("pointerdown", drop, true);
@@ -397,15 +428,19 @@ export function setGroupPreferred(
   scheduleTabStop(root);
 }
 
-/** Mount a group: the root starts publishing; a nested one joins its parent. */
+/** Mount a group: the root starts publishing (and watching for its focused
+ *  stop going out of reach); a nested one joins its parent. */
 export function mountGroup(node: GroupNode): () => void {
   const root = node.root;
   const parent = node.parent;
   if (parent === null) {
     root.mounted = true;
     publishTabStop(root);
+    const onFocusOut = (e: FocusEvent) => watchFocusOut(root, e);
+    document.addEventListener("focusout", onFocusOut, true);
     return () => {
       root.mounted = false;
+      document.removeEventListener("focusout", onFocusOut, true);
     };
   }
   parent.children.add(node);
@@ -438,10 +473,21 @@ export function attachStop(
     );
   const entry: StopEntry = { key, el, actions };
   node.stops.set(key, entry);
+  const fallback = actions.current.fallback;
+  for (let f = fallback; f !== null; f = f.parent) f.stops.add(el);
   scheduleTabStop(root);
   const wanted = root.wanted;
-  if (wanted !== null && wanted.owner === node && wanted.key === key) focus(el);
+  if (wanted !== null && wanted.owner === node && wanted.key === key) {
+    // Re-attached with focus still on it (its ref changed): nothing to do.
+    if (el.contains(document.activeElement)) root.wanted = null;
+    else focus(el);
+  }
   return () => {
+    // Leaving with focus on it (or on a control inside it): React detaches
+    // a ref before it removes the element, so focus is still there to see.
+    if (el.contains(document.activeElement))
+      loseStop({ owner: node, key }, el, actions.current.fallback);
+    for (let f = fallback; f !== null; f = f.parent) f.stops.delete(el);
     if (node.stops.get(key) === entry) node.stops.delete(key);
     scheduleTabStop(root);
   };
@@ -499,4 +545,192 @@ export function attachField(node: GroupNode, el: HTMLElement): () => void {
   return () => {
     node.fields.delete(entry);
   };
+}
+
+// ── Losing the focused stop ─────────────────────────────────────────────
+//
+// The stop holding focus can leave under the user: it unmounts (a section
+// collapsing, a row moved under a folded parent, a row deleted), or stays
+// mounted out of reach (hidden, inert, `visibility: hidden`). The browser
+// then drops focus on the page, and the arrow keys answer nothing until the
+// user clicks back in. The group puts focus somewhere sensible instead —
+// only once it has really fallen to the page: focus the user took elsewhere
+// is never taken back.
+
+/** A stop that left while holding focus, and what stood around it then. */
+export interface LostStop {
+  readonly id: StopId;
+  readonly fallback: FallbackChain | null;
+  /** The walk's other stops when it left, nearest first: those after it,
+   *  then those before it. */
+  readonly neighbours: readonly StopId[];
+}
+
+/** Whether focus is on no element: it fell to the page. */
+function fellToPage(): boolean {
+  const active = document.activeElement;
+  return active === null || active === document.body;
+}
+
+/**
+ * A stop is losing focus by leaving. Its place is read now, while the walk
+ * around it is still the one the user saw; the rescue runs once the change
+ * that took it is in (a microtask: the rest of the commit — the same key
+ * mounting elsewhere, a moved row — lands first).
+ */
+export function loseStop(
+  id: StopId,
+  el: Element,
+  fallback: FallbackChain | null,
+): void {
+  const root = id.owner.root;
+  // The whole group is leaving (its root unmounted first): nothing to keep.
+  if (!root.mounted) return;
+  if (root.lost?.id.owner === id.owner && root.lost.id.key === id.key) return;
+  const lost: LostStop = {
+    id,
+    fallback,
+    neighbours: neighboursOf(root, id, el),
+  };
+  root.lost = lost;
+  // The same key mounting again (a row moved, re-keyed into another window)
+  // is the stop itself: its ref takes focus back.
+  setWanted(root, id);
+  queueMicrotask(() => rescueLost(root, lost));
+}
+
+/** The focused stop went out of reach while mounted (hidden, inert): the
+ *  browser blurs it with nowhere to go. */
+function watchFocusOut(root: FocusRoot, e: FocusEvent): void {
+  if (e.relatedTarget !== null) return;
+  const id = root.remembered;
+  if (id === null) return;
+  const stop = id.owner.stops.get(id.key);
+  if (stop === undefined || !(e.target instanceof Node)) return;
+  if (!stop.el.contains(e.target) || !outOfReach(stop.el)) return;
+  loseStop(id, stop.el, stop.actions.current.fallback);
+}
+
+/**
+ * The walk's stops around `el`, nearest first: after it, then before it.
+ * Sides are read from the page (the stop may be out of the walk already: a
+ * hidden one is); a stop not mounted takes the side of the one before it.
+ */
+function neighboursOf(root: FocusRoot, id: StopId, el: Element): StopId[] {
+  if (root.top === null) return [];
+  const before: StopId[] = [];
+  const after: StopId[] = [];
+  let side = before;
+  for (const entry of walkOf(root.top)) {
+    if (entry.owner === id.owner && entry.key === id.key) {
+      side = after;
+      continue;
+    }
+    const other = entry.owner.stops.get(entry.key)?.el;
+    if (other !== undefined && other !== el && el.isConnected)
+      side = documentOrder(other, el) < 0 ? before : after;
+    side.push({ owner: entry.owner, key: entry.key });
+  }
+  return [...after, ...before.reverse()];
+}
+
+/** Where a stop that left is now behind, as its sequence says (a tree row
+ *  moved under a folded parent: its ancestors, nearest first). */
+function lostTo(id: StopId): StopId[] {
+  for (const seq of id.owner.sequences) {
+    const answer = seq.handlers.current.lostTo;
+    if (answer === undefined) continue;
+    const keys = answer(id.key);
+    if (keys.length > 0) return keys.map((key) => ({ owner: id.owner, key }));
+  }
+  return [];
+}
+
+/**
+ * Put focus back somewhere sensible, if it fell to the page: the stop the
+ * lost one is now behind (`useFocusSequence`'s `lostTo`), else the
+ * `FocusFallback`s around it, innermost first (a section's header), else the
+ * nearest stop still in the walk — after it, then before it.
+ */
+function rescueLost(root: FocusRoot, lost: LostStop): void {
+  if (root.lost !== lost) return;
+  root.lost = null;
+  if (!root.mounted || root.top === null) return;
+  if (!fellToPage()) {
+    // Focus went somewhere: to the stop itself, mounted again, or by the
+    // user's hand. A stop mounting later must not take it.
+    if (sameStop(root.wanted, lost.id)) root.wanted = null;
+    return;
+  }
+  const still = lost.id.owner.stops.get(lost.id.key);
+  // Back in reach, same element: it was moved in the page (a keyed reorder
+  // detaches it for a moment, which blurs it) or shown again. It takes
+  // focus back. (A blur by the user never gets here: it leaves the stop in
+  // reach, and `watchFocusOut` only takes a stop out of reach.)
+  if (still !== undefined && !outOfReach(still.el))
+    return focusLostTo(root, lost.id);
+  const walk = walkOf(root.top);
+  const inWalk = new Map<GroupNode, Set<FocusKey>>();
+  for (const e of walk) {
+    let keys = inWalk.get(e.owner);
+    if (keys === undefined) inWalk.set(e.owner, (keys = new Set()));
+    keys.add(e.key);
+  }
+  const inWalkNow = (id: StopId) => inWalk.get(id.owner)?.has(id.key) === true;
+  const behind = lostTo(lost.id).find(inWalkNow);
+  if (behind !== undefined) return focusLostTo(root, behind);
+  for (let f = lost.fallback; f !== null; f = f.parent) {
+    f.focus();
+    if (!fellToPage()) {
+      root.wanted = null;
+      return;
+    }
+  }
+  const neighbour = lost.neighbours.find(inWalkNow);
+  if (neighbour !== undefined) focusLostTo(root, neighbour);
+}
+
+function focusLostTo(root: FocusRoot, id: StopId): void {
+  root.wanted = null;
+  focusStop(id);
+}
+
+/**
+ * Move focus to a stop of the walk. A mounted stop is focused at once; one a
+ * window of its group has not mounted is held as `wanted`, the window is
+ * asked to reveal it, and its ref focuses it when it mounts — no effect, no
+ * polling. A stop in the walk that nothing can mount is a renderer bug (a
+ * sequence listing keys it never draws), thrown.
+ */
+export function focusStop(id: StopId): void {
+  const stop = id.owner.stops.get(id.key);
+  if (stop !== undefined) {
+    id.owner.root.wanted = null;
+    focusElement(stop.el, { reveal: true });
+    return;
+  }
+  const window = windowOf(id.owner, id.key);
+  if (window === null)
+    throw new Error(
+      `focus-group: the stop "${id.key}" is in the walk but not mounted, and no window of its group draws it — a sequence lists a key its renderer does not draw, or its window (useFocusReveal) sits outside the group`,
+    );
+  setWanted(id.owner.root, id);
+  window.reveal(id.key);
+}
+
+/**
+ * A `FocusFallback` says its stops are leaving (`leaving`: its section is
+ * collapsing): if focus is on one of them, it goes to the fallback now, in
+ * the same commit — not when the browser blurs the hidden row, which not
+ * every engine does for `display: none` or `inert`.
+ */
+export function fallBackFrom(chain: FallbackChain): void {
+  const active = document.activeElement;
+  if (active === null) return;
+  for (const el of chain.stops) {
+    if (el.contains(active)) {
+      chain.focus();
+      return;
+    }
+  }
 }

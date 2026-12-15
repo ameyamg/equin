@@ -157,6 +157,7 @@ function TreeFocusSequence({
     keys,
     onKey,
     onFocusMove: focus.onFocusMove,
+    lostTo: focus.lostTo,
   });
   return null;
 }

@@ -11,14 +11,12 @@ import { gestureOf } from "@plugins/primitives/plugins/link-gesture/web";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import type { KeyboardEvent } from "react";
 import {
+  focusStop,
   indexIn,
-  setWanted,
   unitsOf,
-  windowOf,
   walkOf,
   type GroupNode,
   type StopActions,
-  type StopId,
   type WalkEntry,
 } from "./group";
 
@@ -37,29 +35,6 @@ function ownKey(e: KeyboardEvent<HTMLElement>): boolean {
     !e.defaultPrevented &&
     !e.nativeEvent.isComposing
   );
-}
-
-/**
- * Move focus to a stop of the walk. A mounted stop is focused at once; one a
- * window of its group has not mounted is held as `wanted`, the window is
- * asked to reveal it, and its ref focuses it when it mounts — no effect, no
- * polling. A stop in the walk that nothing can mount is a renderer bug (a
- * sequence listing keys it never draws), thrown.
- */
-export function focusStop(id: StopId): void {
-  const stop = id.owner.stops.get(id.key);
-  if (stop !== undefined) {
-    id.owner.root.wanted = null;
-    focusElement(stop.el, { reveal: true });
-    return;
-  }
-  const window = windowOf(id.owner, id.key);
-  if (window === null)
-    throw new Error(
-      `focus-group: the stop "${id.key}" is in the walk but not mounted, and no window of its group draws it — a sequence lists a key its renderer does not draw, or its window (useFocusReveal) sits outside the group`,
-    );
-  setWanted(id.owner.root, id);
-  window.reveal(id.key);
 }
 
 /** The rects a grid entry's ↑/↓ chooses among, keyed by walk index. */

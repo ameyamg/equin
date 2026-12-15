@@ -64306,11 +64306,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/notifications`
     - **`data-table`** — Sortable/filterable flex-layout data table primitive.
       - Web:
-        - Uses: 54 symbols — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
+        - Uses: 55 symbols — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
           - `primitives/css/ui-kit` ×13
+          - `primitives/dom/focus-group` ×5
           - `primitives/multi-select` ×5
           - `primitives/css/surface-parts` ×4
-          - `primitives/dom/focus-group` ×4
           - `primitives/css/sticky/stack` ×3
           - `primitives/css/text` ×3
           - `primitives/dom/element-size` ×3
@@ -64413,11 +64413,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 204 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 205 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×12
-          - `primitives/dom/focus-group` ×9
+          - `primitives/dom/focus-group` ×10
           - `primitives/slot-render` ×8
           - `network/live/live-state` ×7
           - `primitives/dom/element-size` ×5
@@ -64611,6 +64611,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `RowSelectionConfig`
           - `RowTone`
           - `SectionBodyProps`
+          - `SectionHeaderFocus`
           - `SelectionConfig`
           - `SelectionReveal`
           - `SortController`
@@ -64740,6 +64741,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useRowDnd`
           - `useRowDropState`
           - `useRowFilter`
+          - `useSectionHeaderFocus`
           - `useSelectionReveal`
           - `useSortController`
           - `useViewRowCounts`
@@ -65418,8 +65420,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`table`** — Table view for data-view: maps the typed field schema to data-table columns with host-controlled sort, and nests its rows (a tree is a table with no columns) when the source has a hierarchy.
           - Web:
             - Contributes: `DataViewSlots.View` "Table" → `TableView`
-            - Uses: 98 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/table/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/table/REFERENCE.md)
-              - `primitives/data-view` ×47
+            - Uses: 99 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/table/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/table/REFERENCE.md)
+              - `primitives/data-view` ×48
               - `primitives/tree` ×19
               - `primitives/data-table` ×7
               - `primitives/latest-ref` ×4
@@ -66175,7 +66177,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Imported by:
                   - `framework/web-core`
                   - `reports/crash`
-        - **`focus-group`** — Arrow-key movement between focusable items, owned once: <FocusGroup movement? preferred?> (no element of its own; a group inside another joins it as a segment — one walk, one tab stop) and useFocusStop(key, { activate?, open? }) → the props that make an element focusable AND carry its keys (roving tabIndex, arrows / Home / End along the walk, Enter / Space; keys from a control inside the stop left alone; Escape never handled; outside a group, a group of one). useFocusSequence({ keys, movement?, onKey?, onFocusMove? }) gives a segment's model order (unmounted stops reachable), useFocusReveal({ has, reveal, element }) lets a window mount a stop a key moves to (VirtualRows registers it and keeps the tab stop's row mounted), useFocusField() lets ↓ enter from a search field and ↑ return, useTabStopKey() reads the tab stop without re-rendering. stopActivation(activation) seals an activation a host hands its items, so they draw it only as a stop (useActivationStop: the stop and the click's link gestures together) or run it from a path that draws nothing (runStopActivation, stopActivationHref). A focus move re-renders two stops.
+        - **`focus-group`** — Arrow-key movement between focusable items, owned once: <FocusGroup movement? preferred?> (no element of its own; a group inside another joins it as a segment — one walk, one tab stop) and useFocusStop(key, { activate?, open? }) → the props that make an element focusable AND carry its keys (roving tabIndex, arrows / Home / End along the walk, Enter / Space; keys from a control inside the stop left alone; Escape never handled; outside a group, a group of one). useFocusSequence({ keys, movement?, onKey?, onFocusMove? }) gives a segment's model order (unmounted stops reachable), useFocusReveal({ has, reveal, element }) lets a window mount a stop a key moves to (VirtualRows registers it and keeps the tab stop's row mounted), useFocusField() lets ↓ enter from a search field and ↑ return, useTabStopKey() reads the tab stop without re-rendering. When the focused stop leaves (unmounts, hidden, inert) and focus falls to the page, the group puts it back: where the segment says the stop now is (useFocusSequence lostTo — a tree row under a folded parent), else the nearest <FocusFallback focus> (a section header), else the neighbouring stop. stopActivation(activation) seals an activation a host hands its items, so they draw it only as a stop (useActivationStop: the stop and the click's link gestures together) or run it from a path that draws nothing (runStopActivation, stopActivationHref). A focus move re-renders two stops.
           - Web:
             - Uses:
               - `primitives/dom/box-presence.generatesBox`
@@ -66194,6 +66196,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `FocusStopOptions`
               - `FocusStopProps`
             - Exports (values):
+              - `FocusFallback`
               - `FocusGroup`
               - `OutsideFocusGroup`
               - `runStopActivation`

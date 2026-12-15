@@ -1,10 +1,6 @@
-import {
-  useLayoutEffect,
-  useRef,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import type { RowFocus } from "@plugins/primitives/plugins/css/plugins/row/web";
+import { FocusFallback } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { sectionOffsetVar } from "./script-vars";
 import {
   useRankDragState,
@@ -335,17 +331,9 @@ function SectionFrame({
     style: blockStyle,
     isDragging: blockDragging,
   } = sort ?? STATIC_BLOCK;
-  // A section collapsing around the focused row hands focus to its header:
-  // the row is folding away (inert, then unmounted), and focus left there
-  // would fall to the page with nothing to come back to.
+  // Where focus falls when the focused row leaves the section (it collapses:
+  // the row folds away, inert, then unmounts) — the header that folded it.
   const headerFocus = useRef<RowFocus>(null);
-  const bodyBox = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (!collapsed) return;
-    const active = document.activeElement;
-    if (active !== null && bodyBox.current?.contains(active) === true)
-      headerFocus.current?.focus({ reveal: false });
-  }, [collapsed]);
   const header = (
     <DataViewGroupHeader
       section={section}
@@ -402,7 +390,6 @@ function SectionFrame({
     // (lifting the body would raise every one of its rows over the card).
     // Nothing else in it opens a layer mid-drag: row actions are hidden.
     <CollapsibleContent
-      ref={bodyBox}
       className={holdsDrag ? DRAG_UNSEAL : "isolate"}
       data-holds-drag={holdsDrag && !sort ? "" : undefined}
       style={sectionOffsetVar.style(below)}
@@ -410,7 +397,14 @@ function SectionFrame({
       {...(sort ? {} : foldProps)}
     >
       {ownBody && (
-        <NestedSectionIndent depth={depth}>{body(section)}</NestedSectionIndent>
+        <FocusFallback
+          focus={() => headerFocus.current?.focus({ reveal: false })}
+          leaving={collapsed}
+        >
+          <NestedSectionIndent depth={depth}>
+            {body(section)}
+          </NestedSectionIndent>
+        </FocusFallback>
       )}
     </CollapsibleContent>
   );

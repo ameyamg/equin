@@ -36,12 +36,14 @@ import {
   createGroup,
   createRoot,
   createSequence,
+  fallBackFrom,
   mountGroup,
   rememberStop,
   setGroupMovement,
   setGroupPreferred,
   setSequenceKeys,
   setSequenceMovement,
+  type FallbackChain,
   type GroupNode,
   type RevealHandlers,
   type SequenceHandlers,
@@ -58,6 +60,8 @@ interface GroupContextValue {
 }
 
 const GroupContext = createContext<GroupContextValue | null>(null);
+
+const FallbackContext = createContext<FallbackChain | null>(null);
 
 export interface FocusGroupProps {
   /** How arrows move between this group's stops (a sequence may say its
@@ -140,6 +144,50 @@ export function OutsideFocusGroup({
   return <GroupContext.Provider value={null}>{children}</GroupContext.Provider>;
 }
 
+/**
+ * Where focus falls when a stop under it leaves while holding focus — the
+ * section header of a run of rows: collapsing the section takes the focused
+ * row away (it folds out, inert, then unmounts) and focus lands on the
+ * header that folded it, not on the page.
+ *
+ * `focus` moves focus there (the header's `RowFocus`); if focus is still on
+ * the page after it (the header is gone too), the next `FocusFallback` out
+ * is tried, then the nearest stop of the walk. Without one, focus goes to
+ * the stop after the lost one, else the one before it. Nothing is moved
+ * when focus did not fall to the page (the user put it somewhere).
+ *
+ * `leaving`: the stops under it are going away now (the section collapsed).
+ * Focus on one of them goes to `focus` in the same commit, before the rows
+ * are hidden — the rescue otherwise waits for the browser to blur a hidden
+ * row, which not every engine does.
+ */
+export function FocusFallback({
+  focus,
+  leaving = false,
+  children,
+}: {
+  focus: () => void;
+  leaving?: boolean;
+  children: ReactNode;
+}): ReactNode {
+  const parent = useContext(FallbackContext);
+  const latest = useLatestRef(focus);
+  // Stable for the component's life: the stops under it read it as context,
+  // and a new value per render would re-render every one of them.
+  const chain = useMemo<FallbackChain>(
+    () => ({ focus: () => latest.current(), parent, stops: new Set() }),
+    [latest, parent],
+  );
+  useLayoutEffect(() => {
+    if (leaving) fallBackFrom(chain);
+  }, [leaving, chain]);
+  return (
+    <FallbackContext.Provider value={chain}>
+      {children}
+    </FallbackContext.Provider>
+  );
+}
+
 export interface FocusStopOptions {
   /** What Enter and Space do (a click's activation — sealed or not; the
    *  click's gestures come with it from `useActivationStop`). */
@@ -171,12 +219,14 @@ export function useFocusStop(
   options: FocusStopOptions = {},
 ): FocusStopProps {
   const ctx = useContext(GroupContext);
+  const fallback = useContext(FallbackContext);
   const actions = useLatestRef<StopActions>({
     activate:
       options.activate === undefined
         ? undefined
         : openActivation(options.activate),
     open: options.open,
+    fallback,
   });
   const node = ctx?.node ?? null;
   const isTabStop = useLatestSelector(
@@ -265,6 +315,13 @@ export interface FocusSequenceOptions extends SequenceHandlers {
   /** The walk moved focus to `key` by a key press (a list whose selection
    *  follows focus selects it). Not called for an `onKey` move or a click. */
   onFocusMove?: (key: FocusKey) => void;
+  /**
+   * The stops of this segment a stop that left while holding focus is now
+   * behind, nearest first — a tree row moved under a folded parent: its
+   * ancestors. The first in the walk takes focus (before any
+   * `FocusFallback`). Absent or empty: the fallbacks, then a neighbour.
+   */
+  lostTo?: (key: FocusKey) => readonly FocusKey[];
 }
 
 /**
@@ -276,9 +333,14 @@ export function useFocusSequence({
   movement,
   onKey,
   onFocusMove,
+  lostTo,
 }: FocusSequenceOptions): void {
   const { node } = useGroupOrThrow("useFocusSequence");
-  const handlers = useLatestRef<SequenceHandlers>({ onKey, onFocusMove });
+  const handlers = useLatestRef<SequenceHandlers>({
+    onKey,
+    onFocusMove,
+    lostTo,
+  });
   const [entry] = useState(() => createSequence(keys, movement, handlers));
   useLayoutEffect(() => {
     setSequenceMovement(entry, movement);
