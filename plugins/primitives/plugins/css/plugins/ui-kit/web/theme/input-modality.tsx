@@ -19,8 +19,8 @@ import { defineScriptState } from "@plugins/primitives/plugins/css/plugins/scrip
  *   (`defineScriptState`), so `script-state:no-stylesheet-reads` rejects any
  *   stylesheet selector naming it.
  * - `data-pointer-focus` on the ONE focused element, while the page is in
- *   pointer modality — what the `focus-ring` utilities in `app.css` read
- *   (`:focus-visible:where(:not([data-pointer-focus]))`). Only the focused
+ *   pointer modality — what the base focus ring and the `focus-ring`
+ *   utilities in `app.css` read (`:focus-visible:where(:not([data-pointer-focus]))`). Only the focused
  *   element can be `:focus-visible`, so it is the only element whose ring the
  *   modality can change.
  *
@@ -111,7 +111,7 @@ const NAVIGATION_KEYS = new Set([
 /** The page's modality on `<html>`: "pointer", absent for keyboard. Script-only. */
 const MODALITY = defineScriptState("data-input-modality");
 const POINTER = "pointer";
-/** Read by the `focus-ring*` utilities in `app.css` — keep the two in step. */
+/** Read by the base focus ring and the `focus-ring*` utilities in `app.css` — keep them in step. */
 const POINTER_FOCUS_ATTR = "data-pointer-focus";
 
 /**

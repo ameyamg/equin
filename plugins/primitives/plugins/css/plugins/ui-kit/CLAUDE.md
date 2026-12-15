@@ -112,6 +112,17 @@ The global UI kit — one cohesive design-system unit. It owns:
   above; content portaled but still in the region (adaptive-bar items) reads
   `useRegionForwardedAttrs`, which has it.
 
+## Every element has the focus ring by default
+
+`app.css`'s `@layer base` gives every `:focus-visible` element the
+`focus-ring` look (a 2px `--ring` outline inside the box), and none on the
+element focused while the page is in pointer modality (`data-pointer-focus`,
+`theme/input-modality.tsx`). So a raw `<button>`, a clickable row or a
+`tabIndex` box needs no class to get the app's ring instead of the browser's.
+Base loses to utilities: write `outline-none` for no ring, `focus-border*`
+for a field's quiet focus, `focus-ring-within` / `focus-ring-from` when a
+wrapper should ring instead of the focused element.
+
 ## Rings are drawn inside the box
 
 A ring painted past an element's border — a zero-blur spread `box-shadow`

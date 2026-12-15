@@ -4059,6 +4059,26 @@
   label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)) {
     cursor: pointer;
     }
+  /* The focus ring — the third thing a call site cannot be trusted to
+     remember, for the same reason as the two above. Only the `focus-ring*`
+     utilities drew the app's ring (inside the box, and none while the user is
+     on the pointer), so every control that did not opt in — ~270 raw
+     `<button>`s, 17 of 289 opted in — fell back to the browser's own: drawn
+     outside the box, where a clipping ancestor cuts it, and shown on pointer
+     focus too (focus a closing popup hands back, a remounted control): a
+     clicked flashcards deck title wore a ring. So every element draws the
+     `focus-ring` look by default. `data-pointer-focus` sits only on the one
+     focused element while the page is in pointer modality
+     (`theme/input-modality.tsx`), so the second rule restyles that element
+     alone. Base loses to utilities: `outline-none`, `focus-border*` (fields)
+     and the `focus-ring*` utilities still decide where they are written. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+    }
+  [data-pointer-focus] {
+    outline: none;
+    }
   /* The app shell's roots never scroll: every scroller is a pane inside.
      `clip`, not `hidden`: an `overflow: hidden` box is still a scroll
      container a script or the browser can scroll (scrollIntoView, the

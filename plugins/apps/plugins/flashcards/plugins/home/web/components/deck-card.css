@@ -29,6 +29,7 @@
   align-items: stretch;
   text-align: left;
   cursor: pointer;
+  border-radius: 8px;
 }
 
 .fc-deck-name {
@@ -113,7 +114,8 @@
 .fc-deck-body .fc-sections {
   max-height: 45dvh;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  /* No overscroll containment: at the list's end the wheel goes on to the
+     page, which brings the faces out from under the sticky foot. */
   /* Room for the rows' hover bleed (margin 0 -6px) inside the scroll box. */
   padding: 0 6px;
   margin: 0 -6px;
