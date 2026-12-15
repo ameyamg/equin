@@ -31,7 +31,12 @@ import {
   HOST_PROTOCOL,
   HostCallBodySchema,
   HostCapturePairBodySchema,
+  HostCaptureRunRefSchema,
+  HostCaptureRunStartBodySchema,
   HostCloseBodySchema,
+  type HostCapturePairResult,
+  type HostCaptureRunPeek,
+  type HostCaptureRunWait,
   HostShutdownBodySchema,
 } from "../shared/protocol";
 import { isBrowserToolName } from "../shared/tools";
@@ -45,6 +50,7 @@ import {
 import { drivesSnapshot, wireDrives } from "./host-drives";
 import { runTool } from "./host-tools";
 import { capturePair } from "./host-capture";
+import { awaitHostRun, peekHostRun, startHostRun } from "./host-runs";
 
 function argValue(name: string): string {
   const i = process.argv.indexOf(name);
@@ -156,6 +162,51 @@ async function route(req: Request): Promise<Response> {
         if (!(err instanceof Error)) throw err;
         return json({ error: err.message }, 422);
       }
+    }
+    case "/capture-runs/start": {
+      const { caller, ...capture } = HostCaptureRunStartBodySchema.parse(body);
+      const runId = startHostRun<HostCapturePairResult>({
+        prefix: "bcap",
+        conversationId: capture.conversationId,
+        caller,
+        phase: "starting",
+        work: (setPhase) => capturePair(capture, setPhase),
+        onBug: (err) => recordHostError("capture-run", err),
+      });
+      return json({ runId });
+    }
+    case "/capture-runs/peek": {
+      const { runId, conversationId } = HostCaptureRunRefSchema.parse(body);
+      const run = peekHostRun(runId, conversationId);
+      const answer: HostCaptureRunPeek =
+        run === null ? { kind: "unknown" } : { kind: "known", ...run };
+      return json(answer);
+    }
+    case "/capture-runs/wait": {
+      const { runId, conversationId } = HostCaptureRunRefSchema.parse(body);
+      const waited = await awaitHostRun<HostCapturePairResult>(
+        runId,
+        conversationId,
+        req.signal,
+      );
+      // Aborted: the backend stopped waiting and reads nothing more.
+      if (waited?.kind === "aborted")
+        return new Response(null, { status: 204 });
+      const answer: HostCaptureRunWait =
+        waited === null
+          ? { kind: "unknown" }
+          : waited.outcome.ok
+            ? {
+                kind: "done",
+                result: waited.outcome.value,
+                caller: waited.caller,
+              }
+            : {
+                kind: "failed",
+                error: waited.outcome.error,
+                caller: waited.caller,
+              };
+      return json(answer);
     }
     case "/close": {
       const { conversationId } = HostCloseBodySchema.parse(body);

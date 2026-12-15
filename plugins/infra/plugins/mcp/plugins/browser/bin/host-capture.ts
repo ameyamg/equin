@@ -28,14 +28,18 @@ import { inDriveSlot } from "./host-drives";
  */
 export async function capturePair(
   body: HostCapturePairBody,
+  setPhase: (phase: string) => void = () => {},
 ): Promise<HostCapturePairResult> {
   const { conversationId } = body;
   return inCall(conversationId, async () => {
     const session = await getSession(conversationId, body.target);
+    setPhase("waiting for a browser slot");
     const { result, waitedMs } = await inDriveSlot(conversationId, async () => {
+      setPhase(`capturing the before (${body.urls[0]})`);
       const before = await withThrowawayPage(session, (page) =>
         captureOne(page, body.urls[0], body),
       );
+      setPhase(`capturing the after (${body.urls[1]})`);
       const after = await withThrowawayPage(session, (page) =>
         captureOne(page, body.urls[1], body),
       );

@@ -119,6 +119,68 @@ export const HostCapturePairResultSchema = z.object({
 });
 export type HostCapturePairResult = z.infer<typeof HostCapturePairResultSchema>;
 
+/**
+ * `POST /capture-runs/start` — the same capture as `/capture-pair`, started as
+ * a HOST RUN (`bin/host-runs.ts`): answered at once with its id, the capture
+ * going on in the host, which outlives the backend. The backend then waits on
+ * it (`/capture-runs/wait`) and can stop waiting — a main switch — while the
+ * next backend joins the same run by id, so a capture of minutes (two pages
+ * waiting out their loaders) never holds a backend's drain
+ * (report-1795631244-jxa565). `caller` is handed back with the outcome and
+ * never read by the host: what the backend needs to finish the call.
+ *
+ * ADDED routes, no `HOST_PROTOCOL` bump: a host that predates them answers
+ * 404, read as `HostCannotCaptureError`. `/capture-pair` stays for backends
+ * that predate the runs.
+ */
+export const HostCaptureRunStartBodySchema = HostCapturePairBodySchema.extend({
+  caller: z.unknown(),
+});
+export type HostCaptureRunStartBody = z.infer<
+  typeof HostCaptureRunStartBodySchema
+>;
+
+export const HostCaptureRunStartedSchema = z.object({ runId: z.string() });
+
+/** `/capture-runs/peek` and `/capture-runs/wait`: one run of one conversation. */
+export const HostCaptureRunRefSchema = z.object({
+  runId: z.string().min(1),
+  conversationId: z.string().min(1),
+});
+export type HostCaptureRunRef = z.infer<typeof HostCaptureRunRefSchema>;
+
+/** Where a run stands. `unknown`: no such run of this conversation (or the host restarted). */
+export const HostCaptureRunPeekSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("unknown") }),
+  z.object({
+    kind: z.literal("known"),
+    startedAt: z.number(),
+    phase: z.string(),
+    ended: z.boolean(),
+  }),
+]);
+export type HostCaptureRunPeek = z.infer<typeof HostCaptureRunPeekSchema>;
+
+/**
+ * `/capture-runs/wait` — answered once the run ended. The backend stops
+ * waiting by aborting the request; the run goes on.
+ */
+export const HostCaptureRunWaitSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("unknown") }),
+  z.object({
+    kind: z.literal("done"),
+    result: HostCapturePairResultSchema,
+    caller: z.unknown(),
+  }),
+  /** The capture's own failure (a page that never painted, a navigation timed out). */
+  z.object({
+    kind: z.literal("failed"),
+    error: z.string(),
+    caller: z.unknown(),
+  }),
+]);
+export type HostCaptureRunWait = z.infer<typeof HostCaptureRunWaitSchema>;
+
 /** A tool that threw: its message is the agent's to read. */
 export const HostErrorBodySchema = z.object({ error: z.string() });
 

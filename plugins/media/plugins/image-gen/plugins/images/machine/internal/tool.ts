@@ -276,7 +276,7 @@ export const generateImageTool = Mcp.runTool({
     if (request === null || request.conversationId !== ctx.conversationId)
       return {
         kind: "answer",
-        text: `Refused: no image request ${runId} of this conversation.`,
+        answer: `Refused: no image request ${runId} of this conversation.`,
       };
     return { kind: "run", runId: request.id };
   },

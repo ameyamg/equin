@@ -22,9 +22,13 @@ export const RUN_TOOL_CALL_WAIT_MS = 9 * 60_000;
 
 const RESUME_PARAM = RUN_TOOL_RESUME_PARAM;
 
-/** What `start` / `resume` answer: the run to wait on, or an answer at once. */
+/**
+ * What `start` / `resume` answer: the run to wait on, or an answer at once —
+ * words (a refusal) or the whole answer's blocks (work that needed no run).
+ */
 export type McpRunStart =
-  { kind: "run"; runId: string } | { kind: "answer"; text: string };
+  | { kind: "run"; runId: string }
+  | { kind: "answer"; answer: string | McpToolResult["content"] };
 
 /** What `wait` answers: the run's outcome, or where it stands now. */
 export type McpRunWait =
@@ -79,13 +83,22 @@ export interface McpRunTool<T extends z.ZodRawShape> extends Omit<
    * Wait for the run until it ends or `until` aborts (the call's bound, or the
    * backend retired), never longer — `until` may already be aborted when this
    * is called (a backend retired before the run started): then answer where
-   * the run stands at once. Must not cancel the run.
+   * the run stands at once. Must not cancel the run. `ctx` is the call that
+   * waits — after a switch, the resuming call, not the one that started it.
    */
-  wait: (runId: string, until: AbortSignal) => Promise<McpRunWait>;
+  wait: (
+    runId: string,
+    until: AbortSignal,
+    ctx: McpToolCallContext,
+  ) => Promise<McpRunWait>;
 }
 
 function text(t: string): McpToolResult {
   return { content: [{ type: "text", text: t }] };
+}
+
+function answerOf(answer: string | McpToolResult["content"]): McpToolResult {
+  return typeof answer === "string" ? text(answer) : { content: answer };
 }
 
 /**
@@ -110,10 +123,7 @@ export async function waitOnRun(
   else opts.retired.addEventListener("abort", onRetired, { once: true });
   try {
     const outcome = await wait(runId, until.signal);
-    if (outcome.kind === "done")
-      return typeof outcome.answer === "string"
-        ? text(outcome.answer)
-        : { content: outcome.answer };
+    if (outcome.kind === "done") return answerOf(outcome.answer);
     return text(
       formatRunStillRunning({
         toolName,
@@ -164,11 +174,16 @@ export function runTool<T extends z.ZodRawShape>(
         runId === undefined
           ? await start(own as z.output<z.ZodObject<T>>, ctx)
           : await resume(runId, ctx);
-      if (started.kind === "answer") return text(started.text);
-      return waitOnRun(decl.name, started.runId, wait, {
-        waitMs: RUN_TOOL_CALL_WAIT_MS,
-        retired: serverRetiredSignal(),
-      });
+      if (started.kind === "answer") return answerOf(started.answer);
+      return waitOnRun(
+        decl.name,
+        started.runId,
+        (id, until) => wait(id, until, ctx),
+        {
+          waitMs: RUN_TOOL_CALL_WAIT_MS,
+          retired: serverRetiredSignal(),
+        },
+      );
     },
   });
 }

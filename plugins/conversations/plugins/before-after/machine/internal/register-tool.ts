@@ -1,8 +1,19 @@
-import { Mcp, type McpToolResult } from "@plugins/infra/plugins/mcp/server";
-import { capturePair } from "@plugins/infra/plugins/mcp/plugins/browser/server";
+import { z } from "zod";
+import {
+  Mcp,
+  type McpToolCallContext,
+  type McpToolResult,
+} from "@plugins/infra/plugins/mcp/server";
+import {
+  awaitCapturePair,
+  peekCapturePair,
+  startCapturePair,
+  type CapturedPair,
+} from "@plugins/infra/plugins/mcp/plugins/browser/server";
 import { readImageSize } from "@plugins/packages/plugins/image-size/core";
 import { readFile } from "@plugins/packages/plugins/timed-fs/core";
 import {
+  BEFORE_AFTER_COLOR_SCHEMES,
   CAPTURE_LABELS,
   DEFAULT_CAPTURE_VIEWPORT,
   parseRegisterInput,
@@ -27,64 +38,144 @@ Two forms — pass exactly one:
 Returns the pair's id and both images, so you see what you published.`;
 
 /**
+ * What a capture's start hands to its run and gets back with the outcome: the
+ * call's own words, so whichever backend's call sees the run end (after a
+ * switch, the resuming call) registers the pair as asked.
+ */
+const CaptureCallerSchema = z.object({
+  title: z.string(),
+  route: z.string(),
+  width: z.number(),
+  height: z.number(),
+  colorScheme: z.enum(BEFORE_AFTER_COLOR_SCHEMES).nullable(),
+});
+type CaptureCaller = z.infer<typeof CaptureCallerSchema>;
+
+/**
  * `register_before_after`: capture (main vs this build) or read (two PNGs) a
  * pair, store it under the agent's tool call, answer its id and both images.
  * Desktop-only: it drives the agent browser and reads the agent's files.
+ *
+ * A run tool (`Mcp.runTool`): a capture is a run in the agent-browser host —
+ * two pages, each waiting until ready, up to a minute each when a loader never
+ * clears — so the call only waits on it, and a main switch answers it at once
+ * with the run id instead of holding the old backend's drain and losing the
+ * pair (report-1795631244-jxa565, 2026-12-15). The pair is registered by the
+ * call that sees the capture end, under ITS tool-use id. The files form needs
+ * no run: it answers at once.
  */
-export const registerBeforeAfterTool = Mcp.tool({
+export const registerBeforeAfterTool = Mcp.runTool({
   name: REGISTER_BEFORE_AFTER_TOOL,
   description: DESCRIPTION,
   inputSchema: registerBeforeAfterInputShape,
-  async handler(args, ctx): Promise<McpToolResult> {
+  async start(args, ctx) {
     const input = parseRegisterInput(args);
-    const { pair, notes } =
-      input.form === "capture"
-        ? await capturedPair(ctx.conversationId, input)
-        : await filesPair(input);
-    const id = await registerBeforeAfterPair({
-      ...pair,
-      conversationId: ctx.conversationId,
-      toolUseId: ctx.toolUseId,
-    });
-    return {
-      content: [
-        {
-          type: "text",
-          text: registeredPairText({
-            id,
-            title: pair.title,
-            route: pair.route,
-            width: pair.width,
-            height: pair.height,
-            colorScheme: pair.colorScheme,
-            beforeLabel: pair.before.label,
-            afterLabel: pair.after.label,
-            notes,
-          }),
-        },
-        { type: "image", data: base64(pair.before.png), mimeType: "image/png" },
-        { type: "image", data: base64(pair.after.png), mimeType: "image/png" },
-      ],
+    if (input.form === "files") {
+      const { pair, notes } = await filesPair(input);
+      return { kind: "answer", answer: await registered(pair, notes, ctx) };
+    }
+    const caller: CaptureCaller = {
+      title: input.title,
+      route: input.route,
+      width: input.width ?? DEFAULT_CAPTURE_VIEWPORT.width,
+      height: input.height ?? DEFAULT_CAPTURE_VIEWPORT.height,
+      // Omitted: the user's own scheme, which this pair cannot name — null.
+      colorScheme: input.colorScheme ?? null,
     };
+    const runId = await startCapturePair(
+      ctx.conversationId,
+      {
+        route: caller.route,
+        width: caller.width,
+        height: caller.height,
+        ...(caller.colorScheme === null
+          ? {}
+          : { colorScheme: caller.colorScheme }),
+      },
+      caller,
+    );
+    return { kind: "run", runId };
+  },
+  async resume(runId, ctx) {
+    const run = await peekCapturePair(runId, ctx.conversationId);
+    if (run.kind === "unknown") throw new CaptureGoneError(runId);
+    return { kind: "run", runId };
+  },
+  async wait(runId, until, ctx) {
+    const outcome = await awaitCapturePair(runId, ctx.conversationId, until);
+    // Stopped waiting (a switch, or the call's bound): answer at once, asking
+    // the host nothing more — a retiring backend must not wait on it again.
+    if (outcome === null)
+      return {
+        kind: "running",
+        text: `The before / after capture ${runId} goes on in the agent browser.`,
+      };
+    switch (outcome.kind) {
+      case "unknown":
+        throw new CaptureGoneError(runId);
+      case "failed":
+        throw new Error(outcome.error);
+      case "done": {
+        const { pair, notes } = capturedPair(
+          CaptureCallerSchema.parse(outcome.caller),
+          outcome.pair,
+        );
+        return { kind: "done", answer: await registered(pair, notes, ctx) };
+      }
+    }
   },
 });
 
+/**
+ * A capture run the host does not know: never this conversation's, or dropped
+ * with the host (a restart, an upgrade by main). Thrown — an error answer — so
+ * the call reads as registering nothing, never as a pair without its row.
+ */
+class CaptureGoneError extends Error {
+  constructor(runId: string) {
+    super(
+      `No before / after capture ${runId} of this conversation: the agent browser host drops its captures when it restarts (main replaces it when a push changes its code). Call register_before_after again without runId.`,
+    );
+  }
+}
+
 type PairBody = Omit<NewBeforeAfterPair, "conversationId" | "toolUseId">;
 
-async function capturedPair(
-  conversationId: string,
-  input: Extract<RegisterBeforeAfterInput, { form: "capture" }>,
-): Promise<{ pair: PairBody; notes: string[] }> {
-  const width = input.width ?? DEFAULT_CAPTURE_VIEWPORT.width;
-  const height = input.height ?? DEFAULT_CAPTURE_VIEWPORT.height;
-  // Omitted: the user's own scheme, which this pair cannot name — null.
-  const colorScheme = input.colorScheme ?? null;
-  const shot = await capturePair(conversationId, {
-    route: input.route,
-    width,
-    height,
-    ...(colorScheme === null ? {} : { colorScheme }),
+/** Store the pair under the answering call and answer its id and both images. */
+async function registered(
+  pair: PairBody,
+  notes: string[],
+  ctx: McpToolCallContext,
+): Promise<McpToolResult["content"]> {
+  const id = await registerBeforeAfterPair({
+    ...pair,
+    conversationId: ctx.conversationId,
+    toolUseId: ctx.toolUseId,
   });
+  return [
+    {
+      type: "text",
+      text: registeredPairText({
+        id,
+        title: pair.title,
+        route: pair.route,
+        width: pair.width,
+        height: pair.height,
+        colorScheme: pair.colorScheme,
+        beforeLabel: pair.before.label,
+        afterLabel: pair.after.label,
+        notes,
+      }),
+    },
+    { type: "image", data: base64(pair.before.png), mimeType: "image/png" },
+    { type: "image", data: base64(pair.after.png), mimeType: "image/png" },
+  ];
+}
+
+function capturedPair(
+  caller: CaptureCaller,
+  shot: CapturedPair,
+): { pair: PairBody; notes: string[] } {
   const notes: string[] = [];
   for (const [side, page] of [
     [CAPTURE_LABELS.before, shot.before],
@@ -103,11 +194,11 @@ async function capturedPair(
   }
   return {
     pair: {
-      title: input.title,
-      route: input.route,
-      width,
-      height,
-      colorScheme,
+      title: caller.title,
+      route: caller.route,
+      width: caller.width,
+      height: caller.height,
+      colorScheme: caller.colorScheme,
       before: { png: shot.before.png, label: CAPTURE_LABELS.before },
       after: { png: shot.after.png, label: CAPTURE_LABELS.after },
     },

@@ -65,7 +65,7 @@ export const runProjectCommandTool = Mcp.runTool({
     if (started.kind === "refused")
       return {
         kind: "answer",
-        text: formatProjectCommandAnswer({
+        answer: formatProjectCommandAnswer({
           kind: "refused",
           message: started.reason,
         }),
@@ -77,7 +77,7 @@ export const runProjectCommandTool = Mcp.runTool({
     if (!projectRunIdKind.is(runId))
       return {
         kind: "answer",
-        text: formatProjectCommandAnswer({
+        answer: formatProjectCommandAnswer({
           kind: "refused",
           message: `"${runId}" is not a project run id.`,
         }),
@@ -86,7 +86,7 @@ export const runProjectCommandTool = Mcp.runTool({
     if (run === null || run.checkout !== ws.path)
       return {
         kind: "answer",
-        text: formatProjectCommandAnswer({
+        answer: formatProjectCommandAnswer({
           kind: "refused",
           message: `no run ${runId} in your checkout.`,
         }),

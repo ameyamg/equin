@@ -118,10 +118,13 @@ backend — and the tool only waits on it, declared with
 (`server/internal/run-tool.ts`):
 
 - `start(args, ctx)` starts or joins the run (`{ kind: "run", runId }`), or
-  answers at once (`{ kind: "answer", text }`: a refusal);
+  answers at once (`{ kind: "answer", answer }`: a refusal, or — words or the
+  whole answer's blocks — work that needed no run);
 - `resume(runId, ctx)` checks a `runId` the agent passed back is its own;
-- `wait(runId, until)` waits until the run ends (`done`) or `until` aborts
-  (`running`, where it stands) — never cancelling the run.
+- `wait(runId, until, ctx)` waits until the run ends (`done`) or `until`
+  aborts (`running`, where it stands) — never cancelling the run. `ctx` is
+  the call that waits: after a switch, the resuming call, so what the run
+  produced is recorded under the call that answers it.
 
 The framework adds the `runId` parameter and owns the wait: at most 9 minutes
 (awake time), and **at once when the gateway swaps the backend out**
@@ -130,11 +133,15 @@ The framework adds the `runId` parameter and owns the wait: at most 9 minutes
 the run goes on and to call again with its `runId`; the new backend answers
 that call. A run tool's handler has no wait of its own to write, so it cannot
 hold a request past a switch. `done` answers words (one text block) or the
-whole answer's blocks (`generate_image`'s images). Users: `run_project_command`
-and `generate_image` (its run: the image request's `image-gen.run`, a
-supervised child). Next: `land` (repo workspaces — its check waits inside the
-call), which held a main switch's drain 18 s (2026-12-10); its work must first
-become a run of its own.
+whole answer's blocks (`generate_image`'s images). Users: `run_project_command`,
+`land`, `generate_image` (its run: the image request's `image-gen.run`, a
+supervised child) and `register_before_after` (its run: a capture in the
+agent-browser host, `infra/mcp/browser` — two pages each waiting until ready
+held a main switch 30 s on 2026-12-15 and the call was cut).
+
+A plain `Mcp.tool` whose work can take minutes can still hold a switch: make
+its work a run first. The `browser_*` tools are plain tools (p50 1–3 s; a call
+in flight at a switch finishes inside the drain).
 
 ## A listen stream is standing
 

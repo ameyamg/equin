@@ -6,6 +6,7 @@ import {
   ToolOutput,
 } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/web";
 import { useLive } from "@plugins/network/plugins/live/web";
+import { readRunStillRunning } from "@plugins/infra/plugins/mcp/core";
 import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
 import {
   paneTarget,
@@ -65,7 +66,12 @@ export function RegisterBeforeAfterToolView({
   event,
   input,
 }: ToolViewProps<RegisterBeforeAfterView>): ReactNode {
-  const succeeded = event.result !== undefined && !event.result.isError;
+  // "Still running" (a switch mid-capture) registered nothing: the call that
+  // resumed the capture shows the pair.
+  const succeeded =
+    event.result !== undefined &&
+    !event.result.isError &&
+    readRunStillRunning(event.result.content) === null;
   return (
     <ToolCallCard
       event={event}

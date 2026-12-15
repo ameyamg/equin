@@ -67,7 +67,7 @@ export const landTool = Mcp.runTool({
     if (policyRefusal !== null)
       return {
         kind: "answer",
-        text: formatLandAnswer({ kind: "refused", message: policyRefusal }),
+        answer: formatLandAnswer({ kind: "refused", message: policyRefusal }),
       };
     const landId = await requestLand({
       projectId: ws.project,
@@ -83,7 +83,7 @@ export const landTool = Mcp.runTool({
     if (!repoLandIdKind.is(runId))
       return {
         kind: "answer",
-        text: formatLandAnswer({
+        answer: formatLandAnswer({
           kind: "refused",
           message: `"${runId}" is not a land id.`,
         }),
@@ -92,7 +92,7 @@ export const landTool = Mcp.runTool({
     if (spec === null || spec.checkout !== ws.path)
       return {
         kind: "answer",
-        text: formatLandAnswer({
+        answer: formatLandAnswer({
           kind: "refused",
           message: `no land ${runId} of your checkout.`,
         }),

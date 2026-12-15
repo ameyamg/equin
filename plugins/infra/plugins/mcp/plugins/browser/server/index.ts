@@ -15,11 +15,18 @@ export {
   HostCannotCaptureError,
   readAgentBrowserStatus,
 } from "./internal/host-client";
-export { capturePair, UnbuiltCheckoutError } from "./internal/capture-pair";
+export {
+  awaitCapturePair,
+  peekCapturePair,
+  startCapturePair,
+  UnbuiltCheckoutError,
+} from "./internal/capture-pair";
 export type {
   CapturedPage,
   CapturedPair,
+  CapturePairOutcome,
   CapturePairRequest,
+  CapturePairStanding,
 } from "./internal/capture-pair";
 
 export default {

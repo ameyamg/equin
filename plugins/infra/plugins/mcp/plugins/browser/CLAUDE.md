@@ -35,7 +35,9 @@ every agent's tabs. The host outlives any backend.
   main. So a push that does not touch this plugin keeps every session.
 - **Wire** (`shared/protocol.ts`): HTTP on `host.sock` — `POST /call`
   (`{conversationId, target, tool, args}` → the MCP result; 422 = the tool's
-  own failure), `/capture-pair` (below), `/close`, `/shutdown`. Bump `HOST_PROTOCOL` on any
+  own failure), `/capture-runs/start|peek|wait` (below; `/capture-pair`, the
+  blocking capture, stays for backends that predate the runs), `/close`,
+  `/shutdown`. Bump `HOST_PROTOCOL` on any
   change — except an added read route whose 404 the backend reads as an
   answer, which must not lock other checkouts out (and a removed route no
   backend calls any more).
@@ -169,24 +171,39 @@ the `aria-ref=` selector), `browser_find`, `browser_get_page_text`,
 (an MCP image block), `browser_console`, `browser_network`, `browser_viewport`,
 `browser_attach` (below), `browser_close`.
 
-## Before / after captures (`capturePair`)
+## Before / after captures (capture runs)
 
-`capturePair(conversationId, { route, width, height, colorScheme })` (server
-barrel; `conversations/before-after`'s `register_before_after` calls it)
-captures one route on MAIN and on the conversation's own build — refused
-(`UnbuiltCheckoutError`) while it has none. The backend resolves both URLs and
-`POST`s `/capture-pair`; the host (`bin/host-capture.ts`) opens each in a
-THROWAWAY page of the conversation's session (`withThrowawayPage`: adopted as
-a tab while it lives, like every page of the context, closed after, the
-current tab restored; never counted against the tab cap), one after the other
-under one drive slot, waits until it is ready by the e2e harness's rule
-(`waitForScreenReady` from `e2e-harness/page-ready`: painted, network idle, no
-`aria-busy` loader — a page that never painted fails the capture) and returns
-both PNGs. Neither shot wears the red experimental frame or Wish banner: a
-build's stamp skips any page under automation (`cli/build`'s
-`experimental-marker.ts`), so the pair compares the app, not the deploy kind. An ADDED route, so no protocol bump: a host that predates it answers
-404, read as `HostCannotCaptureError` (captures work once main runs the host
-code).
+`startCapturePair(conversationId, { route, width, height, colorScheme },
+caller)` (server barrel; `conversations/before-after`'s `register_before_after`
+calls it) captures one route on MAIN and on the conversation's own build —
+refused (`UnbuiltCheckoutError`) while it has none. The backend resolves both
+URLs and `POST`s `/capture-runs/start`; the host answers a run id at once and
+captures (`bin/host-capture.ts`): each page in a THROWAWAY page of the
+conversation's session (`withThrowawayPage`: adopted as a tab while it lives,
+like every page of the context, closed after, the current tab restored; never
+counted against the tab cap), one after the other under one drive slot, each
+once ready by the e2e harness's rule (`waitForScreenReady` from
+`e2e-harness/page-ready`: painted, network idle, no `aria-busy` loader, up to
+60 s — a page that never painted fails the capture). Neither shot wears the
+red experimental frame or Wish banner: a build's stamp skips any page under
+automation (`cli/build`'s `experimental-marker.ts`), so the pair compares the
+app, not the deploy kind.
+
+**A capture is a host run** (`bin/host-runs.ts`), because it can take minutes
+(two pages waiting out a loader that never clears: ~130 s) and main's backend
+is swapped out on every push: waited inside the request, it held a main
+switch's drain 30 s and the call was cut, its pair lost
+(report-1795631244-jxa565, 2026-12-15). `awaitCapturePair(runId,
+conversationId, until)` long-polls `/capture-runs/wait` and stops when `until`
+aborts (the request aborted; the run goes on); `peekCapturePair` says where it
+stands (`waiting for a browser slot`, `capturing the before (…)`). A run is its
+conversation's only (another's id reads unknown), its `caller` (what the
+backend needs to finish) is handed back with the outcome, and an ended run's
+outcome is kept 15 min, all dropped with the host — its idle exit, and main
+replacing it after a push that changes its code (so such a push still loses a
+capture in flight: the resuming call fails, naming why). ADDED routes, so no
+protocol bump: a host that predates them answers 404, read as
+`HostCannotCaptureError` (captures work once main runs the host code).
 
 ## Script attach (`browser_attach` → `--attach`)
 
@@ -256,11 +273,15 @@ nor closed under it. Bounded, because the host cannot see the script end.
   - Exports (types):
     - `CapturedPage`
     - `CapturedPair`
+    - `CapturePairOutcome`
     - `CapturePairRequest`
+    - `CapturePairStanding`
   - Exports (values):
-    - `capturePair`
+    - `awaitCapturePair`
     - `HostCannotCaptureError`
+    - `peekCapturePair`
     - `readAgentBrowserStatus`
+    - `startCapturePair`
     - `UnbuiltCheckoutError`
   - Register:
     - `mcpTool('browser_tabs')`

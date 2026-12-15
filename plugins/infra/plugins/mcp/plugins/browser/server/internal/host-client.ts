@@ -34,13 +34,17 @@ import {
   HOST_FILES,
   HOST_ORIGIN,
   HOST_PROTOCOL,
-  HostCapturePairResultSchema,
+  HostCaptureRunPeekSchema,
+  HostCaptureRunStartedSchema,
+  HostCaptureRunWaitSchema,
   HostCloseResultSchema,
   HostErrorBodySchema,
   HostToolResultSchema,
   type HostCallBody,
-  type HostCapturePairBody,
-  type HostCapturePairResult,
+  type HostCaptureRunPeek,
+  type HostCaptureRunRef,
+  type HostCaptureRunStartBody,
+  type HostCaptureRunWait,
   type HostToolResult,
 } from "../../shared/protocol";
 import { revertSessionWritesOn } from "../../shared/revert";
@@ -380,16 +384,22 @@ async function post(
   body: unknown,
   timeoutMs: number,
   what: string = `POST ${path}`,
+  until?: AbortSignal,
 ): Promise<Response> {
+  const bound = awakeTimeoutSignal(timeoutMs);
   try {
     return await fetch(`${HOST_ORIGIN}${path}`, {
       unix: agentBrowserDir.file(HOST_FILES.socket),
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
-      signal: awakeTimeoutSignal(timeoutMs),
+      signal: until === undefined ? bound : AbortSignal.any([bound, until]),
+      // Bun's own idle limit off: a long-poll sends nothing until it answers,
+      // and `bound` (awake time) is the one bound.
+      timeout: false,
     });
   } catch (err) {
+    if (until?.aborted) throw err;
     if (!(err instanceof Error) || err.name !== "TimeoutError") throw err;
     const status = await readAgentBrowserStatus();
     throw new Error(
@@ -433,52 +443,99 @@ export async function callHostTool(
 }
 
 /**
- * A running host that predates `POST /capture-pair` (an added route: no
+ * A running host that predates `POST /capture-runs/*` (added routes: no
  * protocol bump). Only main replaces the host, so a checkout whose host code
  * is newer than main's cannot capture until main runs it.
  */
 export class HostCannotCaptureError extends Error {}
 
-/** Capture a before / after pair on the host. Its own failure throws its message. */
-export async function callHostCapturePair(
-  body: HostCapturePairBody,
-): Promise<HostCapturePairResult> {
+/** How long a wait on a capture run may stay open, past the run tool's own 9-minute bound. */
+const CAPTURE_WAIT_MS = 10 * 60_000;
+
+/**
+ * One capture-run request: the host found (or launched) first, a host that
+ * left in between found again once, 404 read as a host predating the runs,
+ * and the body parsed. `signal` stops the request (a wait the caller gave up).
+ */
+async function postCaptureRun<T>(
+  path: string,
+  body: unknown,
+  parse: (json: unknown) => T,
+  opts: { timeoutMs: number; signal?: AbortSignal },
+): Promise<T> {
+  const what = "the before / after capture";
+  const send = () => post(path, body, opts.timeoutMs, what, opts.signal);
   await ensureHost();
   let res: Response;
   try {
-    res = await post(
-      "/capture-pair",
-      body,
-      CALL_MS,
-      "the before / after capture",
-    );
+    res = await send();
   } catch (err) {
-    // The host left between the status read and the call: find or launch the
-    // next one, once (as for a tool call).
     if (unreachableCodeOf(err) === null) throw err;
     await ensureHost();
-    res = await post(
-      "/capture-pair",
-      body,
-      CALL_MS,
-      "the before / after capture",
-    );
+    res = await send();
   }
   if (res.status === 404) {
     throw new HostCannotCaptureError(
-      "The agent browser host running on this machine predates before / after captures (it has no /capture-pair route). " +
+      `The agent browser host running on this machine predates before / after capture runs (it has no ${path} route). ` +
         "Only main replaces the host, so captures work once main runs this code — until then, capture the two PNGs yourself " +
         "(screenshot.ts against main and against this build) and pass them as beforePath / afterPath.",
     );
   }
   const json: unknown = await res.json();
-  if (res.ok) return HostCapturePairResultSchema.parse(json);
+  if (res.ok) return parse(json);
   const error = HostErrorBodySchema.safeParse(json);
   throw new Error(
     error.success
       ? error.data.error
       : `[agent-browser] host answered HTTP ${res.status}: ${JSON.stringify(json)}`,
   );
+}
+
+/** Start a before / after capture as a host run; answers its id at once. */
+export async function startHostCaptureRun(
+  body: HostCaptureRunStartBody,
+): Promise<string> {
+  const started = await postCaptureRun(
+    "/capture-runs/start",
+    body,
+    (json) => HostCaptureRunStartedSchema.parse(json),
+    { timeoutMs: SHUTDOWN_MS },
+  );
+  return started.runId;
+}
+
+/** Where a capture run stands (`unknown`: not this conversation's, or the host restarted). */
+export function peekHostCaptureRun(
+  ref: HostCaptureRunRef,
+): Promise<HostCaptureRunPeek> {
+  return postCaptureRun(
+    "/capture-runs/peek",
+    ref,
+    (json) => HostCaptureRunPeekSchema.parse(json),
+    { timeoutMs: SHUTDOWN_MS },
+  );
+}
+
+/**
+ * Wait for a capture run to end, or until `until` aborts — then `null`, the
+ * run going on in the host.
+ */
+export async function awaitHostCaptureRun(
+  ref: HostCaptureRunRef,
+  until: AbortSignal,
+): Promise<HostCaptureRunWait | null> {
+  if (until.aborted) return null;
+  try {
+    return await postCaptureRun(
+      "/capture-runs/wait",
+      ref,
+      (json) => HostCaptureRunWaitSchema.parse(json),
+      { timeoutMs: CAPTURE_WAIT_MS, signal: until },
+    );
+  } catch (err) {
+    if (until.aborted) return null;
+    throw err;
+  }
 }
 
 /**

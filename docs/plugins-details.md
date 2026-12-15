@@ -24985,6 +24985,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/attachments.attachmentLinkFields`
           - `infra/entities.entityRef`
           - `infra/mcp.agentToolName`
+          - `infra/mcp.readRunStillRunning`
           - `network/live.liveCollection`
           - `network/live/query-resource.compositeKey`
         - Exports (types):
@@ -49335,11 +49336,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `CapturedPage`
               - `CapturedPair`
+              - `CapturePairOutcome`
               - `CapturePairRequest`
+              - `CapturePairStanding`
             - Exports (values):
-              - `capturePair`
+              - `awaitCapturePair`
               - `HostCannotCaptureError`
+              - `peekCapturePair`
               - `readAgentBrowserStatus`
+              - `startCapturePair`
               - `UnbuiltCheckoutError`
             - Register:
               - `mcpTool('browser_tabs')`

@@ -12,9 +12,16 @@ neither / both / a field of the other):
 
 - **capture** — `{ title, route, width?, height?, colorScheme? }` (default
   1400×900, light): `route` captured on MAIN (before, "main") and on the
-  conversation's own build (after, "this build") through the agent browser's
-  `capturePair` (`infra/mcp/browser`), each page once ready. An unbuilt
-  checkout is refused ("run `./equin build` first").
+  conversation's own build (after, "this build") by a capture run in the
+  agent browser's host (`startCapturePair` / `awaitCapturePair`,
+  `infra/mcp/browser`), each page once ready. An unbuilt checkout is refused
+  ("run `./equin build` first"). The tool is an `Mcp.runTool`: a capture can
+  take minutes (a loader that never clears costs 60 s per page), so a main
+  switch answers the call at once "still running" with the run id instead of
+  holding the old backend (report-1795631244-jxa565); the agent calls again
+  with `runId` and that call registers the pair, under its own tool-use id. A
+  "still running" answer registered nothing: its row has no pair footer and
+  no Artifacts hit.
 - **files** — `{ title, beforePath, afterPath, beforeLabel?, afterLabel? }`: two
   PNGs the agent made (a state that needs clicks; another comparison).
 
@@ -160,6 +167,7 @@ recording a registration (the website demo's seed) reads as the tool's.
     - `infra/attachments.attachmentLinkFields`
     - `infra/entities.entityRef`
     - `infra/mcp.agentToolName`
+    - `infra/mcp.readRunStillRunning`
     - `network/live.liveCollection`
     - `network/live/query-resource.compositeKey`
   - Exports (types):

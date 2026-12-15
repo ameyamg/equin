@@ -8,7 +8,11 @@ import {
   namespaceUrl,
 } from "@plugins/infra/plugins/namespace/core";
 import type { HostCaptureShot } from "../../shared/protocol";
-import { callHostCapturePair } from "./host-client";
+import {
+  awaitHostCaptureRun,
+  peekHostCaptureRun,
+  startHostCaptureRun,
+} from "./host-client";
 import { resolveTarget } from "./target";
 
 /** What to capture: one route of the app, at one viewport, in one scheme. */
@@ -50,20 +54,28 @@ export interface CapturedPair {
 export class UnbuiltCheckoutError extends Error {}
 
 /**
- * Capture `route` on MAIN (the before) and on THIS conversation's own build
- * (the after) at the same viewport and colour scheme, in the conversation's
- * agent-browser session — each in a throwaway page (its tabs untouched), each
- * once ready by the e2e harness's rule (painted, network idle, no loader).
+ * Start capturing `route` on MAIN (the before) and on THIS conversation's own
+ * build (the after) at the same viewport and colour scheme, in the
+ * conversation's agent-browser session — each in a throwaway page (its tabs
+ * untouched), each once ready by the e2e harness's rule (painted, network
+ * idle, no loader). Answers the capture's RUN id at once: the capture goes on
+ * in the agent-browser host, which outlives this backend, and
+ * {@link awaitCapturePair} waits on it — from this backend, or from the next
+ * one after a switch (report-1795631244-jxa565: a capture waiting out two
+ * pages' loaders held a main switch's drain 30 s and was cut).
+ *
+ * `caller` is handed back with the outcome, untouched: what the caller needs
+ * to finish (the host keeps it with the run).
  *
  * Throws `UnbuiltCheckoutError` while the conversation's checkout has no
- * deploy, `HostCannotCaptureError` when the machine's host predates captures,
- * and the host's own message when a page fails (never painted, navigation
- * timed out). Both URLs are resolved here: the host has no database.
+ * deploy and `HostCannotCaptureError` when the machine's host predates
+ * capture runs. Both URLs are resolved here: the host has no database.
  */
-export async function capturePair(
+export async function startCapturePair(
   conversationId: string,
   request: CapturePairRequest,
-): Promise<CapturedPair> {
+  caller: unknown,
+): Promise<string> {
   if (!request.route.startsWith("/")) {
     throw new Error(
       `"${request.route}" is not a route — pass the app path, starting with "/" (e.g. "/agents").`,
@@ -81,17 +93,55 @@ export async function capturePair(
       ? `${origin}${request.route}`
       : withColorSchemeFlag(`${origin}${request.route}`, request.colorScheme);
   const mainOrigin = namespaceUrl(MAIN_WORKTREE_NAME, "", servedGatewayPort());
-  const { shots, slotWaitedMs } = await callHostCapturePair({
+  return startHostCaptureRun({
     conversationId,
     target,
     urls: [pageUrl(mainOrigin), pageUrl(target.origin)],
     viewport: { width: request.width, height: request.height },
     colorScheme: request.colorScheme ?? "light",
+    caller,
   });
+}
+
+/** Where a capture run stands, or `unknown` (not this conversation's, or the host restarted). */
+export type CapturePairStanding =
+  | { kind: "unknown" }
+  | { kind: "known"; startedAt: number; phase: string; ended: boolean };
+
+export function peekCapturePair(
+  runId: string,
+  conversationId: string,
+): Promise<CapturePairStanding> {
+  return peekHostCaptureRun({ runId, conversationId });
+}
+
+/** A capture run's outcome, with the `caller` its start handed over. */
+export type CapturePairOutcome =
+  | { kind: "unknown" }
+  | { kind: "done"; pair: CapturedPair; caller: unknown }
+  /** The capture's own failure: a page that never painted, a navigation timed out. */
+  | { kind: "failed"; error: string; caller: unknown };
+
+/**
+ * Wait for a capture run until it ends or `until` aborts — then `null`, the
+ * capture going on in the host (never cancelled here).
+ */
+export async function awaitCapturePair(
+  runId: string,
+  conversationId: string,
+  until: AbortSignal,
+): Promise<CapturePairOutcome | null> {
+  const waited = await awaitHostCaptureRun({ runId, conversationId }, until);
+  if (waited === null || waited.kind !== "done") return waited;
+  const [before, after] = waited.result.shots;
   return {
-    before: capturedPage(shots[0]),
-    after: capturedPage(shots[1]),
-    slotWaitedMs,
+    kind: "done",
+    pair: {
+      before: capturedPage(before),
+      after: capturedPage(after),
+      slotWaitedMs: waited.result.slotWaitedMs,
+    },
+    caller: waited.caller,
   };
 }
 
