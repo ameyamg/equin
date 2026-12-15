@@ -14,8 +14,10 @@ import {
 } from "@plugins/packages/plugins/coalesce/core";
 import { beginWait } from "@plugins/infra/plugins/runtime-profiler/core";
 import {
+  createFolderArrivals,
   createNewDirWatches,
   ignoreForSubdir,
+  type FolderArrivals,
   ignoreMatcher,
   type NewDirWatches,
 } from "./new-dirs";
@@ -415,7 +417,12 @@ export async function createFileWatcher(
     losses?.trigger(dir, [error]);
   };
 
+  // A filtered subtree watch's folder walks (`createFolderArrivals`): their
+  // reports are events this watch received, so `drained` waits for them.
+  let arrivals: FolderArrivals | null = null;
+
   const drained = async (): Promise<void> => {
+    await arrivals?.settled();
     if (pending.length > 0) flush();
     await changes.settled();
   };
@@ -508,12 +515,36 @@ export async function createFileWatcher(
         })
       : null;
 
+  // FSEvents reports a folder renamed in as one event at its path: with an
+  // extension filter that event is dropped, and so is every file the folder
+  // holds — see `createFolderArrivals` (`new-dirs.ts`).
+  arrivals =
+    parcelWatcher !== null &&
+    backend !== "inotify" &&
+    depth === "subtree" &&
+    extensions !== undefined
+      ? createFolderArrivals({
+          ignored: (root, path) => ignoredUnder(root)(path),
+          report: (events) => look(ofInterest(events)),
+          fail: lost,
+        })
+      : null;
+  const folderArrivals = arrivals;
+
+  /** `take` for a watch of `root`: its folders arriving whole are walked first. */
+  const takeUnder =
+    (root: string) =>
+    (events: parcel.Event[]): void => {
+      folderArrivals?.see(root, events);
+      take(events);
+    };
+
   /** One parcel subscription's callback, for a watch of `root` or a directory below it. */
   function handlerFor(root: string): parcel.SubscribeCallback {
     return parcelBatchHandler(
       (events) => {
         newDirs?.see(root, events);
-        take(events);
+        takeUnder(root)(events);
       },
       (error) => lost(root, error),
     );
@@ -542,7 +573,7 @@ export async function createFileWatcher(
           ? await watchChildrenOver(parcelWatcher, pool, dir, children)
           : pool !== null
           ? await rideStream(pool, dir, depth, {
-              take,
+                take: takeUnder(dir),
               lost: (error) => lost(dir, error),
                 gone: (ride) => {
                   const i = subscriptions.indexOf(ride);
@@ -574,6 +605,7 @@ export async function createFileWatcher(
     losses: () => lossCount,
     async stop(): Promise<void> {
       stopPipeline();
+      folderArrivals?.stop();
       await newDirs?.stop();
       await Promise.all(subscriptions.map((s) => s.unsubscribe()));
       subscriptions.length = 0;

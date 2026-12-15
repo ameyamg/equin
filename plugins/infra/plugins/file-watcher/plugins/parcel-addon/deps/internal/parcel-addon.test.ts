@@ -1170,3 +1170,67 @@ describe.skipIf(process.platform !== "darwin")(
     }, 60_000);
   },
 );
+
+describe.skipIf(process.platform !== "darwin")(
+  "parcel-watcher-addon (FSEvents): a folder renamed in",
+  () => {
+    test(
+      "is marked arrivedDir; a folder made in place and a file renamed in are not",
+      async () => {
+        const ready = await ensureDep(
+          parcelWatcherAddon,
+          execContextForTests(),
+        );
+        const fse = createWrapper(
+          createRequire(import.meta.url)(builtFile(ready)),
+        ) as typeof parcel;
+        // FSEvents names real paths (`/private/var/…`).
+        const dir = execFileSync("realpath", [tempDir("arrive")])
+          .toString()
+          .trim();
+        const staged = tempDir("arrive-staged");
+        writeFileSync(join(staged, "index.html"), "x");
+        const events: parcel.Event[] = [];
+        const sub = await fse.subscribe(
+          dir,
+          (err, batch) => {
+            if (err) watchErrors.push(err);
+            events.push(...batch);
+          },
+          { backend: "fs-events" as parcel.BackendType },
+        );
+        try {
+          mkdirSync(join(dir, "made"));
+          writeFileSync(join(dir, "made", "a.html"), "x");
+          const loose = join(tempDir("arrive-loose"), "loose.html");
+          writeFileSync(loose, "x");
+          renameSync(loose, join(dir, "loose.html"));
+          renameSync(staged, join(dir, "arrived"));
+          const at = (name: string) =>
+            events.filter((e) => e.path === join(dir, name));
+          await until(
+            () =>
+              at("arrived").length > 0 &&
+              at("made").length > 0 &&
+              at("loose.html").length > 0,
+            10_000,
+            "the three entries' events",
+          );
+          expect(at("arrived").some((e) => e.arrivedDir === true)).toBe(true);
+          expect(at("made").some((e) => e.arrivedDir === true)).toBe(false);
+          expect(at("loose.html").some((e) => e.arrivedDir === true)).toBe(
+            false,
+          );
+          // What it held is never named: the reason for the mark.
+          expect(
+            events.some((e) => e.path === join(dir, "arrived", "index.html")),
+          ).toBe(false);
+        } finally {
+          await sub.unsubscribe();
+        }
+        expect(watchErrors).toEqual([]);
+      },
+      15 * 60_000,
+    );
+  },
+);

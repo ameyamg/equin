@@ -207,3 +207,75 @@ export function createNewDirWatches(opts: {
     },
   };
 }
+
+// A folder that arrives whole under a FILTERED recursive watch, recovered.
+//
+// FSEvents hears a folder renamed into the watched tree as ONE event, at the
+// folder's own path — never its entries, which were written under another
+// name (a staging dir) or elsewhere. An `extensions` filter drops that event
+// (a folder's name carries none of them), so the folder and every file in it
+// went unheard: on 2026-12-15 a prototype minted by `stageThenRename` (built
+// as `.staging-<id>-…`, renamed to `<id>`) never reached the gallery's
+// records, loaded before it — "Prototype not found" until a restart.
+//
+// The patched addon marks such an event `arrivedDir` (`parcel-addon`:
+// ItemRenamed, a directory there when the batch was read). On a filtered
+// watch the engine walks each one and reports everything inside as `create`
+// (a look, never timed). Only renamed-in folders: one made in place reports
+// its entries natively, so an install filling a tree costs nothing here.
+// inotify needs none of this (`createNewDirWatches` walks every new
+// directory). A folder moved OUT is still one event at its path, dropped by
+// the filter: no entry of it is left to name.
+
+export interface FolderArrivals {
+  /** Look at a native batch heard under `root`, BEFORE the extension filter. */
+  see(root: string, events: readonly parcel.Event[]): void;
+  /** Resolves once every walk started so far has reported (or failed). */
+  settled(): Promise<void>;
+  /** Report nothing more. */
+  stop(): void;
+}
+
+/**
+ * `ignored(root, path)`: the watch's `ignore`, read the way parcel reads it.
+ * `report(events)`: a walk's `create`s; `fail(root, error)`: a walk that
+ * broke — entries may be unheard.
+ */
+export function createFolderArrivals(opts: {
+  ignored: (root: string, path: string) => boolean;
+  report: (events: parcel.Event[]) => void;
+  fail: (root: string, error: unknown) => void;
+}): FolderArrivals {
+  const walks = new Set<Promise<void>>();
+  let stopped = false;
+
+  async function walk(root: string, dir: string): Promise<void> {
+    // Gone again by now (renamed on): its new name is an event of its own,
+    // and `entriesBelow` skips a dir it cannot list for absence.
+    const events = (await entriesBelow(dir, (p) => opts.ignored(root, p))).map(
+      (path): parcel.Event => ({ type: "create", path }),
+    );
+    if (events.length > 0 && !stopped) opts.report(events);
+  }
+
+  return {
+    see(root, events) {
+      if (stopped) return;
+      for (const e of events) {
+        if (e.arrivedDir !== true || opts.ignored(root, e.path)) continue;
+        const run: Promise<void> = walk(root, e.path)
+          .catch((err: unknown) => {
+            if (!stopped) opts.fail(root, err);
+          })
+          .finally(() => walks.delete(run));
+        walks.add(run);
+      }
+    },
+    async settled() {
+      await Promise.all([...walks]);
+    },
+    stop() {
+      stopped = true;
+    },
+  };
+}

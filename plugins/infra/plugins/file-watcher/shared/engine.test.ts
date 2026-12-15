@@ -368,6 +368,67 @@ describe("createFileWatcher: a folder that arrives with entries inside", () => {
   });
 });
 
+describe("createFileWatcher: a folder that arrives whole under an extension filter", () => {
+  // The folder's own event carries no extension: the filter used to drop it,
+  // and every file it held went unheard (2026-12-15: a prototype minted by
+  // stage-then-rename never reached the gallery). Every backend, every OS.
+  for (const ignore of [undefined, ["**/skip/**"]]) {
+    test(`reports the files it held, by their new paths${ignore ? " (ignore leaves out its own)" : ""}`, async () => {
+      dir = realpathSync(mkdtempSync(join(tmpdir(), "fw-arrive-")));
+      const heard: string[] = [];
+      watcher = await createFileWatcher({
+        dirs: [dir],
+        extensions: [".html"],
+        ...(ignore ? { ignore } : {}),
+        debounceMs: 0,
+        onChange: (batch) => {
+          for (const e of batch) heard.push(e.path);
+        },
+      });
+      const moved = moveInFolder(dir, {
+        "index.html": "<title>x</title>",
+        "notes.txt": "x",
+        "deep/inner.html": "x",
+        "skip/dropped.html": "x",
+      });
+      await until(() => heard.includes(join(moved, "deep", "inner.html")));
+      await watcher.drained();
+      expect(heard).toContain(join(moved, "index.html"));
+      expect(heard).toContain(join(moved, "deep", "inner.html"));
+      // The filter still holds: a folder and a file it does not pass are not reported.
+      expect(heard).not.toContain(moved);
+      expect(heard).not.toContain(join(moved, "notes.txt"));
+      expect(heard.includes(join(moved, "skip", "dropped.html"))).toBe(
+        ignore === undefined,
+      );
+    });
+  }
+
+  test("a sibling removed first changes nothing: the next folder is still heard", async () => {
+    dir = realpathSync(mkdtempSync(join(tmpdir(), "fw-arrive-again-")));
+    const heard: string[] = [];
+    watcher = await createFileWatcher({
+      dirs: [dir],
+      extensions: [".html", ".json"],
+      debounceMs: 0,
+      onChange: (batch) => {
+        for (const e of batch) heard.push(e.path);
+      },
+    });
+    const first = moveInFolder(dir, { "index.html": "x" });
+    mkdirSync(join(dir, "_history", "moved.git"), { recursive: true });
+    writeFileSync(join(dir, "_history", "moved.git", "latest.json"), "{}");
+    await until(() => heard.includes(join(first, "index.html")));
+    rmSync(first, { recursive: true });
+    rmSync(join(dir, "_history", "moved.git"), { recursive: true });
+    await Bun.sleep(300);
+    heard.length = 0;
+    const second = moveInFolder(dir, { "index.html": "y" });
+    await until(() => heard.includes(join(second, "index.html")));
+    expect(heard).toContain(join(second, "index.html"));
+  });
+});
+
 describe("createFileWatcher: a watched dir that goes", () => {
   test("its watch closes and says so, and every other watch keeps hearing", async () => {
     // A parcel subscription whose root is gone deafens every other parcel

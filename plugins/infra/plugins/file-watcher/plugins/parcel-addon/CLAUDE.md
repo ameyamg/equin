@@ -366,6 +366,11 @@ plugin ships the fixed build.
   compile fails a darwin release; a declaration that lost `bundle` fails every
   one, rather than ship the leaking prebuild silently.
 
+- **FSEvents marks a folder renamed in** (`arrivedDir: true`): an event
+  with ItemRenamed whose path is a directory when the batch is read. FSEvents
+  never names what such a folder holds, so the file-watcher engine walks it
+  on a watch filtered by extension (its `createFolderArrivals`).
+
 Not covered: Linux runs
 inotify, which this does not touch. When upstream ships a fix: bump, then drop the
 patch, this plugin and its call in `build` (Backlog page entry).

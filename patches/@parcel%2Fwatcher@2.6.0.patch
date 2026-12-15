@@ -114,7 +114,7 @@ index 328f469965d3bc248c99e8a50752c549c631e20a..d3d0eb17c52c07e8db400657153e49f9
    std::string path;
    uint64_t mtime;
 diff --git a/src/Event.hh b/src/Event.hh
-index 8d09712e5032cee44450f6ed2de10f6df1b113d6..455bbe0fa5f00be0a03eab7ddb46464ba11ba070 100644
+index 8d09712e5032cee44450f6ed2de10f6df1b113d6..f3816b22dbcafee943090b0bdcb14b387793de10 100644
 --- a/src/Event.hh
 +++ b/src/Event.hh
 @@ -8,6 +8,7 @@
@@ -125,7 +125,7 @@ index 8d09712e5032cee44450f6ed2de10f6df1b113d6..455bbe0fa5f00be0a03eab7ddb46464b
  
  using namespace Napi;
  
-@@ -15,7 +16,16 @@ struct Event {
+@@ -15,7 +16,23 @@ struct Event {
    std::string path;
    bool isCreated;
    bool isDeleted;
@@ -139,21 +139,31 @@ index 8d09712e5032cee44450f6ed2de10f6df1b113d6..455bbe0fa5f00be0a03eab7ddb46464b
 +  // report-1795720890-syuoyi). Every other backend reports a write at the
 +  // write and never sets it.
 +  bool atClose;
-+  Event(std::string path) : path(path), isCreated(false), isDeleted(false), atClose(false) {}
++  // equin: a DIRECTORY renamed to this path, there when the batch was read
++  // (FSEvents: ItemRenamed + ItemIsDir). A recursive backend reporting by
++  // path names only the folder, never what it holds (written under its old
++  // name or elsewhere), so a consumer filtering by extension heard nothing
++  // of it. Handed to JS as `arrivedDir: true`; the file-watcher engine walks
++  // such a folder and reports its entries. Only FSEvents sets it.
++  bool arrivedDir;
++  Event(std::string path) : path(path), isCreated(false), isDeleted(false), atClose(false), arrivedDir(false) {}
  
    Value toJS(const Env& env) {
      EscapableHandleScope scope(env);
-@@ -23,6 +33,9 @@ struct Event {
+@@ -23,6 +40,12 @@ struct Event {
      std::string type = isCreated ? "create" : isDeleted ? "delete" : "update";
      res.Set(String::New(env, "path"), String::New(env, path.c_str()));
      res.Set(String::New(env, "type"), String::New(env, type.c_str()));
 +    if (atClose) {
 +      res.Set(String::New(env, "atClose"), Napi::Boolean::New(env, true));
 +    }
++    if (arrivedDir) {
++      res.Set(String::New(env, "arrivedDir"), Napi::Boolean::New(env, true));
++    }
      return scope.Escape(res);
    }
  };
-@@ -52,6 +65,17 @@ public:
+@@ -52,6 +75,27 @@ public:
      event->isDeleted = true;
    }
  
@@ -168,10 +178,20 @@ index 8d09712e5032cee44450f6ed2de10f6df1b113d6..455bbe0fa5f00be0a03eab7ddb46464b
 +    }
 +  }
 +
++  // equin: the path's event in this batch is a directory renamed into place
++  // (see Event::arrivedDir). A path not in the batch is left alone.
++  void markArrivedDir(std::string path) {
++    std::lock_guard<std::mutex> l(mMutex);
++    auto found = mEvents.find(path);
++    if (found != mEvents.end()) {
++      found->second.arrivedDir = true;
++    }
++  }
++
    size_t size() {
      std::lock_guard<std::mutex> l(mMutex);
      return mEvents.size();
-@@ -61,7 +85,20 @@ public:
+@@ -61,7 +105,20 @@ public:
      std::lock_guard<std::mutex> l(mMutex);
      std::vector<Event> eventsCloneVector;
      for(auto it = mEvents.begin(); it != mEvents.end(); ++it) {
@@ -2010,7 +2030,7 @@ index 3c6a9cdd5c1de26b0eb5c5f2835409098fb601ae..ba5a4bca50aa69b08a5ad45ff43a1c5e
  
  #endif
 diff --git a/src/macos/FSEventsBackend.cc b/src/macos/FSEventsBackend.cc
-index cfda9625fc7d9beb00a0014d87333bf97c130c84..d4850f698e36a6ee62e21e811ea0f5500f1c7c85 100644
+index cfda9625fc7d9beb00a0014d87333bf97c130c84..332e4b1896eeed9e0fb4019ebcc1b1c3c60acd35 100644
 --- a/src/macos/FSEventsBackend.cc
 +++ b/src/macos/FSEventsBackend.cc
 @@ -75,6 +75,12 @@ void FSEventsCallback(
@@ -2026,8 +2046,7 @@ index cfda9625fc7d9beb00a0014d87333bf97c130c84..d4850f698e36a6ee62e21e811ea0f550
      bool isDone = (eventFlags[i] & kFSEventStreamEventFlagHistoryDone) == kFSEventStreamEventFlagHistoryDone;
      bool isDir = (eventFlags[i] & kFSEventStreamEventFlagItemIsDir) == kFSEventStreamEventFlagItemIsDir;
  
-@@ -92,6 +98,16 @@ void FSEventsCallback(
-     if (isDone) {
+@@ -93,6 +99,16 @@ void FSEventsCallback(
        watcher->notify();
        break;
      }
@@ -2043,6 +2062,7 @@ index cfda9625fc7d9beb00a0014d87333bf97c130c84..d4850f698e36a6ee62e21e811ea0f550
 +    }
  
      auto ignoredFlags = IGNORED_FLAGS;
+     if (__builtin_available(macOS 10.13, *)) {
 @@ -144,6 +160,9 @@ void FSEventsCallback(
        }
  
@@ -2053,17 +2073,23 @@ index cfda9625fc7d9beb00a0014d87333bf97c130c84..d4850f698e36a6ee62e21e811ea0f550
      } else {
        // If multiple flags were set, then we need to call `stat` to determine if the file really exists.
        // This helps disambiguate creates, updates, and deletes.
-@@ -178,6 +197,9 @@ void FSEventsCallback(
+@@ -178,6 +197,15 @@ void FSEventsCallback(
          state->tree->add(paths[i], mtime, S_ISDIR(file.st_mode));
          list.create(paths[i]);
        }
 +      if (isContentWritten) {
 +        list.markAtClose(paths[i]);
 +      }
++      // equin: a folder renamed in and still here — its entries are not
++      // reported (see Event::arrivedDir). Read off the stat, not the flags:
++      // a path's flags are ORed over a few seconds.
++      if (isRenamed && S_ISDIR(file.st_mode)) {
++        list.markArrivedDir(paths[i]);
++      }
      }
    }
  
-@@ -246,6 +268,14 @@ void FSEventsBackend::startStream(WatcherRef watcher, FSEventStreamEventId id) {
+@@ -246,6 +274,14 @@ void FSEventsBackend::startStream(WatcherRef watcher, FSEventStreamEventId id) {
  
    FSEventStreamSetExclusionPaths(stream, exclusions);
  
@@ -2078,7 +2104,7 @@ index cfda9625fc7d9beb00a0014d87333bf97c130c84..d4850f698e36a6ee62e21e811ea0f550
    FSEventStreamScheduleWithRunLoop(stream, mRunLoop, kCFRunLoopDefaultMode);
    bool started = FSEventStreamStart(stream);
  
-@@ -253,19 +283,30 @@ void FSEventsBackend::startStream(WatcherRef watcher, FSEventStreamEventId id) {
+@@ -253,19 +289,30 @@ void FSEventsBackend::startStream(WatcherRef watcher, FSEventStreamEventId id) {
    CFRelease(fileWatchPath);
  
    if (!started) {
@@ -2114,7 +2140,7 @@ index cfda9625fc7d9beb00a0014d87333bf97c130c84..d4850f698e36a6ee62e21e811ea0f550
  
    // Unlock once run loop has started.
    CFRunLoopPerformBlock(mRunLoop, kCFRunLoopDefaultMode, ^ {
-@@ -274,6 +315,9 @@ void FSEventsBackend::start() {
+@@ -274,6 +321,9 @@ void FSEventsBackend::start() {
  
    CFRunLoopWakeUp(mRunLoop);
    CFRunLoopRun();
@@ -2124,7 +2150,7 @@ index cfda9625fc7d9beb00a0014d87333bf97c130c84..d4850f698e36a6ee62e21e811ea0f550
  }
  
  FSEventsBackend::~FSEventsBackend() {
-@@ -328,11 +372,34 @@ void FSEventsBackend::subscribe(WatcherRef watcher) {
+@@ -328,11 +378,34 @@ void FSEventsBackend::subscribe(WatcherRef watcher) {
  }
  
  // This function is called by Backend::unwatch which takes a lock on mMutex

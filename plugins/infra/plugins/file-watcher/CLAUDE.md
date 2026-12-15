@@ -337,8 +337,20 @@ and watches every entry — then reports as `create` everything found inside
 (minus `ignore`, read the way parcel reads it). A path may be reported twice;
 consumers key by path. Cost: one more native subscription per folder created
 under the watch, until it is deleted or the watcher stops. FSEvents reports by
-path from one stream and needs none of it. Tests: the moved-in folder cases in
+path from one stream and needs no subscription. Tests: the moved-in folder cases in
 `shared/engine.test.ts` (Linux only; they fail without it).
+
+**`extensions` filters files, never a folder arriving whole.** FSEvents
+reports a folder renamed into the tree as ONE event at its own path, which
+carries no watched extension — the filter dropped it and every file inside
+(a prototype minted by `stageThenRename` never reached the gallery). The
+patched addon marks that event `arrivedDir` (`parcel-addon`), and a filtered
+`subtree` watch walks the folder and reports its entries that pass as
+`create` (`createFolderArrivals` in `shared/new-dirs.ts`: a look, `ignore`
+applied, awaited by `drained()`). Only renamed-in folders: one made in place
+reports its entries itself, so an install filling a tree costs nothing. Not
+covered: a folder moved OUT (one event, dropped) — a consumer that must hear
+it watches without `extensions`.
 
 ## What changed while nobody watched: the journal
 

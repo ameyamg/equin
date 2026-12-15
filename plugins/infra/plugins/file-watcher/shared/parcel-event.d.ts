@@ -16,5 +16,13 @@ declare module "@parcel/watcher" {
      * reports a write at the write) and on what the engine makes up.
      */
     atClose?: true;
+    /**
+     * A DIRECTORY renamed to this path, there when the batch was read
+     * (FSEvents: ItemRenamed — the patched addon, `parcel-addon`). Its entries
+     * are never reported (they were written under another name), so the
+     * engine walks it on a filtered watch (`createFolderArrivals`). Absent on
+     * every other backend.
+     */
+    arrivedDir?: true;
   }
 }

@@ -11,7 +11,7 @@ import {
   readText,
   stageThenRename,
 } from "../../core/internal/helpers";
-import { relPath, type RelPath } from "../../core/internal/rel-path";
+import { joinRel, relPath, type RelPath } from "../../core/internal/rel-path";
 import type { DataChange } from "../../core/internal/types";
 import type {
   DataFilesImpl,
@@ -314,6 +314,41 @@ export function describeDataFilesConformance(
         );
         expect(changedPaths(changes.seen)).not.toContain(
           relPath("ignored.bin"),
+        );
+      } finally {
+        await sub.dispose();
+      }
+    });
+
+    test("watch hears a folder staged and renamed in by its files' new paths, after a sibling went", async () => {
+      // What a prototype mint does (`stageThenRename`): the folder's own name
+      // carries no watched extension, its files do. A sibling and its record
+      // removed first, as an e2e's cleanup does (2026-12-15).
+      const s = await fresh();
+      await s.write(relPath("gone", "a.txt"), "x", w);
+      await s.write(relPath("_rec", "gone.json"), "{}", w);
+      const changes = collectChanges(watchTimeoutMs);
+      const sub = await s.watch(changes.handler);
+      try {
+        await s.remove(relPath("gone"), { ...w, recursive: true });
+        await s.remove(relPath("_rec", "gone.json"), {
+          ...w,
+          recursive: false,
+        });
+        await changes.until((seen) =>
+          changedPaths(seen).includes(relPath("gone", "a.txt")),
+        );
+        const outcome = await stageThenRename(
+          s,
+          relPath("arrived"),
+          async (staging) => {
+            await s.write(joinRel(staging, "a.txt"), "x", w);
+          },
+          writer,
+        );
+        expect(outcome).toBe("renamed");
+        await changes.until((seen) =>
+          changedPaths(seen).includes(relPath("arrived", "a.txt")),
         );
       } finally {
         await sub.dispose();
