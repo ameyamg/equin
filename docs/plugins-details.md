@@ -61837,6 +61837,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/auto-scroll.holdScrollRoom`
           - `primitives/dom/auto-scroll.ScrollParentUnknownError`
           - `primitives/dom/auto-scroll.ScrollRoomHold`
+          - `primitives/dom/element-size.useResizeObserver`
           - `primitives/dom/element-size.useResizeObserverSet`
           - `primitives/kept-state.defineKept`
           - `primitives/kept-state.useKept`
@@ -62904,8 +62905,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useTransitionHold`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --primary`
-            - Imported by: 28 plugins — full list in [`plugins/primitives/plugins/css/plugins/motion/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/motion/REFERENCE.md)
-              - `primitives` ×11
+            - Imported by: 27 plugins — full list in [`plugins/primitives/plugins/css/plugins/motion/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/motion/REFERENCE.md)
+              - `primitives` ×10
               - `apps` ×7
               - `layouts` ×2
               - `map` ×2
@@ -66218,8 +66219,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useResizeObserverSet`
               - `useScrollerPlacement`
           - Cross-plugin:
-            - Imported by: 58 plugins — full list in [`plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md)
-              - `primitives` ×30
+            - Imported by: 57 plugins — full list in [`plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md)
+              - `primitives` ×29
               - `apps` ×18
               - `shell` ×2
               - `active-data/go`
@@ -67192,13 +67193,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/health-report`
           - `tasks/background-supervisors/events/report-streams`
           - `tasks/launch-options`
-    - **`expandable`** — Clamps tall content to a max height and reveals a Show more/less toggle only when the rendered content actually overflows (measured via ResizeObserver, not char/line heuristics).
+    - **`expandable`** — Clamps tall content to a max height and reveals a Show more/less toggle only when the rendered content actually overflows: a collapsible whose FoldMotion peeks (collapsible), its button the hook's trigger, overflow measured by the fold, never guessed from chars or lines.
       - Web:
         - Uses:
-          - `primitives/css/motion.prefersReducedMotion`
+          - `primitives/collapsible.FoldMotion`
+          - `primitives/collapsible.useCollapsible`
           - `primitives/css/spacing.Inset`
           - `primitives/css/spacing.Stack`
-          - `primitives/dom/element-size.useResizeObserver`
           - `ui/icons.Icon`
         - Exports (types): `ExpandableProps`
         - Exports (values): `Expandable`

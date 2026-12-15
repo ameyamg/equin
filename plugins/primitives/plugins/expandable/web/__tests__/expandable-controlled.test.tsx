@@ -1,20 +1,21 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { useState, type ReactNode } from "react";
 import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 
 import { Expandable } from "@plugins/primitives/plugins/expandable/web";
 
-// jsdom reports offsetHeight as 0, so stub a tall content box to engage the clamp
-// and render the toggle. (The no-op ResizeObserver the overflow detection also
-// needs comes from the shared `test/setup.ts` — the one synchronous recompute() in
-// the layout effect is enough to decide overflow under it.)
+// jsdom lays nothing out, so stub the fold's reads: the content is 1000px
+// tall, a box capped inline (the peek's clamp) is as tall as its cap. The
+// fold measures overflow after layout, which jsdom runs at once (the shared
+// `test/setup.ts` brings an inert ResizeObserver).
 beforeAll(() => {
-  Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
-    configurable: true,
-    get() {
-      return 1000;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const cap = parseFloat(this.style.maxHeight);
+      const height = Number.isNaN(cap) ? 1000 : Math.min(cap, 1000);
+      return { height, top: 0, bottom: height } as DOMRect;
     },
-  });
+  );
 });
 
 afterEach(cleanup);
@@ -79,5 +80,30 @@ describe("single-owner expansion survives a wrapper remount", () => {
     expect(screen.getByRole("button").textContent).toContain("Show less");
     expect(document.querySelector("[data-static]")).not.toBeNull();
     expect(document.querySelector("[data-sticky]")).toBeNull();
+  });
+});
+
+describe("the toggle is the fold's trigger", () => {
+  it("reports its state and controls the clamped region", () => {
+    render(<Expandable>{TALL}</Expandable>);
+    const button = screen.getByRole("button");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    const region = document.getElementById(
+      button.getAttribute("aria-controls")!,
+    )!;
+    expect(region.getAttribute("role")).toBe("region");
+    expect(region.style.maxHeight).toBe("192px");
+    expect(region.hasAttribute("data-peek-overflows")).toBe(true);
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.textContent).toContain("Show less");
+  });
+
+  it("offers no button, fade or clip for content that fits", () => {
+    render(<Expandable collapsedHeight={2000}>short</Expandable>);
+    expect(screen.queryByRole("button")).toBeNull();
+    const region = screen.getByRole("region");
+    expect(region.hasAttribute("data-peek-overflows")).toBe(false);
+    expect(region.style.overflow).toBe("");
   });
 });

@@ -3,33 +3,26 @@
 `Expandable` clamps tall content to a max height and reveals a **Show more / Show
 less** toggle — but only when the content **actually overflows** that height.
 
-## Why it exists (measure, don't guess)
+## One fold: a collapsible that peeks
 
-The collapse decision is made by **measuring the content's real rendered height**
-with a `ResizeObserver` (mirroring `collapsible-wrap` / `adaptive-bar` —
-deferred via `requestAnimationFrame`, no timers, no polling), NOT by guessing
-from character counts or hard-newline counts.
+`Expandable` is `useCollapsible` over a `FoldMotion` with
+`peek={`${collapsedHeight}px`}` (`primitives/collapsible`, "A fold that
+peeks"): closed, the content is drawn clamped and fading out at its foot; the
+Show more / Show less button spreads the hook's `triggerProps`, so it reports
+`aria-expanded` and the fold guards (the lint and the run-time fold check) see
+it. The clamp's motion, its reduced-motion handling and the scroller hold are
+the shared fold's — none of it lives here. A controlled `expanded` changed by
+its owner folds with motion like a toggle.
 
-A char/line heuristic is blind to soft-wrapping, font size, and viewport width: a
-long single-paragraph prose block with no hard line-breaks wraps into many visual
-lines and can fill most of the pane while staying under any character threshold —
-so it would never offer a toggle. Measuring the rendered box fixes the entire
-class of bug at once, and also handles async-loaded media (an image that loads and
-grows the content re-fires the observer).
+## Measure, don't guess
 
-## How the measurement stays state-independent
-
-The measured `contentRef` child is **never height-constrained**. The clamp lives
-on its *parent* (`max-height` + `overflow:hidden` + a fade mask), so the child's
-`offsetHeight` always reflects the full natural content height in BOTH collapsed
-and expanded states. The overflow check (`offsetHeight > collapsedHeight + 1`)
-therefore never depends on the current expand state — no flapping at the boundary.
-
-## Motion
-
-A toggle folds the clip between the clamp and the content's height on the
-app's fold clock (`collapsible/core`'s `foldTiming`; instant under reduced
-motion). A controlled `expanded` changed by its owner alone lands at once.
+Whether the content overflows is measured by the fold — the rendered height
+of its content's own boxes (never clamped) against the box clamped to the
+peek, on mount and on every resize — NOT guessed from character or
+hard-newline counts. A char/line heuristic is blind to soft-wrapping, font
+size and viewport width (a long single paragraph wraps tall under any
+character threshold), and to media that load and grow the content. Content
+that fits shows no button, no fade and no clip (`onPeekOverflow`).
 
 ## API
 
@@ -50,13 +43,13 @@ motion). A controlled `expanded` changed by its owner alone lands at once.
 
 ## Plugin reference
 
-- Description: Clamps tall content to a max height and reveals a Show more/less toggle only when the rendered content actually overflows (measured via ResizeObserver, not char/line heuristics).
+- Description: Clamps tall content to a max height and reveals a Show more/less toggle only when the rendered content actually overflows: a collapsible whose FoldMotion peeks (collapsible), its button the hook's trigger, overflow measured by the fold, never guessed from chars or lines.
 - Web:
   - Uses:
-    - `primitives/css/motion.prefersReducedMotion`
+    - `primitives/collapsible.FoldMotion`
+    - `primitives/collapsible.useCollapsible`
     - `primitives/css/spacing.Inset`
     - `primitives/css/spacing.Stack`
-    - `primitives/dom/element-size.useResizeObserver`
     - `ui/icons.Icon`
   - Exports (types): `ExpandableProps`
   - Exports (values): `Expandable`

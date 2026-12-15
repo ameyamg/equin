@@ -313,8 +313,17 @@ caret and undo history survive a toggle). Closed, the clamp's overflow is
 `hidden`, not `clip`, so a caret moving below it scrolls the preview. Without
 `peek`, closed content is folded away and unmounted; a summary/full swap of
 two different contents is still two folds. The fold check sees a peek like any
-fold (mounted closed, it sees the flip). `expandable` clamps read-only content
-with its own Show more button.
+fold (mounted closed, it sees the flip).
+
+Whether the content is taller than its peek is measured (its own boxes'
+rendered height against the box as its clamp holds it, on mount — after
+layout, before the first paint — and on every resize, in the observer's
+delivery so grown content is never painted unclipped), never guessed from
+characters or lines. Open, it is measured only while unknown (a peek mounted
+open): the answer changes nothing drawn until the next close. Content that fits is drawn whole: no fade, no clip, and
+`onPeekOverflow(false)` tells the caller to draw no trigger. `expandable`
+(read-only content behind a Show more button) is this fold: a peek in px, its
+button the hook's trigger.
 
 ## A head pinned over its fold: `PinnedFold`
 
@@ -389,6 +398,7 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `primitives/dom/auto-scroll.holdScrollRoom`
     - `primitives/dom/auto-scroll.ScrollParentUnknownError`
     - `primitives/dom/auto-scroll.ScrollRoomHold`
+    - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/element-size.useResizeObserverSet`
     - `primitives/kept-state.defineKept`
     - `primitives/kept-state.useKept`

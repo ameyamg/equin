@@ -22,7 +22,10 @@ import { foldRegionId, registerFold, type FoldToken } from "./fold-token";
 import { foldTiming } from "../../core";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { startFold } from "./fold-clock";
-import { useResizeObserverSet } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
+import {
+  useResizeObserver,
+  useResizeObserverSet,
+} from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { prefersReducedMotion } from "@plugins/primitives/plugins/css/plugins/motion/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
@@ -272,8 +275,20 @@ export interface FoldMotionProps extends Omit<
    * toggle. Absent: closed content is folded away entirely (and unmounted).
    * With a peek, `warm` and a closed `kind` mean nothing: the content is
    * always mounted. Read once per fold: a changed `peek` applies at the next.
+   *
+   * Whether the content is taller than its peek is measured (its rendered
+   * height, on every resize — never guessed from characters or lines): content
+   * that fits has nothing to unfold, so it neither fades nor is clipped, and
+   * `onPeekOverflow` tells the caller, who draws no trigger for it.
    */
   peek?: string;
+  /**
+   * With a `peek`: called with whether the content is taller than the peek,
+   * once first measured (before the first paint) and whenever that changes —
+   * so a caller offers its trigger only for content that has more to show
+   * (`expandable`'s Show more). Not called without a `peek`.
+   */
+  onPeekOverflow?: (overflows: boolean) => void;
   /**
    * The collapsible region this box is: the token from `contentProps` /
    * `partProps(key)` (spread them, never pass it by hand). The box takes the
@@ -306,17 +321,19 @@ export function FoldMotion({
   onClosed,
   kind = "disclosure",
   peek,
+  onPeekOverflow,
   fold,
   children,
   className,
   style,
   ...props
 }: FoldMotionProps) {
-  const { ref, present, opened } = useFoldMotion(
+  const { ref, present, opened, overflows } = useFoldMotion(
     open,
     peek,
     onOpened,
     onClosed,
+    onPeekOverflow,
   );
   useFoldRegistration(fold, open, opened);
   // A fold-away draws what was open: the children of the last render while
@@ -350,6 +367,9 @@ export function FoldMotion({
         : { id: foldRegionId(fold), role: "region" as const })}
       ref={ref}
       data-state={open ? "open" : "closed"}
+      // A peek's fade is for content cut by the clamp: one that fits shows
+      // whole, unfaded.
+      data-peek-overflows={overflows === true ? "" : undefined}
       // Closed and still mounted: laid out nowhere. Static: the `hidden`
       // attribute (the static snapshot is hidden whole anyway, so its text is
       // what counts). Warm: an inline `display: none`, so no class on the box
@@ -366,11 +386,12 @@ export function FoldMotion({
 }
 
 /**
- * A closed peek's foot fades out over its last lines. The clamp itself is
- * inline, written by the fold (`useFoldMotion`) with the tween that moves it.
+ * A closed peek's foot fades out over its last lines — when the clamp cuts
+ * its content (`data-peek-overflows`). The clamp itself is inline, written by
+ * the fold (`useFoldMotion`) with the tween that moves it.
  */
 const PEEK_FADE =
-  "data-[state=closed]:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_3lh),transparent)]";
+  "data-[state=closed]:data-[peek-overflows]:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_3lh),transparent)]";
 
 /**
  * Registers a mounted `FoldMotion` under its fold token — closed and cold
@@ -425,10 +446,13 @@ function useFoldMotion(
   peek: string | undefined,
   onOpened?: () => void,
   onClosed?: () => void,
+  onPeekOverflow?: (overflows: boolean) => void,
 ) {
   const ref = useRef<HTMLDivElement>(null);
   const onOpenedRef = useLatestRef(onOpened);
   const onClosedRef = useLatestRef(onClosed);
+  const onPeekOverflowRef = useLatestRef(onPeekOverflow);
+  const openRef = useLatestRef(open);
   // Read by a fold when it runs: a changed peek must not replay the last one.
   const peekRef = useLatestRef(peek);
   /** The tween in flight, and the box it runs on. */
@@ -450,11 +474,49 @@ function useFoldMotion(
   const [present, setPresent] = useState(open);
   const [prevOpen, setPrevOpen] = useState(open);
   const [motion, setMotion] = useState<{ opening: boolean } | null>(null);
+  /**
+   * A peek's content taller than its clamp: null until first measured (before
+   * the first paint). What the fade, the resting clip and the caller's
+   * trigger hang on.
+   */
+  const [overflows, setOverflows] = useState<boolean | null>(null);
+  const overflowsRef = useLatestRef(overflows);
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) setPresent(true);
     setMotion({ opening: open });
   }
+
+  /**
+   * Whether a peek's content is taller than its clamp. Closed at rest, the
+   * content's own height (its boxes' span, never capped) against the box as
+   * the APPLIED clamp holds it — a pure read. Open, the clamp is not applied
+   * and the answer cannot change what is drawn, so it is measured only while
+   * not known yet (a peek mounted open), in the write: clamped for the read
+   * and released again, never between other readers' reads. Not while a
+   * tween moves the box (its frame is no rest): a fold settling closed
+   * measures again. The write sets the resting clip (a closed peek whose
+   * content fits clips nothing) and the state.
+   */
+  const measurePeek = (): (() => void) | undefined => {
+    const el = ref.current;
+    const clamp = peekRef.current;
+    if (el === null || clamp === undefined) return;
+    if (running.current !== null || pinned.current) return;
+    const settle = (next: boolean) => {
+      if (!openRef.current && running.current === null && !pinned.current)
+        el.style.overflow = restingOverflow(next);
+      if (next === overflowsRef.current) return;
+      setOverflows(next);
+      onPeekOverflowRef.current?.(next);
+    };
+    if (openRef.current) {
+      if (overflowsRef.current !== null) return;
+      return () => settle(contentHeight(el) > heightAt(el, clamp) + 1);
+    }
+    const next = contentHeight(el) > el.getBoundingClientRect().height + 1;
+    return () => settle(next);
+  };
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -547,14 +609,18 @@ function useFoldMotion(
         }
         running.current = null;
         if (!motion.opening && peek !== undefined) {
-          // Settled at a peek: clamped and clipped, as it rests closed.
+          // Settled at a peek: clamped and clipped, as it rests closed —
+          // unless its content fits the clamp, with nothing to cut.
           el.style.maxHeight = peek;
+          el.style.overflow = restingOverflow(overflowsRef.current);
+          measurePeek()?.();
           onClosedRef.current?.();
           return;
         }
         // Settled open: natural height again, and nothing clipped (a sticky
         // header or a spilling popover inside must not be cut by the fold).
         el.style.overflow = "";
+        measurePeek()?.();
         onOpenedRef.current?.();
       };
     };
@@ -631,7 +697,7 @@ function useFoldMotion(
       run.end();
       unfollow();
     };
-  }, [motion, peekRef, onOpenedRef, onClosedRef, watch]);
+  }, [motion, peekRef, onOpenedRef, onClosedRef, overflowsRef, watch]);
 
   // A peek that starts closed rests at its clamp: capped, its overflow hidden
   // (not clipped: a caret moving below the clamp scrolls the preview). Inline,
@@ -640,8 +706,23 @@ function useFoldMotion(
     const el = ref.current;
     if (peek === undefined || motion !== null || open || el === null) return;
     el.style.maxHeight = peek;
-    el.style.overflow = "hidden";
-  }, [peek, motion, open]);
+    el.style.overflow = restingOverflow(overflowsRef.current);
+  }, [peek, motion, open, overflowsRef]);
+
+  // On mount (after layout, before paint, batched with every other read) and
+  // on every resize of the content's own boxes — re-resolved as they change.
+  // The box itself too: its first measure runs even for content with no box
+  // of its own (bare text). In the observer's own delivery, before paint
+  // (`debounce: false`): content outgrowing the clamp is never painted
+  // unclipped over what follows for a frame.
+  useResizeObserver(
+    () =>
+      peek === undefined || ref.current === null
+        ? null
+        : [ref.current, ...contentBoxes(ref.current)],
+    measurePeek,
+    { deps: [peek], debounce: false },
+  );
 
   // Saw a flip to open while mounted: the unfold this fold drew. A peek is
   // always present: closed, it rests at its clamp.
@@ -649,14 +730,28 @@ function useFoldMotion(
     ref,
     present: present || peek !== undefined,
     opened: motion?.opening === true,
+    overflows: peek === undefined ? null : overflows,
   };
 }
 
-/** The height a box has clamped to `maxHeight` (a peek's), read inline. */
+/**
+ * A closed peek's resting overflow: `hidden` (not `clip`: a caret moving
+ * below the clamp scrolls the preview) while the content is or may be cut;
+ * none once it is measured to fit, so a focus ring or shadow at its edge is
+ * not cut by a clamp that cuts nothing.
+ */
+function restingOverflow(overflows: boolean | null): string {
+  return overflows === false ? "" : "hidden";
+}
+
+/** The height a box has clamped to `maxHeight` (a peek's), its inline cap
+ *  put back after the read — a pure read when it is already that cap. */
 function heightAt(el: HTMLElement, maxHeight: string): number {
+  const prior = el.style.maxHeight;
+  if (prior === maxHeight) return el.getBoundingClientRect().height;
   el.style.maxHeight = maxHeight;
   const height = el.getBoundingClientRect().height;
-  el.style.maxHeight = "";
+  el.style.maxHeight = prior;
   return height;
 }
 
@@ -673,6 +768,13 @@ function contentBoxes(box: Element): Element[] {
     else boxes.push(child);
   }
   return boxes;
+}
+
+/** A fold's content height, whatever its box is capped to: the span of its
+ *  boxes, or — bare text, no box of its own — the box's scroll height. */
+function contentHeight(box: HTMLElement): number {
+  const boxes = contentBoxes(box);
+  return boxes.length === 0 ? box.scrollHeight : contentSpan(boxes);
 }
 
 /** The height the boxes span, first top to last bottom: the content's own,
