@@ -16,6 +16,29 @@ export type ReportKindVariant = RecordNotificationInput["variant"];
 // full row (generic columns + its validated `data` jsonb payload).
 export type ReportRow = typeof _reports.$inferSelect;
 
+/** A running total a kind's filer re-reads: which period it counts, and how many so far. */
+export interface ReportTally {
+  /** The period the total belongs to (an ISO hour start): a new one is news. */
+  period: string;
+  /** The total so far in `period`: only a higher one is news. */
+  count: number;
+}
+
+/**
+ * Whether an occurrence carrying `next` is news against `prev`, the tally of
+ * the row's latest recorded payload (null: no row, or one whose payload
+ * predates the kind's schema): a first sighting, a new period, or a higher
+ * count in the same period.
+ */
+export function tallyIsNews(
+  prev: ReportTally | null,
+  next: ReportTally,
+): boolean {
+  return (
+    prev === null || prev.period !== next.period || next.count > prev.count
+  );
+}
+
 // A report kind is a self-contained contribution: it owns the shape of its
 // jsonb payload (`schema`), how repeats dedup (`fingerprint`), how it presents
 // in the task tag / bell / badge (`meta`), and how its filed task reads
@@ -58,6 +81,15 @@ export interface ReportKindSpec<TData = unknown> {
   // fold it into a message's overflow). Omitted: the kind does not know, and
   // its reports are ranked as background.
   waitedOn?(data: TData): boolean;
+  // For a kind whose filer re-reads a RUNNING TOTAL on a schedule (a count
+  // over a period so far — one tab's loads in this clock hour): the period the
+  // total belongs to and the total. The engine records an occurrence only when
+  // it is news against the row's latest payload — a new period, or a higher
+  // count in the same one (`tallyIsNews`). Re-reading the same total (the
+  // loop stopped, the hour has not ended) writes nothing, rings nothing and
+  // announces nothing: result `unchanged`. Omitted: every call is an
+  // occurrence (a crash that recurs IS news, however identical).
+  tally?(data: TData): ReportTally;
   meta: {
     tag: string;
     notif: string;

@@ -40,6 +40,14 @@ every op's usual range. Counted per tab, it stands out.
 - One report per (kind, app of the route) — the same loop in a fresh tab lands
   on the same report; it names the tab, the route, and everywhere the tab went
   that hour.
+- **Sent once per news, not once per tick**: the kind declares its `tally`
+  (the hour, the count), so the engine records a trip only when its hour is
+  new or its count is higher than the report's latest. A loop that stopped
+  mid-hour is re-read at every tick with the same total and writes nothing,
+  so no supervisor is woken again (report-1797300900-1cu1n1: "50 navigates
+  this hour" sent at every tick until the hour ended). Per report, so a second
+  tab's smaller loop in the same app and hour is news only once it passes the
+  first one's count.
 
 ## What it does not see
 

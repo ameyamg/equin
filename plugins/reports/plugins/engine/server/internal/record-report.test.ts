@@ -33,9 +33,19 @@ import {
   mountProducersForTest,
 } from "@plugins/network/plugins/live/plugins/change-feed/server/testing";
 import type { routeChange } from "@plugins/network/plugins/live/plugins/change-feed/server";
-import { writeReport, type ReportUpsertValues } from "./record-report";
+import { z } from "zod";
+import {
+  readLatestTally,
+  writeReport,
+  type ReportUpsertValues,
+} from "./record-report";
 import { reportsProducer } from "./producer";
-import { _reports } from "@plugins/reports/server";
+import {
+  _reports,
+  tallyIsNews,
+  type ReportKindSpec,
+  type ReportTally,
+} from "@plugins/reports/server";
 import { reportIdKind } from "@plugins/reports/core";
 
 const T0 = new Date("2026-07-11T03:30:00.000Z");
@@ -316,5 +326,71 @@ describe("writeReport (real DB)", () => {
     ]);
     // Counting began at the write, not at the (older) occurrence.
     expect(row?.hourly?.untrackedBefore).toBeGreaterThanOrEqual(writtenAt);
+  });
+
+  // A kind that re-reads a running total (client-rate: one tab's loads in the
+  // clock hour so far): recordReport files an occurrence only when the read
+  // tally is news against the row's latest payload.
+  const hourly = z.object({ hourStart: z.string(), count: z.number() });
+  const tallySpec: ReportKindSpec<z.infer<typeof hourly>> = {
+    kind: "tally-test",
+    schema: hourly,
+    fingerprint: () => "fp-tally",
+    tally: (d) => ({ period: d.hourStart, count: d.count }),
+    meta: { tag: "[t]", notif: "t", variant: "warning", category: "slow-op" },
+    renderTask: () => ({ title: "t", description: "t" }),
+  };
+  const H2 = "2026-12-15T02:00:00.000Z";
+  const H3 = "2026-12-15T03:00:00.000Z";
+  // What recordReport's gate decides for `next`, after the rows written so far.
+  const isNews = async (next: ReportTally): Promise<boolean> => {
+    const prev = await readLatestTally(t.db, tallySpec as ReportKindSpec, {
+      fingerprint: "fp-tally",
+      worktree: "wt-test",
+    });
+    return prev === null || tallyIsNews(prev.tally, next);
+  };
+  const recordTally = async (hourStart: string, count: number) =>
+    await writeReport(
+      values({
+        kind: "tally-test",
+        fingerprint: "fp-tally",
+        data: { hourStart, count },
+      }),
+      t.db,
+    );
+
+  test("a tally kind's first sighting is news", async () => {
+    expect(await isNews({ period: H2, count: 50 })).toBe(true);
+  });
+
+  test("the same hour's total read again is not news; a higher count or a new hour is, once", async () => {
+    await recordTally(H2, 50);
+    // The loop stopped: every later tick of the hour reads 50 again.
+    expect(await isNews({ period: H2, count: 50 })).toBe(false);
+    expect(await isNews({ period: H2, count: 50 })).toBe(false);
+    // Another tab's smaller loop in the same hour and app.
+    expect(await isNews({ period: H2, count: 30 })).toBe(false);
+    // It grew: news, once — after it is recorded, the same total is not.
+    expect(await isNews({ period: H2, count: 51 })).toBe(true);
+    await recordTally(H2, 51);
+    expect(await isNews({ period: H2, count: 51 })).toBe(false);
+    // A new hour is news whatever its count.
+    expect(await isNews({ period: H3, count: 26 })).toBe(true);
+    await recordTally(H3, 26);
+    expect(await isNews({ period: H3, count: 26 })).toBe(false);
+  });
+
+  test("a row whose payload predates the kind's schema says no tally, so the next read is news", async () => {
+    await writeReport(
+      values({ kind: "tally-test", fingerprint: "fp-tally", data: { old: 1 } }),
+      t.db,
+    );
+    const prev = await readLatestTally(t.db, tallySpec as ReportKindSpec, {
+      fingerprint: "fp-tally",
+      worktree: "wt-test",
+    });
+    expect(prev?.tally).toBeNull();
+    expect(await isNews({ period: H2, count: 1 })).toBe(true);
   });
 });

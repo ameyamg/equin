@@ -21,6 +21,11 @@ export const clientRateKind = ReportKind({
   schema: ClientRatePayloadSchema,
   fingerprint: (d: ClientRatePayload) =>
     `client-rate:${d.interaction}:${appOfRoute(d.route)}`,
+  // The monitor re-reads the clock hour so far every 5 min: once a loop stops,
+  // its hour's count stops growing and is not news again until the next hour
+  // (or a bigger count) — report-1797300900-1cu1n1 re-sent "50 navigates this
+  // hour" at every tick until the hour ended.
+  tally: (d: ClientRatePayload) => ({ period: d.hourStart, count: d.count }),
   meta: {
     tag: "[client-rate]",
     notif: "A browser tab is reloading in a loop",

@@ -72538,6 +72538,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ReportNoiseRuleSpec`
       - `ReportRecordedListener`
       - `ReportRow`
+      - `ReportTally`
       - `StormRosterEntry`
       - `StormSummary`
     - Exports (values):
@@ -72552,6 +72553,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ReportNoiseRule`
       - `reportOwnerSink`
       - `ReportRecorded`
+      - `tallyIsNews`
     - Resources:
       - `reports.list` (keyed, window)
       - `reports.list:count` (push)
@@ -72870,8 +72872,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `change-feed-exclusion` "report_trend_days"
           - `db-trigger` "reports.trend"
           - `restart-skip.adopted` "the report fixes the adopted commit contains (deployed)"
-        - Uses: 37 symbols — full list in [`plugins/reports/plugins/engine/REFERENCE.md`](../plugins/reports/plugins/engine/REFERENCE.md)
-          - `reports` ×11
+        - Uses: 39 symbols — full list in [`plugins/reports/plugins/engine/REFERENCE.md`](../plugins/reports/plugins/engine/REFERENCE.md)
+          - `reports` ×13
           - `build/server-build-id` ×4
           - `shell/notifications` ×4
           - `database/db-triggers` ×2

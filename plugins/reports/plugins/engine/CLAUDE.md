@@ -35,7 +35,7 @@ interchangeable:
   there is deliberately no way to remove one.
 
 `recordReport` therefore returns a discriminated `RecordReportResult`
-(`recorded` | `shed` | `collapsed`) — "the engine took ownership" must never
+(`recorded` | `shed` | `collapsed` | `unchanged` | `outbox`) — "the engine took ownership" must never
 read as "recorded with no id".
 
 ## The bell re-alerts; a kind cannot opt out
@@ -93,6 +93,26 @@ name the condition itself (one stranded config); a report retention swept
 takes its standing row with it, so a condition still standing is filed again,
 as a reminder. Serving backend only (it throws elsewhere: the outbox would
 count every hand-off). First user: `debug/config-orphans`.
+
+## A re-read running total is news only when it grew
+
+A monitor that judges a period so far on a schedule (client-rate: one tab's
+loads in this clock hour, every 5 min) re-reads the same total once the
+cause stops, and through plain `recordReport` each look was an occurrence —
+a new `recent` entry, a bell past the cooldown, and a `ReportRecorded`
+announcement, so every watching supervisor was woken again with nothing new
+(report-1797300900-1cu1n1: "50 navigates this hour" re-sent at every tick).
+Such a kind declares `tally(data) → { period, count }` on its `ReportKind`.
+`recordReport` then reads the row's latest payload, under one lock per row,
+and files only news (`tallyIsNews`): no row yet, a new period, or a higher
+count. Anything else returns `{ outcome: "unchanged", reportId }` before the
+shed and fan-out gates — nothing written, rung or announced. The kind
+declares it, so no filer can forget it; a kind without `tally` keeps "every
+call is an occurrence" (an identical crash that recurs IS news).
+
+Not the same as a standing condition (above): a standing report is closed
+when the audit stops seeing it; a tally's report stays, as the history of
+what happened in its period.
 
 ## An occurrence says when the machine had just woken
 
@@ -357,8 +377,8 @@ so out-of-date code does not file reports. See that plugin's CLAUDE.md.
     - `change-feed-exclusion` "report_trend_days"
     - `db-trigger` "reports.trend"
     - `restart-skip.adopted` "the report fixes the adopted commit contains (deployed)"
-  - Uses: 37 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `reports` ×11
+  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `reports` ×13
     - `build/server-build-id` ×4
     - `shell/notifications` ×4
     - `database/db-triggers` ×2

@@ -19,11 +19,13 @@ export {
   ReportKind,
   isReportKindRegistered,
   reportKindCategory,
+  tallyIsNews,
 } from "./internal/report-kinds";
 export type {
   ReportKindSpec,
   ReportKindVariant,
   ReportRow,
+  ReportTally,
 } from "./internal/report-kinds";
 
 export { getReportTitle } from "./internal/get-report-title";

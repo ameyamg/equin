@@ -155,6 +155,7 @@ before it) beside the total, worded by `formatReportActivity`
     - `ReportNoiseRuleSpec`
     - `ReportRecordedListener`
     - `ReportRow`
+    - `ReportTally`
     - `StormRosterEntry`
     - `StormSummary`
   - Exports (values):
@@ -169,6 +170,7 @@ before it) beside the total, worded by `formatReportActivity`
     - `ReportNoiseRule`
     - `reportOwnerSink`
     - `ReportRecorded`
+    - `tallyIsNews`
   - Resources:
     - `reports.list` (keyed, window)
     - `reports.list:count` (push)

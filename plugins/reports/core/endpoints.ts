@@ -23,6 +23,9 @@ export const ReportResultSchema = z.discriminatedUnion("outcome", [
   // no notification. The budget refills next window, so a persistent problem
   // still mints its own row shortly.
   z.object({ outcome: z.literal("collapsed"), stormKind: z.string() }),
+  // A re-read running total that is not news (its kind's `tally`: the same
+  // period, no higher count): nothing written. `reportId` already holds it.
+  z.object({ outcome: z.literal("unchanged"), reportId: z.string() }),
 ]);
 export type ReportResult = z.infer<typeof ReportResultSchema>;
 

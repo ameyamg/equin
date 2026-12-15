@@ -1,5 +1,5 @@
 import { runtimeNamespace } from "@plugins/infra/plugins/runtime-identity/core";
-import { getTableColumns, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, sql } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import type {
   ProducerBuilder,
@@ -28,8 +28,12 @@ import {
   _reports,
   createFanOutGate,
   ReportKind,
+  tallyIsNews,
+  type ReportKindSpec,
+  type ReportTally,
   type StormSummary,
 } from "@plugins/reports/server";
+import { createKeyedMutex } from "@plugins/packages/plugins/keyed-mutex/core";
 import { wakeBefore } from "@plugins/infra/plugins/host/plugins/machine-sleep/server";
 import { pickIncidentBell } from "./incident";
 import { ringBell, type Bell } from "./bell";
@@ -92,6 +96,10 @@ export type RecordReportResult =
   // Folded into a fan-out storm rollup: no row, no notification. `stormKind`
   // is the kind of the rollup report that accounts for it.
   | { outcome: "collapsed"; stormKind: string }
+  // A re-read running total that is not news (the kind's `tally`: same
+  // period, no higher count): nothing written, rung or announced. `reportId`
+  // is the row that already holds it.
+  | { outcome: "unchanged"; reportId: string }
   // Filed from a process that cannot write `reports` (an exec child — a
   // supervised job's body — or a CLI): handed to the report outbox, which
   // main's backend drains and records (`reports/outbox`).
@@ -310,6 +318,41 @@ function toOutbox(input: ReportInput): RecordReportResult {
   return { outcome: "outbox" };
 }
 
+// One tally read-and-write at a time per row (`${worktree}\0${fingerprint}`).
+const tallies = createKeyedMutex("reports.tally");
+
+/**
+ * The tally of a row's latest recorded payload, read through its kind's
+ * `tally` — null when the fingerprint has no row in `worktree`. A row whose
+ * payload no longer parses (recorded before the kind's schema changed) can
+ * say no tally: `tally: null`, so the next occurrence is news. Exported for
+ * the DB-backed suite.
+ */
+export async function readLatestTally(
+  executor: ProducerExecutor,
+  spec: ReportKindSpec,
+  row: { fingerprint: string; worktree: string },
+): Promise<{ id: string; tally: ReportTally | null } | null> {
+  const tallyOf = spec.tally;
+  if (!tallyOf)
+    throw new Error(`readLatestTally: kind "${spec.kind}" declares no tally`);
+  const [found] = await executor
+    .select({ id: _reports.id, data: _reports.data })
+    .from(_reports)
+    .where(
+      and(
+        eq(_reports.fingerprint, row.fingerprint),
+        eq(_reports.worktree, row.worktree),
+      ),
+    );
+  if (!found) return null;
+  const parsed = spec.schema.safeParse(found.data);
+  return {
+    id: found.id,
+    tally: parsed.success ? tallyOf(parsed.data) : null,
+  };
+}
+
 // One report through the row path: its result, and the bell it would ring
 // (null when it rings none — shed, collapsed or rate-limited).
 interface FiledReport {
@@ -322,16 +365,7 @@ async function fileReport(
   // Tell the ReportRecorded listeners (IncidentOptions.announce).
   announce: boolean,
 ): Promise<FiledReport> {
-  const {
-    kind,
-    source,
-    url,
-    userAgent,
-    clientId,
-    buildId,
-    commit,
-    missingFile,
-  } = input;
+  const { kind, source } = input;
   // A page's identical repeats folded into this one body (ReportBody's
   // `occurrences`): counted as that many, written once.
   const occurrences = input.occurrences ?? 1;
@@ -365,8 +399,7 @@ async function fileReport(
   // malformed payload — again, a wiring bug we want surfaced, not swallowed. We
   // store the wire-level `data` (already a Record) so the persisted jsonb keeps
   // the exact shape the kind validated.
-  const data = input.data;
-  const parsed = spec.schema.parse(data);
+  const parsed = spec.schema.parse(input.data);
   // The RAW message, not the clamped one below: the clamp is a display bound,
   // and letting it move would make a report's identity depend on how long its
   // message happened to be.
@@ -374,6 +407,73 @@ async function fileReport(
     message: rawMessage,
     source,
   });
+
+  // A running total re-read on a schedule (the kind declares `tally`) is an
+  // occurrence only when it is news: a new period, or a higher count. Read and
+  // written under one lock per row, so two filers of the same total cannot
+  // both judge it news against the same stale payload.
+  const tallyOf = spec.tally;
+  if (tallyOf) {
+    const next = tallyOf(parsed);
+    const worktree = runtimeNamespace();
+    return await tallies.run(`${worktree}\0${fp}`, async () => {
+      const prev = await runInBackgroundLane(() =>
+        runWithoutProfiling(() =>
+          readLatestTally(db, spec, { fingerprint: fp, worktree }),
+        ),
+      );
+      if (prev !== null && !tallyIsNews(prev.tally, next))
+        return {
+          result: { outcome: "unchanged", reportId: prev.id },
+          bell: null,
+        };
+      return await fileOccurrence({
+        input,
+        spec,
+        fp,
+        rawMessage,
+        occurredAt,
+        occurrences,
+        announce,
+      });
+    });
+  }
+  return await fileOccurrence({
+    input,
+    spec,
+    fp,
+    rawMessage,
+    occurredAt,
+    occurrences,
+    announce,
+  });
+}
+
+// One validated, fingerprinted occurrence past the tally gate: the shed and
+// fan-out gates, the durable write, the announcement and the bell it would ring.
+interface Occurrence {
+  input: ReportInput;
+  spec: ReportKindSpec;
+  fp: string;
+  rawMessage: string;
+  occurredAt: Date;
+  occurrences: number;
+  announce: boolean;
+}
+
+async function fileOccurrence(o: Occurrence): Promise<FiledReport> {
+  const { input, spec, fp, rawMessage, occurredAt, occurrences, announce } = o;
+  const {
+    kind,
+    source,
+    url,
+    userAgent,
+    clientId,
+    buildId,
+    commit,
+    missingFile,
+    data,
+  } = input;
 
   // Duress shed gate — after kind lookup + schema validation + fingerprinting
   // (the cascade key), before any durable work. A shed report skips the
