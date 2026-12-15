@@ -349,7 +349,6 @@ selected tile and the table toggle are device-local, never part of the spec.
   - Uses tokens:
     - `ui/tokens/color-palette --destructive`
     - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --primary`
     - `ui/tokens/color-palette --success`
     - `ui/tokens/shape --spacing`
   - Imported by: `debug/tests`

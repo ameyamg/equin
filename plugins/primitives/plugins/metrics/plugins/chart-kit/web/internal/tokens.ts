@@ -1,6 +1,6 @@
 /**
  * The theme tokens chart chrome is drawn in. Marks take the series' own colour
- * (categorical slots); everything here is neutral or status, and no text ever
+ * (categorical slots, or the one-series chart colour); everything here is neutral or status, and no text ever
  * wears a series colour.
  */
 export const CHART = {

@@ -16,6 +16,7 @@ export {
 } from "./line-path";
 export {
   CATEGORICAL_SLOTS,
+  ONE_SERIES,
   assertChartShape,
   categoricalColor,
   colorSeries,

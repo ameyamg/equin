@@ -20,6 +20,7 @@ import {
   yAxisFormatter,
   numericTooltip,
 } from "@plugins/stats/plugins/commits/web";
+import { ONE_SERIES } from "@plugins/primitives/plugins/metrics/plugins/chart-kit/core";
 
 export function WaitTimeChart({ bucket }: { bucket: PushBucket }) {
   const result = useLive(pushesWaitTime, { bucket });
@@ -62,7 +63,7 @@ export function WaitTimeChart({ bucket }: { bucket: PushBucket }) {
             />
             <Bar
               dataKey="avg"
-              fill="var(--primary)"
+              fill={ONE_SERIES}
               radius={[2, 2, 0, 0]}
               isAnimationActive={false}
             />

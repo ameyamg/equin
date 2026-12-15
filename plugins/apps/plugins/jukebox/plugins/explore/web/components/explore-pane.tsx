@@ -47,6 +47,7 @@ import {
   useLibraryLinks,
   usePlayScope,
 } from "@plugins/apps/plugins/jukebox/plugins/library/web";
+import { ONE_SERIES } from "@plugins/primitives/plugins/metrics/plugins/chart-kit/core";
 
 const checkIcon = symbol("travel-explore");
 
@@ -138,8 +139,8 @@ function Headline({ explore }: { explore: Explore }): ReactNode {
 }
 
 /**
- * A count's shade: the theme's one-hue chart colour (`--chart-hue`, the
- * accent unless the theme sets it) mixed into the empty cell's surface,
+ * A count's shade: the one-series chart colour (`--chart-1`, as every
+ * single-series chart) mixed into the empty cell's surface,
  * darker for more. Square-root scaled, so a genre's
  * quiet years still read against its one busy one; an empty cell is the bare
  * surface.
@@ -147,7 +148,7 @@ function Headline({ explore }: { explore: Explore }): ReactNode {
 function shade(count: number, max: number): string {
   if (count === 0 || max === 0) return "var(--muted)";
   const pct = Math.round(18 + 82 * Math.sqrt(count / max));
-  return `color-mix(in oklab, var(--chart-hue) ${pct}%, var(--muted))`;
+  return `color-mix(in oklab, ${ONE_SERIES} ${pct}%, var(--muted))`;
 }
 
 function Heatmap({

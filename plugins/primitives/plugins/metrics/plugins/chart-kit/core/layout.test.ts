@@ -19,15 +19,31 @@ const s = (key: string, values: (number | null)[]): ChartSeries => ({
 
 describe("colours", () => {
   it("assigns categorical slots in fixed order, keeping explicit colours", () => {
-    const out = colorSeries([
-      s("a", [1]),
-      { ...s("b", [1]), color: "red" },
-      s("c", [1]),
-    ]);
+    const out = colorSeries(
+      [s("a", [1]), { ...s("b", [1]), color: "red" }, s("c", [1])],
+      false,
+    );
     expect(out.map((x) => x.color)).toEqual([
       "var(--categorical-1)",
       "red",
       "var(--categorical-3)",
+    ]);
+  });
+
+  it("draws a chart's only series in the one-series colour, unless pinned", () => {
+    expect(colorSeries([s("a", [1])], false).map((x) => x.color)).toEqual([
+      "var(--chart-1)",
+    ]);
+    expect(
+      colorSeries([{ ...s("a", [1]), color: "red" }], false).map(
+        (x) => x.color,
+      ),
+    ).toEqual(["red"]);
+  });
+
+  it("keeps a split's lone member on its categorical slot", () => {
+    expect(colorSeries([s("a", [1])], true).map((x) => x.color)).toEqual([
+      "var(--categorical-1)",
     ]);
   });
 

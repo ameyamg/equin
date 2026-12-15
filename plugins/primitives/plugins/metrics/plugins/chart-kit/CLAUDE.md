@@ -38,9 +38,14 @@ data:
   - A line segment into the partial bucket is dashed `3 3`.
   - The tooltip and the table say "(so far)".
 - **Colours:**
-  - Series take `var(--categorical-N)` in fixed order and never cycle.
+  - A chart with one series (a lone TimeChart series unless `split`, every Histogram, a
+    Sparkline's dot) draws in the chart palette's first slot
+    (`var(--chart-1)`, `ONE_SERIES`), the same on every chart — never the
+    app's accent; a theme recolours it through the chart palette. Histogram takes
+    no colour, and Sparkline only a `muted` flag.
+  - Several series take `var(--categorical-N)` in fixed order and never cycle.
   - Past 10 series, the tail folds into "Other (k)" on slot 10 (`foldSeries`). A folded bucket with any `null` is `null`.
-  - Pass `color` to pin an entity's colour.
+  - Pass `color` on a series to pin an entity's colour.
   - Chrome uses neutral and status tokens (`web/internal/tokens.ts`): `--border`, `--faint-foreground`, `--muted-foreground`, `--hover-fill`, `--card`, `--success`, `--destructive`.
   - Text never wears a series colour. A `KeyMark` beside the text carries identity.
 - **Accessibility:**
@@ -69,7 +74,7 @@ theme CSS, so they render on a bare page as well as in the app.
 
 ## Plugin reference
 
-- Description: Hand-rolled SVG chart kit, knowing nothing about metrics: TimeChart (area / line / stack / mirror / net, a dashed compare line, gaps for null, partial buckets drawn lighter / dashed, hover + keyboard tooltip, onPick), Sparkline, Histogram, the ChartTable twin, ChartOrTable and ChartState (loading / empty / error at chart height). Series take --categorical-1…10 in fixed order, the tail folding into Other; chrome is neutral tokens.
+- Description: Hand-rolled SVG chart kit, knowing nothing about metrics: TimeChart (area / line / stack / mirror / net, a dashed compare line, gaps for null, partial buckets drawn lighter / dashed, hover + keyboard tooltip, onPick), Sparkline, Histogram, the ChartTable twin, ChartOrTable and ChartState (loading / empty / error at chart height). A chart with one series draws in the chart palette's first slot (--chart-1); several series take --categorical-1…10 in fixed order, the tail folding into Other; chrome is neutral tokens.
 - Web:
   - Uses:
     - `primitives/css/center.Center`
@@ -104,6 +109,7 @@ theme CSS, so they render on a bare page as well as in the app.
     - `TimeChart`
 - Cross-plugin:
   - Uses tokens:
+    - `ui/tokens/chart --chart-1`
     - `ui/tokens/color-palette --border`
     - `ui/tokens/color-palette --card`
     - `ui/tokens/color-palette --destructive`
@@ -117,9 +123,15 @@ theme CSS, so they render on a bare page as well as in the app.
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-caption`
   - Imported by:
+    - `apps/deploy/analytics/dashboard`
     - `apps/home/usage-fields`
+    - `apps/jukebox/explore`
+    - `debug/health-monitor`
     - `debug/tests`
     - `primitives/metrics`
+    - `stats/commits`
+    - `stats/cost`
+    - `stats/pushes`
 - Core:
   - Exports (types):
     - `ChartBucket`
@@ -146,6 +158,7 @@ theme CSS, so they render on a bare page as well as in the app.
     - `niceTicks`
     - `NO_VALUE`
     - `offsetBarPath`
+    - `ONE_SERIES`
     - `stackSegments`
     - `stackTotal`
     - `valueDomain`

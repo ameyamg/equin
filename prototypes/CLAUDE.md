@@ -101,7 +101,8 @@ A theme is one way to close a difference, never the whole job.
    - `sidebar-metrics`: `sidebarHeading*` (case, tracking, role, emphasis,
      family)
    - `type-scale`: `*Headline` for page titles, `lineHeightBase`
-   - `chart`: `chartHue`
+   - `chart`: the palette (`chart-1` … `chart-5`; `chart-1` is every
+     one-series chart's colour — charts never follow the accent)
    - `data-view`: `listTitle`
    - `shape`: [pill buttons](../plugins/ui/plugins/tokens/plugins/shape/CLAUDE.md#pill-buttons),
      `radiusNavRow`

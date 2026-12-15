@@ -25,6 +25,7 @@ import { useShowEmptyDays } from "@plugins/stats/web";
 import { formatUsd } from "@plugins/fields/plugins/money/core";
 import { formatUsdCompact } from "@plugins/stats/plugins/cost/plugins/format/core";
 import { useScope } from "./use-scope";
+import { ONE_SERIES } from "@plugins/primitives/plugins/metrics/plugins/chart-kit/core";
 
 export function CumulativeCostChart() {
   const { scope } = useScope();
@@ -72,7 +73,7 @@ function CumulativeCostBody({ days }: { days: readonly CostDay[] }) {
           <Line
             type="monotone"
             dataKey="cost"
-            stroke="var(--primary)"
+            stroke={ONE_SERIES}
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 4 }}

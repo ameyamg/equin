@@ -110,6 +110,13 @@ mentions keeps its schema defaults — never another scope's choice — so a
 partial theme is safe. A cycle or a missing `extends` target throws; the write
 path refuses both, so a throw is a bug.
 
+A token may declare `tunedDarkDefault: { value, forDefaultOf }`: a dark default
+tuned for the group's own dark default of another token, painted only while
+that token resolves to its default (else its `darkDefault`). The color
+palette's `primaryText` uses it: the default primary is too deep to read as
+text on the dark surface, so the default theme lifts it, while any theme that
+sets its own primary is followed (`var(--primary)`).
+
 **A code theme carries its groups.** The groups a scope paints and resolves
 over are its registered ones (`ThemeEngine.TokenGroup`) plus every group a
 contributed theme, sub-theme or fixed theme names (`paintedTokenGroups`, read

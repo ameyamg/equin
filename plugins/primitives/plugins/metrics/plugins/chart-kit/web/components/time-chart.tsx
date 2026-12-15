@@ -34,8 +34,17 @@ export interface TimeChartProps {
   /** The chart's accessible name (what it plots). */
   label: string;
   buckets: readonly ChartBucket[];
-  /** Up to 10 series draw on their own categorical slot; the tail folds into "Other". */
+  /**
+   * One series draws in the theme's one-series chart colour (`--chart-1`); up
+   * to 10 draw on their own categorical slot, the tail folding into "Other".
+   */
   series: readonly ChartSeries[];
+  /**
+   * The series are the members of a split (one per key of an open set): each
+   * keeps its categorical slot even when it is the only one, so its hue does
+   * not change when a sibling appears. Default false.
+   */
+  split?: boolean;
   kind: TimeChartKind;
   /** The previous period, as a dashed neutral line. */
   compare?: ChartCompare | null;
@@ -77,6 +86,7 @@ export function TimeChart({
   label,
   buckets,
   series: rawSeries,
+  split = false,
   kind,
   compare = null,
   unit = "count",
@@ -87,7 +97,7 @@ export function TimeChart({
 }: TimeChartProps): ReactNode {
   const n = buckets.length;
   assertChartShape(kind, n, rawSeries, compare);
-  const series = colorSeries(foldSeries(rawSeries));
+  const series = colorSeries(foldSeries(rawSeries), split);
 
   const [ref, width] = useElementSize((s) => s.width);
   const W = Math.max(width, MIN_WIDTH);

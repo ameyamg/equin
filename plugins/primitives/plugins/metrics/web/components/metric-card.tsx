@@ -141,6 +141,7 @@ export function MetricCard({
             entry={entry}
             data={data}
             kind={chart}
+            split={split !== null}
             cumulative={isCumulative}
             showCompare={split === null && context.compare}
             asTable={asTable}
@@ -167,6 +168,7 @@ function SeriesBody({
   entry,
   data,
   kind,
+  split,
   cumulative,
   showCompare,
   asTable,
@@ -175,6 +177,8 @@ function SeriesBody({
   entry: CatalogMetric;
   data: SeriesResult;
   kind: TimeChartKind;
+  /** The series are a split's members, not the one total. */
+  split: boolean;
   cumulative: boolean;
   showCompare: boolean;
   asTable: boolean;
@@ -191,6 +195,7 @@ function SeriesBody({
       asTable={asTable}
       label={entry.label}
       kind={kind}
+      split={split}
       unit={entry.unit}
       height={CARD_CHART_HEIGHT}
       buckets={data.buckets}

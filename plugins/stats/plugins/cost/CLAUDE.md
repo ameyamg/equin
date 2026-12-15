@@ -167,7 +167,6 @@ as ccusage reads it.
     - `ui/tokens/color-palette --background`
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --primary`
     - `ui/tokens/density --space-md`
     - `ui/tokens/font-family --font-mono`
     - `ui/tokens/shape --radius`

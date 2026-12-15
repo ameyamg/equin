@@ -23,6 +23,7 @@ import {
   yAxisFormatter,
   numericTooltip,
 } from "./chart-primitives";
+import { ONE_SERIES } from "@plugins/primitives/plugins/metrics/plugins/chart-kit/core";
 
 interface Point {
   x: string;
@@ -57,38 +58,38 @@ function CumulativeCommitsBody({ rawPoints }: { rawPoints: Point[] }) {
   );
   return (
     <ResponsiveContainer width="100%" height="100%">
-          <LineChart
-            data={points}
-            margin={{ top: 8, right: 16, bottom: 8, left: 0 }}
-          >
-            <CartesianGrid {...gridProps} />
+      <LineChart
+        data={points}
+        margin={{ top: 8, right: 16, bottom: 8, left: 0 }}
+      >
+        <CartesianGrid {...gridProps} />
         <XAxis dataKey="x" {...axisProps} minTickGap={32} />
-            <YAxis
-              {...axisProps}
-              allowDecimals={false}
-              width={48}
-              tickFormatter={yAxisFormatter}
-            />
-            <Tooltip
-              isAnimationActive={false}
-              contentStyle={tooltipContentStyle}
-              labelStyle={tooltipLabelStyle}
-              cursor={lineCursor}
+        <YAxis
+          {...axisProps}
+          allowDecimals={false}
+          width={48}
+          tickFormatter={yAxisFormatter}
+        />
+        <Tooltip
+          isAnimationActive={false}
+          contentStyle={tooltipContentStyle}
+          labelStyle={tooltipLabelStyle}
+          cursor={lineCursor}
           formatter={numericTooltip((value) => [
-                tooltipNumberFormatter(value),
-                valueLabel,
+            tooltipNumberFormatter(value),
+            valueLabel,
           ])}
-            />
-            <Line
-              type="monotone"
-              dataKey="count"
-              stroke="var(--primary)"
-              strokeWidth={2}
-              dot={false}
-              activeDot={{ r: 4 }}
-              isAnimationActive={false}
-            />
-          </LineChart>
+        />
+        <Line
+          type="monotone"
+          dataKey="count"
+          stroke={ONE_SERIES}
+          strokeWidth={2}
+          dot={false}
+          activeDot={{ r: 4 }}
+          isAnimationActive={false}
+        />
+      </LineChart>
     </ResponsiveContainer>
   );
 }

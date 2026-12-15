@@ -19,6 +19,7 @@ import {
 import { previousPeriodLabel } from "../internal/format";
 import type { Kpi } from "../internal/kpis";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
+import { ONE_SERIES } from "@plugins/primitives/plugins/metrics/plugins/chart-kit/core";
 
 // Chart chrome in theme tokens only — the pattern `stats/commits` established.
 const axisProps = {
@@ -126,12 +127,11 @@ export function TrendChart({
               />
             ))
           ) : (
-            // One series: the theme's one-hue chart colour, which follows the
-            // app's accent unless the theme sets it apart.
+            // One series: the one-series chart colour every chart shares.
             <Line
               name={kpi.label}
               dataKey="current"
-              stroke="var(--chart-hue)"
+              stroke={ONE_SERIES}
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 4 }}

@@ -79,9 +79,7 @@ These are interim values: metrics P2/P3 replace them.
 - Machine:
   - Uses: `network/live.serveValue`
 - Cross-plugin:
-  - Uses tokens:
-    - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --primary`
+  - Uses tokens: `ui/tokens/color-palette --muted-foreground`
 - Shared:
   - Exports (types): `PushBucket`
   - Exports (values):

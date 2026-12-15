@@ -21,9 +21,11 @@ export interface ChartSeries {
   key: string;
   label: string;
   /**
-   * A CSS colour. Omitted → the series' categorical slot by its index
-   * (`var(--categorical-<i+1>)`). Colour follows the entity: keep a series at
-   * the same index when a filter hides its neighbours.
+   * A CSS colour. Omitted → the theme's one-series chart colour
+   * (`var(--chart-1)`) when it is the chart's only series, else its
+   * categorical slot by its index (`var(--categorical-<i+1>)`). Colour follows
+   * the entity: keep a series at the same index when a filter hides its
+   * neighbours, and pin `color` for an entity that must keep its hue alone.
    */
   color?: string;
   values: readonly ChartValue[];

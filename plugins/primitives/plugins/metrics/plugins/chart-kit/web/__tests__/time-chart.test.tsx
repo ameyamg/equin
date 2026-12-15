@@ -85,6 +85,19 @@ describe("TimeChart bars", () => {
     expect(fills).toEqual(["var(--categorical-1)", "var(--categorical-2)"]);
   });
 
+  it("draws a single series in the one-series chart colour", () => {
+    const { container } = render(
+      <TimeChart
+        label="x"
+        kind="stack"
+        buckets={buckets(1)}
+        series={[series("a", [3])]}
+      />,
+    );
+    const fills = [...bars(container)].map((b) => b.getAttribute("fill"));
+    expect(fills).toEqual(["var(--chart-1)"]);
+  });
+
   it("draws net bars in the positive / negative tokens", () => {
     const { container } = render(
       <TimeChart

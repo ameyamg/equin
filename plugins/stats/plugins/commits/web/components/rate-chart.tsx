@@ -29,6 +29,7 @@ import {
   yAxisFormatter,
   numericTooltip,
 } from "./chart-primitives";
+import { ONE_SERIES } from "@plugins/primitives/plugins/metrics/plugins/chart-kit/core";
 
 const BUCKETS: { id: CommitBucket; label: string }[] = [
   { id: "hour", label: "Hour" },
@@ -80,35 +81,35 @@ function CommitsRateBody({
   );
   return (
     <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={points}
-              margin={{ top: 8, right: 16, bottom: 8, left: 0 }}
-            >
-              <CartesianGrid {...gridProps} />
+      <BarChart
+        data={points}
+        margin={{ top: 8, right: 16, bottom: 8, left: 0 }}
+      >
+        <CartesianGrid {...gridProps} />
         <XAxis dataKey="x" {...axisProps} minTickGap={32} />
-              <YAxis
-                {...axisProps}
-                allowDecimals={false}
-                width={48}
-                tickFormatter={yAxisFormatter}
-              />
-              <Tooltip
-                isAnimationActive={false}
-                contentStyle={tooltipContentStyle}
-                labelStyle={tooltipLabelStyle}
-                cursor={barCursor}
+        <YAxis
+          {...axisProps}
+          allowDecimals={false}
+          width={48}
+          tickFormatter={yAxisFormatter}
+        />
+        <Tooltip
+          isAnimationActive={false}
+          contentStyle={tooltipContentStyle}
+          labelStyle={tooltipLabelStyle}
+          cursor={barCursor}
           formatter={numericTooltip((value) => [
-                  tooltipNumberFormatter(value),
-                  valueLabel,
+            tooltipNumberFormatter(value),
+            valueLabel,
           ])}
-              />
-              <Bar
-                dataKey="count"
-                fill="var(--primary)"
-                radius={[2, 2, 0, 0]}
-                isAnimationActive={false}
-              />
-            </BarChart>
+        />
+        <Bar
+          dataKey="count"
+          fill={ONE_SERIES}
+          radius={[2, 2, 0, 0]}
+          isAnimationActive={false}
+        />
+      </BarChart>
     </ResponsiveContainer>
   );
 }

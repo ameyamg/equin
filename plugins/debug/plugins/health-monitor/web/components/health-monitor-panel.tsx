@@ -47,6 +47,7 @@ import {
 } from "@plugins/debug/plugins/sentinel/plugins/machine-usage/core";
 import { healthMonitorSeries } from "../../shared/resources";
 import type { HealthData, HealthSeries, HostSample } from "../../core";
+import { ONE_SERIES } from "@plugins/primitives/plugins/metrics/plugins/chart-kit/core";
 
 const SAMPLE_BUCKET_MS = 10_000; // align spikes to the 10s sample grid
 
@@ -231,7 +232,7 @@ function BackendSection({ series }: { series: HealthSeries }): ReactElement {
           data={rows}
           markers={markers}
           lines={[
-            { key: "eventLoopP99Ms", label: "p99", color: "var(--primary)" },
+            { key: "eventLoopP99Ms", label: "p99", color: ONE_SERIES },
             {
               key: "eventLoopMaxMs",
               label: "max",
@@ -254,7 +255,7 @@ function BackendSection({ series }: { series: HealthSeries }): ReactElement {
             // bytes — the paging-victimhood signal. Optional field ⇒ gaps on
             // pre-cutover samples, like monitorMs below.
             { key: "residentMb", label: "resident", color: "var(--warning)" },
-            { key: "heapUsedMb", label: "heap used", color: "var(--primary)" },
+            { key: "heapUsedMb", label: "heap used", color: ONE_SERIES },
           ]}
         />
       </Grid>
@@ -275,7 +276,7 @@ function BackendSection({ series }: { series: HealthSeries }): ReactElement {
           data={rows}
           markers={markers}
           lines={[
-            { key: "monitorOps", label: "ops", color: "var(--primary)" },
+            { key: "monitorOps", label: "ops", color: ONE_SERIES },
             { key: "monitorMs", label: "ms", color: "var(--warning)" },
           ]}
         />
@@ -389,7 +390,7 @@ function HostSection({
           label="Load average"
           data={rows}
           lines={[
-            { key: "loadAvg1", label: "1m", color: "var(--primary)" },
+            { key: "loadAvg1", label: "1m", color: ONE_SERIES },
             { key: "loadAvg5", label: "5m", color: "var(--warning)" },
           ]}
         />
@@ -399,9 +400,7 @@ function HostSection({
         <ChartBlock
           label="CPU busy (%)"
           data={rows}
-          lines={[
-            { key: "cpuBusyPct", label: "busy %", color: "var(--primary)" },
-          ]}
+          lines={[{ key: "cpuBusyPct", label: "busy %", color: ONE_SERIES }]}
         />
         <ChartBlock
           label="Free memory (MB) · swap-out (pages/s)"
@@ -581,16 +580,16 @@ export function HealthMonitorPanel(): ReactElement {
 
   return (
     <Stack gap="xl">
-        <HostSection samples={data.hostSamples} />
-        <OwnersSection samples={data.ownerSamples} />
-        <BackendsSection series={data.series} now={data.readAtMs} />
-        {data.series.length === 0 ? (
-          <Placeholder>
-            No health samples yet — the sampler warms up within ~10s.
-          </Placeholder>
-        ) : (
-          data.series.map((s) => <BackendSection key={s.worktree} series={s} />)
-        )}
+      <HostSection samples={data.hostSamples} />
+      <OwnersSection samples={data.ownerSamples} />
+      <BackendsSection series={data.series} now={data.readAtMs} />
+      {data.series.length === 0 ? (
+        <Placeholder>
+          No health samples yet — the sampler warms up within ~10s.
+        </Placeholder>
+      ) : (
+        data.series.map((s) => <BackendSection key={s.worktree} series={s} />)
+      )}
     </Stack>
   );
 }

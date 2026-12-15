@@ -1,5 +1,5 @@
 import type { TokenGroupSpec, TokenGroupFragment } from "./define-token-group";
-import { mergeGroupValues } from "./merge-group-values";
+import { mergeGroupValues, type GroupLayer } from "./merge-group-values";
 import {
   NEUTRAL_COLOR_ADJUSTMENT,
   type ColorAdjustment,
@@ -60,14 +60,9 @@ export function resolveTheme(
   const chain = extendsChain(id, themesById);
   const groupsById = indexGroups(groups);
 
-  const values: Record<string, GroupValues> = {};
-  for (const group of groups) {
-    values[group.id] = mergeGroupValues(
-      group.schema,
-      { light: {}, dark: {} },
-      {},
-    );
-  }
+  const layers = new Map<string, GroupLayer[]>(
+    groups.map((group) => [group.id, []]),
+  );
 
   const skipped: SkippedThemeValue[] = [];
   for (const theme of chain) {
@@ -90,12 +85,13 @@ export function resolveTheme(
           tokens: unknownTokens,
         });
       }
-      values[group.id] = mergeGroupValues(
-        group.schema,
-        values[group.id]!,
-        known,
-      );
+      layers.get(group.id)!.push(known);
     }
+  }
+
+  const values: Record<string, GroupValues> = {};
+  for (const group of groups) {
+    values[group.id] = mergeGroupValues(group.schema, layers.get(group.id)!);
   }
 
   const colorAdjust =

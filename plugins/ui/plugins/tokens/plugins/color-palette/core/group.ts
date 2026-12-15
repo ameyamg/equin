@@ -141,12 +141,20 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
   // mark), apart from `primary`, which is a FILL first (every primary button,
   // read with `primaryForeground` on it). One value cannot serve both on a dark
   // surface: a fill dark enough for a near-white label at 4.5:1 is too dark to
-  // read at 4.5:1 against the surface. Default = the fill, as every text use
-  // painted before; a theme with a deep primary lifts this. (The status
-  // colours split the other way — they are text first, their fills are the
-  // `*Solid` tokens below.)
+  // read at 4.5:1 against the surface. Light: the fill, which reads on a light
+  // surface. Dark: the default primary (L 0.44) reads at 2.3:1 on the card, so
+  // while a theme keeps it, its text form is the same hue lifted to L 0.70
+  // (6.8:1 on the card, 7.5:1 on the background, 5.7:1 on muted); a theme that
+  // sets its own primary is followed (`var(--primary)`) and lifts this itself
+  // when its primary is deep. (The status colours split the other way — they
+  // are text first, their fills are the `*Solid` tokens below.)
   primaryText: {
     default: "var(--primary)",
+    darkDefault: "var(--primary)",
+    tunedDarkDefault: {
+      value: "oklch(0.7 0.11 240)",
+      forDefaultOf: "primary",
+    },
     label: "Primary as text",
   },
   // Emphasised text above body text: a conversation pane's title.

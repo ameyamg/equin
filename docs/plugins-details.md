@@ -2467,7 +2467,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Uses tokens:
                   - `ui/tokens/chart --chart-1`
                   - `ui/tokens/chart --chart-3`
-                  - `ui/tokens/chart --chart-hue`
                   - `ui/tokens/color-palette --border`
                   - `ui/tokens/color-palette --destructive`
                   - `ui/tokens/color-palette --foreground`
@@ -9331,7 +9330,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.Icon`
           - Cross-plugin:
             - Uses tokens:
-              - `ui/tokens/chart --chart-hue`
               - `ui/tokens/color-palette --foreground`
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/shape --radius`
@@ -34458,7 +34456,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens:
           - `ui/tokens/color-palette --destructive`
           - `ui/tokens/color-palette --muted-foreground`
-          - `ui/tokens/color-palette --primary`
           - `ui/tokens/color-palette --success`
           - `ui/tokens/color-palette --warning`
           - `ui/tokens/shape --spacing`
@@ -64123,7 +64120,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 430 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 429 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×115
               - `ui/tokens/density` ×97
               - `ui/tokens/color-palette` ×71
@@ -64135,7 +64132,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/categorical` ×11
               - `ui/tokens/sidebar-palette` ×11
               - `ui/tokens/material` ×7
-              - `ui/tokens/chart` ×6
+              - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
             - Imported by: 534 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
@@ -68612,14 +68609,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens:
           - `ui/tokens/color-palette --destructive`
           - `ui/tokens/color-palette --muted-foreground`
-          - `ui/tokens/color-palette --primary`
           - `ui/tokens/color-palette --success`
           - `ui/tokens/shape --spacing`
         - Imported by: `debug/tests`
       - Exemptions:
         - Exempts itself from: `date-format/no-raw-date-format` — `core/intervals.ts` (sanctioned)
       - Plugins:
-        - **`chart-kit`** — Hand-rolled SVG chart kit, knowing nothing about metrics: TimeChart (area / line / stack / mirror / net, a dashed compare line, gaps for null, partial buckets drawn lighter / dashed, hover + keyboard tooltip, onPick), Sparkline, Histogram, the ChartTable twin, ChartOrTable and ChartState (loading / empty / error at chart height). Series take --categorical-1…10 in fixed order, the tail folding into Other; chrome is neutral tokens.
+        - **`chart-kit`** — Hand-rolled SVG chart kit, knowing nothing about metrics: TimeChart (area / line / stack / mirror / net, a dashed compare line, gaps for null, partial buckets drawn lighter / dashed, hover + keyboard tooltip, onPick), Sparkline, Histogram, the ChartTable twin, ChartOrTable and ChartState (loading / empty / error at chart height). A chart with one series draws in the chart palette's first slot (--chart-1); several series take --categorical-1…10 in fixed order, the tail folding into Other; chrome is neutral tokens.
           - Web:
             - Uses:
               - `primitives/css/center.Center`
@@ -68654,6 +68650,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `TimeChart`
           - Cross-plugin:
             - Uses tokens:
+              - `ui/tokens/chart --chart-1`
               - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --card`
               - `ui/tokens/color-palette --destructive`
@@ -68667,9 +68664,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-caption`
             - Imported by:
+              - `apps/deploy/analytics/dashboard`
               - `apps/home/usage-fields`
+              - `apps/jukebox/explore`
+              - `debug/health-monitor`
               - `debug/tests`
               - `primitives/metrics`
+              - `stats/commits`
+              - `stats/cost`
+              - `stats/pushes`
           - Core:
             - Exports (types):
               - `ChartBucket`
@@ -68696,6 +68699,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `niceTicks`
               - `NO_VALUE`
               - `offsetBarPath`
+              - `ONE_SERIES`
               - `stackSegments`
               - `stackTotal`
               - `valueDomain`
@@ -75497,7 +75501,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --muted-foreground`
           - `ui/tokens/color-palette --popover`
           - `ui/tokens/color-palette --popover-foreground`
-          - `ui/tokens/color-palette --primary`
           - `ui/tokens/shape --spacing`
           - `ui/tokens/type-scale --font-weight-medium`
         - Imported by:
@@ -75581,7 +75584,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --background`
           - `ui/tokens/color-palette --foreground`
           - `ui/tokens/color-palette --muted-foreground`
-          - `ui/tokens/color-palette --primary`
           - `ui/tokens/density --space-md`
           - `ui/tokens/font-family --font-mono`
           - `ui/tokens/shape --radius`
@@ -75649,9 +75651,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Machine:
         - Uses: `network/live.serveValue`
       - Cross-plugin:
-        - Uses tokens:
-          - `ui/tokens/color-palette --muted-foreground`
-          - `ui/tokens/color-palette --primary`
+        - Uses tokens: `ui/tokens/color-palette --muted-foreground`
       - Shared:
         - Exports (types): `PushBucket`
         - Exports (values):
@@ -81714,15 +81714,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ChartTokenValues`
             - Exports (values): `chartGroup`
           - Cross-plugin:
-            - Uses tokens: `ui/tokens/color-palette --primary-text`
             - Tokens used by:
               - `apps/deploy/analytics/dashboard`
-              - `apps/jukebox/explore`
               - `apps/mail/facts`
               - `apps/website/pages/plugin-system`
               - `apps/website/pages/vision`
               - `apps/website/shell`
               - `primitives/css/ui-kit`
+              - `primitives/metrics/chart-kit`
               - `stats/scoreboard`
             - Imported by:
               - `apps/deploy/shell`
@@ -81800,14 +81799,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 616 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 615 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×153
               - `conversations` ×95
               - `primitives` ×90
               - `debug` ×45
               - `page` ×34
-              - `ui` ×28
               - `plugin-meta` ×27
+              - `ui` ×27
               - `tasks` ×20
               - `reports` ×18
               - `fields` ×15

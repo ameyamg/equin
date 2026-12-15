@@ -19,6 +19,7 @@ import {
 import { useLive } from "@plugins/network/plugins/live/web";
 import { costDistribution } from "../../shared/values";
 import { useScope } from "./use-scope";
+import { ONE_SERIES } from "@plugins/primitives/plugins/metrics/plugins/chart-kit/core";
 
 export function CostDistributionChart() {
   const { scope } = useScope();
@@ -50,7 +51,7 @@ export function CostDistributionChart() {
               <Bar
                 dataKey="count"
                 name="Conversations"
-                fill="#2563eb"
+                fill={ONE_SERIES}
                 isAnimationActive={false}
               />
             </BarChart>

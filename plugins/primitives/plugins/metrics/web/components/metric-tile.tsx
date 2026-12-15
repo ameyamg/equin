@@ -97,10 +97,7 @@ function TileBody({
           )}
         </Stack>
       </Fill>
-      <Sparkline
-        values={values}
-        color={selected ? "var(--primary)" : "var(--muted-foreground)"}
-      />
+      <Sparkline values={values} muted={!selected} />
     </Stack>
   );
 }

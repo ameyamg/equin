@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useElementSize } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import {
-  categoricalColor,
+  ONE_SERIES,
   formatAxis,
   formatValue,
   linearScale,
@@ -29,8 +29,6 @@ export interface HistogramProps {
   bins: readonly HistogramBin[];
   /** What a count counts ("conversations"), shown after it in the tooltip. */
   countLabel: string;
-  /** Default the first categorical slot — one series, one colour. */
-  color?: string;
   /** The whole chart's height in px. Default 210. */
   height?: number;
   onPick?: (index: number) => void;
@@ -50,7 +48,6 @@ export function Histogram({
   label,
   bins,
   countLabel,
-  color = categoricalColor(0),
   height = 210,
   onPick,
 }: HistogramProps): ReactNode {
@@ -88,7 +85,7 @@ export function Histogram({
       {
         key: "count",
         shape: "rect",
-        color,
+        color: ONE_SERIES,
         value: formatValue("count", b.count),
         label: countLabel,
       },
@@ -158,7 +155,7 @@ export function Histogram({
               <path
                 key={i}
                 d={d}
-                fill={color}
+                fill={ONE_SERIES}
                 opacity={hover !== null && hover !== i ? MARK.dimOpacity : 1}
                 data-mark="bar"
               />

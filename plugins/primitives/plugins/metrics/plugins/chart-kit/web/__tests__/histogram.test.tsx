@@ -38,6 +38,16 @@ describe("Histogram", () => {
     expect(container.querySelectorAll('[data-mark="bar"]')).toHaveLength(3);
   });
 
+  it("draws its bars in the one-series chart colour", () => {
+    const { container } = render(
+      <Histogram label="x" bins={bins} countLabel="conversations" />,
+    );
+    const fills = [...container.querySelectorAll('[data-mark="bar"]')].map(
+      (b) => b.getAttribute("fill"),
+    );
+    expect(new Set(fills)).toEqual(new Set(["var(--chart-1)"]));
+  });
+
   it("shows the bin's count and extra rows on hover", () => {
     const { container } = render(
       <Histogram label="x" bins={bins} countLabel="conversations" />,

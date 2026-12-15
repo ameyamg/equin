@@ -5,7 +5,9 @@ scale, density, shape, shadows, fonts, and so on. Each group is two plugins:
 
 - **The group itself** (`<group>/`) declares its variables and registers them.
   `defineTokenGroup(id, schema)` in the group's `core/` lists every token with
-  its `default`, plus a `darkDefault` wherever the dark look differs. These
+  its `default`, plus a `darkDefault` wherever the dark look differs (and a
+  `tunedDarkDefault` where the dark default only suits the group's own default
+  of another token — see theme-engine's "How a theme resolves"). These
   defaults ARE the Default theme: a theme that says nothing about a group
   paints exactly these values. The same descriptor's typed
   `.fragment({ light, dark })` is how a code theme writes values for the group

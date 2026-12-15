@@ -33,7 +33,6 @@ export type ColorTokenRef =
   | "--chart-3"
   | "--chart-4"
   | "--chart-5"
-  | "--chart-hue"
   | "--chip"
   | "--chord-1"
   | "--chord-2"

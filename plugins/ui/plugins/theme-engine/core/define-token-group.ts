@@ -19,6 +19,20 @@ export interface TokenGroupField {
    */
   darkDefault?: string;
   /**
+   * A dark default tuned for the group's OWN dark default of another token
+   * (`forDefaultOf`): painted only while that token is still at its dark
+   * default. Once a theme sets that token, this one falls back to
+   * `darkDefault` (which reads it), so a value tuned for the default palette
+   * never answers a theme's own colour. A theme that sets this token itself
+   * always wins.
+   *
+   * The color palette's `primaryText` is the case: the default primary is a
+   * fill too deep to read as text or a chart line on the dark surface, so its
+   * text form is a lifted tint of it, while a theme's own primary is followed
+   * as before (`var(--primary)`).
+   */
+  tunedDarkDefault?: { value: string; forDefaultOf: string };
+  /**
    * The token's least value on a touch device (input-mode's `touch`: a
    * finger, or Touch mode on), in both modes. Every theme's value is raised to
    * it — the selected theme, an app's, a sub-theme, a fixed theme — so a
@@ -151,8 +165,21 @@ export function defineTokenGroup<T extends TokenGroupSchema>(
   schema: T,
 ): TokenGroupDescriptor<T> {
   const vars = {} as Record<string, string>;
-  for (const key of Object.keys(schema)) {
+  for (const [key, field] of Object.entries(schema)) {
     vars[key] = tokenVarName(key);
+    const tuned = field.tunedDarkDefault;
+    if (tuned !== undefined && !(tuned.forDefaultOf in schema)) {
+      throw new Error(
+        `defineTokenGroup("${id}"): token "${key}" tunes its dark default for "${tuned.forDefaultOf}", which the group does not declare`,
+      );
+    }
+    // No flaw: a tuned default reads another token's FINAL value, so a chain
+    // of them would depend on the order the merge visits them in.
+    if (tuned !== undefined && schema[tuned.forDefaultOf]?.tunedDarkDefault) {
+      throw new Error(
+        `defineTokenGroup("${id}"): token "${key}" tunes its dark default for "${tuned.forDefaultOf}", which is itself tuned for another token`,
+      );
+    }
   }
   const descriptor: TokenGroupDescriptor<T> = {
     id,

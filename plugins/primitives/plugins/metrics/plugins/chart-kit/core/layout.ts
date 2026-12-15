@@ -22,14 +22,32 @@ export function categoricalColor(index: number): string {
   return `var(--categorical-${index + 1})`;
 }
 
+/**
+ * The colour of a chart that draws ONE series (a single line, a histogram, a
+ * sparkline's dot): the chart palette's first slot, the same on every chart
+ * (never the app's accent; a theme recolours it through the chart palette).
+ * Categorical slots are for telling series apart, so a chart with nothing to
+ * tell apart never takes one.
+ */
+export const ONE_SERIES = "var(--chart-1)";
+
 /** A series with its colour resolved. */
 export type ColoredSeries = ChartSeries & { color: string };
 
-/** Resolve each series' colour: its own, or its categorical slot by index. */
-export function colorSeries(series: readonly ChartSeries[]): ColoredSeries[] {
+/**
+ * Resolve each series' colour: its own, else {@link ONE_SERIES} when it is the
+ * only series of a chart that is not a split, else its categorical slot by
+ * index. A split's members keep their slot even alone, so a member does not
+ * change hue when a sibling appears.
+ */
+export function colorSeries(
+  series: readonly ChartSeries[],
+  split: boolean,
+): ColoredSeries[] {
+  const oneHue = !split && series.length === 1;
   return series.map((s, i) => ({
     ...s,
-    color: s.color ?? categoricalColor(i),
+    color: s.color ?? (oneHue ? ONE_SERIES : categoricalColor(i)),
   }));
 }
 

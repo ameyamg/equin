@@ -1,24 +1,28 @@
 import type { ReactNode } from "react";
-import { categoricalColor, linePaths, type ChartValue } from "../../core";
+import { ONE_SERIES, linePaths, type ChartValue } from "../../core";
 import { CHART } from "../internal/tokens";
 
 export interface SparklineProps {
   values: readonly ChartValue[];
-  /** The end dot's colour (the current value). Default the first categorical slot. */
-  color?: string;
+  /**
+   * Draw the end dot in the de-emphasised trend colour instead of the theme's
+   * one-series chart colour (a tile that is not the selected one).
+   */
+  muted?: boolean;
   width?: number;
   height?: number;
 }
 
 /**
  * A tile's trend: a de-emphasised line with the current (last present) value
- * as a dot in `color`. Decorative — the tile states the number — so it is
+ * as a dot in the theme's one-series chart colour (`--chart-1`), or muted.
+ * Decorative — the tile states the number — so it is
  * hidden from assistive tech. Gaps stay gaps; a flat or single-value series
  * sits on the midline.
  */
 export function Sparkline({
   values,
-  color = categoricalColor(0),
+  muted = false,
   width = 84,
   height = 28,
 }: SparklineProps): ReactNode {
@@ -66,7 +70,7 @@ export function Sparkline({
           cx={end.x}
           cy={end.y}
           r={3}
-          fill={color}
+          fill={muted ? CHART.trend : ONE_SERIES}
           stroke={CHART.surface}
           strokeWidth={1.5}
         />
