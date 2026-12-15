@@ -22,7 +22,7 @@
 //
 // Mutates the worktree database (never main's: openDeployDb refuses it):
 // four rounds, their answers and the memory they move. The deck's settings
-// (round size, last mode) are put back before the verdict.
+// (round size) are put back before the verdict.
 
 import {
   agentFetch,
@@ -57,12 +57,11 @@ interface DeckRow extends Record<string, unknown> {
   id: string;
   name: string;
   round_size: number;
-  last_mode: string;
   direction: string;
 }
 
 const [deck] = await db.query<DeckRow>(
-  `select d.id, d.name, d.round_size, d.last_mode,
+  `select d.id, d.name, d.round_size,
           array_to_string(array(select jsonb_array_elements_text(d.show_faces) order by 1), ',')
             || '>' ||
           array_to_string(array(select jsonb_array_elements_text(d.recall_faces) order by 1), ',') as direction
@@ -84,10 +83,10 @@ async function patchDeck(body: Record<string, unknown>): Promise<void> {
     throw new Error(`PATCH deck settings → ${res.status}: ${await res.text()}`);
 }
 onBeforeFinish(async () => {
-  await patchDeck({ roundSize: deck.round_size, lastMode: deck.last_mode });
+  await patchDeck({ roundSize: deck.round_size });
   await db.close();
 });
-await patchDeck({ roundSize: ROUND_SIZE, lastMode: "mix" });
+await patchDeck({ roundSize: ROUND_SIZE });
 
 const roundOf = (page: Page): string => {
   const m = /\/flashcards\/round\/([^/;?#]+)/.exec(page.url());

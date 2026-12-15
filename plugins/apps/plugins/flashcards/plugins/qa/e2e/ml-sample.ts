@@ -177,7 +177,6 @@ try {
     body: JSON.stringify({
       pickedNodeIds: picked,
       roundSize: 10,
-      lastMode: "new",
     }),
   });
   r.ok("picked the mock's sections", res.ok, `HTTP ${res.status}`);

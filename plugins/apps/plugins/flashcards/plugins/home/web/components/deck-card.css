@@ -86,6 +86,18 @@
 .fc-deck-count[data-blocked] { color: var(--foreground); font-weight: 600; }
 .fc-deck-foot .fc-size { margin-left: auto; }
 
+/* New cards / Rehearse for one round: a quiet second line under Play, at
+   its right edge (Play itself is always Mix). */
+.fc-deck-modes {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.fc-deck-modes-label { font-size: 12px; color: var(--muted-foreground); }
+.fc-deck-mode small { font-size: 11px; font-weight: 500; color: var(--muted-foreground); }
+
 /* Play (.btn.primary): the accent with a darker ledge under it, pressed
    flat. */
 .fc-play {

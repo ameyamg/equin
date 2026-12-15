@@ -13,6 +13,7 @@ export {
   cardFields,
   cardsEntityRef,
   DECKS_MAX,
+  DEFAULT_ROUND_MODE,
   deckFields,
   decksEntityRef,
   FACES_MAX,

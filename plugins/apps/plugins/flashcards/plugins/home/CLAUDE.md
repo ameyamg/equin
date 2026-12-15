@@ -1,7 +1,10 @@
 # home
 
-The decks, as cards (`deck-card.tsx`). Play starts a round of the deck's last
-mode at once. When nothing is picked, or the picked sections hold no card,
+The decks, as cards (`deck-card.tsx`). Play starts a round of Mix (ready cards,
+then new ones — Anki's Study Now) at once, always: the mode is not kept on
+the deck. Open, under Play, "Just this once" offers New cards (the picked
+cards never asked in the deck's direction) and Rehearse (the ones asked
+before) for one round, each off when it holds no card. When nothing is picked, or the picked sections hold no card,
 the card's foot says so instead of the count and Play opens the deck to
 pick (open, it is disabled); a mode that finds nothing to ask (nothing new,
 nothing ready) is said by a toast (`useStartRound`). Open, the card's top
@@ -13,7 +16,7 @@ restorable) instead of Play.
 
 ## Plugin reference
 
-- Description: The Flashcards home pane, the app's index (/flashcards): every deck as a card (a DataView list) — its name, the sections picked, how much of it is known and Play, which starts a round at once; open, a card shows what to study: the section tree as tri-state boxes with each section's known bar (any sections, any order, several at once), the kind's Show / Recall faces, the number of cards and Play. Every choice is saved on the deck.
+- Description: The Flashcards home pane, the app's index (/flashcards): every deck as a card (a DataView list) — its name, the sections picked, how much of it is known and Play, which starts a round of Mix at once; open, a card shows what to study: the section tree as tri-state boxes with each section's known bar (any sections, any order, several at once), the kind's Show / Recall faces, the number of cards, Play, and New cards / Rehearse for one round. Every choice is saved on the deck.
 - Web:
   - Slots: `flashcards-home.actions`
   - Slot contributors: `flashcards-home.actions` ← `primitives.pane`

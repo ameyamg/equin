@@ -1,5 +1,8 @@
 import type { ReactElement } from "react";
-import type { RoundMode } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import {
+  DEFAULT_ROUND_MODE,
+  type RoundMode,
+} from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import {
   CardChip,
   useDeckModel,
@@ -23,8 +26,8 @@ const checkIcon = symbol("check");
 /**
  * The finish screen (the prototype's `.done`, scene `done`): how many cards
  * were done (of how many, for a round stopped before its queue emptied), the ones that took more than one try, then Continue with — a
- * round size of any number and New cards / Mix / Rehearse (the deck's last
- * mode marked; Enter starts it), the misses coming first — and Home.
+ * round size of any number and New cards / Mix / Rehearse (Mix, home's Play,
+ * marked; Enter starts it; a pick is for that round only), the misses coming first — and Home.
  */
 export function FinishScreen({ data }: { data: RoundData }): ReactElement {
   const { view, deck, progress, state } = data;
@@ -36,11 +39,11 @@ export function FinishScreen({ data }: { data: RoundData }): ReactElement {
     {
       id: "flashcards.continue",
       keys: "enter",
-      label: "Continue with the last mode",
+      label: "Continue with Mix",
       group: "Flashcards",
       // Enter on a mode button reached by keyboard starts that mode.
       when: (e: KeyboardEvent) => !keyActivatesFocusedControl(e),
-      handler: () => void go(deck.lastMode),
+      handler: () => void go(DEFAULT_ROUND_MODE),
     },
   ]);
 
@@ -108,7 +111,7 @@ export function FinishScreen({ data }: { data: RoundData }): ReactElement {
                 key={mode}
                 variant="outline"
                 className="fc-mode"
-                data-last={deck.lastMode === mode ? "" : undefined}
+                data-default={mode === DEFAULT_ROUND_MODE ? "" : undefined}
                 onClick={() => go(mode)}
               >
                 {name}

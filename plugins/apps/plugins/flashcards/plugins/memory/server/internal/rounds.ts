@@ -211,7 +211,7 @@ export async function startRound(
     });
     await tx
       .update(_flashcardsDecks)
-      .set({ lastMode: mode, roundSize: size })
+      .set({ roundSize: size })
       .where(eq(_flashcardsDecks.id, deckId));
     return { kind: "started" as const, roundId };
   });

@@ -25,7 +25,6 @@ const decks = defineEntity(decksEntityRef, {
     pickedNodeIds: { default: [] },
     filledFields: { default: [] },
     roundSize: { default: 10 },
-    lastMode: { default: "mix" },
     createdAt: { default: defaultNow() },
   },
   // A deck is addressed by its name too (the tools take an id or a name).

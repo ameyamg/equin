@@ -141,7 +141,7 @@ describe("rounds on a real database", () => {
       .select()
       .from(_flashcardsDecks)
       .where(eq(_flashcardsDecks.id, deckId));
-    expect(deck).toMatchObject({ lastMode: "new", roundSize: 3 });
+    expect(deck).toMatchObject({ roundSize: 3 });
 
     // Miss the first card asked, answer everything else right.
     const first = round.items[0]!;

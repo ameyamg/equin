@@ -20,7 +20,7 @@
 //     two decks seeded here).
 //   - No SQL that runs on every pass names a payload key or a derived key: it
 //     resets rounds / answers / memory / ask threads, writes the decks'
-//     settings (picked sections, show / recall faces, round size, last mode)
+//     settings (picked sections, show / recall faces, round size)
 //     and inserts rounds and ask messages.
 //   - The two seeded decks ("ML interview · pixels", "Portuguese · pixels")
 //     are inserted ONLY WHEN MISSING, with fixed ids, as question & answer
@@ -203,8 +203,8 @@ async function insertDeck(deck: {
   try {
     await db.query(
       `insert into flashcards_decks
-         (id, name, fields, filled_fields, picked_node_ids, show_faces, recall_faces, round_size, last_mode, created_at)
-       values ($1, $2, $3, $4, '[]', '["question"]', '["answer"]', 10, 'mix', $5)`,
+         (id, name, fields, filled_fields, picked_node_ids, show_faces, recall_faces, round_size, created_at)
+       values ($1, $2, $3, $4, '[]', '["question"]', '["answer"]', 10, $5)`,
       [
         deck.id,
         deck.name,
@@ -479,39 +479,30 @@ async function resetAll(): Promise<void> {
     picked: string[] | null,
     show: string[],
     recall: string[],
-    mode: string,
   ) =>
     db.query(
       `update flashcards_decks set
          picked_node_ids = coalesce($2::jsonb, picked_node_ids),
          show_faces = $3::jsonb, recall_faces = $4::jsonb,
-         round_size = 10, last_mode = $5
+         round_size = 10
        where id = $1`,
       [
         id,
         picked === null ? null : JSON.stringify(picked),
         JSON.stringify(show),
         JSON.stringify(recall),
-        mode,
       ],
     );
-  await settings(d.tp, TP_PICKED, ["sitelen-pona", "word"], ["english"], "mix");
+  await settings(d.tp, TP_PICKED, ["sitelen-pona", "word"], ["english"]);
   // Interview keeps the sections main has picked (its fork's).
-  await settings(d.iv, null, ["question"], ["answer"], "mix");
+  await settings(d.iv, null, ["question"], ["answer"]);
   await settings(
     ML_DECK,
     [mlNode(2), mlNode(3), mlNode(6), mlNode(7)],
     ["question"],
     ["answer"],
-    "new",
   );
-  await settings(
-    PT_DECK,
-    [ptNode(2), ptNode(3)],
-    ["question"],
-    ["answer"],
-    "mix",
-  );
+  await settings(PT_DECK, [ptNode(2), ptNode(3)], ["question"], ["answer"]);
 }
 
 async function insertRound(seed: RoundSeed): Promise<void> {

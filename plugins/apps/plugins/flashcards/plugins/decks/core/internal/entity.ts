@@ -37,6 +37,14 @@ export const ROUND_SIZE_MAX = 200;
 export const ROUND_MODES = ["new", "mix", "rehearse"] as const;
 export type RoundMode = (typeof ROUND_MODES)[number];
 
+/**
+ * The mode home's Play starts and the finish screen's Enter continues with:
+ * ready cards, then new ones (Anki's Study Now). New cards and Rehearse are
+ * one-off picks, never kept on the deck — a kept mode would make Play ask
+ * nothing once the faces change (every card new in the new direction).
+ */
+export const DEFAULT_ROUND_MODE: RoundMode = "mix";
+
 /** Where a card came from: written by a person or an agent, or generated for a lesson. */
 export const CARD_ORIGINS = ["authored", "generated"] as const;
 export type CardOrigin = (typeof CARD_ORIGINS)[number];
@@ -50,7 +58,8 @@ const FaceIdsSchema = cappedList(z.string().min(1), { max: FACES_MAX });
  * only these). The rest is what the user last chose
  * to study, kept with the deck: the picked nodes, the faces shown and
  * recalled (the deck's current direction), the faces drawn on the answer,
- * the round size and mode.
+ * the round size. Not the mode: Play is always Mix, and New cards / Rehearse
+ * are one-off picks.
  */
 export const deckFields = {
   id: idKindField(deckIdKind),
@@ -71,7 +80,6 @@ export const deckFields = {
     jsonField({ label: "Faces on the answer", schema: FaceIdsSchema }),
   ),
   roundSize: intField({ label: "Round size" }),
-  lastMode: enumTextField(ROUND_MODES, { label: "Mode" }),
   createdAt: dateField({ label: "Created" }),
 } satisfies FieldsRecord;
 

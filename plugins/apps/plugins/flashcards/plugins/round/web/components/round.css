@@ -340,7 +340,7 @@
   transition: transform 0.1s, border-color 0.12s;
 }
 .fc-mode.fc-mode:hover { transform: translateY(-2px); border-color: var(--foreground); background: var(--card); color: var(--foreground); }
-.fc-mode.fc-mode[data-last] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); }
+.fc-mode.fc-mode[data-default] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); }
 .fc-mode small { font-size: 11px; font-weight: 500; color: var(--muted-foreground); }
 .fc-next-note { font-size: 12px; color: var(--muted-foreground); }
 .fc-back-home { margin-top: 18px; color: var(--muted-foreground); font-weight: 600; cursor: pointer; }

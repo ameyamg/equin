@@ -971,8 +971,8 @@
       "scene": "done"
     },
     {
-      "app": ".fc-mode[data-last]",
-      "label": "last mode",
+      "app": ".fc-mode[data-default]",
+      "label": "default mode",
       "mock": ".mode.last",
       "props": [
         "box",
@@ -983,7 +983,7 @@
         "type"
       ],
       "scene": "done",
-      "note": "children not judged: the mock's last mode carries its key hint (kbd, declared mockOnly), absolutely placed in the corner; the label is judged by the mode entry"
+      "note": "children not judged: the mock's marked mode carries its key hint (kbd, declared mockOnly), absolutely placed in the corner; the label is judged by the mode entry"
     },
     {
       "app": ".fc-next-note",
@@ -1427,8 +1427,8 @@
     },
     {
       "scene": "done",
-      "app": ".fc-mode[data-last] small",
-      "label": "last mode note",
+      "app": ".fc-mode[data-default] small",
+      "label": "default mode note",
       "mock": ".mode.last > small",
       "props": [
         "type",

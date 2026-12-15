@@ -10,8 +10,32 @@ import { useToast } from "@plugins/shell/plugins/notifications/web";
 import { roundPane } from "../panes";
 
 /**
+ * Why a mode found no card in the picked sections, in the deck's current
+ * direction (memory is per direction: new faces make every card new).
+ */
+const NOTHING_TO_ASK: Record<
+  RoundMode,
+  { title: string; description: string }
+> = {
+  new: {
+    title: "No new cards in what is picked",
+    description:
+      "Every picked card was already asked this way. Play rehearses them.",
+  },
+  rehearse: {
+    title: "Nothing to rehearse yet",
+    description:
+      "The picked cards are resting, or were never asked this way. Play asks new ones.",
+  },
+  mix: {
+    title: "Every picked card is resting",
+    description: "Pick more sections, or come back later.",
+  },
+};
+
+/**
  * Start a round on a deck and open it: home's Play and the finish screen's
- * Continue. A mode with nothing to ask in what is picked says so, and stays.
+ * Continue. A mode with nothing to ask in what is picked says why, and stays.
  */
 export function useStartRound(): (
   deckId: DeckId,
@@ -30,8 +54,7 @@ export function useStartRound(): (
       toast({
         type: "flashcards-nothing-to-ask",
         category: "other",
-        title: "Nothing to ask in what is picked",
-        description: "Pick a section with cards, or another mode.",
+        ...NOTHING_TO_ASK[mode],
       });
       return;
     }

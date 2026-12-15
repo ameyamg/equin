@@ -89,7 +89,6 @@ export const handleUpdateDeckSettings = implement(
             answerFaces: [...new Set(body.answerFaces)],
           }),
           ...(body.roundSize !== undefined && { roundSize: body.roundSize }),
-          ...(body.lastMode !== undefined && { lastMode: body.lastMode }),
         })
         .where(eq(_flashcardsDecks.id, deckId));
     });

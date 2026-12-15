@@ -1,7 +1,9 @@
 import type { ReactElement, ReactNode } from "react";
-import type {
-  DeckId,
-  NodeId,
+import {
+  DEFAULT_ROUND_MODE,
+  type DeckId,
+  type NodeId,
+  type RoundMode,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import {
   deckOrder,
@@ -39,7 +41,7 @@ const playIcon = symbol("play-arrow");
 
 /**
  * One deck (the prototype's `.deck`): its name, what is picked, how much of
- * the deck is known, and Play — which starts a round at once. Pressing the
+ * the deck is known, and Play — which starts a round of Mix at once. Pressing the
  * name opens the card onto what to study: the sections (any of them, in any
  * order), the faces shown and recalled, how many cards, Play. Every choice is
  * saved on the deck as it is made.
@@ -119,7 +121,6 @@ export function DeckCard({
   const play = (
     <PlayButton
       deckId={deck.id}
-      mode={deck.lastMode}
       size={deck.roundSize}
       blocked={blocked}
       onBlocked={open ? null : onToggle}
@@ -181,6 +182,13 @@ export function DeckCard({
             </span>
             <RoundSizeStepper deck={deck} />
             {play}
+            <OneOffModes
+              deckId={deck.id}
+              size={deck.roundSize}
+              blocked={blocked !== null}
+              unseen={progress.picked.unseen}
+              seen={cardCount - progress.picked.unseen}
+            />
           </div>
         </div>
       </FoldMotion>
@@ -274,21 +282,19 @@ function pickedSummary(
 }
 
 /**
- * Play: a round of the deck's last mode and size, started at once and
+ * Play: a round of Mix (`DEFAULT_ROUND_MODE`) at the deck's size, started at once and
  * opened. When it cannot start (`blocked`, the reason), it opens the deck
  * card onto its sections (`onBlocked`) — or, the card open with the reason
  * beside it, is disabled.
  */
 function PlayButton({
   deckId,
-  mode,
   size,
   blocked,
   onBlocked,
   children,
 }: {
   deckId: DeckId;
-  mode: DeckRow["lastMode"];
   size: number;
   blocked: string | null;
   onBlocked: (() => void) | null;
@@ -300,11 +306,68 @@ function PlayButton({
       className="fc-play"
       disabled={blocked !== null && onBlocked === null}
       onClick={() =>
-        blocked === null ? start(deckId, mode, size) : onBlocked?.()
+        blocked === null
+          ? start(deckId, DEFAULT_ROUND_MODE, size)
+          : onBlocked?.()
       }
     >
       <Icon icon={playIcon} className="fc-play-icon" />
       {children}
     </Button>
+  );
+}
+
+/**
+ * The other modes, for one round only (Anki's custom study): New cards (the
+ * picked cards never asked in the deck's direction) and Rehearse (the ones
+ * asked before; whether their rest is over is not counted — no due counts —
+ * so a Rehearse with every card resting says so when pressed). Each is off
+ * when it holds no card. Neither changes what Play starts.
+ */
+function OneOffModes({
+  deckId,
+  size,
+  blocked,
+  unseen,
+  seen,
+}: {
+  deckId: DeckId;
+  size: number;
+  /** Nothing playable is picked: Play's reason, beside it, covers these too. */
+  blocked: boolean;
+  unseen: number;
+  seen: number;
+}): ReactElement {
+  const start = useStartRound();
+  const modes: readonly {
+    mode: RoundMode;
+    name: string;
+    count: number;
+    sub: string;
+  }[] = [
+    {
+      mode: "new",
+      name: "New cards",
+      count: unseen,
+      sub: `${unseen} not seen`,
+    },
+    { mode: "rehearse", name: "Rehearse", count: seen, sub: `${seen} seen` },
+  ];
+  return (
+    <div className="fc-deck-modes">
+      <span className="fc-deck-modes-label">Just this once</span>
+      {modes.map(({ mode, name, count, sub }) => (
+        <Button
+          key={mode}
+          variant="outline"
+          className="fc-deck-mode"
+          disabled={blocked || count === 0}
+          onClick={() => start(deckId, mode, size)}
+        >
+          {name}
+          <small>{sub}</small>
+        </Button>
+      ))}
+    </div>
   );
 }

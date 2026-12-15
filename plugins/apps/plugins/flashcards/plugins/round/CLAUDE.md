@@ -54,7 +54,8 @@ its queue is empty (every card answered right) or it was stopped.
   longer offered.
 - Keys (surface shortcuts, never shown): Space / Enter reveal, 1 / ← Again,
   2 / ↓ Shaky, 3 / → / Space Good, S or `,` settings, Esc closes the side
-  pane, else leaves. The finish screen: Enter starts the deck's last mode.
+  pane, else leaves. The finish screen: Enter starts Mix (home's Play); a mode picked
+  there is for that round only.
   Space / Enter on a control reached by keyboard (Retry, Send, a suggestion,
   Settings) are the control's: the shortcuts step aside
   (`keyActivatesFocusedControl`, ui-kit) instead of acting as well.
@@ -112,7 +113,7 @@ screen, then each of New cards / Mix / Rehearse with the miss first.
 
 ## Plugin reference
 
-- Description: The Flashcards round (/flashcards/round/<roundId>), chromeless and full-surface: the study screen — close, one progress segment per card (right first try, cleared after a miss, or shaky), the settings button; a bare card revealed by a click or Space; Again (red, back in a few cards) / Shaky (yellow, right but unsure: a shorter rest) / Good (green), each saying how long it will rest (the FSRS scheduler's own rule); keys 1 / ←, 2 / ↓, 3 / → / Space, S or , for settings, Esc, none shown — a missed card coming back a few cards later until answered right, the queue replayed from the stored answers so a reload resumes; the side pane (one content at a time, settings for now: the deck's selector as on home and the cards per round); and the finish screen — cards done, the ones that took more than one try, Continue with a free-form count and New cards / Mix / Rehearse (the last one marked, Enter starts it), misses first, Home. useStartRound starts a round and opens it (home's Play, Continue).
+- Description: The Flashcards round (/flashcards/round/<roundId>), chromeless and full-surface: the study screen — close, one progress segment per card (right first try, cleared after a miss, or shaky), the settings button; a bare card revealed by a click or Space; Again (red, back in a few cards) / Shaky (yellow, right but unsure: a shorter rest) / Good (green), each saying how long it will rest (the FSRS scheduler's own rule); keys 1 / ←, 2 / ↓, 3 / → / Space, S or , for settings, Esc, none shown — a missed card coming back a few cards later until answered right, the queue replayed from the stored answers so a reload resumes; the side pane (one content at a time, settings for now: the deck's selector as on home and the cards per round); and the finish screen — cards done, the ones that took more than one try, Continue with a free-form count and New cards / Mix / Rehearse (Mix — home's Play — marked, Enter starts it; a pick is for that round only), misses first, Home. useStartRound starts a round and opens it (home's Play, Continue).
 - Web:
   - Slots: `roundPane.Actions`
   - Slot contributors: `roundPane.Actions` ← `primitives.pane`
