@@ -2,7 +2,13 @@ import {
   PaneHeaderBand,
   PaneHeaderBandLine,
 } from "@plugins/primitives/plugins/pane/web";
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useCallback,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { initialFolds, isMessageOpen, toggleFold } from "../internal/folds";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
 import { useLive } from "@plugins/network/plugins/live/web";
@@ -29,7 +35,11 @@ import {
   Stack,
 } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Cluster } from "@plugins/primitives/plugins/css/plugins/cluster/web";
-import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import {
+  Text,
+  textVariantClass,
+} from "@plugins/primitives/plugins/css/plugins/text/web";
+import { useColorScheme } from "@plugins/primitives/plugins/css/plugins/theme-boundary/web";
 import { Placeholder } from "@plugins/primitives/plugins/css/plugins/placeholder/web";
 import {
   Button,
@@ -89,7 +99,7 @@ import {
   useInlineImageSrcs,
   withInlineImages,
 } from "../internal/inline-images";
-import { mailFrameDocument } from "../internal/mail-frame";
+import { mailFrameDocument, type MailFramePage } from "../internal/mail-frame";
 import {
   attachmentFile,
   attachmentName,
@@ -864,6 +874,44 @@ function AllAddresses({
 /** The page's origin never changes: nothing to subscribe to. */
 const noChange = () => () => {};
 
+const moreIcon = symbol("more-horiz");
+
+/**
+ * The app's body text as a frame on a theme page draws it: its colour and
+ * font, read off a hidden `body`-variant probe as it mounts. The probe is
+ * keyed by the scheme, so a scheme flip mounts it again and reads it again.
+ * Null until read.
+ */
+function useBodyInk(): {
+  probe: ReactNode;
+  ink: { color: string; font: string } | null;
+} {
+  const scheme = useColorScheme();
+  const [ink, setInk] = useState<{ color: string; font: string } | null>(null);
+  const read = useCallback((el: HTMLSpanElement | null) => {
+    if (el === null) return;
+    const cs = el.ownerDocument.defaultView!.getComputedStyle(el);
+    const color = cs.color;
+    const font = `${cs.fontSize}/${cs.lineHeight} ${cs.fontFamily}`;
+    setInk((prev) =>
+      prev !== null && prev.color === color && prev.font === font
+        ? prev
+        : { color, font },
+    );
+  }, []);
+  return {
+    probe: (
+      <span
+        key={scheme}
+        ref={read}
+        aria-hidden
+        className={cn(textVariantClass("body"), "sr-only")}
+      />
+    ),
+    ink,
+  };
+}
+
 function MessageBody({
   threadId,
   message: m,
@@ -881,35 +929,84 @@ function MessageBody({
     () => window.location.origin,
     () => null,
   );
+  const scheme = useColorScheme();
+  const { probe, ink } = useBodyInk();
+  // The quoted history the body ends with, folded behind "…" until asked.
+  const [historyShown, setHistoryShown] = useState(false);
+  const folded = m.historyAt !== null && !historyShown;
   const images = useInlineImageSrcs(threadId, m.id, m.inlineImages);
+  const page = useMemo(
+    (): MailFramePage | null =>
+      m.paintsOwnColours
+        ? { kind: "white" }
+        : ink === null
+          ? null
+          : { kind: "theme", scheme, ink: ink.color, font: ink.font },
+    [m.paintsOwnColours, ink, scheme],
+  );
   const doc = useMemo(
     () =>
-      m.html === null || origin === null || images.kind === "loading"
+      m.html === null ||
+      origin === null ||
+      page === null ||
+      images.kind === "loading"
         ? null
         : mailFrameDocument(
             withInlineImages(
-              m.html,
+              folded ? m.html.slice(0, m.historyAt!) : m.html,
               images.kind === "ready" ? images.srcs : null,
               m.inlineImages.length,
             ),
             servesUrls ? origin : null,
+            page,
           ),
-    [m.html, m.inlineImages.length, origin, images, servesUrls],
+    [
+      m.html,
+      m.historyAt,
+      folded,
+      m.inlineImages.length,
+      origin,
+      images,
+      servesUrls,
+      page,
+    ],
   );
+  const historyToggle =
+    m.historyAt === null ? null : (
+      <Cluster>
+        <IconButton
+          icon={moreIcon}
+          label={historyShown ? "Hide quoted text" : "Show quoted text"}
+          variant="outline"
+          aria-expanded={historyShown}
+          onClick={() => setHistoryShown((v) => !v)}
+        />
+      </Cluster>
+    );
   if (m.html !== null && doc === null) {
-    return <Loading label="Loading the message…" />;
+    return (
+      <>
+        {probe}
+        <Loading label="Loading the message…" />
+      </>
+    );
   }
   if (doc !== null) {
     return (
       <Stack gap="xs">
+        {probe}
         <InlineFrame
           title={m.subject === "" ? "Message" : m.subject}
           html={doc}
           fit
-          scheme="light"
+          scheme={page!.kind === "white" ? "light" : scheme}
           allow={["popups", "popups-to-escape-sandbox"]}
-          className="block w-full rounded-md border-0 bg-white"
+          className={cn(
+            "block w-full border-0",
+            page!.kind === "white" && "rounded-md bg-white",
+          )}
         />
+        {historyToggle}
         {images.kind === "error" ? (
           <Text variant="caption" tone="faint">
             This message’s images couldn’t be loaded: {images.message}
@@ -926,12 +1023,17 @@ function MessageBody({
     );
   }
   return (
-    <Text
-      variant="body"
-      className="max-w-[66ch] whitespace-pre-wrap [overflow-wrap:anywhere]"
-    >
-      <LinkedText text={m.text} />
-    </Text>
+    <Stack gap="xs">
+      <Text
+        variant="body"
+        className="max-w-[66ch] whitespace-pre-wrap [overflow-wrap:anywhere]"
+      >
+        <LinkedText
+          text={folded ? m.text.slice(0, m.historyAt!).trimEnd() : m.text}
+        />
+      </Text>
+      {historyToggle}
+    </Stack>
   );
 }
 

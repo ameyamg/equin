@@ -93,6 +93,19 @@ export const ReaderMessageSchema = z.object({
    * routes).
    */
   html: z.string().nullable(),
+  /**
+   * Where the quoted history the shown body ends with begins — an index into
+   * `html` when there is one, else into `text` — which the reader folds
+   * behind "…". Null: none, or nothing but history.
+   */
+  historyAt: z.number().int().nullable(),
+  /**
+   * Whether `html` paints colours of its own (a `<style>` sheet, a colour or
+   * background attribute or inline style): drawn on a white page, as it was
+   * written for. One that does not (a message typed in a mail client) is
+   * drawn in the app's theme. False with no `html`.
+   */
+  paintsOwnColours: z.boolean(),
   /** The inline parts `html` shows, by `inlineImageToken` index. */
   inlineImages: wholeList(ReaderInlineImageSchema, {
     reason: "the inline images of one message's body, as its parts list them",

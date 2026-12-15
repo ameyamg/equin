@@ -148,8 +148,21 @@ under the header, whose second line crossfades between the message's first
 line and its addresses.
 An open message's header is pinned (`Sticky`, masked with the pane's card
 tone) while its body scrolls under it, until the next message pushes it away.
-An HTML body is framed on a light page of its own, a text body is text, each
-message lists its files. The thread ends with the caller's `footer` (the
+An HTML body that paints colours of its own (a `<style>` sheet, a colour or
+background attribute or inline style — `paintsOwnColours`,
+`server/internal/history.ts`) is framed on a white page of its own, as it was
+written for; one that paints none (a message typed in a mail client, Mail's
+own) is framed in the app's theme — its scheme, its body text's colour and
+font, on a transparent ground (`MailFramePage`, `web/internal/mail-frame.ts`)
+— so it reads like a text body, which is text. Each message lists its files.
+
+The quoted history a body ends with is folded behind a "…" button, as Gmail
+does (`historyAt`, an index into the shown body): in HTML the outermost
+trailing `gmail_quote` / `yahoo_quoted` / `<blockquote>` with nothing drawn
+after it (`html-decode`'s `trailingElementStart`) — a `gmail_quote` holding
+no `<blockquote>` is a forward and stays; in text the trailing `>` lines with
+their "On … wrote:" / "Le … a écrit :" line. Never a body that is only
+history. The thread ends with the caller's `footer` (the
 thread pane passes compose's reply box), and the caller's `labels` sit at the
 top of the thread (the thread pane passes the thread's label chips).
 
@@ -194,7 +207,7 @@ the painted body, prefetched vs cold.
   - Contributes:
     - `Pane.Register` "mail-attachment"
     - `mail-attachment.actions` "renderer-tabs" → `MailAttachmentTabs`
-  - Uses: 55 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 57 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×7
     - `primitives/file-viewer` ×6
     - `primitives/css/ui-kit` ×4
@@ -204,6 +217,7 @@ the painted body, prefetched vs cold.
     - `primitives/collapsible` ×2
     - `primitives/css/rigid` ×2
     - `primitives/css/row` ×2
+    - `primitives/css/text` ×2
     - `primitives/hover-reveal` ×2
     - `primitives/overlay/image-viewer` ×2
     - `apps/mail/avatars.SenderAvatar`
@@ -218,7 +232,7 @@ the painted body, prefetched vs cold.
     - `primitives/css/line.Line`
     - `primitives/css/placeholder.Placeholder`
     - `primitives/css/scroll.Scroll`
-    - `primitives/css/text.Text`
+    - `primitives/css/theme-boundary.useColorScheme`
     - `primitives/css/yield.yieldClass`
     - `primitives/embed/frame.InlineFrame`
     - `primitives/icon-button.IconButton`

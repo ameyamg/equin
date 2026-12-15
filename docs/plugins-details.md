@@ -10959,7 +10959,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `Pane.Register` "mail-attachment"
               - `mail-attachment.actions` "renderer-tabs" → `MailAttachmentTabs`
-            - Uses: 55 symbols — full list in [`plugins/apps/plugins/mail/plugins/reader/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/reader/REFERENCE.md)
+            - Uses: 57 symbols — full list in [`plugins/apps/plugins/mail/plugins/reader/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/reader/REFERENCE.md)
               - `primitives/pane` ×7
               - `primitives/file-viewer` ×6
               - `primitives/css/ui-kit` ×4
@@ -10969,6 +10969,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/collapsible` ×2
               - `primitives/css/rigid` ×2
               - `primitives/css/row` ×2
+              - `primitives/css/text` ×2
               - `primitives/hover-reveal` ×2
               - `primitives/overlay/image-viewer` ×2
               - `apps/mail/avatars.SenderAvatar`
@@ -10983,7 +10984,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/line.Line`
               - `primitives/css/placeholder.Placeholder`
               - `primitives/css/scroll.Scroll`
-              - `primitives/css/text.Text`
+              - `primitives/css/theme-boundary.useColorScheme`
               - `primitives/css/yield.yieldClass`
               - `primitives/embed/frame.InlineFrame`
               - `primitives/icon-button.IconButton`
@@ -48266,6 +48267,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `rewriteStartTag`
           - `rewriteStartTags`
           - `scanHtml`
+          - `trailingElementStart`
     - **`jobs`** — Durable background jobs primitive: plugins declare jobs via defineJob and enqueue via job.enqueue, onto the host's job queue (JobQueue — graphile-worker on the desktop).
       - Server:
         - Contributes:
@@ -63804,8 +63806,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/sidebar-palette --sidebar`
               - `ui/tokens/sidebar-palette --sidebar-accent`
-            - Imported by: 35 plugins — full list in [`plugins/primitives/plugins/css/plugins/theme-boundary/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/theme-boundary/REFERENCE.md)
-              - `apps` ×12
+            - Imported by: 36 plugins — full list in [`plugins/primitives/plugins/css/plugins/theme-boundary/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/theme-boundary/REFERENCE.md)
+              - `apps` ×13
               - `apps-core` ×8
               - `primitives` ×3
               - `hints` ×2

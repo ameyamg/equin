@@ -20,6 +20,7 @@ import {
   type ReaderThread,
 } from "../../core";
 import { messagePreview, remoteImageUrls, renderMailHtml } from "./render";
+import { htmlHistoryAt, paintsOwnColours, textHistoryAt } from "./history";
 import { readPart } from "./routes";
 import {
   readMessage,
@@ -71,6 +72,7 @@ async function readerMessage(
       inline: (cid) => inline.get(cid) ?? null,
     });
   }
+  const text = m.text?.content ?? null;
   return {
     id: m.id,
     from: m.from,
@@ -88,8 +90,15 @@ async function readerMessage(
     isDraft: m.isDraft,
     mailboxes: [...m.mailboxes],
     preview: messagePreview(m.text?.content ?? null, raw),
-    text: m.text?.content ?? null,
+    text,
     html,
+    historyAt:
+      html !== null
+        ? htmlHistoryAt(html)
+        : text !== null
+          ? textHistoryAt(text)
+          : null,
+    paintsOwnColours: html !== null && paintsOwnColours(html),
     inlineImages,
     unknownCharset: m.html?.unknownCharset ?? m.text?.unknownCharset ?? null,
     attachments: m.attachments.map((a) => ({

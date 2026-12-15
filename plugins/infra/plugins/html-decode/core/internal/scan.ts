@@ -32,6 +32,8 @@ export interface ScannedElement {
 export interface ScanHandlers {
   /** Each start tag of the name, in document order. */
   readonly elements?: Readonly<Record<string, (el: ScannedElement) => void>>;
+  /** Every start tag, whatever its name, in document order (after `elements`' handler for it). */
+  readonly anyElement?: (el: ScannedElement) => void;
   /**
    * Each element of the name as it closes, with its text content (comments
    * and markup excluded) decoded once — so an empty `<title></title>` reports
@@ -178,7 +180,7 @@ function rawAttributeValue(afterName: string): string {
   return value;
 }
 
-function scannedElement(tag: RawStartTag): ScannedElement {
+export function scannedElementOf(tag: RawStartTag): ScannedElement {
   return {
     name: tag.name,
     attributeNames: tag.attributes.map((a) => a.name),
@@ -197,14 +199,15 @@ function scannedElement(tag: RawStartTag): ScannedElement {
  * nothing inside a comment is reported.
  */
 export function scanHtml(html: string, handlers: ScanHandlers): void {
-  const { elements = {}, text = {} } = handlers;
+  const { elements = {}, text = {}, anyElement } = handlers;
   /** Text accumulated per open element whose text is wanted, innermost last. */
   const open: { name: string; chunks: string[] }[] = [];
   walk(html, {
     onStartTag(tag) {
       if (Object.hasOwn(elements, tag.name)) {
-        elements[tag.name]!(scannedElement(tag));
+        elements[tag.name]!(scannedElementOf(tag));
       }
+      anyElement?.(scannedElementOf(tag));
       if (Object.hasOwn(text, tag.name))
         open.push({ name: tag.name, chunks: [] });
     },
@@ -280,7 +283,7 @@ export function rewriteStartTag(
   const { tag } = found;
   const set = new Map<string, string>();
   edit({
-    ...scannedElement(tag),
+    ...scannedElementOf(tag),
     setAttribute(name, value) {
       set.set(name.toLowerCase(), value);
     },
@@ -344,7 +347,7 @@ export function rewriteStartTags(
       const set = new Map<string, string>();
       const removed = new Set<string>();
       edits[tag.name]!({
-        ...scannedElement(tag),
+        ...scannedElementOf(tag),
         setAttribute(name, value) {
           removed.delete(name.toLowerCase());
           set.set(name.toLowerCase(), value);
