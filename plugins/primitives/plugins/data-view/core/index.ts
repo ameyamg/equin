@@ -93,6 +93,7 @@ export {
 } from "./internal/nested-sections";
 export { windowsSurface } from "./internal/surface-windows";
 export { applySectionMove, applySectionMoves } from "./internal/section-move";
+export { listedEntryKeys } from "./internal/listed-entries";
 
 export type {
   LiveDataSource,

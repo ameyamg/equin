@@ -5,6 +5,10 @@ import type { DataViewSection } from "../../core";
 import { GroupedSections } from "../internal/grouped-sections";
 import { SectionBody } from "../components/section-body";
 import { symbol } from "@plugins/ui/plugins/icons/core";
+import {
+  FocusGroup,
+  useFocusStop,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 
 afterEach(cleanup);
 
@@ -568,6 +572,66 @@ describe("GroupedSections — a section leaving folds out", () => {
     for (const box of boxes) expect(box.hasAttribute("inert")).toBe(true);
     for (const box of foldBoxes("older"))
       expect(box.hasAttribute("inert")).toBe(false);
+  });
+
+  describe("a row moving out of a section that leaves", () => {
+    // The Queue: a conversation, alone in Working, turns Waiting. Working
+    // leaves and folds out; the conversation lands in Waiting, drawn once —
+    // twice, it was two focus stops of one key (report-1797369717-ocsq8d).
+    const withRows = (key: string, rows: string[]) =>
+      ({
+        ...day(key),
+        entries: rows.map((k) => ({ key: k })),
+      }) as unknown as DataViewSection<unknown>;
+    function RowStop({ id }: { id: string }) {
+      return <div {...useFocusStop(id)}>{id}</div>;
+    }
+    const drawRows = (sections: DataViewSection<unknown>[]) => (
+      <FocusGroup>
+        <GroupedSections sections={sections} query="q">
+          {(section) =>
+            (section.entries as unknown as { key: string }[]).map((e) => (
+              <RowStop key={e.key} id={e.key} />
+            ))
+          }
+        </GroupedSections>
+      </FocusGroup>
+    );
+    const drawnIn = (key: string) => {
+      const box = foldBoxes(key).find(
+        (b) =>
+          b.getAttribute("data-part") === "dv.group" ||
+          b.querySelector('[data-part="dv.group"]') !== null,
+      )!;
+      return [...box.querySelectorAll<HTMLElement>("[data-focus-key]")].map(
+        (el) => el.dataset.focusKey,
+      );
+    };
+
+    it("lands in its new section, and the leaving one no longer draws it", () => {
+      const { rerender } = render(
+        drawRows([
+          withRows("working", ["conv"]),
+          withRows("waiting", ["other"]),
+        ]),
+      );
+      rerender(drawRows([withRows("waiting", ["conv", "other"])]));
+      // Working still folds out, without the row that moved.
+      expect(labels()).toEqual(["working", "waiting"]);
+      expect(drawnIn("working")).toEqual([]);
+      expect(drawnIn("waiting")).toEqual(["conv", "other"]);
+    });
+
+    it("keeps drawing the rows that left with the section", () => {
+      const { rerender } = render(
+        drawRows([
+          withRows("working", ["conv", "gone"]),
+          withRows("waiting", ["other"]),
+        ]),
+      );
+      rerender(drawRows([withRows("waiting", ["conv", "other"])]));
+      expect(drawnIn("working")).toEqual(["gone"]);
+    });
   });
 
   it("lands as is under a new query (a filter, not a departure)", () => {

@@ -133,6 +133,7 @@ import {
 import {
   applySectionMove,
   applySectionMoves,
+  listedEntryKeys,
   dataPart,
   foldGroupExpandKey,
   type DataViewFoldedRows,
@@ -1523,9 +1524,9 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
                 : { targetId: preview.targetId, zone: preview.zone }),
             },
           });
-    const listed = new Set(
-      shown.flatMap((section) => section.entries.map((entry) => entry.key)),
-    );
+    // Nested entries too: a row landing as another row's attached row or an
+    // open fold member is not leaving either.
+    const listed = listedEntryKeys(shown);
     // Ungrouped: the single implicit section renders headerless.
     return shown.length === 1 && shown[0]!.key === null ? (
       renderSection(shown[0]!, activeId, listed)

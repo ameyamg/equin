@@ -859,7 +859,10 @@ header and body fold away as one block and the sections below slide:
 `row-fold`'s `useRowFold` over every section (before `visibleSections`, so
 collapsing a parent is no departure). The list passes its `foldQuery`
 (not while a drag previews); without `query` (gallery, icons) a section
-leaving vanishes.
+leaving vanishes. The held section draws only the rows that left
+with it: a row now listed in another section (`listedEntryKeys`, core — nested
+entries included) lands there alone, never drawn twice (two focus stops of
+one key crashed the Queue, report-1797369717-ocsq8d).
 
 **Stacking.** Headers pin on `raised`; each section body is `isolate` (a row's
 own raised chrome never paints over a pinned header). So a dragged row would be
@@ -3794,6 +3797,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `isFoldLimit`
     - `isHostedToolbar`
     - `isSectionsToolbar`
+    - `listedEntryKeys`
     - `nextLinkedHover`
     - `optionDescendants`
     - `optionsWindow`
