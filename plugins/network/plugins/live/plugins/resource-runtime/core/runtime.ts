@@ -3722,6 +3722,20 @@ export function createResourceRuntime(
   // passes, and that is not a stall.
   // research/2026-09-11-global-live-updates-frozen-by-stray-fd-close.md
   let flushPassStartedAt: number | null = null;
+  // When a queued pending became owed to the sockets: its enqueue, or — on a
+  // throttled entry — the end of the window its last drain opened, whichever is
+  // later (a pending landing inside the window waits for it by declaration).
+  // In the future while the window still holds it, so it ages from 0 only once
+  // the window has passed: a timer that fires late, or a due drain no flush
+  // takes, is a stall like any other.
+  function owedSince(entry: RegistryEntry, pending: PendingNotify): number {
+    if (!entry.debounceMs || entry.debounceDrainedAt === undefined)
+      return pending.enqueuedAt;
+    return Math.max(
+      pending.enqueuedAt,
+      entry.debounceDrainedAt + entry.debounceMs,
+    );
+  }
   // How long the changes this runtime owes its sockets have gone undelivered,
   // split by who holds them — the heartbeat's payload, the one frame that still
   // reaches the tab while pushes are stuck.
@@ -3732,8 +3746,11 @@ export function createResourceRuntime(
   // it (its pending's `enqueuedAt`) — an open `withNotifyBatch` that never
   // settles holds every entry's flush, so no pass opens at all; so did a
   // stranded scheduler request before `flushState` (2026-10-26: 7 min of no
-  // pushes behind a 0 flush age). A debounced entry's held pending is owed for
-  // at most its window, far below any stall threshold.
+  // pushes behind a 0 flush age). A throttled entry's pending is owed from the
+  // instant its window releases it (`owedSince`), never from its enqueue: the
+  // declared hold is not a stall, however long the window (main, 2026-12-15:
+  // `tab-memory.series`'s 300 s window read as a 44 s stall on every open tab,
+  // report-1796811663-txq974), while a release that comes late still counts.
   //
   // `stalledResources` — ONE resource stopped while every other push flows: a
   // leaf's drain off the critical path (`lane`) holds only its own entry. It
@@ -3754,7 +3771,8 @@ export function createResourceRuntime(
     for (const entry of registry.values()) {
       let entryOldest = entry.lane ? entry.lane.startedAt : now;
       for (const pending of entry.pendingNotifies.values()) {
-        if (pending.enqueuedAt < entryOldest) entryOldest = pending.enqueuedAt;
+        const owed = owedSince(entry, pending);
+        if (owed < entryOldest) entryOldest = owed;
       }
       if (entry.lane)
         lanes.push({ key: entry.key, ms: Math.round(now - entryOldest) });
@@ -3791,9 +3809,11 @@ export function createResourceRuntime(
           `${entry.key}${entry.draining.size > 0 ? ` draining ${entry.draining.size} tuple(s)` : ""}${awaitedLane ? ` awaiting its lane (${Math.round(now - awaitedLane.startedAt)}ms)` : ""}`,
         );
       if (entry.lane) continue;
-      for (const pending of entry.pendingNotifies.values())
-        if (oldest === null || pending.enqueuedAt < oldest.at)
-          oldest = { entry, at: pending.enqueuedAt };
+      for (const pending of entry.pendingNotifies.values()) {
+        const owed = owedSince(entry, pending);
+        if (owed <= now && (oldest === null || owed < oldest.at))
+          oldest = { entry, at: owed };
+      }
     }
     if (barrier.length > 0) parts.push(`barrier: ${barrier.join(", ")}`);
     if (oldest !== null) {

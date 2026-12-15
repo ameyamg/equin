@@ -238,6 +238,45 @@ describe("heartbeat — pushStallMs", () => {
       clock.restore();
     }
   });
+  test("a throttled entry's held change is not a stall, whatever its window; a release that never comes is", async () => {
+    // main, 2026-12-15 (report-1796811663-txq974): `tab-memory.series`
+    // declares a 300 s window, so a change landing inside it waits up to 300 s
+    // by declaration, and its enqueue age read as a 44 s stall on every tab.
+    const clock = fakeClock();
+    try {
+      const h = createHarness();
+      const v = controllable(0);
+      const r = h.runtime.defineExternalResource({
+        key: "slow-window",
+        mode: "push",
+        schema: z.number(),
+        loader: v.loader,
+        debounceMs: 300_000,
+      });
+      await h.subscribe("slow-window");
+      const probe = openProbe(h);
+
+      v.setValue(1);
+      r.notify(); // the leading edge: drained at once, opening the window
+      await tick();
+      expect(h.pushesFor("slow-window")).toHaveLength(1);
+
+      clock.advance(1_000);
+      v.setValue(2);
+      r.notify(); // inside the window: held for its remainder (299 s)
+      await tick();
+      clock.advance(200_000);
+      expect(probe.beat().pushStallMs).toBe(0);
+      expect(h.pushesFor("slow-window")).toHaveLength(1);
+
+      // The fake clock passes the window's end while the real timer has not
+      // fired: a release 40 s late is owed, and ages from the window's end.
+      clock.advance(139_000);
+      expect(probe.beat().pushStallMs).toBe(40_000);
+    } finally {
+      clock.restore();
+    }
+  });
 });
 
 describe("heartbeat — stalledResources", () => {
