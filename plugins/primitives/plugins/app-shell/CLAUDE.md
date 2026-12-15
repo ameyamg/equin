@@ -223,6 +223,16 @@ Examples:
   rows lead with the conversation's avatar in the rail; the view-switcher
   header is not drawn (no cell).
 
+## A strip of your own in the sidebar: `SidebarStrip`
+
+The sidebar's region (`part-sidebar`) pads nothing and says its inset is owed,
+so rows' hover fills run wider than the text. A `SidebarMenu` and a DataView
+pay it themselves. Content an app writes straight into `sidebar` (a search
+field, a switcher, one loose row) goes in `<SidebarStrip>`: it pays the
+sidebar's inset and states no number. `lead` is the room above it: `none`
+(default), `item` (it follows a row) or `group` (it follows a group). Feature
+code writes no placement or rail class for this.
+
 ## The brand: one `AppShell.Brand`, never a `header` prop
 
 `AppShellLayout` takes no header. The top-left brand is the single
@@ -300,11 +310,13 @@ reads what is on screen rather than a per-app flag.
     - `SidebarItem`
     - `SidebarPaneSection`
     - `SidebarStatusMark`
+    - `SidebarStrip`
     - `useBrandDrawnOn`
     - `useRecordBrandDrawn`
     - `useSidebarDrawnOn`
 - Cross-plugin:
   - Uses tokens:
+    - `ui/tokens/density --space-2xs`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --spacing`
     - `ui/tokens/sidebar-metrics --sidebar-brand-height`
@@ -316,11 +328,11 @@ reads what is on screen rather than a per-app flag.
     - `ui/tokens/sidebar-palette --sidebar-accent`
     - `ui/tokens/sidebar-palette --sidebar-foreground`
     - `ui/tokens/sidebar-palette --sidebar-icon`
-  - Imported by: 42 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×32
+  - Imported by: 44 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×33
     - `tasks` ×4
+    - `conversations` ×3
     - `apps-core` ×2
-    - `conversations` ×2
     - `stats`
     - `ui/sidebar-framing`
 - Core:

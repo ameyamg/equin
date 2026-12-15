@@ -124,7 +124,7 @@ is the model behind them.
 | `rail-<step>` · `rail-x-` · `rail-y-` | open a region: publish **and** pay. `rail-x-none` is how *flush* is spelled — a region of width zero, which is a different state from no region at all |
 | `rail-panel` · `rail-document` | the same, at a role's token instead of a ramp step: a popover's `--popover-pad`; a document body's reading inset (`--document-pad-x` / `-top` / `-bottom`) |
 | `rail-x-pane` | an inline region on the pane's own text edge (`--pane-inset`, the pane edge its header pads by; `--document-pad-x` outside any pane), no block padding: `PaneMessage`, a message standing in for a pane's content, starts where the header title does |
-| `rail-owe-<step>` | open a region and hand the bill on: publish, pay nothing. The inverted topology; the app-shell sidebar is its live user |
+| `rail-owe-<step>` | open a region and hand the bill on: publish, pay nothing. The inverted topology. No user left: the app-shell sidebar, its one live user, is `part-sidebar` since 2026-12-15 (the same owed distance, said through the edge protocol alone); `rail-owe-sidebar` stays only as a fixture of the surface parts' parity exhibit, until the rail is deleted |
 | `part-at-text` (legacy name in feature debt: `rail-follow`) | the follower: pay what is owed, publish nothing. **No longer a rail class**: it is the surface parts' `text` placement and reads the edge protocol (`--part-owed-*`), which every rail region and every floor publishes (the pane's inset, else the chrome pad). Since 2026-12-08 (plan task 3) no follower, table row or table bleed reads a rail variable |
 | `part-at-edge-pad` | the escape: step out and pad back, as one class. **No longer a rail class**: it is the surface parts' `edge` placement with its pad and reads the edge protocol (`--part-out-edge-*`), which every rail region publishes. Since plan task 4 (2026-12-10) no bleed reads a rail variable |
 | `rail-bleed` | the legacy name of `part-at-edge-pad`, with the same declarations: what three feature files (four call sites, debt) still write. Since 2026-12-10 it reads the protocol too, and `Separator bleed` writes `part-at-edge-pad`: no bleed reads a rail variable. In an owing region, and under a padder that is no region, it now steps out by nothing, where it used to cancel a number nobody applied on its box |
@@ -311,14 +311,13 @@ tailwind-merge group, `className` last) and then bleeds by its parent's step-out
   - Exempted by:
     - `apps/deploy` (1 debt)
     - `apps/file-explorer` (1 debt)
-    - `apps/pages` (2 debt)
     - `apps/plugin-studio` (1 debt)
     - `apps/sonata` (2 debt)
     - `build` (2 debt)
     - `code-explorer` (1 debt)
     - `companions/menu-bar` (1 debt)
     - `config_v2` (2 debt)
-    - `conversations` (4 debt)
+    - `conversations` (3 debt)
     - `debug` (2 debt)
     - `primitives` (0 debt)
     - `reorder` (1 debt)

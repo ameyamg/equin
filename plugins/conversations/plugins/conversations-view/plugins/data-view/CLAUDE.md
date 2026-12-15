@@ -11,7 +11,7 @@
     - `SidebarSources` ← `conversations.conversations-view.data-view.history`
     - `SidebarSources` ← `conversations.conversations-view.data-view.queue`
   - Contributes: `ConfigV2.WebRegister` "config"
-  - Uses: 31 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 32 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations/conversation-ui/item` ×8
     - `primitives/css/ui-kit` ×4
     - `primitives/data-view` ×3
@@ -19,6 +19,7 @@
     - `primitives/css/spacing` ×2
     - `conversations/conversation-view/pending-turn.useOptimisticConversationStatus`
     - `hints.useHintAnchor`
+    - `primitives/app-shell.SidebarStrip`
     - `primitives/avatar.Avatar`
     - `primitives/css/center.Center`
     - `primitives/css/fill.Fill`

@@ -1,6 +1,7 @@
 import type { IconRef } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
+import { SidebarStrip } from "@plugins/primitives/plugins/app-shell/web";
 import { sidebarRowPadXVar } from "@plugins/ui/plugins/tokens/plugins/sidebar-metrics/web";
 
 /**
@@ -46,8 +47,8 @@ export function PagesSidebarRow({
   tone: PagesSidebarRowTone;
 }) {
   return (
-    // `pt-2xs`: the mockup's 2px between the sidebar's stacked items.
-    <div className="rail-follow pt-2xs">
+    // `lead="item"`: the mockup's 2px between the sidebar's stacked items.
+    <SidebarStrip lead="item">
       <Row
         icon={<Icon icon={icon} className="size-sidebar-icon" />}
         size="nav"
@@ -58,6 +59,6 @@ export function PagesSidebarRow({
       >
         {label}
       </Row>
-    </div>
+    </SidebarStrip>
   );
 }

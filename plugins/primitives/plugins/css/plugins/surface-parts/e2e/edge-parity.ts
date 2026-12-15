@@ -157,7 +157,7 @@ async function probe(page: Page): Promise<Report> {
         // …and the region openers that are parts since the plan's task 7
         // (`Column inset`, the inspector section card, the detail stack).
         el.closest(
-          "[data-overlay-panel], .part-column, .part-inspector, .part-detail-stack, .part-bare",
+          "[data-overlay-panel], .part-column, .part-inspector, .part-detail-stack, .part-bare, .part-sidebar",
         ) !== null &&
         getComputedStyle(el).getPropertyValue("--rail-start").trim() === ""
       ) {

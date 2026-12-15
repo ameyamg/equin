@@ -20,6 +20,7 @@ export {
 export { useSidebarDrawnOn } from "./internal/sidebar-presence";
 export { SidebarPaneSection } from "./components/sidebar-pane-section";
 export { SidebarStatusMark } from "./components/sidebar-status-mark";
+export { SidebarStrip } from "./components/sidebar-strip";
 export { AppShell } from "./slots";
 export type {
   FramingContribution,

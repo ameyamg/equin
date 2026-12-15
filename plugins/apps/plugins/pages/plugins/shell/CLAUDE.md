@@ -20,6 +20,7 @@
     - `layouts/miller.MillerColumns`
     - `network/live/live-state.ResourceErrorInline`
     - `primitives/app-shell.AppShellLayout`
+    - `primitives/app-shell.SidebarStrip`
     - `primitives/css/center.Center`
     - `primitives/css/row.Row`
     - `primitives/css/text.Text`
@@ -38,10 +39,10 @@
     - `ui/icons.symbol`
   - Exports (values): `pagesApp`
 - Cross-plugin:
-  - Uses tokens: 24 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 23 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/type-scale` ×8
     - `ui/tokens/color-palette` ×6
-    - `ui/tokens/density` ×5
+    - `ui/tokens/density` ×4
     - `ui/tokens/shadow` ×2
     - `ui/tokens/shape` ×2
     - `ui/tokens/sidebar-metrics --sidebar-icon-size`

@@ -1341,3 +1341,81 @@ diff state or an open log channel was in the set: the first is covered by
 its exhibit, the two others by reading (their content is a `Placeholder` or
 a bordered scroller; nothing steps out). Many detail cards in the set were
 collapsed.
+
+## 2026-12-15: task 7, third push: the sidebar's region and its strips (task-1797255872-td83zx)
+
+### What changed
+
+- **The app shell's sidebar region is `part-sidebar`** (ui-kit's `app.css`),
+  where it was `rail-owe-sidebar`: out 0, owed = `--sidebar-rail`,
+  `--part-end: closed`, text indent 0, every `--rail-*` set to `initial`. It
+  pads nothing, as before. A theme scope root inside it inherits what is
+  owed. `rail-owe-sidebar` has no live user left (a fixture of the parity
+  exhibit).
+- **`SidebarStrip`** (`app-shell`): the strip an app writes straight into
+  the sidebar (`part-at-text`, with `lead`: `none` | `item` | `group` for the
+  room above it). The three feature sites that wrote `rail-follow` there use
+  it: Pages' loose row and its search field, the agents sidebar's switcher
+  strip (one wrapper box more around its `Line`). Their
+  `rail/no-rail-in-feature` debt entries are deleted (Pages' whole entry, the
+  conversations one narrowed), and the two Pages files leave the spacing debt
+  entry.
+
+### Held: `PaneMessage`
+
+`PaneMessage` (`rail-x-pane` to `part-at-text`) is written and not pushed:
+it is equal by construction in a `fill` body, a `Part.StandIn` and a `Full`
+(107 of its 108 sites; `--part-owed-*` there is the expression `rail-x-pane`
+pays), and moves one main-app site: the agent detail page's "Loading…"
+(`agent-detail.tsx`, a `page` pane with no stand-in) goes 16px left, from
+40px to 24px off the pane edge, onto the column's text edge. Sent to the
+user as D32; `rail-x-pane` stays until the answer.
+
+### Corners, with no site today (independent review, by reading)
+
+- A pane root, a `Part.Pane` or an exhibit stage rendered inside the
+  sidebar (`part-owed-floor`) would owe the pane's inset where it owed the
+  sidebar's (the same corner as under `part-column`).
+- A theme scope root in a table cell inside the sidebar inherits 0 where the
+  floor gave the sidebar's inset.
+
+### Proof (this build against main's stylesheets and main's deploy)
+
+- `css-swap` (`--alias part-sidebar=rail-owe-sidebar`) on the same 114
+  resting states: 114 with 0 elements differing.
+- Box dumps of the sidebar on build and main: identical on Deploy, Settings,
+  Debug, Events, Plugins and Jukebox; Agents, Pages and Mail differ by their
+  data only; Files by 0.1px of one width. The agents switcher strip:
+  identical but for the added wrapper. Deploy's sidebar keeps its
+  prototype's numbers (proto-1793181461-uvir4e): section box at 8, text at
+  32, the same as main.
+- `edge-parity`, 56 states: 54 clean, the two others as on main.
+- `rail-readers`, 116 states (Agents, Pages, Deploy, Settings, Mail, Files,
+  Events, Jukebox and their popups): no reader in the sidebar differs; one
+  bleed differs, the control-panel toolbar strip known from main.
+- Behaviour: one wrapper box added (the agents switcher strip), no scroller
+  added or removed. `keyboard-scroll` on 7 paths at 420px (Tasks, Pages,
+  Deploy, Settings config, Mail, Files, Events): the same records on build
+  and main (Mail fails its Ctrl+A scope on both).
+- By eye (independent agent, the 114 pairs): 88 byte-identical; the others
+  are spinners, shimmer, live data and edge-pixel noise; nothing in a
+  sidebar.
+- Independent review of the diff: nothing blocking; wording fixes applied.
+- `rail:tokens-only-shrink`: 79 to 75.
+
+### Not done in task 7, for the deletion task
+
+- **Feature rail classes** (about 30 sites in about 21 files, each under a
+  `rail/no-rail-in-feature` debt entry): `rail-follow` strips (build popover,
+  deployment chain, commit diff view, the reorder divider box, submit bar,
+  task decisions panel, compositions list, Sonata's song library),
+  `rail-bleed` (notifications panel, 2), and regions at their own distance
+  (`rail-x-xs` app grid, `rail-document` boot summary, `rail-x-lg` Gantt
+  message and recovery view, `rail-x-md` deployment chain and the invalid /
+  conflict diffs, `rail-sm rail-rows` attempt pane, `rail-x-sm` file
+  browser, `rail-x-none` section pane, `rail-md` site card, `rail-x-smd`
+  shell output section). Only the three sidebar strips got a spelling.
+- **The floors** (`part-owed-floor`, the theme scope floor) still read the
+  rail's chain; `parts.css` still mirrors the rail from a part region;
+  `data-table.tsx` still publishes `--rail-owed-*`; `cp-panel` and
+  `useRailGuard` (task 10 in the table above).

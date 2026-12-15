@@ -45,7 +45,7 @@ export const sidebarMetricsGroup = defineTokenGroup("sidebar-metrics", {
   // the last item sits on the sidebar's bottom edge, as it always did.
   sidebarEndPad: { default: "0px", label: "Sidebar bottom inset" },
   // The sidebar's rail: the inset its bands (section heads, the brand-free
-  // content) pay and its row pills sit in by (`rail-owe-sidebar`). Default =
+  // content) pay and its row pills sit in by (`part-sidebar`). Default =
   // the `sm` step it always was.
   sidebarRail: { default: "var(--space-sm)", label: "Sidebar rail" },
   // The icon rail's one glyph box (`data-rail-cell`, ui-kit

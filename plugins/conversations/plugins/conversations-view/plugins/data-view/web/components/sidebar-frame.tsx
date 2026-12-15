@@ -6,6 +6,7 @@ import type {
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Sticky } from "@plugins/primitives/plugins/css/plugins/sticky/web";
+import { SidebarStrip } from "@plugins/primitives/plugins/app-shell/web";
 
 /**
  * The conversation sidebar's own header: ONE sticky line — the view switcher
@@ -45,11 +46,13 @@ function SidebarFrame({
       >
         {/* No block padding of its own: the switcher row's `p-row` already
             makes the line one row tall, the same pitch as the rows below. */}
-        <Line className="gap-xs rail-follow">
-          <Fill>{switcher}</Fill>
-          {creators}
-          {options}
-        </Line>
+        <SidebarStrip>
+          <Line className="gap-xs">
+            <Fill>{switcher}</Fill>
+            {creators}
+            {options}
+          </Line>
+        </SidebarStrip>
       </Sticky>
       {body}
     </>

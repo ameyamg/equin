@@ -11865,9 +11865,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-weight-semibold`
     - **`pages`** — Notion-like pages app.
       - Exemptions:
-        - Exempts itself from:
-          - `surface-parts/no-spacing-in-feature` — `plugins/content-search/web/components/pages-search.tsx`, `plugins/history/web/components/edited-history-action.tsx`, `plugins/history/web/components/page-version-preview.tsx`, `plugins/page-author/web/components/page-kind-control.tsx`, `plugins/page-tags/web/components/header-tags.tsx`, `plugins/page-tree/web/components/backlinks-section.tsx`, `plugins/page-tree/web/components/change-cover-popover.tsx`, `plugins/page-tree/web/components/page-cover.tsx`, `plugins/page-tree/web/components/page-header.tsx`, `plugins/page-tree/web/components/pages-sidebar.tsx`, `plugins/page-tree/web/components/trashed-page.tsx`, `plugins/page-tree/web/panes.tsx`, `plugins/shell/web/components/pages-sidebar-row.tsx`, `plugins/welcome/plugins/quick-create/web/components/quick-create-section.tsx`, `plugins/welcome/plugins/recent-pages/web/components/recent-pages-section.tsx` (debt)
-          - `rail/no-rail-in-feature` — `plugins/content-search/web/components/pages-search.tsx`, `plugins/shell/web/components/pages-sidebar-row.tsx` (debt)
+        - Exempts itself from: `surface-parts/no-spacing-in-feature` — `plugins/history/web/components/edited-history-action.tsx`, `plugins/history/web/components/page-version-preview.tsx`, `plugins/page-author/web/components/page-kind-control.tsx`, `plugins/page-tags/web/components/header-tags.tsx`, `plugins/page-tree/web/components/backlinks-section.tsx`, `plugins/page-tree/web/components/change-cover-popover.tsx`, `plugins/page-tree/web/components/page-cover.tsx`, `plugins/page-tree/web/components/page-header.tsx`, `plugins/page-tree/web/components/pages-sidebar.tsx`, `plugins/page-tree/web/components/trashed-page.tsx`, `plugins/page-tree/web/panes.tsx`, `plugins/welcome/plugins/quick-create/web/components/quick-create-section.tsx`, `plugins/welcome/plugins/recent-pages/web/components/recent-pages-section.tsx` (debt)
       - Plugins:
         - **`agent-origin`** — Agent-origin provenance for pages: presents the exposed `origin` field (Private / Scratch) of the Pages sidebar DataView, so pages written by an automated session land in their own Scratch section of the sidebar. Agent-origin provenance for pages (page_blocks_ext_origin): a create-hook contributor stamps every page written by an automated session (the origin header set to agent) with the script that minted it, the marker's presence is exposed as the `origin` field (agent | user) of every list whose rows are blocks — the Pages sidebar's Private / Scratch sections — and a 24h retention sweep trashes the marked pages.
           - Web:
@@ -11926,6 +11924,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/pages/page-tree.pageDetailPane`
               - `apps/pages/shell.Pages`
               - `page/editor.PageIcon`
+              - `primitives/app-shell.SidebarStrip`
               - `primitives/css/row.Row`
               - `primitives/pane.useOpenPane`
               - `search/quick-find.QuickFindDialog`
@@ -12319,6 +12318,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `layouts/miller.MillerColumns`
               - `network/live/live-state.ResourceErrorInline`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/app-shell.SidebarStrip`
               - `primitives/css/center.Center`
               - `primitives/css/row.Row`
               - `primitives/css/text.Text`
@@ -12337,10 +12337,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.symbol`
             - Exports (values): `pagesApp`
           - Cross-plugin:
-            - Uses tokens: 24 vars — full list in [`plugins/apps/plugins/pages/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/pages/plugins/shell/REFERENCE.md)
+            - Uses tokens: 23 vars — full list in [`plugins/apps/plugins/pages/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/pages/plugins/shell/REFERENCE.md)
               - `ui/tokens/type-scale` ×8
               - `ui/tokens/color-palette` ×6
-              - `ui/tokens/density` ×5
+              - `ui/tokens/density` ×4
               - `ui/tokens/shadow` ×2
               - `ui/tokens/shape` ×2
               - `ui/tokens/sidebar-metrics --sidebar-icon-size`
@@ -24328,7 +24328,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `boundaries/no-platform-api` — `server/internal/lifecycle.ts`, `server/internal/locate-cut.ts`, `server/internal/status-reconciler.ts` (debt)
       - `surface-parts/no-spacing-in-feature` — `plugins/agent-thread/web/components/agent-thread-view.tsx`, `plugins/agent-thread/web/components/agent-thread.tsx`, `plugins/agent-thread/web/components/composer.tsx`, `plugins/agents/web/components/system-folder.tsx`, `plugins/agents/web/panes.tsx`, `plugins/before-after/web/components/artifacts-section.tsx`, `plugins/before-after/web/components/full-screen.tsx`, `plugins/before-after/web/components/pair-viewer.tsx`, `plugins/before-after/web/components/tool-view.tsx`, `plugins/before-after/web/panes.tsx`, `plugins/conversation-preprompt/web/components/preprompt-chip.tsx`, `plugins/conversation-view/plugins/artifacts/plugins/screenshot/web/components/screenshot-section.tsx`, `plugins/conversation-view/plugins/artifacts/plugins/skill/web/components/skill-section.tsx`, `plugins/conversation-view/plugins/artifacts/web/components/artifact-section.tsx`, `plugins/conversation-view/plugins/commits-graph/web/components/commits-chip.tsx`, `plugins/conversation-view/plugins/commits-graph/web/components/commits-graph-body.tsx`, `plugins/conversation-view/plugins/dependencies/web/components/dep-section.tsx`, `plugins/conversation-view/plugins/header/web/components/header-chip.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/assistant-text/web/components/assistant-text-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/background-shells/web/components/shell-output-pane.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/background-shells/web/components/shell-output-section.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/collapsible-card/web/components/collapsible-card.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/compaction/web/components/compaction-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/preprompt/web/components/preprompt-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/request-shape/web/components/request-shape-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/subagents/web/components/subagent-pane-body.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/summary/web/components/summary-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/agent/web/components/agent-report-pane.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/agent/web/components/agent-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/ask-user-question/web/components/option-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/bash/web/components/bash-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/flag-raise/web/components/flag-raise-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/orchestration-tools/web/components/backlog-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/orchestration-tools/web/components/list-agents-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/orchestration-tools/web/components/task-tree-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/search-tools/web/components/search-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/send-message/web/components/send-message-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/task-tools/web/components/task-progress-overlay.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/web-search/web/components/web-search-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/workflow/web/components/workflow-graph.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/workflow/web/components/workflow-node-card.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/workflow/web/components/workflow-tool-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/web/components/hook-band.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/web/components/tool-section.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/transcript-stats/plugins/context/web/components/context-card.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/transcript-stats/web/components/transcript-stats-strip.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/user-image/web/components/user-image-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/user-text/web/components/user-text-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/web/components/echo-row.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/web/components/jsonl-pane.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/web/components/pending-content-indicator.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/web/components/transcript-view.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/web/components/turn-section.tsx`, `plugins/conversation-view/plugins/markdown-extensions/web/internal/code-enhancer.tsx`, `plugins/conversation-view/plugins/op-status/web/components/op-status-banner.tsx`, `plugins/conversation-view/plugins/pending-turn/web/components/pending-turn-card.tsx`, `plugins/conversation-view/plugins/prompt-templates/web/components/template-chip-bar.tsx`, `plugins/conversation-view/plugins/prompt-templates/web/components/template-chip.tsx`, `plugins/conversation-view/plugins/running-agents/web/components/running-agents-band.tsx`, `plugins/conversation-view/plugins/status/web/components/stuck-turn-notice.tsx`, `plugins/conversation-view/plugins/turn-summary/web/components/turn-summary-card.tsx`, `plugins/conversation-view/plugins/user-message/web/components/user-message.tsx`, `plugins/conversation-view/web/components/conversation-view.tsx`, `plugins/conversations-view/plugins/data-view/web/components/conversations-sidebar-data-view.tsx`, `plugins/launch-timeline/web/internal/launches-section.tsx`, `plugins/prompt-snippets/web/components/snippet-editor.tsx`, `plugins/recover/web/components/recovery-view.tsx`, `plugins/runtime-sdk/web/components/account-head.tsx`, `plugins/runtime-sdk/web/components/claude-account-foot.tsx`, `plugins/runtime-sdk/web/components/claude-accounts.tsx`, `plugins/runtime-sdk/web/components/error-stopped.tsx`, `plugins/summary/web/components/summary-pane.tsx` (debt)
       - `rail/no-rail-in-feature` — `plugins/conversation-view/plugins/jsonl-viewer/plugins/background-shells/web/components/shell-output-section.tsx`, `plugins/conversation-view/plugins/running-agents/web/components/running-agents-band.tsx`, `plugins/recover/web/components/recovery-view.tsx` (debt)
-      - `rail/no-rail-in-feature` — `plugins/conversations-view/plugins/data-view/web/components/sidebar-frame.tsx` (debt)
       - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/conversation-view/plugins/dependent-count/web/components/dependent-count-item-chip.tsx`, `plugins/conversation-view/plugins/jsonl-viewer/plugins/file-path/web/components/file-path.tsx` (debt)
   - Plugins:
     - **`agent-launch`** — What every app-launched agent starts with, whatever runtime hosts it: the agent process's allowlisted environment (the env -i wrapper, the values it delivers, its PATH and login shell — agentSessionLaunch), the fixed CLI settings, the policy every runtime launches with (the agent-policy guards and deny rules, the compaction hook) and the one merge of the launch's settings fragments.
@@ -29719,7 +29718,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SidebarSources` ← `conversations.conversations-view.data-view.history`
               - `SidebarSources` ← `conversations.conversations-view.data-view.queue`
             - Contributes: `ConfigV2.WebRegister` "config"
-            - Uses: 31 symbols — full list in [`plugins/conversations/plugins/conversations-view/plugins/data-view/REFERENCE.md`](../plugins/conversations/plugins/conversations-view/plugins/data-view/REFERENCE.md)
+            - Uses: 32 symbols — full list in [`plugins/conversations/plugins/conversations-view/plugins/data-view/REFERENCE.md`](../plugins/conversations/plugins/conversations-view/plugins/data-view/REFERENCE.md)
               - `conversations/conversation-ui/item` ×8
               - `primitives/css/ui-kit` ×4
               - `primitives/data-view` ×3
@@ -29727,6 +29726,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing` ×2
               - `conversations/conversation-view/pending-turn.useOptimisticConversationStatus`
               - `hints.useHintAnchor`
+              - `primitives/app-shell.SidebarStrip`
               - `primitives/avatar.Avatar`
               - `primitives/css/center.Center`
               - `primitives/css/fill.Fill`
@@ -61432,11 +61432,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SidebarItem`
           - `SidebarPaneSection`
           - `SidebarStatusMark`
+          - `SidebarStrip`
           - `useBrandDrawnOn`
           - `useRecordBrandDrawn`
           - `useSidebarDrawnOn`
       - Cross-plugin:
         - Uses tokens:
+          - `ui/tokens/density --space-2xs`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
           - `ui/tokens/sidebar-metrics --sidebar-brand-height`
@@ -61448,11 +61450,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/sidebar-palette --sidebar-accent`
           - `ui/tokens/sidebar-palette --sidebar-foreground`
           - `ui/tokens/sidebar-palette --sidebar-icon`
-        - Imported by: 42 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
-          - `apps` ×32
+        - Imported by: 44 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
+          - `apps` ×33
           - `tasks` ×4
+          - `conversations` ×3
           - `apps-core` ×2
-          - `conversations` ×2
           - `stats`
           - `ui/sidebar-framing`
       - Core:
@@ -62862,14 +62864,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempted by:
               - `apps/deploy` (1 debt)
               - `apps/file-explorer` (1 debt)
-              - `apps/pages` (2 debt)
               - `apps/plugin-studio` (1 debt)
               - `apps/sonata` (2 debt)
               - `build` (2 debt)
               - `code-explorer` (1 debt)
               - `companions/menu-bar` (1 debt)
               - `config_v2` (2 debt)
-              - `conversations` (4 debt)
+              - `conversations` (3 debt)
               - `debug` (2 debt)
               - `primitives` (0 debt)
               - `reorder` (1 debt)
@@ -63423,7 +63424,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/home` (1 debt)
               - `apps/isle` (1 debt)
               - `apps/mail` (1 debt)
-              - `apps/pages` (15 debt)
+              - `apps/pages` (13 debt)
               - `apps/places` (0 debt)
               - `apps/plugin-studio` (6 debt)
               - `apps/projects/shell` (1 debt)

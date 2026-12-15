@@ -11,6 +11,7 @@
     - `apps/pages/page-tree.pageDetailPane`
     - `apps/pages/shell.Pages`
     - `page/editor.PageIcon`
+    - `primitives/app-shell.SidebarStrip`
     - `primitives/css/row.Row`
     - `primitives/pane.useOpenPane`
     - `search/quick-find.QuickFindDialog`

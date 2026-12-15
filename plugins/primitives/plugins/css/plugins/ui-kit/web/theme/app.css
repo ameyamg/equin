@@ -1862,9 +1862,10 @@
 @utility rail-owe-md   { --rail-edge: closed; --rail-start: var(--space-md);  --rail-end: var(--space-md); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
 @utility rail-owe-lg   { --rail-edge: closed; --rail-start: var(--space-lg);  --rail-end: var(--space-lg); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
 @utility rail-owe-xl   { --rail-edge: closed; --rail-start: var(--space-xl);  --rail-end: var(--space-xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-/* The app-shell sidebar's rail: `rail-owe-sm` at the sidebar-metrics
- * `sidebarRail` token (default the `sm` step), so a theme moves the sidebar's
- * pills and band inset together. */
+/* `rail-owe-sm` at the sidebar-metrics `sidebarRail` token. What the
+ * app-shell sidebar's region was until 2026-12-15: the sidebar is
+ * `part-sidebar` now (the same owed distance, the protocol alone). No live
+ * user: kept as a fixture of the parts' parity exhibit until the rail goes. */
 @utility rail-owe-sidebar { --rail-edge: closed; --rail-start: var(--sidebar-rail); --rail-end: var(--sidebar-rail); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
 @utility rail-owe-2xl  { --rail-edge: closed; --rail-start: var(--space-2xl); --rail-end: var(--space-2xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
 
@@ -3493,6 +3494,22 @@
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
   --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
+/* `part-sidebar`: the app sidebar's region (`app-shell`). The one OWING
+ * region: its painted surface, its scroller and its rows' hover fills run the
+ * sidebar's full width, so the region pads nothing and says the sidebar's
+ * inset (`--sidebar-rail`, the sidebar-metrics token) is still owed. Every
+ * band inside pays it through the `text` placement: a `SidebarMenu`, a
+ * DataView's bands and rows, an app's own strip (`SidebarStrip`). What
+ * `rail-owe-sidebar` was. Not in a padding merge group: it pads nothing. */
+@utility part-sidebar {
+  /* twmerge: standalone -- Custom properties only, no box property; nothing to conflict with. */
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: 0px; --part-out-edge-end: 0px;
+  --part-owed-start: var(--sidebar-rail); --part-owed-end: var(--sidebar-rail);
+  --part-end: closed;
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
 /* THE CARD TOOLTIP: `part-tooltip-card` is the body of a hover card drawn as
  * a tooltip (`TooltipCardContent`): one subject described in a few lines, the
  * `sm` step from its edge. What `rail-sm` was on that host. */
@@ -4265,7 +4282,8 @@
   .part-column [data-theme-scope],
   .part-inspector [data-theme-scope],
   .part-detail-stack [data-theme-scope],
-  .part-bare [data-theme-scope] {
+  .part-bare [data-theme-scope],
+  .part-sidebar [data-theme-scope] {
     --part-owed-start: inherit;
     --part-owed-end: inherit;
     }

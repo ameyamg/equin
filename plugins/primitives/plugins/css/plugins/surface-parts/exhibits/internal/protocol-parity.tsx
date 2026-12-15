@@ -161,7 +161,9 @@ const OWING = [
   ["rail-owe-xl", "rail-owe-xl"],
   ["rail-owe-2xl", "rail-owe-2xl"],
   ["rail-owe-sidebar", "rail-owe-sidebar"],
-  // The sidebar's content: the owing region on a box that also resets.
+  // An owing region on a box that also resets (what the sidebar's content
+  // was while the sidebar's region was a rail class; it is `part-sidebar`
+  // now, which publishes no rail and so has no rail side to compare).
   ["sidebar-content", "rail-owe-sidebar part-reset"],
 ] as const;
 

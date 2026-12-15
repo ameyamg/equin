@@ -154,7 +154,8 @@ rail's follower chain, `--part-end` = `--rail-edge`):
 | a region opener that is no floating panel (ui-kit's `app.css`; the plan's task 7): `part-column` (a region of `Column inset`: `sm` on every side, text indent one row pad; it does not say the block distance), `part-inspector` (the inspector section card's body: `lg`, inline only), `part-detail-stack` (the `detail-sections` stack: `lg` on every side), and `part-bare` again (a detail stack in a pane that already placed its content) | out-edge = its pad, out-fill 0, owed 0, `--part-end: closed`, text indent as said; **no rail**. A theme scope root inside one inherits what is owed |
 | every box that pads a region on the block axis: the panel bodies above, a part region, and the rail's block classes (`rail-<step>`, `rail-y-<step>`, `rail-panel`, `rail-document`) | `--part-out-block-start` / `-end`: **the block distance**, how far out the padded box's edge is on the block axis. Unregistered: unset where nobody padded |
 | a paying rail class (`rail-<step>`, `rail-x-<step>`, `rail-x-pane`, `rail-panel`, `rail-document`) | out-edge = its rail, out-fill 0, owed 0, text indent 0 (one row pad with `rail-rows`) |
-| an owing rail class (`rail-owe-<step>`, `rail-owe-sidebar`), a grid table's rows | out 0, owed = its rail |
+| the app sidebar's region (`part-sidebar`, ui-kit's `app.css`, written by `app-shell`): the one owing region | out 0, owed = the sidebar's inset (`--sidebar-rail`), `--part-end: closed`, text indent 0; **no rail**. Its bands pay it through the `text` placement: a `SidebarMenu`, a DataView's bands and rows, an app's own strip (`SidebarStrip`, `app-shell`) |
+| an owing rail class (`rail-owe-<step>`: no user left beside the parity exhibit), a grid table's rows | out 0, owed = its rail |
 | the control panel (`cp-panel`, an inline `cp-group`) | out-edge = its rail, each side its own |
 | a padding utility (`p-*`, `px-*`, `pl-*`…: a padder that is no region) | out 0 and owed 0, on each side it pads |
 | a pane root, `Part.Pane`'s box, an exhibit stage (`part-owed-floor`) and every theme scope root | owed = the rail's floor chain: the pane's inset, else the chrome pad |
@@ -174,7 +175,7 @@ primitives off the rail one family at a time):
 | a menu's or a popover's header and footer strips, a sheet's top strip over one, and a `Band` (`part-at-edge-text`, ui-kit's `app.css`): out to the edge, back in by the step-out plus what is owed (a band in a `fill` body) plus the row host's text indent. Its children are a region on that padding (out-edge = the strip's pad, owed 0), so a child can step out to the panel's edge (the bell popover's sideways chip strips) | out-edge, owed, `--part-text-indent-*` |
 | a panel's sticky strips (their pin and their bleed through the block padding), a scroller's edge fades, a search field's room above itself (`menu-field`) | `--part-out-block-*`, and nothing of the rail |
 | loose text in a row host (`part-at-row-text`: `Placeholder`, `Loading`'s text). Every region says the indent: a menu body and `Column inset` (`part-column`) one row pad, every other region 0 | `--part-text-indent-*` |
-| still on the rail: the sidebar's owing region and `PaneMessage` (publishers; no reader of the text rail is left) | |
+| still on the rail: `PaneMessage` (`rail-x-pane`, a publisher; no reader of the text rail is left) | |
 
 **The placements.** A primitive or a declared local part that must stand on an
 edge writes a placement class; feature code never does (lint
@@ -549,7 +550,7 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `apps/home` (1 debt)
     - `apps/isle` (1 debt)
     - `apps/mail` (1 debt)
-    - `apps/pages` (15 debt)
+    - `apps/pages` (13 debt)
     - `apps/places` (0 debt)
     - `apps/plugin-studio` (6 debt)
     - `apps/projects/shell` (1 debt)

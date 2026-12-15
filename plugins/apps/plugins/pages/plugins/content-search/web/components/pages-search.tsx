@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
+import { SidebarStrip } from "@plugins/primitives/plugins/app-shell/web";
 import { useOpenPane } from "@plugins/primitives/plugins/pane/web";
 import { PageIcon } from "@plugins/page/plugins/editor/web";
 import { isEmoji } from "@plugins/ui/plugins/icons/plugins/emoji/core";
@@ -33,8 +34,8 @@ export function PagesSearch() {
 
   return (
     <>
-      {/* No bottom padding: the section heads below open with their own. */}
-      <div className="rail-follow pt-sm">
+      {/* No room under it: the section heads below open with their own. */}
+      <SidebarStrip lead="group">
         {/* A field's placeholder: the label rung (13px), a step below the
             tree rows under it; its glyph the field's (icon-auto), not the
             nav rows' sidebar size. */}
@@ -55,7 +56,7 @@ export function PagesSearch() {
         >
           Search
         </Row>
-      </div>
+      </SidebarStrip>
       <QuickFindDialog
         open={open}
         onOpenChange={setOpen}

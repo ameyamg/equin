@@ -412,25 +412,26 @@ export function AppShellLayout({
     // highlight identically by construction instead of one silently landing on
     // the page-canvas `--muted`, which sits on top of `--sidebar` and reads as
     // no hover at all.
-    // `rail-owe-sidebar` sets the sidebar's rail to its own sidebar-metrics
+    // `part-sidebar` (the sidebar's region: it owes, nobody paid) sets what is
+    // owed in the sidebar to its own sidebar-metrics
     // `sidebarRail` (default `--space-sm`) instead of
-    // the `part-at-text` fallback (the pane-header `--chrome-pad-x`), so any
+    // the floor a follower would otherwise pay (the pane's inset, else the
+    // chrome pad), so any
     // DataView rendered in a sidebar sits on the sidebar's pill rail: band
     // chrome (toolbar, section headers) at the rail, row pills inset by it —
     // and every `SidebarMenu` pays the same debt via its own `part-at-text`, so
     // nav rows and DataView rows land on one rail with nobody writing `px-sm`. `--pad-row-x` ≡ `--space-sm` at
     // every density, so row content lands on the same rail as nav icon/label.
     //
-    // `owe`, not `rail-sm`: it declares the rail WITHOUT paying it, so the
-    // sidebar's own bands apply the inset and their hover fills and section
-    // rules still reach the sidebar's edge. `rail-sm` would pad here too, and
-    // every band would then inset twice.
+    // It says the inset is OWED and pads nothing, so the sidebar's own bands
+    // apply the inset and their hover fills and section rules still reach the
+    // sidebar's edge. A region that padded here would inset every band twice.
     //
     // It is also the sidebar's icon MOTION REGION (`IconMotionRegion`):
     // hovering a row plays its animated family glyph once. Only the sidebar —
     // the toolbar, menus and popovers (portalled out of here) stay still.
     <div
-      className="rail-owe-sidebar"
+      className="part-sidebar"
       {...IconMotionRegion}
       style={{
         display: "contents",

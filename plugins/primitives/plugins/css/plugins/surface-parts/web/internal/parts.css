@@ -38,8 +38,9 @@
      a rail region class (app.css)    `rail-<step>`, `rail-x-…`, `rail-panel`,
                                       `rail-document`, `rail-x-pane`:
                                       out-edge = its rail,
-                                      owed 0. `rail-owe-…` (the sidebar):
-                                      out 0, owed = its rail
+                                      owed 0. `rail-owe-…`:
+                                      out 0, owed = its rail. The sidebar
+                                      (`part-sidebar`): the same, no rail
      the control panel (app.css)      `cp-panel`: each side its own rail;
                                       `cp-group`: the start side alone
      a table's grid (data-table)      what it cancelled is owed by its rows
