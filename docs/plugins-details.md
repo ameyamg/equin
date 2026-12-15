@@ -63870,7 +63870,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `Core.Root` → `InputModalityTracker`
               - `Core.Root` → `BaseUiProperties`
-            - Uses: 35 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses: 36 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `primitives/overlay/popup-open` ×5
               - `primitives/dom/gestures` ×4
               - `primitives/dom/after-layout` ×2
@@ -63886,6 +63886,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/script-var.defineScriptVar`
               - `primitives/dom/auto-scroll/resize-anchor.useAnchorAcrossResize`
               - `primitives/dom/box-presence.generatesBox`
+              - `primitives/dom/focus-group/boundary.FocusBoundary`
               - `primitives/dom/viewport-insets.useReserveBottom`
               - `primitives/kept-state.useTransient`
               - `primitives/overlay/overlay-boundary.OverlayBoundary`
@@ -66184,6 +66185,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Web:
             - Uses:
               - `primitives/dom/box-presence.generatesBox`
+              - `primitives/dom/focus-group/boundary.FocusScope`
+              - `primitives/dom/focus-group/boundary.useFocusScope`
               - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/latest-ref.LatestStore`
               - `primitives/latest-ref.useLatestRef`
@@ -66246,6 +66249,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `FocusGroup` — A set of focusable items moved between with the arrow keys, with ONE tab stop (roving tabindex).
               - `useFocusSequence` — Declare the model order of some of the group's stops — a segment of its walk.
               - `useFocusStop` — Make an element a stop of the enclosing `FocusGroup`: the props carry its focusability AND its keys — one tab stop per group (`tabIndex` 0 on it alone), the arrows, Home / End, Enter / Space.
+          - Plugins:
+            - **`boundary`** — React-only leaf: <FocusBoundary> makes its content a focus scope of its own, so a FocusGroup inside never joins one outside it (React context crosses portals: a popover opened from a gallery card joined the gallery's arrow-key walk). ui-kit's OverlayPanel wraps every floating surface in one; focus-group reads useFocusScope(). Sits below ui-kit, importing only react.
+              - Cross-plugin:
+                - Imported by:
+                  - `primitives/css/ui-kit`
+                  - `primitives/dom/focus-group`
+              - Web:
+                - Exports (types): `FocusScope`
+                - Exports (values):
+                  - `FocusBoundary`
+                  - `useFocusScope`
         - **`gesture-origin`** — Whether a pointer gesture a chrome surface caught (a drag handle's press, a header's double-click) is its own: isChromeGesture(event) — false for an event bubbled through React from a portal (a popover opened from the surface, outside it in the DOM) and for one landing in text entry (input, textarea, select, editable region), where a press-and-drag selects text and a double-click picks a word. Read by the sortable-list pointer sensor and the pane header's double-click.
           - Cross-plugin:
             - Imported by:

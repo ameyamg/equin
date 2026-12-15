@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { memo, useState, type ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -17,6 +18,7 @@ import {
   useFocusStop,
   type FocusStopOptions,
 } from "../internal/focus-group";
+import { FocusBoundary } from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
 
 afterEach(cleanup);
 beforeAll(() => {
@@ -535,6 +537,35 @@ describe("the tab stop's life", () => {
     act(() => el("elsewhere").focus());
     act(() => mount("r1"));
     expect(document.activeElement).toBe(el("elsewhere"));
+  });
+
+  it("keeps a group inside a FocusBoundary (a popover) out of the page's walk", async () => {
+    // A tag picker opened from a gallery card: React context crosses the
+    // popover's portal, and Home in the picker went to the first card.
+    render(
+      <FocusGroup>
+        <Stop id="card-1" />
+        <Stop id="card-2">
+          {createPortal(
+            <FocusBoundary>
+              <FocusGroup>
+                <Stop id="row-1" />
+                <Stop id="row-2" />
+              </FocusGroup>
+            </FocusBoundary>,
+            document.body,
+          )}
+        </Stop>
+      </FocusGroup>,
+    );
+    await settle();
+    // Two tab stops: the page's and the popover's.
+    expect(tabStops()).toEqual(["card-1", "row-1"]);
+    act(() => el("row-2").focus());
+    key("row-2", "Home");
+    expect(document.activeElement).toBe(el("row-1"));
+    key("row-1", "End");
+    expect(document.activeElement).toBe(el("row-2"));
   });
 
   it("lets a copy of a stop live outside the group", async () => {

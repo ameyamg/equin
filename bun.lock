@@ -7356,6 +7356,10 @@
       "name": "@equin/plugin-primitives-dom-focus-group",
       "version": "0.0.1",
     },
+    "plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary": {
+      "name": "@equin/plugin-primitives-dom-focus-group-boundary",
+      "version": "0.0.1",
+    },
     "plugins/primitives/plugins/dom/plugins/gesture-origin": {
       "name": "@equin/plugin-primitives-dom-gesture-origin",
       "version": "0.0.1",
@@ -12732,6 +12736,8 @@
     "@equin/plugin-primitives-dom-element-size-resize-loop-trace": ["@equin/plugin-primitives-dom-element-size-resize-loop-trace@workspace:plugins/primitives/plugins/dom/plugins/element-size/plugins/resize-loop-trace"],
 
     "@equin/plugin-primitives-dom-focus-group": ["@equin/plugin-primitives-dom-focus-group@workspace:plugins/primitives/plugins/dom/plugins/focus-group"],
+
+    "@equin/plugin-primitives-dom-focus-group-boundary": ["@equin/plugin-primitives-dom-focus-group-boundary@workspace:plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary"],
 
     "@equin/plugin-primitives-dom-gesture-origin": ["@equin/plugin-primitives-dom-gesture-origin@workspace:plugins/primitives/plugins/dom/plugins/gesture-origin"],
 

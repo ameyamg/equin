@@ -638,7 +638,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
   - Contributes:
     - `Core.Root` → `InputModalityTracker`
     - `Core.Root` → `BaseUiProperties`
-  - Uses: 35 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 36 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/overlay/popup-open` ×5
     - `primitives/dom/gestures` ×4
     - `primitives/dom/after-layout` ×2
@@ -654,6 +654,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `primitives/css/script-var.defineScriptVar`
     - `primitives/dom/auto-scroll/resize-anchor.useAnchorAcrossResize`
     - `primitives/dom/box-presence.generatesBox`
+    - `primitives/dom/focus-group/boundary.FocusBoundary`
     - `primitives/dom/viewport-insets.useReserveBottom`
     - `primitives/kept-state.useTransient`
     - `primitives/overlay/overlay-boundary.OverlayBoundary`

@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { pageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
 import { findScrollParent } from "./internal/find-scroll-parent";
-import { findViewAnchor } from "./internal/view-anchor";
+import { findViewAnchor, type ViewAnchor } from "./internal/view-anchor";
 import { bottomPinOf } from "./internal/bottom-pin";
 
 export interface KeepAnchorAcrossProps {
@@ -49,6 +49,39 @@ export interface KeepAnchorAcrossProps {
    */
   browserAnchoring?: boolean;
   children: ReactNode;
+}
+
+/**
+ * The candidate holding keyboard focus, when it is on screen: the row the
+ * reader is ON, a better anchor than the first row in view (browser scroll
+ * anchoring prefers a focused editable element the same way). Content landing
+ * between the first row on screen and the focused one (a grouped list's
+ * section growing above its last row, just reached with End) would otherwise
+ * push the focused row away.
+ *
+ * Only a focus the keyboard moved (`:focus-visible`): a row focused by a click
+ * keeps focus while the reader scrolls on and reads elsewhere, so it says
+ * nothing about where they are looking.
+ */
+function focusedAnchor(
+  container: HTMLElement,
+  viewTop: number,
+  viewBottom: number,
+  anchorAttr: string,
+  weakAttr: string | undefined,
+): ViewAnchor | null {
+  const focused = document.activeElement;
+  if (focused === null || !container.contains(focused)) return null;
+  if (!focused.matches(":focus-visible")) return null;
+  const el = focused.closest(`[${anchorAttr}]`);
+  if (el === null || !container.contains(el)) return null;
+  // a stand-in or sticky content does not move with what lands above it
+  if (weakAttr !== undefined && el.closest(`[${weakAttr}]`) !== null) {
+    return null;
+  }
+  const rect = el.getBoundingClientRect();
+  if (rect.bottom <= viewTop || rect.top >= viewBottom) return null;
+  return { el, name: el.getAttribute(anchorAttr)!, top: rect.top };
 }
 
 type Anchor =
@@ -113,7 +146,13 @@ export class KeepAnchorAcross extends Component<
       scroller === document.scrollingElement
         ? 0
         : scroller.getBoundingClientRect().top;
-    const anchor = findViewAnchor(container, viewTop, anchorAttr, weakAttr);
+    const viewBottom =
+      scroller === document.scrollingElement
+        ? window.innerHeight
+        : scroller.getBoundingClientRect().bottom;
+    const anchor =
+      focusedAnchor(container, viewTop, viewBottom, anchorAttr, weakAttr) ??
+      findViewAnchor(container, viewTop, anchorAttr, weakAttr);
     return (
       anchor && { kind: "row", scroller, name: anchor.name, top: anchor.top }
     );

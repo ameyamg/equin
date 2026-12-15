@@ -1777,14 +1777,30 @@ function DataViewBodyInner<TRow>(
   // takes its rows' exact room, so a release moves nothing; a page's rows
   // landing may still differ from its placeholder (rows that changed, or
   // were never measured), and under `isPaged` nothing stands in at all. A
-  // change of it keeps the first row on screen where it is
-  // (`KeepAnchorAcross`), so rows released or landing above the viewport
-  // never move what is being read.
+  // change of it keeps the row the reader is on where it is
+  // (`KeepAnchorAcross`: the focused row while on screen, else the first row
+  // on screen), so rows released or landing above it never move what is
+  // being read. A server section's own paging counts too — its footer
+  // (`SectionPagingFooter`: the loading line, Retry, the stopped line,
+  // notices) changing, which is also when its page lands (growing ends) —
+  // since it sits in the MIDDLE of the rows: after End focused the last row,
+  // the section above it growing pushed that row off screen. Not its row
+  // count: a live insert at a section's head while the reader is at the top
+  // must show, like a flat read's. (A flat read's page and footer are at its
+  // end, below the reader; rows changing in memory are the view's own rule —
+  // a masonry shown from its top shows rows taken at its head.)
   const anchorKey = useMemo(
     () =>
       JSON.stringify([
         paging?.placeholders ?? null,
-        declaredSections?.map((s) => s.paging.placeholders) ?? null,
+        declaredSections?.map((s) => [
+          s.paging.placeholders,
+          s.paging.canGrow,
+          s.paging.growing,
+          s.paging.stalled !== null,
+          s.paging.truncated !== false,
+          s.paging.notices.length,
+        ]) ?? null,
       ]),
     [paging, declaredSections],
   );

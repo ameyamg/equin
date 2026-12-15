@@ -114,9 +114,15 @@ leaver's place and an empty space is left at the end.
 The engine-independent twin of browser scroll anchoring, for a region that
 knows when it resizes content above the viewport (data-view's paged reads
 swap far rows for a height-keeping placeholder and back). On a `changeKey`
-change, `getSnapshotBeforeUpdate` takes the first element marked with
-`anchorAttr` that is visible in the scroller (one also carrying `weakAttr` —
-a placeholder about to be replaced — only when nothing else is) and its top;
+change, `getSnapshotBeforeUpdate` takes the anchor and its top: the marked
+element holding keyboard focus (`:focus-visible` — a row a click focused says
+nothing about where the reader looks once they scroll on) while it is on
+screen (the row the reader is ON —
+rows landing between the top of the view and it, a grouped list's section
+growing after End reached its last row, must not push it away; the browser
+prefers a focused editable element the same way), else the first element
+marked with `anchorAttr` that is visible in the scroller (one also carrying
+`weakAttr` — a placeholder about to be replaced — only when nothing else is);
 `componentDidUpdate` finds the element of the same `anchorAttr` VALUE (content
 identity: it may be re-created) and scrolls by how far it moved. Acts only
 on a key change, so ordinary updates force no layout.
@@ -136,7 +142,10 @@ real rows (no spacers, placeholders or recycled rows), where the browser picks
 a real row and agrees with the correction here. The conversation transcript
 sets it: without it nothing held a parked reader still while images and code
 highlighting settled above them, and a restored reading position drifted by
-hundreds of px. A windowed list must keep the default.
+hundreds of px. A windowed list must keep the default. (With keyboard focus
+on a row, the correction here anchors on it while the browser still picks the
+first box on screen — it prefers a focused EDITABLE element only — so the two
+can disagree there.)
 
 **A following scroller is anchored to its bottom, not a row.** While a
 `useStickyScroll` follows, it claims the scroller's bottom pin

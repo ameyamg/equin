@@ -435,3 +435,29 @@ what differs from the sketch above, and what parts 2–5 must know:
   section collapsed by a click that does not move focus lands focus on the
   header (main: `<body>`); the Prototypes tag picker — "Slides" renamed to
   "App / Slides" with App folded lands focus on App, and → unfolds it.
+
+## 2026-12-15 — two e2e failures on main, traced (task-1797352860-c185yo, second pass)
+
+- **Tag picker `keyboard.ts`, "Home lands on the first row"**: a real bug,
+  not a stale script. Since part 5 the gallery is a focus group, and groups
+  join through React context — which crosses a portal. The Prototypes tag
+  picker is a popover opened from a gallery card, so its group joined the
+  gallery's walk: Home in the picker focused the first gallery card behind
+  it. Fix: `focus-group/boundary` (`<FocusBoundary>`, a scope a group, stop
+  or fallback inside never crosses), wrapped once by ui-kit's `OverlayPanel`
+  around every overlay's content.
+- **`data-view/e2e/arrow-keys.ts`, "flat table: End … scrolled into view"**:
+  not a focus race. Probed 12 runs, sampling `activeElement` and its place:
+  End focuses the last row and it is on screen (~150 ms) in every run; the
+  view (Tasks, grouped by priority — server sections, each its own read)
+  then has the "Should" section's tail on screen just above the last
+  section, so that section loads its next page (100 rows) at ~600–750 ms,
+  landing BETWEEN the first row on screen and the focused row: the focused
+  row moved down 3900 px, off screen. The script probed at ~750 ms, hence
+  the coin flip. `KeepAnchorAcross` did not act (its key changed only with
+  placeholders) and, had it, anchored the first row on screen, above the
+  insertion. Fix: it anchors on the keyboard-focused row (`:focus-visible`)
+  while that is on screen, and
+  data-view's anchor key also changes with a server section's paging state
+  (its footer, and growing ending when its page lands) — not its row count,
+  so a live insert at a section's head still shows.

@@ -11,6 +11,10 @@ import {
 } from "@plugins/primitives/plugins/link-gesture/web";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import {
+  useFocusScope,
+  type FocusScope,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/plugins/boundary/web";
+import {
   useLatestRef,
   useLatestSelector,
   useLatestStore,
@@ -55,13 +59,38 @@ import { openActivation } from "./stop-activation";
 
 interface GroupContextValue {
   node: GroupNode;
+  /** The focus scope the group was rendered in: a group (or stop) in
+   *  another scope — inside a popover opened from it — does not join it. */
+  scope: FocusScope;
   /** The root's tab stop — shared by every joined group. */
   tabStop: LatestStore<StopId | null>;
 }
 
 const GroupContext = createContext<GroupContextValue | null>(null);
 
-const FallbackContext = createContext<FallbackChain | null>(null);
+const FallbackContext = createContext<{
+  chain: FallbackChain;
+  scope: FocusScope;
+} | null>(null);
+
+/**
+ * The enclosing group, if it is in this component's focus scope. React
+ * context crosses a portal: a popover's content (its own `FocusBoundary`,
+ * ui-kit's `OverlayPanel`) sees the group of the card it was opened from,
+ * and must not join its walk.
+ */
+function useEnclosingGroup(): GroupContextValue | null {
+  const ctx = useContext(GroupContext);
+  const scope = useFocusScope();
+  return ctx !== null && ctx.scope === scope ? ctx : null;
+}
+
+/** The enclosing `FocusFallback`s, if they are in this scope. */
+function useEnclosingFallback(): FallbackChain | null {
+  const ctx = useContext(FallbackContext);
+  const scope = useFocusScope();
+  return ctx !== null && ctx.scope === scope ? ctx.chain : null;
+}
 
 export interface FocusGroupProps {
   /** How arrows move between this group's stops (a sequence may say its
@@ -92,7 +121,8 @@ export function FocusGroup({
   preferred,
   children,
 }: FocusGroupProps): ReactNode {
-  const parent = useContext(GroupContext);
+  const parent = useEnclosingGroup();
+  const scope = useFocusScope();
   const [tabStop, setTabStop] = useState<StopId | null>(null);
   const [node] = useState(() =>
     createGroup(
@@ -102,8 +132,8 @@ export function FocusGroup({
   );
   const store = useLatestStore(tabStop);
   const value = useMemo<GroupContextValue>(
-    () => ({ node, tabStop: parent?.tabStop ?? store }),
-    [node, parent, store],
+    () => ({ node, scope, tabStop: parent?.tabStop ?? store }),
+    [node, scope, parent, store],
   );
 
   useLayoutEffect(() => {
@@ -120,7 +150,7 @@ export function FocusGroup({
 }
 
 function useGroupOrThrow(hook: string): GroupContextValue {
-  const ctx = useContext(GroupContext);
+  const ctx = useEnclosingGroup();
   if (ctx === null) throw new Error(`${hook} must be used inside a FocusGroup`);
   return ctx;
 }
@@ -170,7 +200,8 @@ export function FocusFallback({
   leaving?: boolean;
   children: ReactNode;
 }): ReactNode {
-  const parent = useContext(FallbackContext);
+  const parent = useEnclosingFallback();
+  const scope = useFocusScope();
   const latest = useLatestRef(focus);
   // Stable for the component's life: the stops under it read it as context,
   // and a new value per render would re-render every one of them.
@@ -181,8 +212,9 @@ export function FocusFallback({
   useLayoutEffect(() => {
     if (leaving) fallBackFrom(chain);
   }, [leaving, chain]);
+  const fallbackValue = useMemo(() => ({ chain, scope }), [chain, scope]);
   return (
-    <FallbackContext.Provider value={chain}>
+    <FallbackContext.Provider value={fallbackValue}>
       {children}
     </FallbackContext.Provider>
   );
@@ -218,8 +250,8 @@ export function useFocusStop(
   key: FocusKey,
   options: FocusStopOptions = {},
 ): FocusStopProps {
-  const ctx = useContext(GroupContext);
-  const fallback = useContext(FallbackContext);
+  const ctx = useEnclosingGroup();
+  const fallback = useEnclosingFallback();
   const actions = useLatestRef<StopActions>({
     activate:
       options.activate === undefined
@@ -360,7 +392,7 @@ export function useFocusSequence({
  * The window's item keys must be its stops' focus keys.
  */
 export function useFocusReveal(handlers: RevealHandlers): void {
-  const ctx = useContext(GroupContext);
+  const ctx = useEnclosingGroup();
   const latest = useLatestRef(handlers);
   const node = ctx?.node ?? null;
   useLayoutEffect(
@@ -376,7 +408,7 @@ export function useFocusReveal(handlers: RevealHandlers): void {
  * group, or while the tab stop is in another (joined) group.
  */
 export function useTabStopKey(): { get(): FocusKey | null } {
-  const ctx = useContext(GroupContext);
+  const ctx = useEnclosingGroup();
   return useMemo(() => {
     if (ctx === null) return { get: () => null };
     const { node } = ctx;
