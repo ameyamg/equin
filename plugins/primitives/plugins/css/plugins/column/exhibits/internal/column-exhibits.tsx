@@ -44,7 +44,7 @@ export const columnExhibits: Exhibit[] = [
       />
     ),
   }),
-  // A `Band` puts its text on the host's TEXT rail: in a row host (`rail-rows`,
+  // A `Band` puts its text on the host's TEXT edge: in a row host (`rail-rows`,
   // a menu, `Column inset`) one row pad past the rail, level with the rows'
   // text; in a plain region, on the rail. Its rule runs edge to edge in both.
   isolatedExhibit({

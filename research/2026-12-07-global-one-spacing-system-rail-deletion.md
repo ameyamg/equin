@@ -1190,3 +1190,75 @@ Readers, all in `app.css` unless said:
   bell header's chip strips and the build popover's strip.
 - `PopoverHeldPadding` itself: not a rail token any more, but 18 sites of a
   step no layout has.
+
+## 2026-12-15: task 7, first push: the readers of the text rail (`Placeholder`, `Loading`'s text, `Band`) (task-1797255872-td83zx)
+
+Task 7 is pushed one family at a time; each push appends a section here.
+`rail:tokens-only-shrink` at the start of the task: 99.
+
+### What changed
+
+- **Every region says the text indent.** `--part-text-indent-start` / `-end`
+  (unregistered, so it inherits) was said by the panel parts only. Every rail
+  region class now says it as its own `--rail-row-pad` (non-inherited: one row
+  pad with `rail-rows` on the same element, else 0), `cp-panel` and
+  `.part-region` say 0. A `fill` body, a `Full` and the panel parts already
+  did. So a nested region that is no row host says 0 again, as the text rail
+  did.
+- **`part-at-row-text`** (new `@utility`, `app.css`) replaces
+  `rail-text-indent`: `padding-inline: --part-text-indent-*`, the distances
+  reset as a padder's, what is owed inherited (its padding is room beside the
+  text, not the inset). `Placeholder` (2 sites) and `Loading`'s text wear it.
+- **`Band` wears `part-at-edge-text`**, the strip placement of the menus'
+  and popovers' strips; `rail-band` and `rail-band-region` are deleted.
+  `part-at-edge-text` now also pays what is owed (`inherit` on itself, added
+  to its pad), which is 0 at every one of its earlier users (a panel part
+  says owed 0; the bell's chip strip is a child of the strip) and the pane's
+  inset for a band in a `fill` body.
+- **Nothing reads `--rail-text-*` / `--rail-row-pad` any more** except the
+  rail classes themselves (to say the indent). They are still published and
+  exported (`RAIL_TEXT_START_VAR`, `RAIL_TEXT_END_VAR`): the deletion task
+  removes them, and must then say the indent in `rail-rows`' replacement.
+
+### Where a `Band` lands differently, with no site today
+
+Found by reading the CSS (independent review), not on a screen: the one
+feature `Band` is Pages' trashed-page banner (a `fill` pane; measured equal).
+
+- in an owing region (the sidebar): text at the step, the hairline no longer
+  overhanging (it was flush on the box with the rule overhanging);
+- under a padding utility or inside a `part-at-text` box, in a `fill` body:
+  no second inset (it paid the pane's inset on top);
+- inside a part's bar: 0 where it paid the pane floor;
+- in a menu or popover panel: out to the panel's edge, back by pad + row pad
+  (it fell on the fallbacks);
+- in a `Full` under an asymmetric region: each side its own owed.
+
+### Proof (this build against main's stylesheets and main's deploy)
+
+- `css-swap` on 114 resting states (101 screens of 17 apps, a page, the
+  trashed page, 10 exhibits; `--alias part-at-row-text=rail-text-indent`):
+  112 with 0 elements differing. The two others are the `Band` cases, which
+  the swap cannot judge (main's sheet has `part-at-edge-text` without what
+  this push adds): a box dump of the trashed-page banner and of the exhibits
+  `column/band`, `column/inset-region`, `placeholder/hosts`,
+  `placeholder/error-in-icon-rail`, `loading/in-icon-rail` (every element's
+  box, padding and margins, build against main's deploy) is identical.
+- `edge-parity`, 49 states: 47 with no unexpected origin; Projects (2 lines)
+  is the same on main, the `placeholder/hosts` exhibit has 3 lines where main
+  has 7 (a `part-menu` written by the exhibit).
+- `keyboard-scroll` on 7 paths at 420px: the same records on build and main
+  (4 of the 7 fail on both: no scroll room, or Ctrl+A outside the body on the
+  trashed page).
+- By eye (independent agent, 114 pairs): 89 byte-identical; in the 25 others
+  only spinners, shimmer, live data and edge-pixel noise, and the `Band`
+  exhibit under main's sheet.
+- Screens that proved little (the same on both sides): the task detail and
+  Image Studio paths were "This page doesn't exist", Plugins and Projects
+  nearly empty.
+- `rail:tokens-only-shrink`: 99 to 94.
+
+### Left in the probes
+
+`rail-readers.ts` still carries its `band` and `text-indent` reader kinds;
+they match nothing now. It goes with the rail.

@@ -76,10 +76,11 @@ Only present slots render — an absent slot produces no region and no phantom g
 
 `<Band rule="top|bottom|both">` is the strip BETWEEN content: a toolbar between
 two lists, a summary over a log. It bleeds its hairline to the region's edge
-and puts its content on the region's **text rail** (`rail-band`): the rail in a
-plain region, one row pad further in for a row host (`rail-rows` — a menu, an
-`OverlayPanel rows`, `Column inset`). Outside any region it pads by the pane
-floor `part-at-text` uses. Block padding is fixed (`py-sm`).
+and puts its content on the region's **text edge** (`part-at-edge-text`, the
+edge protocol's strip placement; it reads nothing of the rail): the content
+edge in a plain region, one row pad further in for a row host (a menu, a
+`rows` popover, `Column inset`). In a body that applied nothing (a `fill`
+pane, outside any region) it pays what is owed, as `part-at-text` does. Block padding is fixed (`py-sm`).
 
 Not a surface's first or last strip — that is the surface's own `header` /
 `footer` (`OverlayPanel` / `PopoverContent` / `DropdownMenuContent`, or a
@@ -96,7 +97,7 @@ is a region owner (slice 2's document panes).
 
 ## Plugin reference
 
-- Description: Vertical named-slot layout primitive: <Column header body footer> stacks a rigid header, a flexible scrolling body, and a rigid footer in one flex column. Owns the rigid|flexible|rigid fill policy (shrink-0 header/footer, Scroll body); callers write roles, never shrink-0/min-h-0/flex-1 mechanics. `inset` makes each region (header, body scroller, footer) a region owner at that step (rail-x-<step> + rail-rows), `rules` draws its header/footer hairlines; <Band rule> is the rule-bearing strip mid-content, its text on the host's text rail.
+- Description: Vertical named-slot layout primitive: <Column header body footer> stacks a rigid header, a flexible scrolling body, and a rigid footer in one flex column. Owns the rigid|flexible|rigid fill policy (shrink-0 header/footer, Scroll body); callers write roles, never shrink-0/min-h-0/flex-1 mechanics. `inset` makes each region (header, body scroller, footer) a region owner at that step (rail-x-<step> + rail-rows), `rules` draws its header/footer hairlines; <Band rule> is the rule-bearing strip mid-content, its text on the host's text edge (the edge protocol's strip placement).
 - Web:
   - Uses:
     - `primitives/css/scroll.Scroll`
@@ -112,7 +113,6 @@ is a region owner (slice 2's document panes).
     - `Column`
 - Cross-plugin:
   - Uses tokens:
-    - `ui/tokens/density --chrome-pad-x`
     - `ui/tokens/density --pad-row-x`
     - `ui/tokens/density --space-sm`
   - Imported by: 24 plugins — full list in [REFERENCE.md](./REFERENCE.md)

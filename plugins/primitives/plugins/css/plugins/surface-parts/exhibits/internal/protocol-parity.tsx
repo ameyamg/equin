@@ -191,11 +191,11 @@ const railRegions = isolatedExhibit({
           </div>
         </Kind>
       ))}
-      {/* A band's content box, inside a row host. */}
+      {/* A band's content box (the strip placement), inside a row host. */}
       <Kind>
         <div className="rail-md rail-rows">
-          <div className="rail-band">
-            <div className="rail-band-region">
+          <div className="part-at-edge-text">
+            <div>
               <Meters id="band-region" />
             </div>
           </div>
@@ -243,7 +243,12 @@ const railRegions = isolatedExhibit({
       ...OWING.flatMap(([id]) => owing(id)),
       ...owing("rail-owe-lg", 16),
       at("rail-owe-lg-loose", 0),
-      ...paid("band-region"),
+      // A band's content box: the strip placement speaks the protocol alone
+      // (the rail says nothing of it). Nothing is owed in it, and the
+      // region's edge is the strip's own padding away.
+      ...follows("band-region"),
+      at("band-region-parts-owed-start", 0, "band-region-loose"),
+      at("band-region-parts-edge-start", 0, "origin"),
       ...paid("scroller"),
       ...paid("scroller-both"),
       ...parity("nested"),

@@ -25,8 +25,8 @@ const createRule = lintRuleCreator(import.meta.url);
  * followed) carrying both a top/bottom border (`border-t` / `border-b` /
  * `border-y`, any variant that styles the element itself) and an inline or
  * block padding class (`px-*` / `py-*`). A strip whose inline inset is the
- * RAIL's — `rail-band` (the band mechanics themselves: the panel strips,
- * `Band`), `rail-bleed` / `part-at-edge-pad` (the escape: step out and pad back), `part-at-edge-text` (a panel's strip: out to the edge, back to its text) or
+ * REGION's — `rail-bleed` / `part-at-edge-pad` (the escape: step out and pad back), `part-at-edge-text` (the band mechanics themselves: a panel's strip,
+ * `Band`: out to the edge, back to its text) or
  * `rail-follow` / `part-at-text` (pay what the region owes) — picked no inset by hand, so it is not a recipe.
  * A border colour, width or style class (`border-transparent`,
  * `border-dashed`, `border-b-2`) is not an edge and does not count.
@@ -36,7 +36,6 @@ const createRule = lintRuleCreator(import.meta.url);
 const RULE_EDGE = /^border-[tby]$/;
 const STRIP_PAD = /^p[xy]-/;
 const RAIL_INSET = new Set([
-  "rail-band",
   "rail-bleed",
   "part-at-edge-pad",
   "part-at-edge-text",
@@ -60,7 +59,7 @@ export default function buildRule({
       schema: [],
       messages: {
         adhocBand:
-          "`{{edge}}` + `{{pad}}` on one element is a hand-rolled band: it picks its own inset, so its text misses the rows' edge and its hairline stops at the region's padding. A panel's or column's first/last strip is its own `header` / `footer` (`OverlayPanel`/`PopoverContent`/`DropdownMenuContent` props; `Column` with `rules`); a rule in mid-content is `<Band rule=\"top|bottom|both\">` from primitives/css/column, which bleeds the rule and puts its text on the host's text rail.",
+          "`{{edge}}` + `{{pad}}` on one element is a hand-rolled band: it picks its own inset, so its text misses the rows' edge and its hairline stops at the region's padding. A panel's or column's first/last strip is its own `header` / `footer` (`OverlayPanel`/`PopoverContent`/`DropdownMenuContent` props; `Column` with `rules`); a rule in mid-content is `<Band rule=\"top|bottom|both\">` from primitives/css/column, which bleeds the rule and puts its text on the host's text edge.",
       },
     },
     defaultOptions: [],

@@ -136,7 +136,7 @@ export function Loading({
           // The spinner is the glyph: in the rail the whole state is its cell.
           {...railCellProps}
           className={cn(
-            "loading-delayed rail-text-indent py-sm text-body text-muted-foreground",
+            "loading-delayed part-at-row-text py-sm text-body text-muted-foreground",
             className,
           )}
         >

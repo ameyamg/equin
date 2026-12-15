@@ -1,8 +1,8 @@
 # placeholder
 
 Declares only its block padding (`py-sm`). Its inline edge is the region's, like any
-content: a padded region's rail, or the rows' text edge in a row host
-(`rail-text-indent` = text rail − rail). It never pays the rail, so a Placeholder
+content: a padded region's text edge, or the rows' text edge in a row host
+(`part-at-row-text` pays the edge protocol's `--part-text-indent-*`). It never pays the region's inset, so a Placeholder
 with nothing padding it sits flush — give that spot an owner (a region; a
 state standing in for a pane's content is a `PaneMessage`, on the pane header's
 edge), never an inset on the Placeholder. Its `py-sm` is its own vertical room:

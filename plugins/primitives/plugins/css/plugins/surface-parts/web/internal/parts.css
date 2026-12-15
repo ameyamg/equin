@@ -36,8 +36,8 @@
                                       text distance. A `Full`: the same, one
                                       box down
      a rail region class (app.css)    `rail-<step>`, `rail-x-…`, `rail-panel`,
-                                      `rail-document`, `rail-x-pane`,
-                                      `rail-band-region`: out-edge = its rail,
+                                      `rail-document`, `rail-x-pane`:
+                                      out-edge = its rail,
                                       owed 0. `rail-owe-…` (the sidebar):
                                       out 0, owed = its rail
      the control panel (app.css)      `cp-panel`: each side its own rail;
@@ -431,6 +431,10 @@
      or a search field reaches across (app.css, "THE BLOCK DISTANCE"). */
   --part-out-block-start: var(--part-block-start);
   --part-out-block-end: var(--part-block-end);
+  /* No row host: loose text and a strip stand on the region's text edge,
+     whatever row host the surface itself sits in (app.css, `part-at-row-text`). */
+  --part-text-indent-start: 0px;
+  --part-text-indent-end: 0px;
   display: flex;
   flex-direction: column;
   gap: var(--part-gap);

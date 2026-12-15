@@ -62155,7 +62155,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Color`
               - `inGamut`
               - `maxChroma`
-        - **`column`** — Vertical named-slot layout primitive: <Column header body footer> stacks a rigid header, a flexible scrolling body, and a rigid footer in one flex column. Owns the rigid|flexible|rigid fill policy (shrink-0 header/footer, Scroll body); callers write roles, never shrink-0/min-h-0/flex-1 mechanics. `inset` makes each region (header, body scroller, footer) a region owner at that step (rail-x-<step> + rail-rows), `rules` draws its header/footer hairlines; <Band rule> is the rule-bearing strip mid-content, its text on the host's text rail.
+        - **`column`** — Vertical named-slot layout primitive: <Column header body footer> stacks a rigid header, a flexible scrolling body, and a rigid footer in one flex column. Owns the rigid|flexible|rigid fill policy (shrink-0 header/footer, Scroll body); callers write roles, never shrink-0/min-h-0/flex-1 mechanics. `inset` makes each region (header, body scroller, footer) a region owner at that step (rail-x-<step> + rail-rows), `rules` draws its header/footer hairlines; <Band rule> is the rule-bearing strip mid-content, its text on the host's text edge (the edge protocol's strip placement).
           - Web:
             - Uses:
               - `primitives/css/scroll.Scroll`
@@ -62171,7 +62171,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Column`
           - Cross-plugin:
             - Uses tokens:
-              - `ui/tokens/density --chrome-pad-x`
               - `ui/tokens/density --pad-row-x`
               - `ui/tokens/density --space-sm`
             - Imported by: 24 plugins — full list in [`plugins/primitives/plugins/css/plugins/column/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/column/REFERENCE.md)

@@ -200,7 +200,7 @@ async function probe(page: Page): Promise<Report> {
       /^(p[xlrse]?-(?!none)[\w.-]+|rail-(follow|bleed|band|text-indent)|cp-(row|rule|setting|form-box|band|field)|menu-field)$/;
     const PAD_UTILITY = /^p[xlrse]?-(?!none)[\w.-]+$/;
     const REGION =
-      /^(rail-(x-|owe-)?(none|2xs|xs|xsm|sm|smd|md|lg|xl|2xl|panel|document|pane|sidebar)|rail-band-region|cp-panel|cp-group|part-region|part-owed-floor)$/;
+      /^(rail-(x-|owe-)?(none|2xs|xs|xsm|sm|smd|md|lg|xl|2xl|panel|document|pane|sidebar)|cp-panel|cp-group|part-region|part-owed-floor)$/;
     const RAIL_REGION =
       /^rail-(x-|owe-)?(none|2xs|xs|xsm|sm|smd|md|lg|xl|2xl|panel|document|pane|sidebar)$/;
     const has = (el: Element, re: RegExp) =>
@@ -640,7 +640,7 @@ async function probe(page: Page): Promise<Report> {
     const ROWS =
       '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [class~="px-row"], [class~="p-row"]';
     const STRIPS =
-      ".rail-band, .rail-bleed, .part-at-edge-pad, [role=separator], .my-menu-separator";
+      ".part-at-edge-text, .rail-bleed, .part-at-edge-pad, [role=separator], .my-menu-separator";
     for (const outer of hostEls) {
       // The box that pads: the host itself, or the overlay panel in it.
       const el =

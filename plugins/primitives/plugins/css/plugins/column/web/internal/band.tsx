@@ -24,8 +24,10 @@ export interface BandProps extends React.HTMLAttributes<HTMLDivElement> {
  * lists, a summary over a log, a "3 more" line under a list.
  *
  * It bleeds its hairline to the region's edge and puts its own content on the
- * region's TEXT rail (`rail-band`): the rail itself in a plain region, one row
- * pad further in for a region holding padded rows (`rail-rows`) — so a band's
+ * region's TEXT edge (`part-at-edge-text`, the edge protocol's strip
+ * placement): the region's content edge in a plain region, one row pad
+ * further in for a row host (a menu body, `Column inset`), and the surface's
+ * text distance in a body that applied nothing (a `fill` pane) — so a band's
  * label lines up with the rows' text above and below it, whichever host it was
  * dropped in, and moving it to another host moves nothing. The block step is
  * fixed (`py-sm`): the strip declares no inset of its own to pick.
@@ -40,12 +42,13 @@ export function Band({ rule, children, className, ref, ...rest }: BandProps) {
   return (
     <div
       ref={ref}
-      className={cn("rail-band py-sm", RULE_CLASS[rule], className)}
+      className={cn("part-at-edge-text py-sm", RULE_CLASS[rule], className)}
       {...rest}
     >
-      {/* Republishes the band's padding as the rail, so a child can bleed to
-          the region edge out of it (`rail-band-region`). */}
-      <div className="rail-band-region">{children}</div>
+      {/* The band's content box: the strip's child rule makes it a region on
+          the band's own padding, so a child can step out to the region's
+          edge (`part-at-edge-pad`). */}
+      <div>{children}</div>
     </div>
   );
 }

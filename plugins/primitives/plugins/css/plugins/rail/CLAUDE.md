@@ -75,7 +75,7 @@ below.
 | `--rail-owed-start` / `--rail-owed-end` | the inset a follower must **still apply itself**. `0` when the owner paid; the rail when it published without paying. |
 | `--rail-block-start` / `--rail-block-end` | block padding, per edge. No reader left: each block class says the same number as the edge protocol's block distance (`--part-out-block-*`), which is what `scroll-edge-fade`, the overlay strips and `menu-field` read |
 | `--rail-edge` | `closed` (every region class: its content ends at a box edge — a card, a panel) or `open` (`rail-document`: a pane body that runs on). A grid table reads it to decide whether its bleeding last row keeps its closing rule |
-| `--rail-text-start` / `--rail-text-end` | where the region's TEXT starts: the rail, plus one row pad (`--pad-row-x`) in a row host. What a band or label re-applies |
+| `--rail-text-start` / `--rail-text-end` | where the region's TEXT starts: the rail, plus one row pad (`--pad-row-x`) in a row host. No reader left (2026-12-15): a band and a label read the protocol's `--part-text-indent-*`, which every rail class says as its `--rail-row-pad` |
 
 **The text rail.** In a region of padded rows (menu rows' `px-row`, `Row`'s
 `p-row`) a row's text sits one row pad in from its box — so a band or a label
@@ -129,10 +129,9 @@ is the model behind them.
 | `part-at-text` (legacy name in feature debt: `rail-follow`) | the follower: pay what is owed, publish nothing. **No longer a rail class**: it is the surface parts' `text` placement and reads the edge protocol (`--part-owed-*`), which every rail region and every floor publishes (the pane's inset, else the chrome pad). Since 2026-12-08 (plan task 3) no follower, table row or table bleed reads a rail variable |
 | `part-at-edge-pad` | the escape: step out and pad back, as one class. **No longer a rail class**: it is the surface parts' `edge` placement with its pad and reads the edge protocol (`--part-out-edge-*`), which every rail region publishes. Since plan task 4 (2026-12-10) no bleed reads a rail variable |
 | `rail-bleed` | the legacy name of `part-at-edge-pad`, with the same declarations: what three feature files (four call sites, debt) still write. Since 2026-12-10 it reads the protocol too, and `Separator bleed` writes `part-at-edge-pad`: no bleed reads a rail variable. In an owing region, and under a padder that is no region, it now steps out by nothing, where it used to cancel a number nobody applied on its box |
-| `rail-band` | the escape for a rule strip: cancel the rail, re-apply the TEXT rail (`Band`, an overlay panel's `header` / `footer`) |
-| `rail-rows` | declare a row host: the text rail is one row pad past the rail |
-| `rail-text-indent` | loose text (a `Placeholder`, a loading or empty state) onto the TEXT rail without paying the rail: pads text rail − rail (0 in a plain region, one row pad in a row host, 0 outside any region) |
-| `rail-band-region` | a band's content box: republish the band's padding as the rail, so a child can `rail-bleed` to the region edge (a sideways-scrolling chip strip) |
+| ~~`rail-band`~~, ~~`rail-band-region`~~ | deleted 2026-12-15 (plan task 7): `Band` wears `part-at-edge-text`, the protocol's strip placement (out to the edge, back by the step-out, what is owed and the row host's text indent; its content box a region on that padding) |
+| `rail-rows` | declare a row host: the region's rail class then says the protocol's text indent (`--part-text-indent-*`) as one row pad. `Column inset` and one feature file (debt) |
+| ~~`rail-text-indent`~~ | deleted 2026-12-15 (plan task 7): `Placeholder` and `Loading`'s text wear `part-at-row-text`, which pays the protocol's `--part-text-indent-*` (every rail class says it: its `--rail-row-pad`). Nothing reads the text rail (`--rail-text-*`) any more |
 
 `core/` holds what CSS cannot: the var **spellings** (`RAIL_START_VAR`, …), for
 a `getComputedStyle` read or a `style={{…}}` publication, and **`railClass({rail,
@@ -221,8 +220,8 @@ child that is itself a complete surface is `layout="fill"`, a layout and
 not gated: such a panel has no inset, so each child picks its own).
 
 - `rail/no-adhoc-band` — one element with a top/bottom border and a `px-*` /
-  `py-*`. A strip whose inline inset is the rail's (`rail-band`, `rail-bleed`,
-  `part-at-text`, `rail-follow`) is not ad hoc.
+  `py-*`. A strip whose inline inset is the surface's (`part-at-edge-text`,
+  `rail-bleed`, `part-at-text`, `rail-follow`) is not ad hoc.
 - `rail/no-pad-under-owner` — a `p-*` / `px-*` on the root of content placed in
   a region owner (a `Column inset` region, a padded overlay panel's children
   and strips), same file only.

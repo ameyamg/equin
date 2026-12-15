@@ -77,9 +77,11 @@ export function ErrorMarkButton(props: {
  *
  * It declares only its block padding: its inline edge is the region's, like
  * any content (research/2026-11-09-global-surface-owned-inset.md, slice 3).
- * In a padded region it lands on the rail, level with the labels and rows
- * around it; in a row host (`rail-rows`, a menu body) `rail-text-indent` moves it one row
- * pad further, onto the rows' TEXT edge. It never pays the rail itself — so a
+ * In a padded region it lands on the region's text edge, level with the
+ * labels and rows around it; in a row host (a menu body, `Column inset`)
+ * `part-at-row-text` moves it one row pad further, onto the rows' TEXT edge
+ * (the edge protocol's `--part-text-indent-*`). It never pays the region's
+ * inset itself — so a
  * Placeholder with nothing padding it sits flush: give that spot an owner (a
  * region, a pane's `flow` body), never an inset on the Placeholder.
  *
@@ -98,12 +100,12 @@ export function Placeholder(props: PlaceholderProps) {
     if (props.action !== undefined)
       throw new Error('Placeholder: an action is a failure\'s, tone="error"');
     return (
-      <div className="rail-text-indent py-sm text-body text-muted-foreground">
+      <div className="part-at-row-text py-sm text-body text-muted-foreground">
         {props.children}
       </div>
     );
   }
-  const errorText = "rail-text-indent py-sm text-body text-destructive";
+  const errorText = "part-at-row-text py-sm text-body text-destructive";
   if (props.action === undefined)
     return (
       <div {...railCellProps} className={errorText}>

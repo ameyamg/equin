@@ -15,7 +15,9 @@ ruleTester.run("no-adhoc-band", rule, {
     // Padding with no rule.
     { code: `const el = <div className="px-md py-sm" />;` },
     // The band mechanics themselves.
-    { code: `const el = <div className="rail-band border-b py-sm" />;` },
+    {
+      code: `const el = <div className="part-at-edge-text border-b py-sm" />;`,
+    },
     // The rail's own inset: the escape, and a follower.
     { code: `const el = <div className="border-b rail-bleed py-sm" />;` },
     { code: `const el = <div className="border-t rail-follow py-xs" />;` },
