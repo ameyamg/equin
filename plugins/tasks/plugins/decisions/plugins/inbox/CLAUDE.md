@@ -103,6 +103,7 @@ an agent opened (`tasks/decisions`). Design:
 - Cross-plugin:
   - Uses tokens: `ui/tokens/density --space-xs`
   - Imported by:
+    - `tasks/decisions/answer-echo`
     - `tasks/decisions/page-block`
     - `tasks/decisions/tray`
 

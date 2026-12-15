@@ -63143,13 +63143,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density` ×4
               - `ui/tokens/sidebar-metrics` ×4
               - `ui/tokens/shape` ×2
-            - Imported by: 86 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
+            - Imported by: 87 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
               - `apps` ×21
               - `ui` ×15
               - `page` ×11
               - `primitives` ×10
               - `conversations` ×7
-              - `tasks` ×6
+              - `tasks` ×7
               - `companions` ×4
               - `plugin-meta` ×3
               - `reorder` ×2
@@ -68013,11 +68013,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `onLinkFollowed`
           - `openInBrowserTab`
       - Cross-plugin:
-        - Imported by: 98 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
+        - Imported by: 99 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
           - `apps` ×27
           - `conversations` ×21
           - `primitives` ×18
-          - `tasks` ×8
+          - `tasks` ×9
           - `page` ×4
           - `apps-core` ×3
           - `debug` ×3
@@ -69778,12 +69778,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
-        - Imported by: 244 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Imported by: 245 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `apps` ×97
           - `conversations` ×33
           - `debug` ×31
           - `active-data` ×14
-          - `tasks` ×12
+          - `tasks` ×13
           - `primitives` ×10
           - `apps-core` ×7
           - `plugin-meta` ×6
@@ -77408,9 +77408,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.rowOrStale`
               - `network/live.useLive`
               - `primitives/css/card.Card`
+              - `primitives/css/row.Row`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
+              - `primitives/link-gesture.activationProps`
               - `primitives/markdown.Markdown`
+              - `primitives/pane.paneTarget`
+              - `primitives/pane.usePaneToggle`
+              - `tasks/decisions/inbox.decisionDetailPane`
         - **`ask`** — A decision's side chat, web half: a chat icon on the right of the answer's editor, beside the note's (a dot while the decision has a thread and the chat is closed), opening the chat above the answer box — the first question's box, then the agent's thread (AgentThread, its own reply box last, the answer field still below it) — on every surface a decision is answered in (the inbox, the conversation tray, the page block). One thread per decision: its task is filed about the decision (tasks/task-subject) under Decision questions, so it is found again after a reload. Nothing in it reaches the agent that asked. Registers the decision chat config with its model picker. A decision's side chat, server half: the decision chat config (the answering model, the agent's whole prompt as an editable template) and the Decision questions task category every side chat's task is filed under — its own, so a chat never lands in the asking agent's tree — and the trigger tying a chat to its decision's lifetime: a deleted decision (its asking task deleted) deletes its chat's tasks in the same statement, their conversations with them.
           - Web:
             - Contributes:
@@ -77543,6 +77548,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --space-xs`
             - Imported by:
+              - `tasks/decisions/answer-echo`
               - `tasks/decisions/page-block`
               - `tasks/decisions/tray`
         - **`item-count`** — Per-row decisions chip on a conversation item: how many of its task's decisions need the user (read per task: one grouping of the Needs you tab by the tasks of the list's rows on screen, shared by every row). Nothing while zero.

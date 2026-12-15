@@ -1,5 +1,12 @@
 import { rowOrStale, useLive } from "@plugins/network/plugins/live/web";
 import { Card } from "@plugins/primitives/plugins/css/plugins/card/web";
+import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
+import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
+import {
+  paneTarget,
+  usePaneToggle,
+} from "@plugins/primitives/plugins/pane/web";
+import { decisionDetailPane } from "@plugins/tasks/plugins/decisions/plugins/inbox/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Markdown } from "@plugins/primitives/plugins/markdown/web";
@@ -23,14 +30,24 @@ interface TagProps {
   attrs: Record<string, string>;
 }
 
-/** The label, then the decision's live question once read (none once it is gone). */
+/**
+ * The label, then the decision's live question once read (none once it is
+ * gone) — the row that opens the decision beside the transcript, through the
+ * same pane toggle as its `dec-…` chip (current while open, a second click
+ * closes it, ⌘/middle-click opens it in a new browser tab).
+ */
 function Heading({ id, label }: { id: DecisionId; label: string }) {
   const row = rowOrStale(useLive(decisionsList, { id }));
+  const link = usePaneToggle()(
+    paneTarget(decisionDetailPane, { decisionId: id }),
+  );
   return (
-    <Text variant="caption" tone="muted" className="block truncate">
-      {label}
-      {row !== undefined ? ` · ${row.question}` : null}
-    </Text>
+    <Row size="sm" selected={link.current} {...activationProps(link)}>
+      <Text variant="caption" tone="muted">
+        {label}
+        {row !== undefined ? ` · ${row.question}` : null}
+      </Text>
+    </Row>
   );
 }
 
