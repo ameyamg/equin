@@ -186,6 +186,7 @@ A checkout cloned from someone else's repo has that repo as **upstream** (read-o
 ### UI work
 
 - **New app → prototype first** ([`prototypes/CLAUDE.md`](prototypes/CLAUDE.md)). Implement the app only after the user reviews the prototype. Read that doc before writing or implementing one. Start from `_template/`; don't open other prototypes.
+- **Bringing an app to a `proto-…`** (theme it, update it, match it): follow [§ Matching an app to its prototype](prototypes/CLAUDE.md#matching-an-app-to-its-prototype) before the `theme` / `css` skills.
 - **UI polish** → read [`sidequests/ui-mastery/`](sidequests/ui-mastery/CLAUDE.md) first.
 
 ## Answer format: `<go>`

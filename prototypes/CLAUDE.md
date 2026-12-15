@@ -70,37 +70,75 @@ never create a `.git` inside a prototype folder.
   mock.
 - Make the smallest thing that shows the idea: a button, a card or a full app.
   React is optional.
-- **Implementing one in the app means pixel-perfect**, animations included,
-  unless the context shows the mockup was only about structure (a flow, a layout).
-  - The app wears a **theme measured off the mock** in every token group the
-    mock decides (type roles, density, data-view chrome, …), not just colour and
-    font — the Prototypes app's theme (`apps/prototypes/shell`) is the precedent.
-  - A difference in **shared chrome** (DataView toolbar, chips, menus, controls)
-    is a token to set — or to add to its group — never a waiver: "it's the
-    shared component" is not a reason to differ.
-  - **The app moves, never the mock.** Close a difference with a theme token
-    or a variant of the shared primitive, not by changing the mock to fit what
-    a component draws — unless the user decides the mock is wrong.
-  - Verify with `compare-diff.ts --metrics <app>/e2e/<proto>.parts.json` (the
-    compare plugin's "Part metrics"): the pixel diff is drowned when the
-    mock's content differs from the app's, so weight, colour, width and a
-    missing divider only show as measured values. Run it with
-    `--fail-on-metrics` and **without `--scene`** — it then opens every
-    declared state of the mock (the start and each scene, the app moved to
-    each by the mapping's `appSetup`) and explores the mock for states a click
-    reaches that no scene declares — and keep going until it passes: it fails
-    on a declared state not measured, on a state the mock reaches undeclared,
-    on any value off **and** on any
-    visible element kind, mock or app, the mapping does not read (its
-    "coverage" block lists them) — only the sample content the mapping names
-    in `sampleContent` is left out, and what the app draws that the mock
-    does not is declared in `appOnly` with a note (printed as a difference). Each mapped part also compares its drawn
-    children (offsets, gaps, icon size, glyph and style). Hover states it only
-    lists: check those by hover entries.
+- **Implementing one in the app** follows § Matching an app to its prototype
+  below.
 - Avoid instructions written in the UI. A well-designed UI is intuitive and
   explains itself, so the page carries no plain-text "how to use this" copy.
   If more info is really needed, put it in a tooltip or surface it only when
   the user actually needs it.
+
+## Matching an app to its prototype
+
+Any task that brings an app to a `proto-…` follows this path, however it is
+worded ("theme X like the mock", "update X to match", "make it look like…").
+A theme is one way to close a difference, never the whole job.
+
+1. **Pixel-perfect, animations included**, unless the context shows the
+   mockup was only about structure (a flow, a layout). The app rises to the
+   mock; **the mock never moves** to fit what a component draws, unless the
+   user decides it is wrong. If you edit the prototype at all, say so in
+   your report.
+2. **A theme measured off the mock** in every token group the mock decides
+   (type roles, density, shape, data-view chrome, sidebar, chart, …), not
+   just colour and font ([`theme` skill](../.claude/skills/theme/SKILL.md);
+   the Prototypes app's theme, `apps/prototypes/shell`, is the precedent).
+3. **The token set is not fixed.** A look no token reaches, shared chrome
+   included, is a token to **add to its shared group**, its default being
+   today's look. It is never a waiver: "it's the shared component" or "a
+   theme can't reach it" is not a reason to differ. Check the group's
+   CLAUDE.md first, under [`ui/tokens`](../plugins/ui/plugins/tokens/CLAUDE.md):
+   - `sidebar-palette`: `sidebarActive`
+   - `sidebar-metrics`: `sidebarHeading*` (case, tracking, role, emphasis,
+     family)
+   - `type-scale`: `*Headline` for page titles, `lineHeightBase`
+   - `chart`: `chartHue`
+   - `data-view`: `listTitle`
+   - `shape`: [pill buttons](../plugins/ui/plugins/tokens/plugins/shape/CLAUDE.md#pill-buttons),
+     `radiusNavRow`
+   - `surface-parts`: `Part.Card wash`
+4. **Shared parts before app CSS.** Cards, galleries, strips, hover controls,
+   tinted boxes: surface-parts' [§ Shared content
+   first](../plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md#shared-content-first);
+   an app-wide bar (a player, a transport) is app-shell's
+   [`bottomBarSlot`](../plugins/primitives/plugins/app-shell/CLAUDE.md#a-bar-for-the-whole-app-bottombarslot).
+   A missing variant of a shared part is added to that part. A local-part
+   exemption is the last resort, and its `tried` names the parts weighed
+   ([`exempt`](../plugins/framework/plugins/tooling/plugins/exempt/CLAUDE.md)).
+   A hand-built grid, sideways scroller or hover reveal is refused
+   ([`css` § Hand-built shapes](../plugins/primitives/plugins/css/CLAUDE.md#hand-built-shapes-outside-class-names)).
+5. **Measure every view, in each scheme the mock draws.** Every view of the
+   mock is a declared scene (§ Scenes). Run this **without `--scene`**,
+   once per `--color-scheme light|dark` the mock draws, until it passes (the
+   pixel diff alone is drowned by content differences):
+
+   ```bash
+   ./equin run plugins/apps/plugins/prototypes/plugins/compare/e2e/compare-diff.ts \
+     --name proto-… --metrics <app>/e2e/<proto>.parts.json --fail-on-metrics \
+     --color-scheme light --out "$EQUIN_SCRATCH/<proto>-light"
+   ```
+   What it measures and fails on:
+   [`compare`](../plugins/apps/plugins/prototypes/plugins/compare/CLAUDE.md)
+   (states, `skipScenes`, Part metrics, coverage, `appOnly`). Hover states it
+   only lists: check those by hover entries.
+6. **Register before/after, mock → app, per view** (and per scheme):
+   `register_before_after` with `beforePath` = compare-diff's
+   `<out>[-<state>]-mock.png`, `afterPath` = `<out>[-<state>]-app.png`, labels
+   `mock` / `app`; plus main → this build (`route`, `colorScheme`) for each
+   screen changed. Cite every `ba-…` id.
+7. **What the platform can't express yet** (a shared part or slot that
+   needs a redesign beyond this task): `add_task` it, naming the difference
+   and the view, and list those tasks in your report. A missing token is
+   never one of these: add it (step 3).
 
 ## Metadata (in `<head>`)
 

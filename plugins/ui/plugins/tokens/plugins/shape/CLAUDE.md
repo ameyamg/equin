@@ -1,5 +1,20 @@
 # shape
 
+## Pill buttons
+
+Every button a pill, in a theme: `radiusControl`, `radiusControlSm` and
+`radiusControlXs` set to `"9999px"` (the hints' theme), plus `pillPadExtra`
+if the rounded ends need more room. For a pill segmented track, also set
+`radiusSegmentTrack` and `radiusSegment`. For one button only, use Button /
+IconButton `shape="pill"`. Chips are pills already.
+
+These tokens reach buttons, ButtonGroup segments and track segments.
+**Sidebar rows don't read them**:
+- a `SidebarMenuButton` row is `rounded-md`, from `radius`, which moves
+  everything else too. It has no token of its own, so pill menu rows need one
+  added here;
+- a view list's or tree's row is `radiusNavRow`.
+
 ## Cover and float roles
 
 - `radiusCover` (`--radius-cover`, `rounded-cover`) — a record's cover: the

@@ -10,6 +10,8 @@ description: >
 
 How to compose boxes. For tokens / color / preset and the typography·radius·surface·z-index·control·icon standards, see the [`theme` skill](../theme/SKILL.md). Split: **`css` owns *how to compose boxes*; `theme` owns *tokens & color*.**
 
+**Matching an app to a mockup (`proto-…`)?** Follow [§ Matching an app to its prototype](../../../prototypes/CLAUDE.md#matching-an-app-to-its-prototype) first: shared parts before app CSS, an exemption last.
+
 ## Mental model
 
 > **The spine: every box is exactly one of two things.** A **container** *arranges children* — it declares direction and how slack is shared. A **content leaf** *sizes to itself* — rigid, flexible, or truncating. **Every rule below follows from that split.** Fusing both jobs onto one `<div className="flex … min-w-0 truncate">` (container *and* leaf) is the root of the entire layout-bug class.

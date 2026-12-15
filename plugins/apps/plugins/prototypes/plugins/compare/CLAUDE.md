@@ -1,5 +1,10 @@
 # compare
 
+Bringing an app to its mock is a whole path (theme, shared parts, both
+schemes, before/afters, tasks): [§ Matching an app to its
+prototype](../../../../../../prototypes/CLAUDE.md#matching-an-app-to-its-prototype).
+`compare-diff.ts` (below) is its measuring step.
+
 The prototype canvas's **Real app** frame: the real thing a prototype says it
 mocks, live and interactive, beside the mock at the canvas's size. It is a
 `FrameSource` contribution to the `canvas` plugin (id `REAL_APP_SOURCE`,
