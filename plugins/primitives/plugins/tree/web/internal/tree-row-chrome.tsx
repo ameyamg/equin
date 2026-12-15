@@ -199,9 +199,6 @@ export function TreeRowChrome({
         // In an icon rail the row is its glyph: no indent, which the indent
         // guides' width reads too (the rail zeroes the padding itself).
         "rail:[--tree-indent:0px] rail:[--tree-pill-indent:0px] rail:[--tree-row-pad-start:0px]",
-        // A stop is walked with the arrow keys, so the row the keys are on
-        // must show it.
-        stop && "focus-ring",
         rowActionsAnchor,
         // Each tint co-publishes itself as `--scrim` — the colour the pinned
         // cluster's mask paints so the label it covers dissolves instead of

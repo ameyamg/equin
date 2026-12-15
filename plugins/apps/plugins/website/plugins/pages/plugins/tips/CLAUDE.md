@@ -195,7 +195,6 @@ Steps:
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --primary`
     - `ui/tokens/color-palette --primary-text`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/color-palette --success`
     - `ui/tokens/density --chrome-pane-h`
     - `ui/tokens/font-family --font-mono`

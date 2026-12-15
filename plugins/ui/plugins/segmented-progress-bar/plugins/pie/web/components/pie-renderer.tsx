@@ -66,7 +66,7 @@ export function PieRenderer({
         aria-label={label}
         tabIndex={0}
         className={cn(
-          "control-icon-sm focus-ring rounded-full transition-colors hover:bg-accent",
+          "control-icon-sm rounded-full transition-colors hover:bg-accent",
           rigidClass(),
         )}
       >

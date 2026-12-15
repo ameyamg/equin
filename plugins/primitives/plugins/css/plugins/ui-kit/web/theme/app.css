@@ -584,8 +584,11 @@
 }
 
 /* Centralized focus-ring treatment — the single source of truth for the
- * neutral focus indicator. Controls apply `focus-ring` (or `focus-ring-within`
- * for wrappers that ring when a child is focused). The border is NEVER flipped
+ * neutral focus indicator. `@layer base` gives it to every focused element
+ * (see the base focus ring there), so a control writes nothing. `focus-ring`
+ * is for a control that draws its own outline at rest (a `state-ring` +
+ * `outline-<colour>`), which would beat the base ring; `focus-ring-within` /
+ * `focus-ring-from` ring a wrapper. The border is NEVER flipped
  * to the ring hue: doing so doubled the stroke under saturated theme `--ring`
  * values. Keep the resting `border-*` class on the control; the ring alone
  * signals focus. No ring while the page is in pointer modality

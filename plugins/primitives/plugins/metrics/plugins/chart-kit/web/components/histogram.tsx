@@ -111,7 +111,7 @@ export function Histogram({
           height={height}
           role="img"
           aria-label={label}
-          className="focus-ring block rounded-md"
+          className="block rounded-md"
           {...cursor.keyboard}
         >
           {ticks.map((t) => (

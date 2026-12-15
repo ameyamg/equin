@@ -18,7 +18,6 @@ import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
-  FOCUS_CLASS,
   SIDE_GAP_PX,
   TAG_EDGE,
   Tag,
@@ -212,7 +211,6 @@ function Swipe({
         "relative cursor-ew-resize touch-none select-none",
         aspect === undefined && "size-full",
         frameClass(chrome),
-        FOCUS_CLASS,
         className,
       )}
       style={fitStyle(aspect)}
@@ -308,7 +306,6 @@ function Flip({
         "relative select-none",
         aspect === undefined && "size-full",
         frameClass(chrome),
-        FOCUS_CLASS,
         className,
       )}
       style={fitStyle(aspect)}

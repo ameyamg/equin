@@ -201,7 +201,6 @@ recording a registration (the website demo's seed) reads as the tool's.
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --muted`
     - `ui/tokens/color-palette --primary`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/data-view --cover-fill`
     - `ui/tokens/density --pad-row-x`
     - `ui/tokens/density --space-2xl`

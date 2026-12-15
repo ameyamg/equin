@@ -43,7 +43,7 @@ export function TripNote({
   return (
     <button
       type="button"
-      className="group/tnote w-full rounded-lg py-xs pr-smd pl-xs text-left focus-ring"
+      className="group/tnote w-full rounded-lg py-xs pr-smd pl-xs text-left"
       style={{ background: `color-mix(in srgb, ${c} 9%, var(--muted))` }}
       onClick={() => openView(MAIL_TRIPS_VIEW.id, trip.id)}
     >

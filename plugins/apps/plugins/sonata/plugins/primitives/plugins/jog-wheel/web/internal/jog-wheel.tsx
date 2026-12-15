@@ -171,7 +171,7 @@ function PresetReadout({
         aria-label={`${label} presets`}
         // A chip on the hovered pill, held while its menu is open, so the
         // readout reads as the button it is.
-        className="cursor-pointer rounded-sm px-2xs transition-colors hover:bg-foreground/10 focus-ring data-[popup-open]:bg-foreground/10"
+        className="cursor-pointer rounded-sm px-2xs transition-colors hover:bg-foreground/10 data-[popup-open]:bg-foreground/10"
       >
         <Readout readout={readout} />
       </DropdownMenuTrigger>

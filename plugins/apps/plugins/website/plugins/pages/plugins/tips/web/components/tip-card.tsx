@@ -194,7 +194,7 @@ function TipImage({
     <button
       type="button"
       aria-label={`Open ${media.filename}`}
-      className="website-tip-media focus-ring block cursor-zoom-in"
+      className="website-tip-media block cursor-zoom-in"
       {...trigger}
       onClick={(event) => {
         trigger.onClick(event);

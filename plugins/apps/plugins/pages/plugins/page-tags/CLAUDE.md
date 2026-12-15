@@ -29,7 +29,6 @@
   - Uses tokens:
     - `ui/tokens/color-palette --faint-foreground`
     - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`

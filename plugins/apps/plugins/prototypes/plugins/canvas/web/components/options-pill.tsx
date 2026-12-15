@@ -318,7 +318,7 @@ function PopoverHeading({
             aria-checked={linkVariant.on}
             onClick={linkVariant.toggle}
             className={cn(
-              "focus-ring gap-xs rounded-control px-xs text-caption hover:text-foreground",
+              "gap-xs rounded-control px-xs text-caption hover:text-foreground",
               linkVariant.on ? "text-foreground" : "text-faint-foreground",
             )}
           >

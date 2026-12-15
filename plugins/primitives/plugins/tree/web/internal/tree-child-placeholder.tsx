@@ -77,10 +77,7 @@ function PlaceholderLine({
           }
         : {})}
       // `relative`: the positioning context the guides are placed in.
-      className={cn(
-        "relative min-h-7 gap-tree-row px-xs py-xs text-body",
-        stop && "focus-ring",
-      )}
+      className={cn("relative min-h-7 gap-tree-row px-xs py-xs text-body")}
       // The same indent split and gap as `TreeRowChrome` — density tokens, so
       // a theme's wider step moves the placeholder (and its guides) with its
       // siblings.

@@ -121,7 +121,9 @@ element focused while the page is in pointer modality (`data-pointer-focus`,
 `tabIndex` box needs no class to get the app's ring instead of the browser's.
 Base loses to utilities: write `outline-none` for no ring, `focus-border*`
 for a field's quiet focus, `focus-ring-within` / `focus-ring-from` when a
-wrapper should ring instead of the focused element.
+wrapper should ring instead of the focused element, and `focus-ring` only on
+an element that draws its own outline at rest (a `state-ring` +
+`outline-<colour>`), which would otherwise beat the base ring.
 
 ## Rings are drawn inside the box
 
@@ -130,7 +132,8 @@ A ring painted past an element's border — a zero-blur spread `box-shadow`
 `ring-offset-*` / `outline-*` widths, `shadow-[0_0_0_…]` — is cut by any
 clipping ancestor (a scroller, an `overflow: hidden` card or bar, a sheet) or
 an opaque sibling, and only shows once the element lands flush against that
-edge. Draw it inside: `focus-ring*` / `focus-border*` for focus,
+edge. Draw it inside: nothing for focus (the base ring; `focus-ring` only beside
+your own outline, `-within` / `-from` for a wrapper, `focus-border*` for a field),
 `state-ring(-thin)` + `outline-<colour>` for a state, and in a style or a
 stylesheet an `inset` shadow or an outline with a negative offset.
 

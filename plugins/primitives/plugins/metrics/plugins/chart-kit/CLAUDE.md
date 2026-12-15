@@ -109,7 +109,6 @@ theme CSS, so they render on a bare page as well as in the app.
     - `ui/tokens/color-palette --destructive`
     - `ui/tokens/color-palette --faint-foreground`
     - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/color-palette --success`
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`

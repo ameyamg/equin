@@ -208,7 +208,6 @@ and `masonry/thousands` (3000, for scroll performance).
     - `ui/tokens/color-palette --faint-foreground`
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --primary`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/data-view --cover-fill`
     - `ui/tokens/data-view --cover-scrim`
     - `ui/tokens/data-view --gallery-body-pad-y`

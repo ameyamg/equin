@@ -36,8 +36,9 @@ const createRule = lintRuleCreator(import.meta.url);
  * `focus-within` variant anywhere in its chain.
  *
  * The two fixes, per what the author actually meant:
- *   - "this element has keyboard focus" → the `focus-ring` utility family, which
- *     fires from `:focus-visible` and therefore cannot drift from the browser.
+ *   - "this element has keyboard focus" → nothing: app.css's base focus ring
+ *     fires from `:focus-visible` on every element, so it cannot drift from
+ *     the browser.
  *   - "the editor's caret is on this block" → nothing at all, for a text-less
  *     block: it registers `caret: "editor"` and `BlockRow` mounts the cue for
  *     it. A block that must hold the caret itself (`caret: "renderer"`) uses
@@ -161,7 +162,7 @@ export default function buildRule({ collectTokenNodes }: LintToolkit) {
           "`{{token}}` is a focus indicator painted from `isFocused`, a MODEL fact (the editor's idea of " +
           "where the caret is), not the browser's `:focus-visible`. The two come apart, and then the " +
           'element the user is actually focused on shows nothing. If you mean "this element has keyboard ' +
-          'focus", use the `focus-ring` utility family (unconditionally — it fires from `:focus-visible`). ' +
+          'focus", write nothing — every focused element gets the base focus ring (app.css), from `:focus-visible`. ' +
           'If you mean "the editor\'s caret is on this block", register the block type with ' +
           '`caret: "editor"` and delete this — `BlockRow` paints the cue for you; a block that must ' +
           "hold the caret itself uses `Row`'s `selected`, which paints the same tint. " +

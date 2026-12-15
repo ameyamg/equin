@@ -141,7 +141,6 @@ through the real body, `web/__tests__/paged-conformance.test.tsx` (data-view's
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --input`
     - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/density --space-2xl`
     - `ui/tokens/density --space-2xs`
     - `ui/tokens/density --space-lg`

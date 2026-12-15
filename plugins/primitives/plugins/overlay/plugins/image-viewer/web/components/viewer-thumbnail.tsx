@@ -207,7 +207,7 @@ function Thumbnail({
         aria-label={`View image ${image.name}`}
         onClick={open}
         className={cn(
-          "focus-ring relative block max-w-full cursor-zoom-in rounded-md border border-border bg-muted transition-colors hover:border-primary/40",
+          "relative block max-w-full cursor-zoom-in rounded-md border border-border bg-muted transition-colors hover:border-primary/40",
           clipClasses({ axis: "both", fill: false }),
           shape === "tiny" && !chip && cn(CHECKER, "p-lg"),
           chip && CHIP_BOX,

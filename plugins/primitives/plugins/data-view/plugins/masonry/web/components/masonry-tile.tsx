@@ -148,7 +148,7 @@ export function MasonryTile({
         className={cn(
           rowActionsAnchor,
           coverHoverGroup,
-          "size-full bg-cover-fill focus-ring",
+          "size-full bg-cover-fill",
           activates && "cursor-pointer",
           selected && "state-ring outline-primary",
         )}

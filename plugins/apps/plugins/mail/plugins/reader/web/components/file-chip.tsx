@@ -56,8 +56,7 @@ export function MailFileChip({
       </Text>
     </Line>
   );
-  const chipClass =
-    "rounded-sm hover:text-foreground hover:underline focus-ring";
+  const chipClass = "rounded-sm hover:text-foreground hover:underline";
   if (inPane) {
     // The file alone beside the list (⌘/middle-click: that route in a new
     // tab); its pane's own address names the thread, so nothing is lost.

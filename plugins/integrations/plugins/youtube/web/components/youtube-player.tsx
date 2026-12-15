@@ -213,11 +213,7 @@ function OpenOnYouTube({
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Open on YouTube"
-      className={cn(
-        layerClasses(),
-        hoverRevealGroup,
-        "cursor-pointer focus-ring",
-      )}
+      className={cn(layerClasses(), hoverRevealGroup, "cursor-pointer")}
       onPointerDown={readPlayhead}
       onKeyDown={readPlayhead}
     >

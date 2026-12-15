@@ -16,7 +16,7 @@ const createRule = lintRuleCreator(import.meta.url);
  * indicators for one focus, and it appeared without anyone editing the call site.
  *
  * `Row` therefore owns the focus treatment outright: it paints the app's canonical
- * ring (`focus-ring` + `focus-ring-from`) on the row box on BOTH paths and
+ * ring (the base ring + `focus-ring-from`) on the row box on BOTH paths and
  * suppresses the control's own outline. A focus or ring class on a `Row` is now
  * always either dead or a double-draw.
  *

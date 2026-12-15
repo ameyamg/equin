@@ -378,9 +378,6 @@ function useNestedRowDecoration(
       // drag), never a text selection. An inline editor in the row is a
       // form control and keeps its own.
       "select-none",
-      // Every row is a stop, walked with the arrow keys: the row the keys
-      // are on must show it.
-      "focus-ring",
       controls.isDragging && "opacity-40",
       (controls.isOverChild || isDropTarget) && DROP_TARGET_RING,
       (isDropTarget || dropState === "inside") && DROP_TARGET_WASH,

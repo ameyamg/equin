@@ -660,13 +660,12 @@ on the focused element is a no-op). `BlockCaretHost` adds:
 
 ```tsx
 className={cn(
-  "focus-ring cursor-default rounded-md",
+  "cursor-default rounded-md",
   isFocused && "bg-accent",
 )}
 ```
 
-`focus-ring` answers *DOM keyboard focus* (drawn on exactly the condition the browser
-outline was suppressed for); `bg-accent` answers *the editor's caret is here* (same
+The base focus ring (app.css) answers *DOM keyboard focus* (`:focus-visible`); `bg-accent` answers *the editor's caret is here* (same
 tint as `Row.selected`, distinct from the selection band `bg-primary/15`).
 `page-editor/no-model-focus-ring` forbids a focus/ring/outline class gated on
 `isFocused`.

@@ -347,7 +347,6 @@ they describe.
     - `ui/tokens/color-palette --accent`
     - `ui/tokens/color-palette --background`
     - `ui/tokens/color-palette --foreground`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/density --space-2xs`
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shape --radius`

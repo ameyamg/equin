@@ -38,9 +38,11 @@ const createRule = lintRuleCreator(import.meta.url);
  *
  * The app's rings are drawn INSIDE the box, so nothing can clip them:
  *
- *   - focus (any `focus*` variant): `focus-ring` / `focus-ring-within` /
- *     `focus-ring-from` (a control), `focus-border` / `focus-border-within`
- *     (a text field — no ring at all);
+ *   - focus (any `focus*` variant): nothing on a control (app.css's base
+ *     ring covers every focused element), `focus-ring` only on one that draws
+ *     its own outline (a state ring), `focus-ring-within` / `focus-ring-from`
+ *     (a wrapper), `focus-border` / `focus-border-within` (a text field — no
+ *     ring at all);
  *   - a state (selected, current, failed, active): `state-ring` /
  *     `state-ring-thin` with an `outline-<colour>`, plus `state-ring-gap` for a
  *     gap between the ring and the fill (app.css); in a style or a stylesheet,
@@ -183,15 +185,17 @@ export default function buildRule({
       type: "problem",
       docs: {
         description:
-          "Disallow rings drawn outside the box — ring-*/ring-offset-*/outline-* widths and arbitrary ring shadows in any string, ring box-shadows and outward outlines in inline styles and CSS strings: a scroller or any clipping ancestor cuts them. Use focus-ring(-within/-from) / focus-border(-within) for focus, state-ring(-thin) + outline-<colour> for a state.",
+          "Disallow rings drawn outside the box — ring-*/ring-offset-*/outline-* widths and arbitrary ring shadows in any string, ring box-shadows and outward outlines in inline styles and CSS strings: a scroller or any clipping ancestor cuts them. For focus, a control needs nothing (the base ring); focus-ring-within/-from for a wrapper, focus-border(-within) for a field; state-ring(-thin) + outline-<colour> for a state.",
       },
       schema: [],
       messages: {
         focusHalo:
           "`{{token}}` hand-writes a focus indicator outside the box. A ring is a box-shadow and an " +
           "outline is drawn past the border, so a scroller or any clipping ancestor cuts it. Use the " +
-          "app's treatment, drawn inside the box: `focus-ring` (a control), `focus-ring-within` / " +
-          "`focus-ring-from` (a wrapper), or `focus-border` / `focus-border-within` (a text field — no ring). " +
+          "app's treatment, drawn inside the box: on a control, nothing — every focused element already " +
+          "gets the base ring (app.css; `focus-ring` only on a control that draws its own outline, e.g. a " +
+          "state ring); `focus-ring-within` / `focus-ring-from` (a wrapper); or `focus-border` / " +
+          "`focus-border-within` (a text field — no ring). " +
           "Last resort, for a ring nothing can clip: // eslint-disable-next-line ui-kit/no-outside-ring -- <why nothing clips it>.",
         stateHalo:
           "`{{token}}` draws a ring outside the box. A ring is a box-shadow and an outline is drawn " +
@@ -205,7 +209,7 @@ export default function buildRule({
           "`{{text}}` draws a ring outside the box. A zero-blur spread box-shadow and an outline at an " +
           "offset ≥ 0 paint past the border, so a scroller or any clipping ancestor cuts them. Draw it " +
           "inside: `inset 0 0 0 Npx <colour>`, or an outline with a negative `outline-offset` (-N, its " +
-          "width) — or, in a class, `state-ring` / `focus-ring`. " +
+          "width) — or, in a class, `state-ring` (focus needs nothing: the base ring). " +
           "For a ring nothing can clip: in a style object, // eslint-disable-next-line ui-kit/no-outside-ring -- <why nothing clips it>; " +
           "in CSS held in a string, a CSS comment whose text is `outside-ring: <why nothing clips it>` directly before the declaration (it vouches for that one declaration).",
         staleMarker:

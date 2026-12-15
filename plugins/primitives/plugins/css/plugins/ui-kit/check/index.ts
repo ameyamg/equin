@@ -19,8 +19,8 @@ import {
  *
  * No flaw: CSS itself has outside rings, so the stylesheet cannot be made
  * unable to write one; this guard keeps them out beside the inside forms
- * (an `inset` shadow, a negative `outline-offset`, `focus-ring` /
- * `state-ring`). A syntax read cannot tell a cut ring from one nothing clips
+ * (an `inset` shadow, a negative `outline-offset`, `state-ring`; focus
+ * needs nothing — app.css's base ring). A syntax read cannot tell a cut ring from one nothing clips
  * (a floating panel, a glow on a free-standing control, a cut-out in the page
  * ground), so the stylesheet vouches for each of those where it is drawn:
  * `/* outside-ring: <why nothing clips it> *\/` directly above the
@@ -55,7 +55,7 @@ const check = defineFoldCheck<null, OutsideRingSite[], null>({
       hint:
         "A zero-blur spread box-shadow and an outline at an offset ≥ 0 paint past the border, so a scroller or any " +
         "clipping ancestor cuts them. Draw the ring inside: `box-shadow: inset 0 0 0 Npx <colour>`, or " +
-        "`outline: Npx solid <colour>; outline-offset: -Npx` (or the `focus-ring` / `state-ring` utilities in markup). " +
+        "`outline: Npx solid <colour>; outline-offset: -Npx` (or `state-ring` in markup; a focus ring needs nothing — every focused element gets the base ring). " +
         "When nothing can clip it (a floating panel, a glow on a free-standing control, a cut-out in the page ground), " +
         "say so in a CSS comment directly above the declaration that draws it, its text `outside-ring: <why nothing clips it>` — it vouches " +
         "for that one declaration, never the file. A marker with no outside ring under it is stale: delete it.",

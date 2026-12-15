@@ -68,10 +68,7 @@ function PairTile({ pair }: { pair: BeforeAfterPair }): ReactNode {
     <Stack
       as="button"
       gap="2xs"
-      className={cn(
-        "group/tile text-left focus-ring rounded-md",
-        yieldClass("x"),
-      )}
+      className={cn("group/tile text-left rounded-md", yieldClass("x"))}
       title={`${pair.title}\n${pair.id}`}
       {...activationProps(open)}
     >

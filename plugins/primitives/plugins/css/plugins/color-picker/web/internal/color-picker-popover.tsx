@@ -28,7 +28,7 @@ export function ColorPickerPopover({
       type="button"
       aria-label="Pick color"
       className={cn(
-        "size-6 rounded-md border border-border transition-transform focus-ring",
+        "size-6 rounded-md border border-border transition-transform",
       )}
       style={{ background: pickerProps.value }}
     />
@@ -42,9 +42,7 @@ export function ColorPickerPopover({
         setOpen(next);
       }}
     >
-      <PopoverTrigger className="rounded-md focus-ring">
-        {trigger}
-      </PopoverTrigger>
+      <PopoverTrigger className="rounded-md">{trigger}</PopoverTrigger>
       <PopoverContent
         width="content"
         // The ColorPicker is a complete card with its own panel inset.

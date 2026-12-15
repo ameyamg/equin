@@ -32,7 +32,6 @@ import {
   type View,
 } from "@plugins/primitives/plugins/overlay/plugins/image-viewer/core";
 import {
-  FOCUS_CLASS,
   TAG_EDGE,
   Tag,
   frameClass,
@@ -309,7 +308,6 @@ function frameProps(box: Box, chrome: SwipeCompareChrome, extra: string) {
       placedClasses(),
       "select-none touch-none",
       frameClass(chrome),
-      FOCUS_CLASS,
       extra,
     ),
     style: placedStyle(

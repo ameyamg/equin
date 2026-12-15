@@ -60,9 +60,6 @@ export function TreeDisclosureToggle({
         // after it, where a tap toggles instead of opening the row.
         "hit-area",
         "hover:bg-background/60",
-        // A ring for keyboard focus only: a mouse click focuses the button
-        // too, and must not leave a ring behind on the row.
-        "focus-ring",
         className,
       )}
     >

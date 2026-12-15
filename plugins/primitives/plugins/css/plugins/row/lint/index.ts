@@ -32,7 +32,7 @@ import type { LintContribution } from "@plugins/framework/plugins/tooling/plugin
  * ## `no-row-focus-class`
  *
  * `exempt/index.ts` carries the SAME single glob, for the same reason: `row/web/**` is
- * where the app's canonical focus ring (`focus-ring` + `focus-ring-from`) is
+ * where the app's canonical focus ring (the base ring + `focus-ring-from`) is
  * actually applied, and a class-level test cannot tell that definition site from
  * a call site copying it. Everywhere else a focus/ring class on a `Row` is dead
  * (the box stops being the focused node once the row splits) or a double-draw,

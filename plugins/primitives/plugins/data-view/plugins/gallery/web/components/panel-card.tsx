@@ -82,7 +82,7 @@ export function PanelCard({
           })}
       className={cn(
         rowActionsAnchor,
-        "focus-ring transition-colors hover:border-primary/45",
+        "transition-colors hover:border-primary/45",
         hovered && "border-primary/45",
         selected && "state-ring outline-primary",
         dimmed && "opacity-60 hover:opacity-100",

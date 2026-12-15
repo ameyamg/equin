@@ -11763,12 +11763,27 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/relative-time.useNow`
               - `ui/icons.Icon`
           - Cross-plugin:
-            - Uses tokens: 21 vars — full list in [`plugins/apps/plugins/mail/plugins/trips/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/trips/REFERENCE.md)
-              - `ui/tokens/color-palette` ×9
-              - `ui/tokens/density` ×7
-              - `ui/tokens/shape` ×2
-              - `ui/tokens/type-scale` ×2
+            - Uses tokens:
               - `ui/tokens/categorical --categorical-foreground`
+              - `ui/tokens/color-palette --border`
+              - `ui/tokens/color-palette --faint-foreground`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --primary-text`
+              - `ui/tokens/color-palette --success`
+              - `ui/tokens/color-palette --warning`
+              - `ui/tokens/density --space-2xl`
+              - `ui/tokens/density --space-2xs`
+              - `ui/tokens/density --space-lg`
+              - `ui/tokens/density --space-md`
+              - `ui/tokens/density --space-sm`
+              - `ui/tokens/density --space-smd`
+              - `ui/tokens/density --space-xs`
+              - `ui/tokens/shape --radius`
+              - `ui/tokens/shape --spacing`
+              - `ui/tokens/type-scale --font-weight-medium`
+              - `ui/tokens/type-scale --font-weight-semibold`
         - **`unsubscribe`** — Mail's Unsubscribe, web half: the thread row's Unsubscribe hover action, before Label, Delete and Done (an Inbox thread whose newest received message offers List-Unsubscribe; never on mail carrying a code or a security alert) — one click and a toast with Undo, the request made by the server only once the undo window is over; a sender with no one-click way opens their page in a new tab; once asked a check (Undo while it waits, then Unsubscribed); the rarely-opened hint (≥ 90% unread over ≥ 10 seen: "you opened 1 of 26") in its tooltip only. Mail's Unsubscribe, server half: the mail_unsubscribes (each request: its sender, how — RFC 8058 one-click POST or an unsubscribe mail — and where it stands) and mail_sender_opens (each received message carrying List-Unsubscribe, read or not: the rarely-opened hint's counts) tables, and the Mail cache's row deriver answering every thread's carried unsubscribe column — how its newest received message's sender can be left (one-click, mailto, or only their page), the sender's seen / opened counts and its latest request's state. POST /api/mail/unsubscribe (a thread's sender left after the undo window — compose's undo-send delay — one standing request per sender) and its undo, and the mail.unsubscribe job that makes it: the one-click POST through this host's MailUnsubscribe.OneClick transport (the computer's; refused up front on a host with none, such as the website's demo), or an unsubscribe mail sent from the account through the provider (unsigned, looked up before any resend); given up, the row says why and a notification links the thread.
           - Web:
             - Contributes:
@@ -12155,7 +12170,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --faint-foreground`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --ring`
               - `ui/tokens/density --space-xs`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
@@ -16158,7 +16172,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/color-palette --border`
                   - `ui/tokens/color-palette --foreground`
                   - `ui/tokens/color-palette --primary`
-                  - `ui/tokens/color-palette --ring`
                   - `ui/tokens/density --space-2xs`
                   - `ui/tokens/shape --radius`
                   - `ui/tokens/shape --spacing`
@@ -19130,7 +19143,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/color-palette --muted-foreground`
                   - `ui/tokens/color-palette --primary`
                   - `ui/tokens/color-palette --primary-text`
-                  - `ui/tokens/color-palette --ring`
                   - `ui/tokens/color-palette --success`
                   - `ui/tokens/density --chrome-pane-h`
                   - `ui/tokens/font-family --font-mono`
@@ -25025,7 +25037,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --foreground`
           - `ui/tokens/color-palette --muted`
           - `ui/tokens/color-palette --primary`
-          - `ui/tokens/color-palette --ring`
           - `ui/tokens/data-view --cover-fill`
           - `ui/tokens/density --pad-row-x`
           - `ui/tokens/density --space-2xl`
@@ -44650,7 +44661,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary`
-              - `ui/tokens/color-palette --ring`
               - `ui/tokens/density --space-lg`
               - `ui/tokens/density --space-md`
               - `ui/tokens/density --space-xs`
@@ -52482,7 +52492,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `ytDlpDep`
       - Cross-plugin:
         - Uses tokens:
-          - `ui/tokens/color-palette --ring`
           - `ui/tokens/density --space-2xs`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/type-scale --font-weight-medium`
@@ -57175,7 +57184,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --accent`
           - `ui/tokens/color-palette --background`
           - `ui/tokens/color-palette --foreground`
-          - `ui/tokens/color-palette --ring`
           - `ui/tokens/density --space-2xs`
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --radius`
@@ -63660,7 +63668,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --primary`
-              - `ui/tokens/color-palette --ring`
               - `ui/tokens/color-palette --switch-knob`
               - `ui/tokens/color-palette --switch-knob-on`
               - `ui/tokens/color-palette --switch-track`
@@ -65210,10 +65217,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `GalleryViewOptions`
             - Exports (values): `DataCard`
           - Cross-plugin:
-            - Uses tokens: 24 vars — full list in [`plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md)
+            - Uses tokens: 23 vars — full list in [`plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md)
               - `ui/tokens/data-view` ×9
               - `ui/tokens/density` ×9
-              - `ui/tokens/color-palette` ×5
+              - `ui/tokens/color-palette` ×4
               - `ui/tokens/shape --radius-cover`
         - **`icons`** — Icons view child for the data-view primitive: a centred launcher grid of fixed-size tiles (the row's leading avatar filling a squircle) with the name underneath, drag-to-reorder in manual order.
           - Web:
@@ -65242,7 +65249,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --foreground`
               - `ui/tokens/color-palette --input`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --ring`
               - `ui/tokens/density --space-2xl`
               - `ui/tokens/density --space-2xs`
               - `ui/tokens/density --space-lg`
@@ -65389,7 +65395,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --faint-foreground`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary`
-              - `ui/tokens/color-palette --ring`
               - `ui/tokens/data-view --cover-fill`
               - `ui/tokens/data-view --cover-scrim`
               - `ui/tokens/data-view --gallery-body-pad-y`
@@ -65451,7 +65456,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --foreground`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --ring`
               - `ui/tokens/data-view --list-time-ink`
               - `ui/tokens/data-view --soft-thumb-h`
               - `ui/tokens/data-view --soft-thumb-narrow-w`
@@ -65834,7 +65838,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --foreground`
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --primary`
-              - `ui/tokens/color-palette --ring`
               - `ui/tokens/density --space-2xs`
               - `ui/tokens/density --space-xsm`
               - `ui/tokens/shadow --shadow-lg`
@@ -68584,7 +68587,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --destructive`
               - `ui/tokens/color-palette --faint-foreground`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --ring`
               - `ui/tokens/color-palette --success`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
@@ -69165,8 +69167,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ViewerDetailsSection`
               - `ViewerThumbnail`
           - Cross-plugin:
-            - Uses tokens: 24 vars — full list in [`plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md)
-              - `ui/tokens/color-palette` ×10
+            - Uses tokens: 23 vars — full list in [`plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md)
+              - `ui/tokens/color-palette` ×9
               - `ui/tokens/density` ×6
               - `ui/tokens/type-scale` ×3
               - `ui/tokens/shadow` ×2
@@ -71904,9 +71906,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `treeKeyMove`
           - `treeLineKey`
       - Cross-plugin:
-        - Uses tokens: 25 vars — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
+        - Uses tokens: 24 vars — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
           - `ui/tokens/density` ×10
-          - `ui/tokens/color-palette` ×8
+          - `ui/tokens/color-palette` ×7
           - `ui/tokens/type-scale` ×4
           - `ui/tokens/shape` ×3
         - Imported by:
@@ -80848,7 +80850,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --accent`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary`
-              - `ui/tokens/color-palette --ring`
               - `ui/tokens/density --control-height-sm`
               - `ui/tokens/shape --spacing`
         - **`dots`** — Classic dot indicators with connectors. Compact and non-compact modes.
@@ -80880,7 +80881,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --accent`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary`
-              - `ui/tokens/color-palette --ring`
               - `ui/tokens/density --control-height-sm`
               - `ui/tokens/shape --spacing`
         - **`segmented`** — Flat 4px-tall pill segments with a single tooltip.
@@ -81688,7 +81688,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 617 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 616 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×153
               - `conversations` ×95
               - `primitives` ×90
@@ -81713,7 +81713,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `backup` ×2
               - `code-explorer` ×2
               - `config_v2` ×2
-              - `integrations` ×2
               - `map` ×2
               - `music` ×2
               - `screenshot` ×2
@@ -81721,6 +81720,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `audience/developer-mark`
               - `database/query-deadline`
               - `framework/web-core`
+              - `integrations/google-maps`
               - `layouts/miller`
               - `media/player`
               - `network/live/live-state`

@@ -274,7 +274,6 @@ calls the controller makes; `@types/youtube` is not a dependency.
   - Exports (values): `ytDlpDep`
 - Cross-plugin:
   - Uses tokens:
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/density --space-2xs`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/type-scale --font-weight-medium`

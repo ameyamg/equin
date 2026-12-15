@@ -29,8 +29,8 @@ import noOutsideRing from "./no-outside-ring";
  * string of a file (not only a class attribute or `cn()`), ring box-shadows
  * and outward outlines in inline style objects and in CSS held in strings: they
  * paint past the border, so a scroller or any clipping ancestor cuts them. The
- * `focus-ring*` / `focus-border*` and `state-ring*` utilities (app.css) draw
- * inside the box. Plugin stylesheets are checked by `ui-kit:no-outside-ring-css`
+ * base focus ring, the `focus-ring*` / `focus-border*` and `state-ring*`
+ * utilities (app.css) draw inside the box. Plugin stylesheets are checked by `ui-kit:no-outside-ring-css`
  * (`check/`); both read one classifier, `core/outside-ring.ts`. It is
  * `closed`: an exemption names its one site (an `eslint-disable-next-line`
  * with the reason), never a whole file.

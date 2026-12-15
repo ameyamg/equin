@@ -355,7 +355,7 @@ export function IconsView(props: DataViewRenderProps<unknown>): ReactNode {
         aria-current={selected ? "true" : undefined}
         data-row-key={key}
         className={cn(
-          "group/icon focus-ring relative",
+          "group/icon relative",
           // The item actions' hover group: the whole tile, square and name.
           (cluster.atRest || cluster.revealed) && rowActionsAnchor,
           geometry.tilePad,
@@ -783,7 +783,7 @@ function AddTile({
       gap={geometry.tileGap}
       align="center"
       {...rowStopElementProps(rowStop)}
-      className={cn("group/icon focus-ring relative", geometry.tilePad)}
+      className={cn("group/icon relative", geometry.tilePad)}
     >
       <Center
         className={cn(

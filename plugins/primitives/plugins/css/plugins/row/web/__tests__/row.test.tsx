@@ -173,7 +173,6 @@ describe("Row — the row owns its focus ring", () => {
     ]) {
       const { container } = render(row);
       const box = container.firstElementChild!;
-      expect(box.className).toContain("focus-ring");
       expect(box.className).toContain("focus-ring-from");
       cleanup();
     }

@@ -181,4 +181,4 @@ const CHIP_CLASS =
   "bg-background/90 rounded-md px-xs py-2xs text-caption-compact font-medium whitespace-nowrap backdrop-blur-sm transition-opacity";
 
 /** The trigger inside the chip. The swap is state, not a CSS group — see above. */
-const TRIGGER_CLASS = "hover:text-foreground focus-ring rounded-sm";
+const TRIGGER_CLASS = "hover:text-foreground rounded-sm";

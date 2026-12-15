@@ -55,7 +55,7 @@ export function ArcRenderer({
         type="button"
         aria-label={label}
         className={cn(
-          "control-icon-sm focus-ring rounded-full transition-colors hover:bg-accent",
+          "control-icon-sm rounded-full transition-colors hover:bg-accent",
           rigidClass(),
         )}
       >

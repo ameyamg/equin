@@ -52,7 +52,6 @@ padding on the track that a flex direction could reinterpret.
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --primary`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/color-palette --switch-knob`
     - `ui/tokens/color-palette --switch-knob-on`
     - `ui/tokens/color-palette --switch-track`

@@ -61,8 +61,8 @@ to `actions` to make it hoverable again, that's the bug, not the fix.
 Because the control is *synthesized*, a caller cannot predict which node it is,
 cannot predict the day it appears (someone adds `actions`), and therefore may
 not style it. So `Row` paints the app's canonical focus ring itself, on the ROW
-BOX, on both paths: `focus-ring` fires when the box IS the control, the new
-`focus-ring-from` fires when the box holds a control it nominated with
+BOX, on both paths: the base focus ring (app.css) covers the box when it IS the
+control, the new `focus-ring-from` fires when the box holds a control it nominated with
 `data-focus-ring`, and the split path's inner button carries `outline-none` so
 the UA outline never draws a second, tighter indicator inside the ring. One
 indicator, identical whether or not the row carries actions, covering the whole

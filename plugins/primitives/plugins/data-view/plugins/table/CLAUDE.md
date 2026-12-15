@@ -245,7 +245,6 @@ see `data-view/CLAUDE.md` ("The rail") and `data-table/CLAUDE.md`.
   - Uses tokens:
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/data-view --list-time-ink`
     - `ui/tokens/data-view --soft-thumb-h`
     - `ui/tokens/data-view --soft-thumb-narrow-w`

@@ -18,7 +18,6 @@
     - `ui/tokens/color-palette --accent`
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --primary`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/density --control-height-sm`
     - `ui/tokens/shape --spacing`
 

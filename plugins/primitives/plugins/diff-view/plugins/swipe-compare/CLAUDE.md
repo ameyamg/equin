@@ -118,7 +118,6 @@ Exhibits: `swipe-compare/images` (swipe), `swipe-compare/side`,
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --muted`
     - `ui/tokens/color-palette --primary`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/density --space-2xs`
     - `ui/tokens/density --space-xsm`
     - `ui/tokens/shadow --shadow-lg`

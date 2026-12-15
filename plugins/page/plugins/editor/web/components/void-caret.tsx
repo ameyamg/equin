@@ -372,10 +372,8 @@ export interface BlockCaretHostProps {
  *
  * Two visual conditions, deliberately SEPARATE, and they layer:
  *
- * - `focus-ring` is the app's canonical indicator for "this element has DOM
- *   keyboard focus" — and it is the same utility that suppresses the browser's
- *   own outline, so the replacement is drawn on **exactly the condition the
- *   original was suppressed for**.
+ * - The base focus ring (app.css) is the app's canonical indicator for "this
+ *   element has DOM keyboard focus" (`:focus-visible`).
  * - `bg-accent` is "the editor's caret is on this block". It is the tint
  *   `Row.selected` paints, so a void block that delegates to `Row` (sub-page)
  *   and one that takes this host say the same thing the same way. It is also a
@@ -605,7 +603,7 @@ export function BlockCaretHost({
             "group/caret-host cursor-default",
               cueClaims > 0 || inner
               ? "outline-none"
-              : cn("focus-ring rounded-md", isFocused && "bg-accent"),
+                : cn("rounded-md", isFocused && "bg-accent"),
         )}
       >
         {children}

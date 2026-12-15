@@ -179,7 +179,7 @@ export function DataCard({
       className={cn(
         rowActionsAnchor,
         coverHoverGroup,
-        "focus-ring rounded-cover",
+        "rounded-cover",
         activates && "cursor-pointer",
       )}
     >

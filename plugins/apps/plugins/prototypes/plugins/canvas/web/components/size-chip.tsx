@@ -387,7 +387,7 @@ function SizePopoverBody({ layout, noWholePage }: SizeChipProps): ReactElement {
               aria-checked={wholePage}
               disabled={noWholePage}
               onClick={() => dispatch({ type: "setWholePage", on: !wholePage })}
-              className="focus-ring w-full gap-sm rounded-control text-caption text-muted-foreground disabled:cursor-default"
+              className="w-full gap-sm rounded-control text-caption text-muted-foreground disabled:cursor-default"
             >
               <Icon icon={descriptionIcon} className="size-3.75" />
               <span>
@@ -434,7 +434,7 @@ function SizeRow({
         onClick={onSelect}
         // eslint-disable-next-line spacing/no-adhoc-spacing -- the mockup's `.slist li` pads 7px block, off the ramp (its 10px inline is `smd`)
         className={cn(
-          "focus-ring w-full gap-sm rounded-panel-row px-smd py-[7px] text-left hover:bg-hover-fill",
+          "w-full gap-sm rounded-panel-row px-smd py-[7px] text-left hover:bg-hover-fill",
           checked ? "text-foreground" : "text-muted-foreground",
         )}
       >

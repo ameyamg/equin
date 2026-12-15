@@ -13,7 +13,7 @@
   - Exports (types): `ColorPaletteTokenValues`
   - Exports (values): `colorPaletteGroup`
 - Cross-plugin:
-  - Tokens used by: 617 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Tokens used by: 616 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×153
     - `conversations` ×95
     - `primitives` ×90
@@ -38,7 +38,6 @@
     - `backup` ×2
     - `code-explorer` ×2
     - `config_v2` ×2
-    - `integrations` ×2
     - `map` ×2
     - `music` ×2
     - `screenshot` ×2
@@ -46,6 +45,7 @@
     - `audience/developer-mark`
     - `database/query-deadline`
     - `framework/web-core`
+    - `integrations/google-maps`
     - `layouts/miller`
     - `media/player`
     - `network/live/live-state`

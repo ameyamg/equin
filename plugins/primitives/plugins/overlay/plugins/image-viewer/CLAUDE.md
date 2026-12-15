@@ -280,8 +280,8 @@ handler, the `?` sheet and the button tooltips all read.
     - `ViewerDetailsSection`
     - `ViewerThumbnail`
 - Cross-plugin:
-  - Uses tokens: 24 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/color-palette` ×10
+  - Uses tokens: 23 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/color-palette` ×9
     - `ui/tokens/density` ×6
     - `ui/tokens/type-scale` ×3
     - `ui/tokens/shadow` ×2

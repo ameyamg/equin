@@ -70,8 +70,6 @@ export function keyedAt(
 const TAG_CLASS =
   "pointer-events-none rounded-sm bg-black/60 px-xsm py-2xs text-white backdrop-blur-sm transition-opacity";
 
-export const FOCUS_CLASS = "focus-ring";
-
 /**
  * A side's frame. `full` draws and clips one; `minimal` draws nothing and
  * clips nothing, so the host's own frames (their rounding, ring and shadow)

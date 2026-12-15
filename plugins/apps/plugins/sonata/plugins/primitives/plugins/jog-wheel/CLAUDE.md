@@ -44,7 +44,6 @@ while `drag.phase !== "idle"`. Both header wheels (speed, spread) use it.
     - `ui/tokens/color-palette --border`
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --primary`
-    - `ui/tokens/color-palette --ring`
     - `ui/tokens/density --space-2xs`
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`

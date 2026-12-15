@@ -137,7 +137,7 @@ export function PageIconButton({
           style={style}
           // eslint-disable-next-line layout/no-adhoc-layout -- rigid icon trigger in the page header's icon/title stack
           className={cn(
-            "hover:bg-accent size-20 shrink-0 rounded-lg transition-colors focus-ring",
+            "hover:bg-accent size-20 shrink-0 rounded-lg transition-colors",
             className,
           )}
         >
