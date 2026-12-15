@@ -1086,7 +1086,7 @@ export function NestedTableView(
       measuringAlways={windowed}
     >
       {(activeId) => (
-        <TreeProvider model={model} drawn={drawn}>
+        <TreeProvider model={model} renderer="external" drawn={drawn}>
           <NestedRowContext value={rowContext}>
             <DropBackground
               dnd={dnd}

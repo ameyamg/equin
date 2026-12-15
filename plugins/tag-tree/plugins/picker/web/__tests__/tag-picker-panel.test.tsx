@@ -93,7 +93,11 @@ describe("the keys (the tree is a focus-only tree)", () => {
     fireEvent.keyDown(rowOf("website"), { key: "Enter" });
     expect(onPick).toHaveBeenCalledWith("web");
     fireEvent.keyDown(app, { key: "ArrowLeft" });
-    expect(screen.queryByText("website")).toBeNull();
+    // Folded: the row folds away (the tree draws its rows through row-fold),
+    // drawn but inert until the fold ends.
+    expect(
+      rowOf("website").closest("[data-row-fold]")?.hasAttribute("inert"),
+    ).toBe(true);
     fireEvent.keyDown(rowOf("theme"), { key: "F2" });
     expect(screen.getByRole("textbox", { name: "Tag name" })).toBeTruthy();
   });

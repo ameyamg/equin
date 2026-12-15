@@ -597,16 +597,16 @@ function TagTreeBody<Row extends TagPickerRow>({
   });
 
   return (
-    <TreeProvider model={model}>
-      <RankReorderDndContext
-        onDragEnd={model.onDragEnd}
-        dragOverlay={model.dragChip}
-      >
-        {(activeId) =>
-          model.flat.map((line) =>
+    <RankReorderDndContext
+      onDragEnd={model.onDragEnd}
+      dragOverlay={model.dragChip}
+    >
+      {(activeId) => (
+        <TreeProvider
+          model={model}
+          line={(line) =>
             line.kind !== "node" ? null : line.node.tag === null ? (
               <DraftRow
-                key={line.node.id}
                 id={line.node.id}
                 depth={line.depth}
                 noun={noun}
@@ -616,7 +616,6 @@ function TagTreeBody<Row extends TagPickerRow>({
               />
             ) : (
               <TagTreeRow
-                key={line.node.id}
                 node={line.node}
                 tag={line.node.tag}
                 depth={line.depth}
@@ -641,11 +640,11 @@ function TagTreeBody<Row extends TagPickerRow>({
                 noteName={noteName}
                 onCommitRename={onCommitRename}
               />
-            ),
-          )
-        }
-      </RankReorderDndContext>
-    </TreeProvider>
+            )
+          }
+        />
+      )}
+    </RankReorderDndContext>
   );
 }
 

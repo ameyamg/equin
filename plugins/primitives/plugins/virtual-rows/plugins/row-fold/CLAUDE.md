@@ -195,6 +195,7 @@ starts with it, for a list inside a card closed on load (`--path /flashcards
     - `primitives/data-table`
     - `primitives/data-view`
     - `primitives/data-view/list`
+    - `primitives/tree`
     - `primitives/virtual-rows`
 - Core:
   - Exports (types):

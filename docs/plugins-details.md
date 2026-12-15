@@ -71822,11 +71822,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/text-editor/inline-chip`
                   - `primitives/text-editor/paste-images`
                   - `primitives/text-editor/pasted-text`
-    - **`tree`** — Tree hierarchy utilities (buildTree, isDescendant, resolveDropParent), the tree model (useTreeModel: flattened visible lines, DnD, lazy children, keys — TreeProvider makes every tree a focus group, every row a stop) and the tree-row pieces a renderer composes (TreeRowChrome, TreeLeading, useTreeRow, TreeRowActions, TreeRootAdd, flatExpandAll) — drawn by data-view's nested table.
+    - **`tree`** — Tree hierarchy utilities (buildTree, isDescendant, resolveDropParent), the tree model (useTreeModel: flattened visible lines, DnD, lazy children, keys — TreeProvider makes every tree a focus group, every row a stop, and draws a plain tree's lines itself through row-fold so a toggle folds; a renderer placing its rows itself, data-view's nested table, declares renderer="external" and every tree row throws outside a fold) and the tree-row pieces a renderer composes (TreeRowChrome, TreeLeading, useTreeRow, TreeRowActions, TreeRootAdd, flatExpandAll).
       - Web:
         - Slots: `Tree.Disclosure`
         - Slot contributors: `Tree.Disclosure` ← `ui.tree-disclosure`
-        - Uses: 37 symbols — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
+        - Uses: 38 symbols — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
           - `primitives/css/ui-kit` ×7
           - `primitives/dom/focus-group` ×5
           - `primitives/latest-ref` ×5
@@ -71846,6 +71846,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/rank-reorder.useRankReorderItem`
           - `primitives/search.filterTree`
           - `primitives/slot-render.renderIsolated`
+          - `primitives/virtual-rows/row-fold.RowFoldColumn`
           - `ui/icons.Icon`
         - Exports (types):
           - `FlatExpandAll`
@@ -71863,6 +71864,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TreeModel`
           - `TreeModelArgs`
           - `TreeModelContext`
+          - `TreeProviderModel`
+          - `TreeProviderProps`
           - `TreeRowActionsProps`
           - `TreeRowChromeProps`
           - `TreeRowSelection`
@@ -72317,6 +72320,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/data-table`
               - `primitives/data-view`
               - `primitives/data-view/list`
+              - `primitives/tree`
               - `primitives/virtual-rows`
           - Core:
             - Exports (types):

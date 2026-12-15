@@ -40,7 +40,12 @@ export {
   useRowControls,
   RowControlsProvider,
 } from "./internal/use-tree-row";
-export type { RowControls, TreeContextValue } from "./internal/use-tree-row";
+export type {
+  RowControls,
+  TreeContextValue,
+  TreeProviderModel,
+  TreeProviderProps,
+} from "./internal/use-tree-row";
 export type { TreeItem } from "./internal/types";
 
 export { flatExpandAll } from "./internal/flat-expand-all";
@@ -48,7 +53,7 @@ export type { FlatExpandAll } from "./internal/flat-expand-all";
 
 export default {
   description:
-    "Tree hierarchy utilities (buildTree, isDescendant, resolveDropParent), the tree model (useTreeModel: flattened visible lines, DnD, lazy children, keys — TreeProvider makes every tree a focus group, every row a stop) and the tree-row pieces a renderer composes (TreeRowChrome, TreeLeading, useTreeRow, TreeRowActions, TreeRootAdd, flatExpandAll) — drawn by data-view's nested table.",
+    "Tree hierarchy utilities (buildTree, isDescendant, resolveDropParent), the tree model (useTreeModel: flattened visible lines, DnD, lazy children, keys — TreeProvider makes every tree a focus group, every row a stop, and draws a plain tree's lines itself through row-fold so a toggle folds; a renderer placing its rows itself, data-view's nested table, declares renderer=\"external\" and every tree row throws outside a fold) and the tree-row pieces a renderer composes (TreeRowChrome, TreeLeading, useTreeRow, TreeRowActions, TreeRootAdd, flatExpandAll).",
   contributions: [],
   slots: Tree,
 } satisfies PluginDefinition;

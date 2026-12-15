@@ -232,16 +232,16 @@ function TagTree({
   });
 
   return (
-    <TreeProvider model={model}>
-      <RankReorderDndContext
-        onDragEnd={model.onDragEnd}
-        dragOverlay={model.dragChip}
-      >
-        {() =>
-          model.flat.map((line) =>
+    <RankReorderDndContext
+      onDragEnd={model.onDragEnd}
+      dragOverlay={model.dragChip}
+    >
+      {() => (
+        <TreeProvider
+          model={model}
+          line={(line) =>
             line.kind !== "node" ? null : (
               <TreeLineRow
-                key={line.node.id}
                 node={line.node}
                 depth={line.depth}
                 selected={
@@ -251,11 +251,11 @@ function TagTree({
                       line.node.artist.id === openArtistId
                 }
               />
-            ),
-          )
-        }
-      </RankReorderDndContext>
-    </TreeProvider>
+            )
+          }
+        />
+      )}
+    </RankReorderDndContext>
   );
 }
 

@@ -13,10 +13,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
+  useRef,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { RowFoldColumn } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import {
   useDroppable,
   type DraggableAttributes,
@@ -28,7 +31,13 @@ import {
   useLatestSelector,
   type LatestStore,
 } from "@plugins/primitives/plugins/latest-ref/web";
-import type { ExpandChange, LazyChildren, TreeNode } from "../../core";
+import {
+  treeLineKey,
+  type ExpandChange,
+  type FlatTreeLine,
+  type LazyChildren,
+  type TreeNode,
+} from "../../core";
 import type { TreeItem } from "./types";
 import type { TreeFocus } from "./types";
 
@@ -107,37 +116,107 @@ export type TreeContextValue<T extends TreeItem> = {
 // at the boundary so each consumer sees its own concrete row type.
 const TreeContext = createContext<unknown>(null);
 
+/** What `TreeProvider` reads off the model (`useTreeModel`). */
+export interface TreeProviderModel<T extends TreeItem> {
+  context: TreeContextValue<T>;
+  focus: TreeFocus;
+  flat: readonly FlatTreeLine<T>[];
+  openKeys: ReadonlySet<string>;
+}
+
+/** The tree draws its lines itself (`line`): every plain tree. */
+interface TreeProviderDrawsLines<T extends TreeItem> {
+  model: TreeProviderModel<T>;
+  /**
+   * One line of `model.flat` (a node, or a lazy level's placeholder / "Load
+   * more" line). The tree draws the lines in order through `RowFoldColumn`
+   * (row-fold): a toggle's rows fold in and out, the rows below slide.
+   */
+  line: (line: FlatTreeLine<T>) => ReactNode;
+  /** The column's own box (padding, its place in its parent). */
+  className?: string;
+  renderer?: never;
+  drawn?: never;
+  children?: never;
+}
+
 /**
- * Around a tree's rows: publishes the model's context to them AND makes the
- * tree a focus group (`primitives/dom/focus-group`) — every row a stop
- * (`useTreeRow().stop`), ↑/↓/Home/End along the painted lines (mounted or
- * not: a windowed renderer's window, inside this provider, mounts the row a
- * key moves to), ←/→ open, close and step, Tab lands on the selected row.
- * The keys come with the tree: no renderer can draw one without them.
- *
- * `drawn`: the line keys the renderer draws, in the order it draws them,
- * when that is not `model.flat` as is — a grouped renderer draws its sections
- * one after another (the model's lines are in rank order) and none of a
- * collapsed section's rows. The walk, a selection extended by key and ⌘A then
- * follow it; a line left out is never focused (no window would mount it).
+ * A renderer that places the rows itself (data-view's nested table: a
+ * `DataTable`, whose rows are grid rows): it says so, and applies the fold
+ * itself (`DataTable openKeys={model.openKeys}`). Each tree row must sit in
+ * a row of that fold (`useRowFold().rowProps`), or it throws on mount.
  */
-export function TreeProvider<T extends TreeItem>({
-  model,
-  drawn,
-  children,
-}: {
-  model: { context: TreeContextValue<T>; focus: TreeFocus };
+interface TreeProviderExternalRows<T extends TreeItem> {
+  model: TreeProviderModel<T>;
+  renderer: "external";
+  /**
+   * The line keys the renderer draws, in the order it draws them, when that
+   * is not `model.flat` as is — a grouped renderer draws its sections one
+   * after another (the model's lines are in rank order) and none of a
+   * collapsed section's rows. The walk, a selection extended by key and ⌘A
+   * then follow it; a line left out is never focused (no window would mount
+   * it).
+   */
   drawn?: readonly string[];
   children: ReactNode;
-}) {
+  line?: never;
+  className?: never;
+}
+
+export type TreeProviderProps<T extends TreeItem> =
+  TreeProviderDrawsLines<T> | TreeProviderExternalRows<T>;
+
+/** Who draws the tree's rows — read by `useTreeRow`'s fold check. */
+type TreeRenderer = "tree" | "external";
+const TreeRendererContext = createContext<TreeRenderer | null>(null);
+
+/**
+ * A tree: publishes the model's context to its rows, makes the tree a focus
+ * group (`primitives/dom/focus-group`) — every row a stop
+ * (`useTreeRow().stop`), ↑/↓/Home/End along the painted lines (mounted or
+ * not: a windowed renderer's window, inside this provider, mounts the row a
+ * key moves to), ←/→ open, close and step, Tab lands on the selected row —
+ * and, given `line`, draws the lines itself through row-fold's
+ * `RowFoldColumn`, so a toggle folds. The keys and the fold come with the
+ * tree: no renderer can draw one without them. A renderer placing its rows
+ * itself declares `renderer="external"` and folds them itself.
+ */
+export function TreeProvider<T extends TreeItem>(props: TreeProviderProps<T>) {
+  const { model } = props;
   return (
     <TreeContext.Provider value={model.context}>
       <FocusGroup preferred={model.focus.preferred}>
-        <TreeFocusSequence focus={model.focus} drawn={drawn} />
-        {children}
+        <TreeFocusSequence
+          focus={model.focus}
+          drawn={props.renderer === "external" ? props.drawn : undefined}
+        />
+        {props.renderer === "external" ? (
+          <TreeRendererContext.Provider value="external">
+            {props.children}
+          </TreeRendererContext.Provider>
+        ) : (
+          <TreeRendererContext.Provider value="tree">
+            <RowFoldColumn
+              items={model.flat}
+              getKey={treeLineKey}
+              openKeys={model.openKeys}
+              // A lazy level's "Loading…" placeholder: the children landing
+              // in its place fold in.
+              isStandIn={isPlaceholderLine}
+              gap="none"
+              className={props.className}
+            >
+              {(line) => props.line(line)}
+            </RowFoldColumn>
+          </TreeRendererContext.Provider>
+        )}
       </FocusGroup>
     </TreeContext.Provider>
   );
+}
+
+function isPlaceholderLine<T>(line: FlatTreeLine<T>): boolean {
+  return line.kind === "placeholder" && line.placeholder.kind !== "more";
 }
 
 function TreeFocusSequence({
@@ -321,8 +400,12 @@ export function useTreeRow<T extends TreeItem>(node: TreeNode<T>): RowControls {
   const setRevealRef = useRevealOnActive(isSelected && ctx.revealSelected, {
     revealOnMount: ctx.takeInitialReveal,
   });
+  // The row's element (its child ref, else its focus stop's), for the fold
+  // check below.
+  const rowEl = useRef<HTMLElement | null>(null);
   const wrappedChildRef = useCallback(
     (el: HTMLElement | null) => {
+      rowEl.current = el;
       setRevealRef(el);
       setChildRef(el);
     },
@@ -393,7 +476,21 @@ export function useTreeRow<T extends TreeItem>(node: TreeNode<T>): RowControls {
   });
   // Kept by identity while the row's answer is unchanged: the controls are a
   // context value (only `tabIndex` moves, with the tab stop).
-  const { ref: stopRef, tabIndex, onKeyDown, onFocus } = focusStop;
+  const { ref: focusStopRef, tabIndex, onKeyDown, onFocus } = focusStop;
+  const stopEl = useRef<HTMLElement | null>(null);
+  // Hands back the stop's own cleanup: React 19 then runs it (not a `null`
+  // call) when the row unmounts, which is what unregisters the stop.
+  const stopRef = useCallback(
+    (el: HTMLElement | null) => {
+      stopEl.current = el;
+      const cleanup = focusStopRef(el);
+      return () => {
+        stopEl.current = null;
+        cleanup?.();
+      };
+    },
+    [focusStopRef],
+  );
   const stop = useMemo<FocusStopProps>(
     () => ({
       ref: stopRef,
@@ -404,6 +501,23 @@ export function useTreeRow<T extends TreeItem>(node: TreeNode<T>): RowControls {
     }),
     [stopRef, tabIndex, onKeyDown, onFocus, node.id],
   );
+  const renderer = useContext(TreeRendererContext);
+  useLayoutEffect(() => {
+    const el = rowEl.current ?? stopEl.current;
+    if (el === null) return;
+    // No flaw: a renderer that places the rows itself (`renderer="external"`:
+    // the nested table's DataTable grid rows) owns where each row's box is,
+    // so the tree cannot draw it for it — and a row drawn outside a fold
+    // jumps when its parent toggles, silently. A plain tree has no such
+    // spelling: `TreeProvider line` draws its rows through RowFoldColumn.
+    if (el.closest("[data-row-fold]") === null)
+      throw new Error(
+        `useTreeRow: tree row ${node.id} is drawn outside a row of a fold (no [data-row-fold] around it)` +
+          (renderer === "external"
+            ? ' — a renderer declaring renderer="external" must spread useRowFold().rowProps(key) on each row (DataTable does, given openKeys)'
+            : " — draw the tree's rows with TreeProvider line={…}, which folds them"),
+      );
+  }, [node.id, renderer]);
   const clickOpens = useLatestSelector(
     state,
     (s) => !!s.onOpen && !!s.openOnActivate?.(node),

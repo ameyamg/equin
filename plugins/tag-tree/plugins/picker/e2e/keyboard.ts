@@ -41,7 +41,10 @@ export const e2e = {
 const out = arg("out", "/tmp/tag-picker-keyboard");
 
 const PICKER = "[data-tag-picker]";
-const rows = (page: Page): Locator => page.locator(`${PICKER} [data-tree-row]`);
+// The rows in reach: a row folding away stays drawn, inert, until its fold
+// ends (the tree draws its rows through row-fold).
+const rows = (page: Page): Locator =>
+  page.locator(`${PICKER} [data-tree-row]:not([data-row-fold][inert] *)`);
 
 function expect(ok: boolean, what: string): void {
   if (!ok) throw new Error(what);
@@ -167,9 +170,16 @@ await withBrowser(async (h) => {
   }
   expect(folded, "some tag has children to fold");
 
-  // 5. Escape closes.
+  // 5. Escape closes. Waited for, not slept on: the popover's exit waits
+  // for the animations inside it, and the unfold just above may still be
+  // running (its duration at most), which a loaded headless host stretches.
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(300);
+  await page
+    .locator(PICKER)
+    .waitFor({ state: "detached", timeout: 3_000 })
+    .catch((err: unknown) => {
+      if (!(err instanceof Error && err.name === "TimeoutError")) throw err;
+    });
   expect(
     (await page.locator(PICKER).count()) === 0,
     "Escape closes the popover",

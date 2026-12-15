@@ -31,7 +31,9 @@ export interface TreeDisclosureToggleProps {
  * Owns the event plumbing, which is load-bearing and must not be re-derived per
  * variant: the click must not reach the row's `onSelect` (navigation), and the
  * pointer-down must not arm the row's whole-row drag source. A variant supplies
- * only geometry and reveal via `className`.
+ * only geometry and reveal via `className`. It reports its state
+ * (`aria-expanded`) itself, so no variant can draw a toggle a reader hears as
+ * a plain button.
  */
 export function TreeDisclosureToggle({
   isOpen,
@@ -47,6 +49,7 @@ export function TreeDisclosureToggle({
       }}
       onPointerDown={(e) => e.stopPropagation()}
       aria-label={isOpen ? "Collapse" : "Expand"}
+      aria-expanded={isOpen}
       // eslint-disable-next-line layout/no-adhoc-layout -- centers the chevron glyph inside the caller-sized toggle box
       className={cn(
         "flex items-center justify-center rounded-md",
