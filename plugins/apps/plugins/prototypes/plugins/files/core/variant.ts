@@ -1,5 +1,12 @@
-import { isOptionName, isPickValue, type OptionPicks } from "./options";
+import {
+  isOptionName,
+  isPickValue,
+  pickedValue,
+  type OptionPicks,
+  type PrototypeOption,
+} from "./options";
 import type { StoredPicks } from "./picks";
+import { isSceneName, type PrototypeScene } from "./scenes";
 
 // A VARIANT — some option picks — named in text, in two spellings of one
 // value:
@@ -91,6 +98,80 @@ export function parsePrototypeQualifier(written: string): PrototypeQualifier {
     picks: query === "" ? {} : parseVariantQuery(query),
     scene: sceneAt < 0 ? undefined : scene![1],
   };
+}
+
+/**
+ * Write a qualifier — the exact inverse of {@link parsePrototypeQualifier}:
+ * `?name=value&…` for the picks (in their order), then `#scene`; `""` for no
+ * picks and no scene. Throws on a pick (a hex is stored lowercase) or a scene
+ * name the grammar cannot spell, so what it writes always parses back to
+ * exactly what it was given.
+ */
+export function formatPrototypeQualifier({
+  picks,
+  scene,
+}: PrototypeQualifier): string {
+  const pairs = Object.entries(picks).map(([name, value]) => {
+    if (!isOptionName(name) || !isPickValue(value)) {
+      throw new Error(`not a pick: ${name}=${value}`);
+    }
+    return `${name}=${value}`;
+  });
+  if (scene !== undefined && !isSceneName(scene)) {
+    throw new Error(`not a scene name: ${JSON.stringify(scene)}`);
+  }
+  return (
+    (pairs.length === 0 ? "" : `?${pairs.join("&")}`) +
+    (scene === undefined ? "" : `#${scene}`)
+  );
+}
+
+/** A picked element's document, named as a prototype reference. */
+export interface PrototypePickDocument {
+  /** `proto-…?picks#scene` — the chip a reader opens. */
+  document: string;
+  /**
+   * The document's live fragment (`#…`) when it is no declared scene's — the
+   * prototype navigated itself somewhere no scene names. Kept apart so the
+   * reference stays a chip.
+   */
+  fragment?: string;
+}
+
+/**
+ * The reference for an element picked inside prototype `id`'s document, shown
+ * under `picks` at its live `location.hash`. EVERY declared option is spelled
+ * with the value it shows, defaults included: a reference leaving one out
+ * would open on the reader's shared pick for it, not on what was picked in.
+ * Then
+ * the declared scene whose fragment IS that hash becomes `#<scene>`; any other
+ * non-empty hash is carried as `fragment`. The live hash, never the frame's
+ * asked-for scene: the prototype may have navigated itself since.
+ */
+export function prototypePickDocument({
+  id,
+  options,
+  picks,
+  scenes,
+  location,
+}: {
+  id: string;
+  /** The options the shown document declares. */
+  options: readonly PrototypeOption[];
+  /** Its picks (resolved or stored: either reads as the shown values). */
+  picks: OptionPicks;
+  scenes: readonly PrototypeScene[];
+  location: { hash: string };
+}): PrototypePickDocument {
+  const { hash } = location;
+  const shown: Record<string, string> = {};
+  for (const o of options) shown[o.name] = pickedValue(o, picks);
+  const scene =
+    hash === "" ? undefined : scenes.find((s) => s.fragment === hash);
+  const document = `${id}${formatPrototypeQualifier({ picks: shown, scene: scene?.name })}`;
+  return hash === "" || scene !== undefined
+    ? { document }
+    : { document, fragment: hash };
 }
 
 /** The `;variant=` value of a frame on its default for every option. */

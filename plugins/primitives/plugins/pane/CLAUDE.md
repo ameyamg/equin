@@ -1351,6 +1351,7 @@ out of the way: **what it opens takes its column**.
   - Exempted by:
     - `apps/browser/bookmarks` (0 debt)
     - `primitives/bar` (0 debt)
+    - `primitives/embed/frame/agent` (0 debt)
     - `primitives/pane` (0 debt)
 - Core:
   - Exports (types):

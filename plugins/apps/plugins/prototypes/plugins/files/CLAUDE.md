@@ -681,6 +681,7 @@ for the `checkpoints` plugin's end-of-turn job, and the history contract
     - `PrototypeHistory`
     - `PrototypeMeta`
     - `PrototypeOption`
+    - `PrototypePickDocument`
     - `PrototypeProblem`
     - `PrototypeQualifier`
     - `PrototypeScan`
@@ -701,6 +702,7 @@ for the `checkpoints` plugin's end-of-turn job, and the history contract
     - `describeOptionValues`
     - `foldOptions`
     - `foldScenes`
+    - `formatPrototypeQualifier`
     - `foundPrototype`
     - `getPrototypeEntry`
     - `getPrototypeFile`
@@ -746,6 +748,7 @@ for the `checkpoints` plugin's end-of-turn job, and the history contract
     - `prototypeIdsIn`
     - `PrototypeMetaSchema`
     - `PrototypeOptionSchema`
+    - `prototypePickDocument`
     - `prototypePicks`
     - `PrototypeProblemSchema`
     - `PrototypeSceneSchema`
@@ -790,6 +793,7 @@ for the `checkpoints` plugin's end-of-turn job, and the history contract
     - `conversations/conversation-view/artifacts/prototype`
     - `page/prototype`
     - `primitives/embed/frame`
+    - `wish/element-picker`
   - Endpoint callers: `seed`
 - Cli:
   - Exports (types): `DeletedPrototypeIds`

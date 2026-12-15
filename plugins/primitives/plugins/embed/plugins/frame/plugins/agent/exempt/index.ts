@@ -22,4 +22,11 @@ export default [
     reason:
       "The frame agent is serialized into the content document and imports nothing, so it cannot reach defineScriptVar; and setVars writes vars the caller names (a prototype's own options), which no declaration can know. Every write lands on the prototype document's root, where its whole document reads them inherited — subtree is the only right reach there anyway.",
   },
+  {
+    rule: "pane/no-raw-location-path",
+    paths: ["core/frame-agent.ts"],
+    kind: "sanctioned",
+    reason:
+      "No flaw: the frame agent reports its own content document's location (pathname, search, hash) to the parent when an element is picked in it, as data naming that document — never as a route or history URL. It runs serialized inside the content document and imports nothing, so pane's currentRoutePath (the app's own route reader) is neither reachable nor meaningful there.",
+  },
 ] satisfies Exemptions;

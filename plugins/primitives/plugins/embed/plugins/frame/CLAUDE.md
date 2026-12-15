@@ -83,8 +83,17 @@ URL it framed) and hands `onChannel` a `FrameChannel`: `setVars`,
 `setScreenHeight`, `dispatchResize`, `settle`, `measure`, `watchHeight` /
 `unwatchHeight` (→ `height` events), `captureScroll` / `restoreScroll` /
 `cancelRestore`, `clearStorage` (empty the origin's local and session
-storage, before a restart); plus `activity` events, re-fired on the frame element as
+storage, before a restart), `startPick` / `stopPick` (→ `pickHover`,
+`pickDone`, `pickCancel` events, `onPick`); plus `activity` events, re-fired on the frame element as
 `FRAME_ACTIVITY_EVENT` (bubbling) for whoever watches for the reader's input.
+
+- **Pick mode.** A loaded `ContentFrame` registers its frame with ui-context's
+  pickable-frame registry (unless `pickable={false}` — a probe, a document
+  loading behind the one shown), so the element picker can name an element
+  inside it: hover boxes are mapped into the page through the frame's box and
+  CSS scale, the descriptor is spelled by ui-context's formatter from the
+  agent's parts, and `pickDocument(location)` names the document (default:
+  its URL; a prototype passes its `proto-…?picks#scene` reference).
 
 - **Every answer is untrusted data.** The agent shares a realm with the
   content, which can take the port and answer in its place. Replies are
@@ -113,7 +122,7 @@ must be the new one (`./equin start --force`).
 
 ## Plugin reference
 
-- Description: The one framing primitive — every <iframe> in the app is one of its five frames, and frame/no-raw-frame rejects one anywhere else. ContentFrame: untrusted content (an access: { content } route's document, an agent-written prototype) on the content host (<item>.content.localhost, one origin per piece of content, never an app origin), talked to over the frame agent's channel (FrameChannel: CSS vars, screen height, scroll capture/restore, heights, activity — every reply untrusted data). ForeignFrame: a pasted third-party URL, classified first (an equin page, the content host, this computer or a non-web scheme is refused). InlineFrame: an HTML string in an opaque srcdoc sandbox. PdfFrame: a served PDF asset. AppFrame: the app itself at an in-app path, on this origin or another namespace's.
+- Description: The one framing primitive — every <iframe> in the app is one of its five frames, and frame/no-raw-frame rejects one anywhere else. ContentFrame: untrusted content (an access: { content } route's document, an agent-written prototype) on the content host (<item>.content.localhost, one origin per piece of content, never an app origin), talked to over the frame agent's channel (FrameChannel: CSS vars, screen height, scroll capture/restore, heights, activity, pick mode — every reply untrusted data; a loaded ContentFrame registers as a pickable frame, so the element picker can name an element inside it). ForeignFrame: a pasted third-party URL, classified first (an equin page, the content host, this computer or a non-web scheme is refused). InlineFrame: an HTML string in an opaque srcdoc sandbox. PdfFrame: a served PDF asset. AppFrame: the app itself at an in-app path, on this origin or another namespace's.
 - Web:
   - Uses:
     - `infra/endpoints.AssetSrc`
@@ -122,9 +131,14 @@ must be the new one (`./equin start --force`).
     - `infra/endpoints.ReadyContentUrl`
     - `infra/endpoints.useAssetSrc`
     - `infra/launcher/gateway-port.usePagePort`
+    - `primitives/latest-ref.useLatestRef`
     - `primitives/networking.useTransport`
+    - `primitives/ui-context.PickableFrame`
+    - `primitives/ui-context.registerPickableFrame`
   - Exports (types):
     - `FrameChannel`
+    - `FrameLocation`
+    - `FramePickDocument`
     - `InlineFrameAllowance`
     - `InlineFrameScheme`
   - Exports (values):

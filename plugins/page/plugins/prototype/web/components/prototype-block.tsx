@@ -44,6 +44,7 @@ import {
 } from "@plugins/page/plugins/editor/web";
 import {
   prototypeDocument,
+  prototypePickDocument,
   prototypesList,
   type PrototypeMeta,
 } from "@plugins/apps/plugins/prototypes/plugins/files/core";
@@ -233,6 +234,18 @@ function PrototypeCard({
                 title={meta.title}
                 src={url}
                 loading="lazy"
+                // A pick inside names the prototype as a chip, at the scene
+                // its live hash is on. The block's document carries no picks,
+                // so it shows the author's defaults: spelled out, every one.
+                pickDocument={(location) =>
+                  prototypePickDocument({
+                    id: meta.name,
+                    options: meta.options,
+                    picks: {},
+                    scenes: meta.scenes,
+                    location,
+                  })
+                }
                 className={cn(
                   layerClasses(),
                   "h-full w-full border-0",

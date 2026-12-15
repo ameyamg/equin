@@ -9,6 +9,8 @@ import {
   ContentFrame,
   FrameChannelClosedError,
   type FrameChannel,
+  type FrameLocation,
+  type FramePickDocument,
 } from "@plugins/primitives/plugins/embed/plugins/frame/web";
 import type { ReadyContentUrl } from "@plugins/infra/plugins/endpoints/web";
 import {
@@ -75,6 +77,7 @@ export function PrototypeFrame({
   pageHeight,
   colorVars,
   onPageExtent,
+  pickDocument,
 }: {
   /** The document's URL, from `useFrameSrc` — never built here. */
   src: ReadyContentUrl;
@@ -94,6 +97,11 @@ export function PrototypeFrame({
   /** Each color option's color, `#rrggbb` by name (`useFrameColorVars`). */
   colorVars: Readonly<Record<string, string>>;
   onPageExtent: (extent: PageExtent) => void;
+  /**
+   * What an element picked inside the document names it as (`ContentFrame`'s
+   * `pickDocument`), from the document's live location.
+   */
+  pickDocument: (location: FrameLocation) => FramePickDocument;
 }) {
   // The restart the document's storage has been emptied for: the one the
   // document asked for loads at. Behind `restart` while the storage empties.
@@ -227,6 +235,10 @@ export function PrototypeFrame({
             // tree until it has loaded; `load` then makes it the one shown.
             aria-hidden={loading || undefined}
             tabIndex={loading ? -1 : undefined}
+            // Only the frame on screen takes part in picking: the incoming
+            // one is hidden until promoted (a prop change, never a remount).
+            pickable={!loading}
+            pickDocument={pickDocument}
             onChannel={(channel, frame) =>
               void settled(promote(doc, frame, channel))
             }
@@ -329,6 +341,8 @@ function PageProbe({
       height={height}
       aria-hidden
       tabIndex={-1}
+      // Never seen, so never picked inside.
+      pickable={false}
       onChannel={(channel, frame) => setLoaded({ frame, channel })}
       // Its own width and height win over the layer's inset: it lays out at
       // the logical size, like the frame on screen.

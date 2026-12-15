@@ -3,6 +3,7 @@ import {
   FRAME_REPLY_VALUES,
   FrameMessageSchema,
   type FrameHeights,
+  type PickEvent,
   type FrameOp,
   type FrameReplyValue,
   type FrameRequest,
@@ -44,6 +45,8 @@ export interface FrameChannel {
   onHeight(listener: (heights: FrameHeights) => void): () => void;
   /** The reader moved or typed inside the frame (throttled by the agent). */
   onActivity(listener: () => void): () => void;
+  /** Pick-mode events (after a `startPick` request). */
+  onPick(listener: (event: PickEvent) => void): () => void;
   /** Detach: pending requests fail, listeners are dropped. */
   close(): void;
 }
@@ -79,6 +82,7 @@ export function connectFrame(
   >();
   const heightListeners = new Set<(h: FrameHeights) => void>();
   const activityListeners = new Set<() => void>();
+  const pickListeners = new Set<(event: PickEvent) => void>();
 
   port1.onmessage = (event: MessageEvent) => {
     const parsed = FrameMessageSchema.safeParse(event.data);
@@ -89,8 +93,10 @@ export function connectFrame(
     if ("event" in msg) {
       if (msg.event === "height") {
         for (const l of heightListeners) l(msg.heights);
-      } else {
+      } else if (msg.event === "activity") {
         for (const l of activityListeners) l();
+      } else {
+        for (const l of pickListeners) l(msg);
       }
       return;
     }
@@ -139,6 +145,10 @@ export function connectFrame(
       activityListeners.add(listener);
       return () => activityListeners.delete(listener);
     },
+    onPick(listener) {
+      pickListeners.add(listener);
+      return () => pickListeners.delete(listener);
+    },
     close() {
       if (closed) return;
       closed = true;
@@ -150,6 +160,7 @@ export function connectFrame(
       pending.clear();
       heightListeners.clear();
       activityListeners.clear();
+      pickListeners.clear();
     },
   };
 }

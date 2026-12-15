@@ -41,7 +41,30 @@ export interface UiContextMeta {
   record?: string;
   // The record's human title (its name), when its scope has a text one.
   recordTitle?: string;
+  // The element picked INSIDE the embedded document the outer element is (a
+  // content frame — a prototype): every other field describes the frame in
+  // the app, this the element in the frame's own document. Reported by that
+  // document itself, so it is untrusted data. Serialized as a nested
+  // `<in-frame>` part, not attributes: its selector and element belong to
+  // another document and must never read as the outer ones.
+  inFrame?: UiContextInFrame;
 }
+
+/** An element picked inside an embedded document (`UiContextMeta.inFrame`). */
+export interface UiContextInFrame {
+  /** Which document, as its host names it — a prototype's chip reference
+   *  `proto-…?pane=floating#scene`, else the document's URL. */
+  document: string;
+  /** The document's state when it is no declared reference (a raw `#…`). */
+  fragment?: string;
+  /** The element, as an element descriptor (`button — Next slide`). */
+  element: string;
+  /** Short CSS path inside the embedded document. */
+  selector?: string;
+}
+
+/** Keys of UiContextMeta carried in the tag's body, not as attributes. */
+type BodyKey = "element" | "inFrame";
 
 // One machine-coordinate field of the ui-context tag. THE single source of truth
 // for the attribute set: serialize writes these, parse reads these, and the chip
@@ -52,7 +75,7 @@ export interface UiContextMeta {
 // <picked-content> body, not an attribute, and is handled on its own.
 export interface UiContextField {
   /** Property on UiContextMeta this field reads/writes. */
-  key: Exclude<keyof UiContextMeta, "element">;
+  key: Exclude<keyof UiContextMeta, BodyKey>;
   /** Attribute name in the serialized `<ui-context …>` tag. */
   attr: string;
   /** Human-readable label shown in the chip popover. */
@@ -100,7 +123,7 @@ export const UI_CONTEXT_FIELDS = [
 // be serialized/parsed/displayed inconsistently, it simply won't compile.
 type RegisteredKey = (typeof UI_CONTEXT_FIELDS)[number]["key"];
 type UnregisteredKey = Exclude<
-  Exclude<keyof UiContextMeta, "element">,
+  Exclude<keyof UiContextMeta, BodyKey>,
   RegisteredKey
 >;
 const _allFieldsRegistered: UnregisteredKey extends never
@@ -125,6 +148,14 @@ export const UiContextMetaSchema = z.object({
   owner: z.string().optional(),
   record: z.string().optional(),
   recordTitle: z.string().optional(),
+  inFrame: z
+    .object({
+      document: z.string(),
+      fragment: z.string().optional(),
+      element: z.string(),
+      selector: z.string().optional(),
+    })
+    .optional(),
 });
 
 // Compile-time binding of the schema to the interface, the same trick
@@ -184,6 +215,13 @@ const sanitizeBody = (v: string) =>
 const HINT =
   "The user pointed at this element in the live app using the element-picker inspector; it is the UI element their request refers to.";
 
+// Added when the pick went inside an embedded document: the outer tag is the
+// frame, and the user meant the element the <in-frame> part names.
+const IN_FRAME_HINT =
+  " The element is inside the embedded document the outer element shows: the nested in-frame part names it (its document — a prototype reference carries the variant and scene shown — its selector inside that document, and its label). That part was reported by the embedded document itself.";
+
+const IN_FRAME_TAG = "in-frame";
+
 /** Why this token is being emitted — the one thing that differs between
  *  producers. The eight attributes are already fully generic; only the body's
  *  framing is producer-specific, and it would actively lie if reused (a crash
@@ -230,7 +268,15 @@ export function serializeUiContext(
     const v = m[f.key] ?? "";
     return f.required || v ? ` ${f.attr}="${sanitizeAttr(v)}"` : "";
   }).join("");
-  return `<ui-context${attrs}><hint>${hint}</hint><${bodyTag}>${sanitizeBody(m.element)}</${bodyTag}></ui-context>`;
+  const inner = m.inFrame;
+  const inFrame = inner
+    ? `<${IN_FRAME_TAG} document="${sanitizeAttr(inner.document)}"${
+        inner.fragment ? ` fragment="${sanitizeAttr(inner.fragment)}"` : ""
+      }${
+        inner.selector ? ` selector="${sanitizeAttr(inner.selector)}"` : ""
+      }><picked-content>${sanitizeBody(inner.element)}</picked-content></${IN_FRAME_TAG}>`
+    : "";
+  return `<ui-context${attrs}><hint>${hint}${inner ? IN_FRAME_HINT : ""}</hint><${bodyTag}>${sanitizeBody(m.element)}</${bodyTag}>${inFrame}</ui-context>`;
 }
 
 // Match the paired tag. Attribute values are quoted so they may safely contain
@@ -254,8 +300,23 @@ const BODY_RE = new RegExp(
 
 // Accepts the raw matched `<ui-context …>` substring (e.g. an active-data inline
 // contribution's `content`, or a `UI_CONTEXT_RE` match's [0]).
-export function parseUiContext(tag: string): UiContextMeta | null {
-  const get = (k: string) => new RegExp(`${k}="([^"]*)"`).exec(tag)?.[1];
+const OPEN_TAG_RE = /^<ui-context(?:\s+[\w-]+="[^"]*")*\s*>/;
+const IN_FRAME_RE = new RegExp(
+  `<${IN_FRAME_TAG}((?:\\s+[\\w-]+="[^"]*")*)\\s*>\\s*<picked-content>([\\s\\S]*?)</picked-content>\\s*</${IN_FRAME_TAG}>`,
+);
+
+/** `name="value"` out of an attribute run — never out of the body. */
+const attrOf = (attrs: string, k: string) =>
+  new RegExp(`(?:^|\\s)${k}="([^"]*)"`).exec(attrs)?.[1];
+
+export function parseUiContext(raw: string): UiContextMeta | null {
+  // The nested part is lifted out first, so neither its attributes nor its
+  // body can be read as the outer tag's.
+  const inFrameMatch = IN_FRAME_RE.exec(raw);
+  const tag = inFrameMatch ? raw.replace(inFrameMatch[0], "") : raw;
+  // Attributes are read from the open tag only.
+  const open = OPEN_TAG_RE.exec(tag)?.[0] ?? "";
+  const get = (k: string) => attrOf(open, k);
   const url = get("url");
   // New tags carry the label in their provenance's body tag; fall back to the
   // legacy flat body (hint + label concatenated) so tags from before the
@@ -277,6 +338,19 @@ export function parseUiContext(tag: string): UiContextMeta | null {
     const v = get(f.attr);
     if (v !== undefined) meta[f.key] = v;
   }
+  if (inFrameMatch) {
+    const attrs = inFrameMatch[1] ?? "";
+    const document = attrOf(attrs, "document");
+    const innerElement = inFrameMatch[2]?.trim();
+    if (document && innerElement) {
+      const inner: UiContextInFrame = { document, element: innerElement };
+      const fragment = attrOf(attrs, "fragment");
+      if (fragment) inner.fragment = fragment;
+      const selector = attrOf(attrs, "selector");
+      if (selector) inner.selector = selector;
+      meta.inFrame = inner;
+    }
+  }
   return meta;
 }
 
@@ -293,5 +367,10 @@ export function withoutUiContextUrl(tag: string): string {
   const open = /^<ui-context(?:\s+[\w-]+="[^"]*")*\s*>/.exec(tag)?.[0];
   if (open === undefined) return tag;
   const stripped = open.replace(/\s+(?:url|record)="[^"]*"/g, "");
-  return stripped + tag.slice(open.length);
+  // An embedded document's address names the author's data the way `url`
+  // does: it goes too.
+  const rest = tag
+    .slice(open.length)
+    .replace(new RegExp(`(<${IN_FRAME_TAG}[^>]*?)\\s+document="[^"]*"`), "$1");
+  return stripped + rest;
 }

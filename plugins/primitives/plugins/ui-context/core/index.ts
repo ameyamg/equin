@@ -12,6 +12,7 @@ export {
 } from "./internal/node";
 export type {
   UiContextMeta,
+  UiContextInFrame,
   UiContextField,
   UiContextProvenance,
 } from "./internal/token";

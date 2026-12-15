@@ -42,6 +42,13 @@ mid-pick — a host that hid itself for the pick is never left hidden.
   `pointer-events: none` on every `iframe`/`frame`/`object`/`embed` (lifted while
   `mod` passes clicks through), so a click over a frame picks the frame element;
   a frame focused at arm time is blurred so keys reach the page.
+- **Except a pickable frame, whose document picks for itself.** A frame in
+  ui-context's registry (`registerPickableFrame` — the frame primitive's
+  `ContentFrame`, so every prototype) is stamped `data-ui-pickable-frame` and
+  keeps the pointer. While armed the overlay starts a session in each one: the
+  frame's document reports hover boxes (drawn by this overlay, in page px),
+  a pick (the frame's own `collectMeta` plus the token's `inFrame` part) and
+  Escape. The overlay never names a frame kind.
 - **⌘-click (Ctrl elsewhere) is a real click.** With `mod` held
   (`isModHeld`, from `shortcuts`) every handler stands aside: the press and the
   click reach the app untouched, and the highlight drops (re-evaluated on the
@@ -116,9 +123,9 @@ every build — including a composition this plugin is not in.
     - `InlineChip.Tag` "ui-context" → `UiContextTag`
     - `SlotRender.ItemAttrs`
     - `SlotRender.ItemMiddleware`
-  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 37 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/ui-context` ×7
     - `primitives/css/ui-kit` ×5
-    - `primitives/ui-context` ×4
     - `primitives/css/coords` ×3
     - `primitives/css/fill` ×2
     - `primitives/css/spacing` ×2

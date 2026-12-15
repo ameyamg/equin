@@ -38,6 +38,7 @@ export function installFrameAgent(
   let port: MessagePort | null = null;
   let stopRestore: (() => void) | null = null;
   let stopWatch: (() => void) | null = null;
+  let stopPick: (() => void) | null = null;
 
   function post(message: unknown): void {
     port?.postMessage(message);
@@ -221,6 +222,243 @@ export function installFrameAgent(
     });
   }
 
+  // ── Pick mode ─────────────────────────────────────────────────────────
+  // The app's element picker cannot reach into this document (another
+  // origin), so while it is armed this document picks for itself and reports
+  // what it finds; the app draws the highlight and builds the token. The
+  // hit-test and the descriptions below are compact twins of the app's own
+  // (ui-context/element-picker `resolveTarget`, ui-context `describeElement` /
+  // `preciseSelector`): this function is serialized and can import nothing.
+  const PICK_NAME_MAX = 60;
+  const PICK_SELECTOR_DEPTH = 6;
+
+  type Rect = { x: number; y: number; width: number; height: number };
+  type Target = { tag: string; role?: string; type?: string; name?: string };
+
+  function containsPoint(el: Element, x: number, y: number): boolean {
+    const rects = el.getClientRects();
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i]!;
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
+        return true;
+    }
+    return false;
+  }
+
+  // Empty `aria-hidden` layers (hit areas, backdrops) are never what is meant.
+  function isDecoration(el: Element): boolean {
+    return (
+      el.getAttribute("aria-hidden") === "true" &&
+      el.childElementCount === 0 &&
+      (el.textContent ?? "").trim() === ""
+    );
+  }
+
+  function deepestAt(
+    el: Element,
+    x: number,
+    y: number,
+    depth: number,
+  ): { el: Element; depth: number } | null {
+    // An svg glyph (and its internals) stands for the element hosting it.
+    if (el instanceof win.SVGElement) return null;
+    if (isDecoration(el)) return null;
+    const style = win.getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return null;
+    // `display: contents` has no box to point at: traversed, never picked.
+    const boxless = style.display === "contents";
+    if (!boxless && !containsPoint(el, x, y)) return null;
+    let best = boxless ? null : { el, depth };
+    for (const child of Array.from(el.children)) {
+      const hit = deepestAt(child, x, y, depth + 1);
+      if (hit && (!best || hit.depth >= best.depth)) best = hit;
+    }
+    return best;
+  }
+
+  // What is under the point — not what would take a click there: the
+  // browser's hit test only seeds a descent that ignores pointer-events.
+  function pickTargetAt(x: number, y: number): Element | null {
+    const seed = doc.elementFromPoint(x, y);
+    if (!seed || seed === doc.documentElement) return null;
+    let start = seed;
+    while (
+      (isDecoration(start) || !containsPoint(start, x, y)) &&
+      start.parentElement
+    )
+      start = start.parentElement;
+    return deepestAt(start, x, y, 0)?.el ?? start;
+  }
+
+  function clip(text: string, max: number): string {
+    const t = text.replace(/\s+/g, " ").trim();
+    return t.length > max ? t.slice(0, max - 1) + "…" : t;
+  }
+
+  function ownText(el: Element): string {
+    let text = "";
+    for (const n of Array.from(el.childNodes))
+      if (n.nodeType === 3) text += n.textContent ?? "";
+    return text.trim();
+  }
+
+  function shownText(el: Element): string {
+    const t = (el as HTMLElement).innerText ?? el.textContent ?? "";
+    return t
+      .split(/\n+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(" · ");
+  }
+
+  function describeTarget(el: Element): Target {
+    const tag = el.tagName.toLowerCase();
+    const name = clip(
+      el.getAttribute("aria-label") ||
+        el.getAttribute("title") ||
+        el.getAttribute("placeholder") ||
+        ownText(el) ||
+        shownText(el) ||
+        "",
+      PICK_NAME_MAX,
+    );
+    const target: Target = { tag };
+    const role = el.getAttribute("role");
+    if (role) target.role = role.slice(0, 64);
+    const type = tag === "input" ? el.getAttribute("type") : null;
+    if (type) target.type = type.slice(0, 64);
+    if (name) target.name = name;
+    return target;
+  }
+
+  function selectorOf(el: Element): string {
+    const segments: string[] = [];
+    let cur: Element | null = el;
+    while (
+      cur &&
+      cur !== doc.body &&
+      cur !== doc.documentElement &&
+      segments.length < PICK_SELECTOR_DEPTH
+    ) {
+      const tag = cur.tagName.toLowerCase();
+      let segment = tag;
+      if (cur.id) segment = tag + "#" + win.CSS.escape(cur.id);
+      else {
+        const parent: Element | null = cur.parentElement;
+        const same = parent
+          ? Array.from(parent.children).filter(
+              (c) => c.tagName === cur!.tagName,
+            )
+          : [];
+        if (same.length > 1)
+          segment = tag + ":nth-of-type(" + String(same.indexOf(cur) + 1) + ")";
+      }
+      segments.unshift(segment);
+      // An id is unique: the path above it adds nothing.
+      if (cur.id) break;
+      cur = cur.parentElement;
+    }
+    return segments.join(">").slice(0, 512);
+  }
+
+  function rectOf(el: Element): Rect {
+    const r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top, width: r.width, height: r.height };
+  }
+
+  function startPick(mod: "meta" | "ctrl"): () => void {
+    const modHeld = (e: MouseEvent | KeyboardEvent): boolean =>
+      mod === "meta" ? e.metaKey : e.ctrlKey;
+    let pointer: { x: number; y: number } | null = null;
+    let passThrough = false;
+    let shown: Element | null = null;
+    let target: Target | null = null;
+    let raf: number | null = null;
+
+    const report = (): void => {
+      raf = null;
+      const el =
+        pointer && !passThrough ? pickTargetAt(pointer.x, pointer.y) : null;
+      if (!el) {
+        shown = null;
+        post({ event: "pickHover", hover: null });
+        return;
+      }
+      if (el !== shown) {
+        shown = el;
+        target = describeTarget(el);
+      }
+      post({ event: "pickHover", hover: { rect: rectOf(el), target } });
+    };
+    const schedule = (): void => {
+      if (raf === null) raf = win.requestAnimationFrame(report);
+    };
+    const onMove = (e: MouseEvent): void => {
+      pointer = { x: e.clientX, y: e.clientY };
+      passThrough = modHeld(e);
+      schedule();
+    };
+    const onLeave = (): void => {
+      pointer = null;
+      schedule();
+    };
+    const onDown = (e: MouseEvent): void => {
+      if (modHeld(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const onClick = (e: MouseEvent): void => {
+      if (modHeld(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const el = pickTargetAt(e.clientX, e.clientY);
+      if (!el) return;
+      post({
+        event: "pickDone",
+        target: describeTarget(el),
+        selector: selectorOf(el),
+        location: {
+          pathname: win.location.pathname.slice(0, 2048),
+          search: win.location.search.slice(0, 2048),
+          hash: win.location.hash.slice(0, 2048),
+        },
+      });
+    };
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        post({ event: "pickCancel" });
+        return;
+      }
+      if (modHeld(e) !== passThrough) {
+        passThrough = modHeld(e);
+        schedule();
+      }
+    };
+    const scroll = (): void => schedule();
+
+    win.addEventListener("mousemove", onMove, true);
+    doc.documentElement.addEventListener("mouseleave", onLeave);
+    win.addEventListener("pointerdown", onDown, true);
+    win.addEventListener("mousedown", onDown, true);
+    win.addEventListener("click", onClick, true);
+    win.addEventListener("keydown", onKey, true);
+    win.addEventListener("keyup", onKey, true);
+    win.addEventListener("scroll", scroll, true);
+    return () => {
+      win.removeEventListener("mousemove", onMove, true);
+      doc.documentElement.removeEventListener("mouseleave", onLeave);
+      win.removeEventListener("pointerdown", onDown, true);
+      win.removeEventListener("mousedown", onDown, true);
+      win.removeEventListener("click", onClick, true);
+      win.removeEventListener("keydown", onKey, true);
+      win.removeEventListener("keyup", onKey, true);
+      win.removeEventListener("scroll", scroll, true);
+      if (raf !== null) win.cancelAnimationFrame(raf);
+    };
+  }
+
   async function answer(req: Record<string, unknown>): Promise<unknown> {
     switch (req.op) {
       case "setVars":
@@ -263,6 +501,16 @@ export function installFrameAgent(
       case "clearStorage":
         win.localStorage.clear();
         win.sessionStorage.clear();
+        return null;
+      case "startPick":
+        if (req.mod !== "meta" && req.mod !== "ctrl")
+          throw new Error("startPick: bad mod");
+        stopPick?.();
+        stopPick = startPick(req.mod);
+        return null;
+      case "stopPick":
+        stopPick?.();
+        stopPick = null;
         return null;
       default:
         throw new Error("unknown op " + String(req.op));

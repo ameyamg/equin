@@ -24,6 +24,19 @@ child, so there is no cycle.
 The name is the concept the repo already has (`<ui-context>`, `UiContextMeta`),
 and it holds the walk **next to the model the walk produces**.
 
+## Picks inside a frame
+
+A frame on another origin is a wall to the picker. A frame whose document
+can pick for itself registers with `registerPickableFrame` (the frame
+primitive's `ContentFrame` does, over its agent's channel); the picker starts
+a session in each registered frame while armed. Such a pick is the frame's
+own meta plus `UiContextMeta.inFrame` (`document`, `fragment?`, `element`,
+`selector?`), serialized as a nested `<in-frame>` part with its own
+`<picked-content>` — never as attributes, so the inner selector and element
+can never read as the outer ones (`parseUiContext` reads attributes from the
+open tag only, and lifts the nested part out first). `uiContextLabel` names
+the inner element, with `within` = the frame's label.
+
 ## The two producers
 
 A lineage node is stamped onto the DOM by exactly one of two mechanisms, and the
@@ -295,7 +308,7 @@ marker is *additive* alongside it; nothing here reads or writes it.
 
 ## Plugin reference
 
-- Description: The UI-context lineage: the node model (contribution | region), its DOM attribute grammar, the portal-crossing chain helpers, the <UiRegion> producer, the collectLineage walk, and the record a picked element belongs to (useRecordScope / collectRecord: a row's data-row-key described by its nearest registered scope), the <ui-context> token (collectMeta / serialize / parse), the page outline (collectOutline / formatOutline: every shown named control as its { path, element } pair) with its inverse resolveUiContext (found / ambiguous / gone). A neutral leaf so both the element picker (its element-picker sub-plugin) and reports/render-loop can ask 'what composed this element?' without either depending on the other.
+- Description: The UI-context lineage: the node model (contribution | region), its DOM attribute grammar, the portal-crossing chain helpers, the <UiRegion> producer, the collectLineage walk, and the record a picked element belongs to (useRecordScope / collectRecord: a row's data-row-key described by its nearest registered scope), the <ui-context> token (collectMeta / serialize / parse), the page outline (collectOutline / formatOutline: every shown named control as its { path, element } pair) with its inverse resolveUiContext (found / ambiguous / gone), and the pickable-frame registry (registerPickableFrame: a frame whose document picks for itself while the picker is armed, so a pick can name an element inside it as the token's in-frame part). A neutral leaf so both the element picker (its element-picker sub-plugin) and reports/render-loop can ask 'what composed this element?' without either depending on the other.
 - Web:
   - Uses:
     - `primitives/css/ui-kit.PortalForwardProvider`
@@ -303,6 +316,9 @@ marker is *additive* alongside it; nothing here reads or writes it.
   - Exports (types):
     - `CollectOutlineOptions`
     - `ContributionNodeAttrs`
+    - `FramePickHandlers`
+    - `FramePickHover`
+    - `PickableFrame`
     - `RecordDescription`
     - `RecordRef`
     - `RecordScope`
@@ -329,16 +345,20 @@ marker is *additive* alongside it; nothing here reads or writes it.
     - `nearestOwner`
     - `nearestSource`
     - `NODE_ATTR`
+    - `PICKABLE_FRAME_ATTR`
+    - `pickableFrames`
     - `readLineageNode`
     - `RECORD_KEY_ATTR`
     - `regionNodeAttrs`
+    - `registerPickableFrame`
     - `resolveUiContext`
     - `UiRegion`
     - `useRecordScope`
+    - `watchPickableFrames`
 - Cross-plugin:
-  - Imported by: 21 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 22 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives` ×6
     - `reports` ×6
-    - `primitives` ×5
     - `layouts` ×2
     - `tasks` ×2
     - `active-data/show-me`
@@ -354,6 +374,7 @@ marker is *additive* alongside it; nothing here reads or writes it.
     - `LineageNode`
     - `RegionNode`
     - `UiContextField`
+    - `UiContextInFrame`
     - `UiContextLabel`
     - `UiContextMeta`
     - `UiContextProvenance`

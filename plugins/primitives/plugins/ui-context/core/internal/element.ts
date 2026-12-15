@@ -209,6 +209,9 @@ function lineageName(path: string | undefined): string | undefined {
 export interface UiContextLabel {
   title: string;
   kind?: string;
+  /** For an element picked inside an embedded document (`inFrame`): what the
+   *  frame holding it is called ("Embedded page", "Prototype frame"). */
+  within?: string;
 }
 
 /**
@@ -220,6 +223,14 @@ export interface UiContextLabel {
  * picker"); and only then the generic "Element".
  */
 export function uiContextLabel(meta: UiContextMeta): UiContextLabel {
+  const { inFrame, ...outer } = meta;
+  if (!inFrame) return ownLabel(outer);
+  // The element in the frame is what was meant; the frame says where it is.
+  const inner = ownLabel({ url: inFrame.document, element: inFrame.element });
+  return { ...inner, within: ownLabel(outer).title };
+}
+
+function ownLabel(meta: UiContextMeta): UiContextLabel {
   const d = parseElementDescriptor(meta.element);
   // Not a descriptor (a crash token's free-text body): already prose.
   if (!d) return { title: meta.element };

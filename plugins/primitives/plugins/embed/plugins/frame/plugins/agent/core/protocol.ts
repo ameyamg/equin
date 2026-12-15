@@ -63,7 +63,15 @@ export type FrameRequest =
    * Empty the document's origin's `localStorage` and `sessionStorage` — what a
    * page keeps across reloads — so its next load starts from scratch.
    */
-  | { op: "clearStorage" };
+  | { op: "clearStorage" }
+  /**
+   * Pick mode: the document takes the pointer itself and reports what is
+   * under it (`pickHover`), a click (`pickDone`) and Escape (`pickCancel`),
+   * swallowing the press and click unless `mod` is held — then they reach the
+   * content, as the app's own picker passes a mod-click through.
+   */
+  | { op: "startPick"; mod: "meta" | "ctrl" }
+  | { op: "stopPick" };
 
 export type FrameOp = FrameRequest["op"];
 
@@ -93,11 +101,64 @@ export const FRAME_REPLY_VALUES = {
   restoreScroll: z.null(),
   cancelRestore: z.null(),
   clearStorage: z.null(),
+  startPick: z.null(),
+  stopPick: z.null(),
 } as const satisfies Record<FrameOp, z.ZodType>;
 
 export type FrameReplyValue<Op extends FrameOp> = z.infer<
   (typeof FRAME_REPLY_VALUES)[Op]
 >;
+
+const pickText = (max: number) => z.string().max(max);
+
+/** An element in a content document, as its parts — the parent spells it
+ *  (`formatElementDescriptor`), never the content. */
+export const PickTargetSchema = z.object({
+  tag: pickText(64).regex(/^[a-z][a-z0-9-]*$/),
+  role: pickText(64).optional(),
+  type: pickText(64).optional(),
+  name: pickText(120).optional(),
+});
+export type PickTarget = z.infer<typeof PickTargetSchema>;
+
+const coord = z.number().finite().min(-1_000_000).max(1_000_000);
+
+/** A box in the content document's viewport, in its CSS px. */
+export const PickRectSchema = z.object({
+  x: coord,
+  y: coord,
+  width: px,
+  height: px,
+});
+export type PickRect = z.infer<typeof PickRectSchema>;
+
+/** Where the content document is, read when the pick happened. */
+export const PickLocationSchema = z.object({
+  pathname: pickText(2048),
+  search: pickText(2048),
+  hash: pickText(2048),
+});
+export type PickLocation = z.infer<typeof PickLocationSchema>;
+
+/** The pick-mode events (after a `startPick` request). */
+export const PickEventSchema = z.discriminatedUnion("event", [
+  z.object({
+    event: z.literal("pickHover"),
+    /** Null when nothing is pickable under the pointer, it left the document,
+     *  or `mod` is held (a click passes through). */
+    hover: z
+      .object({ rect: PickRectSchema, target: PickTargetSchema })
+      .nullable(),
+  }),
+  z.object({
+    event: z.literal("pickDone"),
+    target: PickTargetSchema,
+    selector: pickText(512),
+    location: PickLocationSchema,
+  }),
+  z.object({ event: z.literal("pickCancel") }),
+]);
+export type PickEvent = z.infer<typeof PickEventSchema>;
 
 /** A message from the frame: a reply to one request, or an event. */
 export const FrameMessageSchema = z.union([
@@ -109,5 +170,6 @@ export const FrameMessageSchema = z.union([
   }),
   z.object({ event: z.literal("height"), heights: FrameHeightsSchema }),
   z.object({ event: z.literal("activity") }),
+  PickEventSchema,
 ]);
 export type FrameMessage = z.infer<typeof FrameMessageSchema>;

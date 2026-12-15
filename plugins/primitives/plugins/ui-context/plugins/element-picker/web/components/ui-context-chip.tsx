@@ -101,7 +101,9 @@ export function UiContextChip({ meta }: { meta: UiContextMeta }) {
     <InlinePopover
       trigger={trigger}
       width="2xl"
-      tooltip={label.kind ? `${label.kind}: ${label.title}` : label.title}
+      tooltip={`${label.within ? `${label.within} › ` : ""}${
+        label.kind ? `${label.kind}: ${label.title}` : label.title
+      }`}
     >
       <Inset pad="sm">
         <Stack gap="sm">
@@ -115,6 +117,11 @@ export function UiContextChip({ meta }: { meta: UiContextMeta }) {
               variant="label"
               className={cn(fillClasses("x"), "break-words")}
             >
+              {label.within && (
+                <Text as="span" variant="label" tone="muted">
+                  {label.within} ›{" "}
+                </Text>
+              )}
               {label.title}
             </Text>
             {label.kind && (
@@ -154,6 +161,30 @@ export function UiContextChip({ meta }: { meta: UiContextMeta }) {
                 </DetailRow>
               );
             })}
+            {/* The element inside the embedded document, when the pick went
+                into a frame: every row above describes the frame. */}
+            {meta.inFrame && (
+              <>
+                <DetailRow label="In frame">
+                  <Text as="span" variant="caption" className="break-all">
+                    {meta.inFrame.element}
+                  </Text>
+                </DetailRow>
+                <DetailRow label="Document">
+                  <Text as="span" variant="caption" className="break-all">
+                    {meta.inFrame.document}
+                    {meta.inFrame.fragment ?? ""}
+                  </Text>
+                </DetailRow>
+                {meta.inFrame.selector && (
+                  <DetailRow label="Selector">
+                    <Text as="span" variant="caption" className="break-all">
+                      {meta.inFrame.selector}
+                    </Text>
+                  </DetailRow>
+                )}
+              </>
+            )}
           </Stack>
         </Stack>
       </Inset>

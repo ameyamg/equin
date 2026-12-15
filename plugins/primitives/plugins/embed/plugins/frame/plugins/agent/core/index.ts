@@ -6,6 +6,10 @@ export {
   DocumentScrollSchema,
   ScrollPlaceSchema,
   FRAME_REPLY_VALUES,
+  PickEventSchema,
+  PickLocationSchema,
+  PickRectSchema,
+  PickTargetSchema,
 } from "./protocol";
 export type {
   DocumentScroll,
@@ -14,6 +18,10 @@ export type {
   FrameOp,
   FrameReplyValue,
   FrameRequest,
+  PickEvent,
+  PickLocation,
+  PickRect,
+  PickTarget,
   ScrollPlace,
 } from "./protocol";
 export { injectFrameAgent } from "./frame-agent";

@@ -8,7 +8,10 @@ import {
 import { PluginErrorBoundary } from "@plugins/primitives/plugins/error-boundary/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { PortalHost } from "@plugins/primitives/plugins/overlay/plugins/portal-host/web";
-import type { PrototypeMeta } from "@plugins/apps/plugins/prototypes/plugins/files/core";
+import {
+  prototypePickDocument,
+  type PrototypeMeta,
+} from "@plugins/apps/plugins/prototypes/plugins/files/core";
 import {
   CANVAS_FRAME_ATTR,
   CANVAS_FRAME_KIND_ATTR,
@@ -30,8 +33,11 @@ import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
+  documentOptions,
+  documentScenes,
   frameSceneOf,
   useFrameColorVars,
+  useFramePicks,
   useFrameSrc,
   usePrototypeDetail,
 } from "../context";
@@ -98,6 +104,9 @@ function PrototypeFrameView({
   const { restarts } = usePrototypeDetail();
   const colorVars = useFrameColorVars(frame, meta);
   const scene = frameSceneOf(frame, meta);
+  const picks = useFramePicks(frame, meta);
+  const scenes = documentScenes(meta, frame.version);
+  const options = documentOptions(meta, frame.version);
   const screen = (
     <Screen
       layout={layout}
@@ -118,6 +127,18 @@ function PrototypeFrameView({
           pageHeight={pageHeight}
           colorVars={colorVars}
           onPageExtent={onPageExtent}
+          // An element picked inside names this prototype under every value
+          // it shows, at the scene its live hash is on (it may have navigated
+          // itself since it opened on the frame's scene).
+          pickDocument={(location) =>
+            prototypePickDocument({
+              id: meta.name,
+              options,
+              picks,
+              scenes,
+              location,
+            })
+          }
         />
       ) : (
         // Prose, like an unresolved source: it reflows instead of zooming.

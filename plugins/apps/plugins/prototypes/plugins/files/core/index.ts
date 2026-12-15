@@ -85,11 +85,13 @@ export {
   setPrototypePicks,
 } from "./picks";
 export type { StoredPicks, PicksChange } from "./picks";
-export type { PrototypeQualifier } from "./variant";
+export type { PrototypeQualifier, PrototypePickDocument } from "./variant";
 export {
   VARIANT_QUERY_PATTERN,
   PROTOTYPE_QUALIFIER_PATTERN,
   parsePrototypeQualifier,
+  formatPrototypeQualifier,
+  prototypePickDocument,
   parseVariantQuery,
   variantParam,
   picksOfVariantParam,

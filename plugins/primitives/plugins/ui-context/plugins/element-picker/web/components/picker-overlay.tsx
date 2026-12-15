@@ -11,10 +11,17 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { ViewportOverlay } from "@plugins/primitives/plugins/css/plugins/viewport-overlay/web";
 import {
+  formatElementDescriptor,
   uiContextLabel,
   type UiContextLabel,
+  type UiContextMeta,
 } from "@plugins/primitives/plugins/ui-context/core";
-import { collectMeta } from "@plugins/primitives/plugins/ui-context/web";
+import {
+  collectMeta,
+  PICKABLE_FRAME_ATTR,
+  pickableFrames,
+  watchPickableFrames,
+} from "@plugins/primitives/plugins/ui-context/web";
 import { ForAudience } from "@plugins/audience/plugins/developer-mark/web";
 import { isModHeld } from "@plugins/primitives/plugins/shortcuts/web";
 import { PickerLayer } from "../internal/layer";
@@ -43,12 +50,13 @@ interface Described {
  * move, press or key there never reaches this window, so the picker's window
  * listeners go deaf over it — the click lands in the frame (and takes focus,
  * so Escape no longer reaches us either). While picking, no frame takes the
- * pointer: the frame element itself is hit-tested like any other element and
- * is what a click over it picks. Lifted while `mod` passes clicks through, so
- * a ⌘-click still reaches the frame's content.
+ * pointer — the frame element itself is hit-tested like any other element and
+ * is what a click over it picks — EXCEPT a pickable frame (ui-context's
+ * registry): its document picks for itself and reports to us, so it keeps the
+ * pointer. Lifted while `mod` passes clicks through, so a ⌘-click still
+ * reaches every frame's content.
  */
-const FRAMES_INERT =
-  "iframe, frame, object, embed { pointer-events: none !important; }";
+const FRAMES_INERT = `:is(iframe, frame, object, embed):not([${PICKABLE_FRAME_ATTR}]) { pointer-events: none !important; }`;
 
 function describe(el: Element): Described {
   const meta = collectMeta(el);
@@ -59,7 +67,9 @@ export function PickerOverlay({
   onPick,
   onCancel,
 }: {
-  onPick: (el: Element) => void;
+  /** The pick, already read (an element inside a pickable frame comes back
+   *  as the frame's meta with its `inFrame` part). */
+  onPick: (meta: UiContextMeta) => void;
   onCancel: () => void;
 }) {
   const [highlight, setHighlight] = useState<Highlight | null>(null);
@@ -102,8 +112,66 @@ export function PickerOverlay({
       });
     };
 
+    // Pickable frames pick inside their own documents; their highlight
+    // stands while the pointer is over them (this window hears no move
+    // there). `inFrame` is the frame whose highlight is shown, if any.
+    let inFrame: HTMLIFrameElement | null = null;
+    const sessions = new Map<HTMLIFrameElement, () => void>();
+    // The modifier `isModHeld` reads on this platform, for the frames to read.
+    const mod = isModHeld({ metaKey: true, ctrlKey: false }) ? "meta" : "ctrl";
+    const syncFrames = () => {
+      const live = pickableFrames();
+      for (const [frame, stop] of sessions) {
+        if (live.has(frame)) continue;
+        stop();
+        sessions.delete(frame);
+        if (inFrame === frame) {
+          inFrame = null;
+          setHighlight(null);
+        }
+      }
+      for (const [frame, pickable] of live) {
+        if (sessions.has(frame)) continue;
+        sessions.set(
+          frame,
+          pickable.start(
+            {
+              onHover: (hover) => {
+                if (!hover) {
+                  // Only the frame's own highlight goes: the pointer may
+                  // already be back over this page, drawing its own.
+                  if (inFrame === frame) {
+                    inFrame = null;
+                    setHighlight(null);
+                  }
+                  return;
+                }
+                inFrame = frame;
+                setHighlight({
+                  rect: hover.rect,
+                  label: uiContextLabel({
+                    url: "",
+                    element: formatElementDescriptor(hover.target),
+                  }),
+                });
+              },
+              onPick: (inner) => {
+                // Read the frame before anything re-renders around it.
+                onPick({ ...collectMeta(frame), inFrame: inner });
+              },
+              onCancel,
+            },
+            mod,
+          ),
+        );
+      }
+    };
+    syncFrames();
+    const unwatchFrames = watchPickableFrames(syncFrames);
+
     const onMove = (e: MouseEvent) => {
       pointer = { x: e.clientX, y: e.clientY };
+      inFrame = null;
       setPassThrough(isModHeld(e));
       refresh();
     };
@@ -128,7 +196,8 @@ export function PickerOverlay({
       if (!el) return;
       e.preventDefault();
       e.stopPropagation();
-      onPick(el);
+      // Read the element before anything re-renders around it.
+      onPick(collectMeta(el));
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -154,6 +223,9 @@ export function PickerOverlay({
     // eslint-disable-next-line shortcuts/no-window-key-listener -- same page-wide pick mode: releasing mod (⌘ / Ctrl) hands clicks back to the picker.
     window.addEventListener("keyup", onKey, true);
     return () => {
+      unwatchFrames();
+      for (const stop of sessions.values()) stop();
+      sessions.clear();
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
         (s) => s !== frames,
       );

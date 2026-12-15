@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { UiContextMeta } from "@plugins/primitives/plugins/ui-context/core";
-import { collectMeta } from "@plugins/primitives/plugins/ui-context/web";
 import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
 import { useHoldPopoverOpen } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { PickerOverlay } from "./picker-overlay";
@@ -60,9 +59,7 @@ export function ElementPicker({
       {trigger({ armed, arm: () => setArmed(true) })}
       {armed && (
         <PickerOverlay
-          onPick={(el) => {
-            // Read the element before anything re-renders around it.
-            const meta = collectMeta(el);
+          onPick={(meta) => {
             setArmed(false);
             onPick(meta);
           }}

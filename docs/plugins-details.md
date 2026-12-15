@@ -14005,6 +14005,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/website/promo-film/seed`
           - `backup/sources/prototypes`
           - `primitives/embed/frame`
+          - `wish/element-picker`
       - Exemptions:
         - Exempts itself from: `surface-parts/no-spacing-in-feature` — `plugins/canvas/web/components/canvas-frame-view.tsx`, `plugins/canvas/web/components/frame-box.tsx`, `plugins/canvas/web/components/options-pill.tsx`, `plugins/canvas/web/components/prototype-detail.tsx`, `plugins/canvas/web/components/size-chip.tsx`, `plugins/canvas/web/components/version-list.tsx`, `plugins/present/web/components/present-page.tsx`, `plugins/present/web/components/present-stage.tsx` (debt)
       - Core:
@@ -14039,14 +14040,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PrototypeFrameActions` "close" → `CloseFrameAction`
               - `PrototypeVersionActions` "compare" → `CompareVersionAction`
               - `PrototypeVersionActions` "open-conversation" → `OpenVersionConversation`
-            - Uses: 106 symbols — full list in [`plugins/apps/plugins/prototypes/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/prototypes/plugins/canvas/REFERENCE.md)
+            - Uses: 108 symbols — full list in [`plugins/apps/plugins/prototypes/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/prototypes/plugins/canvas/REFERENCE.md)
               - `primitives/css/ui-kit` ×17
               - `primitives/data-view` ×6
               - `infra/endpoints` ×5
               - `primitives/collapsible` ×5
+              - `primitives/embed/frame` ×5
               - `hints` ×3
               - `primitives/dom/web-storage` ×3
-              - `primitives/embed/frame` ×3
               - `primitives/hover-reveal` ×3
               - `primitives/kept-state` ×3
               - `network/live/live-state` ×2
@@ -14189,6 +14190,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/landing/screenshot`
               - `conversations/conversation-view/artifacts/prototype`
               - `page/prototype`
+              - `wish/element-picker`
         - **`checkpoints`** — Records a version of every prototype an agent turn touched, at the end of that turn: reads the turn's window out of the conversation transcript, finds the prototype ids its tool calls named (Edit/Write paths, Bash commands, an Agent call's prompt — and, for a turn woken by a background task's completion, the call that started that task), and checkpoints each through the files plugin's version store with the turn's request and summary.
           - Server:
             - Contributes: `trigger` "prototypes.checkpoint-turn"
@@ -14373,6 +14375,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PrototypeHistory`
               - `PrototypeMeta`
               - `PrototypeOption`
+              - `PrototypePickDocument`
               - `PrototypeProblem`
               - `PrototypeQualifier`
               - `PrototypeScan`
@@ -14393,6 +14396,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `describeOptionValues`
               - `foldOptions`
               - `foldScenes`
+              - `formatPrototypeQualifier`
               - `foundPrototype`
               - `getPrototypeEntry`
               - `getPrototypeFile`
@@ -14438,6 +14442,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `prototypeIdsIn`
               - `PrototypeMetaSchema`
               - `PrototypeOptionSchema`
+              - `prototypePickDocument`
               - `prototypePicks`
               - `PrototypeProblemSchema`
               - `PrototypeSceneSchema`
@@ -14482,6 +14487,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/artifacts/prototype`
               - `page/prototype`
               - `primitives/embed/frame`
+              - `wish/element-picker`
             - Endpoint callers: `seed`
           - Cli:
             - Exports (types): `DeletedPrototypeIds`
@@ -66759,7 +66765,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Web: `@plugins/primitives/plugins/embed/web/testing`
           - `resetEmbedForTests` — Drop the memoized read between tests (mirrors resetAppInstanceForTests).
       - Plugins:
-        - **`frame`** — The one framing primitive — every <iframe> in the app is one of its five frames, and frame/no-raw-frame rejects one anywhere else. ContentFrame: untrusted content (an access: { content } route's document, an agent-written prototype) on the content host (<item>.content.localhost, one origin per piece of content, never an app origin), talked to over the frame agent's channel (FrameChannel: CSS vars, screen height, scroll capture/restore, heights, activity — every reply untrusted data). ForeignFrame: a pasted third-party URL, classified first (an equin page, the content host, this computer or a non-web scheme is refused). InlineFrame: an HTML string in an opaque srcdoc sandbox. PdfFrame: a served PDF asset. AppFrame: the app itself at an in-app path, on this origin or another namespace's.
+        - **`frame`** — The one framing primitive — every <iframe> in the app is one of its five frames, and frame/no-raw-frame rejects one anywhere else. ContentFrame: untrusted content (an access: { content } route's document, an agent-written prototype) on the content host (<item>.content.localhost, one origin per piece of content, never an app origin), talked to over the frame agent's channel (FrameChannel: CSS vars, screen height, scroll capture/restore, heights, activity, pick mode — every reply untrusted data; a loaded ContentFrame registers as a pickable frame, so the element picker can name an element inside it). ForeignFrame: a pasted third-party URL, classified first (an equin page, the content host, this computer or a non-web scheme is refused). InlineFrame: an HTML string in an opaque srcdoc sandbox. PdfFrame: a served PDF asset. AppFrame: the app itself at an in-app path, on this origin or another namespace's.
           - Web:
             - Uses:
               - `infra/endpoints.AssetSrc`
@@ -66768,9 +66774,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/endpoints.ReadyContentUrl`
               - `infra/endpoints.useAssetSrc`
               - `infra/launcher/gateway-port.usePagePort`
+              - `primitives/latest-ref.useLatestRef`
               - `primitives/networking.useTransport`
+              - `primitives/ui-context.PickableFrame`
+              - `primitives/ui-context.registerPickableFrame`
             - Exports (types):
               - `FrameChannel`
+              - `FrameLocation`
+              - `FramePickDocument`
               - `InlineFrameAllowance`
               - `InlineFrameScheme`
             - Exports (values):
@@ -66827,6 +66838,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `scroll-safety/no-adhoc-scroll-write` — `core/frame-agent.ts` (sanctioned)
                   - `dom-access-safety/no-root-style-write` — `core/frame-agent.ts` (sanctioned)
                   - `css-var-safety/no-raw-css-var-write` — `core/frame-agent.ts` (sanctioned)
+                  - `pane/no-raw-location-path` — `core/frame-agent.ts` (sanctioned)
               - Core:
                 - Exports (types):
                   - `DocumentScroll`
@@ -66835,6 +66847,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `FrameOp`
                   - `FrameReplyValue`
                   - `FrameRequest`
+                  - `PickEvent`
+                  - `PickLocation`
+                  - `PickRect`
+                  - `PickTarget`
                   - `ScrollPlace`
                 - Exports (values):
                   - `DocumentScrollSchema`
@@ -66844,6 +66860,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `FrameHeightsSchema`
                   - `FrameMessageSchema`
                   - `injectFrameAgent`
+                  - `PickEventSchema`
+                  - `PickLocationSchema`
+                  - `PickRectSchema`
+                  - `PickTargetSchema`
                   - `ScrollPlaceSchema`
     - **`error-boundary`** — Generic React error boundary primitive. Wraps plugin contributions so render errors are contained to one slot, with an ErrorBoundary.Action slot for domain-specific buttons (e.g. crash 'Fix') and a boundaryReportSink for opt-in crash reporting.
       - Web:
@@ -67618,8 +67638,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `seekPredicate`
     - **`latest-ref`** — Latest-value ref idiom as a primitive: useLatestRef(value) mirrors the latest value into a ref written in render (read only in callbacks/effects), useEventCallback(fn) is the stable-identity callback built on it, and useLatestStore(value) / useLatestSelector(store, select) hand a per-render value down to many memoized readers, each re-rendering only when its own selected answer changes. The single sanctioned home + exemption for the idiom, so react-hooks/refs can be enforced at error.
       - Cross-plugin:
-        - Imported by: 107 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
-          - `primitives` ×44
+        - Imported by: 108 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
+          - `primitives` ×45
           - `apps` ×27
           - `page` ×6
           - `conversations` ×3
@@ -69604,6 +69624,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempted by:
           - `apps/browser/bookmarks` (0 debt)
           - `primitives/bar` (0 debt)
+          - `primitives/embed/frame/agent` (0 debt)
           - `primitives/pane` (0 debt)
       - Core:
         - Exports (types):
@@ -71714,7 +71735,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from:
           - `data-view/no-adhoc-row-list` — `.` (sanctioned)
           - `sortable-list/no-raw-dnd-kit` — `web` (sanctioned)
-    - **`ui-context`** — The UI-context lineage: the node model (contribution | region), its DOM attribute grammar, the portal-crossing chain helpers, the <UiRegion> producer, the collectLineage walk, and the record a picked element belongs to (useRecordScope / collectRecord: a row's data-row-key described by its nearest registered scope), the <ui-context> token (collectMeta / serialize / parse), the page outline (collectOutline / formatOutline: every shown named control as its { path, element } pair) with its inverse resolveUiContext (found / ambiguous / gone). A neutral leaf so both the element picker (its element-picker sub-plugin) and reports/render-loop can ask 'what composed this element?' without either depending on the other.
+    - **`ui-context`** — The UI-context lineage: the node model (contribution | region), its DOM attribute grammar, the portal-crossing chain helpers, the <UiRegion> producer, the collectLineage walk, and the record a picked element belongs to (useRecordScope / collectRecord: a row's data-row-key described by its nearest registered scope), the <ui-context> token (collectMeta / serialize / parse), the page outline (collectOutline / formatOutline: every shown named control as its { path, element } pair) with its inverse resolveUiContext (found / ambiguous / gone), and the pickable-frame registry (registerPickableFrame: a frame whose document picks for itself while the picker is armed, so a pick can name an element inside it as the token's in-frame part). A neutral leaf so both the element picker (its element-picker sub-plugin) and reports/render-loop can ask 'what composed this element?' without either depending on the other.
       - Web:
         - Uses:
           - `primitives/css/ui-kit.PortalForwardProvider`
@@ -71722,6 +71743,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (types):
           - `CollectOutlineOptions`
           - `ContributionNodeAttrs`
+          - `FramePickHandlers`
+          - `FramePickHover`
+          - `PickableFrame`
           - `RecordDescription`
           - `RecordRef`
           - `RecordScope`
@@ -71748,16 +71772,20 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `nearestOwner`
           - `nearestSource`
           - `NODE_ATTR`
+          - `PICKABLE_FRAME_ATTR`
+          - `pickableFrames`
           - `readLineageNode`
           - `RECORD_KEY_ATTR`
           - `regionNodeAttrs`
+          - `registerPickableFrame`
           - `resolveUiContext`
           - `UiRegion`
           - `useRecordScope`
+          - `watchPickableFrames`
       - Cross-plugin:
-        - Imported by: 21 plugins — full list in [`plugins/primitives/plugins/ui-context/REFERENCE.md`](../plugins/primitives/plugins/ui-context/REFERENCE.md)
+        - Imported by: 22 plugins — full list in [`plugins/primitives/plugins/ui-context/REFERENCE.md`](../plugins/primitives/plugins/ui-context/REFERENCE.md)
+          - `primitives` ×6
           - `reports` ×6
-          - `primitives` ×5
           - `layouts` ×2
           - `tasks` ×2
           - `active-data/show-me`
@@ -71773,6 +71801,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `LineageNode`
           - `RegionNode`
           - `UiContextField`
+          - `UiContextInFrame`
           - `UiContextLabel`
           - `UiContextMeta`
           - `UiContextProvenance`
@@ -71804,9 +71833,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `InlineChip.Tag` "ui-context" → `UiContextTag`
               - `SlotRender.ItemAttrs`
               - `SlotRender.ItemMiddleware`
-            - Uses: 34 symbols — full list in [`plugins/primitives/plugins/ui-context/plugins/element-picker/REFERENCE.md`](../plugins/primitives/plugins/ui-context/plugins/element-picker/REFERENCE.md)
+            - Uses: 37 symbols — full list in [`plugins/primitives/plugins/ui-context/plugins/element-picker/REFERENCE.md`](../plugins/primitives/plugins/ui-context/plugins/element-picker/REFERENCE.md)
+              - `primitives/ui-context` ×7
               - `primitives/css/ui-kit` ×5
-              - `primitives/ui-context` ×4
               - `primitives/css/coords` ×3
               - `primitives/css/fill` ×2
               - `primitives/css/spacing` ×2

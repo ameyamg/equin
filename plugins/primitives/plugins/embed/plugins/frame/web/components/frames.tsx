@@ -30,7 +30,21 @@ import {
   mintNonce,
   reportedHeight,
 } from "../../core";
-import { connectFrame, type FrameChannel } from "../internal/channel";
+import {
+  connectFrame,
+  FrameChannelClosedError,
+  type FrameChannel,
+} from "../internal/channel";
+import type {
+  PickLocation,
+  PickRect,
+} from "@plugins/primitives/plugins/embed/plugins/frame/plugins/agent/core";
+import { formatElementDescriptor } from "@plugins/primitives/plugins/ui-context/core";
+import {
+  registerPickableFrame,
+  type PickableFrame,
+} from "@plugins/primitives/plugins/ui-context/web";
+import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 
 // THE ONE FILE that renders an <iframe>. Every frame in the app is one of the
 // components below, and the `frame/no-raw-frame` lint rejects an <iframe> (or
@@ -59,6 +73,90 @@ interface FrameBoxProps {
  */
 export const FRAME_ACTIVITY_EVENT = "equin-frame-activity";
 
+/** Where a content document was when an element was picked in it. */
+export type FrameLocation = PickLocation;
+
+/** How a pick inside a content frame names its document (`<in-frame>`). */
+export interface FramePickDocument {
+  /** The document as its host names it (a prototype's `proto-…?picks#scene`). */
+  document: string;
+  /** Its state, when the reference cannot carry it (a raw `#…`). */
+  fragment?: string;
+}
+
+/** A box in a frame's document, in this page's viewport px — through the
+ *  frame's own box, border and any CSS scale on it, clipped to the frame. */
+function toPageRect(frame: HTMLIFrameElement, r: PickRect): DOMRect {
+  const box = frame.getBoundingClientRect();
+  const sx = frame.offsetWidth > 0 ? box.width / frame.offsetWidth : 1;
+  const sy = frame.offsetHeight > 0 ? box.height / frame.offsetHeight : 1;
+  const left = Math.max(box.left, box.left + (frame.clientLeft + r.x) * sx);
+  const top = Math.max(box.top, box.top + (frame.clientTop + r.y) * sy);
+  const right = Math.min(
+    box.right,
+    box.left + (frame.clientLeft + r.x + r.width) * sx,
+  );
+  const bottom = Math.min(
+    box.bottom,
+    box.top + (frame.clientTop + r.y + r.height) * sy,
+  );
+  return new DOMRect(
+    left,
+    top,
+    Math.max(0, right - left),
+    Math.max(0, bottom - top),
+  );
+}
+
+/** A frame closing mid-request is an expected end; anything else is loud. */
+function unlessClosed(p: Promise<unknown>): void {
+  p.catch((err: unknown) => {
+    if (err instanceof FrameChannelClosedError) return;
+    throw err;
+  });
+}
+
+/**
+ * The element picker's way into a content document: while the picker is
+ * armed, the document's agent picks for itself (`startPick`) and its events
+ * become the picker's — boxes mapped into this page, the target spelled by
+ * the ui-context formatter (never by the content), the document named by
+ * `nameDocument`.
+ */
+function pickableOver(
+  frame: HTMLIFrameElement,
+  channel: FrameChannel,
+  nameDocument: (location: FrameLocation) => FramePickDocument,
+): PickableFrame {
+  return {
+    start(handlers, mod) {
+      const stopEvents = channel.onPick((event) => {
+        if (event.event === "pickHover") {
+          handlers.onHover(
+            event.hover && {
+              rect: toPageRect(frame, event.hover.rect),
+              target: event.hover.target,
+            },
+          );
+        } else if (event.event === "pickDone") {
+          handlers.onPick({
+            ...nameDocument(event.location),
+            element: formatElementDescriptor(event.target),
+            ...(event.selector ? { selector: event.selector } : {}),
+          });
+        } else {
+          handlers.onCancel();
+        }
+      });
+      unlessClosed(channel.request({ op: "startPick", mod }));
+      return () => {
+        stopEvents();
+        unlessClosed(channel.request({ op: "stopPick" }));
+      };
+    },
+  };
+}
+
 /** The sandbox a content document runs in: its own origin, never `top`'s. */
 const CONTENT_SANDBOX =
   "allow-scripts allow-same-origin allow-forms allow-popups allow-modals";
@@ -85,15 +183,59 @@ export function ContentFrame({
   src,
   onChannel,
   onLoad,
+  pickDocument,
+  pickable = true,
   ...box
 }: FrameBoxProps & {
   src: ReadyContentUrl;
   /** The loaded document's channel. */
   onChannel?: (channel: FrameChannel, frame: HTMLIFrameElement) => void;
   onLoad?: (frame: HTMLIFrameElement) => void;
+  /**
+   * How an element picked inside this frame names its document. Defaults to
+   * the document's URL as it is at the pick.
+   */
+  pickDocument?: (location: FrameLocation) => FramePickDocument;
+  /** `false` while nobody sees the frame (a probe, a document loading behind
+   *  the one shown): it takes no part in picking. May turn true later. */
+  pickable?: boolean;
 }) {
   const channel = useRef<FrameChannel | null>(null);
-  useEffect(() => () => channel.current?.close(), []);
+  // The loaded document, while it is the frame's: what a pick registers over.
+  const loaded = useRef<{
+    frame: HTMLIFrameElement;
+    channel: FrameChannel;
+    origin: string;
+  } | null>(null);
+  const unregisterPick = useRef<(() => void) | null>(null);
+  const pickDocumentRef = useLatestRef(pickDocument);
+  const pickableRef = useLatestRef(pickable);
+  // Registered exactly while a document is loaded AND the frame is pickable.
+  const syncPickable = useLatestRef(() => {
+    unregisterPick.current?.();
+    unregisterPick.current = null;
+    const doc = loaded.current;
+    if (!doc || !pickableRef.current) return;
+    unregisterPick.current = registerPickableFrame(
+      doc.frame,
+      pickableOver(
+        doc.frame,
+        doc.channel,
+        (at) =>
+          pickDocumentRef.current?.(at) ?? {
+            document: doc.origin + at.pathname + at.search + at.hash,
+          },
+      ),
+    );
+  });
+  useEffect(() => syncPickable.current(), [pickable, syncPickable]);
+  useEffect(
+    () => () => {
+      unregisterPick.current?.();
+      channel.current?.close();
+    },
+    [],
+  );
   return (
     <iframe
       {...box}
@@ -111,6 +253,12 @@ export function ContentFrame({
             new Event(FRAME_ACTIVITY_EVENT, { bubbles: true }),
           ),
         );
+        loaded.current = {
+          frame,
+          channel: ch,
+          origin: new URL(src.url, window.location.href).origin,
+        };
+        syncPickable.current();
         onChannel?.(ch, frame);
         onLoad?.(frame);
       }}

@@ -151,3 +151,53 @@ describe("withoutUiContextUrl", () => {
     expect(withoutUiContextUrl('plain url="x"')).toBe('plain url="x"');
   });
 });
+
+describe("an element picked inside an embedded document", () => {
+  const frame: UiContextMeta = {
+    url: "http://equin.localhost:8700/agents/proto/proto-1",
+    path: "apps.prototypes.canvas#pane:prototypes-detail[column 2 of 2]",
+    element: "iframe — Talk deck",
+    owner: "PrototypeFrame@plugins/x/prototype-frame.tsx:220",
+    inFrame: {
+      document: "proto-1?pane=floating&accent=#7c5cff#bcc-warning",
+      element: "button — Next slide",
+      selector: "main>section:nth-of-type(3)>nav>button",
+    },
+  };
+
+  test("round-trips, as ONE token", () => {
+    const tag = serializeUiContext(frame, "picked");
+    expect(tag.match(UI_CONTEXT_RE)).toHaveLength(1);
+    expect(roundTrip(frame)).toEqual(frame);
+  });
+
+  test("a raw fragment round-trips", () => {
+    const withFragment: UiContextMeta = {
+      ...frame,
+      inFrame: { ...frame.inFrame!, document: "proto-1", fragment: "#m=q6" },
+    };
+    expect(roundTrip(withFragment)).toEqual(withFragment);
+  });
+
+  test("the inner selector and body never read as the outer ones", () => {
+    const parsed = roundTrip(frame);
+    // The outer tag carries no selector: the inner one must not fill it.
+    expect(parsed?.selector).toBeUndefined();
+    expect(parsed?.element).toBe("iframe — Talk deck");
+  });
+
+  test("the hint says where the element is", () => {
+    expect(serializeUiContext(frame, "picked")).toContain(
+      "nested in-frame part",
+    );
+    expect(
+      serializeUiContext({ ...frame, inFrame: undefined }, "picked"),
+    ).not.toContain("in-frame");
+  });
+
+  test("withoutUiContextUrl drops the embedded document's address too", () => {
+    const tag = withoutUiContextUrl(serializeUiContext(frame, "picked"));
+    expect(tag).not.toContain("proto-1?");
+    expect(tag).toContain('selector="main>section');
+  });
+});

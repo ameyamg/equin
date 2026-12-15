@@ -89,3 +89,13 @@ test("a nameless element inside a record reads as the record's title", () => {
     uiContextLabel({ url, element: "button — Open", recordTitle: "Chord" }),
   ).toEqual({ title: "Open", kind: "Button" });
 });
+
+test("a pick inside a frame reads as the inner element, within the frame", () => {
+  expect(
+    uiContextLabel({
+      url: "u",
+      element: "iframe — Talk deck",
+      inFrame: { document: "proto-1", element: "button — Next slide" },
+    }),
+  ).toEqual({ title: "Next slide", kind: "Button", within: "Talk deck" });
+});

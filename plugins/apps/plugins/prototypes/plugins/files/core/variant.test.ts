@@ -1,8 +1,12 @@
+import type { PrototypeOption } from "./options";
 import { describe, expect, test } from "bun:test";
 import { inlineBoundary } from "@plugins/ids/core";
 import { protoIdKind } from "./id";
 import {
+  formatPrototypeQualifier,
   parsePrototypeQualifier,
+  type PrototypeQualifier,
+  prototypePickDocument,
   PROTOTYPE_QUALIFIER_PATTERN,
   parseVariantQuery,
   picksOfVariantParam,
@@ -92,5 +96,133 @@ describe("written qualifier (variant and/or scene)", () => {
   });
   test("throws on text that is not one", () => {
     expect(() => parsePrototypeQualifier("#m=q6")).toThrow();
+  });
+});
+
+describe("formatPrototypeQualifier", () => {
+  const cases: PrototypeQualifier[] = [
+    { picks: {}, scene: undefined },
+    { picks: {}, scene: "bcc-warning" },
+    { picks: { pane: "floating" }, scene: undefined },
+    { picks: { pane: "floating", accent: "#10b981" }, scene: undefined },
+    { picks: { accent: "#abcdef" }, scene: "compose" },
+    { picks: { pane: "flush", size: "3-octaves" }, scene: "s2" },
+  ];
+  test("round-trips through parsePrototypeQualifier", () => {
+    for (const q of cases) {
+      const written = formatPrototypeQualifier(q);
+      expect(parsePrototypeQualifier(written)).toEqual(q);
+      if (written !== "") {
+        expect(
+          new RegExp(`^${PROTOTYPE_QUALIFIER_PATTERN.source}$`).test(written),
+        ).toBe(true);
+      }
+    }
+  });
+  test("spells each part", () => {
+    expect(formatPrototypeQualifier({ picks: {}, scene: undefined })).toBe("");
+    expect(
+      formatPrototypeQualifier({
+        picks: { pane: "floating", accent: "#10b981" },
+        scene: "bcc-warning",
+      }),
+    ).toBe("?pane=floating&accent=#10b981#bcc-warning");
+  });
+  test("throws on what the grammar cannot spell", () => {
+    expect(() =>
+      formatPrototypeQualifier({ picks: { v: "3" }, scene: undefined }),
+    ).toThrow();
+    expect(() =>
+      formatPrototypeQualifier({ picks: { pane: "A b" }, scene: undefined }),
+    ).toThrow();
+    expect(() =>
+      formatPrototypeQualifier({
+        picks: { accent: "#ABCDEF" },
+        scene: undefined,
+      }),
+    ).toThrow();
+    expect(() =>
+      formatPrototypeQualifier({ picks: {}, scene: "m=q6" }),
+    ).toThrow();
+  });
+});
+
+describe("prototypePickDocument", () => {
+  const id = "proto-1795656296-rtsmk5";
+  const scenes = [
+    { name: "bcc-warning", fragment: "#m=q6&reply=all&bcc=1" },
+    { name: "compose", fragment: "#compose" },
+  ];
+  const options: PrototypeOption[] = [
+    {
+      kind: "color",
+      name: "accent",
+      suggestions: [],
+      default: "#7c5cff",
+      group: null,
+    },
+    {
+      kind: "choice",
+      name: "pane",
+      values: ["flush", "floating"],
+      default: "flush",
+      group: null,
+    },
+  ];
+  const picks = { accent: "#10b981" };
+  test("no hash: the id under its picks", () => {
+    expect(
+      prototypePickDocument({
+        id,
+        options,
+        picks,
+        scenes,
+        location: { hash: "" },
+      }),
+    ).toEqual({ document: `${id}?accent=#10b981&pane=flush` });
+    // Defaults are spelled too: a bare id would open on the reader's picks.
+    expect(
+      prototypePickDocument({
+        id,
+        options,
+        picks: {},
+        scenes,
+        location: { hash: "" },
+      }),
+    ).toEqual({ document: `${id}?accent=#7c5cff&pane=flush` });
+    expect(
+      prototypePickDocument({
+        id,
+        options: [],
+        picks: {},
+        scenes,
+        location: { hash: "" },
+      }),
+    ).toEqual({ document: id });
+  });
+  test("a declared scene's fragment names the scene", () => {
+    expect(
+      prototypePickDocument({
+        id,
+        options,
+        picks,
+        scenes,
+        location: { hash: "#m=q6&reply=all&bcc=1" },
+      }),
+    ).toEqual({ document: `${id}?accent=#10b981&pane=flush#bcc-warning` });
+  });
+  test("any other hash is carried apart", () => {
+    expect(
+      prototypePickDocument({
+        id,
+        options,
+        picks: {},
+        scenes,
+        location: { hash: "#/apps/x" },
+      }),
+    ).toEqual({
+      document: `${id}?accent=#7c5cff&pane=flush`,
+      fragment: "#/apps/x",
+    });
   });
 });

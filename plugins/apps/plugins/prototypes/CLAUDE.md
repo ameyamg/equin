@@ -116,6 +116,7 @@ whose app surface still stands).
     - `apps/website/promo-film/seed`
     - `backup/sources/prototypes`
     - `primitives/embed/frame`
+    - `wish/element-picker`
 - Exemptions:
   - Exempts itself from: `surface-parts/no-spacing-in-feature` — `plugins/canvas/web/components/canvas-frame-view.tsx`, `plugins/canvas/web/components/frame-box.tsx`, `plugins/canvas/web/components/options-pill.tsx`, `plugins/canvas/web/components/prototype-detail.tsx`, `plugins/canvas/web/components/size-chip.tsx`, `plugins/canvas/web/components/version-list.tsx`, `plugins/present/web/components/present-page.tsx`, `plugins/present/web/components/present-stage.tsx` (debt)
 - Core:
