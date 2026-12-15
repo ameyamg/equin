@@ -332,8 +332,8 @@ easing / offset / scale, off under reduced motion; base-ui waits for the exit
 before it unmounts or hides the popup), the size tween when its content changes
 its size (`useSizeMotion` from `css/motion` — a control panel pushing a wider
 page, a menu filtering down; `motion={false}` for a panel whose geometry
-something else animates, `FloatingAction`'s morph), the width/padding/max-height roles (padding
-defaults to `panel`, the theme's `popoverPad`), the sticky
+something else animates, `FloatingAction`'s morph), the width / max-height roles, the part its body is
+(`surface`, default `popover`: the theme's `popoverPad`), the sticky
 `header`, and the content-context resets (`SingleLineProvider value={false}` +
 `OverlayBoundary`). `PopoverContent`, `DropdownMenuContent`, `SelectContent`,
 `DialogContent` and `primitives/overlay/floating-surface` all *contain* it — they stay
@@ -372,13 +372,21 @@ are `part-at-edge-text`, and their children are a region on the strip's
 padding, so a child can step out to the panel's edge.
 
 Held, and typed as such: `padding` (`PopoverHeldPadding`: `2xs` · `sm` · `lg`,
-with `rows`) keeps a popover on the rail at a step no layout has. Each site is
-a pixel move waiting for a decision; a new popover never writes one. The
-dialog, the bottom sheet and the tooltip card are still rail regions
-(`OverlayPanel padding`) until each stands on a part.
+with `rows`) keeps a popover at a step no layout has. It is a part all the
+same (`part-held-<step>`, `part-held-rows`: it pays the step, says it through
+the edge protocol and publishes no rail); each site is a pixel move waiting
+for a decision, and a new popover never writes one.
 
-Four props, all optional, all visual: `width` · `surface` (or, on the rail
-arm, `padding`) · `maxHeight` · `header`. **Two things are invariants, not props** — a call site cannot forget
+**A dialog, a sheet and the card tooltip are parts too.** `DialogContent`
+draws `surface="dialog"` (`part-dialog`: loose content, the `lg` step on every
+side). `BottomSheet` takes a `layout`: `flow` (the default, `part-popover`),
+`fill` (`part-bare`) or `dialog` (a sheet standing in for a dialog: the phone
+action button's). `TooltipCardContent` draws `surface="tooltip-card"` (`sm`).
+So **no floating panel publishes the rail**, and `OverlayPanel` has no
+`padding` role: `POPOVER_PADDING` and `PopoverPadding` are gone.
+
+Four props, all optional, all visual: `width` · `surface` (or a host's held
+`padding`) · `maxHeight` · `header`. **Two things are invariants, not props** — a call site cannot forget
 them, which is the whole point (a per-surface panel is how `PopoverContent`
 shipped with no height clamp at all while its four siblings each had a different
 one):
@@ -418,11 +426,10 @@ one):
     sticky inset resolves against the scroller's **content** box, so `bottom: 0`
     parks the strip `padding-bottom` short of the inner edge — where scrolled
     content still shows, unfaded. Growing or offsetting the box to reach it is
-    illegal (that is scrollable area again); ink is not. Each `POPOVER_PADDING`
-    role is one `rail-<step>` class, which *publishes* its own block padding as
-    `--rail-block-start` / `--rail-block-end` in the same declaration that
-    applies it (a menu's body says the same as `--part-out-block-start` /
-    `-end`, read second); each strip reads the one for its own edge and offsets the
+    illegal (that is scrollable area again); ink is not. Each panel
+    body (`part-menu`, `part-popover`, `part-dialog`, …) *says* its own block
+    padding as the edge protocol's block distance, `--part-out-block-start` /
+    `-end`, in the same block that applies it; each strip reads the one for its own edge and offsets the
     gradient's stops by it, so the ramp *over content* is identical at every
     role. Per edge, not one shared number — a host with asymmetric block padding
     would otherwise have one of its two strips silently wrong.
@@ -568,23 +575,26 @@ centring/offset change must keep the popup hugging the visible panel.
   pager's previous / next outside its left and right edges): siblings of the
   panel like the corner ✕, placed by the caller against the popup's box. Inside
   the popup in the DOM, so pressing one is not an outside press.
-- **Padding is not a prop.** The panel always opens the region at `lg`; there is
+- **Padding is not a prop.** The panel is the dialog part (`part-dialog`: the
+  `lg` step on every side); there is
   no `padded` escape to switch it off, the same way `ControlPanelPopover` has no
   `width` escape — an escape absent from the type cannot be reached for. A child
-  that must reach the panel edge (a header/footer band's rule) says so itself
-  with **`part-at-edge-pad`** in a primitive (the edge protocol's `edge`
-  placement; the feature dialogs that predate it write `rail-bleed`, debt),
-  which steps out and pads back as one act, so it
-  spans the panel while its content stays on the panel's rail. Two ways to get
+  that must reach the panel edge (a head strip's rule, a hint footer's) is a
+  **`DialogBar`** (`edge="top"` ruled underneath, `edge="bottom"` ruled above,
+  `dense` for a line of hints): the edge protocol's `edge` placement with its
+  pad, which steps out and pads back as one act, so it
+  spans the panel while its content stays on the dialog's text edge. Feature
+  code writes no class for it (quick find, version history and the command
+  palette use it). Two ways to get
   this wrong:
-  - **Bleed only a direct child of the panel.** The panel's `overflow-x-hidden`
+  - **A bar is a direct child of the panel.** The panel's `overflow-x-hidden`
     is what makes a bleed free; inside a nested `ScrollArea` (viewport
     `overflow: scroll` on both axes) the same class buys sideways scroll rather
     than a wider box.
   - **Never `<DialogContent className="rail-bleed">`.** It reads as the
     replacement for the old `padded={false}` and half-works, which is why it is
     worth naming: `rail-bleed` is `extend px`, so it *removes* the panel's own
-    `rail-lg` — the panel loses its inset (the intended half) and simultaneously
+    `part-dialog` — the panel loses its inset (the intended half) and simultaneously
     bleeds itself by its parent's step-out distance. Bleed the child, never the
     panel.
 - A dialog is **centered, not anchored**, so no positioner publishes
@@ -615,7 +625,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
 - Description: Global UI kit: the cn() class-merge util, the 14 shadcn/ui primitives (on a phone — `useIsPhone()`: a real phone, or a tab in Mobile view — popovers, menus, listboxes and dialogs draw as bottom sheets by themselves: full width, a scrim, a grabber a finger drags down to dismiss, clear of the home bar and lifted by the keyboard; `phone="anchored"` keeps one beside its anchor), BottomSheet (the same sheet used directly for an app panel, modal or not), DetentSheet (a sheet standing on the bottom edge of its box at peek / half / full — dragged between them, the view behind it live, its resting height reported for the padding of a map), the theme/app.css global stylesheet, and the ControlSize affordance-sizing context, and the page's input modality (pointer / keyboard) the focus-ring utilities read.
 - Web:
   - Contributes: `Core.Root` → `InputModalityTracker`
-  - Uses: 36 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 35 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/overlay/popup-open` ×5
     - `primitives/dom/gestures` ×4
     - `primitives/dom/after-layout` ×2
@@ -628,7 +638,6 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `ui/icons` ×2
     - `primitives/action-presentation/action-form.ActionFormShield`
     - `primitives/css/motion.useSizeMotion`
-    - `primitives/css/rail.useRailGuard`
     - `primitives/css/script-var.defineScriptVar`
     - `primitives/dom/auto-scroll/resize-anchor.useAnchorAcrossResize`
     - `primitives/dom/box-presence.generatesBox`
@@ -638,6 +647,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `primitives/overlay/portal-host.usePortalContainer`
     - `primitives/pane/back-claim.useClaimBack`
   - Exports (types):
+    - `BottomSheetLayout`
     - `ButtonIconSize`
     - `ControlSize`
     - `DensityControlled`
@@ -651,7 +661,6 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `PopoverHeldPadding`
     - `PopoverLayout`
     - `PopoverMaxHeight`
-    - `PopoverPadding`
     - `PopoverWidth`
     - `PortalForwardedAttrs`
     - `PortalForwardScopeValue`
@@ -682,6 +691,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `ControlSizeProvider`
     - `DetentSheet`
     - `Dialog`
+    - `DialogBar`
     - `DialogClose`
     - `DialogContent`
     - `DialogDescription`
@@ -722,7 +732,6 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `Popover`
     - `POPOVER_LAYOUT_SURFACE`
     - `POPOVER_MAX_HEIGHT`
-    - `POPOVER_PADDING`
     - `POPOVER_WIDTH`
     - `popoverAnchorLostSink`
     - `PopoverContent`

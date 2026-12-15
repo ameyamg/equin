@@ -143,7 +143,7 @@ it("the axis families still compose — disjoint properties AND disjoint vars", 
 // `cn(BASE, callerClassName)` — how every primitive actually composes.
 
 it("a caller's padding replaces a panel's rail rather than layering on it", () => {
-  // OverlayPanel: cn(…, POPOVER_PADDING[padding], …, className).
+  // A region class, then the caller: cn(…, "rail-lg", …, className).
   expect<string>(cn("rail-lg", "px-2")).toBe("px-2");
 });
 

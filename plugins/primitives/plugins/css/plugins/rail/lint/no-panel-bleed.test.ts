@@ -69,7 +69,7 @@ ruleTester.run("no-panel-bleed", rule, {
     },
     // The panel primitive itself.
     {
-      code: `const el = <OverlayPanel className="rail-bleed" padding="lg" />;`,
+      code: `const el = <OverlayPanel className="rail-bleed" surface="dialog" />;`,
       errors: [{ messageId: "panelBleed" }],
     },
     // Conditionally applied is still applied.

@@ -68,7 +68,7 @@ the `rail-*` utilities in `app.css` (see the RAIL section there, and
 |---|---|---|
 | `--rail-start` / `--rail-end` | `rail-<step>`, `rail-x-`, `rail-owe-` | the inline inset **already applied** between a child's content and my edge |
 | `--rail-owed-start` / `--rail-owed-end` | same three | the inline inset a follower must **still apply itself** — `0` from the paying classes, the step from `rail-owe-` |
-| `--rail-block-start` / `--rail-block-end` | `rail-<step>`, `rail-y-` | *my block padding*, per edge |
+| `--rail-block-start` / `--rail-block-end` | `rail-<step>`, `rail-y-` | *my block padding*, per edge. Read by nothing: the same classes say it as `--part-out-block-*` (below) |
 
 **`--rail-start` is what a bleeder cancels; `--rail-owed-*` is what a follower
 still pays.** They are two questions, and one number cannot answer both: in the
@@ -79,13 +79,16 @@ reads what is owed from the surface parts' edge protocol (`--part-owed-*`,
 which every rail class publishes beside the rail's pair); a bleed (`part-at-edge-pad`, legacy name `rail-bleed`) reads the protocol's
 step-out distance (`--part-out-edge-*`): what was applied on its own box, 0 in an owing region.
 
-A menu's body publishes none of these (`part-menu`: `OverlayPanel
-surface="menu"`). It sets them to `initial` and says its block padding as
-`--part-out-block-start` / `-end` and its rows' text indent as
-`--part-text-indent-start` / `-end`; every reader below reads the rail's
-variable first and the menu body's second.
+A floating panel's body publishes none of these (`OverlayPanel`: every
+menu, listbox, popover, dialog, sheet and card tooltip is a part: `part-menu`,
+`part-popover`, `part-dialog`, …). It sets them to `initial` and says its
+block padding as `--part-out-block-start` / `-end` and its rows' text indent
+as `--part-text-indent-start` / `-end`.
 
-The block pair exists for `scroll-edge-fade`'s sticky edge strips: a sticky inset
+**The block distance** (`--part-out-block-*`) is the edge protocol's block
+half, and the only block number anything reads: every box that pads a region
+on the block axis says it (a panel body, a part region, and each rail block
+class beside its `--rail-block-*`). It exists for `scroll-edge-fade`'s sticky edge strips: a sticky inset
 resolves against the **content** box, so a strip at `top: 0` parks the host's
 block padding short of the visible inner edge and scrolled content re-emerges
 unfaded in the last few pixels. The strip has to know a length the padding class

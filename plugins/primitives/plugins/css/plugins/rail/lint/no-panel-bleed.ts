@@ -7,8 +7,8 @@ const createRule = lintRuleCreator(import.meta.url);
 /**
  * A panel is never bled.
  *
- * A floating panel surface IS the region — its `padding` role is literally a
- * `rail-<step>` — so cancelling its own rail is always a mistake, whoever writes
+ * A floating panel surface IS the region — its body is a panel part in the
+ * rail classes' merge group — so cancelling its own inset is always a mistake, whoever writes
  * it. That total-ness is what makes this a rule rather than a heuristic: there
  * is no context in which `<DialogContent className="rail-bleed">` is correct.
  *
@@ -16,7 +16,7 @@ const createRule = lintRuleCreator(import.meta.url);
  * an escape absent from the type cannot be reached for. The muscle-memory
  * replacement is `className="rail-bleed"`, and it half-works, which is worse
  * than failing: `className` lands last, `rail-bleed` is in the `px` twmerge
- * group, so it STRIPS the panel's `rail-lg`. The panel loses its inset (visibly
+ * group, so it STRIPS the panel's `part-dialog`. The panel loses its inset (visibly
  * what the author wanted) while simultaneously acquiring negative inline margins
  * and `width: calc(100% + 0px)` against a rail that is now zero. It looks
  * approximately right in a screenshot and is wrong in the DOM — and every
@@ -47,8 +47,8 @@ const createRule = lintRuleCreator(import.meta.url);
  */
 
 /**
- * The closed set of panel surfaces — every box that opens the region by owning a
- * `padding` role (`POPOVER_PADDING` maps each role to one `rail-<step>`).
+ * The closed set of panel surfaces — every box that opens the region by being a
+ * panel part (`OverlayPanel surface`: `part-menu`, `part-popover`, `part-dialog`, …).
  *
  * `DropdownMenu*Content` is matched by pattern so `DropdownMenuSubContent` and
  * any future sibling are covered without an edit; the rest are named.
@@ -131,12 +131,12 @@ export default function buildRule({ CLASS_ATTRS }: LintToolkit) {
       type: "problem",
       docs: {
         description:
-          "Disallow `rail-bleed` / `part-at-edge-pad` on a floating panel surface. A panel IS the rail region, so bleeding it strips its own padding role and leaves every descendant reading a zero rail.",
+          "Disallow `rail-bleed` / `part-at-edge-pad` on a floating panel surface. A panel IS the region, so bleeding it strips its own inset and leaves every descendant reading no region of the panel's.",
       },
       schema: [],
       messages: {
         panelBleed:
-          "`{{token}}` on `{{surface}}` cancels the panel's OWN inset. A panel is the region: its `padding` role is a `rail-<step>`, and `{{token}}` shares that tailwind-merge group — so this strips the panel's inset AND leaves the panel stepping out of whatever region it is drawn in. Every descendant that follows or steps out then reads no region of the panel's. Bleed a BAND inside the panel instead — the header strip, the hairline, the row whose fill must reach the panel edge — and leave the panel its region.",
+          "`{{token}}` on `{{surface}}` cancels the panel's OWN inset. A panel is the region: its body is a panel part (`part-dialog`, `part-popover`, …), and `{{token}}` shares that tailwind-merge group — so this strips the panel's inset AND leaves the panel stepping out of whatever region it is drawn in. Every descendant that follows or steps out then reads no region of the panel's. Bleed a BAND inside the panel instead — the header strip, the hairline, the row whose fill must reach the panel edge — and leave the panel its region.",
       },
     },
     defaultOptions: [],

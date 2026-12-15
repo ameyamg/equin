@@ -178,7 +178,7 @@ function TooltipCardContent({
           render={
             <OverlayPanel
               width={wide ? "card-wide" : "card"}
-              padding="sm"
+              surface="tooltip-card"
               scroll={false}
             >
               {children}

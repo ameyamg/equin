@@ -73,7 +73,7 @@ below.
 | --- | --- |
 | `--rail-start` / `--rail-end` | the inset **already applied** between my content and the region edge. What a bleeder cancels. |
 | `--rail-owed-start` / `--rail-owed-end` | the inset a follower must **still apply itself**. `0` when the owner paid; the rail when it published without paying. |
-| `--rail-block-start` / `--rail-block-end` | block padding, per edge — `scroll-edge-fade`'s strips read them |
+| `--rail-block-start` / `--rail-block-end` | block padding, per edge. No reader left: each block class says the same number as the edge protocol's block distance (`--part-out-block-*`), which is what `scroll-edge-fade`, the overlay strips and `menu-field` read |
 | `--rail-edge` | `closed` (every region class: its content ends at a box edge — a card, a panel) or `open` (`rail-document`: a pane body that runs on). A grid table reads it to decide whether its bleeding last row keeps its closing rule |
 | `--rail-text-start` / `--rail-text-end` | where the region's TEXT starts: the rail, plus one row pad (`--pad-row-x`) in a row host. What a band or label re-applies |
 
@@ -213,13 +213,13 @@ nothing was applied on its box and it steps out by nothing.
 
 ## The region-owner rules (`lint/`)
 
-Three narrow rules, each naming its replacement
-(research/2026-11-09-global-surface-owned-inset.md):
+Two narrow rules, each naming its replacement
+(research/2026-11-09-global-surface-owned-inset.md). A third,
+`rail/no-unowned-overlay` (`padding="none"` on an overlay host), is deleted:
+no host takes a `padding` role any more, so the spelling is a type error (a
+child that is itself a complete surface is `layout="fill"`, a layout and
+not gated: such a panel has no inset, so each child picks its own).
 
-- `rail/no-unowned-overlay` — `padding="none"` on an overlay host. On the
-  popover hosts the spelling is gone (a type error: a child that is itself a
-  complete surface is `layout="fill"`, a layout like the others and not
-  gated); the rule still reaches a hand-written `OverlayPanel`.
 - `rail/no-adhoc-band` — one element with a top/bottom border and a `px-*` /
   `py-*`. A strip whose inline inset is the rail's (`rail-band`, `rail-bleed`,
   `part-at-text`, `rail-follow`) is not ad hoc.
@@ -270,7 +270,7 @@ and the only evidence is an inset applied twice or a box escaping its parent.
   scroll instead of a wider fill.
 
 **Never bleed a panel itself.** A panel *is* the region, so
-`<DialogContent className="rail-bleed">` strips its own `rail-lg` (same `px`
+`<DialogContent className="rail-bleed">` strips its own inset (`part-dialog`, same `px`
 tailwind-merge group, `className` last) and then bleeds by its parent's step-out distance: approximately right in a screenshot, wrong in the DOM. Enforced by
 `lint/no-panel-bleed`; a *band inside* the panel bleeds, the panel never does.
 
@@ -309,7 +309,6 @@ tailwind-merge group, `className` last) and then bleeds by its parent's step-out
     - `primitives/css/column`
     - `primitives/css/control-panel`
     - `primitives/css/layout-harness`
-    - `primitives/css/ui-kit`
     - `primitives/data-table`
     - `primitives/detail-sections`
 - Exemptions:
@@ -326,10 +325,8 @@ tailwind-merge group, `className` last) and then bleeds by its parent's step-out
     - `config_v2` (2 debt)
     - `conversations` (4 debt)
     - `debug` (2 debt)
-    - `history` (1 debt)
     - `primitives` (0 debt)
     - `reorder` (1 debt)
-    - `search` (1 debt)
     - `shell` (1 debt)
     - `tasks` (3 debt)
     - `ui` (0 debt)

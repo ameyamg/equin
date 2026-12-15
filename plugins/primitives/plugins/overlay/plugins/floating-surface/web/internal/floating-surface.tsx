@@ -114,7 +114,7 @@ interface FloatingSurfaceBase {
  * The body is a LAYOUT chosen by what the content is (`flow`, the default: the
  * theme's popover inset; `fill`: no inset, the content is a complete surface;
  * `rows`: a list of menu rows), or — held, each one a pixel move waiting for a
- * decision — a `padding` step on the rail. See `PopoverBody`.
+ * decision — a `padding` step (a held part, no rail). See `PopoverBody`.
  */
 export type FloatingSurfaceProps = FloatingSurfaceBase & PopoverBody;
 

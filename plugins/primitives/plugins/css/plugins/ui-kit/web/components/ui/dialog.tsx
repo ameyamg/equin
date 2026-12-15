@@ -248,30 +248,19 @@ function DialogContent({
             simply fills it: `POPOVER_WIDTH.content` (the default role) is the
             empty string, so the `w-full` here is unopposed.
 
-            `padding="lg"` is FIXED, and there is no `padded` prop to switch it
-            off: the panel owns the region's edge, so it owns the rail (see the
-            rail contract in app.css). A flush caller does not turn the region
-            off — the child that must reach the panel edge (a header band's
-            rule, a footer's) says so itself with `part-at-edge-pad` in a
-            primitive (`rail-bleed` in the feature dialogs that predate it),
-            which steps out and pads back as one indivisible act, so its content stays
-            on the same rail as everything else. Absent-from-the-type rather
+            The inset is the dialog part's (`surface="dialog"`: the `lg` step
+            on every side, app.css "THE DIALOG BODY"), and there is no prop to
+            switch it off: the panel owns the region's edge. A flush caller
+            does not turn the region off — the child that must reach the
+            panel edge (a header band's rule, a footer's) is a `DialogBar`
+            below, which steps out and pads back as one indivisible act, so
+            its content stays on the same text edge as everything else. Absent-from-the-type rather
             than defaulted-in-it is the same move `ControlPanelPopover` makes
             with `width`: an escape that has no spelling cannot be reached for
-            by accident.
-
-            Two caveats before reaching for it. Bleed only a DIRECT child of the
-            panel: the panel's own `overflow-x-hidden` is what makes a bleed free
-            — inside a nested `ScrollArea` (viewport `overflow: scroll` on both
-            axes) the same class buys sideways scroll instead of a wider box. And
-            never put it in this component's own `className`, however much it
-            looks like the replacement for the old `padded={false}`:
-            either class is `extend px`, so it would REMOVE the `rail-lg` below
-            it, leaving the panel un-inset (the intended half) and also bleeding
-            against a rail that is now zero. */}
+            by accident. */}
           <OverlayPanel
             data-slot="dialog-panel"
-            padding="lg"
+            surface="dialog"
             {...(sheet ? { sheet: "body" as const } : {})}
             className={cn("w-full", className)}
           >
@@ -308,6 +297,55 @@ function DialogContent({
   );
 }
 
+/**
+ * A bar of a dialog: a strip whose hairline runs the dialog's whole width
+ * while its content stays on the dialog's text edge (the edge protocol's
+ * `edge` placement with its pad). `edge="top"` is a head strip — a search
+ * field over the list it filters, a title over a two-pane body — ruled
+ * underneath; `edge="bottom"` is a foot strip (a hint line, actions), ruled
+ * above. The one way a child of a dialog reaches the panel's edge: the panel
+ * has no padding to switch off.
+ *
+ * Never inside a nested scroller: the panel's `overflow-x-hidden` is what
+ * makes stepping out free (a direct child of `DialogContent`, or of a
+ * `Column` header in it). Inside a `ScrollArea` (viewport
+ * `overflow: scroll` on both axes) the same step buys sideways scroll
+ * instead of a wider box.
+ */
+function DialogBar({
+  edge = "top",
+  dense = false,
+  row = false,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & {
+  /** Which end of the dialog the bar stands at; default `top`. */
+  edge?: "top" | "bottom";
+  /** A line of hints rather than controls: the `xs` block room. */
+  dense?: boolean;
+  /**
+   * The bar's children are ONE line (a field and a button beside it): the
+   * bar itself is the row. Not a `Stack` inside it: a `Stack` ends the edge
+   * protocol for its children, and a menu search field reads it to know it
+   * already stands on an inset (it would add its own `sm` room again).
+   */
+  row?: boolean;
+}) {
+  return (
+    <div
+      data-slot="dialog-bar"
+      className={cn(
+        edge === "top" ? "border-b" : "border-t",
+        "part-at-edge-pad",
+        dense ? "py-xs" : "py-sm",
+        row && "flex min-w-0 flex-row items-center gap-xs",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
@@ -338,6 +376,7 @@ export {
   DialogPortal,
   DialogOverlay,
   DialogContent,
+  DialogBar,
   DialogTitle,
   DialogDescription,
 };

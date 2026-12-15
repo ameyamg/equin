@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import {
   Button,
   Dialog,
+  DialogBar,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -260,18 +261,15 @@ function HistoryPanes({
     <Column
       className="h-full"
       header={
-        // The panel owns the inset (its `lg` rail is exactly the `px-lg`
-        // this band used to apply), so the band applies none of its own
-        // and BLEEDS instead: its rule spans the whole panel while the
-        // title lands back on the panel's rail. Safe here — the band is a
-        // direct child of the panel, whose `overflow-x-hidden` clips a
-        // bleed, unlike a child of an inner ScrollArea.
-        <div className="border-b rail-bleed py-sm">
+        // The dialog owns the inset, so the head strip is its bar: the
+        // rule spans the whole panel while the title stays on the
+        // dialog's text edge.
+        <DialogBar>
           <DialogTitle>Version history</DialogTitle>
           <DialogDescription>
             Browse past versions and restore any of them.
           </DialogDescription>
-        </div>
+        </DialogBar>
       }
       scrollBody={false}
       body={

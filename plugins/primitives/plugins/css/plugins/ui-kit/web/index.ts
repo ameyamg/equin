@@ -14,11 +14,9 @@ export { SURFACE_LEVELS, type SurfaceLevel } from "./theme/surface";
 
 export {
   POPOVER_WIDTH,
-  POPOVER_PADDING,
   POPOVER_LAYOUT_SURFACE,
   POPOVER_MAX_HEIGHT,
   type PopoverWidth,
-  type PopoverPadding,
   type PopoverLayout,
   type PopoverBody,
   type PopoverHeldPadding,
@@ -70,6 +68,7 @@ export {
   DialogPortal,
   DialogOverlay,
   DialogContent,
+  DialogBar,
   DialogTitle,
   DialogDescription,
 } from "./components/ui/dialog";
@@ -147,7 +146,10 @@ export {
   SheetTitle,
   SheetDescription,
 } from "./components/ui/sheet";
-export { BottomSheet } from "./components/ui/bottom-sheet";
+export {
+  BottomSheet,
+  type BottomSheetLayout,
+} from "./components/ui/bottom-sheet";
 export {
   DetentSheet,
   type DetentSheetProps,

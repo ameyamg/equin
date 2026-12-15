@@ -1107,9 +1107,10 @@
  *    pixels (and the first row at the top, by the same geometry). A shadow is the
  *    one thing that reaches across it for free — see the strips below. The
  *    gradient's stops are offset by the same length to match, so the ramp OVER
- *    CONTENT is identical at every padding role. That length is `--rail-block-start`
- *    at the top and `--rail-block-end` at the bottom — the block half of the rail
- *    the host's own padding class published (THE RAIL, below), exactly as
+ *    CONTENT is identical at every padding role. That length is `--part-out-block-start`
+ *    at the top and `--part-out-block-end` at the bottom — the block distance
+ *    of the edge protocol, said by whatever padded the host (THE BLOCK
+ *    DISTANCE, below), exactly as
  *    `SURFACE_LEVELS` publishes `--chrome-mask`. So the fade fits any padding
  *    role, present and future, with no per-role wiring here. PER EDGE, not one
  *    shared number: a host with asymmetric block padding would otherwise have one
@@ -1226,13 +1227,13 @@
    * the rail it reaches across, which edge it sticks to, which way its gradient
    * runs, and which way its shadow bleeds. Everything else they SHARE, above. */
   &::before {
-    --scroll-fade-pad: var(--rail-block-start, var(--part-out-block-start, 0px));
+    --scroll-fade-pad: var(--part-out-block-start, 0px);
     top: 0;
     background: linear-gradient(to bottom, var(--scroll-fade-stops));
     box-shadow: 0 calc(-1 * var(--scroll-fade-pad)) 0 0 var(--chrome-mask);
   }
   &::after {
-    --scroll-fade-pad: var(--rail-block-end, var(--part-out-block-end, 0px));
+    --scroll-fade-pad: var(--part-out-block-end, 0px);
     bottom: 0;
     background: linear-gradient(to top, var(--scroll-fade-stops));
     box-shadow: 0 var(--scroll-fade-pad) 0 0 var(--chrome-mask);
@@ -1796,26 +1797,26 @@
  * @twmerge group sg-rail-x excludes: px pr pl
  * @twmerge group sg-rail-y excludes: py pt pb */
 /* @ramp families: rail rail-x rail-y rail-owe */
-@utility rail-none { --rail-edge: closed; --rail-start: 0px;              --rail-end: 0px; --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));              --rail-block-start: 0px;              --rail-block-end: 0px;              --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-2xs  { --rail-edge: closed; --rail-start: var(--space-2xs); --rail-end: var(--space-2xs); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --rail-block-start: var(--space-2xs); --rail-block-end: var(--space-2xs); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-xs   { --rail-edge: closed; --rail-start: var(--space-xs);  --rail-end: var(--space-xs); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-xs);  --rail-block-end: var(--space-xs);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-xsm  { --rail-edge: closed; --rail-start: var(--space-xsm);  --rail-end: var(--space-xsm); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-xsm);  --rail-block-end: var(--space-xsm);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-sm   { --rail-edge: closed; --rail-start: var(--space-sm);  --rail-end: var(--space-sm); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-sm);  --rail-block-end: var(--space-sm);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-smd  { --rail-edge: closed; --rail-start: var(--space-smd);  --rail-end: var(--space-smd); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-smd);  --rail-block-end: var(--space-smd);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-md   { --rail-edge: closed; --rail-start: var(--space-md);  --rail-end: var(--space-md); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-md);  --rail-block-end: var(--space-md);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-lg   { --rail-edge: closed; --rail-start: var(--space-lg);  --rail-end: var(--space-lg); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-lg);  --rail-block-end: var(--space-lg);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-xl   { --rail-edge: closed; --rail-start: var(--space-xl);  --rail-end: var(--space-xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-xl);  --rail-block-end: var(--space-xl);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-2xl  { --rail-edge: closed; --rail-start: var(--space-2xl); --rail-end: var(--space-2xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --rail-block-start: var(--space-2xl); --rail-block-end: var(--space-2xl); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
+@utility rail-none { --rail-edge: closed; --rail-start: 0px;              --rail-end: 0px; --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));              --rail-block-start: 0px;              --rail-block-end: 0px;              --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
+@utility rail-2xs  { --rail-edge: closed; --rail-start: var(--space-2xs); --rail-end: var(--space-2xs); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --rail-block-start: var(--space-2xs); --rail-block-end: var(--space-2xs); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
+@utility rail-xs   { --rail-edge: closed; --rail-start: var(--space-xs);  --rail-end: var(--space-xs); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-xs);  --rail-block-end: var(--space-xs);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
+@utility rail-xsm  { --rail-edge: closed; --rail-start: var(--space-xsm);  --rail-end: var(--space-xsm); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-xsm);  --rail-block-end: var(--space-xsm);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
+@utility rail-sm   { --rail-edge: closed; --rail-start: var(--space-sm);  --rail-end: var(--space-sm); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-sm);  --rail-block-end: var(--space-sm);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
+@utility rail-smd  { --rail-edge: closed; --rail-start: var(--space-smd);  --rail-end: var(--space-smd); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-smd);  --rail-block-end: var(--space-smd);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
+@utility rail-md   { --rail-edge: closed; --rail-start: var(--space-md);  --rail-end: var(--space-md); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-md);  --rail-block-end: var(--space-md);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
+@utility rail-lg   { --rail-edge: closed; --rail-start: var(--space-lg);  --rail-end: var(--space-lg); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-lg);  --rail-block-end: var(--space-lg);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
+@utility rail-xl   { --rail-edge: closed; --rail-start: var(--space-xl);  --rail-end: var(--space-xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad));  --rail-block-start: var(--space-xl);  --rail-block-end: var(--space-xl);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
+@utility rail-2xl  { --rail-edge: closed; --rail-start: var(--space-2xl); --rail-end: var(--space-2xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --rail-block-start: var(--space-2xl); --rail-block-end: var(--space-2xl); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
 /* The `panel` padding role (`PopoverContent` / `OverlayPanel`'s default): the
  * theme's popover inset (`--popover-pad`, density group, default the `md` step). */
-@utility rail-panel { --rail-edge: closed; --rail-start: var(--popover-pad); --rail-end: var(--popover-pad); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --rail-block-start: var(--popover-pad); --rail-block-end: var(--popover-pad); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
+@utility rail-panel { --rail-edge: closed; --rail-start: var(--popover-pad); --rail-end: var(--popover-pad); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --rail-block-start: var(--popover-pad); --rail-block-end: var(--popover-pad); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
 /* The `document` region: a body read as a
  * document — the density group's reading inset (`documentPadX`, default the
  * `lg` step; `documentPadTop` / `documentPadBottom`, default `md`), the same
  * margins a rendered Markdown file wears. It is the one OPEN region
  * (`--rail-edge: open`): its content runs on into the page rather than ending at
  * a box edge, which every other region publishes as `closed`. */
-@utility rail-document { --rail-edge: open; --rail-start: var(--document-pad-x); --rail-end: var(--document-pad-x); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --rail-block-start: var(--document-pad-top); --rail-block-end: var(--document-pad-bottom); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: open; } /* twmerge: sg-rail */
+@utility rail-document { --rail-edge: open; --rail-start: var(--document-pad-x); --rail-end: var(--document-pad-x); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --rail-block-start: var(--document-pad-top); --rail-block-end: var(--document-pad-bottom); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: open; } /* twmerge: sg-rail */
 /* The inline axis on its own — the rail proper, and the member almost every
  * region actually wants (a pane opens a horizontal region; its vertical rhythm
  * is a different decision). */
@@ -1872,16 +1873,16 @@
  * edge strips cannot reach a padded edge they are unable to measure. There is
  * no owed twin on this axis: `rail-follow` is the only reader of the owed pair
  * and it is inline-only. */
-@utility rail-y-none { --rail-block-start: 0px;              --rail-block-end: 0px;              padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-2xs  { --rail-block-start: var(--space-2xs); --rail-block-end: var(--space-2xs); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-xs   { --rail-block-start: var(--space-xs);  --rail-block-end: var(--space-xs);  padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-xsm  { --rail-block-start: var(--space-xsm);  --rail-block-end: var(--space-xsm);  padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-sm   { --rail-block-start: var(--space-sm);  --rail-block-end: var(--space-sm);  padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-smd  { --rail-block-start: var(--space-smd);  --rail-block-end: var(--space-smd);  padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-md   { --rail-block-start: var(--space-md);  --rail-block-end: var(--space-md);  padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-lg   { --rail-block-start: var(--space-lg);  --rail-block-end: var(--space-lg);  padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-xl   { --rail-block-start: var(--space-xl);  --rail-block-end: var(--space-xl);  padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-2xl  { --rail-block-start: var(--space-2xl); --rail-block-end: var(--space-2xl); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
+@utility rail-y-none { --rail-block-start: 0px;              --rail-block-end: 0px;              --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
+@utility rail-y-2xs  { --rail-block-start: var(--space-2xs); --rail-block-end: var(--space-2xs); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
+@utility rail-y-xs   { --rail-block-start: var(--space-xs);  --rail-block-end: var(--space-xs);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
+@utility rail-y-xsm  { --rail-block-start: var(--space-xsm);  --rail-block-end: var(--space-xsm);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
+@utility rail-y-sm   { --rail-block-start: var(--space-sm);  --rail-block-end: var(--space-sm);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
+@utility rail-y-smd  { --rail-block-start: var(--space-smd);  --rail-block-end: var(--space-smd);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
+@utility rail-y-md   { --rail-block-start: var(--space-md);  --rail-block-end: var(--space-md);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
+@utility rail-y-lg   { --rail-block-start: var(--space-lg);  --rail-block-end: var(--space-lg);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
+@utility rail-y-xl   { --rail-block-start: var(--space-xl);  --rail-block-end: var(--space-xl);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
+@utility rail-y-2xl  { --rail-block-start: var(--space-2xl); --rail-block-end: var(--space-2xl); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
 
 /* THE ESCAPE — and the only one. A child that must reach the region's inner
  * edge (a row whose hover fill reads as a row; a hairline that spans the panel)
@@ -2618,13 +2619,12 @@
      instead (below). */
   /* Where nothing was applied (no region, a region that owes, under a padder
      that is no region) the distance is 0 and the room is the whole `sm` step.
-     The block half reads the rail's block pair (the hosts still on the rail),
-     then a menu body's own (`--part-out-block-start`, `part-menu`): the
-     protocol carries no block distance. */
+     The block half reads the protocol's block distance
+     (`--part-out-block-start`, THE BLOCK DISTANCE). */
   margin-inline: max(0px, calc(var(--space-sm) - var(--part-out-edge-start)))
     max(0px, calc(var(--space-sm) - var(--part-out-edge-end)));
   &:first-child {
-    margin-block-start: max(0px, calc(var(--space-sm) - var(--rail-block-start, var(--part-out-block-start, var(--space-sm)))));
+    margin-block-start: max(0px, calc(var(--space-sm) - var(--part-out-block-start, var(--space-sm))));
   }
   &:has(+ [data-slot="separator"]) {
     margin-block-end: var(--space-xs);
@@ -3344,8 +3344,7 @@
  *
  *   --part-out-block-start / -end   how far out the body's edge is on the
  *       block axis: what its sticky strips, its edge fades and a search
- *       field's room above itself reach across. Read after the rail's block
- *       pair, which the hosts still on the rail publish.
+ *       field's room above itself reach across (THE BLOCK DISTANCE, below).
  *   --part-text-indent-start / -end   how far in the rows' TEXT is from the
  *       body's content edge: the row pad. What the header strip pads by on
  *       top of its step-out (`part-at-edge-text`) and what loose text takes
@@ -3438,6 +3437,108 @@
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
   --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
+/* THE DIALOG BODY: `part-dialog` is the body of a dialog (`DialogContent`)
+ * and of a sheet that stands in for one (`BottomSheet layout="dialog"`: the
+ * phone action button's sheets). Loose content on `text`, the `lg` step from
+ * the panel's edge on every side: a dialog is a page laid over the page, so
+ * it stands one step further in than a popover. What `rail-lg` was. A bar of
+ * the dialog (`DialogBar`: a search field over a rule, a title strip, a hint
+ * footer) is the `edge` placement with its pad (`part-at-edge-pad`): its
+ * hairline spans the panel, its content stays on `text`. */
+@utility part-dialog {
+  /* twmerge: sg-rail */
+  padding-block: var(--space-lg);
+  padding-inline: var(--space-lg) var(--space-lg);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-lg); --part-out-edge-end: var(--space-lg);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--space-lg); --part-out-block-end: var(--space-lg);
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
+/* THE CARD TOOLTIP: `part-tooltip-card` is the body of a hover card drawn as
+ * a tooltip (`TooltipCardContent`): one subject described in a few lines, the
+ * `sm` step from its edge. What `rail-sm` was on that host. */
+@utility part-tooltip-card {
+  /* twmerge: sg-rail */
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-sm) var(--space-sm);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-sm); --part-out-edge-end: var(--space-sm);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--space-sm); --part-out-block-end: var(--space-sm);
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
+/* THE HELD BODIES: a popover whose inset is a step no layout has
+ * (`PopoverHeldPadding`, popover-width.ts). Each such site needs a decision
+ * (which layout it becomes is a move of its pixels), so until then its body
+ * keeps the step. It is a part all the same: it pays the step, says it
+ * through the edge protocol and PUBLISHES NO RAIL, so the decision no longer
+ * holds the rail. Debt, shrink-only: `OverlayPanel` alone writes these, for
+ * a host's held `padding`; a class goes with its last site.
+ * Compensates for: a step where a layout belongs
+ * (research/2026-12-07-global-one-spacing-system-rail-deletion.md, "Held:
+ * sites still on a `padding` step"). */
+@utility part-held-2xs {
+  /* twmerge: sg-rail */
+  padding-block: var(--space-2xs);
+  padding-inline: var(--space-2xs) var(--space-2xs);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-2xs); --part-out-edge-end: var(--space-2xs);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--space-2xs); --part-out-block-end: var(--space-2xs);
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
+@utility part-held-sm {
+  /* twmerge: sg-rail */
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-sm) var(--space-sm);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-sm); --part-out-edge-end: var(--space-sm);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--space-sm); --part-out-block-end: var(--space-sm);
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
+@utility part-held-lg {
+  /* twmerge: sg-rail */
+  padding-block: var(--space-lg);
+  padding-inline: var(--space-lg) var(--space-lg);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-lg); --part-out-edge-end: var(--space-lg);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--space-lg); --part-out-block-end: var(--space-lg);
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
+/* `part-held-rows`, beside a held body whose content is padded rows (what
+ * `rail-rows` said on the rail): the rows' text indent, so the header and
+ * footer strips and loose text line up with the rows' text, as in a menu.
+ * Same specificity as the held bodies: it wins because Tailwind emits a
+ * utility that sets only custom properties after one that pads (as
+ * `part-listbox` over `part-menu`); the built sheet is where to check. */
+@utility part-held-rows { --part-text-indent-start: var(--pad-row-x); --part-text-indent-end: var(--pad-row-x); } /* twmerge: standalone -- a held row host's text-indent declaration; it composes with the held body it qualifies. */
+/* THE BLOCK DISTANCE: `--part-out-block-start` / `-end`, the edge protocol's
+ * block half. How far out the edge of the nearest PADDED SCROLLER's box is on
+ * the block axis, from its content edge: what a sticky strip pins across
+ * (`pin-overlay-*`, `my-overlay-*`, `mt-overlay-edge`), what an edge fade's
+ * shadow covers (`scroll-edge-fade`) and what a search field tops up to the
+ * `sm` step (`menu-field`). Said by every box that pads a region on the block
+ * axis: the panel bodies above, a part region (`parts.css`), and for as long
+ * as the rail exists its block classes (`rail-<step>`, `rail-y-<step>`,
+ * `rail-panel`, `rail-document`), each beside the `--rail-block-*` it
+ * publishes. Nothing reads the rail's block pair any more. Unregistered, so
+ * "nobody padded" stays unset and each reader's fallback (0, or the `sm`
+ * step for the field) applies. A part's own region pads INSIDE its scroller
+ * and holds its bars outside it, so there the distance is the region's and
+ * its scroller says 0 (`parts.css`, the popover skin). */
 /* THE STRIP: `part-at-edge-text` is the `edge` placement with the `text` one
  * (the plan's reading of `rail-band`): the box steps out to the region's edge
  * and pads back what it stepped out by PLUS the row host's text indent
@@ -3574,22 +3675,21 @@
  * the room around it (the rows are the caller's), so the element carries it as a
  * named role reading the ramp. `my-menu-separator`: the hairline between runs of
  * menu rows. `my-overlay-header`: a panel's sticky header bleeding up through the
- * panel's own block padding (`--rail-block-start`, published by whatever rail
- * role the panel is on; on the menu part, the body's `--part-out-block-start`) and spacing the first item off its border. */
+ * panel's own block padding (`--part-out-block-start`, THE BLOCK DISTANCE) and spacing the first item off its border. */
 @utility my-menu-separator { margin-block: var(--space-xs); } /* twmerge: standalone -- the room around a menu hairline; no other margin class sits beside it. */
-@utility my-overlay-header { margin-block: calc(-1 * var(--rail-block-start, var(--part-out-block-start, 0px))) var(--space-xs); } /* twmerge: standalone -- a panel header's block bleed through the panel padding plus the room under it; no other margin class sits beside it. */
+@utility my-overlay-header { margin-block: calc(-1 * var(--part-out-block-start, 0px)) var(--space-xs); } /* twmerge: standalone -- a panel header's block bleed through the panel padding plus the room under it; no other margin class sits beside it. */
 /* `my-overlay-footer`: the header's mirror — a panel's sticky footer bleeding
- * down through the panel's block padding (`--rail-block-end`), with the room
+ * down through the panel's block padding (`--part-out-block-end`), with the room
  * above it that spaces it off the last item. */
-@utility my-overlay-footer { margin-block: var(--space-xs) calc(-1 * var(--rail-block-end, var(--part-out-block-end, 0px))); } /* twmerge: standalone -- a panel footer's block bleed through the panel padding plus the room above it; no other margin class sits beside it. */
+@utility my-overlay-footer { margin-block: var(--space-xs) calc(-1 * var(--part-out-block-end, 0px)); } /* twmerge: standalone -- a panel footer's block bleed through the panel padding plus the room above it; no other margin class sits beside it. */
 /* Where a panel's sticky strips pin, and the top strip of a sheet that has no
  * header: at the panel's true edge, through its block padding. A sticky box
  * pins at its scroller's PADDING edge, so `top: 0` would leave a strip of the
  * panel's block padding above a pinned header where scrolled rows show
  * through. The same block distance as the two utilities above. */
-@utility pin-overlay-top { top: calc(-1 * var(--rail-block-start, var(--part-out-block-start, 0px))); } /* twmerge: standalone -- a sticky strip's pin offset; no other inset class sits beside it. */
-@utility pin-overlay-bottom { bottom: calc(-1 * var(--rail-block-end, var(--part-out-block-end, 0px))); } /* twmerge: standalone -- a sticky strip's pin offset; no other inset class sits beside it. */
-@utility mt-overlay-edge { margin-top: calc(-1 * var(--rail-block-start, var(--part-out-block-start, 0px))); } /* twmerge: standalone -- a sheet's top strip bleeding up through the panel's block padding; `my-overlay-header` beside it says the same top margin. */
+@utility pin-overlay-top { top: calc(-1 * var(--part-out-block-start, 0px)); } /* twmerge: standalone -- a sticky strip's pin offset; no other inset class sits beside it. */
+@utility pin-overlay-bottom { bottom: calc(-1 * var(--part-out-block-end, 0px)); } /* twmerge: standalone -- a sticky strip's pin offset; no other inset class sits beside it. */
+@utility mt-overlay-edge { margin-top: calc(-1 * var(--part-out-block-start, 0px)); } /* twmerge: standalone -- a sheet's top strip bleeding up through the panel's block padding; `my-overlay-header` beside it says the same top margin. */
 
 /* Semantic typography role utilities — the single source of truth for text
  * hierarchy (Text primitive). Each role is a frozen bundle of size + line-height
@@ -4115,11 +4215,11 @@
   [data-overlay-panel] [data-theme-scope] {
     @apply surface-roles-overlay;
     }
-  /* …and it stands in that panel's region: inside a panel that is a part
-     (it publishes no rail) the scope root's floor above would read "no rail"
-     as "no surface" and owe the chrome pad. What is owed there is what the
-     panel's region says, unchanged by a theme boundary. */
-  [data-overlay-panel]:where(.part-menu, .part-popover, .part-bare, .part-capsule) [data-theme-scope] {
+  /* …and it stands in that panel's region: every floating panel is a part
+     (it publishes no rail), so the scope root's floor above would read "no
+     rail" as "no surface" and owe the chrome pad. What is owed there is what
+     the panel's region says, unchanged by a theme boundary. */
+  [data-overlay-panel] [data-theme-scope] {
     --part-owed-start: inherit;
     --part-owed-end: inherit;
     }

@@ -157,6 +157,8 @@
   --rail-end: 0px;
   --rail-block-start: 0px;
   --rail-block-end: 0px;
+  --part-out-block-start: 0px;
+  --part-out-block-end: 0px;
 }
 /* As a pane, and as every popover before the part: no scrollbar gutter is
    reserved, in the body or the bars. */
@@ -425,6 +427,10 @@
   --rail-owed-end: 0px;
   --rail-block-start: var(--part-block-start);
   --rail-block-end: var(--part-block-end);
+  /* The block half of the edge protocol: what a sticky strip, an edge fade
+     or a search field reaches across (app.css, "THE BLOCK DISTANCE"). */
+  --part-out-block-start: var(--part-block-start);
+  --part-out-block-end: var(--part-block-end);
   display: flex;
   flex-direction: column;
   gap: var(--part-gap);
@@ -536,8 +542,8 @@
   --rail-owed-end: initial;
   --rail-block-start: initial;
   --rail-block-end: initial;
-  /* A menu body's own pair of extras (ui-kit's `part-menu`): a region
-     opened inside a menu is not that menu's rows. */
+  /* The block distance of whatever is above (a panel body, a rail block
+     class): a region says its own, or none. */
   --part-out-block-start: initial;
   --part-out-block-end: initial;
   --part-text-indent-start: initial;

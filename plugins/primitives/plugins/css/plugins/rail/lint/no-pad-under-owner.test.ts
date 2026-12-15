@@ -22,9 +22,9 @@ ruleTester.run("no-pad-under-owner", rule, {
     {
       code: `const el = <Column inset="sm" header={<div className="pt-sm" />} />;`,
     },
-    // A `none` panel is no owner (no-unowned-overlay's business).
+    // A `fill` panel is no owner.
     {
-      code: `const el = <PopoverContent padding="none"><div className="p-sm" /></PopoverContent>;`,
+      code: `const el = <PopoverContent layout="fill"><div className="p-sm" /></PopoverContent>;`,
     },
     // Only the ROOT of the content: a nested element's padding is its own.
     {

@@ -9,7 +9,6 @@
   - Exempts itself from:
     - `surface-parts/no-spacing-in-feature` — `.` (debt)
     - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
-    - `rail/no-rail-in-feature` — `plugins/quick-find/web/components/quick-find-dialog.tsx` (debt)
 - Sub-plugins:
   - **`engine`** — Domain-agnostic indexed full-text search substrate: search_documents table (tsvector GIN), generic index API, the live search.results typed-query value, and the GET /api/search endpoint.
   - **`find-in-surface`** — Ctrl+F inside one surface: <FindScope> around a <FindRoot> (the searched region, as drawn — no box of its own) and a <FindBar label> (pinned top-right in a non-scrolling overlay). Every match…

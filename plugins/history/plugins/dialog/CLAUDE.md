@@ -9,8 +9,8 @@
   - Slots: `item-actions`
   - Slot contributors: `item-actions` ← `history.dialog`
   - Contributes: `item-actions` "restore" → `RestoreVersionAction`
-  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/css/ui-kit` ×6
+  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/css/ui-kit` ×7
     - `primitives/data-view` ×6
     - `network/live` ×2
     - `primitives/css/spacing` ×2
@@ -24,9 +24,7 @@
   - Exports (types): `VersionHistoryDialogProps`
   - Exports (values): `VersionHistoryDialog`
 - Cross-plugin:
-  - Uses tokens:
-    - `ui/tokens/density --space-sm`
-    - `ui/tokens/shape --spacing`
+  - Uses tokens: `ui/tokens/shape --spacing`
   - Imported by:
     - `apps/flashcards/home`
     - `apps/pages/history`

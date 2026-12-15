@@ -26,7 +26,7 @@ const createRule = lintRuleCreator(import.meta.url);
  * `border-y`, any variant that styles the element itself) and an inline or
  * block padding class (`px-*` / `py-*`). A strip whose inline inset is the
  * RAIL's — `rail-band` (the band mechanics themselves: the panel strips,
- * `Band`), `rail-bleed` / `part-at-edge-pad` (the escape: step out and pad back) or
+ * `Band`), `rail-bleed` / `part-at-edge-pad` (the escape: step out and pad back), `part-at-edge-text` (a panel's strip: out to the edge, back to its text) or
  * `rail-follow` / `part-at-text` (pay what the region owes) — picked no inset by hand, so it is not a recipe.
  * A border colour, width or style class (`border-transparent`,
  * `border-dashed`, `border-b-2`) is not an edge and does not count.
@@ -39,6 +39,7 @@ const RAIL_INSET = new Set([
   "rail-band",
   "rail-bleed",
   "part-at-edge-pad",
+  "part-at-edge-text",
   "rail-follow",
   "part-at-text",
 ]);

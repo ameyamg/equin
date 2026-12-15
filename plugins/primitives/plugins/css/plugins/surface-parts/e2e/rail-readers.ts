@@ -379,12 +379,11 @@ async function probe(page: Page): Promise<Report> {
       // no rail number to compare with. A box that still reads the rail
       // there (a band, a bleed) lands on its fallback: counted, and the run
       // fails (`MENU_RAIL_READER`).
-      // The same for every floating panel on a part (`part-popover`,
-      // `part-bare`, `part-capsule`), except under something inside it that
+      // The same for every floating panel (`OverlayPanel`: each is a part,
+      // dialogs and sheets included), except under something inside it that
       // publishes the rail again (a surface part's region).
       const inMenu =
-        el.closest(".part-menu, .part-popover, .part-bare, .part-capsule") !==
-          null &&
+        el.closest("[data-overlay-panel]") !== null &&
         getComputedStyle(el).getPropertyValue("--rail-start").trim() === "";
       const parent = el.parentElement ?? el;
       const cl = el.classList;

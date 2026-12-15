@@ -76,7 +76,7 @@ function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
     <SelectPrimitive.Group
       data-slot="select-group"
       // No inset of its own: the panel opens the region (see `SelectContent`),
-      // so a group lives in it and its items land on the rail by doing nothing.
+      // so a group lives in it and its items land on the panel's edge by doing nothing.
       className={cn("scroll-my-1", className)}
       {...props}
     />

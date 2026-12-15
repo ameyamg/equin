@@ -4,17 +4,28 @@ import { useHoldDragDismiss } from "@plugins/primitives/plugins/css/plugins/ui-k
 import { MenuSurfaceProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/menu-surface";
 import { usePortalForwardedAttrs } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/portal-forward";
 import { usePopupOpenMirror } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/popup-open-mirror";
-import { OverlayPanel } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/overlay-panel";
+import {
+  OverlayPanel,
+  type OverlayPanelSurface,
+} from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/overlay-panel";
 import {
   SHEET_SCRIM,
   SheetHostProvider,
   closeVia,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/sheet-form";
-import type { PopoverPadding } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/popover-width";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/lib/utils";
 import { useElementSize } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { useReserveBottom } from "@plugins/primitives/plugins/dom/plugins/viewport-insets/web";
 import { usePortalContainer } from "@plugins/primitives/plugins/overlay/plugins/portal-host/web";
+
+/** How a `BottomSheet`'s body meets its edges (see its `layout`). */
+export type BottomSheetLayout = "flow" | "fill" | "dialog";
+
+const SHEET_LAYOUT_SURFACE = {
+  flow: "popover",
+  fill: "bare",
+  dialog: "dialog",
+} as const satisfies Record<BottomSheetLayout, OverlayPanelSurface>;
 
 /**
  * A sheet risen from the bottom edge — the phone's panel. The same sheet
@@ -40,7 +51,7 @@ export function BottomSheet({
   finalFocus,
   header,
   footer,
-  padding = "panel",
+  layout = "flow",
   className,
   children,
 }: {
@@ -55,8 +66,17 @@ export function BottomSheet({
   header?: React.ReactNode;
   /** Pinned at the foot. */
   footer?: React.ReactNode;
-  /** Padding role of the body; default `panel`. */
-  padding?: PopoverPadding;
+  /**
+   * How the body meets the sheet's edges, by what the content is; default
+   * `flow`.
+   *
+   * - `flow`: loose content on the theme's popover inset.
+   * - `fill`: one child that is a complete surface or runs edge to edge (a
+   *   list with its own gutter, a pane): no inset.
+   * - `dialog`: the sheet stands in for a dialog (a list of actions, a
+   *   form): the dialog's inset.
+   */
+  layout?: BottomSheetLayout;
   /** Plain override class landing LAST on the sheet. */
   className?: string;
   children: React.ReactNode;
@@ -110,7 +130,7 @@ export function BottomSheet({
               render={
                 <OverlayPanel
                   sheet="popup"
-                  padding={padding}
+                  surface={SHEET_LAYOUT_SURFACE[layout]}
                   header={header}
                   footer={footer}
                   className={cn(

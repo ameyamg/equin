@@ -1,6 +1,7 @@
 import {
   cn,
   Dialog,
+  DialogBar,
   DialogContent,
   ScrollArea,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -164,12 +165,10 @@ function CommandPaletteBody({
 
   return (
     <>
-      {/* The dialog panel owns the inset. The search band and the hint
-              footer apply none of their own and BLEED instead, so their rules
-              span the whole panel while their contents land back on the panel's
-              rail. Both are direct children of the panel, which is what makes a
-              bleed free (see the caveat in `dialog.tsx`). */}
-      <div className="border-b part-at-edge-pad py-sm">
+      {/* The dialog owns the inset. The search strip and the hint footer
+          are its bars: their rules span the whole panel while their
+          contents stay on the dialog's text edge. */}
+      <DialogBar>
         <SearchInput
           appearance="menu"
           autoFocus
@@ -184,16 +183,16 @@ function CommandPaletteBody({
           onKeyDown={handleKeyDown}
           placeholder="Search commands..."
         />
-      </div>
+      </DialogBar>
 
       <ScrollArea className="max-h-80">
         {/* Block rhythm only: the list opens NO region of its own, so its
-                group labels and rows inherit the panel's rail by doing nothing.
+                group labels and rows inherit the dialog's text edge by doing nothing.
                 The rows do not step out: their active fill is a rounded pill
                 that reads as inset by design, and this list lives inside a
                 `ScrollArea` whose viewport is `overflow: scroll` on BOTH axes —
                 a bleeding child there buys 16px of sideways scroll rather than a
-                wider fill. Only the bands outside the scroller bleed. */}
+                wider fill. Only the bars outside the scroller step out. */}
         <div className="py-xs">
           {flatList.length === 0 && (
             <Text
@@ -246,11 +245,8 @@ function CommandPaletteBody({
         </div>
       </ScrollArea>
 
-      <Text
-        as="div"
-        variant="caption"
-        className="border-t part-at-edge-pad py-xs text-muted-foreground"
-      >
+      <DialogBar edge="bottom" dense>
+        <Text as="div" variant="caption" className="text-muted-foreground">
         <Stack direction="row" gap="md">
           <span>
             <Kbd className="border-muted-foreground/30 bg-muted-foreground/10 text-muted-foreground">
@@ -271,7 +267,8 @@ function CommandPaletteBody({
             close
           </span>
         </Stack>
-      </Text>
+        </Text>
+      </DialogBar>
     </>
   );
 }

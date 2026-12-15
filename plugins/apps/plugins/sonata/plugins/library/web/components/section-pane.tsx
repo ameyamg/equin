@@ -107,7 +107,7 @@ function PhoneSectionDock() {
             <SongHeader />
           </Line>
         }
-        padding="none"
+        layout="fill"
       >
         <SectionList />
       </BottomSheet>

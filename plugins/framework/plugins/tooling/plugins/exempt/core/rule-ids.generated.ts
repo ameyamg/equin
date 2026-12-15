@@ -194,7 +194,6 @@ export type ExemptableRuleId =
   | "rail/no-pad-under-owner"
   | "rail/no-panel-bleed"
   | "rail/no-rail-in-feature"
-  | "rail/no-unowned-overlay"
   | "rail:tokens-only-shrink"
   | "react-compiler:no-silent-skips"
   | "reactive-server-io/no-reactive-server-io"

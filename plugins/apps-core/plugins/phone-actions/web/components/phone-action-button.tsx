@@ -336,7 +336,7 @@ function PhoneActionHost() {
             if (!open) setSheetOpen(action, false);
           }}
           finalFocus={fabRef}
-          padding="lg"
+          layout="dialog"
         >
           {renderIsolated(
             PhoneActions.Action,
@@ -419,7 +419,7 @@ function NestedPhoneActions({
               if (!open) setOpenId(null);
             }}
             finalFocus={drawnButton}
-            padding="lg"
+            layout="dialog"
           >
             {renderIsolated(
               PhoneActions.Action,

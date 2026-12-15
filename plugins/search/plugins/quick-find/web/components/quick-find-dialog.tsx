@@ -5,6 +5,7 @@ import {
   Button,
   cn,
   Dialog,
+  DialogBar,
   DialogClose,
   DialogContent,
   ScrollArea,
@@ -175,17 +176,10 @@ function QuickFindDialogBody({
 
   return (
     <>
-      {/* The dialog panel owns the inset, so this band applies none of its own
-          inline padding and BLEEDS instead: the rule underneath spans the whole
-          panel while the input inside it lands back on the panel's rail. It is a
-          direct child of the panel, which is what makes a bleed free (see the
-          caveat in `dialog.tsx`). */}
-      <Stack
-        direction="row"
-        align="center"
-        gap="xs"
-        className="border-b rail-bleed py-sm"
-      >
+      {/* The dialog owns the inset, so the search strip is its bar: the rule
+          underneath spans the whole panel while the input stays on the
+          dialog's text edge. */}
+      <DialogBar row>
         <SearchInput
           wrapperClassName={cn(fillClasses("x"))}
           appearance="menu"
@@ -204,16 +198,16 @@ function QuickFindDialogBody({
           <Icon icon={closeIcon} />
           <span className="sr-only">Close</span>
         </DialogClose>
-      </Stack>
+      </DialogBar>
 
       <ScrollArea className="max-h-80">
         {/* Block rhythm only: the list opens NO region of its own, so its rows
-            inherit the panel's rail by doing nothing. The rows themselves do not
-            `rail-bleed`: their fill is a rounded pill that reads as inset by
+            inherit the dialog's text edge by doing nothing. The rows themselves do
+            not step out: their fill is a rounded pill that reads as inset by
             design, and this list lives inside a `ScrollArea` whose viewport is
             `overflow: scroll` on BOTH axes — a bleeding child there buys 16px of
-            sideways scroll rather than a wider fill. Only the bands outside the
-            scroller bleed. */}
+            sideways scroll rather than a wider fill. Only the bar outside the
+            scroller steps out. */}
         <div className="py-xs">
           {!hasQuery ? (
             <Placeholder>Type to search.</Placeholder>

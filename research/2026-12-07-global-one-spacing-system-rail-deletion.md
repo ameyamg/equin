@@ -1026,3 +1026,167 @@ not counted, gains 27 `--rail-*: initial` declarations (three bodies).
   there to compare with).
 - `scroll-fade-verify.ts` was not run (it writes; it failed on a popover of
   the previous task's build already).
+
+## 2026-12-15: task 6, third host family: dialogs, sheets, the command palette (task-1797255862-cmxnir)
+
+Asked by the user (D17 one spacing system; D28 = A). After this change **no
+floating panel publishes the rail**: every `OverlayPanel` body is a part.
+This note replaces two sections of the note above where they disagree: "Held:
+sites still on a `padding` step" (the sites are still held, but they are
+parts now) and "What the dialog task must know" (the rail arm is gone).
+
+### Hosts
+
+| host | was | is |
+| --- | --- | --- |
+| `DialogContent` (and a dialog drawn as a phone sheet) | `rail-lg` | `OverlayPanel surface="dialog"`: `part-dialog`, the `lg` step on every side |
+| `BottomSheet` | `padding` (`panel` default, `lg`, `none`) | `layout`: `flow` (`part-popover`), `fill` (`part-bare`), `dialog` (`part-dialog`); `padding` is a type error |
+| `TooltipCardContent` | `rail-sm` | `surface="tooltip-card"`: `part-tooltip-card` |
+| the 18 held popover sites (`PopoverHeldPadding` `2xs` / `sm` / `lg`, with `rows`) | `rail-<step>`, `rail-rows` | `part-held-<step>`, `part-held-rows`: same pixels, said through the edge protocol. Still held: each is a pixel move waiting for a decision (task-1797286574-ela8t0) |
+| command palette, quick find, version history | hand-written strips (`border-b` + `rail-bleed` / `part-at-edge-pad` + `py-*`) | `DialogBar` (`edge`, `dense`, `row`), ui-kit `dialog.tsx` |
+
+Each new part has the shape of `part-popover`: it pays its pad, publishes it
+as out-edge and as the block distance, owes 0, is `closed`, says a text
+indent (0; one row pad with `part-held-rows`) and sets every `--rail-*` to
+`initial`. Header, footer and `SheetTop` strips are always `part-at-edge-text`.
+
+Deleted: `OverlayPanel`'s rail arm, `POPOVER_PADDING`, `PopoverPadding`,
+`useRailGuard` on the panel (it stays on `ControlPanel`), `SheetTop`'s
+`surface` prop, the lint `rail/no-unowned-overlay` (its spelling is a type
+error on every host) and the exhibit `ui-kit/overlay-panel-region` (a rail
+region fixture with a bordered publisher: the layout harness loses its
+padding-box origin case until task 10 decides what the harness's oracle is).
+`rail/no-pad-under-owner` now skips a panel on `layout="fill"` /
+`surface="bare"` (it skipped `padding="none"`, which no longer exists).
+Two `rail/no-rail-in-feature` debt entries are gone (history, search).
+
+### The block distance
+
+`--part-out-block-start` / `-end` is now the protocol's block half and the
+only block number read. Every publisher of `--rail-block-*` says it beside
+its own (the 22 rail block utilities, `.part-region`, the popover skin's
+scroller), and the 8 readers (`scroll-edge-fade` ×2, `my-overlay-header` /
+`-footer`, `pin-overlay-top` / `-bottom`, `mt-overlay-edge`, `menu-field`)
+read it alone. `--rail-block-*` has no reader left; it goes with the rail.
+
+### `DialogBar`, and the one thing that moved on the way
+
+The dialog's header and footer are NOT `OverlayPanel`'s sticky `header` /
+`footer` strips: on those a strip sits about 16px higher and gains 4px
+below, so it is a move, not done. `DialogBar` is the zero-move form: a child
+of the panel that steps out to the panel edge and pads back.
+
+A first build wrapped quick find's `Stack` in a `DialogBar`: the search field
+moved 8px in on each side. `Stack` wears `part-reset`, so the `menu-field`
+inside read an out-edge of 0 and added its own `sm` room (on main the
+`Stack` itself wore `rail-bleed`, which beat its reset). css-swap cannot see
+a DOM change; a box dump of the dialog on build and main did. Fix: `DialogBar
+row` (the bar is the row). Lesson for the next tasks: a `Stack` between a
+region and a protocol reader ends the protocol.
+
+### Proof (final build, rebased; against main's stylesheets and main's deploy)
+
+`rail:tokens-only-shrink`: 114 → 99 (`overlay-panel.tsx` 5, `popover-width.ts`
+6, `sheet-form.tsx` 2, quick find 1, version history 1).
+
+- `css-swap.ts` with `--alias part-dialog=rail-lg`, `part-tooltip-card=rail-sm`,
+  `part-held-<step>=rail-<step>`, `part-held-rows=rail-rows`:
+  - dialogs and sheets actually opened, final build: 31 states at 1400×900
+    (20 dialogs: palette, quick find empty and typed, Pages trash, version
+    history, Flashcards deck history, Prototypes make-latest, Deploy new
+    site / remove site / delete server / add deployment, Events add and
+    delete source, theme delete, Debug orphan discard and billing entry,
+    desktop wallpaper, website tip, conversation rename, a dialog over a
+    dialog; the card tooltip; two held popovers; three selects opened from
+    inside a dialog) and 19 at 390×800 touch (dialogs as sheets, the phone
+    action button's sheets, Sonata's Song sheet, Places' Tags sheet, a menu,
+    a select and three popovers as sheets): 0 elements differ.
+  - the block-distance change, first build: 138 resting screens, 161 popover
+    states and 62 more popup states of the earlier tasks' lists, 7 menu and 6
+    listbox states, the 17 hand-written popover states and the overflow
+    panel (those 17 again on the final build): 0 differ, beside sub-pixel
+    noise on live elements (0.06px on one Deploy title, 0.02px on
+    /debug/profiling's flame bars, as in the menu task).
+  - a crawl of `aria-haspopup="dialog"` triggers on 14 app roots, first
+    build: 214 states at 1400×900, 68 on the phone. 2 not `same`: a toast
+    that slid 52px while the Theme popover was measured (nothing in the
+    popover moved; the same popover read `same` twice afterwards, with no
+    toast on screen: not reproduced, not explained by this diff) and 0.02px
+    on two SVG groups.
+- Box dump of the dialog panel on build and main (every leaf, field, button
+  and ruled box), 9 states: palette (empty, typed), quick find (empty,
+  typed), Deploy new site, Events add source, conversation rename identical;
+  version history and deck history differ only by their rows (the two
+  databases hold different versions; the bar's lines are identical).
+- `edge-parity.ts`, 22 dialog states: 0 unexpected but one, which main shows
+  too (`--part-end` at a control panel's `cp-body` inside a `part-bare`
+  popover: parts `closed`, rail unset; nothing reads `--rail-edge` there).
+  `rail-readers.ts`, the same 22: no rail reader inside a panel.
+- Behaviour, new `ui-kit/e2e/dialog-behaviour.ts`, build and main, at
+  1400×900, 1400×330 and 390×800 touch (9 + 9 + 12 of its own states, then
+  the 31 + 18 above): initial focus, the Tab ring (focus never left the
+  popup), a press on the padding and on text, wheel and keyboard scroll (5
+  dialogs scroll in the short window), typing and arrow keys in a search
+  field, a popup opened from inside and closed alone by Escape, Escape and
+  focus return, a press outside, and on the phone a 40px drag of the top
+  strip (springs back) and a 70% drag (closes): the same records. Every
+  difference is data (versions, worktree list, notification counts).
+- An independent review of the diff against the merge-base: nothing
+  blocking; its items are applied.
+- By eye, an independent agent, 59 pairs of build and main screenshots (31
+  at 1400×900, 19 on the phone, 9 of the box-dump states; pixel diff, then a
+  look at every difference): no panel box, padding, hairline, close button,
+  grabber, row or search field differs. What differs is data behind or in a
+  panel, anti-aliasing on rounded corners, and one embedded image on the
+  website tip sheet that is uniformly darker on main's phone shot (same
+  box; cause not found, not seen on the desktop pair).
+
+### Seen, the same on main (not this change)
+
+- The command palette lists no command ("No commands found."), so its arrow
+  keys had nothing to move over; typing lands in its field.
+- In a short window PageDown / End / Home do not scroll a dialog after the
+  wheel did.
+- Events' add-source dialog is not closed by a press outside.
+
+### Not opened, not checked
+
+- Deploy rollback, maintenance and generate key; Files' confirm and conflict
+  dialogs (need a real conflict); worktree cleanup; serve-composition; theme
+  rename; the browser app's page dialog and file chooser; the website demo's
+  dialogs. On the phone: Pages' quick find, trash and version history.
+- A menu or popover opened from inside a dialog: three selects and one
+  dialog over a dialog were; the data-view "View options" inside version
+  history and trash was not (the click lands on the toolbar row).
+- Enter was never pressed and no confirm clicked (the scripts write
+  nothing); a flick on a sheet was not driven, only slow drags.
+- No dialog, sheet, tooltip card or held popover holds a `Band`, a pane root
+  or a `Column inset` today (searched in source, counted in the opened
+  panels). One would land on the fallbacks now (a `Band` in a `fill` sheet
+  would pad the chrome pad where it padded 0): task 7's readers.
+- `edge-parity` and `rail-readers` do not take `hover:` / right-click steps:
+  9 of the 31 states did not open in them.
+- The larger popup list of the earlier tasks (681 states) was cut at 62.
+
+### What still reads or publishes the rail
+
+Publishers: the rail utilities themselves (`rail-<step>`, `rail-x-`,
+`rail-y-`, `rail-owe-`, `rail-panel`, `rail-document`, `rail-x-pane`,
+`rail-rows`, `rail-band-region`), `cp-panel` (its text rail), the surface
+parts' mirror in `parts.css`. No overlay host.
+
+Readers, all in `app.css` unless said:
+- `rail-band` (`Band`): margins, width and padding from `--rail-start` /
+  `--rail-text-*`; `rail-band-region`; `rail-text-indent` (`Placeholder`,
+  loading and empty states; it already falls to `--part-text-indent-*`).
+- `part-owed-floor` and the theme-scope floor: `--rail-owed-*`, `--rail-start`.
+- `cp-panel`'s own padding and the sidebar's region (`--rail-start`).
+- every rail region class, which derives the protocol's numbers from its own
+  rail variable.
+- `data-table.tsx` (2 reads), `parts.css` (1), the layout harness's rail
+  oracle, `protocol-parity.tsx`, the padders check.
+- `useRailGuard`: `ControlPanel` only.
+- Feature code: 24 debt entries of `rail/no-rail-in-feature`, among them the
+  bell header's chip strips and the build popover's strip.
+- `PopoverHeldPadding` itself: not a rail token any more, but 18 sites of a
+  step no layout has.

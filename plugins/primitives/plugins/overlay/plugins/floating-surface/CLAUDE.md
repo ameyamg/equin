@@ -12,7 +12,7 @@ and the selection toolbar.
 The visual surface is already factored one layer below base-ui's Popover — the
 portal / z-layer / theme-scope in `ViewportOverlay`, and **the panel itself** in
 `ui-kit`'s `<OverlayPanel>` (overlay paint, the `POPOVER_WIDTH` /
-`POPOVER_PADDING` / `POPOVER_MAX_HEIGHT` roles, the unconditional viewport fit +
+`POPOVER_MAX_HEIGHT` roles and the part its body is, the unconditional viewport fit +
 scroller, the single-line reset, the crash boundary, the Ctrl+A scope). What
 genuinely differs between a trigger popover and a focus-less surface is **focus policy**: a
 trigger popover *should* move focus into its panel; a caret menu (or a hover preview) must **never** take

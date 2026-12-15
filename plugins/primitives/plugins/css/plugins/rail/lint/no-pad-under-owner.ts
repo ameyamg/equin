@@ -16,8 +16,9 @@ const createRule = lintRuleCreator(import.meta.url);
  * source, for the same-file case: the root element of a `Column inset`'s
  * `header` / `body` / `footer`, and of an overlay panel's `header` / `footer` and direct children.
  *
- * An overlay panel on `padding="none"` is no owner (that is
- * `rail/no-unowned-overlay`'s business), so its children are not checked.
+ * An overlay panel on `layout="fill"` (or `surface="bare"`) is no owner: it has
+ * no inset and its one child is a complete surface, so its children are not
+ * checked.
  * Block-only padding (`py-*`, `pt-*`, `pb-*`) is rhythm, not inset, and is
  * left alone.
  *
@@ -147,7 +148,8 @@ export default function buildRule({
             return;
           }
           if (!OVERLAY_OWNERS.has(name) && !MENU_CONTENT.test(name)) return;
-          if (isLiteral(attrNamed(open, "padding")?.value, "none")) return;
+          if (isLiteral(attrNamed(open, "layout")?.value, "fill")) return;
+          if (isLiteral(attrNamed(open, "surface")?.value, "bare")) return;
           for (const strip of PANEL_STRIPS) {
             check(rootsOf(attrNamed(open, strip)?.value), name);
           }

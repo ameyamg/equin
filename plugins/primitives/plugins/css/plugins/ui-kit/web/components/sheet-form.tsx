@@ -157,9 +157,8 @@ function settle(sheet: HTMLElement | null): void {
  * The sticky top strip of a sheet-form surface: the grabber (a 38×5 pill),
  * then the surface's header when it has one — ONE sticky box, so the header
  * never slides under the grabber. It bleeds up through the panel's block
- * padding and across its inline padding (`rail-band`; on the menu part
- * `part-at-edge-text`), so the strip is the
- * sheet's whole top edge.
+ * padding and across its inline padding (`part-at-edge-text`), so the strip
+ * is the sheet's whole top edge.
  *
  * The whole strip drags the sheet down (`useSwipe`, measured against the
  * sheet: it closes past 30% of the sheet's height or on a flick); the body
@@ -173,13 +172,9 @@ function settle(sheet: HTMLElement | null): void {
  */
 export function SheetTop({
   header,
-  surface,
   className,
 }: {
   header?: ReactNode;
-  /** The panel is a part (`OverlayPanel surface`): the strip reads the edge
-   *  protocol, not the rail. */
-  surface?: boolean;
   className?: string;
 }) {
   const host = useContext(SheetHostContext)?.host ?? null;
@@ -241,8 +236,7 @@ export function SheetTop({
       className={cn(
         // Pinned at the panel's true top edge, through its block padding
         // (`pin-overlay-top`), and bled up through it (`mt-overlay-edge`).
-        "sticky z-raised touch-none pin-overlay-top mt-overlay-edge bg-popover",
-        surface ? "part-at-edge-text" : "rail-band",
+        "sticky z-raised touch-none pin-overlay-top mt-overlay-edge bg-popover part-at-edge-text",
         // The header's room below it (`my-overlay-header`; its top half is
         // the strip's own bleed, said again).
         header != null && "my-overlay-header border-b pb-sm",
@@ -252,9 +246,7 @@ export function SheetTop({
       <div aria-hidden className="grid h-6 place-items-center">
         <div className="h-[5px] w-[38px] rounded-full bg-border" />
       </div>
-      {header != null && (
-        <div className={surface ? undefined : "rail-band-region"}>{header}</div>
-      )}
+      {header != null && <div>{header}</div>}
     </div>
   );
 }

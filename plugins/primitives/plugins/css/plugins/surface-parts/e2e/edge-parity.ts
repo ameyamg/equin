@@ -150,13 +150,11 @@ async function probe(page: Page): Promise<Report> {
     const diff = new Map<Element, (null | [string, string])[]>();
     const nonZero: Record<string, number> = {};
     for (const el of all) {
-      // A floating panel on a part (ui-kit's `part-menu`, `part-popover`,
-      // `part-bare`, `part-capsule`) publishes no rail and cuts off the one
+      // A floating panel (`OverlayPanel`: every one is a part) publishes no rail and cuts off the one
       // around it: inside it there is no second system to agree with, unless
       // something inside publishes the rail again (a surface part's region).
       if (
-        el.closest(".part-menu, .part-popover, .part-bare, .part-capsule") !==
-          null &&
+        el.closest("[data-overlay-panel]") !== null &&
         getComputedStyle(el).getPropertyValue("--rail-start").trim() === ""
       ) {
         diff.set(

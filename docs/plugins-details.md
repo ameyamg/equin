@@ -44207,17 +44207,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`history`** — Umbrella for the reusable version-history primitive: the domain-agnostic versioning engine substrate (more sub-plugins to follow).
   - Exemptions:
-    - Exempts itself from:
-      - `surface-parts/no-spacing-in-feature` — `.` (debt)
-      - `rail/no-rail-in-feature` — `plugins/dialog/web/components/version-history-dialog.tsx` (debt)
+    - Exempts itself from: `surface-parts/no-spacing-in-feature` — `.` (debt)
   - Plugins:
     - **`dialog`** — Reusable version-history UI: the <VersionHistoryDialog> dialog — the timeline as a live DataView with a Restore row action, the active version's preview injected via renderPreview, navigation owned by the host.
       - Web:
         - Slots: `item-actions`
         - Slot contributors: `item-actions` ← `history.dialog`
         - Contributes: `item-actions` "restore" → `RestoreVersionAction`
-        - Uses: 23 symbols — full list in [`plugins/history/plugins/dialog/REFERENCE.md`](../plugins/history/plugins/dialog/REFERENCE.md)
-          - `primitives/css/ui-kit` ×6
+        - Uses: 24 symbols — full list in [`plugins/history/plugins/dialog/REFERENCE.md`](../plugins/history/plugins/dialog/REFERENCE.md)
+          - `primitives/css/ui-kit` ×7
           - `primitives/data-view` ×6
           - `network/live` ×2
           - `primitives/css/spacing` ×2
@@ -44231,9 +44229,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (types): `VersionHistoryDialogProps`
         - Exports (values): `VersionHistoryDialog`
       - Cross-plugin:
-        - Uses tokens:
-          - `ui/tokens/density --space-sm`
-          - `ui/tokens/shape --spacing`
+        - Uses tokens: `ui/tokens/shape --spacing`
         - Imported by:
           - `apps/flashcards/home`
           - `apps/pages/history`
@@ -61719,6 +61715,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/text.Text`
           - `primitives/css/ui-kit.cn`
           - `primitives/css/ui-kit.Dialog`
+          - `primitives/css/ui-kit.DialogBar`
           - `primitives/css/ui-kit.DialogContent`
           - `primitives/css/ui-kit.ScrollArea`
           - `primitives/dom/scroll-reveal.useRevealOnActive`
@@ -62852,7 +62849,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/column`
               - `primitives/css/control-panel`
               - `primitives/css/layout-harness`
-              - `primitives/css/ui-kit`
               - `primitives/data-table`
               - `primitives/detail-sections`
           - Exemptions:
@@ -62869,10 +62865,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `config_v2` (2 debt)
               - `conversations` (4 debt)
               - `debug` (2 debt)
-              - `history` (1 debt)
               - `primitives` (0 debt)
               - `reorder` (1 debt)
-              - `search` (1 debt)
               - `shell` (1 debt)
               - `tasks` (3 debt)
               - `ui` (0 debt)
@@ -63694,7 +63688,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`ui-kit`** — Global UI kit: the cn() class-merge util, the 14 shadcn/ui primitives (on a phone — `useIsPhone()`: a real phone, or a tab in Mobile view — popovers, menus, listboxes and dialogs draw as bottom sheets by themselves: full width, a scrim, a grabber a finger drags down to dismiss, clear of the home bar and lifted by the keyboard; `phone="anchored"` keeps one beside its anchor), BottomSheet (the same sheet used directly for an app panel, modal or not), DetentSheet (a sheet standing on the bottom edge of its box at peek / half / full — dragged between them, the view behind it live, its resting height reported for the padding of a map), the theme/app.css global stylesheet, and the ControlSize affordance-sizing context, and the page's input modality (pointer / keyboard) the focus-ring utilities read.
           - Web:
             - Contributes: `Core.Root` → `InputModalityTracker`
-            - Uses: 36 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses: 35 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `primitives/overlay/popup-open` ×5
               - `primitives/dom/gestures` ×4
               - `primitives/dom/after-layout` ×2
@@ -63707,7 +63701,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons` ×2
               - `primitives/action-presentation/action-form.ActionFormShield`
               - `primitives/css/motion.useSizeMotion`
-              - `primitives/css/rail.useRailGuard`
               - `primitives/css/script-var.defineScriptVar`
               - `primitives/dom/auto-scroll/resize-anchor.useAnchorAcrossResize`
               - `primitives/dom/box-presence.generatesBox`
@@ -63717,6 +63710,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/overlay/portal-host.usePortalContainer`
               - `primitives/pane/back-claim.useClaimBack`
             - Exports (types):
+              - `BottomSheetLayout`
               - `ButtonIconSize`
               - `ControlSize`
               - `DensityControlled`
@@ -63730,7 +63724,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PopoverHeldPadding`
               - `PopoverLayout`
               - `PopoverMaxHeight`
-              - `PopoverPadding`
               - `PopoverWidth`
               - `PortalForwardedAttrs`
               - `PortalForwardScopeValue`
@@ -63761,6 +63754,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ControlSizeProvider`
               - `DetentSheet`
               - `Dialog`
+              - `DialogBar`
               - `DialogClose`
               - `DialogContent`
               - `DialogDescription`
@@ -63801,7 +63795,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Popover`
               - `POPOVER_LAYOUT_SURFACE`
               - `POPOVER_MAX_HEIGHT`
-              - `POPOVER_PADDING`
               - `POPOVER_WIDTH`
               - `popoverAnchorLostSink`
               - `PopoverContent`
@@ -74205,7 +74198,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Exempts itself from:
       - `surface-parts/no-spacing-in-feature` — `.` (debt)
       - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
-      - `rail/no-rail-in-feature` — `plugins/quick-find/web/components/quick-find-dialog.tsx` (debt)
   - Plugins:
     - **`engine`** — Domain-agnostic indexed full-text search substrate: search_documents table (tsvector GIN), generic index API, the live search.results typed-query value, and the GET /api/search endpoint.
       - Server:
@@ -74308,8 +74300,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `startPoint`
     - **`quick-find`** — Reusable quick-find search UI: the debounced useSearch hook and the <QuickFindDialog> dialog (each result a link, injected via resultActivation).
       - Web:
-        - Uses: 21 symbols — full list in [`plugins/search/plugins/quick-find/REFERENCE.md`](../plugins/search/plugins/quick-find/REFERENCE.md)
-          - `primitives/css/ui-kit` ×6
+        - Uses: 22 symbols — full list in [`plugins/search/plugins/quick-find/REFERENCE.md`](../plugins/search/plugins/quick-find/REFERENCE.md)
+          - `primitives/css/ui-kit` ×7
           - `network/live/live-state` ×2
           - `primitives/link-gesture` ×2
           - `network/live.useLive`
@@ -74335,7 +74327,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --primary`
           - `ui/tokens/color-palette --primary-text`
           - `ui/tokens/density --space-2xs`
-          - `ui/tokens/density --space-sm`
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
@@ -81520,7 +81511,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 382 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+            - Tokens used by: 381 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
               - `apps` ×88
               - `primitives` ×74
               - `conversations` ×51
@@ -81548,7 +81539,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `search` ×2
               - `backup/runs-arm`
               - `hints/ask`
-              - `history/dialog`
               - `integrations/youtube`
               - `layouts/miller`
               - `reports/launch-fix`

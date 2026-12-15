@@ -2,7 +2,6 @@ import noAdhocBand from "./no-adhoc-band";
 import noPadUnderOwner from "./no-pad-under-owner";
 import noPanelBleed from "./no-panel-bleed";
 import noRailInFeature from "./no-rail-in-feature";
-import noUnownedOverlay from "./no-unowned-overlay";
 
 /**
  * Lint barrel for the rail contract. The root `eslint.config.ts` auto-discovers
@@ -14,9 +13,8 @@ import noUnownedOverlay from "./no-unowned-overlay";
  * correct — the panel IS the region — so this needs no allowlist, and should
  * never grow one. A band inside the panel bleeds; the panel does not.
  *
- * The three region-owner rules (research/2026-11-09-global-surface-owned-inset.md)
- * are narrow on purpose — each names its replacement: `no-unowned-overlay`
- * (a `padding="none"` overlay → a step + header/footer/Band), `no-adhoc-band`
+ * The two region-owner rules (research/2026-11-09-global-surface-owned-inset.md)
+ * are narrow on purpose — each names its replacement: `no-adhoc-band`
  * (a `border-b px-* py-*` strip → header/footer/Band), `no-pad-under-owner`
  * (padding on content a region owner already insets → delete it).
  *
@@ -27,9 +25,7 @@ import noUnownedOverlay from "./no-unowned-overlay";
  */
 export default {
   name: "rail",
-  rules: {
-    "no-unowned-overlay": noUnownedOverlay,
-  },
+  rules: {},
   // Class rules are FACTORIES: they read class tokens, so they take the one
   // shared walk from `buildLintConfig` instead of hand-copying it. See
   // @plugins/framework/plugins/tooling/plugins/lint/core/class-token-walk.ts.
