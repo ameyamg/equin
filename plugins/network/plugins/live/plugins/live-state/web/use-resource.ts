@@ -621,6 +621,14 @@ function tupleQueryOptions<T, P extends ResourceParams>(
  * a tuple read either way is measured alike. live-state stays
  * threshold-agnostic: the registered reporter (a domain plugin) decides what
  * counts as slow. `startedAt` is when the tuple was observed (null: unknown).
+ *
+ * Only a tuple that WAITED is reported: one its reader drew without a value
+ * at least once. A tuple holding its value from its first render (boot-
+ * hydrated, another observer's) has no mount→settle — it would report ~0 ms,
+ * from the first commit's own effects, before any collector's effect has
+ * registered: a page booting a few hundred hydrated tuples overflowed the
+ * sink's hold with measurements nobody could use, and the hold's warning
+ * hid nothing but noise (`debug/slow-ops` ignored every one of them).
  */
 function reportTupleSettled(
   notifications: NotificationsClient,
@@ -771,6 +779,9 @@ export function useResource<T, S, P extends ResourceParams = ResourceParams>(
   // once, the first time `pending` flips true→false (see effect below).
   const startRef = useRef<number | null>(null);
   const reportedRef = useRef(false);
+  // Whether this read was ever drawn without a value: only a read that
+  // waited has a mount→settle to report (`reportTupleSettled`).
+  const waitedRef = useRef(false);
 
   const { schema, refusals, bytes, patches } = resource;
   const select = options?.select;
@@ -885,12 +896,18 @@ export function useResource<T, S, P extends ResourceParams = ResourceParams>(
   }, [hasValue, refused, skipped, held, onScreen, key, keyStr]);
 
   // Report the mount→settle duration once, the first time this resource leaves
-  // `pending` (`reportTupleSettled`).
+  // `pending` — if this read was ever drawn without a value
+  // (`reportTupleSettled`): a read holding its value from its first render
+  // settled at no time and reports nothing.
   useEffect(() => {
-    if (hasValue && !reportedRef.current) {
-      reportedRef.current = true;
-      reportTupleSettled(notifications, key, p, startRef.current, origin);
+    if (reportedRef.current) return;
+    if (!hasValue) {
+      waitedRef.current = true;
+      return;
     }
+    reportedRef.current = true;
+    if (waitedRef.current)
+      reportTupleSettled(notifications, key, p, startRef.current, origin);
   }, [hasValue, notifications, key, p, origin]);
 
   // The query applies the selector itself (above), so `q.data` is already the
@@ -1203,13 +1220,21 @@ export function useResources<T, P extends ResourceParams = ResourceParams>(
     },
     [key],
   );
-  // Each tuple's first value: its mount→settle report, once per tuple.
+  // Each tuple's first value: its mount→settle report, once per tuple — for
+  // a tuple that waited (drawn without a value at least once); one holding
+  // its value from its first render reports nothing (`reportTupleSettled`).
   const reportedRef = useRef<Set<string>>(new Set());
+  const waitedRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     list.forEach((p, i) => {
       const k = tupleKeys[i]!;
-      if (states[i]?.hasValue !== true || reportedRef.current.has(k)) return;
+      if (reportedRef.current.has(k)) return;
+      if (states[i]?.hasValue !== true) {
+        waitedRef.current.add(k);
+        return;
+      }
       reportedRef.current.add(k);
+      if (!waitedRef.current.delete(k)) return;
       reportTupleSettled(
         notifications,
         key,

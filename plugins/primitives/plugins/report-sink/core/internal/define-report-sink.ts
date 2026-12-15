@@ -107,7 +107,7 @@ function createReportSink<TBody>(id: string): ReportSink<TBody> & {
       } else if (!overflowWarned) {
         overflowWarned = true;
         console.warn(
-          `[report-sink] ${REPORT_SINK_HOLD_CAP} reports held with no handler registered; dropping newer ones until one registers`,
+          `[report-sink] ${id}: ${REPORT_SINK_HOLD_CAP} reports held with no handler registered; dropping newer ones until one registers`,
         );
       }
     },

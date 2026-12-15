@@ -68,6 +68,8 @@ describe("defineReportSink", () => {
     const sink = defineReportSink<number>("test");
     for (let i = 0; i < REPORT_SINK_HOLD_CAP + 5; i++) sink.emit(i);
     expect(warn).toHaveBeenCalledTimes(1);
+    // The warning names the sink: nothing else says which one overflowed.
+    expect(String(warn.mock.calls[0]![0])).toContain("[report-sink] test:");
     const seen: number[] = [];
     sink.register((n) => seen.push(n));
     expect(seen).toHaveLength(REPORT_SINK_HOLD_CAP);

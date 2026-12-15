@@ -8,7 +8,9 @@
  * - a tuple also read by a `useResource` shares its refcount: unmounting one
  *   reader leaves it subscribed for the other;
  * - each tuple's result is `useResource`'s: loading until its own value lands;
- * - each tuple's mount→settle is reported once, as `useResource` reports its one;
+ * - each tuple's mount→settle is reported once, as `useResource` reports its one,
+ *   and only for a tuple that waited: one holding its value from its first
+ *   render reports nothing (its boot's few hundred overflowed the sink's hold);
  * - `release: "now"` lets a dropped tuple go at once (unmount keeps the
  *   keep-alive), and each tuple carries its `appliedSeq`.
  */
@@ -312,6 +314,60 @@ describe("useResources", () => {
       rerender();
       expect(reports.map((r) => r.params)).toEqual([tuple("b"), tuple("a")]);
       expect(reports.every((r) => r.durationMs >= 0)).toBe(true);
+    } finally {
+      slowResourceReportSink.register(null);
+    }
+  });
+
+  it("reports no settle for a tuple holding its value from its first render", async () => {
+    const d = descriptor();
+    const reports: SlowResourceInfo[] = [];
+    slowResourceReportSink.register((r) => {
+      if (r.key === d.key) reports.push(r);
+    });
+    try {
+      const live = createLiveStateHarness();
+      // "a" is held before anyone reads it (boot-hydrated); "b" is not.
+      live.queryClient.setQueryData(queryKeyFor(d.key, tuple("a")), [1]);
+      const many = renderHook(() => useResources(d, [tuple("a"), tuple("b")]), {
+        wrapper: live.Wrapper,
+      });
+      const one = renderHook(() => useResource(d, tuple("a")), {
+        wrapper: live.Wrapper,
+      });
+      expect(many.result.current[0]!.status).toBe("ready");
+      expect(one.result.current.status).toBe("ready");
+      act(() => {
+        live.queryClient.setQueryData(queryKeyFor(d.key, tuple("b")), [2]);
+        live.queryClient.setQueryData(queryKeyFor(d.key, tuple("a")), [3]);
+      });
+      await waitFor(() => expect(many.result.current[1]!.status).toBe("ready"));
+      many.rerender();
+      one.rerender();
+      expect(reports.map((r) => r.params)).toEqual([tuple("b")]);
+    } finally {
+      slowResourceReportSink.register(null);
+    }
+  });
+
+  it("useResource reports the settle of a read that waited", async () => {
+    const d = descriptor();
+    const reports: SlowResourceInfo[] = [];
+    slowResourceReportSink.register((r) => {
+      if (r.key === d.key) reports.push(r);
+    });
+    try {
+      const live = createLiveStateHarness();
+      const { result } = renderHook(() => useResource(d, tuple("a")), {
+        wrapper: live.Wrapper,
+      });
+      expect(result.current.status).toBe("loading");
+      expect(reports).toEqual([]);
+      act(() => {
+        live.queryClient.setQueryData(queryKeyFor(d.key, tuple("a")), [1]);
+      });
+      await waitFor(() => expect(reports).toHaveLength(1));
+      expect(reports[0]!.params).toEqual(tuple("a"));
     } finally {
       slowResourceReportSink.register(null);
     }

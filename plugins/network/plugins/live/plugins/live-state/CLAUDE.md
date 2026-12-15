@@ -77,6 +77,12 @@ Each tuple is read exactly as `useResource` reads it (shared
 `tupleQueryOptions`, refcount, the sub's cold-start prime, pending count, `reportTupleSettled` → Slow
 Ops) and yields `ResourceResult`s in list order. No `select`, no `gate`.
 
+A settle is reported only for a read that WAITED (drawn without a value at
+least once), by both hooks: a tuple holding its value from its first render
+(boot-hydrated, another observer's) has no mount→settle, and a boot's few
+hundred of them, emitted from the first commit before slow-ops' collector
+registers, overflowed `slowResourceReportSink`'s hold of 100.
+
 - The sub set moves by **diff**: a kept tuple is never unobserved/re-observed;
   removed tuples are released after new ones are observed.
 - Results are structurally shared **keyed by tuple** (`combine` returns a
