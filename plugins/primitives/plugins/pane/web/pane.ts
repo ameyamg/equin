@@ -1362,6 +1362,13 @@ export interface PaneStore {
    * keeps the others (⌥) — then only it (and what only it addressed).
    */
   close(internal: PaneInternal, instanceId: number, gesture: Gesture): void;
+  /**
+   * The {@link routeUrl} of the route a plain {@link close} of this instance
+   * leaves — the href half of a close drawn as a link (the header's Back, ×):
+   * what a ⌘/middle-click opens in a new browser tab. The current route's URL
+   * when there is nothing to close.
+   */
+  closeUrl(internal: PaneInternal, instanceId: number): string;
   unwrap(instanceId: number): void;
   promote(internal: PaneInternal, instanceId: number): void;
   /** Rewrite one instance's own params in place. See `PaneObject.useSetParams`. */
@@ -1821,12 +1828,16 @@ function createPaneStore(opts: { live: boolean } = { live: false }): PaneStore {
     if (next.changed) setRoute(next.route, next.replace, next.landing?.index);
   }
 
-  function close(
+  /**
+   * The route a close of this instance leaves; `null`: nothing to close. The
+   * one computation of a close, shared by the click ({@link close}) and its
+   * href ({@link closeUrl}).
+   */
+  function routeAfterClose(
     internal: PaneInternal,
     instanceId: number,
     gesture: Gesture,
-  ): void {
-    if (typeof window === "undefined") return;
+  ): PaneSlot[] | null {
     const route = currentSlots();
     const idx = route.findIndex((s) => s.instanceId === instanceId);
     // The route's head has nothing to close to — unless the index pane stands
@@ -1836,12 +1847,29 @@ function createPaneStore(opts: { live: boolean } = { live: false }): PaneStore {
       idx < 0 ||
       (idx === 0 && !indexBeside(internal, indexPaneFor(currentBasePath)))
     )
-      return;
+      return null;
     // ⌥-close keeps the others: only this pane goes (and whatever only it
     // addressed), the panes right of it stay.
-    const newRoute = gesture.keepOthers
-      ? withoutSlot(route, idx)
-      : route.slice(0, idx);
+    return gesture.keepOthers ? withoutSlot(route, idx) : route.slice(0, idx);
+  }
+
+  function closeUrl(internal: PaneInternal, instanceId: number): string {
+    // An elsewhere gesture is not ⌥: the plain close's route.
+    const next = routeAfterClose(internal, instanceId, PLAIN_GESTURE);
+    return next === null
+      ? routeUrl(currentSlots(), currentIndex)
+      : routeUrl(next);
+  }
+
+  function close(
+    internal: PaneInternal,
+    instanceId: number,
+    gesture: Gesture,
+  ): void {
+    if (typeof window === "undefined") return;
+    const route = currentSlots();
+    const newRoute = routeAfterClose(internal, instanceId, gesture);
+    if (newRoute === null) return;
     const replace = !internal.chrome.history;
     setRoute(newRoute, replace);
     // A closed instance is gone for good (an unmount is not): its view state
@@ -1990,6 +2018,7 @@ function createPaneStore(opts: { live: boolean } = { live: false }): PaneStore {
     routeUrl,
     openPaneImpl,
     close,
+    closeUrl,
     unwrap,
     promote,
     setParams,
@@ -3860,11 +3889,17 @@ export interface PaneObject<
   /** Detach from ancestors and make this pane the root of a fresh route. */
   promote(instanceId: number): void;
   /**
-   * Hook: returns a bound close function for the current instance, or null if
-   * root/not in route. The route's head is not "root" while its surface's
-   * index pane is shown to its left ({@link indexBeside}) — closing it returns to that pane.
+   * Hook: the close of the current instance, or null if root/not in route.
+   * The route's head is not "root" while its surface's index pane is shown to
+   * its left ({@link indexBeside}) — closing it returns to that pane.
+   *
+   * A `LinkTarget`, like every way out of a pane (`useBack`,
+   * `useReturnToNavigator`): a close lands somewhere — the route without this
+   * pane — so its control spreads `linkProps(close)` and a ⌘/middle-click
+   * opens that place in a new browser tab. A bare callback had no URL to
+   * give, and the header's Back and × silently ignored the gesture.
    */
-  useClose: Hook<() => ((gesture: Gesture) => void) | null>;
+  useClose: Hook<() => LinkTarget | null>;
   /**
    * Hook: "go up to my parent", for a layout that paints this pane alone
    * (full-pane). It is {@link useClose} while a parent slot sits to the left in
@@ -3873,7 +3908,7 @@ export interface PaneObject<
    * DECLARED parent route afresh. Null when there is no parent to go to, or the
    * parent needs a param this route does not carry.
    */
-  useBack: Hook<() => ((gesture: Gesture) => void) | null>;
+  useBack: Hook<() => LinkTarget | null>;
   /**
    * Hook: "back to my app's navigator", for a pane that took its app's
    * navigator column (`opensInPlace`) over in ANOTHER app's surface — the
@@ -3884,7 +3919,7 @@ export interface PaneObject<
    * Derived from the live route, so a pane reached any other way (a chip, a
    * deep link) gets the same way back.
    */
-  useReturnToNavigator: Hook<() => ((gesture: Gesture) => void) | null>;
+  useReturnToNavigator: Hook<() => LinkTarget | null>;
   /**
    * Hook: returns the bound {@link PromoteAction} for the current instance, or
    * null when there is nowhere to promote to (this pane is already the root of
@@ -4123,7 +4158,7 @@ function makePaneObject(
   }
 
   // Hooks read/write the *context* store — the surface they are rendered in.
-  function useClose(): ((gesture: Gesture) => void) | null {
+  function useClose(): LinkTarget | null {
     const store = usePaneStore();
     const instanceId = useContext(PaneInstanceContext);
     const route = useRouteSlots();
@@ -4139,11 +4174,14 @@ function makePaneObject(
           match?.panes.findIndex((e) => e.instanceId === instanceId) ?? -1;
         if (shownAt <= 0) return null;
       }
-      return (gesture: Gesture) => store.close(internal, instanceId, gesture);
+      return {
+        open: (gesture) => store.close(internal, instanceId, gesture),
+        href: () => store.closeUrl(internal, instanceId),
+      };
     }, [store, instanceId, route, match]);
   }
 
-  function useBack(): ((gesture: Gesture) => void) | null {
+  function useBack(): LinkTarget | null {
     const close = useClose();
     const store = usePaneStore();
     const instanceId = useContext(PaneInstanceContext);
@@ -4166,15 +4204,33 @@ function makePaneObject(
       const params = route[0]!.params;
       const required = segmentRequiredParamNames(parent.segment);
       if (required.some((name) => !(name in params))) return null;
-      return (_gesture: Gesture) =>
-        store.openPaneImpl(parent, params, {
-          root: true,
-          crossApp: navigator ?? navigateApp,
-        });
+      return {
+        open: (_gesture) =>
+          store.openPaneImpl(parent, params, {
+            root: true,
+            crossApp: navigator ?? navigateApp,
+          }),
+        // The same open, computed at click time against the route as it is
+        // then (`openPaneImpl`'s own read).
+        href: () => {
+          const next = computeOpen(
+            store.getRoute(),
+            undefined,
+            parent,
+            params,
+            { mode: "root" },
+            store.getIndexParams(),
+          );
+          return (
+            strandedOpenUrl(store.getBasePath(), next) ??
+            store.routeUrl(next.route, next.landing?.index)
+          );
+        },
+      };
     }, [close, store, instanceId, route, navigator]);
   }
 
-  function useReturnToNavigator(): ((gesture: Gesture) => void) | null {
+  function useReturnToNavigator(): LinkTarget | null {
     const store = usePaneStore();
     const instanceId = useContext(PaneInstanceContext);
     const route = useRouteSlots();
@@ -4197,8 +4253,9 @@ function makePaneObject(
         .some((s) => registry.get(s.paneId)?.app.id === internal.app.id);
       if (sameAppLeft) return null;
       if (route.some((s) => s.paneId === navigator.id)) return null;
-      return (_gesture: Gesture) => {
-        const next = computeOpen(
+      // The click and the href run the same computation, at click time.
+      const swapBack = () =>
+        computeOpen(
           store.getRoute(),
           instanceId,
           navigator,
@@ -4206,11 +4263,22 @@ function makePaneObject(
           { mode: "swap" },
           store.getIndexParams(),
         );
-        if (!next.changed) return;
-        const away = strandedOpenUrl(store.getBasePath(), next);
-        if (away === null)
-          store.setRoute(next.route, next.replace, next.landing?.index);
-        else (navBoundary ?? navigateApp)(away);
+      return {
+        open: (_gesture) => {
+          const next = swapBack();
+          if (!next.changed) return;
+          const away = strandedOpenUrl(store.getBasePath(), next);
+          if (away === null)
+            store.setRoute(next.route, next.replace, next.landing?.index);
+          else (navBoundary ?? navigateApp)(away);
+        },
+        href: () => {
+          const next = swapBack();
+          return (
+            strandedOpenUrl(store.getBasePath(), next) ??
+            store.routeUrl(next.route, next.landing?.index)
+          );
+        },
       };
     }, [store, instanceId, route, surfaceAppId, navBoundary]);
   }

@@ -315,7 +315,7 @@ describe("useBack: a parent of another app goes through the boundary", () => {
       <button
         type="button"
         disabled={back === null}
-        onClick={() => back?.(PLAIN_GESTURE)}
+        onClick={() => back?.open(PLAIN_GESTURE)}
       >
         back
       </button>

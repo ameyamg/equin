@@ -8189,7 +8189,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/center.Center`
               - `primitives/css/scroll.Scroll`
               - `primitives/dom/render-mode.useMediaQuery`
-              - `primitives/link-gesture.gestureOf`
+              - `primitives/link-gesture.linkProps`
               - `primitives/loading.Loading`
               - `primitives/shortcuts.useSurfaceShortcuts`
               - `shell/notifications.useToast`

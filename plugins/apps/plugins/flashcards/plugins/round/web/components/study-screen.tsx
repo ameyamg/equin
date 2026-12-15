@@ -37,7 +37,7 @@ import type {
 } from "@plugins/apps/plugins/flashcards/plugins/selector/web";
 import { useMediaQuery } from "@plugins/primitives/plugins/dom/plugins/render-mode/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
-import { gestureOf } from "@plugins/primitives/plugins/link-gesture/web";
+import { linkProps } from "@plugins/primitives/plugins/link-gesture/web";
 import { PLAIN_GESTURE } from "@plugins/primitives/plugins/link-gesture/core";
 import { useSurfaceShortcuts } from "@plugins/primitives/plugins/shortcuts/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
@@ -219,7 +219,7 @@ export function StudyScreen({
     if (!revealed) return;
     setSide((cur) => (cur?.kind === "ask" ? null : { kind: "ask" }));
   };
-  const leave = () => back?.(PLAIN_GESTURE);
+  const leave = () => back?.open(PLAIN_GESTURE);
 
   useSurfaceShortcuts([
     {
@@ -333,7 +333,7 @@ export function StudyScreen({
               className="fc-icon-btn"
               aria-label="Leave"
               disabled={back === null}
-              onClick={(e) => back?.(gestureOf(e))}
+              {...(back === null ? {} : linkProps(back))}
             >
               <Icon icon={closeIcon} />
             </button>

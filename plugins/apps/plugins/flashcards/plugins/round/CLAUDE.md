@@ -130,7 +130,7 @@ screen, then each of New cards / Mix / Rehearse with the miss first.
     - `primitives/css/center.Center`
     - `primitives/css/scroll.Scroll`
     - `primitives/dom/render-mode.useMediaQuery`
-    - `primitives/link-gesture.gestureOf`
+    - `primitives/link-gesture.linkProps`
     - `primitives/loading.Loading`
     - `primitives/shortcuts.useSurfaceShortcuts`
     - `shell/notifications.useToast`

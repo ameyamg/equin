@@ -13,7 +13,7 @@ import {
   Button,
   keyActivatesFocusedControl,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { gestureOf } from "@plugins/primitives/plugins/link-gesture/web";
+import { linkProps } from "@plugins/primitives/plugins/link-gesture/web";
 import { useSurfaceShortcuts } from "@plugins/primitives/plugins/shortcuts/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
@@ -129,7 +129,7 @@ export function FinishScreen({ data }: { data: RoundData }): ReactElement {
           type="button"
           className="fc-back-home"
           disabled={back === null}
-          onClick={(e) => back?.(gestureOf(e))}
+          {...(back === null ? {} : linkProps(back))}
         >
           Home
         </button>

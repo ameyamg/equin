@@ -373,10 +373,13 @@ not an `onClick` (`link-gesture/no-click-navigate` enforces; also
   - a close (the × button, a toggle closing its pane) removes only that pane
     — `A | B | D` for C — plus any pane right of it chained through it.
   - `pane.useToggle()`'s `toggle` is a `LinkTarget` (spread
-    `linkProps(toggle)`), `useClose()` / `useBack()` return
-    `(gesture) => void` (`onClick={(e) => close(gestureOf(e))}`), and
-    `store.close(internal, id, gesture)` takes it; an imperative open or
-    close with no input to read passes `PLAIN_GESTURE`.
+    `linkProps(toggle)`), and so is every way OUT of a pane — `useClose()`,
+    `useBack()`, `useReturnToNavigator()` (spread `linkProps(close)`): a
+    close lands somewhere (the route without the pane, `store.closeUrl`), so
+    ⌘/middle-click on the header's Back or × opens that place in a new
+    browser tab. `store.close(internal, id, gesture)` takes the gesture; an
+    imperative open or close with no input to read passes `PLAIN_GESTURE`
+    (`close.open(PLAIN_GESTURE)`).
 - Both run one pure
   `computeOpen(currentRoute, callerInstanceId, target, params, opts)` — the
   only implementation of the modes (shared with `store.openPaneImpl` and

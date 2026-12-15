@@ -395,3 +395,52 @@ describe("Expand (re-root) is a link too", () => {
     );
   });
 });
+
+// Every way out of a pane lands somewhere, so it is a link like every way in:
+// the header's Back and × were bare callbacks, and a middle-click on them did
+// nothing.
+describe("A pane's ways out are links too", () => {
+  function WayOut({ way }: { way: "close" | "back" }) {
+    const close = itemPane.useClose();
+    const back = itemPane.useBack();
+    const out = way === "close" ? close : back;
+    if (!out) return null;
+    return (
+      <button type="button" {...linkProps(out)}>
+        out
+      </button>
+    );
+  }
+
+  function mountOut(seed: Seed, way: "close" | "back"): HTMLElement {
+    store.restoreRoute(seed);
+    const item = store.getRoute().at(-1)!;
+    const view = render(
+      <TestSurface store={store} plugins={plugins} basePath="/lnk">
+        <PaneInstanceContext.Provider value={item.instanceId}>
+          <WayOut way={way} />
+        </PaneInstanceContext.Provider>
+      </TestSurface>,
+    );
+    return view.getByRole("button");
+  }
+
+  it("close links to the route without the pane", () => {
+    const button = mountOut(
+      [
+        { paneId: "lnk-conv", params: { convId: "7" } },
+        { paneId: "lnk-item", params: { itemId: "I1" } },
+      ],
+      "close",
+    );
+    expect(expectLinkMatchesClick(button)).toBe("/lnk/c/7");
+  });
+
+  it("Back at the route's head links to the declared parent", () => {
+    const button = mountOut(
+      [{ paneId: "lnk-item", params: { itemId: "I1" } }],
+      "back",
+    );
+    expect(expectLinkMatchesClick(button)).toBe("/lnk/list");
+  });
+});

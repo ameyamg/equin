@@ -94,7 +94,7 @@ function DraftActionsBody({
   const openPane = useOpenPane();
   const close =
     compositionDetailPane.useClose() ??
-    (() => openPane(compositionsPane, {}, { mode: "root" }));
+    openPane.to(compositionsPane, {}, { mode: "root" });
 
   // The same predicate the `save` guard and the read-only entry-point surface
   // read, so the disabled button and the throw beneath it cannot disagree about
@@ -116,7 +116,7 @@ function DraftActionsBody({
       onDeleted: () => {
         discardName();
         clearActive();
-        close(PLAIN_GESTURE);
+        close.open(PLAIN_GESTURE);
       },
     });
   }

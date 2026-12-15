@@ -135,7 +135,7 @@ export function DeleteHeaderAction() {
             deleteNow(
               meta.name,
               meta.title,
-              back === null ? undefined : () => back(PLAIN_GESTURE),
+              back === null ? undefined : () => back.open(PLAIN_GESTURE),
             )
           }
         />

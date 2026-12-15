@@ -1,4 +1,4 @@
-import { gestureOf } from "@plugins/primitives/plugins/link-gesture/web";
+import { linkProps } from "@plugins/primitives/plugins/link-gesture/web";
 import { TooltipDoc } from "@plugins/primitives/plugins/overlay/plugins/tooltip/web";
 import { Bar } from "@plugins/primitives/plugins/bar/web";
 import {
@@ -9,7 +9,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import type { Gesture } from "@plugins/primitives/plugins/link-gesture/core";
+import type { LinkTarget } from "@plugins/primitives/plugins/link-gesture/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { isChromeGesture } from "@plugins/primitives/plugins/dom/plugins/gesture-origin/web";
@@ -240,7 +240,7 @@ function NamedBack({
   onBack,
 }: {
   to: BackDestination;
-  onBack: (gesture: Gesture) => void;
+  onBack: LinkTarget;
 }) {
   const title = usePaneTitle(to.pane, to.params, to.hint, to.options);
   const label = title ? `Back to ${title}` : "Back";
@@ -250,7 +250,7 @@ function NamedBack({
       aria-label={label}
       data-pane-back=""
       className="max-w-32"
-      onClick={(e) => onBack(gestureOf(e))}
+      {...linkProps(onBack)}
     >
       <Icon icon={arrowBackIcon} />
       {title && <Text variant="label">{title}</Text>}
@@ -328,7 +328,7 @@ export function usePaneLead(
   const publishBack = layoutCtx?.publishBack;
   useEffect(() => {
     if (!publishBack) return;
-    publishBack(backAction);
+    publishBack(backAction?.open ?? null);
     return () => publishBack(null);
   }, [publishBack, backAction]);
   const named = stack && destination !== null && presentation !== "card";
@@ -344,7 +344,7 @@ export function usePaneLead(
     <PaneIconAction
       label="Back"
       icon={arrowBackIcon}
-      onClick={(e) => backAction(gestureOf(e))}
+      {...linkProps(backAction)}
     />
   );
   const surfaceControl = showLeading ? leadingControl : null;
@@ -664,7 +664,7 @@ export function EndControls({
             </TooltipDoc>
           }
           icon={closeIcon}
-          onClick={(e) => doClose(gestureOf(e))}
+          {...linkProps(doClose)}
         />
       )}
     </>

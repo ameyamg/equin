@@ -136,7 +136,7 @@ function MailThreadPaneView() {
   const leave =
     close === null
       ? undefined
-      : () => stepOffOpenThread(stepper, () => close(PLAIN_GESTURE));
+      : () => stepOffOpenThread(stepper, () => close.open(PLAIN_GESTURE));
   const act = (op: MailThreadOp) => {
     if (row === null) return;
     leave?.();

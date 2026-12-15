@@ -213,7 +213,7 @@ function BackButton({
 }) {
   const back = pane.useReturnToNavigator();
   return back === null ? null : (
-    <button type="button" onClick={() => back(PLAIN_GESTURE)}>
+    <button type="button" onClick={() => back.open(PLAIN_GESTURE)}>
       back
     </button>
   );
