@@ -55,10 +55,12 @@ Only present slots render — an absent slot produces no region and no phantom g
   with a max-height sizes its `fr` row against that max, giving the body a
   definite height its `h-full` children resolve against; a flex column's
   flexed body is not definite under an `auto`-height container.
-- **`inset`** — make the column's regions REGION OWNERS at a ramp step: the
-  header, the body's scroller and the footer each pay and publish it
-  (`rail-x-<step>`, owed 0, plus `rail-rows` — a column's content is rows, so
-  bands and labels land on the text rail) and take it as block padding, so
+- **`inset`** — make the column's regions REGION OWNERS (a flag, not a step:
+  the distance is the part's, `sm`): the header, the body's scroller and the
+  footer each pay it and say it through the edge protocol (`part-column`,
+  ui-kit's `app.css`: owed 0, text indent one row pad — a column's content is
+  rows, so bands and labels land on the rows' text edge; no rail) and take it
+  as block padding, so
   two regions sit one step apart on each side of their boundary.
   Content dropped in declares no inset of its own (`rail/no-pad-under-owner`).
   Exclusive with `scrollBody={false}` (tsc): the managed `Scroll` is what owns
@@ -97,7 +99,7 @@ is a region owner (slice 2's document panes).
 
 ## Plugin reference
 
-- Description: Vertical named-slot layout primitive: <Column header body footer> stacks a rigid header, a flexible scrolling body, and a rigid footer in one flex column. Owns the rigid|flexible|rigid fill policy (shrink-0 header/footer, Scroll body); callers write roles, never shrink-0/min-h-0/flex-1 mechanics. `inset` makes each region (header, body scroller, footer) a region owner at that step (rail-x-<step> + rail-rows), `rules` draws its header/footer hairlines; <Band rule> is the rule-bearing strip mid-content, its text on the host's text edge (the edge protocol's strip placement).
+- Description: Vertical named-slot layout primitive: <Column header body footer> stacks a rigid header, a flexible scrolling body, and a rigid footer in one flex column. Owns the rigid|flexible|rigid fill policy (shrink-0 header/footer, Scroll body); callers write roles, never shrink-0/min-h-0/flex-1 mechanics. `inset` makes each region (header, body scroller, footer) a region owner (the part-column part: sm from the column's edge, the rows' text one row pad further in), `rules` draws its header/footer hairlines; <Band rule> is the rule-bearing strip mid-content, its text on the host's text edge (the edge protocol's strip placement).
 - Web:
   - Uses:
     - `primitives/css/scroll.Scroll`

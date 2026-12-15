@@ -1262,3 +1262,82 @@ feature `Band` is Pages' trashed-page banner (a `fill` pane; measured equal).
 
 `rail-readers.ts` still carries its `band` and `text-indent` reader kinds;
 they match nothing now. It goes with the rail.
+
+## 2026-12-15: task 7, second push: the region openers (`Column inset`, the inspector section card, the detail stack, diff-view, log-channels) (task-1797255872-td83zx)
+
+### What changed
+
+Three stylesheet parts in `app.css`, each what a rail class was on its
+primitive (same padding, same protocol numbers), each setting every `--rail-*`
+to `initial` like the panel parts of task 6:
+
+| primitive | was | is |
+| --- | --- | --- |
+| `Column inset` (header, body scroller, footer) | `railClass({ x })` + `rail-rows` + `py-<step>` | `part-column`: `sm` on every side, text indent one row pad; like the old trio it does not say the block distance. `inset` is a flag (only `sm` was ever used: Places' tag sidebar) |
+| section card, `inspector` chrome, body | `rail-x-lg pb-lg` | `part-inspector pb-lg` |
+| `detail-sections`' stack | `railClass({ rail: inset })` | `part-detail-stack` (`lg`) or `part-bare` (`none`); `inset` is `"none" \| "lg"` |
+| diff-view's state (`DiffMessage`) | `rail-x-md` | `px-md` (nothing inside steps out) |
+| log-channels' folding body | `rail-x-sm pb-sm` | `px-sm pb-sm` |
+
+A theme scope root inside one of the parts inherits what is owed (the rule
+beside `[data-overlay-panel] [data-theme-scope]`): Places' column holds one.
+
+**The layout harness reads the protocol.** `railAlignment` measured children
+against `--rail-start`; it reads `--part-out-edge-start` / `-end` now (the
+invariant keeps its name), `railOverride` / `railOwedOverride` write the
+protocol's variables, and the owed falsification hands down
+`var(--part-out-edge-start)`. The distances are registered, so "unpublished"
+no longer exists: a padder that says nothing reads 0 and fails on the
+distance. The oracle's `null` branch is dead code now.
+
+### Corners, with no site today (independent review, by reading)
+
+- A pane root, `Part.Pane` box or exhibit stage (`part-owed-floor`) directly
+  inside `part-column` or `part-inspector` owes the pane's inset where it owed
+  0: the floor is a utility and reads the rail, which is `initial` there. The
+  floating panels of task 6 have the same gap. Task 10 (the floors) closes
+  it; none is rendered there today (Places' sidebar, Sonata's inspector).
+- A theme scope root in a DataTable cell under one of the parts reads 0 where
+  it read the region's inset (`data-table.tsx` hands `--rail-owed-*` from
+  `--rail-start`, unset there).
+- `px-md` / `px-sm` do not reset the text indent: a diff state or a log body
+  under a row host (`part-column`, a menu) would indent its `Placeholder` by
+  the row pad. Neither sits under one.
+
+### Proof (this build against main's stylesheets and main's deploy)
+
+- `css-swap`, the same 114 resting states
+  (`--alias part-inspector=rail-x-lg --alias part-detail-stack=rail-lg`):
+  111 with 0 elements differing; `agents/stats` 4 elements by 0.02 to 0.08px;
+  Places and the `column/inset-region` exhibit differ because main's sheet
+  has no `part-column` (the alias cannot stand for three classes).
+- Box dump (every element's box, padding, margins) of the moved regions on
+  build and on main's deploy: identical for the exhibits `column/inset-region`,
+  `column/band`, `section-card/region`, `section-card/inspector-region`, for
+  Places' sidebar (352 elements), Plugin Studio's plugin view (the `lg`
+  stack), the theme customizer (1311), an Events source and a composition
+  (bare stacks). A build-run page differs by its data.
+- `edge-parity`, 56 states: 54 clean, the two others as on main (Projects;
+  the `placeholder/hosts` exhibit).
+- `rail-readers`, 67 states (Places, Plugin Studio, Settings, Events,
+  Sonata and their popups): no rail reader in a part; one bleed differs, the
+  control-panel toolbar strip seen on main before this task.
+- `layout-geometry` green with the harness on the protocol; the oracle's
+  tests updated.
+- By eye (independent agent, the 114 pairs): 82 byte-identical; no layout
+  difference in the others (spinners, shimmer, a toast, edge pixels), beside
+  the two column cases under main's sheet.
+- Behaviour: no DOM change beside class names and no scroller added or
+  removed. `keyboard-scroll` on 7 paths at 420px (Tasks, Settings config and
+  theme customizer, the plugin view, Places, an Events source, the exhibits):
+  the same records on build and main (Places and the Events source have no
+  scroll room on either).
+- `rail:tokens-only-shrink`: 94 to 79.
+
+### Not opened
+
+No real screen with an open inspector section card (Sonata's song view), a
+diff state or an open log channel was in the set: the first is covered by
+its exhibit, the two others by reading (their content is a `Placeholder` or
+a bordered scroller; nothing steps out). Many detail cards in the set were
+collapsed.

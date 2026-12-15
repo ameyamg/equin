@@ -218,11 +218,12 @@ function InspectorSection({
         keep={`section-card:${title}`}
       >
         {header}
-        {/* The body OPENS a rail region rather than merely padding: `rail-x-lg`
-            applies the inset AND publishes it, so a descendant that follows the
-            rail (a DataView's bands, a DataTable's rows) knows the section
-            already paid and adds nothing. Inline-only, so `pb-lg` stays. */}
-        <CollapsibleContent className="rail-x-lg pb-lg">
+        {/* The body OPENS a region rather than merely padding: `part-inspector`
+            applies the inset AND says it through the edge protocol, so a
+            descendant that follows the edge (a DataView's bands, a DataTable's
+            rows) knows the section already paid and adds nothing. Inline-only,
+            so `pb-lg` stays. */}
+        <CollapsibleContent className="part-inspector pb-lg">
           {children}
         </CollapsibleContent>
       </Collapsible>

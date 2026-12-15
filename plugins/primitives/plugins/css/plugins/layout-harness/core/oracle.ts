@@ -399,14 +399,14 @@ export function checkRailAlignment(
     const m = measuredByWidth[width]!;
     if (m.railStart === null || m.railEnd === null) {
       const missing = [
-        m.railStart === null ? "--rail-start" : null,
-        m.railEnd === null ? "--rail-end" : null,
+        m.railStart === null ? "--part-out-edge-start" : null,
+        m.railEnd === null ? "--part-out-edge-end" : null,
       ]
         .filter((n) => n !== null)
         .join(" and ");
       return {
         ok: false,
-        detail: `railAlignment: at width ${width}px, the region publishes no ${missing} — a box that applies an inline inset must OPEN the region (a rail-* utility publishes and applies in one class), so content that knows nothing about the inset can be measured against it`,
+        detail: `railAlignment: at width ${width}px, the region publishes no ${missing} — a box that applies an inline inset must OPEN the region (a part class pads and says the distance in one class), so content that knows nothing about the inset can be measured against it`,
       };
     }
     const expected = m.railOrigin + m.railStart;
@@ -417,7 +417,7 @@ export function checkRailAlignment(
       if (!closeEnough(slot.contentLeft, expected, epsilon)) {
         return {
           ok: false,
-          detail: `railAlignment: at width ${width}px, slot "${id}" starts its content at ${slot.contentLeft.toFixed(1)} but the region's published rail puts it at ${expected.toFixed(1)} (rail origin ${m.railOrigin.toFixed(1)} + --rail-start ${m.railStart.toFixed(1)}), off by ${(slot.contentLeft - expected).toFixed(1)}px (ε=${epsilon}) — the region and this child both applied an inset, or neither did`,
+          detail: `railAlignment: at width ${width}px, slot "${id}" starts its content at ${slot.contentLeft.toFixed(1)} but the region's published rail puts it at ${expected.toFixed(1)} (rail origin ${m.railOrigin.toFixed(1)} + --part-out-edge-start ${m.railStart.toFixed(1)}), off by ${(slot.contentLeft - expected).toFixed(1)}px (ε=${epsilon}) — the region and this child both applied an inset, or neither did`,
         };
       }
     }

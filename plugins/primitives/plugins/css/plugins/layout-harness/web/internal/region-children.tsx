@@ -137,7 +137,7 @@ export const REGION_CHILDREN: RegionChild[] = [
     // the inverse holds: the bands inset themselves with `part-at-text` and the
     // container does not pad. Put a follower under a region that DOES pad and it
     // applies the inset a second time; 24px silently becomes 48px. That is why
-    // the rail publishes a second pair, `--rail-owed-*` — what a follower still
+    // the rail publishes a second pair, `--part-owed-*` — what a follower still
     // owes, which the `rail-<step>` ramp sets to `0px` because the owner already
     // paid.
     //

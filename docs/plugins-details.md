@@ -62155,7 +62155,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Color`
               - `inGamut`
               - `maxChroma`
-        - **`column`** — Vertical named-slot layout primitive: <Column header body footer> stacks a rigid header, a flexible scrolling body, and a rigid footer in one flex column. Owns the rigid|flexible|rigid fill policy (shrink-0 header/footer, Scroll body); callers write roles, never shrink-0/min-h-0/flex-1 mechanics. `inset` makes each region (header, body scroller, footer) a region owner at that step (rail-x-<step> + rail-rows), `rules` draws its header/footer hairlines; <Band rule> is the rule-bearing strip mid-content, its text on the host's text edge (the edge protocol's strip placement).
+        - **`column`** — Vertical named-slot layout primitive: <Column header body footer> stacks a rigid header, a flexible scrolling body, and a rigid footer in one flex column. Owns the rigid|flexible|rigid fill policy (shrink-0 header/footer, Scroll body); callers write roles, never shrink-0/min-h-0/flex-1 mechanics. `inset` makes each region (header, body scroller, footer) a region owner (the part-column part: sm from the column's edge, the rows' text one row pad further in), `rules` draws its header/footer hairlines; <Band rule> is the rule-bearing strip mid-content, its text on the host's text edge (the edge protocol's strip placement).
           - Web:
             - Uses:
               - `primitives/css/scroll.Scroll`
@@ -62465,10 +62465,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`layout-harness`** — Layout-primitive geometry harness, web half: the bare measurer page and the bun:test geometry suite that measure every geometry-gated exhibit across its width sweep.
           - Web:
             - Uses:
-              - `primitives/css/rail.railEndVar`
-              - `primitives/css/rail.railOwedEndVar`
-              - `primitives/css/rail.railOwedStartVar`
-              - `primitives/css/rail.railStartVar`
+              - `primitives/css/surface-parts.partOutEdgeEndVar`
+              - `primitives/css/surface-parts.partOutEdgeStartVar`
               - `primitives/css/surface-parts.partOwedEndVar`
               - `primitives/css/surface-parts.partOwedStartVar`
               - `primitives/css/text.Text`
@@ -62849,11 +62847,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `railClass`
           - Cross-plugin:
             - Imported by:
-              - `primitives/css/column`
               - `primitives/css/control-panel`
-              - `primitives/css/layout-harness`
               - `primitives/data-table`
-              - `primitives/detail-sections`
           - Exemptions:
             - Exempts itself from: `rail:tokens-only-shrink` — `.` (sanctioned)
             - Exempted by:
@@ -63133,7 +63128,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/sticky`
               - `primitives/data-view`
               - `primitives/data-view/floating-toolbar`
-              - `primitives/detail-sections`
               - `primitives/overlay/floating-action`
           - Core:
             - Exports (types):
@@ -65529,6 +65523,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DetailSectionsOptions`
         - Exports (values): `defineDetailSections`
       - Cross-plugin:
+        - Uses tokens: `ui/tokens/density --space-lg`
         - Imported by:
           - `apps/deploy/deployments`
           - `apps/deploy/servers`
@@ -81520,9 +81515,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 381 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+            - Tokens used by: 382 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
               - `apps` ×88
-              - `primitives` ×74
+              - `primitives` ×75
               - `conversations` ×51
               - `ui` ×30
               - `debug` ×27

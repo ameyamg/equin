@@ -10,7 +10,6 @@ import {
   cn,
   SingleLineProvider,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { railClass } from "@plugins/primitives/plugins/css/plugins/rail/core";
 import type React from "react";
 import type { ReactNode } from "react";
 
@@ -35,10 +34,11 @@ type ColumnSizing =
 
 /**
  * Who pays the column's inline inset. `inset` makes each of the column's
- * regions a REGION OWNER at that step: the header, the body's scroller and the
- * footer each pay AND publish it (`rail-x-<step>`, owed 0) — so the scroller
- * and its scrollbar still reach the column's edge while its content lands on
- * the rail, and a follower inside (a DataView's bands) pays nothing more.
+ * regions a REGION OWNER: the header, the body's scroller and the footer each
+ * pay the column's inset AND say it through the edge protocol (`part-column`:
+ * `sm`, owed 0) — so the scroller and its scrollbar still reach the column's
+ * edge while its content lands on the text edge, and a follower inside (a
+ * DataView's bands) pays nothing more.
  * Not the app-shell sidebar's owe/follow split: a follower region would make
  * every follower inside it pay a second time (nested followers each pay).
  * It needs the managed `Scroll` body to own the body's region, so a plain
@@ -55,13 +55,14 @@ type ColumnInset =
        */
       keep?: ScrollKeep;
       /**
-       * Open the column as a region inset by this ramp step: header, body and
-       * footer content lands on the rail (and bands on its text rail — a
-       * column's body is rows, so the text rail is one row pad further in) by
-       * doing nothing. Each region also takes the step as block padding.
-       * Content inside declares NO inset of its own.
+       * Open the column as a region: header, body and footer content lands
+       * `sm` from the column's edge (and bands on the rows' text edge — a
+       * column's body is rows, so that is one row pad further in) by doing
+       * nothing. Each region also takes the step as block padding. Content
+       * inside declares NO inset of its own. Not a ramp step: the distance is
+       * the part's (`part-column`).
        */
-      inset?: SpaceStep;
+      inset?: true;
     }
   | {
       /** A plain flexible body that manages its own overflow. */
@@ -156,12 +157,11 @@ export function Column({
   className,
   ...rest
 }: ColumnProps) {
-  // Each region opens its own region at the step — pays and publishes it, with
-  // the text rail one row pad in (a column's content is rows) — and takes the
+  // Each region opens its own region (`part-column`) — pays the inset and says
+  // it, with the text indent one row pad (a column's content is rows) — and takes the
   // same step as block padding, so two regions sit one step apart on each side
   // of their boundary (a group gap, as before the column owned the inset).
-  const regionInset =
-    inset && cn(railClass({ x: inset }), "rail-rows", rampClass("py", inset));
+  const regionInset = inset && "part-column";
   return (
     // Flow container (always vertical): RESETS the single-line contract so stacked
     // regions wrap — `whitespace-normal` re-wraps raw text and the `SingleLine`

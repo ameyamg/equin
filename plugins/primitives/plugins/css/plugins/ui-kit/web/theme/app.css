@@ -3437,6 +3437,62 @@
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
   --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
+/* THE REGION OPENERS THAT ARE NO FLOATING PANEL (the rail deletion plan's
+ * task 7): a shared primitive that pads its own body and lets followers and
+ * bleeds inside it find that edge. Each is what a rail class was on that
+ * primitive (same padding, same protocol numbers) and publishes no rail (it
+ * sets the rail's variables to `initial`, like the panel parts above). A
+ * theme scope root inside one inherits what is owed (the rule beside
+ * `[data-overlay-panel] [data-theme-scope]` below).
+ *
+ * `part-column`: a region of `Column inset` (its header, its body's scroller,
+ * its footer). A column's content is rows: loose content `sm` from the
+ * column's edge, the rows' text one row pad further in (the text indent, what
+ * `rail-rows` said), and the same step above and under it, so two regions
+ * sit one step apart on each side of their boundary. What
+ * `rail-x-sm rail-rows py-sm` was: like that pair it does not say the block
+ * distance (`--part-out-block-*`), so the body scroller's edge fades stay as
+ * they were. */
+@utility part-column {
+  /* twmerge: sg-rail */
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-sm) var(--space-sm);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-sm); --part-out-edge-end: var(--space-sm);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-text-indent-start: var(--pad-row-x); --part-text-indent-end: var(--pad-row-x);
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
+/* `part-inspector`: the body of a section card in the `inspector` chrome
+ * (`section-card`): `lg` from the section's edge, inline only (the body's
+ * room under itself is its own). What `rail-x-lg` was. */
+@utility part-inspector {
+  /* twmerge: sg-rail-x */
+  padding-inline: var(--space-lg) var(--space-lg);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-lg); --part-out-edge-end: var(--space-lg);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
+/* `part-detail-stack`: the stack of cards `detail-sections` draws where the
+ * pane around it has no inset of its own (Plugin view, Review): `lg` on every
+ * side. What `rail-lg` was. A stack in a pane that already placed its content
+ * is `part-bare`. */
+@utility part-detail-stack {
+  /* twmerge: sg-rail */
+  padding-block: var(--space-lg);
+  padding-inline: var(--space-lg) var(--space-lg);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-lg); --part-out-edge-end: var(--space-lg);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--space-lg); --part-out-block-end: var(--space-lg);
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
 /* THE CARD TOOLTIP: `part-tooltip-card` is the body of a hover card drawn as
  * a tooltip (`TooltipCardContent`): one subject described in a few lines, the
  * `sm` step from its edge. What `rail-sm` was on that host. */
@@ -4205,7 +4261,11 @@
      (it publishes no rail), so the scope root's floor above would read "no
      rail" as "no surface" and owe the chrome pad. What is owed there is what
      the panel's region says, unchanged by a theme boundary. */
-  [data-overlay-panel] [data-theme-scope] {
+  [data-overlay-panel] [data-theme-scope],
+  .part-column [data-theme-scope],
+  .part-inspector [data-theme-scope],
+  .part-detail-stack [data-theme-scope],
+  .part-bare [data-theme-scope] {
     --part-owed-start: inherit;
     --part-owed-end: inherit;
     }

@@ -77,16 +77,22 @@ region is a second kind.
 
 ### How the rail is measured
 
+"The rail" here is the region's inset as the edge protocol says it
+(surface-parts): `--part-out-edge-start` / `-end`, the step-out distance every
+region opener declares, read by the harness since 2026-12-15 (it read
+`--rail-start` before; the invariant keeps its name, and the mutations
+`railOverride` / `railOwedOverride` now write `--part-out-edge-*` /
+`--part-owed-*`).
+
 `railAlignment` asserts that at every width, **every** measured slot's
 `contentLeft` (`rect.left + paddingLeft`) equals `railOrigin + railStart`. Three
 mechanics carry that:
 
 - **The rail is resolved to pixels by laying it out, never by parsing text.**
-  `--rail-start: var(--space-lg)` has the computed value `1rem`, and
+  `--part-out-edge-start: var(--space-lg)` has the computed value `1rem`, and
   control-panel's rails are `calc()` chains — `parseFloat` reads `1` and `NaN`.
   `__measure` sizes a hidden probe by the var and reads back its box (the same
-  idiom as `ui-kit/e2e/scroll-fade-verify.ts`), with a sentinel `var()` fallback
-  so **unpublished** and **`0px`** stay distinguishable.
+  idiom as `ui-kit/e2e/scroll-fade-verify.ts`).
 - **It is read from inside the region**, off the harness's own
   `data-geo-rail` marker (a `display: contents` wrapper around the kit), because
   custom properties inherit downward: the region publishes on its own box, a
@@ -94,9 +100,11 @@ mechanics carry that:
   the marker to the outermost ancestor still reporting that same value — the
   publisher — and taking its **padding-box** left edge. Padding box, not border
   box: a bordered `OverlayPanel` would otherwise read 1px off at every width.
-- **A region publishing NO rail fails.** Publication is what makes the number
-  knowable from outside the primitive, so "I inset correctly but told nobody" is
-  a failure and not a style. That is the whole of what turns the rail contract
+- **A region that pads without saying so fails.** The distances are
+  registered (initial `0px`), and a plain padder resets them to 0: its children
+  then stand off an edge of 0 and the alignment fails on the distance.
+  Publication is what makes the number knowable from outside the primitive, so
+  "I inset correctly but told nobody" is a failure and not a style. That is the whole of what turns the rail contract
   from a convention into something a build can check.
 
 Two falsifications, each isolating a different bug, both mutating from the marker
@@ -483,10 +491,8 @@ somehow is not.
 - Description: Layout-primitive geometry harness, web half: the bare measurer page and the bun:test geometry suite that measure every geometry-gated exhibit across its width sweep.
 - Web:
   - Uses:
-    - `primitives/css/rail.railEndVar`
-    - `primitives/css/rail.railOwedEndVar`
-    - `primitives/css/rail.railOwedStartVar`
-    - `primitives/css/rail.railStartVar`
+    - `primitives/css/surface-parts.partOutEdgeEndVar`
+    - `primitives/css/surface-parts.partOutEdgeStartVar`
     - `primitives/css/surface-parts.partOwedEndVar`
     - `primitives/css/surface-parts.partOwedStartVar`
     - `primitives/css/text.Text`

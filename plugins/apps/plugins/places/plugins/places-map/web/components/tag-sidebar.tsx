@@ -206,7 +206,7 @@ export function TagSidebar(props: TagSidebarProps) {
         fill
         // The column owns the inset: the header, the presets and the whole tag
         // picker below land on one `sm` rail, none of them padding itself.
-        inset="sm"
+        inset
         className={form === "sheet" ? "w-full" : "w-72"}
         header={
           <Stack gap="sm">

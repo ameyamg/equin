@@ -139,7 +139,7 @@ export type FixtureMutation =
   // takes the row's deficit out of the slots, so a slot's width becomes a
   // function of its neighbours and `rigidIntegrity` must fail.
   | { kind: "shrinkSlots" }
-  // Re-publish what a FOLLOWER still owes as `value` (both `--rail-owed-*`),
+  // Re-publish what a FOLLOWER still owes as `value` (both `--part-owed-*`),
   // from below the region. A region that pays sets the debt to `0px`; forcing it
   // back to the full rail reproduces the double-pay bug exactly — the owner pads
   // and the follower pads again, so the follower's content lands at twice the

@@ -10,9 +10,7 @@ import {
 import { useFlowMotion } from "@plugins/primitives/plugins/css/plugins/motion/web";
 import { revealElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
-import { type SpaceStep } from "@plugins/primitives/plugins/css/plugins/space-ramp/core";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
-import { railClass } from "@plugins/primitives/plugins/css/plugins/rail/core";
 import {
   DEFAULT_DRAFT_TTL,
   useDraft,
@@ -73,11 +71,12 @@ export type DetailSectionsOptions = (
        * `"none"` is for a pane that ALREADY positions its content and would
        * otherwise inset it twice — Pages puts the page title, icon, and section
        * list at the shared block inset, so the stack must not add its own on
-       * top. Either way each card body opens its own rail region (see
+       * top. Either way each card body opens its own region (see
        * `CardSection`), so a DataView dropped into a section is inset once, by
-       * the card.
+       * the card. Not a ramp step: the stack's distance is the part's
+       * (`part-detail-stack`).
        */
-      inset?: SpaceStep;
+      inset?: "none" | "lg";
     }
   | { chrome: "inspector"; inset?: never }
 ) & {
@@ -556,12 +555,11 @@ export function defineDetailSections<
     const ref = useRef<HTMLElement>(null);
     useFlowMotion(ref, true);
     return (
-      // This stack OPENS the region: `railClass` pads and publishes the same
-      // step in one declaration. It replaced `insetClass`, and swapping it back
-      // is the mistake to avoid — `insetClass` pads WITHOUT publishing, so the
+      // This stack OPENS the region: its part class pads and says the same
+      // distance through the edge protocol in one declaration
+      // (`part-detail-stack`: `lg` on every side). A plain padder is the
+      // mistake to avoid: it pads WITHOUT saying where the edge is, so the
       // stack would inset its sections by a number none of them could read.
-      // `{ rail }`, not `{ x }`: the both-axes member, the twin of the
-      // `insetClass({ pad })` it replaces, so the block rhythm is byte-identical.
       //
       // The padding is still the pane's to decline. A pane that already
       // positions its content — Pages puts sections at the page's block inset —
@@ -571,7 +569,7 @@ export function defineDetailSections<
       <Stack
         ref={ref}
         gap={chrome === "inspector" ? "none" : "sm"}
-        className={railClass({ rail: inset })}
+        className={inset === "none" ? "part-bare" : "part-detail-stack"}
       >
         {children}
       </Stack>

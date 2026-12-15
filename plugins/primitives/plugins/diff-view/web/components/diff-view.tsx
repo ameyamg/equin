@@ -614,5 +614,5 @@ function renderShikiToken(
  * pane's reading inset, which would be oversized in a card row.
  */
 function DiffMessage({ children }: { children: ReactNode }) {
-  return <div className="rail-x-md">{children}</div>;
+  return <div className="px-md">{children}</div>;
 }

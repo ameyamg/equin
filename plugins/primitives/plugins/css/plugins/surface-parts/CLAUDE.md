@@ -151,6 +151,7 @@ rail's follower chain, `--part-end` = `--rail-edge`):
 | a menu's body (`part-menu`, ui-kit's `app.css`: `OverlayPanel surface="menu"` behind `DropdownMenuContent`, its submenus and the context menus; `surface="listbox"` behind `SelectContent`, which adds `part-listbox`: text indent 0) | out-edge = its fill distance (`xs`), out-fill 0, owed 0, `--part-end: closed`; **no rail** (it sets the rail's variables to `initial`). Beside the protocol: `--part-out-block-*` (its block padding: what its strips, fades and a search field reach across) and `--part-text-indent-*` (the row pad: how far in the rows' text is) |
 | a popover's body on a stylesheet part (ui-kit's `app.css`, behind `PopoverContent`, `HoverPopover`, `FloatingSurface`, `InlinePopover` with no `layout` or `layout="rows"`, `FloatingAction`): `part-popover` (the `flow` layout: the theme's popover pad on every side), `part-bare` (the `fill` layout: no inset), `part-menu` (the `rows` layout; with `part-listbox`, text indent 0, the `snug` layout and adaptive-bar's overflow panel), `part-capsule` (the pill floating action bar: `2xs`) | out-edge = its pad, out-fill 0, owed 0, `--part-end: closed`, `--part-out-block-*` = its block pad, text indent 0 (the row pad in `part-menu`); **no rail** |
 | a dialog's body (`part-dialog`: `DialogContent`, `BottomSheet layout="dialog"`; `lg`), a card tooltip's (`part-tooltip-card`: `sm`), a held popover's (`part-held-2xs` / `-sm` / `-lg`, with `part-held-rows` for the row pad as text indent: a step where a layout belongs, debt) | the same: out-edge = its pad, owed 0, closed, `--part-out-block-*` = its pad; **no rail**. Every floating panel is one of these rows: no overlay host publishes the rail |
+| a region opener that is no floating panel (ui-kit's `app.css`; the plan's task 7): `part-column` (a region of `Column inset`: `sm` on every side, text indent one row pad; it does not say the block distance), `part-inspector` (the inspector section card's body: `lg`, inline only), `part-detail-stack` (the `detail-sections` stack: `lg` on every side), and `part-bare` again (a detail stack in a pane that already placed its content) | out-edge = its pad, out-fill 0, owed 0, `--part-end: closed`, text indent as said; **no rail**. A theme scope root inside one inherits what is owed |
 | every box that pads a region on the block axis: the panel bodies above, a part region, and the rail's block classes (`rail-<step>`, `rail-y-<step>`, `rail-panel`, `rail-document`) | `--part-out-block-start` / `-end`: **the block distance**, how far out the padded box's edge is on the block axis. Unregistered: unset where nobody padded |
 | a paying rail class (`rail-<step>`, `rail-x-<step>`, `rail-x-pane`, `rail-panel`, `rail-document`) | out-edge = its rail, out-fill 0, owed 0, text indent 0 (one row pad with `rail-rows`) |
 | an owing rail class (`rail-owe-<step>`, `rail-owe-sidebar`), a grid table's rows | out 0, owed = its rail |
@@ -172,8 +173,8 @@ primitives off the rail one family at a time):
 | the control panel's cancellers: `cp-row`, `cp-rule`, `cp-setting` (they step out to `--cp-panel-pad` short of the edge and pad by their own number; their children reset the distances, a child rule), a band's rule (`cp-band`), a menu's search field (`menu-field`: its room at the sides) | out-edge |
 | a menu's or a popover's header and footer strips, a sheet's top strip over one, and a `Band` (`part-at-edge-text`, ui-kit's `app.css`): out to the edge, back in by the step-out plus what is owed (a band in a `fill` body) plus the row host's text indent. Its children are a region on that padding (out-edge = the strip's pad, owed 0), so a child can step out to the panel's edge (the bell popover's sideways chip strips) | out-edge, owed, `--part-text-indent-*` |
 | a panel's sticky strips (their pin and their bleed through the block padding), a scroller's edge fades, a search field's room above itself (`menu-field`) | `--part-out-block-*`, and nothing of the rail |
-| loose text in a row host (`part-at-row-text`: `Placeholder`, `Loading`'s text). Every region says the indent: a menu body and `Column inset` one row pad, every other region 0 | `--part-text-indent-*` |
-| still on the rail: the region openers of task 7 (publishers; no reader of the text rail is left) | |
+| loose text in a row host (`part-at-row-text`: `Placeholder`, `Loading`'s text). Every region says the indent: a menu body and `Column inset` (`part-column`) one row pad, every other region 0 | `--part-text-indent-*` |
+| still on the rail: the sidebar's owing region and `PaneMessage` (publishers; no reader of the text rail is left) | |
 
 **The placements.** A primitive or a declared local part that must stand on an
 edge writes a placement class; feature code never does (lint
@@ -232,7 +233,7 @@ today:
   and `Inline`), `Line`, `Grid`, `Center` (`part-reset`).
 
 `part-reset` has zero specificity, so a region class written on the same
-element (a `rail-x-sm` on a `Scroll`) wins and the element is a region.
+element (`part-column` on a `Column inset`'s `Scroll`) wins and the element is a region.
 
 **A padder also says nothing is owed inside it** (`--part-owed-<side>: 0px` on
 each side it pads; the plan's decision 3, 2026-12-10): it moved its content

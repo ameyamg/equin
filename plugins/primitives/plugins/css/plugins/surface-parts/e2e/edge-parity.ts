@@ -154,7 +154,11 @@ async function probe(page: Page): Promise<Report> {
       // around it: inside it there is no second system to agree with, unless
       // something inside publishes the rail again (a surface part's region).
       if (
-        el.closest("[data-overlay-panel]") !== null &&
+        // …and the region openers that are parts since the plan's task 7
+        // (`Column inset`, the inspector section card, the detail stack).
+        el.closest(
+          "[data-overlay-panel], .part-column, .part-inspector, .part-detail-stack, .part-bare",
+        ) !== null &&
         getComputedStyle(el).getPropertyValue("--rail-start").trim() === ""
       ) {
         diff.set(

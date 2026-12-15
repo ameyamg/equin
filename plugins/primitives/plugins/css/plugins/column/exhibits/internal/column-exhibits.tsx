@@ -23,7 +23,7 @@ function Rows() {
 // ── Column inset: each region a region owner ────────────────────────
 //
 // `Column inset` opens the header, the body's scroller and the footer each as a
-// region at the step (`rail-x-<step>`, owed 0). The harness's kit is dropped in
+// region (`part-column`: `sm`, owed 0). The harness's kit is dropped in
 // the BODY — the scroller's region — so it checks the two failure modes at
 // once: an inheriting child must land on the step (the column stopped paying),
 // and the kit's follower must add nothing (a follower region instead of an
@@ -35,7 +35,7 @@ export const columnExhibits: Exhibit[] = [
     widths: [288, 400],
     render: (children) => (
       <Column
-        inset="sm"
+        inset
         rules
         className="h-80"
         header={<Text variant="label">Header</Text>}

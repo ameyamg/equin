@@ -75,7 +75,7 @@ function regionInvariants(): GeometryInvariant[] {
     // it publishes.
     {
       kind: "falsification",
-      mutate: { kind: "railOwedOverride", value: "var(--rail-start)" },
+      mutate: { kind: "railOwedOverride", value: "var(--part-out-edge-start)" },
       expectViolated: { kind: "railAlignment" },
     },
   ];

@@ -23,12 +23,8 @@ import type { HarnessWindow } from "./harness-window";
 import "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/app.css";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 import {
-  railEndVar,
-  railOwedEndVar,
-  railOwedStartVar,
-  railStartVar,
-} from "@plugins/primitives/plugins/css/plugins/rail/web";
-import {
+  partOutEdgeEndVar,
+  partOutEdgeStartVar,
   partOwedEndVar,
   partOwedStartVar,
 } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
@@ -263,7 +259,14 @@ function opticalCenterOf(el: Element): number | null {
 const RAIL_UNPUBLISHED_SENTINEL = 99_999;
 
 /**
- * Resolve `--rail-start` / `--rail-end` to PIXELS as `host` sees them.
+ * Resolve the region's inset — where a child that does nothing lands, from
+ * the region's box — to PIXELS as `host` sees it: the edge protocol's
+ * step-out distance (`--part-out-edge-start` / `-end`, surface-parts), which
+ * every region opener says. (It read the rail's `--rail-start` until the
+ * rail deletion plan's task 7; the invariant keeps the name `railAlignment`.)
+ * The distances are registered (initial `0px`), so a box that pads without
+ * saying so reads 0, never "unpublished": its children then stand off a rail
+ * of 0 and the invariant fails on the distance.
  *
  * By laying them out, never by parsing the computed text: the ramp declares
  * `--rail-start: var(--space-lg)`, whose computed value is the string `1rem`,
@@ -284,8 +287,8 @@ function resolveRail(host: HTMLElement): {
     const h = probe.getBoundingClientRect().height;
     return Math.abs(h - RAIL_UNPUBLISHED_SENTINEL) < 0.5 ? null : h;
   };
-  const start = lengthOf("--rail-start");
-  const end = lengthOf("--rail-end");
+  const start = lengthOf("--part-out-edge-start");
+  const end = lengthOf("--part-out-edge-end");
   probe.remove();
   return { start, end };
 }
@@ -294,7 +297,7 @@ function resolveRail(host: HTMLElement): {
  * Find the box that PUBLISHED the rail the marker sees, walking up from the
  * marker to (and including) the container.
  *
- * Custom properties inherit, so the marker's computed `--rail-start` is shared
+ * Custom properties inherit, so the marker's computed `--part-out-edge-start` is shared
  * by every ancestor from the publisher down. The publisher is therefore the
  * OUTERMOST ancestor still reporting that same value — one step further up the
  * value changes (or disappears), because that is where the declaration is.
@@ -314,14 +317,19 @@ function railHostOf(
   marker: HTMLElement,
   containerEl: HTMLElement,
 ): HTMLElement {
-  const published = getComputedStyle(marker).getPropertyValue("--rail-start");
+  const published = getComputedStyle(marker).getPropertyValue(
+    "--part-out-edge-start",
+  );
   let host: HTMLElement | null = null;
   for (
     let el: HTMLElement | null = marker;
     el !== null && (el === containerEl || containerEl.contains(el));
     el = el.parentElement
   ) {
-    if (getComputedStyle(el).getPropertyValue("--rail-start") !== published)
+    if (
+      getComputedStyle(el).getPropertyValue("--part-out-edge-start") !==
+      published
+    )
       break;
     if (generatesBox(el)) host = el;
     if (el === containerEl) break;
@@ -456,29 +464,24 @@ function applyMutation(scope: HTMLElement, mutate: FixtureMutation): void {
           `railOverride mutation: no [${RAIL_MARKER_ATTR}] in the fixture subtree — railOverride only applies to region fixtures, whose children the harness itself supplies`,
         );
       }
-      railStartVar.set(marker, mutate.value);
-      railEndVar.set(marker, mutate.value);
+      partOutEdgeStartVar.set(marker, mutate.value);
+      partOutEdgeEndVar.set(marker, mutate.value);
       break;
     }
     case "railOwedOverride": {
       // Same placement, and for the same cascade reason: the region declares
-      // `--rail-owed-*: 0px` on its own box (the `rail-<step>` ramp does it in
-      // the same breath as the padding), so only a declaration BELOW it reaches
-      // the children.
+      // `--part-owed-*: 0px` on its own box (in the same breath as the
+      // padding), so only a declaration BELOW it reaches the children.
       //
       // Only a follower (`part-at-text`) reads the debt, so this moves exactly
       // one member and leaves the rest untouched — which is what makes a red
-      // result here mean "the follower double-paid" and nothing else. The
-      // follower reads the debt in the surface parts' terms (`--part-owed-*`,
-      // which the region publishes beside the rail's), so both are overridden.
+      // result here mean "the follower double-paid" and nothing else.
       const marker = scope.querySelector<HTMLElement>(`[${RAIL_MARKER_ATTR}]`);
       if (!marker) {
         throw new Error(
           `railOwedOverride mutation: no [${RAIL_MARKER_ATTR}] in the fixture subtree — railOwedOverride only applies to region fixtures, whose children the harness itself supplies`,
         );
       }
-      railOwedStartVar.set(marker, mutate.value);
-      railOwedEndVar.set(marker, mutate.value);
       partOwedStartVar.set(marker, mutate.value);
       partOwedEndVar.set(marker, mutate.value);
       break;

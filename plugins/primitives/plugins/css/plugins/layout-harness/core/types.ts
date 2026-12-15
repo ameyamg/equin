@@ -7,9 +7,9 @@
 // `scrollWidth > clientWidth` "is this text ellipsized" signal.
 //
 // The three rail fields exist because the oracle cannot compute them: they are
-// the published inline rail (`--rail-start` / `--rail-end`) and the box edge it
+// the published inline rail (`--part-out-edge-start` / `--part-out-edge-end`) and the box edge it
 // is measured from. Both custom properties are RESOLVED TO PIXELS by laying them
-// out, never by parsing the computed text — `--rail-start: var(--space-lg)`
+// out, never by parsing the computed text — `--part-out-edge-start: var(--space-lg)`
 // computes to the string `1rem`, so `parseFloat` would read `1`. `null` means
 // the region published NOTHING, which `railAlignment` reports as a failure
 // rather than silently treating as a 0px rail.
@@ -63,14 +63,14 @@ export interface MeasuredFixture {
   >;
   order: string[];
   /**
-   * The PUBLISHER's padding-box left edge — the x that `--rail-start` is
+   * The PUBLISHER's padding-box left edge — the x that `--part-out-edge-start` is
    * measured from. It is the padding box (`rect.left + borderLeftWidth`), not
    * the border box, because a region's border sits outside the rail: a bordered
    * `OverlayPanel` would otherwise read one pixel off at every width.
    */
   railOrigin: number;
-  /** Published `--rail-start`, in px; `null` when no ancestor publishes one. */
+  /** Published `--part-out-edge-start`, in px; `null` when no ancestor publishes one. */
   railStart: number | null;
-  /** Published `--rail-end`, in px; `null` when no ancestor publishes one. */
+  /** Published `--part-out-edge-end`, in px; `null` when no ancestor publishes one. */
   railEnd: number | null;
 }

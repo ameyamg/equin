@@ -99,10 +99,13 @@ persisted section order — pick factory ids that reproduce the existing string.
 
 ## The rail
 
-`SectionStack` (and so `Host`) **opens the region** — `railClass({ rail: inset })`, which pads and
-publishes the same step in one declaration. Do not put `insetClass` back: it pads
-without publishing, so the stack would inset its sections by a number none of
-them could read.
+`SectionStack` (and so `Host`) **opens the region** with a part class of
+ui-kit's `app.css` — `part-detail-stack` (`lg` on every side; `inset: "lg"`,
+the default) or `part-bare` (`inset: "none"`, and every inspector stack) —
+which pads and says the same distance through the edge protocol in one
+declaration, and publishes no rail. `inset` is one of those two words, not a
+ramp step. Do not put `insetClass` back: it pads without saying where the edge
+is, so the stack would inset its sections by a number none of them could read.
 
 Nothing wraps a section body any more: `SectionCard` opens its own region, so a
 DataView dropped in is inset once, by the card. See `data-view/CLAUDE.md`
@@ -136,6 +139,7 @@ DataView dropped in is inset once, by the card. See `data-view/CLAUDE.md`
     - `DetailSectionsOptions`
   - Exports (values): `defineDetailSections`
 - Cross-plugin:
+  - Uses tokens: `ui/tokens/density --space-lg`
   - Imported by:
     - `apps/deploy/deployments`
     - `apps/deploy/servers`

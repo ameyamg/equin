@@ -23,9 +23,10 @@ pilot): feature code here states no padding, margin or `rail-*`
   `PlaceCardHead`, `TintedNote`, `FactRow`, `PhotoMasonry`, `MediaPill`,
   `ResultRow`, `FoldLine`, `FilterBox`, `MenuNote`, `ChipRail`, `PickBarFrame`. A new shape goes there,
   never a padding class in a component.
-- Not on parts yet: the tag sidebar is a `Column inset="sm"` (a primitive's
-  spacing prop), because the tag picker inside it (`tag-tree/picker`, not
-  migrated) follows the rail that column publishes.
+- Not on parts yet: the tag sidebar is a `Column inset` (a primitive's
+  region flag), because the tag picker inside it (`tag-tree/picker`, not
+  migrated) follows the edge that column says (`part-column`, the edge
+  protocol; no rail).
 
 ## The screen (`web/components/places-screen.tsx`)
 

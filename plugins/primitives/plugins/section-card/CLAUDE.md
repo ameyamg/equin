@@ -18,7 +18,7 @@ direct children. It takes no `className`.
 `variant="inspector"` is a flat `<section>` closed by a bottom rule, its header a
 full-width hover row with a quiet chevron at its far end
 (`SectionHeaderRow disclosure="end"`; the collapsed title is muted, and the row
-is the `aria-expanded` control) over a `rail-x-lg pb-lg` body. It is a different anatomy, not a different
+is the `aria-expanded` control) over a `part-inspector pb-lg` body (a region `lg` from the section's edge, said through the edge protocol; no rail). It is a different anatomy, not a different
 number, so it is not a `Part.Card` skin. An inspector stack has no
 gap and no inset — use `detail-sections`' `SectionStack`, which owns that rhythm
 for the pane's declared `chrome`. Exhibits: `section-card/region`,

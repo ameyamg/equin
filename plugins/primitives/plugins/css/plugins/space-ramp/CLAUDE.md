@@ -147,7 +147,6 @@ only when another file happens to spell the same class. Pass the step to
     - `primitives/css/sticky`
     - `primitives/data-view`
     - `primitives/data-view/floating-toolbar`
-    - `primitives/detail-sections`
     - `primitives/overlay/floating-action`
 - Core:
   - Exports (types):

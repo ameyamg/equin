@@ -284,12 +284,11 @@ function LiveLogFeed({
             There is also nothing to copy while shut: the buffer is whatever the
             socket delivered, and the socket is closed. */}
         <SectionHeaderRow actions={copyButton(!open)}>{label}</SectionHeaderRow>
-        {/* `rail-x-sm` insets the scroller AND publishes the inset, so the
-            bordered log box sits inside the section rather than bleeding to its
-            edges the way the header row does. */}
-        <CollapsibleContent className="rail-x-sm pb-sm">
-          {body}
-        </CollapsibleContent>
+        {/* Insets the scroller, so the bordered log box sits inside the
+            section rather than reaching its edges the way the header row
+            does. Nothing inside steps out to the section's edge, so a plain
+            padder is enough (it says nothing is owed inside). */}
+        <CollapsibleContent className="px-sm pb-sm">{body}</CollapsibleContent>
       </Stack>
     </CollapsibleProvider>
   );

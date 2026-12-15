@@ -343,7 +343,9 @@ describe("checkRailAlignment", () => {
     const r = checkRailAlignment({ 262: m });
     expect(r.ok).toBe(false);
     if (!r.ok) {
-      expect(r.detail).toContain("publishes no --rail-start and --rail-end");
+      expect(r.detail).toContain(
+        "publishes no --part-out-edge-start and --part-out-edge-end",
+      );
     }
   });
 
@@ -360,7 +362,7 @@ describe("checkRailAlignment", () => {
     );
     const r = checkRailAlignment({ 262: m });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.detail).toContain("publishes no --rail-end");
+    if (!r.ok) expect(r.detail).toContain("publishes no --part-out-edge-end");
   });
 
   // The measured slot set is the harness's, not the fixture's — so an empty one

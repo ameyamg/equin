@@ -85,9 +85,8 @@ on the rail is 8px left of the rows' text. A row host declares it with
 own rail class adds the host's row pad, and every nested region reads its own,
 initial, 0px — so the text rail resets one level down by construction, with no
 specificity or source-order contest on the host. A two-part inset that already
-publishes the sum (`cp-panel`) sets its text rail to its rail. Hosts:
-the popovers held on a `padding` step with `rows` (`PopoverBody`'s held
-arm), `Column inset`. Menus, listboxes and popovers of rows
+publishes the sum (`cp-panel`) sets its text rail to its rail. Hosts: one feature file (debt). `Column inset` (`part-column`), menus,
+listboxes and popovers of rows
 (`layout="rows"`) are no longer among them: their panel is the menu
 part (`part-menu`), which publishes no rail and says its rows' text indent as
 `--part-text-indent-*` (ui-kit's `CLAUDE.md`, "A menu's panel takes no
@@ -130,7 +129,7 @@ is the model behind them.
 | `part-at-edge-pad` | the escape: step out and pad back, as one class. **No longer a rail class**: it is the surface parts' `edge` placement with its pad and reads the edge protocol (`--part-out-edge-*`), which every rail region publishes. Since plan task 4 (2026-12-10) no bleed reads a rail variable |
 | `rail-bleed` | the legacy name of `part-at-edge-pad`, with the same declarations: what three feature files (four call sites, debt) still write. Since 2026-12-10 it reads the protocol too, and `Separator bleed` writes `part-at-edge-pad`: no bleed reads a rail variable. In an owing region, and under a padder that is no region, it now steps out by nothing, where it used to cancel a number nobody applied on its box |
 | ~~`rail-band`~~, ~~`rail-band-region`~~ | deleted 2026-12-15 (plan task 7): `Band` wears `part-at-edge-text`, the protocol's strip placement (out to the edge, back by the step-out, what is owed and the row host's text indent; its content box a region on that padding) |
-| `rail-rows` | declare a row host: the region's rail class then says the protocol's text indent (`--part-text-indent-*`) as one row pad. `Column inset` and one feature file (debt) |
+| `rail-rows` | declare a row host: the region's rail class then says the protocol's text indent (`--part-text-indent-*`) as one row pad. One feature file, debt (`tasks/attempt-view`'s `attempt-pane.tsx`); `Column inset` is `part-column` since 2026-12-15 |
 | ~~`rail-text-indent`~~ | deleted 2026-12-15 (plan task 7): `Placeholder` and `Loading`'s text wear `part-at-row-text`, which pays the protocol's `--part-text-indent-*` (every rail class says it: its `--rail-row-pad`). Nothing reads the text rail (`--rail-text-*`) any more |
 
 `core/` holds what CSS cannot: the var **spellings** (`RAIL_START_VAR`, …), for
@@ -305,11 +304,8 @@ tailwind-merge group, `className` last) and then bleeds by its parent's step-out
     - `railClass`
 - Cross-plugin:
   - Imported by:
-    - `primitives/css/column`
     - `primitives/css/control-panel`
-    - `primitives/css/layout-harness`
     - `primitives/data-table`
-    - `primitives/detail-sections`
 - Exemptions:
   - Exempts itself from: `rail:tokens-only-shrink` — `.` (sanctioned)
   - Exempted by:

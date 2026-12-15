@@ -6,20 +6,20 @@ import { SectionCard } from "@plugins/primitives/plugins/section-card/web";
 
 // ── The card body as a rail region ──────────────────────────────────
 //
-// A `SectionCard`'s body is `rail-x-lg`: it applies the inset AND publishes it,
+// A `SectionCard`'s body is `part-inspector`: it applies the inset AND publishes it,
 // so a descendant that follows the rail (a DataView's bands, a `DataTable`'s
 // rows) knows the card already paid. That one class carries two claims that fail
 // in opposite directions, and only a fixture whose children it does not choose
 // can hold both:
 //
-//   - **it stopped publishing.** Swap `rail-x-lg` back to `px-lg` and every
+//   - **it stopped publishing.** Swap `part-inspector` back to `px-lg` and every
 //     inheriting child still lands exactly where it does today — the padding is
 //     unchanged. Nothing about the card looks different; what breaks is a
 //     follower somewhere inside it, which now has no number to read. The
 //     harness's `railAlignment` fails on an unpublished rail outright, so the
 //     silent half becomes the loud half.
-//   - **a follower inside started paying twice.** `rail-x-lg` sets
-//     `--rail-owed-*` to `0px` because the owner paid; if that ever stops, the
+//   - **a follower inside started paying twice.** `part-inspector` sets
+//     `--part-owed-*` to `0px` because the owner paid; if that ever stops, the
 //     `follower` member of `REGION_CHILDREN` insets itself a second time and
 //     24px becomes 48px, while every inheriting sibling stays put. That is the
 //     regression the whole owed pair exists to prevent, and the kit's follower

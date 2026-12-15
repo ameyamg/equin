@@ -383,7 +383,11 @@ async function probe(page: Page): Promise<Report> {
       // dialogs and sheets included), except under something inside it that
       // publishes the rail again (a surface part's region).
       const inMenu =
-        el.closest("[data-overlay-panel]") !== null &&
+        // …and the region openers that are parts since the plan's task 7
+        // (`Column inset`, the inspector section card, the detail stack).
+        el.closest(
+          "[data-overlay-panel], .part-column, .part-inspector, .part-detail-stack, .part-bare",
+        ) !== null &&
         getComputedStyle(el).getPropertyValue("--rail-start").trim() === "";
       const parent = el.parentElement ?? el;
       const cl = el.classList;
