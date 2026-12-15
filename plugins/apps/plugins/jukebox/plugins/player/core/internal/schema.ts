@@ -53,6 +53,12 @@ export const ActivePlayerSchema = z.object({
     key: z.number().int().nullable(),
     seconds: z.number().nonnegative(),
     at: z.number(),
+    /**
+     * The song's length in seconds, null while the page did not know it yet
+     * (its video still loading) — and in a record written before the length
+     * was reported, until that page next reports.
+     */
+    duration: z.number().positive().nullable().default(null),
   }),
   /** The page that wrote `playing` last: a page never follows its own write. */
   changedBy: z.string().min(1),
@@ -136,6 +142,8 @@ export const PlayerOpSchema = z.discriminatedUnion("kind", [
     playing: z.boolean(),
     key: z.number().int().nullable(),
     seconds: z.number().nonnegative(),
+    /** The song's length in seconds; null while the video has not said. */
+    duration: z.number().positive().nullable(),
   }),
   /** Another page pauses (or resumes) the active page. */
   z.object({ kind: z.literal("set-playing"), playing: z.boolean() }),
@@ -144,6 +152,8 @@ export const PlayerOpSchema = z.discriminatedUnion("kind", [
     kind: z.literal("release"),
     key: z.number().int().nullable(),
     seconds: z.number().nonnegative(),
+    /** The song's length in seconds; null while the video has not said. */
+    duration: z.number().positive().nullable(),
   }),
 ]);
 export type PlayerOp = z.infer<typeof PlayerOpSchema>;

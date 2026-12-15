@@ -121,7 +121,7 @@ const playingA: ActivePlayer = {
   pageId: "a",
   device: "Chrome on macOS",
   playing: true,
-  position: { key: 0, seconds: 10, at: 1_000 },
+  position: { key: 0, seconds: 10, at: 1_000, duration: 200 },
   changedBy: "a",
 };
 
@@ -136,6 +136,7 @@ describe("applyPlayerOp", () => {
         playing: true,
         key: 0,
         seconds: 12,
+        duration: 240,
       },
       2_000,
     );
@@ -145,7 +146,7 @@ describe("applyPlayerOp", () => {
         pageId: "b",
         device: "Safari on iPhone",
         playing: true,
-        position: { key: 0, seconds: 12, at: 2_000 },
+        position: { key: 0, seconds: 12, at: 2_000, duration: 240 },
         changedBy: "b",
       },
     });
@@ -155,7 +156,14 @@ describe("applyPlayerOp", () => {
     const r = applyPlayerOp(
       playingA,
       "b",
-      { kind: "report", device: "x", playing: false, key: 0, seconds: 3 },
+      {
+        kind: "report",
+        device: "x",
+        playing: false,
+        key: 0,
+        seconds: 3,
+        duration: null,
+      },
       2_000,
     );
     expect(r.kind).toBe("unchanged");
@@ -173,7 +181,7 @@ describe("applyPlayerOp", () => {
       active: {
         ...playingA,
         playing: false,
-        position: { key: 0, seconds: 14, at: 5_000 },
+        position: { key: 0, seconds: 14, at: 5_000, duration: 200 },
         changedBy: "b",
       },
     });
@@ -184,13 +192,17 @@ describe("applyPlayerOp", () => {
 
   it("only the active page releases its place", () => {
     expect(
-      applyPlayerOp(playingA, "b", { kind: "release", key: 0, seconds: 1 }, 0)
-        .kind,
+      applyPlayerOp(
+        playingA,
+        "b",
+        { kind: "release", key: 0, seconds: 1, duration: 200 },
+        0,
+      ).kind,
     ).toBe("unchanged");
     const r = applyPlayerOp(
       playingA,
       "a",
-      { kind: "release", key: 0, seconds: 20 },
+      { kind: "release", key: 0, seconds: 20, duration: 200 },
       9_000,
     );
     expect(r.kind === "changed" && r.active.playing).toBe(false);
@@ -207,7 +219,7 @@ describe("applyPageGone", () => {
     pageId: "a",
     device: "Chrome on macOS",
     playing: true,
-    position: { key: 3, seconds: 10, at: 1_000 },
+    position: { key: 3, seconds: 10, at: 1_000, duration: 200 },
     changedBy: "a",
   };
 
@@ -218,7 +230,7 @@ describe("applyPageGone", () => {
       active: {
         ...playing,
         playing: false,
-        position: { key: 3, seconds: 13, at: 4_000 },
+        position: { key: 3, seconds: 13, at: 4_000, duration: 200 },
         changedBy: SERVER_CHANGED_BY,
       },
     });

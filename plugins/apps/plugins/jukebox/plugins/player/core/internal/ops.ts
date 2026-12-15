@@ -102,7 +102,12 @@ export function applyPlayerOp(
           pageId,
           device: op.device,
           playing: op.playing,
-          position: { key: op.key, seconds: op.seconds, at: now },
+          position: {
+            key: op.key,
+            seconds: op.seconds,
+            at: now,
+            duration: op.duration,
+          },
           changedBy: pageId,
         },
       };
@@ -131,7 +136,12 @@ export function applyPlayerOp(
         active: {
           ...active,
           playing: false,
-          position: { key: op.key, seconds: op.seconds, at: now },
+          position: {
+            key: op.key,
+            seconds: op.seconds,
+            at: now,
+            duration: op.duration,
+          },
           changedBy: pageId,
         },
       };

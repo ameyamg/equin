@@ -141,6 +141,7 @@ export function JukeboxPlayer({
   const here = () => ({
     key: entryKey,
     seconds: secondsOf(controller),
+    duration: durationOf(controller),
   });
 
   // Play / pause as the service says, when it changes. A video loaded while
@@ -290,9 +291,25 @@ export function JukeboxPlayer({
 
   // A newly loaded song another page was at — or this page, before its
   // player went away — starts where the shared playback says it is.
-  const onReady = () => {
+  // Its length is known only now: the page holding the place says it again,
+  // so other pages can draw where the song is (its "playing" report may have
+  // come before the length did).
+  const onReady = (duration: number) => {
     const active = latest.current?.active ?? null;
     if (active !== null) seekToShared(controller, active, entryKey);
+    if (heldPlace()) reportHere(controller.isPlaying, duration);
+  };
+
+  /** `duration`: the length just announced, which the snapshot may not hold yet. */
+  const reportHere = (isPlaying: boolean, duration?: number) => {
+    const at = here();
+    void writes.player({
+      kind: "report",
+      device: deviceLabel(navigator.userAgent),
+      playing: isPlaying,
+      ...at,
+      duration: duration ?? at.duration,
+    });
   };
 
   const onStateChange = (s: YouTubePlaybackState) => {
@@ -315,12 +332,7 @@ export function JukeboxPlayer({
     // This page's sound, as the shared playback records it: playing makes it
     // the active page; a pause is said only by the page holding the place.
     if (s === "playing" || (s === "paused" && heldPlace())) {
-      void writes.player({
-        kind: "report",
-        device: deviceLabel(navigator.userAgent),
-        playing: s === "playing",
-        ...here(),
-      });
+      reportHere(s === "playing");
     }
     if (s !== "ended") return;
     const now = latest.current?.queue ?? null;
@@ -410,6 +422,7 @@ export function JukeboxPlayer({
         playlist={{ list: youtubeMixList(mixSeed.youtubeId), index: 1 }}
         autoplay={playing}
         audio={audio}
+        onReady={onReady}
         onStateChange={onStateChange}
         onError={onError}
       />
@@ -434,6 +447,15 @@ function secondsOf(controller: YouTubePlayerController): number {
   return controller.getSnapshot().kind === "ready"
     ? Math.max(0, controller.getCurrentTime())
     : 0;
+}
+
+/** How long the player's video is, in seconds (null until it is known). */
+function durationOf(controller: YouTubePlayerController): number | null {
+  // The controller's own reading: the published snapshot lags a state
+  // change's callbacks (it is emitted after them).
+  if (controller.getSnapshot().kind !== "ready") return null;
+  const d = controller.getDuration();
+  return d !== null && d > 0 ? d : null;
 }
 
 /** Below this far apart, the player is where the shared playback says already. */

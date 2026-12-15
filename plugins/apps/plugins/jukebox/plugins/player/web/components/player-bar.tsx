@@ -4,16 +4,12 @@ import {
   useSurfaceShown,
 } from "@plugins/apps-core/plugins/tabs/web";
 import { useConfig, useSetConfig } from "@plugins/config_v2/web";
-import {
-  youtubeThumbnailUrl,
-  youtubeWatchUrl,
-} from "@plugins/integrations/plugins/youtube/core";
+import { youtubeWatchUrl } from "@plugins/integrations/plugins/youtube/core";
 import { useLive } from "@plugins/network/plugins/live/web";
 import { matchResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { Bar } from "@plugins/primitives/plugins/bar/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
-import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
@@ -35,14 +31,14 @@ import {
   type JukeboxTransport,
 } from "../internal/transport";
 import { QueuePanel } from "./queue-panel";
-import { VideoCard } from "./video-card";
+import { SeekLine, SongClock, SongPositionOf } from "./seek-line";
+import { VideoSlot } from "./video-slot";
 
 const previousIcon = symbol("skip-previous");
 const nextIcon = symbol("skip-next");
 const playIcon = symbol("play-arrow");
 const pauseIcon = symbol("pause");
 const queueIcon = symbol("queue-music");
-const videoIcon = symbol("smart-display");
 const autoplayIcon = symbol("all-inclusive");
 const saveIcon = symbol("add");
 const playHereIcon = symbol("devices");
@@ -59,12 +55,14 @@ interface NowShown {
 /**
  * The player bar, under every Jukebox view (`JukeboxShell.BottomBar`): what
  * plays — the shared queue's song, whichever tab or device plays it —
- * (thumbnail — it toggles the video on the page playing it —, title, artist),
- * ⏮ ▶ ⏭ (driving the music wherever it plays), where it plays from ("Playing
+ * (thumbnail — on the page playing it, a click grows it, and the bar, into
+ * the video —, title, artist), ⏮ ▶ ⏭ (driving the music wherever it plays)
+ * (where the song is: the band's top line, seekable on the page playing it,
+ * and its time in the caption), where it plays from ("Playing
  * from Electro · 3 / 40", or "∞ YouTube autoplay · after <song>"), where it
  * plays when another page plays it ("Playing on Chrome on macOS", with Play
- * here), ＋ Save on a Mix pick not in the library, the Autoplay switch, the
- * queue and the video. Reports the app on screen to the music service.
+ * here), ＋ Save on a Mix pick not in the library, the Autoplay switch and the
+ * queue. Reports the app on screen to the music service.
  */
 export function PlayerBar(): ReactNode {
   const transport = useJukeboxTransport({ shown: useSurfaceShown() });
@@ -109,29 +107,21 @@ export function PlayerBar(): ReactNode {
       const elsewhere = transport.elsewhere;
       const sourceHref = queue.source?.href ?? null;
       return (
-        <Stack gap="none">
-          {video ? (
-            <Stack direction="row" gap="none" justify="end">
-              <VideoCard />
-            </Stack>
-          ) : null}
+        // The seek line's host: the line sits on the band's top edge, outside
+        // the Bar's own clip.
+        <div className="relative">
+          <SongPositionOf controller={controller} elsewhere={elsewhere}>
+            {(position) => <SeekLine position={position} />}
+          </SongPositionOf>
           <Bar tier="subpane">
             <Line className="w-full gap-md">
-              <button
-                type="button"
-                className={`${rigidClass()} aspect-video w-20 rounded-md bg-muted`}
-                aria-label={video ? "Hide the video" : "Show the video"}
-                disabled={controller === null}
-                onClick={() => setVideo((v) => !v)}
-              >
-                {now.youtubeId !== null ? (
-                  <img
-                    src={youtubeThumbnailUrl(now.youtubeId, "mq")}
-                    alt=""
-                    className="size-full rounded-md object-cover"
-                  />
-                ) : null}
-              </button>
+              <VideoSlot
+                youtubeId={now.youtubeId}
+                expanded={video}
+                onToggle={
+                  controller === null ? null : () => setVideo((v) => !v)
+                }
+              />
               <Fill>
                 <Stack gap="none">
                   <Line>
@@ -178,6 +168,12 @@ export function PlayerBar(): ReactNode {
                       {queue.mix !== null
                         ? `∞ YouTube autoplay · after ${queue.mix.seed.title}`
                         : `Playing from ${queue.source?.name ?? "Queue"} · ${queue.index + 1} / ${queue.total}`}
+                      <SongPositionOf
+                        controller={controller}
+                        elsewhere={elsewhere}
+                      >
+                        {(position) => <SongClock position={position} />}
+                      </SongPositionOf>
                     </Text>
                   </Line>
                   {elsewhere !== null && elsewhere.playing ? (
@@ -207,17 +203,9 @@ export function PlayerBar(): ReactNode {
               >
                 <QueuePanel transport={transport} />
               </InlinePopover>
-              {controller !== null ? (
-                <IconButton
-                  icon={videoIcon}
-                  label={video ? "Hide the video" : "Show the video"}
-                  active={video}
-                  onClick={() => setVideo((v) => !v)}
-                />
-              ) : null}
             </Line>
           </Bar>
-        </Stack>
+        </div>
       );
     },
   });
