@@ -12517,7 +12517,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Exemptions:
         - Exempts itself from:
           - `surface-parts/no-spacing-in-feature` — `plugins/places-map/web/parts/place-card-head.tsx` (local-part)
-          - `surface-parts/no-spacing-in-feature` — `plugins/places-map/web/parts/tinted-note.tsx` (local-part)
           - `surface-parts/no-spacing-in-feature` — `plugins/places-map/web/parts/fact-row.tsx` (local-part)
           - `surface-parts/no-spacing-in-feature` — `plugins/places-map/web/parts/photo-masonry.tsx` (local-part)
           - `surface-parts/no-spacing-in-feature` — `plugins/places-map/web/parts/media-pill.tsx` (local-part)
@@ -13031,8 +13030,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `toggleTag`
               - `withoutSidebarRules`
           - Cross-plugin:
-            - Uses tokens: 32 vars — full list in [`plugins/apps/plugins/places/plugins/places-map/REFERENCE.md`](../plugins/apps/plugins/places/plugins/places-map/REFERENCE.md)
-              - `ui/tokens/color-palette` ×13
+            - Uses tokens: 33 vars — full list in [`plugins/apps/plugins/places/plugins/places-map/REFERENCE.md`](../plugins/apps/plugins/places/plugins/places-map/REFERENCE.md)
+              - `ui/tokens/color-palette` ×14
               - `ui/tokens/type-scale` ×7
               - `ui/tokens/density` ×6
               - `ui/tokens/shape` ×3
@@ -63526,6 +63525,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/select-scope.selectScopeProps`
             - Exports (types):
               - `CardLayout`
+              - `CardWash`
               - `PaneLayout`
               - `PanelLayout`
               - `PanelSkin`
@@ -63544,8 +63544,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `partOwedEndVar`
               - `partOwedStartVar`
           - Cross-plugin:
-            - Uses tokens: 43 vars — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
-              - `ui/tokens/surface-parts` ×27
+            - Uses tokens: 51 vars — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+              - `ui/tokens/surface-parts` ×35
               - `ui/tokens/density` ×10
               - `ui/tokens/color-palette` ×6
             - Imported by: 40 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
@@ -82462,7 +82462,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --card`
+              - `ui/tokens/color-palette --destructive`
+              - `ui/tokens/color-palette --info`
               - `ui/tokens/color-palette --muted`
+              - `ui/tokens/color-palette --primary`
+              - `ui/tokens/color-palette --success`
+              - `ui/tokens/color-palette --warning`
               - `ui/tokens/density --control-height-sm`
               - `ui/tokens/density --document-pad-x`
               - `ui/tokens/density --popover-pad`

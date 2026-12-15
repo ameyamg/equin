@@ -4,6 +4,7 @@ import { Cluster } from "@plugins/primitives/plugins/css/plugins/cluster/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { Part } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
 import {
   SectionLabel,
   Text,
@@ -57,7 +58,6 @@ import {
 import { PlaceHero } from "./place-hero";
 import { PlaceCardShell, type CardFrame } from "./card-frame";
 import { PlaceCardHead } from "../parts/place-card-head";
-import { TintedNote, TintedNoteField } from "../parts/tinted-note";
 import {
   PhotosGrid,
   PhotosHeader,
@@ -462,24 +462,29 @@ function NoteSlip({
   // An unsaved note survives a reload; cleared once its save is taken.
   const note = useKept(noteDraft, place.note, { subject: place.id });
   return (
-    <TintedNote tone="slip" lead>
-      <Icon icon={quoteIcon} className="size-5 text-warning" />
-      <Fill>
-        <TintedNoteField
-          keep={note}
-          fitContent
-          placeholder="Why this place? Who told you about it?"
-          aria-label="Note"
-          onBlur={() => {
-            if (note[0] === place.note) return;
-            void submitKept(note[3], async (next) => {
-              await onCommit(next);
-              return { ok: true };
-            });
-          }}
-        />
-      </Fill>
-    </TintedNote>
+    // The user's own words: a card washed in the accent ("yours").
+    <Part.Card wash="accent">
+      <Stack direction="row" align="start" gap="xs">
+        <Icon icon={quoteIcon} className="size-5 text-primary-text" />
+        <Fill>
+          <Textarea
+            bare
+            className="w-full resize-none placeholder:text-faint-foreground"
+            keep={note}
+            fitContent
+            placeholder="Why this place? Who told you about it?"
+            aria-label="Note"
+            onBlur={() => {
+              if (note[0] === place.note) return;
+              void submitKept(note[3], async (next) => {
+                await onCommit(next);
+                return { ok: true };
+              });
+            }}
+          />
+        </Fill>
+      </Stack>
+    </Part.Card>
   );
 }
 

@@ -32,7 +32,7 @@ No part takes `className`, a padding prop, a gap prop or `style`.
 | --- | --- |
 | `Part.Pane` | `toolbar` (0..n bars), `footer` (0..n bars), `overlay` (chrome floating over the body), `layout`: `flow` \| `page` \| `fill`. **A pane does not write it**: `<PaneChrome layout toolbar footer>` renders it, and the pane's children are its body; the pane header stays `PaneChrome`'s. Written directly only where there is no pane (an exhibit's stage) |
 | `Part.Panel` | `header`, `toolbar` (0..n), `media`, `footer` (0..n), `skin`: `menu` \| `card` \| `popover`, `layout`: `flow` \| `fill`. Popover, menu, dialog, sheet, sidebar, floating card: the host floats and sizes it. **A popover does not write it**: `<InlinePopover layout header footer>` renders it (`skin="popover"`), and the popover's children are its body |
-| `Part.Card` | the head (`title`, `icon`, `hint`, `actions`, `meta`, `collapsible`: `open` \| `closed` \| a held `{ open, onOpenChange }`), `toolbar`, `footer`, `layout`: `flow` \| `fill`, `ref`. No children: a one-line card. A card in a card is drawn as a well. What `section-card` and `detail-sections` draw |
+| `Part.Card` | the head (`title`, `icon`, `hint`, `actions`, `meta`, `collapsible`: `open` \| `closed` \| a held `{ open, onOpenChange }`), `toolbar`, `footer`, `layout`: `flow` \| `fill`, `wash`, `ref`. No children: a one-line card. A card in a card is drawn as a well. What `section-card` and `detail-sections` draw |
 
 | In a body | Sits on | What it is |
 | --- | --- | --- |
@@ -42,6 +42,14 @@ No part takes `className`, a padding prop, a gap prop or `style`.
 
 Everything else in a body (a paragraph, an `<Input>`, a `Stack` of your own
 components) goes straight in and lands on `text` by doing nothing.
+
+**A card's wash** (`wash`) tints its fill in a tone: a status tone (`live`,
+`attention`, `success`, `failed`, `neutral`, `faint` — what the content means)
+or `accent` (the app's own mark: yours, this one, a pick). A washed card keeps
+its tone nested too. Each tone's colour is a theme token
+(`--part-card-wash-<tone>`, with `--part-card-wash-image` laid over every
+washed card, so a theme can make the washes gradients): a tinted note, tile or
+hero is a washed card, never a `bg-primary/10` of your own.
 
 **A card's head** is one line: a lead `icon`, the title, a muted `hint` and
 `actions` at its end; then `meta`: lines under the title line, each child one
@@ -100,6 +108,7 @@ already draws it:
 - **Layout**: `Grid minCellWidth` (a card grid), `Scroll axis="x"` (a sideways
   strip), `useHoverReveal` / `hoverRevealTarget` (controls shown on hover),
   `IconButton shape="pill"` (a round icon button).
+- **A tinted box** (a washed note, tile or hero): `Part.Card wash`.
 - **Where to find more**: the exhibits catalog
   ([`exhibits`](../../../../../plugin-meta/plugins/exhibits/CLAUDE.md)) and
   each plugin's CLAUDE.md reference, indexed by `docs/plugins-compact.md`.
@@ -503,6 +512,7 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `primitives/select-scope.selectScopeProps`
   - Exports (types):
     - `CardLayout`
+    - `CardWash`
     - `PaneLayout`
     - `PanelLayout`
     - `PanelSkin`
@@ -521,8 +531,8 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `partOwedEndVar`
     - `partOwedStartVar`
 - Cross-plugin:
-  - Uses tokens: 43 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/surface-parts` ×27
+  - Uses tokens: 51 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/surface-parts` ×35
     - `ui/tokens/density` ×10
     - `ui/tokens/color-palette` ×6
   - Imported by: 40 plugins — full list in [REFERENCE.md](./REFERENCE.md)

@@ -20,9 +20,10 @@ pilot): feature code here states no padding, margin or `rail-*`
 - Shapes the shared list lacks are declared local parts, one file each in
   `web/parts/`, exempted by name in `places/exempt/index.ts`
   (`kind: "local-part"`); each file's header says why no shared part fits:
-  `PlaceCardHead`, `TintedNote`, `FactRow`, `PhotoMasonry`, `MediaPill`,
+  `PlaceCardHead`, `FactRow`, `PhotoMasonry`, `MediaPill`,
   `ResultRow`, `FoldLine`, `FilterBox`, `MenuNote`, `ChipRail`, `PickBarFrame`. A new shape goes there,
-  never a padding class in a component.
+  never a padding class in a component. A washed note (the note slip, a
+  page's note, Sonnet's pick) is a `Part.Card wash`.
 - Not on parts yet: the tag sidebar is a `Column inset` (a primitive's
   region flag), because the tag picker inside it (`tag-tree/picker`, not
   migrated) follows the edge that column says (`part-column`, the edge
@@ -684,8 +685,8 @@ away closes it — a click in the thread is not away (`useClickAway`'s
     - `toggleTag`
     - `withoutSidebarRules`
 - Cross-plugin:
-  - Uses tokens: 32 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/color-palette` ×13
+  - Uses tokens: 33 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/color-palette` ×14
     - `ui/tokens/type-scale` ×7
     - `ui/tokens/density` ×6
     - `ui/tokens/shape` ×3

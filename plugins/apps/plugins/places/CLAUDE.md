@@ -8,7 +8,6 @@
 - Exemptions:
   - Exempts itself from:
     - `surface-parts/no-spacing-in-feature` — `plugins/places-map/web/parts/place-card-head.tsx` (local-part)
-    - `surface-parts/no-spacing-in-feature` — `plugins/places-map/web/parts/tinted-note.tsx` (local-part)
     - `surface-parts/no-spacing-in-feature` — `plugins/places-map/web/parts/fact-row.tsx` (local-part)
     - `surface-parts/no-spacing-in-feature` — `plugins/places-map/web/parts/photo-masonry.tsx` (local-part)
     - `surface-parts/no-spacing-in-feature` — `plugins/places-map/web/parts/media-pill.tsx` (local-part)

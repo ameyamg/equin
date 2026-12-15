@@ -4,6 +4,7 @@ import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { Part } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
@@ -18,7 +19,6 @@ import { OpenNowLine, RatingLine } from "./place-facts";
 import { PlacePhotoWash } from "./place-glyph";
 import { PickSources } from "./pick-sources";
 import { ResultRow } from "../parts/result-row";
-import { TintedNote } from "../parts/tinted-note";
 
 const saveIcon = symbol("add");
 const savedIcon = symbol("check");
@@ -130,10 +130,12 @@ export function GoogleResultCard({
             </Text>
           )}
           {pick === undefined ? null : (
-            <TintedNote tone="pick" lead dense>
-              <Icon icon={whyIcon} className="size-3.5" />
-              <Text variant="caption">{pick.why}</Text>
-            </TintedNote>
+            <Part.Card wash="accent">
+              <Stack direction="row" align="start" gap="xs">
+                <Icon icon={whyIcon} className="size-3.5" />
+                <Text variant="caption">{pick.why}</Text>
+              </Stack>
+            </Part.Card>
           )}
           {pick?.about === undefined ? null : (
             <Text variant="caption">{pick.about}</Text>

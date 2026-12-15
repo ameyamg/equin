@@ -68,7 +68,12 @@ child plugin).
   - Uses tokens:
     - `ui/tokens/color-palette --border`
     - `ui/tokens/color-palette --card`
+    - `ui/tokens/color-palette --destructive`
+    - `ui/tokens/color-palette --info`
     - `ui/tokens/color-palette --muted`
+    - `ui/tokens/color-palette --primary`
+    - `ui/tokens/color-palette --success`
+    - `ui/tokens/color-palette --warning`
     - `ui/tokens/density --control-height-sm`
     - `ui/tokens/density --document-pad-x`
     - `ui/tokens/density --popover-pad`

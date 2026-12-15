@@ -234,6 +234,22 @@
   box-shadow: none;
   --chrome-mask: var(--part-card-well-fill);
 }
+/* A washed card (`wash`): its tone's fill, a card or a well alike — the
+   tone, not the nesting, says what it is — under the theme's overlay. One
+   rule per tone (`wash.test.ts` holds every `CardWash` to its rule; the
+   css-vars-supplied check, each rule to its token). */
+.part-card[data-wash="live"] { --part-wash: var(--part-card-wash-live); }
+.part-card[data-wash="attention"] { --part-wash: var(--part-card-wash-attention); }
+.part-card[data-wash="success"] { --part-wash: var(--part-card-wash-success); }
+.part-card[data-wash="failed"] { --part-wash: var(--part-card-wash-failed); }
+.part-card[data-wash="neutral"] { --part-wash: var(--part-card-wash-neutral); }
+.part-card[data-wash="faint"] { --part-wash: var(--part-card-wash-faint); }
+.part-card[data-wash="accent"] { --part-wash: var(--part-card-wash-accent); }
+.part-card[data-wash] {
+  background-color: var(--part-wash);
+  background-image: var(--part-card-wash-image);
+  --chrome-mask: var(--part-wash);
+}
 /* A body that runs to the card's edge (`fill`) is cut on the card's rounded
    corners. */
 .part-card[data-clip] {

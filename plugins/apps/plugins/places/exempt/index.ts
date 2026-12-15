@@ -24,26 +24,6 @@ export default [
   },
   {
     rule: "surface-parts/no-spacing-in-feature",
-    paths: [`${PARTS}/tinted-note.tsx`],
-    kind: "local-part",
-    part: "TintedNote",
-    tried: [
-      {
-        part: "primitives/css/surface-parts",
-        lacks:
-          "Part.Card has no wash fill in an accent of the app's own (task-1797258286-c3yv6r)",
-      },
-      {
-        part: "primitives/css/surface",
-        lacks:
-          "Surface's levels are the theme's neutral elevations; the note is washed in the slip's warm paper, the page accent or Sonnet's primary",
-      },
-    ],
-    reason:
-      "A washed note in an accent of the app's own (note slip, page accent, Sonnet's picks), inside a card's text column.",
-  },
-  {
-    rule: "surface-parts/no-spacing-in-feature",
     paths: [`${PARTS}/fact-row.tsx`],
     kind: "local-part",
     part: "FactRow",
@@ -140,7 +120,7 @@ export default [
       {
         part: "primitives/css/surface-parts",
         lacks:
-          "Part.Card has no wash fill for a group of chips (task-1797258286-c3yv6r)",
+          "Part.Card wash tints a card, but a chip group is no card: it takes drag handlers and sits on a chip's distances, not the card's inset",
       },
       {
         part: "primitives/css/cluster",

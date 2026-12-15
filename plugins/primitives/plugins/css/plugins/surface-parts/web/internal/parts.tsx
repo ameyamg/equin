@@ -23,6 +23,7 @@ import {
   type ScrollKeep,
 } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import type { StatusTone } from "@plugins/primitives/plugins/css/plugins/badge/core";
 import "./parts.css";
 
 // Surface parts (research/2026-11-27-global-surface-parts.md).
@@ -429,12 +430,28 @@ type PartCardHead =
  */
 export type CardLayout = "flow" | "fill";
 
+/**
+ * A card's wash: the tone its fill is tinted in — a status tone (what the
+ * card's content MEANS: `attention` waits on the user, `success` went well…)
+ * or `accent` (the app's own mark: this one, yours, a pick). Each tone's
+ * colour is a token of the theme (`ui/tokens/surface-parts`
+ * `--part-card-wash-<tone>`, with `--part-card-wash-image` laid over every
+ * washed card), so a theme can make it a gradient and the card states no
+ * colour.
+ */
+export type CardWash = StatusTone | "accent";
+
 interface PartCardBase extends Measured, HeadLine {
   /** Bars under the header: one, or an array. */
   toolbar?: PartBars;
   /** Bars at the bottom: one, or an array. */
   footer?: PartBars;
   layout?: CardLayout;
+  /**
+   * Tint the card's fill in a tone. Unset: the card fill (a well's, nested).
+   * A washed card keeps its tone at every depth.
+   */
+  wash?: CardWash;
   /** The body. Without one the card is its header alone (a one-line card). */
   children?: ReactNode;
   /**
@@ -473,6 +490,7 @@ function PartCard({
   toolbar,
   footer,
   layout = "flow",
+  wash,
   children,
   ref,
   "data-geo": geo,
@@ -577,6 +595,7 @@ function PartCard({
         className="part-surface part-card part-block"
         data-well={depth % 2 === 1 ? "" : undefined}
         data-clip={layout === "fill" ? "" : undefined}
+        data-wash={wash}
         data-bare={bare ? "" : undefined}
         data-folded={folds && !open ? "" : undefined}
         data-headless={

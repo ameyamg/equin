@@ -11,7 +11,9 @@ import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 // a dashed pill to drop a chip on for a row of its own, and the preset's
 // actions under a rule that spans the box's text column. `Part.Card` is a
 // bordered card on the card pad with full-width bars; no part is a chip
-// group or a drop zone.
+// group or a drop zone. A washed `Part.Card` (`wash="accent"`) is a tinted
+// box, but a chip group is no card: it takes drag handlers and sits on a
+// chip's distances, not the card's inset.
 
 /** What a drop zone needs from its owner: the handlers of the drag over it. */
 export interface DropZoneProps {

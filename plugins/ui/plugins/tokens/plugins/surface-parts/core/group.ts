@@ -78,6 +78,41 @@ export const surfacePartsGroup = defineTokenGroup("surface-parts", {
   partCardFill: { default: "var(--card)", label: "Card fill" },
   // A card inside a card.
   partCardWellFill: { default: "var(--muted)", label: "Card well fill" },
+  // A washed card (`Part.Card wash`): one fill colour per tone, a tint of
+  // the tone's colour over the card fill. A colour, never an image: a sticky
+  // band inside the card masks with it.
+  partCardWashLive: {
+    default: "color-mix(in oklab, var(--info) 10%, var(--part-card-fill))",
+    label: "Card wash: live",
+  },
+  partCardWashAttention: {
+    default: "color-mix(in oklab, var(--warning) 10%, var(--part-card-fill))",
+    label: "Card wash: attention",
+  },
+  partCardWashSuccess: {
+    default: "color-mix(in oklab, var(--success) 10%, var(--part-card-fill))",
+    label: "Card wash: success",
+  },
+  partCardWashFailed: {
+    default:
+      "color-mix(in oklab, var(--destructive) 10%, var(--part-card-fill))",
+    label: "Card wash: failed",
+  },
+  partCardWashNeutral: { default: "var(--muted)", label: "Card wash: neutral" },
+  partCardWashFaint: {
+    default: "color-mix(in oklab, var(--muted) 50%, var(--part-card-fill))",
+    label: "Card wash: faint",
+  },
+  partCardWashAccent: {
+    default: "color-mix(in oklab, var(--primary) 10%, var(--part-card-fill))",
+    label: "Card wash: accent",
+  },
+  // Laid over every washed card's colour: `none`, or a gradient of
+  // translucent stops (`linear-gradient(160deg, rgb(255 255 255 / 0.3),
+  // transparent)`) that turns each tone into a gradient of its own colour
+  // (lighter or darker, never another hue: it is one image for every tone). A
+  // sticky band inside still masks with the flat tone colour.
+  partCardWashImage: { default: "none", label: "Card wash overlay" },
   partCardBorder: { default: "var(--border)", label: "Card border" },
   partCardBorderWidth: { default: "1px", label: "Card border width" },
   partCardShadow: { default: "var(--shadow-sm)", label: "Card shadow" },

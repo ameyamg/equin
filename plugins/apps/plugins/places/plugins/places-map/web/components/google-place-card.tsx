@@ -3,6 +3,7 @@ import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
 import { Cluster } from "@plugins/primitives/plugins/css/plugins/cluster/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { Part } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
@@ -18,7 +19,6 @@ import type { AskPickNote } from "../internal/ask-picks";
 import { washInk } from "../internal/pin-paint";
 import type { GoogleHit } from "./google-result-card";
 import { PlaceCardShell, type CardFrame } from "./card-frame";
-import { TintedNote } from "../parts/tinted-note";
 import {
   DetailsNotice,
   GoogleCredit,
@@ -251,7 +251,8 @@ function PageNote({
   onSave: () => Promise<void>;
 }): ReactNode {
   return (
-    <TintedNote tone="page">
+    // Not the user's: a neutral wash, the overlay accent on its mark and Save.
+    <Part.Card wash="neutral">
       <Stack direction="row" gap="xs" align="start">
         <Icon icon={pageIcon} className="size-4 text-(--place-overlay)" />
         <Text variant="caption">
@@ -266,14 +267,14 @@ function PageNote({
         <Icon icon={saveToMineIcon} />
         Save to my places
       </Button>
-    </TintedNote>
+    </Part.Card>
   );
 }
 
 /** Sonnet's words on a pick: the facts it checked, what makes it special, its sources. */
 function PickNote({ pick }: { pick: AskPickNote }): ReactNode {
   return (
-    <TintedNote tone="pick">
+    <Part.Card wash="accent">
       <Stack direction="row" gap="xs" align="start">
         <Icon icon={whyIcon} className="size-4" />
         <Text variant="caption" tone="strong">
@@ -286,6 +287,6 @@ function PickNote({ pick }: { pick: AskPickNote }): ReactNode {
       {pick.sources.length === 0 ? null : (
         <PickSources sources={pick.sources} />
       )}
-    </TintedNote>
+    </Part.Card>
   );
 }
