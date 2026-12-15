@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-primitives-dom-focus-group",
+  "description": "Arrow-key movement between focusable items: one owner of the roving tab stop and the walk between stops.",
+  "private": true,
+  "version": "0.0.1"
+}

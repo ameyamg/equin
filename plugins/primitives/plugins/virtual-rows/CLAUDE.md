@@ -59,6 +59,14 @@
   window draws `drawPastEnd` extra rows so rows sliding through the viewport
   exist. See [`plugins/row-fold/CLAUDE.md`](plugins/row-fold/CLAUDE.md).
 
+- **A window in a focus group** (`dom/focus-group`) registers its reveal
+  (`useFocusReveal`: a key moving to a row it does not draw scrolls it in —
+  `scrollToIndex`, align auto — and the row's stop focuses itself on mount)
+  and pins the group's tab stop row in its range, read when the range is
+  computed (`useTabStopKey`, never subscribed): the row focus is on never
+  unmounts mid-scroll. Its item keys must be the rows' focus keys. Pinned by
+  `web/__tests__/focus-group.test.tsx`.
+
 - **A row sits at its offset by `top`, never `translate`.** A sticky box
   inside a windowed row (an open fold row's header, an open detail's row) is
   pinned in the untranslated layout and then moved by the translation: with
@@ -157,6 +165,8 @@
     - `primitives/dom/box-presence.generatesBox`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/element-size.useScrollerPlacement`
+    - `primitives/dom/focus-group.useFocusReveal`
+    - `primitives/dom/focus-group.useTabStopKey`
     - `primitives/dom/page-styles.usePageStylesApplied`
     - `primitives/latest-ref.useLatestRef`
     - `primitives/ui-context.lineageOrigin`

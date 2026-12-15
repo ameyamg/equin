@@ -754,6 +754,7 @@ export const browserHost = {
     "primitives.dom.element-fullscreen",
     "primitives.dom.element-size",
     "primitives.dom.element-size.resize-loop-trace",
+    "primitives.dom.focus-group",
     "primitives.dom.gesture-origin",
     "primitives.dom.gestures",
     "primitives.dom.in-view",

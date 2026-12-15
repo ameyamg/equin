@@ -1,0 +1,240 @@
+# Arrow keys in every list of focusable items: one focus-group primitive
+
+Task: task-1797319541-6ubdok. Asked by the user (Prototypes gallery → tag picker:
+"when I have focus and press keys, nothing happens").
+
+## Context
+
+A list of focusable items ignores the arrow keys almost everywhere. Arrow-key
+code exists twice, each private to one renderer:
+
+- **Trees**: `useTreeKeyboard` (`primitives/tree/web/internal/use-tree-keyboard.ts`)
+  is an optional hook. Only the DataView nested table wires it
+  (`data-view/plugins/table/web/components/nested-table-view.tsx:544`), through
+  `containerRef` / `onKeyDown` plumbing on DataTable's grid
+  (`data-table/web/internal/data-table.tsx:682`, `:1030`). The tag picker and the
+  Jukebox library draw `useTreeModel` + `TreeProvider` + `TreeRowChrome` with no
+  keys. Rows are focusable only when `onOpen` or `selection` is passed
+  (`tree-row-gestures.ts:87`), and an arrow move also selects, which is wrong for a
+  picker.
+- **DataView icons view**: a private root `onKeyDown`, `nextTile` and a
+  `useState` tab stop (`icons-view.tsx:155-201`, `:288`, `:602`). List, gallery,
+  masonry and the flat table each hand-roll `role` / `tabIndex` / Enter / Space
+  and have no arrows.
+
+Cause: keys are an opt-in a renderer adds beside the thing that makes its rows
+focusable. Fix (rung 1): the props that make an item focusable are the same
+props that carry the keys, so a focusable item without arrow keys has no
+spelling.
+
+## End state
+
+### 1. Primitive: `primitives/plugins/dom/plugins/focus-group`
+
+Under the `dom` umbrella (beside `scroll-reveal`, which owns `focusElement`).
+
+```ts
+// core (pure, bun tests beside it)
+type FocusKey = string;
+type Rect = { x: number; y: number; w: number; h: number };
+type Movement =
+  | { kind: "list"; axis: "vertical" | "horizontal" | "both" }
+  | { kind: "grid"; rect?: (key: FocusKey) => Rect | undefined }; // absent: measured from mounted stops
+stepInOrder(order, at, key, axis): FocusKey | null;
+nearestInDirection(rects, from, dir): FocusKey | null;            // icons' nextTile, generalized
+type KeyResult = { kind: "focus"; key } | { kind: "handled" } | { kind: "pass" };
+
+// web
+FocusGroup({ movement?, preferred?, children });
+useFocusStop(key, { activate?: Activation; open?: () => void }): FocusStopProps;
+  // { ref, tabIndex: 0 | -1, onKeyDown, onFocus, "data-focus-key" }
+useFocusSequence({ keys, movement?, onKey? });   // model order: unmounted stops are reachable
+useFocusReveal({ has(key), reveal(key) });       // a window says how to mount a stop
+useFocusField(): { onKeyDown };                  // ↓ from a text field enters; ↑ from the first stop returns
+useFocusedKey(): { get() };                      // read without re-render (window pins the focused row)
+```
+
+Rules:
+
+- **Hosting is per stop, never a container handler.** Several renderers have no
+  container element (the picker and Jukebox map rows in a fragment; the nested
+  table's DOM is DataTable's). Each stop gets one stable `onKeyDown` from
+  context; keys from a control inside the stop (`e.target !== e.currentTarget`:
+  a rename input, an action button) are left alone.
+- **One tab stop per group, no list re-render.** The group holds a
+  `LatestStore<{ tabStop }>` (`primitives/latest-ref`); a stop reads
+  `tabStop === key` through a selector, so a focus move re-renders two stops.
+  With nothing focused the tab stop is `preferred` (the selected row) when it
+  is in the walk, else the first stop.
+- **Groups nest by joining.** A `FocusGroup` inside another becomes a segment
+  of it. One rule covers a tree alone, a tree inside the picker (No tag / tree
+  / New tag), and a nested table inside the DataView host.
+- **Key order**: the segment's `onKey` (tree ←/→, Shift+arrows, ⌘A) → the walk
+  (↑/↓, ←/→ by axis, Home/End; a `grid` segment uses `nearestInDirection`) →
+  Enter/Space run `activate`, Enter runs `open`. `preventDefault` only on a
+  handled key. Escape is never handled, so a popover's Escape still closes it.
+- **A stop that is not mounted**: the group holds it as `wanted`, asks the
+  reveal hooks (`has` → `reveal`), and the stop's ref callback focuses it when
+  it mounts (`focusElement(el, { reveal: true })`). No effect, no polling.
+  `VirtualRows` registers the reveal (`scrollToIndex`) and pins the focused key
+  in its range, so scrolling never unmounts the focused row.
+- `useFocusStop` outside any group is a group of one (tab stop + Enter/Space),
+  so an exported card used alone keeps working.
+- End is the last *loaded* stop (a paged tail's "Load more" line is a stop).
+
+### 2. Tree
+
+- `<TreeProvider model={model}>` renders the `FocusGroup` and a sequence over
+  the model's painted lines. `treeKeyMove` keeps ←/→, expand and Enter on
+  "Load more"; its ↑/↓/Home/End branch moves to the walk.
+- `useTreeRow` returns `stop: FocusStopProps`; `treeRowGestures` and
+  `TreeRowChrome` require it for an interactive row and lose their own
+  `tabIndex` / `onKeyDown`. **Every tree row is a stop.**
+- New **required** `TreeModelArgs.selectionFollowsFocus: boolean`:
+  - `true`: an arrow also runs `onSelect` (and the row selection's `click`),
+    Enter opens. Today's nested-table behaviour, with Shift+arrows, ⌘A, Escape.
+  - `false`: an arrow only focuses; Enter/Space run the row's `select` (keeps
+    `expandOnActivate` and link gestures); `onOpen` is double-click and F2.
+- The nested table derives it: `!!onRowOpen || !!rowSelection` (file explorer
+  selects; a navigation tree only focuses, so an arrow never opens a pane).
+- Deleted: `use-tree-keyboard.ts` and its export, DataTable's
+  `tree.containerRef` / `onKeyDown`, the `onOpen && "focus-ring"` gates.
+
+### 3. Tag picker (and Jukebox)
+
+- One outer group: search field (`useFocusField`), No tag, the tree (focus
+  only), search-result rows, "Create a / b", New tag.
+- **Behaviour change**: Enter on a row picks it (today Enter renames). Rename
+  is double-click, F2 and the ⋯ menu. After a rename commits or reverts, focus
+  returns to the row (today it falls to `body`).
+- Jukebox: `selectionFollowsFocus: false`; Enter opens the tag or artist.
+
+### 4. DataView host
+
+- `DataViewBodyInner` (`data-view/web/components/data-view-body.tsx`) wraps
+  band and body in one `FocusGroup preferred={selectedRowId}`; the toolbar
+  search uses `useFocusField` (search suggestions still take ↓ while open).
+- Views get an item's element half from ONE hook, `useDataViewRowStop(key, row)`
+  → stop props + `activationProps` + `role` + `data-row-key`. The hand-rolled
+  role / tabIndex / Enter / Space in `data-card.tsx`, `panel-card.tsx`,
+  `masonry-tile.tsx` and `data-table.tsx:1417-1438` is deleted. A lint in the
+  view plugins bans `activationProps` / `runActivation` outside the hook
+  (`Compensates for:` a view still drawing its own element).
+- Each section body registers a sequence over its drawn entries (the existing
+  `stepOrder` rules: collapsed sections skipped, open fold members in place).
+  Group headers stay ordinary Tab stops; collapsing the section of the focused
+  row moves focus to its header.
+- List's j/k (`use-step-keys.ts`) is unchanged: it moves the selection, which
+  feeds `preferred`.
+
+### 5. Grids
+
+- Icons: `movement: grid`, measured; `TILE_SELECTOR`, `nextTile`, `focusedKey`
+  and the root `onKeyDown` deleted.
+- Gallery: `grid`, with `VirtualRows` reveal for unmounted lanes.
+- Masonry: `grid` with `rect` from its layout numbers and a reveal on its own
+  window, so DOM order (by top) and mounting stop mattering; the stop is the
+  inner focusable, keyed explicitly.
+
+## Tasks
+
+| # | Task | Depends on |
+|---|---|---|
+| 1 | Primitive: core + web, `VirtualRows` reveal and focused-row pin, tests | none |
+| 2 | Tree: `TreeProvider model`, `stop`, required arg, delete `useTreeKeyboard` and DataTable plumbing, migrate nested table and Jukebox | 1 |
+| 3 | Tag picker: outer group, extra rows, search field, Enter picks, F2 renames | 2 |
+| 4 | DataView host: host group, `useDataViewRowStop`, list, flat table, toolbar search, section sequences, lint | 1, after 2 |
+| 5 | Grids: gallery, icons, masonry geometry; delete `nextTile` | 4 |
+
+Each task is planned and implemented by a sub-agent under a supervisor (this
+conversation), reviewed by an independent pass, and pushed on its own once the
+user approves.
+
+## Out of scope (parked)
+
+Other hand-rolled focusable rows with no arrows: `ui/tab-bar` tab variants,
+the browser app's tab strip, `Row`-based nav lists (app-shell sidebar, outline
+rail, commit list). They can adopt `useFocusStop` later; `panel-action-row` is
+deliberately Tab-only (a relocated slider needs the arrows).
+
+## Verification
+
+- Unit: `focus-group/core` (`stepInOrder`, `nearestInDirection`); jsdom: tab
+  stop roves, inner input keeps its keys, wanted stop focuses on mount, nested
+  groups join, field ↓/↑.
+- Existing: `tree/core/internal/flatten.test.ts`,
+  `data-view/plugins/table/web/__tests__/nested-lazy-open.test.tsx`,
+  `icons-view.test.tsx`, `paged-phase.test.tsx`, `tag-picker-panel.test.tsx`
+  (updated for Enter).
+- New e2e `tag-tree/plugins/picker/e2e/keyboard.ts`: open the Prototypes tag
+  picker, ↓ from search, walk rows, → / ← fold, Enter picks, Escape closes.
+- New e2e in `data-view/e2e`: arrows, Home/End in a list, a gallery and a
+  masonry over the windowing threshold; focus survives scrolling.
+- By hand on the build: file explorer (Shift+arrows, ⌘A unchanged), Pages
+  sidebar, Jukebox, Places sidebar picker, Image Studio masonry.
+- Perf: a focus move in a 5,000-row list re-renders two rows (React profiler).
+
+## 2026-12-15 — Part 1 landed: deviations from the API above
+
+Part 1 (task-1797340643-re5pfx) built `primitives/plugins/dom/plugins/focus-group`
+and the `VirtualRows` registration. The plugin's `CLAUDE.md` is the reference;
+what differs from the sketch above, and what parts 2–5 must know:
+
+- **Core is index-based, and failure is a type.**
+  `stepInOrder(length, at, key, axis): Step`, where `Step` is
+  `{ kind: "to"; index } | { kind: "edge"; direction } | { kind: "pass" }`
+  (an arrow past an end is an `edge`, swallowed so the page does not scroll;
+  ↑ at the top edge returns to a `useFocusField`). `nearestInDirection<K>(rects,
+  from, direction)` is generic over the key and takes all four directions: the
+  nearest stop that overlaps `from` across the direction (a masonry column),
+  unless a whole line lies closer (a grid's short last row), else the nearest
+  line and the closest centre on it.
+- **`useFocusedKey` is `useTabStopKey(): { get() }`** — the tab stop (the
+  stop focus is on or comes back to), which is what a window must keep
+  mounted. `null` outside a group or when the tab stop is in a joined group.
+- **`useFocusReveal({ has, reveal, keep, element })`** — `element()` (the
+  window's sizer) places a sequence none of whose stops is mounted, so a
+  windowed section scrolled away keeps its place in the walk; `keep(key)` is
+  called when the tab stop lands on a row the window does not draw (a
+  `preferred` far down) so it draws it. A window serves only the group it
+  sits in (no lookup in ancestors: keys are per group) — a window must be
+  INSIDE the `FocusGroup` whose stops it draws (part 2: the tree's group must
+  wrap DataTable's windowed body).
+- **`<OutsideFocusGroup>`** — for a copy of rows that are stops elsewhere (a
+  drag overlay): two mounted stops with one key in one group throw.
+- **A pending move to an unmounted stop is dropped** by the next focusin or
+  pointerdown anywhere.
+- **`useFocusSequence({ keys, movement?, onKey?, onFocusMove? })`** —
+  `onFocusMove(key)` is new: called when the walk (not `onKey`, not a click)
+  moved focus to one of its stops. Part 2's `selectionFollowsFocus: true` runs
+  `onSelect` there. `onKey(e, at)` sees every key on its stops first,
+  modified ones included; the walk only takes PLAIN arrows / Home / End, so
+  Shift+↑/↓ and ⌘A must be answered in `onKey`.
+- **`useFocusField(): { ref, onKeyDown }`** — the ref registers the field (↑
+  needs an element to return to). ↓ enters at the walk's first stop.
+- **Enter runs `open` if given, else `activate`; Space runs `activate`.**
+- **Tab stop** = last focused stop while in the walk → else `preferred`
+  (outermost group first) → else the walk's first stop. A new `preferred`
+  value clears the remembered stop — only a change (not a group mounting
+  with one) and never while that stop holds focus. Resolved in one microtask after stops or
+  sequences change (only `tabIndex` depends on it).
+- **Walk order** is page order of units (`compareDocumentPosition`): each
+  sequence (model order inside), each nested group, each loose mounted stop.
+- **Grid ←/→ go in walk order** (the icons view's behaviour); ↑/↓ use
+  geometry, measured across all mounted stops of the group's measured grids
+  (sections included), or `rect(key)` over that sequence alone; with no stop
+  that way they leave the grid to the walk's next / previous stop. A masonry
+  wanting geometric ←/→ can switch with a small change in `stepWalk`.
+- **Contract for windows:** a `VirtualRows` / `useVirtualRows` item key must
+  be its row's focus key (`useFocusStop(key)`), else neither reveal nor pin
+  applies. `useVirtualRows` registers both, so DataTable's windowed body gets
+  them too.
+- **Loud failures:** a key moving to a stop that is in a sequence but neither
+  mounted nor revealable throws; two mounted stops with one key in one group
+  throw; `useFocusSequence` / `useFocusField` outside a `FocusGroup` throw.
+- **Known costs for parts 2 and 4:** a key press builds the whole walk
+  (O(keys), sub-millisecond at 10k); while nobody has focused the group, each
+  batch of mounts (a window scrolling) re-resolves the first stop over the
+  mounted stops and the sequences (not their keys). A key mismatch between a
+  window's item key and its row's focus key fails silently (no reveal, no
+  pin); part 4 may want VirtualRows to hand the row its focus key.

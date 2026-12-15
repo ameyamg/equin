@@ -66021,6 +66021,49 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Imported by:
                   - `framework/web-core`
                   - `reports/crash`
+        - **`focus-group`** — Arrow-key movement between focusable items, owned once: <FocusGroup movement? preferred?> (no element of its own; a group inside another joins it as a segment — one walk, one tab stop) and useFocusStop(key, { activate?, open? }) → the props that make an element focusable AND carry its keys (roving tabIndex, arrows / Home / End along the walk, Enter / Space; keys from a control inside the stop left alone; Escape never handled; outside a group, a group of one). useFocusSequence({ keys, movement?, onKey?, onFocusMove? }) gives a segment's model order (unmounted stops reachable), useFocusReveal({ has, reveal, element }) lets a window mount a stop a key moves to (VirtualRows registers it and keeps the tab stop's row mounted), useFocusField() lets ↓ enter from a search field and ↑ return, useTabStopKey() reads the tab stop without re-rendering. A focus move re-renders two stops.
+          - Web:
+            - Uses:
+              - `primitives/dom/scroll-reveal.focusElement`
+              - `primitives/latest-ref.LatestStore`
+              - `primitives/latest-ref.useLatestRef`
+              - `primitives/latest-ref.useLatestSelector`
+              - `primitives/latest-ref.useLatestStore`
+              - `primitives/link-gesture.gestureOf`
+            - Exports (types):
+              - `FocusGroupProps`
+              - `FocusSequenceOptions`
+              - `FocusStopOptions`
+              - `FocusStopProps`
+            - Exports (values):
+              - `FocusGroup`
+              - `OutsideFocusGroup`
+              - `useFocusField`
+              - `useFocusReveal`
+              - `useFocusSequence`
+              - `useFocusStop`
+              - `useTabStopKey`
+          - Cross-plugin:
+            - Imported by: `primitives/virtual-rows`
+          - Core:
+            - Exports (types):
+              - `Axis`
+              - `Direction`
+              - `FocusKey`
+              - `KeyResult`
+              - `Movement`
+              - `Rect`
+              - `Step`
+            - Exports (values):
+              - `arrowDirection`
+              - `axisTakes`
+              - `nearestInDirection`
+              - `stepInOrder`
+          - Test helpers:
+            - Web: `@plugins/primitives/plugins/dom/plugins/focus-group/web/testing`
+              - `FocusGroup` — A set of focusable items moved between with the arrow keys, with ONE tab stop (roving tabindex).
+              - `useFocusSequence` — Declare the model order of some of the group's stops — a segment of its walk.
+              - `useFocusStop` — Make an element a stop of the enclosing `FocusGroup`: the props carry its focusability AND its keys — one tab stop per group (`tabIndex` 0 on it alone), the arrows, Home / End, Enter / Space.
         - **`gesture-origin`** — Whether a pointer gesture a chrome surface caught (a drag handle's press, a header's double-click) is its own: isChromeGesture(event) — false for an event bubbled through React from a portal (a popover opened from the surface, outside it in the DOM) and for one landing in text entry (input, textarea, select, editable region), where a press-and-drag selects text and a double-click picks a word. Read by the sortable-list pointer sensor and the pane header's double-click.
           - Cross-plugin:
             - Imported by:
@@ -66406,9 +66449,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `revealElement`
               - `useRevealOnActive`
           - Cross-plugin:
-            - Imported by: 67 plugins — full list in [`plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md)
+            - Imported by: 68 plugins — full list in [`plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md)
               - `apps` ×30
-              - `primitives` ×17
+              - `primitives` ×18
               - `page` ×7
               - `conversations` ×4
               - `apps-core` ×2
@@ -67575,8 +67618,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `seekPredicate`
     - **`latest-ref`** — Latest-value ref idiom as a primitive: useLatestRef(value) mirrors the latest value into a ref written in render (read only in callbacks/effects), useEventCallback(fn) is the stable-identity callback built on it, and useLatestStore(value) / useLatestSelector(store, select) hand a per-render value down to many memoized readers, each re-rendering only when its own selected answer changes. The single sanctioned home + exemption for the idiom, so react-hooks/refs can be enforced at error.
       - Cross-plugin:
-        - Imported by: 106 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
-          - `primitives` ×43
+        - Imported by: 107 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
+          - `primitives` ×44
           - `apps` ×27
           - `page` ×6
           - `conversations` ×3
@@ -67757,10 +67800,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `onLinkFollowed`
           - `openInBrowserTab`
       - Cross-plugin:
-        - Imported by: 101 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
+        - Imported by: 102 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
           - `apps` ×27
+          - `primitives` ×22
           - `conversations` ×21
-          - `primitives` ×21
           - `tasks` ×8
           - `page` ×4
           - `apps-core` ×3
@@ -71957,6 +72000,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/box-presence.generatesBox`
           - `primitives/dom/element-size.useResizeObserver`
           - `primitives/dom/element-size.useScrollerPlacement`
+          - `primitives/dom/focus-group.useFocusReveal`
+          - `primitives/dom/focus-group.useTabStopKey`
           - `primitives/dom/page-styles.usePageStylesApplied`
           - `primitives/latest-ref.useLatestRef`
           - `primitives/ui-context.lineageOrigin`

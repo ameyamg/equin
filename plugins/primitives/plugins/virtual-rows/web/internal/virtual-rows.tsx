@@ -37,6 +37,10 @@ import {
   useScrollerPlacement,
 } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
+import {
+  useFocusReveal,
+  useTabStopKey,
+} from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { useRowFold } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import {
   clippingAncestors,
@@ -435,9 +439,48 @@ export function useVirtualRows<T>({
     return out;
   }, [keepMounted, items, getKey]);
 
+  // Where each item key sits in `items`: a row is found by the key it
+  // carries (`VIRTUAL_KEY_ATTR`), so it never has to carry its position.
+  const indexByKey = useMemo(() => {
+    const out = new Map<string, number>();
+    items.forEach((item, i) => {
+      const key = getKey(item, i);
+      // Two rows under one key would measure as one (and share a React key).
+      if (out.has(key))
+        throw new Error(`Two windowed rows share the key ${key}`);
+      out.set(key, i);
+    });
+    return out;
+  }, [items, getKey]);
+
+  // The enclosing focus group's tab stop (`focus-group`): the row focus is on,
+  // or comes back to on Tab. It stays mounted while scrolled away, like a
+  // pinned row — unmounted, focus would fall to the body mid-scroll and the
+  // list would have no tab stop. Read when the range is computed, never
+  // subscribed: a focus move re-renders no window (the row it moves to is
+  // mounted already).
+  const tabStop = useTabStopKey();
+  // The tab stop the group asked this window to draw (`keep`: it moved to a
+  // row not drawn, with no scroll to recompute the range). A fresh object per
+  // ask, so asking again re-renders; pinned while it is still the tab stop.
+  const [kept, setKept] = useState<{ key: string } | null>(null);
+  // Where the tab stop's row is, read when the range is computed (focus moves
+  // between drawn rows re-render no window).
+  const tabStopIndex = (): number | undefined => {
+    const key = tabStop.get();
+    return key === null ? undefined : indexByKey.get(key);
+  };
+  const latestTabStopIndex = useLatestRef(tabStopIndex);
+  const pinnedNow = (): readonly number[] => {
+    const index = tabStopIndex();
+    if (index === undefined || pinnedIndexes.includes(index))
+      return pinnedIndexes;
+    return [...pinnedIndexes, index];
+  };
+
   // Force the pinned indexes into the rendered range on top of the windowed
   // range, so a pinned row stays mounted (at its real offset) even far outside
-  // the viewport.
+  // the viewport — and the focus group's tab stop row with them.
   const rangeExtractor = useCallback(
     (range: Range) => {
       const base = defaultRangeExtractor(
@@ -448,14 +491,30 @@ export function useVirtualRows<T>({
               endIndex: Math.min(range.count - 1, range.endIndex + drawPastEnd),
             },
       );
-      if (pinnedIndexes.length === 0) return base;
+      const tabStopAt = latestTabStopIndex.current();
+      const keptAt =
+        kept !== null && tabStop.get() === kept.key
+          ? indexByKey.get(kept.key)
+          : undefined;
+      const extra = [tabStopAt, keptAt].filter(
+        (i): i is number => i !== undefined,
+      );
+      if (pinnedIndexes.length === 0 && extra.length === 0) return base;
       const set = new Set(base);
-      for (const i of pinnedIndexes) {
+      for (const i of [...pinnedIndexes, ...extra]) {
         if (i >= 0 && i < items.length) set.add(i);
       }
       return [...set].sort((a, b) => a - b);
     },
-    [pinnedIndexes, items.length, drawPastEnd],
+    [
+      latestTabStopIndex,
+      kept,
+      tabStop,
+      indexByKey,
+      pinnedIndexes,
+      items.length,
+      drawPastEnd,
+    ],
   );
 
   // Resolve the scroll container and the region's offset within it once mounted
@@ -520,20 +579,6 @@ export function useVirtualRows<T>({
     },
     items,
   );
-
-  // Where each item key sits in `items`: a row is found by the key it
-  // carries (`VIRTUAL_KEY_ATTR`), so it never has to carry its position.
-  const indexByKey = useMemo(() => {
-    const out = new Map<string, number>();
-    items.forEach((item, i) => {
-      const key = getKey(item, i);
-      // Two rows under one key would measure as one (and share a React key).
-      if (out.has(key))
-        throw new Error(`Two windowed rows share the key ${key}`);
-      out.set(key, i);
-    });
-    return out;
-  }, [items, getKey]);
 
   // The size a row has (measured, else probed, else the caller's guess): what
   // the default overscan distance is counted in.
@@ -658,6 +703,15 @@ export function useVirtualRows<T>({
     [scrollEl, span, virtualizer],
   );
 
+  // A focus group's key that moves to a row this window is not drawing
+  // scrolls it in; the row's stop focuses itself when it mounts.
+  useFocusReveal({
+    has: (key) => indexByKey.has(key),
+    reveal: (key) => scrollToIndex(indexByKey.get(key)!, { align: "auto" }),
+    keep: (key) => setKept({ key }),
+    element: () => measureRef.current,
+  });
+
   const revealedKey = useRef<string | null>(null);
   const revealIndex =
     revealKey == null
@@ -739,8 +793,8 @@ export function useVirtualRows<T>({
       if (prev === null || next === null) return prev === next ? prev : next;
       const drawn = virtualizer.getVirtualItems();
       return sameRows(
-        rowsInSpan(drawn, prev, pinnedIndexes, drawPastEnd),
-        rowsInSpan(drawn, next, pinnedIndexes, drawPastEnd),
+        rowsInSpan(drawn, prev, pinnedNow(), drawPastEnd),
+        rowsInSpan(drawn, next, pinnedNow(), drawPastEnd),
       )
         ? prev
         : next;
@@ -794,14 +848,15 @@ export function useVirtualRows<T>({
     };
   }, [scrollEl, unbounded, latestRefreshSpan]);
   const allItems = virtualizer.getVirtualItems();
+  const pinned = pinnedNow();
   const virtualItems =
     span !== null
-      ? rowsInSpan(allItems, span, pinnedIndexes, drawPastEnd)
+      ? rowsInSpan(allItems, span, pinned, drawPastEnd)
       : near
         ? allItems
-        : pinnedIndexes.length === 0
+        : pinned.length === 0
           ? NO_ITEMS
-          : allItems.filter((item) => pinnedIndexes.includes(item.index));
+          : allItems.filter((item) => pinned.includes(item.index));
 
   // A scroller that grows with its content instead of bounding it costs the
   // window nothing any more (it draws the visible part, `span`), but it is
@@ -826,7 +881,7 @@ export function useVirtualRows<T>({
       // the keyboard (`innerHeight` is the visual viewport on iOS).
       screenHeight: window.screen.height,
       drawn: allItems,
-      pinned: pinnedIndexes,
+      pinned,
     });
     if (overdraw === null) return;
     reportedUnbounded.current = true;
