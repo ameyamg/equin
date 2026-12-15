@@ -23,10 +23,10 @@ export const MAIL_BUNDLE_IDS = [
   "other",
 ] as const;
 export type MailBundleId = (typeof MAIL_BUNDLE_IDS)[number];
-// A bundle's id is stable: a sort, a sender memo and a move name it for
-// good. Adding a bundle (or rewording the prompt) re-sorts nothing — it
-// applies to the mail sorted from then on. Only a sort whose bundle is gone
-// from this list is re-done (`resortStale`); a memo naming one is not read.
+// A bundle's id is stable: a sort and a move name it for good. Adding a
+// bundle (or rewording the prompt) re-sorts nothing — it applies to the
+// mail sorted from then on. Only a sort whose bundle is gone from this list
+// is re-done (`resortStale`).
 
 export type MailBundle = {
   id: MailBundleId;

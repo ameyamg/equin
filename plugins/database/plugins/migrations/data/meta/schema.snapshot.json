@@ -1,6 +1,6 @@
 {
-  "id": "590d226d-379c-46a4-8960-6ce6db71168d",
-  "prevId": "4ff5ae9d-5def-4fe1-acf5-cd5080e0313a",
+  "id": "96aa5c7f-2c24-4b93-98e9-7ea2928c8405",
+  "prevId": "590d226d-379c-46a4-8960-6ce6db71168d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -9016,125 +9016,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.mail_sender_memo": {
-      "name": "mail_sender_memo",
-      "schema": "",
-      "columns": {
-        "account_id": {
-          "name": "account_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sender_key": {
-          "name": "sender_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bundle": {
-          "name": "bundle",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "agree_count": {
-          "name": "agree_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "ever_needs": {
-          "name": "ever_needs",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "ever_fact": {
-          "name": "ever_fact",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "mail_sender_memo_account_id_sender_key_pk": {
-          "name": "mail_sender_memo_account_id_sender_key_pk",
-          "columns": [
-            "account_id",
-            "sender_key"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.mail_sender_rules": {
-      "name": "mail_sender_rules",
-      "schema": "",
-      "columns": {
-        "account_id": {
-          "name": "account_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sender_key": {
-          "name": "sender_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bundle": {
-          "name": "bundle",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "needs": {
-          "name": "needs",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "mail_sender_rules_account_id_sender_key_pk": {
-          "name": "mail_sender_rules_account_id_sender_key_pk",
-          "columns": [
-            "account_id",
-            "sender_key"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.mail_sort_corrections": {
       "name": "mail_sort_corrections",
       "schema": "",
@@ -9183,12 +9064,6 @@
         },
         "to_needs": {
           "name": "to_needs",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "always": {
-          "name": "always",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true

@@ -14,7 +14,7 @@ import { refusedAs409 } from "./internal/refusal";
 
 export default {
   description:
-    "Mail sorting's hand check, desktop half: drawing a sample (POST /api/mail/sorting-check/draw — the Inbox's newest 200 threads read in full by the mail-sorting-check.draw job, their messages handed to the sorter, and ~150 of them picked once none is still sorting: every one needing you, every one with a fact, up to 15 more per bundle) and the replay (POST /api/mail/sorting-check/replay, NDJSON — the checked messages sorted again with the current rules and prompt, nothing written, the numbers beside the sample's own), and the re-sort (POST /api/mail/sorting-check/resort, the mail-sorting-check.resort job — every sampled message sorted the same way and the moved ones written into the sample, a checked one unchecked again unless its new sort is the answer given).",
+    "Mail sorting's hand check, desktop half: drawing a sample (POST /api/mail/sorting-check/draw — the Inbox's newest 200 threads read in full by the mail-sorting-check.draw job, their messages handed to the sorter, and ~150 of them picked once none is still sorting: every one needing you, every one with a fact, up to 15 more per bundle) and the replay (POST /api/mail/sorting-check/replay, NDJSON — the checked messages sorted again with the current prompt, nothing written, the numbers beside the sample's own), and the re-sort (POST /api/mail/sorting-check/resort, the mail-sorting-check.resort job — every sampled message sorted the same way and the moved ones written into the sample, a checked one unchecked again unless its new sort is the answer given).",
   register: [sortCheckDrawJob, sortCheckResortJob],
   httpRoutes: {
     [drawSortSample.route]: implementMachine(drawSortSample, ({ body }) =>

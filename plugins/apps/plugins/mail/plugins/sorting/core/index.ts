@@ -11,13 +11,9 @@ export { mailInboxFoldOf } from "./internal/fold";
 export {
   listIdOf,
   MAIL_FACT_KINDS,
-  matchRule,
-  ruleMatches,
   senderKeyOf,
   type MailFactKind,
-  type MailSortRule,
-  type MailSortRuleMatch,
-} from "./internal/rules";
+} from "./internal/sender-key";
 export {
   factNeedsUntil,
   factOfGiven,
@@ -61,14 +57,11 @@ export {
   MAIL_SORT_BY,
   MAIL_SORT_STATES,
   labelIsBundled,
-  MEMO_AGREE_MIN,
   stage1,
   threadDerived,
   threadLabelBundle,
   type MailBundleSettings,
   type MailMessageSort,
-  type MailSenderMemo,
-  type MailSenderRule,
   type MailSortBy,
   type MailSortState,
 } from "./internal/sort";
@@ -105,7 +98,6 @@ export {
   MailSortUndoSchema,
   moveMailSort,
   resortMailThread,
-  senderOfKey,
   undoMailSortMove,
   type MailSortUndo,
   type MailThreadSort,

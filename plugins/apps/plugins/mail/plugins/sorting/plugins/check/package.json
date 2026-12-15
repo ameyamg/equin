@@ -1,6 +1,6 @@
 {
   "name": "@equin/plugin-apps-mail-sorting-check",
-  "description": "Mail sorting's hand check: a developer-only view over ~150 sampled messages of the user's mail, each marked right or corrected, the numbers it gives against the targets, and a replay of the sample with the current rules and prompt.",
+  "description": "Mail sorting's hand check: a developer-only view over ~150 sampled messages of the user's mail, each marked right or corrected, the numbers it gives against the targets, and a replay of the sample with the current prompt.",
   "private": true,
   "version": "0.0.1"
 }

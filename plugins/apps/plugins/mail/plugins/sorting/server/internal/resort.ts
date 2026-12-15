@@ -34,10 +34,11 @@ const RESORT_CHUNK = 200;
  * Re-does every sort whose bundle is gone from `MAIL_BUNDLE_IDS` — it would
  * fold the Inbox into a bundle that no longer exists. Bundle ids are stable,
  * so this finds nothing in the normal course: adding a bundle, rewording the
- * prompt or changing a built-in rule never re-sorts past mail, it applies
+ * prompt never re-sorts past mail, it applies
  * to the mail sorted from then on (the user's call, 2026-12-02, after a
  * prompt change turned ~900 sorted threads back to "sorting…"). Only the
- * user's own choices are never touched (a user rule's sort, a move).
+ * user's own choices are never touched (a move; a past "Always for this
+ * sender" rule's sort, `rule = user`).
  *
  * Only mail the cache holds is sorted again — never a backfill: each stale
  * sort is dropped, and its cached thread goes through stage 1 and, for what
@@ -64,7 +65,8 @@ export async function resortStale(
   const stale = and(
     eq(s.state, "sorted"),
     inArray(s.by, ["rule", "memo", "model"]),
-    // A user rule's sort is the user's choice, whatever the rules say.
+    // `rule` / `memo`: past sorts only (nothing writes them since
+    // 2026-12-15). A user's sort is the user's choice.
     or(isNull(s.rule), ne(s.rule, "user")),
     notInArray(s.bundle, [...MAIL_BUNDLE_IDS]),
   );

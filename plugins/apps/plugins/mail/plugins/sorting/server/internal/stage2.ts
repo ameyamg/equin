@@ -23,7 +23,6 @@ import type {
 import {
   factNeedsUntil,
   isSortable,
-  MAIL_BUNDLE_IDS,
   MailFactTimeError,
   storedFactOf,
   type MailBundleId,
@@ -42,11 +41,11 @@ import {
   type ModelMessage,
   type ModelSort,
 } from "./model-input";
-import { _mailMessageSorts, _mailSenderMemo } from "./tables";
+import { _mailMessageSorts } from "./tables";
 import { scheduleNeedsUntil } from "./move";
 
 // Stage 2's store half (Mail v2 design §1, "Stage 2"): which messages wait
-// for the model, what its answer writes (the sort, the sender memo), and how
+// for the model, what its answer writes (the sort), and how
 // a failure is kept. The model call itself runs in the machine half's job
 // (`mail-sorting.model`), the only place `heldAtClaudeLimit` can wait out a
 // usage limit.
@@ -126,8 +125,6 @@ export type QueuedSort = {
   accountId: string;
   messageId: string;
   threadId: string;
-  /** A rule already decided its bundle (a built-in rule expecting a fact): only needs and the fact are asked. */
-  bundleDecided: MailBundleId | null;
   senderKey: string | null;
   by: MailSortBy | null;
   attempts: number;
@@ -196,8 +193,6 @@ export async function nextBatch(lane: ModelLane): Promise<QueuedSort[]> {
     accountId: r.accountId,
     messageId: r.messageId,
     threadId: r.threadId,
-    bundleDecided:
-      r.by === "rule" && r.bundle !== null ? (r.bundle as MailBundleId) : null,
     senderKey: r.senderKey,
     by: r.by,
     attempts: r.attempts,
@@ -239,10 +234,7 @@ export function batchItems(
       throw new Error(
         `mail sorting: message ${b.content.id} is not in its thread's summary`,
       );
-    const { message, links } = modelMessage(`m${i + 1}`, b.content, facts, {
-      ...ctx,
-      bundleDecided: b.sort.bundleDecided,
-    });
+    const { message, links } = modelMessage(`m${i + 1}`, b.content, facts, ctx);
     return { sort: b.sort, message, links, sentAt: b.content.date };
   });
 }
@@ -261,8 +253,7 @@ export type SortOutcome =
   | { ok: false; error: string };
 
 /**
- * One model answer as the sort it writes: a rule's bundle kept over the
- * model's, the fact's clock faces turned into instants (in `zone` when the
+ * One model answer as the sort it writes: the fact's clock faces turned into instants (in `zone` when the
  * mail named none), each link taken from the message's own list by its
  * number. A fact whose time is no real instant is unusable (the message is
  * tried again, then `failed`), never stored half-right.
@@ -298,7 +289,7 @@ export function outcomeOf(
   const needs = answer.needs || until !== null;
   return {
     ok: true,
-    bundle: item.sort.bundleDecided ?? answer.bundle,
+    bundle: answer.bundle,
     needs,
     fact,
     links,
@@ -308,8 +299,7 @@ export function outcomeOf(
 }
 
 /**
- * Writes each message's outcome: a usable one sorts it (`by: model`, or
- * `rule` when a rule chose its bundle) and teaches its sender's memo; an
+ * Writes each message's outcome: a usable one sorts it (`by: model`); an
  * unusable one counts an attempt, `failed` past {@link OUTPUT_FAILURES_MAX}
  * under `ask` (what the model was asked, `askFingerprint`). Answers the
  * threads whose rows moved.
@@ -348,14 +338,13 @@ export async function writeOutcomes(
         threads.add(s.threadId);
         continue;
       }
-      const byRule = s.bundleDecided !== null;
       const written = await tx
         .update(_mailMessageSorts)
         .set({
           state: "sorted",
           bundle: outcome.bundle,
           needs: outcome.needs,
-          by: byRule ? "rule" : "model",
+          by: "model",
           model,
           kind: outcome.fact?.kind ?? null,
           fact: outcome.fact,
@@ -379,42 +368,6 @@ export async function writeOutcomes(
         outcome.needsUntil > now
       )
         await scheduleNeedsUntil(outcome.needsUntil, [s.threadId], tx);
-      // The memo learns from the model's own choices only (a rule's bundle
-      // teaches nothing new), once per message.
-      if (written.length === 0 || s.senderKey === null) continue;
-      const needs = outcome.needs;
-      const hasFact = outcome.fact !== null;
-      const m = _mailSenderMemo;
-      // A memo naming a bundle that is gone starts over from this sort.
-      const current = sql`(${m.bundle} is null or ${inArray(m.bundle, [...MAIL_BUNDLE_IDS])})`;
-      await tx
-        .insert(m)
-        .values({
-          accountId: s.accountId,
-          senderKey: s.senderKey,
-          bundle: byRule ? null : outcome.bundle,
-          agreeCount: byRule ? 0 : 1,
-          everNeeds: needs,
-          everFact: hasFact,
-        })
-        .onConflictDoUpdate({
-          target: [m.accountId, m.senderKey],
-          set: byRule
-            ? {
-                bundle: sql`case when ${current} then ${m.bundle} else null end`,
-                agreeCount: sql`case when ${current} then ${m.agreeCount} else 0 end`,
-                everNeeds: sql`(${current} and ${m.everNeeds}) or ${needs}`,
-                everFact: sql`(${current} and ${m.everFact}) or ${hasFact}`,
-              }
-            : {
-                // Agreeing with the memo's bundle adds one; disagreeing
-                // starts over from this sort.
-                agreeCount: sql`case when ${current} and ${m.bundle} = ${outcome.bundle} then ${m.agreeCount} + 1 else 1 end`,
-                bundle: outcome.bundle,
-                everNeeds: sql`(${current} and ${m.everNeeds}) or ${needs}`,
-                everFact: sql`(${current} and ${m.everFact}) or ${hasFact}`,
-              },
-        });
     }
     // A message carrying a calendar invite keeps the invite's event over
     // the model's guess (`applyInvites`).

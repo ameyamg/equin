@@ -10448,7 +10448,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
               - `ui/tokens/type-scale --font-weight-semibold`
-        - **`facts`** — Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar — one click with Google Calendar access (the event created with the thread as its source and the email's Gmail link, Open and Undo), else Google Calendar's prefilled new event in a new tab with an Add in one click grant beside it — and Directions; an offer: its price and deadline, Book; a delivery: its steps (a pickup point's when it is left at one), Track, and what another plugin adds under it (MailFactCard.Extra, by fact kind: Deliveries' parcel timeline); a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user), Always for its sender, with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself. Mail's facts, server half: POST /api/mail/facts/calendar — a card's invitation, booking or deadline created in one click as an event on the user's primary Google calendar (the fact read from the message's sort, the thread in equin as the event's source, the email's Gmail link in its description) — and its Undo, POST /api/mail/facts/calendar/remove.
+        - **`facts`** — Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar — one click with Google Calendar access (the event created with the thread as its source and the email's Gmail link, Open and Undo), else Google Calendar's prefilled new event in a new tab with an Add in one click grant beside it — and Directions; an offer: its price and deadline, Book; a delivery: its steps (a pickup point's when it is left at one), Track, and what another plugin adds under it (MailFactCard.Extra, by fact kind: Deliveries' parcel timeline); a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user) — that message only, never the sender's other mail — with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself. Mail's facts, server half: POST /api/mail/facts/calendar — a card's invitation, booking or deadline created in one click as an event on the user's primary Google calendar (the fact read from the message's sort, the thread in equin as the event's source, the email's Gmail link in its description) — and its Undo, POST /api/mail/facts/calendar/remove.
           - Web:
             - Slots: `MailFactCard.Extra`
             - Slot contributors: `MailFactCard.Extra` ← `apps.mail.deliveries`
@@ -11106,7 +11106,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/threads`
               - `apps/mail/unsubscribe`
               - `apps/mail/upcoming`
-        - **`sorting`** — Mail v2 sorting, browser half: registers the mail-sorting switch (on by default) and the mail-bundles setting (labels as bundles, per label) for Settings → Config, and the health report's Mail sorting row (absent while off; attention while Claude Code cannot run and mail waits, a message has waited over 5 minutes, or some could not be sorted; in progress while the model sorts). SortedMailCoverage: the footnote of a list read from the sorted mail (Upcoming, Deliveries) — older mail shows up once a list loads it, and how much loaded mail still waits for the model. Mail v2 sorting, server half: the mail_message_sorts, mail_sender_memo and mail_sender_rules tables (user data, kept in backups and forks), the MailSorting.Rule slot for built-in sender rules (data), and the Mail cache's row deriver — stage 1 on every summary the cache reads (each received message outside Spam and Trash sorted once from the user's rule for its sender, the most specific built-in rule or a settled sender memo; otherwise left sorting for stage 2) and the Bundle / Needs you / Sorting columns of every thread row (a bundled Gmail label first, else the newest sorted message's bundle). And mail.upcoming: the dated things in the sorted mail (a booking, an invitation, a deadline, a bill or renewal with its date, a delivery with its ETA — never an offer), each with its cached message's sender and whether it is Done, soonest first, re-read on every change the Mail cache announces, less the rows the user hid (POST /api/mail/sorting/upcoming/hide and its undo, the mail_upcoming_hides table; apart from Done). And mail.parcels: the parcels in the sorted mail — every delivery mail naming the same order or tracking number (the shop's confirmation, its shipping notice, the carrier's updates) merged into one, its steps, ETA, pickup point and code, what it asks of the user and its timeline; an impostor's delivery mail (its sender not the shop or carrier it claims) joins the parcel it names a number of, never giving it a link, a to-do or a pickup point, and a parcel only such mails make is flagged suspicious; mail.deliveries-suspicious lists who sent each and who it claims to be; each Done or not by the user's word alone — any parcel, delivered or not (POST /api/mail/sorting/parcels/done, the mail_parcel_clears table; its later mails keep it Done) — a Done one kept 30 days after its last mail, any other 90; an impostor's mail is confirmed once the user says its sender is genuine (POST /api/mail/sorting/senders/trust, the mail_trusted_senders table). And mail-sorting.thread: one thread's sort as the reader shows it — the message it is sorted by (its bundle, needs-you, who decided, its sender and the user's rule for them) and its newest fact with the links picked from that message. POST /api/mail/sorting/move (Move to another bundle: the thread's newest received message sorted by the user, never overwritten; with Always for this sender, the sender's rule and the sender's mail re-sorted to it locally, no model call; a bundled label taken off first; the correction recorded and the sender's memo started over), answered with its undo, and POST /api/mail/sorting/move/undo. POST /api/mail/sorting/resort (Sort again: every received message of a thread asked of the model afresh, its old sort dropped back to sorting and queued; held mail and a sort given with the mail left alone). A code's expiry re-files its thread out of the Inbox on time (mail-sorting.needs-until, a delayed job; never Done). Calendar invites: a received message's iCalendar attachment (text/calendar or application/ics, from a sender whose DKIM signature is aligned with its From, outside Spam and Trash, ≤ 64 KB) is read by the mail-sorting.invites job once its thread is read in full, and its event — start, end, zone, title, place, organizer — is the message's fact instead of the model's guess (a booking stays a booking); a later SEQUENCE of the same UID moves it to the newer message and a cancellation clears it. Shown in Mail only (the card, Upcoming): never written to a calendar. All behind Settings → Config → mail-sorting (off), with the mail-bundles setting for which labels act as bundles.
+        - **`sorting`** — Mail v2 sorting, browser half: registers the mail-sorting switch (on by default) and the mail-bundles setting (labels as bundles, per label) for Settings → Config, and the health report's Mail sorting row (absent while off; attention while Claude Code cannot run and mail waits, a message has waited over 5 minutes, or some could not be sorted; in progress while the model sorts). SortedMailCoverage: the footnote of a list read from the sorted mail (Upcoming, Deliveries) — older mail shows up once a list loads it, and how much loaded mail still waits for the model. Mail v2 sorting, server half: the mail_message_sorts table (user data, kept in backups and forks) and the Mail cache's row deriver — stage 1 on every summary the cache reads (each received message outside Spam and Trash given a sort row once and queued for the model, which decides every bundle: no sender rule or memo; a sort given with the mail on a host with no model) and the Bundle / Needs you / Sorting columns of every thread row (a bundled Gmail label first, else the newest sorted message's bundle). And mail.upcoming: the dated things in the sorted mail (a booking, an invitation, a deadline, a bill or renewal with its date, a delivery with its ETA — never an offer), each with its cached message's sender and whether it is Done, soonest first, re-read on every change the Mail cache announces, less the rows the user hid (POST /api/mail/sorting/upcoming/hide and its undo, the mail_upcoming_hides table; apart from Done). And mail.parcels: the parcels in the sorted mail — every delivery mail naming the same order or tracking number (the shop's confirmation, its shipping notice, the carrier's updates) merged into one, its steps, ETA, pickup point and code, what it asks of the user and its timeline; an impostor's delivery mail (its sender not the shop or carrier it claims) joins the parcel it names a number of, never giving it a link, a to-do or a pickup point, and a parcel only such mails make is flagged suspicious; mail.deliveries-suspicious lists who sent each and who it claims to be; each Done or not by the user's word alone — any parcel, delivered or not (POST /api/mail/sorting/parcels/done, the mail_parcel_clears table; its later mails keep it Done) — a Done one kept 30 days after its last mail, any other 90; an impostor's mail is confirmed once the user says its sender is genuine (POST /api/mail/sorting/senders/trust, the mail_trusted_senders table). And mail-sorting.thread: one thread's sort as the reader shows it — the message it is sorted by (its bundle, needs-you and who decided) and its newest fact with the links picked from that message. POST /api/mail/sorting/move (Move to another bundle: the thread's newest received message sorted by the user, never overwritten, that message only — never the sender's other or future mail; a bundled label taken off first; the correction recorded), answered with its undo, and POST /api/mail/sorting/move/undo. POST /api/mail/sorting/resort (Sort again: every received message of a thread asked of the model afresh, its old sort dropped back to sorting and queued; held mail and a sort given with the mail left alone). A code's expiry re-files its thread out of the Inbox on time (mail-sorting.needs-until, a delayed job; never Done). Calendar invites: a received message's iCalendar attachment (text/calendar or application/ics, from a sender whose DKIM signature is aligned with its From, outside Spam and Trash, ≤ 64 KB) is read by the mail-sorting.invites job once its thread is read in full, and its event — start, end, zone, title, place, organizer — is the message's fact instead of the model's guess (a booking stays a booking); a later SEQUENCE of the same UID moves it to the newer message and a cancellation clears it. Shown in Mail only (the card, Upcoming): never written to a calendar. All behind Settings → Config → mail-sorting (off), with the mail-bundles setting for which labels act as bundles.
           - Web:
             - Contributes:
               - `IdKinds.Kind` "msortfix"
@@ -11143,10 +11143,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "mail.trips:rows"
               - `resource.declare` "mail.upcoming"
               - `resource.declare` "mail.upcoming:rows"
-            - Uses: 33 symbols — full list in [`plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md)
+            - Uses: 31 symbols — full list in [`plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md)
               - `apps/mail/cache` ×14
               - `config_v2` ×3
-              - `database/derived-updated-at` ×2
               - `database/sql-column` ×2
               - `database` ×2
               - `ids` ×2
@@ -11166,19 +11165,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `_mailInvites`
               - `_mailMessageSorts`
               - `_mailParcelClears`
-              - `_mailSenderMemo`
-              - `_mailSenderRules`
               - `_mailSortCorrections`
               - `_mailTrustedSenders`
               - `_mailUpcomingHides`
               - `accountAddress`
               - `batchItems`
               - `giveSorts`
-              - `MailSorting`
               - `MODEL_BATCH_MAX`
               - `outcomeOf`
               - `queueForModel`
-              - `replayStage1`
               - `sortingEnabled`
             - Register:
               - `defineJob('mail-sorting.invites')`
@@ -11261,14 +11256,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailParcelNameRow`
               - `MailParcelRow`
               - `MailPendingCount`
-              - `MailSenderMemo`
-              - `MailSenderRule`
               - `MailSenderTrustUndo`
               - `MailSortBy`
               - `MailSortCorrectionId`
               - `MailSortingStatus`
-              - `MailSortRule`
-              - `MailSortRuleMatch`
               - `MailSortState`
               - `MailSortUndo`
               - `MailThreadSort`
@@ -11355,8 +11346,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailThreadSortSchema`
               - `mailTrips`
               - `mailUpcoming`
-              - `matchRule`
-              - `MEMO_AGREE_MIN`
               - `mergeInviteFact`
               - `ModelFactSchema`
               - `ModelWhenSchema`
@@ -11371,9 +11360,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `parcelKeysOf`
               - `parcelState`
               - `resortMailThread`
-              - `ruleMatches`
               - `senderKeyOf`
-              - `senderOfKey`
               - `setMailParcelDone`
               - `SORT_WAIT_ATTENTION_MS`
               - `stage1`
@@ -11405,7 +11392,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/facts`
               - `apps/mail/fixtures`
               - `apps/mail/sorting/check`
-              - `apps/mail/sorting/rules`
               - `apps/mail/threads`
               - `apps/mail/trips`
               - `apps/mail/unsubscribe`
@@ -11554,13 +11540,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `share`
                   - `SortCheckStatusSchema`
                   - `sortReviewFields`
-            - **`rules`** — Mail sorting's built-in sender rules, as MailSorting.Rule data: well-known senders (GitHub and npm to Code, social networks to Social, banks to Money, ticketing to Going out, Google's sign-in alerts to Account & security, …) sorted at stage 1 with no model call; those expecting a fact (a code, a booking, a delivery, an alert) still go through stage 2.
-              - Server:
-                - Contributes: 24 contributions — full list in [`plugins/apps/plugins/mail/plugins/sorting/plugins/rules/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/sorting/plugins/rules/REFERENCE.md)
-                  - `mail.sorting-rule` ×24
-                - Uses: `apps/mail/sorting.MailSorting`
-              - Core:
-                - Exports (values): `MAIL_BUILT_IN_RULES`
         - **`thread-chip`** — Renders a bare `thread-<id>` (a mail thread) in a transcript as the generic id chip — the thread's subject — that opens it in Mail's reader pane, and presents the mail thread id kind to the id registry. The mail thread id chip's server half (idChipServer): resolves a `thread-<id>` to its subject — the cached summary, else the provider's — for the id registry and for model-read text.
           - Web:
             - Contributes:
@@ -32508,7 +32487,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/deploy/site-feeds/box`
           - `apps/jukebox/player`
           - `apps/mail/compose`
-          - `apps/mail/sorting`
           - `apps/website/promo-film/seed`
           - `conversations/conversations-view/grouped`
           - `database`
@@ -41736,9 +41714,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenReplaySettled`
           - `withNotifyBatch`
       - Cross-plugin:
-        - Imported by: 149 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
+        - Imported by: 148 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
           - `infra` ×28
-          - `apps` ×22
+          - `apps` ×21
           - `debug` ×17
           - `tasks` ×16
           - `conversations` ×14

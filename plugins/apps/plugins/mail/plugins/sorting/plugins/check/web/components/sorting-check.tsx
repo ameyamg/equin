@@ -125,7 +125,7 @@ function DrawButton({
 }
 
 /**
- * Re-sort: the whole sample sorted again with the current rules and prompt
+ * Re-sort: the whole sample sorted again with the current prompt
  * (after a tuning), the moved messages written into it. A checked message
  * whose new sort differs from its answer is unchecked again, so "Next
  * unchecked" walks only what moved and what was never checked.
@@ -138,7 +138,7 @@ function ResortButton({ resort }: { resort: ResortState | null }): ReactNode {
     return <Text tone="faint">Sorting the sample again…</Text>;
   return (
     <Button variant="outline" onClick={() => start.mutateAsync({})}>
-      Re-sort with the current rules
+      Re-sort with the current prompt
     </Button>
   );
 }
@@ -162,7 +162,7 @@ function WithStatus({ status }: { status: SortCheckStatus }): ReactNode {
           then about 150 of their messages picked: every one needing you, every
           one with a fact, and up to 15 more per bundle. Drawing it reads those
           conversations from Gmail at Mail's background pace (about 20–30
-          minutes) and asks the model about the ones the rules cannot sort.
+          minutes) and asks the model to sort each.
         </Text>
         <Cluster gap="sm">
           <DrawButton replace={false} />

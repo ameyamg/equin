@@ -5,9 +5,9 @@ import { CheckNumbersSchema } from "./numbers";
 import { SAMPLE_MAX } from "./review";
 
 // The replay (design §5): the checked messages sorted again with the
-// current rules and prompt (no sender memo), from their stored bodies, and
-// the same numbers printed beside the ones the sample was drawn with. Run
-// before changing the prompt or the rules. Streamed (NDJSON): it makes a
+// current prompt, from their stored bodies, and the same numbers printed
+// beside the ones the sample was drawn with. Run before changing the
+// prompt. Streamed (NDJSON): it makes a
 // model call per 8 messages, longer than one request may stay idle.
 
 const SortSchema = z.object({ bundle: z.string(), needs: z.boolean() });

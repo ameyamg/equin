@@ -25,10 +25,6 @@ import {
   JourneySchema,
   mailSortCorrectionIdKind,
 } from "../../core";
-import {
-  derivedUpdatedAt,
-  deriveUpdatedAt,
-} from "@plugins/database/plugins/derived-updated-at/server";
 
 // Mail v2 sorting's tables (design §6). USER DATA, unlike the Mail cache:
 // kept in backups and worktree forks, because a sort is paid for once
@@ -122,48 +118,6 @@ export const _mailMessageSorts = pgTable(
   ],
 );
 
-/** What earlier sorts of a sender taught (written by stage 2; read by stage 1). */
-export const _mailSenderMemo = deriveUpdatedAt(
-  pgTable(
-    "mail_sender_memo",
-    {
-      accountId: text("account_id").notNull(),
-      senderKey: text("sender_key").notNull(),
-      bundle: text("bundle"),
-      agreeCount: integer("agree_count").notNull().default(0),
-      everNeeds: boolean("ever_needs").notNull().default(false),
-      everFact: boolean("ever_fact").notNull().default(false),
-      updatedAt: derivedUpdatedAt(),
-    },
-    (t) => [primaryKey({ columns: [t.accountId, t.senderKey] })],
-  ),
-  {
-    touchedBy: {
-      accountId: false,
-      senderKey: false,
-      bundle: true,
-      agreeCount: true,
-      everNeeds: true,
-      everFact: true,
-    },
-  },
-);
-
-/** The user's "Always for this sender" rules (written by the reader's sorted chip, a later step). */
-export const _mailSenderRules = pgTable(
-  "mail_sender_rules",
-  {
-    accountId: text("account_id").notNull(),
-    senderKey: text("sender_key").notNull(),
-    bundle: text("bundle").notNull(),
-    needs: boolean("needs").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.accountId, t.senderKey] })],
-);
-
 /**
  * Sorts GIVEN with the mail, ahead of it being read (`giveSorts`): how a host
  * with no model — the website's demo, whose fixture writes its mailbox —
@@ -193,8 +147,9 @@ export const _mailGivenSorts = pgTable(
 /**
  * The user's corrections ("Move to another bundle", design §1): what a
  * message of a sender was sorted as, and what the user moved it to. User
- * data like the sorts. Each one starts the sender's memo over; they are
- * the model's examples for that sender's domain (design §1, a later step).
+ * data like the sorts. A move changes that one message only, never the
+ * sender's other or future mail: the corrections are a record to tune the
+ * model's prompt from, read by nothing yet.
  */
 export const _mailSortCorrections = pgTable(
   "mail_sort_corrections",
@@ -209,8 +164,6 @@ export const _mailSortCorrections = pgTable(
     fromNeeds: boolean("from_needs"),
     toBundle: text("to_bundle").notNull(),
     toNeeds: boolean("to_needs").notNull(),
-    /** "Always for this sender" was asked with it. */
-    always: boolean("always").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

@@ -9,10 +9,10 @@ import { resortSample } from "./replay";
 export const sortCheckResortJob = defineJob({
   name: "mail-sorting-check.resort",
   description:
-    "Sorts the Mail sorting check's sample again with the current rules and prompt and writes the moved sorts into it.",
+    "Sorts the Mail sorting check's sample again with the current prompt and writes the moved sorts into it.",
   hold: "minutes",
   inProcess:
-    "one run sorts the whole sample (a model call per 8 messages the rules leave) and writes each moved message as it ends; a run killed by a restart is enqueued again at boot (a message already written is no longer moved)",
+    "one run sorts the whole sample (a model call per 8 messages) and writes each moved message as it ends; a run killed by a restart is enqueued again at boot (a message already written is no longer moved)",
   input: z.object({ accountId: z.string(), startedAt: z.iso.datetime() }),
   event: z.never(),
   dedup: { key: (i) => `${i.accountId}@${i.startedAt}` },

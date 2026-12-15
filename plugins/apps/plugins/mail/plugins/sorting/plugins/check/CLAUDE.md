@@ -45,23 +45,23 @@ From the answers alone (pure): needs-you recall (`≥ 95%`: at most 5% of
 the mail that needs the user hidden in a bundle — shown as needing them, or
 sorted Direct, which never folds) and precision (`≥ 85%`),
 bundle accuracy (`≥ 90%`), facts exactly right (`≥ 95%`, of the judged
-ones), per bundle (precision / recall) and per decider (rule, memo,
-model). A ratio with nothing counted is unknown, never 0 or 100%. The
+ones), per bundle (precision / recall) and per decider (the model; a
+past sort drawn before 2026-12-15 may still say rule or memo). A ratio with nothing counted is unknown, never 0 or 100%. The
 sample is stratified (every needs-you message, at most 15 per bundle), so
 bundle accuracy is per-sample, not the mailbox's share.
 
 ## The replay (`machine/internal/replay.ts`, `e2e/replay.ts`)
 
 `./equin run plugins/apps/plugins/mail/plugins/sorting/plugins/check/e2e/replay.ts`
-re-sorts every checked message with the current rules and prompt — stage 1
-without the sender memo, then the drain's own model call
+re-sorts every checked message with the current prompt — the drain's own
+model call
 (`sorting/machine`'s `callModel`) — from the stored bodies, writes nothing,
 and prints the numbers before and after (over the same messages) and the
 ids whose sort moved. A replayed fact that differs from the judged one is
 unjudged. Run it on a worktree (its DB is a fork of main's, answers
-included) before changing the prompt or rules.
+included) before changing the prompt.
 
-## The re-sort (`machine/internal/resort-job.ts`, the pane's "Re-sort with the current rules")
+## The re-sort (`machine/internal/resort-job.ts`, the pane's "Re-sort with the current prompt")
 
 After a tuning, `POST /api/mail/sorting-check/resort` starts the job
 `mail-sorting-check.resort` (its state on the draw row's `resort`, shown by

@@ -24,7 +24,7 @@ import {
 } from "./stage2";
 
 // Stage 2's store on a real database: the queue's order, what an answer
-// writes (the sort, the sender memo learning), failures and the re-queue.
+// writes (the sort), failures and the re-queue.
 
 setDefaultTimeout(120_000);
 let t: TestDb;
@@ -91,7 +91,6 @@ function item(sort: QueuedSort, links: string[] = []): BatchItem {
       autoSubmitted: null,
       precedence: null,
       gmailCategory: null,
-      bundleDecided: sort.bundleDecided,
       text: "",
       links: [],
     },
@@ -110,17 +109,15 @@ const answer = (over: Partial<ModelSort>): ModelSort => ({
   ...over,
 });
 
-test("the queue answers the longest waiting first, a rule's bundle as decided, only for the account Mail serves", async () => {
+test("the queue answers the longest waiting first, only for the account Mail serves", async () => {
   await inDb(async () => {
     await t.db.execute(sql`
       insert into mail_message_sorts (account_id, message_id, thread_id, state, queued_at)
       values ('other', 'z', 't-z', 'sorting', '2026-01-01T00:00:00Z')`);
     await queued("b", { at: 2 });
-    await queued("a", { at: 1, by: "rule", bundle: "account" });
+    await queued("a", { at: 1 });
     const batch = await nextBatch("old");
     expect(batch.map((b) => b.messageId)).toEqual(["a", "b"]);
-    expect(batch[0]!.bundleDecided).toBe("account");
-    expect(batch[1]!.bundleDecided).toBeNull();
     expect((await sortingCounts()).waiting).toBe(3);
     await t.db.execute(
       sql`delete from mail_message_sorts where account_id = 'other'`,
@@ -128,7 +125,7 @@ test("the queue answers the longest waiting first, a rule's bundle as decided, o
   });
 });
 
-test("an answer sorts the message; the memo agrees after two sorts of one sender", async () => {
+test("an answer sorts the message, by the model", async () => {
   await inDb(async () => {
     await t.db.execute(sql`delete from mail_message_sorts`);
     await queued("c1", { sender: "list:news.example.com", at: 1 });
@@ -179,37 +176,23 @@ test("an answer sorts the message; the memo agrees after two sorts of one sender
         links: [],
       },
     ]);
-    const memo = await t.db.execute(
-      sql`select bundle, agree_count, ever_needs, ever_fact from mail_sender_memo where sender_key = 'list:news.example.com'`,
-    );
-    expect(memo.rows).toEqual([
-      {
-        bundle: "reading",
-        agree_count: 2,
-        ever_needs: false,
-        ever_fact: false,
-      },
-    ]);
     expect(await nextBatch("old")).toEqual([]);
   });
 });
 
-test("a disagreeing sort starts the memo over; a rule's bundle teaches only needs and facts", async () => {
+test("a past rule's candidate bundle is the model's to decide", async () => {
   await inDb(async () => {
-    await queued("d1", { sender: "list:news.example.com", at: 3 });
+    // Queued before 2026-12-15 with a built-in rule's bundle: the model's
+    // answer decides it now, as for any message.
     await queued("d2", {
       sender: "from:alerts@bank.example",
       by: "rule",
       bundle: "money",
       at: 4,
     });
-    const [s1, s2] = await nextBatch("old");
+    const [s2] = await nextBatch("old");
     await writeOutcomes(
       [
-        {
-          item: item(s1!),
-          outcome: outcomeOf(item(s1!), answer({ bundle: "updates" }), "UTC"),
-        },
         {
           item: item(s2!),
           outcome: outcomeOf(
@@ -222,90 +205,12 @@ test("a disagreeing sort starts the memo over; a rule's bundle teaches only need
       "m",
       "ask-1",
     );
-    const memos = await t.db.execute(
-      sql`select sender_key, bundle, agree_count, ever_needs from mail_sender_memo order by sender_key`,
-    );
-    expect(memos.rows).toEqual([
-      {
-        sender_key: "from:alerts@bank.example",
-        bundle: null,
-        agree_count: 0,
-        ever_needs: true,
-      },
-      {
-        sender_key: "list:news.example.com",
-        bundle: "updates",
-        agree_count: 1,
-        ever_needs: false,
-      },
-    ]);
-    const [rule] = (
+    const [row] = (
       await t.db.execute(
-        sql`select bundle, by from mail_message_sorts where message_id = 'd2'`,
+        sql`select bundle, needs, by from mail_message_sorts where message_id = 'd2'`,
       )
     ).rows;
-    // The rule's bundle is kept over the model's.
-    expect(rule).toEqual({ bundle: "money", by: "rule" });
-  });
-});
-
-test("a memo naming a bundle that is gone starts over from the next answer", async () => {
-  await inDb(async () => {
-    await t.db.execute(
-      sql`insert into mail_sender_memo (account_id, sender_key, bundle, agree_count, ever_needs, ever_fact)
-          values ('acc', 'list:promo.example.com', 'a-gone-bundle', 5, true, true)`,
-    );
-    await queued("f1", { sender: "list:promo.example.com", at: 5 });
-    const [s] = await nextBatch("old");
-    await writeOutcomes(
-      [
-        {
-          item: item(s!),
-          outcome: outcomeOf(item(s!), answer({ bundle: "updates" }), "UTC"),
-        },
-      ],
-      "m",
-      "ask-1",
-    );
-    const memos = await t.db.execute(
-      sql`select bundle, agree_count, ever_needs, ever_fact from mail_sender_memo where sender_key = 'list:promo.example.com'`,
-    );
-    // Its agreements and flags were about a bundle that is no more.
-    expect(memos.rows).toEqual([
-      {
-        bundle: "updates",
-        agree_count: 1,
-        ever_needs: false,
-        ever_fact: false,
-      },
-    ]);
-  });
-});
-
-test("a memo learnt under another prompt keeps counting", async () => {
-  await inDb(async () => {
-    await t.db.execute(
-      sql`insert into mail_sender_memo (account_id, sender_key, bundle, agree_count, ever_needs, ever_fact)
-          values ('acc', 'list:kept.example.com', 'updates', 5, true, false)`,
-    );
-    await queued("k1", { sender: "list:kept.example.com", at: 6 });
-    const [s] = await nextBatch("old");
-    await writeOutcomes(
-      [
-        {
-          item: item(s!),
-          outcome: outcomeOf(item(s!), answer({ bundle: "updates" }), "UTC"),
-        },
-      ],
-      "m",
-      "ask-2",
-    );
-    const memos = await t.db.execute(
-      sql`select bundle, agree_count, ever_needs, ever_fact from mail_sender_memo where sender_key = 'list:kept.example.com'`,
-    );
-    expect(memos.rows).toEqual([
-      { bundle: "updates", agree_count: 6, ever_needs: true, ever_fact: false },
-    ]);
+    expect(row).toEqual({ bundle: "reading", needs: true, by: "model" });
   });
 });
 

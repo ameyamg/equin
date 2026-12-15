@@ -53,8 +53,9 @@ function useThreadSort(threadId: string) {
  * messages beside its labels): its bundle's glyph and name — "· needs you"
  * when it stays an Inbox row of its own, "· label" when a bundled label
  * folds it — and, opened, "Sort into": every bundle (Direct, no bundle,
- * first), Needs you, and "Always for <sender>". A pick moves the message
- * (the user's own sort, never overwritten) with an Undo toast. Nothing is
+ * first) and Needs you. A pick moves that one message (the user's own
+ * sort, never overwritten; the sender's other mail stays the model's) with
+ * an Undo toast. Nothing is
  * marked Done. "sorting…" while it is not sorted yet.
  */
 export function ReaderSortedChip({
@@ -108,19 +109,14 @@ function ChipMenu({
     sort.state === "sorted" && sort.bundle !== null
       ? BUNDLE.get(sort.bundle)
       : undefined;
-  const ruleOn =
-    sort.userRule !== null &&
-    sort.userRule.bundle === sort.bundle &&
-    sort.userRule.needs === sort.needs;
   // Only a bundle pick moves the thread out of its bundled label ("Remove
-  // <label> and sort into"): Needs you and Always keep the thread where it
-  // is, so they never name a label to take off. Before, every pick took
+  // <label> and sort into"): Needs you keeps the thread where it is, so
+  // it never names a label to take off. Before, every pick took
   // the label off — unticking Needs you on a labelled thread dropped its
   // label (the user's Resignation thread, 2026-12-04).
   const move = (
     bundle: MailBundleId,
     needs: boolean,
-    always: boolean,
     removeLabels: readonly string[],
   ) => {
     const name =
@@ -135,18 +131,13 @@ function ChipMenu({
           threadId,
           bundle,
           needs,
-          always,
           removeLabels: [...removeLabels],
         },
       },
     ).then(({ undo }) => {
       toast({
         type: "mail-sort-move",
-        title:
-          (needs ? `${name} · needs you` : `Moved to ${name}`) +
-          (always && sort.sender !== null
-            ? ` · always for ${sort.sender}`
-            : ""),
+        title: needs ? `${name} · needs you` : `Moved to ${name}`,
         description: "",
         category: "confirmations",
         replaces: "mail-sort-move",
@@ -159,9 +150,6 @@ function ChipMenu({
       });
     }, failed);
   };
-  // A pick keeps the sender's rule in step: once "Always" is on, the
-  // sender's rule follows the latest move.
-  const always = sort.userRule !== null;
   const canNeed = current !== undefined;
   // The chip's glyph and words: a bundled label's colour, else the
   // bundle's icon (none once the model gave up).
@@ -220,7 +208,7 @@ function ChipMenu({
               key={b.id}
               checked={label === null && current?.id === b.id}
               onCheckedChange={() =>
-                move(b.id, false, always, label === null ? [] : label.ids)
+                move(b.id, false, label === null ? [] : label.ids)
               }
             >
               <Icon icon={b.icon} />
@@ -234,27 +222,11 @@ function ChipMenu({
           checked={sort.needs === true}
           disabled={!canNeed}
           onCheckedChange={(on) => {
-            if (current !== undefined) move(current.id, on, always, []);
+            if (current !== undefined) move(current.id, on, []);
           }}
         >
           Needs you: its own Inbox row
         </DropdownMenuCheckboxItem>
-        {sort.sender !== null ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuCheckboxItem
-              closeOnClick
-              checked={ruleOn}
-              disabled={ruleOn || current === undefined}
-              onCheckedChange={() => {
-                if (current !== undefined)
-                  move(current.id, sort.needs === true, true, []);
-              }}
-            >
-              <span className="truncate">Always for {sort.sender}</span>
-            </DropdownMenuCheckboxItem>
-          </>
-        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

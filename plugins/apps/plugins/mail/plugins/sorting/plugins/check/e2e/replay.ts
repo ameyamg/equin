@@ -1,13 +1,13 @@
 // Replays the Mail sorting check's checked messages (Mail v2 design §5):
-// each is sorted again with the CURRENT rules and prompt (no sender memo),
+// each is sorted again by the model with the CURRENT prompt,
 // from the bodies Mail stored when the sample was drawn, and the numbers
 // print beside the ones the sample was drawn with. Run it before changing
-// the prompt or the rules — on a worktree (its database is a fork of main's,
+// the prompt — on a worktree (its database is a fork of main's,
 // so it holds the user's answers) after a build of the change:
 //
 //   ./equin run plugins/apps/plugins/mail/plugins/sorting/plugins/check/e2e/replay.ts
 //
-// Costs Haiku calls (one per 8 messages the rules leave to the model), no
+// Costs Haiku calls (one per 8 messages), no
 // Gmail call unless Mail's cache evicted a body. Writes nothing. Prints
 // counts and message ids only — never a subject, address or body.
 
@@ -71,7 +71,7 @@ else if (out === null)
 else {
   console.log("\n— as the sample was sorted —");
   console.log(numbersText(out.before));
-  console.log("\n— replayed with the current rules and prompt —");
+  console.log("\n— replayed with the current prompt —");
   console.log(numbersText(out.after));
   console.log(
     `\n${out.changed.length} sorts moved, ${out.skipped} skipped, ${out.calls} model calls`,

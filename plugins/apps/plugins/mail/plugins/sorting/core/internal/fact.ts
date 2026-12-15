@@ -4,7 +4,7 @@ import {
   zoneWallClock,
 } from "@plugins/packages/plugins/wall-clock/core";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
-import type { MailFactKind } from "./rules";
+import type { MailFactKind } from "./sender-key";
 
 // The facts stage 2 extracts (Mail v2 design §4): one per message at most,
 // a discriminated union on `kind`. Stored in `mail_message_sorts.fact`

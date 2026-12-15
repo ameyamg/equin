@@ -29,7 +29,7 @@ export const ResortStateSchema = z.discriminatedUnion("state", [
 ]);
 export type ResortState = z.infer<typeof ResortStateSchema>;
 
-/** Re-sort the sample with the current rules and prompt (a job; 409 while one runs). */
+/** Re-sort the sample with the current prompt (a job; 409 while one runs). */
 export const resortSortSample = defineEndpoint({
   route: "POST /api/mail/sorting-check/resort",
   response: z.object({}),

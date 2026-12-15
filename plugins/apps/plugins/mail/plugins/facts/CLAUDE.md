@@ -52,13 +52,13 @@ model call is held then, so nothing is sorting) / `Could not sort`, else
     "Add in one click", the grant. "It was me" is the user's own Done on the thread
   (with the thread list's Undo). A receipt has no card; an expired code none.
 - **The chip**: where the thread was sorted; its menu "Sort into" every
-  bundle (Direct, no bundle, first), "Needs you: its own Inbox row" and
-  "Always for <sender>" (the sender key's address or list id). A pick is
-  `POST /api/mail/sorting/move` (`mail/sorting`): the newest received
-  message sorted by the user, the sender's rule kept in step once it has
-  one. Only a bundle pick ("Remove <label> and sort into") takes a bundled
-  label (and its sub-labels on the thread) off; Needs you and Always keep
-  the thread's labels. A label's chip says "· needs you" while that keeps
+  bundle (Direct, no bundle, first) and "Needs you: its own Inbox row". A
+  pick is `POST /api/mail/sorting/move` (`mail/sorting`): the newest
+  received message sorted by the user — that message only, never the
+  sender's other or future mail (no "Always for this sender": every bundle
+  is the model's, the user's call 2026-12-15). Only a bundle pick ("Remove
+  <label> and sort into") takes a bundled label (and its sub-labels on the
+  thread) off; Needs you keeps the thread's labels. A label's chip says "· needs you" while that keeps
   the thread out of the label's bundle. Undo toast: `POST /api/mail/sorting/move/undo`.
 - **Not here (V15)**: no phishing card, no sender check — Gmail's spam only.
 
@@ -66,7 +66,7 @@ model call is held then, so nothing is sorting) / `Could not sort`, else
 
 ## Plugin reference
 
-- Description: Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar — one click with Google Calendar access (the event created with the thread as its source and the email's Gmail link, Open and Undo), else Google Calendar's prefilled new event in a new tab with an Add in one click grant beside it — and Directions; an offer: its price and deadline, Book; a delivery: its steps (a pickup point's when it is left at one), Track, and what another plugin adds under it (MailFactCard.Extra, by fact kind: Deliveries' parcel timeline); a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user), Always for its sender, with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself. Mail's facts, server half: POST /api/mail/facts/calendar — a card's invitation, booking or deadline created in one click as an event on the user's primary Google calendar (the fact read from the message's sort, the thread in equin as the event's source, the email's Gmail link in its description) — and its Undo, POST /api/mail/facts/calendar/remove.
+- Description: Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar — one click with Google Calendar access (the event created with the thread as its source and the email's Gmail link, Open and Undo), else Google Calendar's prefilled new event in a new tab with an Add in one click grant beside it — and Directions; an offer: its price and deadline, Book; a delivery: its steps (a pickup point's when it is left at one), Track, and what another plugin adds under it (MailFactCard.Extra, by fact kind: Deliveries' parcel timeline); a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user) — that message only, never the sender's other mail — with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself. Mail's facts, server half: POST /api/mail/facts/calendar — a card's invitation, booking or deadline created in one click as an event on the user's primary Google calendar (the fact read from the message's sort, the thread in equin as the event's source, the email's Gmail link in its description) — and its Undo, POST /api/mail/facts/calendar/remove.
 - Web:
   - Slots: `MailFactCard.Extra`
   - Slot contributors: `MailFactCard.Extra` ← `apps.mail.deliveries`

@@ -7,7 +7,7 @@ import {
   type MessageFacts,
   type ThreadSummary,
 } from "@plugins/apps/plugins/mail/plugins/provider/core";
-import { listIdOf, matchRule, senderKeyOf, type MailSortRule } from "./rules";
+import { listIdOf, senderKeyOf } from "./sender-key";
 import {
   isSortable,
   heldOnArrival,
@@ -33,37 +33,7 @@ function msg(over: Partial<MessageFacts> = {}): MessageFacts {
   };
 }
 
-const rules: MailSortRule[] = [
-  {
-    id: "github",
-    match: { fromDomain: ["github.com"] },
-    bundle: "code",
-    extract: "pr",
-  },
-  { id: "npm", match: { fromDomain: ["npmjs.com"] }, bundle: "code" },
-  { id: "google", match: { fromDomain: ["google.com"] }, bundle: "updates" },
-  {
-    id: "google-account",
-    match: { fromAddress: ["no-reply@accounts.google.com"] },
-    bundle: "account",
-    extract: "alert",
-  },
-];
-
-describe("rules", () => {
-  test("a domain matches its subdomains, never a lookalike", () => {
-    const at = (address: string) =>
-      matchRule(rules, msg({ from: { name: null, address } }))?.id ?? null;
-    expect(at("support@npmjs.com")).toBe("npm");
-    expect(at("x@mail.npmjs.com")).toBe("npm");
-    expect(at("x@notnpmjs.com")).toBeNull();
-  });
-  test("the most specific rule wins: an address over its domain", () => {
-    const m = msg({
-      from: { name: null, address: "no-reply@accounts.google.com" },
-    });
-    expect(matchRule(rules, m)?.id).toBe("google-account");
-  });
+describe("sender key", () => {
   test("the List-Id's bracketed id keys a list; else the sender's address", () => {
     expect(listIdOf("Weekly <weekly.example.com>")).toBe("weekly.example.com");
     expect(listIdOf(null)).toBeNull();
@@ -78,81 +48,20 @@ describe("rules", () => {
 });
 
 describe("stage 1", () => {
-  const none = { userRule: null, memo: null, rules };
-  test("the user's rule decides alone, needs included", () => {
-    const s = stage1(msg(), {
-      ...none,
-      userRule: { bundle: "reading", needs: true },
-    });
-    expect(s).toMatchObject({
-      state: "sorted",
-      bundle: "reading",
-      needs: true,
-      by: "rule",
-      rule: "user",
-    });
-  });
-  test("a built-in rule with nothing to extract sorts; one expecting a fact leaves it for stage 2", () => {
-    const npm = stage1(
-      msg({ from: { name: null, address: "support@npmjs.com" } }),
-      none,
-    );
-    expect(npm).toMatchObject({
-      state: "sorted",
-      bundle: "code",
-      needs: false,
-    });
-    const gh = stage1(msg(), none);
-    expect(gh).toMatchObject({ state: "sorting", bundle: "code", needs: null });
-  });
-  test("a rule relaying people's messages decides the bundle, never needs", () => {
-    const relay: MailSortRule = {
-      id: "linkedin-messages",
-      match: { fromAddress: ["hit-reply@linkedin.com"] },
-      bundle: "social",
-      relaysPeople: true,
-    };
-    expect(
-      stage1(
-        msg({ from: { name: "Camille", address: "hit-reply@linkedin.com" } }),
-        {
-          ...none,
-          rules: [...rules, relay],
-        },
-      ),
-    ).toMatchObject({
-      state: "sorting",
-      bundle: "social",
-      needs: null,
-      rule: "linkedin-messages",
-    });
-  });
-  test("a settled memo of a plain sender sorts; of a sender that once needed you, it only proposes", () => {
-    const stranger = msg({ from: { name: null, address: "a@shop.test" } });
-    const memo = {
-      bundle: "purchases",
-      agreeCount: 2,
-      everNeeds: false,
-      everFact: false,
-    };
-    expect(stage1(stranger, { ...none, memo })).toMatchObject({
-      state: "sorted",
-      bundle: "purchases",
-      by: "memo",
-    });
-    expect(
-      stage1(stranger, { ...none, memo: { ...memo, everFact: true } }),
-    ).toMatchObject({ state: "sorting", bundle: "purchases", needs: null });
-    expect(
-      stage1(stranger, { ...none, memo: { ...memo, agreeCount: 1 } }),
-    ).toMatchObject({ state: "sorting", bundle: null, by: null });
-  });
-  test("a likely person is never decided here", () => {
-    const person = msg({ from: { name: "Ana", address: "ana@gmail.com" } });
-    expect(stage1(person, none)).toMatchObject({
-      state: "sorting",
-      bundle: null,
-    });
+  test("nothing decides here: every message waits for the model, a known sender's too", () => {
+    for (const from of [
+      { name: "GitHub", address: "notifications@github.com" },
+      { name: "Footnotes", address: "footnotes@kessel.media" },
+      { name: "Ana", address: "ana@gmail.com" },
+    ])
+      expect(stage1(msg({ from }))).toEqual({
+        messageId: "m1",
+        state: "sorting",
+        bundle: null,
+        needs: null,
+        by: null,
+        rule: null,
+      });
   });
   test("sent mail, drafts, spam and trash are never sorted", () => {
     expect(isSortable(msg())).toBe(true);
@@ -377,11 +286,7 @@ describe("a thread's derived columns", () => {
   });
   test("only new mail the change sync learned is held", () => {
     const now = new Date(Date.UTC(2026, 0, 1, 12));
-    const undecided = stage1(msg({}), {
-      userRule: null,
-      memo: null,
-      rules: [],
-    });
+    const undecided = stage1(msg({}));
     const recent = msg({ date: new Date(now.getTime() - 5 * 60_000) });
     const old = msg({ date: new Date(now.getTime() - 2 * 3_600_000) });
     expect(heldOnArrival(undecided, recent, true, now)).toBe(true);

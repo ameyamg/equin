@@ -24,9 +24,9 @@ import {
 import type { MailThreadOp } from "@plugins/apps/plugins/mail/plugins/cache/core";
 import { moveSort, threadSortView, undoMove, type MoveDeps } from "./move";
 
-// "Move to another bundle" and "Always for this sender" (design §1,
-// Corrections): the user's sort is written and kept, the sender's other mail
-// re-sorted locally, and Undo puts everything back.
+// "Move to another bundle" (design §1, Corrections): the user's sort is
+// written and kept for that message only — the sender's other mail stays the
+// model's — a correction recorded, and Undo puts everything back.
 
 setDefaultTimeout(120_000);
 let t: TestDb;
@@ -107,29 +107,17 @@ function deps(log: {
   };
 }
 
-const sortRow = (
-  message: string,
-  thread: string,
-  by: string,
-  bundle: string,
-  rule: string | null = null,
-) =>
+const sortRow = (message: string, thread: string, by: string, bundle: string) =>
   t.db.execute(sql`
     insert into mail_message_sorts
       (account_id, message_id, thread_id, state, bundle, needs, by, rule, sender_key, sorted_at)
-    values ('acc', ${message}, ${thread}, 'sorted', ${bundle}, false, ${by}, ${rule}, 'from:news@shop.com', now())`);
+    values ('acc', ${message}, ${thread}, 'sorted', ${bundle}, false, ${by}, null, 'from:news@shop.com', now())`);
 
 beforeAll(async () => {
   t = await createMigratedTestDb({ prefix: "mail_sorting_move_test" });
   await sortRow("m1", "t1", "model", "promotional");
-  // The same sender's other mail: a model sort and a memo sort re-sort with
-  // the rule; a message the user moved keeps its move.
+  // The same sender's other mail: never touched by a move.
   await sortRow("m2", "t2", "model", "promotional");
-  await sortRow("m3", "t3", "memo", "promotional");
-  await sortRow("m4", "t4", "user", "money", "user");
-  await t.db.execute(sql`
-    insert into mail_sender_memo (account_id, sender_key, bundle, agree_count, ever_needs, ever_fact)
-    values ('acc', 'from:news@shop.com', 'promotional', 5, false, false)`);
 });
 afterAll(async () => {
   await t.drop();
@@ -148,7 +136,7 @@ const sorts = async () =>
   );
 
 describe("moveSort / undoMove", () => {
-  test("a move sorts the newest received message by the user, records a correction and starts the memo over", async () => {
+  test("a move sorts the newest received message by the user and records a correction, nothing else", async () => {
     const log = {
       changed: [] as string[],
       applied: [] as MailThreadOp[],
@@ -160,24 +148,23 @@ describe("moveSort / undoMove", () => {
           threadId: "t1",
           bundle: "reading",
           needs: false,
-          always: false,
           removeLabels: [],
         },
         deps(log),
       ),
     );
     expect((await sorts()).m1).toBe("reading/false/user/user");
-    // Nobody else's sort moved without "Always".
+    // The sender's other mail is not moved.
     expect((await sorts()).m2).toBe("promotional/false/model/null");
-    const memo = await t.db.execute(
-      sql`select agree_count from mail_sender_memo`,
-    );
-    expect(memo.rows[0]!.agree_count).toBe(0);
     const corrections = await t.db.execute(
-      sql`select from_bundle, to_bundle, always from mail_sort_corrections`,
+      sql`select from_bundle, to_bundle, sender_key from mail_sort_corrections`,
     );
     expect(corrections.rows).toEqual([
-      { from_bundle: "promotional", to_bundle: "reading", always: false },
+      {
+        from_bundle: "promotional",
+        to_bundle: "reading",
+        sender_key: "from:news@shop.com",
+      },
     ]);
     expect(log.changed).toEqual(["t1"]);
     await inDb(() => undoMove(undo, deps(log)));
@@ -187,7 +174,7 @@ describe("moveSort / undoMove", () => {
     ).toEqual([]);
   });
 
-  test("Always for this sender: the rule, the sender's mail re-sorted locally (the user's moves kept), and the label taken off; Undo puts all back", async () => {
+  test("a move taking a bundled label off: Undo puts the sort and the label back", async () => {
     const log = {
       changed: [] as string[],
       applied: [] as MailThreadOp[],
@@ -199,7 +186,6 @@ describe("moveSort / undoMove", () => {
           threadId: "t1",
           bundle: "purchases",
           needs: true,
-          always: true,
           removeLabels: ["L1"],
         },
         deps(log),
@@ -207,24 +193,12 @@ describe("moveSort / undoMove", () => {
     );
     const after = await sorts();
     expect(after.m1).toBe("purchases/true/user/user");
-    expect(after.m2).toBe("purchases/true/rule/user");
-    expect(after.m3).toBe("purchases/true/rule/user");
-    expect(after.m4).toBe("money/false/user/user");
-    const rule = await t.db.execute(
-      sql`select bundle, needs from mail_sender_rules`,
-    );
-    expect(rule.rows).toEqual([{ bundle: "purchases", needs: true }]);
+    expect(after.m2).toBe("promotional/false/model/null");
     expect(log.applied).toEqual([{ kind: "labels", add: [], remove: ["L1"] }]);
-    expect(new Set(log.changed)).toEqual(new Set(["t1", "t2", "t3"]));
+    expect(log.changed).toEqual(["t1"]);
 
     await inDb(() => undoMove(undo, deps(log)));
-    const back = await sorts();
-    expect(back.m1).toBe("promotional/false/model/null");
-    expect(back.m2).toBe("promotional/false/model/null");
-    expect(back.m3).toBe("promotional/false/memo/null");
-    expect(
-      (await t.db.execute(sql`select 1 from mail_sender_rules`)).rows,
-    ).toEqual([]);
+    expect((await sorts()).m1).toBe("promotional/false/model/null");
     expect(log.applied.at(-1)).toEqual({
       kind: "labels",
       add: ["L1"],
@@ -243,7 +217,6 @@ describe("threadSortView", () => {
     const base = {
       needs: false,
       by: "model" as const,
-      senderKey: "from:news@shop.com",
       links: [],
     };
     const view = threadSortView(
@@ -271,13 +244,10 @@ describe("threadSortView", () => {
           },
         ],
       ]),
-      () => ({ bundle: "purchases", needs: false }),
     );
     expect(view.sort).toMatchObject({
       messageId: "b",
       bundle: "purchases",
-      sender: "news@shop.com",
-      userRule: { bundle: "purchases", needs: false },
     });
     expect(view.card?.messageId).toBe("a");
   });
@@ -289,11 +259,10 @@ describe("threadSortView", () => {
       bundle: null,
       needs: null,
       by: null,
-      senderKey: null,
       fact: null,
       links: null,
     };
-    const view = threadSortView(s, new Map([["b", held]]), () => null);
+    const view = threadSortView(s, new Map([["b", held]]));
     expect(view.sort).toMatchObject({ messageId: "a", state: "sorting" });
     expect(view.card).toBeNull();
   });

@@ -20,7 +20,6 @@ import {
   batchItems,
   MODEL_BATCH_MAX,
   outcomeOf,
-  replayStage1,
   type QueuedSort,
 } from "@plugins/apps/plugins/mail/plugins/sorting/server";
 import {
@@ -43,9 +42,9 @@ import {
   type ResortState,
 } from "../../core";
 
-// The replay (design §5): every checked message sorted again with the
-// current rules and prompt — stage 1 without the sender memo (it learnt from
-// the very sorts replayed), then the model, in the drain's own batches —
+// The replay (design §5): every checked message sorted again by the model
+// with the current prompt, in the drain's own batches (every bundle is the
+// model's: no sender rule or memo since 2026-12-15) —
 // from the bodies the draw stored (a body the cache evicted is read again).
 // Nothing is written: the numbers come back beside the sample's own.
 
@@ -73,18 +72,13 @@ type Replayed = {
   bundle: MailBundleId;
   needs: boolean;
   fact: MailFact | null;
-  /** What decided it now: a rule, or the model (the replay uses no memo). */
-  by: "rule" | "model";
-  /** The built-in rule that chose the bundle (null: the model's). */
-  rule: string | null;
 };
 
 type SampleRow = Awaited<ReturnType<typeof sampleReviews>>[number];
 
 /**
- * Sorts `rows` again with the current rules and prompt (stage 1 without the
- * memo, then the drain's own model call), streaming the model calls'
- * progress. A string: why nothing could be sorted (Mail cannot read).
+ * Sorts `rows` again with the current prompt (the drain's own model call),
+ * streaming the model calls' progress. A string: why nothing could be sorted (Mail cannot read).
  */
 async function sortAgain(
   accountId: string,
@@ -97,7 +91,6 @@ async function sortAgain(
 > {
   const me = (await accountAddress(accountId)) ?? "";
   const replayed = new Map<string, Replayed>();
-  const rules = new Map<string, string | null>();
   const toModel: {
     sort: QueuedSort;
     content: MessageContent;
@@ -122,27 +115,13 @@ async function sortAgain(
       skipped++;
       continue;
     }
-    const s1 = await replayStage1(accountId, facts);
-    if (s1.state === "sorted" && s1.bundle !== null && s1.needs !== null) {
-      replayed.set(r.id, {
-        bundle: s1.bundle as MailBundleId,
-        needs: s1.needs,
-        fact: null,
-        by: "rule",
-        rule: s1.rule,
-      });
-      continue;
-    }
-    const byRule = s1.by === "rule" && s1.bundle !== null;
-    rules.set(r.id, byRule ? s1.rule : null);
     toModel.push({
       sort: {
         accountId,
         messageId: r.id,
         threadId: r.threadId,
-        bundleDecided: byRule ? (s1.bundle as MailBundleId) : null,
         senderKey: null,
-        by: s1.by,
+        by: null,
         attempts: 0,
       },
       content,
@@ -179,8 +158,6 @@ async function sortAgain(
               bundle: o.bundle,
               needs: o.needs,
               fact: o.fact,
-              by: item.sort.bundleDecided === null ? "model" : "rule",
-              rule: rules.get(item.sort.messageId) ?? null,
             });
         }
         done++;
@@ -245,7 +222,7 @@ export function replayResponse(req: Request): Response {
         after.push({
           sortBundle: again.bundle,
           sortNeeds: again.needs,
-          sortBy: again.by,
+          sortBy: "model",
           hasFact: again.fact !== null,
           ...truth,
           // A fact the user did not judge counts as neither right nor wrong.
@@ -315,8 +292,8 @@ export async function resortSample(k: DrawKey): Promise<ResortState> {
       id: r.id,
       bundle: now.bundle,
       needs: now.needs,
-      by: now.by,
-      rule: now.rule,
+      by: "model",
+      rule: null,
       fact: now.fact,
       reopen: r.reviewedAt !== null && !answerHolds,
       reviewedAt: r.reviewedAt,

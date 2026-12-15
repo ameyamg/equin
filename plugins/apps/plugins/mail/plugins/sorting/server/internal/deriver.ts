@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import type { Filter } from "@plugins/network/plugins/live/plugins/filter/core";
 import { db } from "@plugins/database/server";
 import { candidateClause } from "./candidate-clause";
@@ -12,12 +12,10 @@ import type { MailDerivedRow } from "@plugins/apps/plugins/mail/plugins/cache/co
 import type {
   Mailbox,
   MailboxId,
-  MessageFacts,
   ThreadSummary,
 } from "@plugins/apps/plugins/mail/plugins/provider/core";
 import {
   heldOnArrival,
-  MAIL_BUNDLE_IDS,
   isSortable,
   MAIL_HOLD_MS,
   mailBundlesConfig,
@@ -27,16 +25,11 @@ import {
   threadDerived,
   threadLabelBundle,
   type MailMessageSort,
-  type MailSenderMemo,
-  type MailSenderRule,
 } from "../../core";
-import { MailSorting } from "./rules-slot";
 import {
   _mailGivenSorts,
   _mailMessageSorts,
-  _mailSenderMemo,
   _mailInvites,
-  _mailSenderRules,
   _mailTrustedSenders,
 } from "./tables";
 import { threadParcelsOf } from "./parcels";
@@ -56,9 +49,9 @@ export function sortingEnabled(): boolean {
  * Stage 1 (design §1): every received message the cache sees for the first
  * time — in the summaries it just read from the provider — is sorted from
  * a sort given with it (`mail_given_sorts`: a host with no model, the
- * website's demo), else the user's rule for its sender, the built-in rules
- * and the sender memo, with no I/O beyond four batched reads and one insert.
- * A message already sorted keeps its sort (a sort is made once).
+ * website's demo), else left `sorting` and queued for the model — every
+ * bundle is the model's. A message already sorted keeps its sort (a sort
+ * is made once).
  */
 export async function sortNew(
   accountId: string,
@@ -88,46 +81,11 @@ export async function sortNew(
   );
   const fresh = candidates.filter((c) => !known.has(c.m.id as string));
   if (fresh.length === 0) return;
-  const keys = [
-    ...new Set(
-      fresh.map((c) => senderKeyOf(c.m)).filter((k): k is string => k !== null),
-    ),
-  ];
-  const userRules = new Map<string, MailSenderRule>();
-  const memos = new Map<string, MailSenderMemo>();
-  if (keys.length > 0) {
-    for (const r of await db
-      .select()
-      .from(_mailSenderRules)
-      .where(
-        and(
-          eq(_mailSenderRules.accountId, accountId),
-          inArray(_mailSenderRules.senderKey, keys),
-        ),
-      ))
-      userRules.set(r.senderKey, { bundle: r.bundle, needs: r.needs });
-    for (const r of await db
-      .select()
-      .from(_mailSenderMemo)
-      .where(
-        and(
-          eq(_mailSenderMemo.accountId, accountId),
-          inArray(_mailSenderMemo.senderKey, keys),
-          // A memo naming a bundle that is gone is not read.
-          or(
-            isNull(_mailSenderMemo.bundle),
-            inArray(_mailSenderMemo.bundle, [...MAIL_BUNDLE_IDS]),
-          ),
-        ),
-      ))
-      memos.set(r.senderKey, r);
-  }
   const given = await givenSortsOf(
     accountId,
     fresh.map((c) => ({ id: c.m.id as string, date: c.m.date })),
     userZone(),
   );
-  const rules = MailSorting.Rule.getContributions();
   const now = new Date();
   const heldUntil = new Date(now.getTime() + MAIL_HOLD_MS);
   let held = false;
@@ -160,12 +118,8 @@ export async function sortNew(
         needsUntil.push({ at: g.needsUntil, threadId: thread });
       continue;
     }
-    const sort = stage1(m, {
-      userRule: key === null ? null : (userRules.get(key) ?? null),
-      memo: key === null ? null : (memos.get(key) ?? null),
-      rules,
-    });
-    // What stage 1 leaves undecided is queued for the model at once: the
+    const sort = stage1(m);
+    // Every message not given a sort is queued for the model at once: the
     // queue is this row (durable), and the model's lanes read each body
     // themselves. New mail is held (hidden) meanwhile and sorted in the
     // sync tier (design §2); other mail waits in the drain, showing
@@ -338,8 +292,6 @@ export const sortingDeriver = defineMailRowDeriver({
   reads: {
     tables: [
       _mailMessageSorts,
-      _mailSenderMemo,
-      _mailSenderRules,
       _mailGivenSorts,
       // Stage 1 reads it (applyInvites): a sort written again gets back its
       // message's invite (report-1796411329-w7w2hd).
@@ -349,40 +301,9 @@ export const sortingDeriver = defineMailRowDeriver({
       _mailTrustedSenders,
     ],
     reason:
-      "a sort, memo or rule moves only through stage 1 (inside the summary write the cache notifies), stage 2's answers and corrections, which notify the threads they moved (mailCache.derivedChanged); an invite is stored only by the invites job, which notifies the threads whose fact it moved (mailCache.derivedChanged); a thread's parcel moves only with a delivery sort (notified as above), and a trusted sender changes no parcel's grouping; a thread's trip moves only with a booking or journey sort (notified as above)",
+      "a sort moves only through stage 1 (inside the summary write the cache notifies), stage 2's answers and corrections, which notify the threads they moved (mailCache.derivedChanged); an invite is stored only by the invites job, which notifies the threads whose fact it moved (mailCache.derivedChanged); a thread's parcel moves only with a delivery sort (notified as above), and a trusted sender changes no parcel's grouping; a thread's trip moves only with a booking or journey sort (notified as above)",
   },
   summarized: sortNew,
   rows: rowsOf,
   candidates: candidatesOf,
 });
-
-/**
- * Stage 1 as it would decide `m` NOW, for the sorting check's replay
- * (design §5): the user's rule for its sender, else the built-in rules —
- * no sender memo (what the memo holds was learnt from the very sorts being
- * replayed). Writes nothing.
- */
-export async function replayStage1(
-  accountId: string,
-  m: MessageFacts,
-): Promise<MailMessageSort> {
-  const key = senderKeyOf(m);
-  let userRule: MailSenderRule | null = null;
-  if (key !== null) {
-    const [r] = await db
-      .select()
-      .from(_mailSenderRules)
-      .where(
-        and(
-          eq(_mailSenderRules.accountId, accountId),
-          eq(_mailSenderRules.senderKey, key),
-        ),
-      );
-    if (r) userRule = { bundle: r.bundle, needs: r.needs };
-  }
-  return stage1(m, {
-    userRule,
-    memo: null,
-    rules: MailSorting.Rule.getContributions(),
-  });
-}

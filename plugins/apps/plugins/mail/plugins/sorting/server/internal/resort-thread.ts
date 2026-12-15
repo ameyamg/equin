@@ -25,13 +25,12 @@ export type ResortThreadDeps = Pick<
 /**
  * "Sort again": every received message of the thread asked of the model
  * afresh. Each sort is dropped back to `sorting` with nothing decided — no
- * rule's bundle given as decided, no move, no failure — and queued (the
+ * move, no failure — and queued (the
  * drain's `old` lane, kicked); a message with no sort yet goes through stage
  * 1 first (`queueForModel`). Left alone: held new mail (its own lane sorts
  * it within seconds) and a sort given with the mail (`by: given`: a host
  * with no model, the website's demo). The model's answer writes the sort,
- * its fact and links over the old ones, and teaches the sender's memo as any
- * answer does. Answers how many messages were queued.
+ * its fact and links over the old ones. Answers how many messages were queued.
  */
 export async function resortThread(
   threadId: string,

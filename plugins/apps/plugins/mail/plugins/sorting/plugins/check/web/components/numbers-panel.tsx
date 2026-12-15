@@ -46,8 +46,8 @@ function Measure({
 
 /**
  * The checked messages' numbers against the targets (design §5): what the
- * Inbox's bundles wait on. Per bundle and per decider (rule, memo, model),
- * so a bad rule or memo shows as such.
+ * Inbox's bundles wait on. Per bundle and per decider (the model; past
+ * sorts drawn before 2026-12-15 may say rule or memo).
  */
 export function CheckNumbersPanel({
   rows,

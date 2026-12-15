@@ -1,6 +1,0 @@
-{
-  "name": "@equin/plugin-apps-mail-sorting-rules",
-  "description": "Mail sorting's built-in sender rules: well-known senders sorted into their bundle without a model call.",
-  "private": true,
-  "version": "0.0.1"
-}

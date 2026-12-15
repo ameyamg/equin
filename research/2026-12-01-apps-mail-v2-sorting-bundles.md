@@ -126,6 +126,14 @@ existing stale-summary path, so no backfill job is needed.
 
 ### Stage 1: label, rules and memo (synchronous, no I/O, in `upsertSummaries`)
 
+> **Changed 2026-12-15 (the user's call):** Haiku sorts every mail. The
+> built-in sender rules, the sender memo and "Always for this sender" are
+> removed (stage 1 below now only writes the row and queues it; a move
+> changes that one message only and is recorded as a correction). Cause: the
+> `kessel.media → Reading` domain rule filed Kessel's own newsletter
+> recommendations, a promotion, under Reading; on main 24% of sorted mail
+> never reached the model and 29% more had its bundle fixed by a rule.
+
 Built: stage 1 does not plug in as an enricher. The cache gained a second seam,
 `MailRowDerivers.Deriver` (`summarized(account, summaries)` awaited in `upsertSummaries`,
 `rows(account, summaries)` for the derived columns), because a sort is per message, lives in its
@@ -271,6 +279,14 @@ from repeat senders. Only unknown senders and fact-bearing mail spend the idle t
 reads a minute today, rows on screen first, as in v1).
 
 ### Corrections ("Move to another bundle", "Always for this sender")
+
+> **Changed 2026-12-15 (the user's call):** Haiku sorts every mail. The
+> built-in sender rules, the sender memo and "Always for this sender" are
+> removed (stage 1 below now only writes the row and queues it; a move
+> changes that one message only and is recorded as a correction). Cause: the
+> `kessel.media → Reading` domain rule filed Kessel's own newsletter
+> recommendations, a promotion, under Reading; on main 24% of sorted mail
+> never reached the model and 29% more had its bundle fixed by a rule.
 
 - **Move (reader chip menu).** This writes the message's sort with `by: "user"`. A user sort is
   never overwritten.

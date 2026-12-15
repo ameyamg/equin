@@ -19,7 +19,6 @@ export type SortingDerivedRow = Omit<
   | "foldSummary"
 >;
 import { labelBundle } from "./bundles";
-import { matchRule, type MailSortRule } from "./rules";
 import { factWhen, type MailFact } from "./fact";
 
 // A message's SORT (Mail v2 design §1): its bundle and whether it needs you,
@@ -48,12 +47,15 @@ export const MAIL_SORT_STATES = [
 export type MailSortState = (typeof MAIL_SORT_STATES)[number];
 
 /**
- * What decided: a rule (the user's "Always for this sender" — `rule` =
- * `user` — or a built-in one), the sender memo, the model (stage 2), the
- * user moving the message itself ("Move to another bundle"; `rule` =
- * `user` too, so a re-sort keeps it), or a sort GIVEN with the mail
- * (`mail_given_sorts`: a host with no model, the website's demo, whose
- * fixture says how each message is sorted).
+ * What decided: the model (stage 2), the user moving the message itself
+ * ("Move to another bundle"; `rule` = `user`, so a re-sort keeps it), or a
+ * sort GIVEN with the mail (`mail_given_sorts`: a host with no model, the
+ * website's demo, whose fixture says how each message is sorted).
+ *
+ * `rule` and `memo` are PAST sorts only: until 2026-12-15 built-in sender
+ * rules, a sender memo and "Always for this sender" sorted mail with no
+ * model call (the user's call: Haiku sorts every mail). Past sorts stay
+ * (`resort.ts`), so the store still holds them; nothing writes them now.
  */
 export const MAIL_SORT_BY = ["rule", "memo", "model", "user", "given"] as const;
 export type MailSortBy = (typeof MAIL_SORT_BY)[number];
@@ -62,32 +64,17 @@ export type MailSortBy = (typeof MAIL_SORT_BY)[number];
 export type MailMessageSort = {
   messageId: string;
   state: MailSortState;
-  /** The built-in bundle (a candidate while `sorting`); null: none decided. */
+  /** The built-in bundle; null: none decided (always while `sorting`). */
   bundle: string | null;
   /** Needs you (null while `sorting`). */
   needs: boolean | null;
   by: MailSortBy | null;
-  /** The rule that decided (`user`, or a built-in rule's id). */
+  /** `user` for the user's move (a past sort may name a built-in rule's id). */
   rule: string | null;
   /** The fact stage 2 found (null: none, or not read yet). */
   fact?: MailFact | null;
   /** Until when it needs you (a code until it expires); null: no end. */
   needsUntil?: Date | null;
-};
-
-/** The user's rule for a sender ("Always for this sender"). */
-export type MailSenderRule = { bundle: string; needs: boolean };
-
-/**
- * What earlier sorts of a sender taught (stage 2 writes it): the bundle its
- * model sorts agreed on, how many agreed since the last disagreement, and
- * whether its mail ever needed you or carried a fact.
- */
-export type MailSenderMemo = {
-  bundle: string | null;
-  agreeCount: number;
-  everNeeds: boolean;
-  everFact: boolean;
 };
 
 /** How long new mail is held (hidden) at most while it is sorted (design §2, the user's V7). */
@@ -120,9 +107,6 @@ export function heldOnArrival(
   );
 }
 
-/** Model sorts of a sender that must agree before its memo decides alone. */
-export const MEMO_AGREE_MIN = 2;
-
 /**
  * Whether a message is sorted at all: received mail outside Spam and Trash.
  * Sent mail and drafts never are.
@@ -138,63 +122,19 @@ export function isSortable(m: MessageFacts): boolean {
 }
 
 /**
- * Stage 1 for one message (no I/O): the user's rule for its sender, else
- * the most specific built-in rule, else a settled sender memo. Done here
- * when nothing more can be expected of it — a user rule; a built-in rule
- * with no fact to extract and relaying no person's message; a memo of a "plain" sender (no mail of it ever
- * needed you or carried a fact). Otherwise `sorting`, keeping the candidate
- * bundle for stage 2. A likely person (no list headers, a sender the memo
- * has not seen) is never decided here.
+ * Stage 1 for one message (no I/O): nothing decides here — every received
+ * message is the model's (stage 2), so it is `sorting` with no candidate
+ * and queued. A sort GIVEN with the mail (a host with no model) is the
+ * deriver's, before this. No sender rule, memo or "Always for this sender"
+ * (removed 2026-12-15: a domain rule sent Kessel's promotions to Reading).
  *
  * A Gmail label acting as a bundle is NOT stage 1's: the bundle a label
  * gives is derived at read time from the thread's labels and the setting
  * (`threadDerived`), so a toggle re-folds every row with no write.
  */
-export function stage1(
-  m: MessageFacts,
-  ctx: {
-    userRule: MailSenderRule | null;
-    memo: MailSenderMemo | null;
-    rules: readonly MailSortRule[];
-  },
-): MailMessageSort {
-  const id = m.id as string;
-  if (ctx.userRule) {
-    return {
-      messageId: id,
-      state: "sorted",
-      bundle: ctx.userRule.bundle,
-      needs: ctx.userRule.needs,
-      by: "rule",
-      rule: "user",
-    };
-  }
-  const rule = matchRule(ctx.rules, m);
-  if (rule) {
-    const done = rule.extract === undefined && rule.relaysPeople !== true;
-    return {
-      messageId: id,
-      state: done ? "sorted" : "sorting",
-      bundle: rule.bundle,
-      needs: done ? false : null,
-      by: "rule",
-      rule: rule.id,
-    };
-  }
-  const memo = ctx.memo;
-  if (memo && memo.bundle !== null && memo.agreeCount >= MEMO_AGREE_MIN) {
-    const plain = !memo.everNeeds && !memo.everFact;
-    return {
-      messageId: id,
-      state: plain ? "sorted" : "sorting",
-      bundle: memo.bundle,
-      needs: plain ? false : null,
-      by: "memo",
-      rule: null,
-    };
-  }
+export function stage1(m: MessageFacts): MailMessageSort {
   return {
-    messageId: id,
+    messageId: m.id as string,
     state: "sorting",
     bundle: null,
     needs: null,

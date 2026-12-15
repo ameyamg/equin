@@ -3,7 +3,12 @@
 Mail v2 sorting: each received message is sorted ONCE into a bundle (Direct,
 Code, Going out, Reading, Promotional, Purchases, Money, Account & security,
 Social, Updates, Other — or a Gmail label acting as one) and whether it
-needs you. Design:
+needs you. **Every bundle is the model's (Haiku)**: no built-in sender
+rule, sender memo or "Always for this sender" decides one (the user's call,
+2026-12-15 — a domain-wide `kessel.media → Reading` rule had filed Kessel's
+own newsletter recommendations, a promotion, under Reading; 24% of sorted
+mail never reached the model, 29% more had its bundle fixed by a rule).
+Design:
 [`research/2026-12-01-apps-mail-v2-sorting-bundles.md`](../../../../../../research/2026-12-01-apps-mail-v2-sorting-bundles.md).
 Built so far: design tasks 1 (the sort store and stage 1), 3 (stage 2:
 the full read, the Haiku call, the facts, the health row), 4 (the 45 s
@@ -18,7 +23,7 @@ every conversation.
 ## Past sorts stay (`server/internal/resort.ts`)
 
 A sort, once made, is kept. Rewording the prompt, changing the answer
-schema or a built-in rule, and **adding a bundle** never re-sort past mail:
+schema, and **adding a bundle** never re-sort past mail:
 they apply to the mail sorted from then on (the user's call, 2026-12-02 —
 a prompt tweak had made 1,012 sorts stale under the old `sorted_under`
 fingerprint, and ~900 already-sorted threads read "sorting…" for as long as
@@ -28,8 +33,7 @@ the model drain took to re-do them). Bundle ids are stable
 The one exception is a sort whose bundle is GONE from `MAIL_BUNDLE_IDS`: it
 would fold the Inbox into a bundle that no longer exists. Once per boot (the
 `mail-sorting.resort-stale` warm-up, after the restart replay settled) and
-when the switch turns on, `resortStale` drops those (the user's own rule's
-and moves kept) and puts their CACHED threads through stage 1 and the model
+when the switch turns on, `resortStale` drops those (the user's moves kept) and puts their CACHED threads through stage 1 and the model
 drain, ≤ 200 at a time — only mail that was loaded, never a backfill.
 Meanwhile such a thread reads `sorting` and keeps its own Inbox row. In the
 normal course it finds nothing.
@@ -39,11 +43,9 @@ normal course it finds nothing.
 The one way a past sort is redone by hand: the thread's ⋯ menu (`mail/threads`,
 a sorted or failed thread) posts `POST /api/mail/sorting/resort`. Every
 received message of the thread is dropped back to `sorting` with nothing
-decided (no move, no rule's bundle given to the model, attempts and failure
-reset) and queued on the `old` lane; a message with no sort row goes through
+decided (no move, attempts and failure reset) and queued on the `old` lane; a message with no sort row goes through
 stage 1 first (`queueForModel`). Held new mail and a `given` sort are left
-alone. The answer overwrites the sort, fact and links, and teaches the memo
-like any answer. No undo: the old answer is not kept.
+alone. The answer overwrites the sort, fact and links. No undo: the old answer is not kept.
 
 ## Candidates of a residual (the deriver's `candidates`)
 
@@ -90,9 +92,10 @@ inserted (direct after code, promotional after going-out, other last).
 ## The sort (`core/internal/sort.ts`, tables in `server/internal/tables.ts`)
 
 - **`mail_message_sorts`** (account, message): `state` (`held` | `sorting` |
-  `sorted` | `failed`), `bundle` (a candidate while sorting), `needs` (null
-  while sorting), `by` (`rule` | `memo` | `model` | `user` | `given`), `rule` (`user` or a
-  built-in rule id), `sender_key`, `sorted_at`; stage 2's `queued_at`,
+  `sorted` | `failed`), `bundle` (null while sorting), `needs` (null
+  while sorting), `by` (`model` | `user` | `given`; `rule` and `memo` on
+  past sorts only, from before 2026-12-15), `rule` (`user` for a move; a
+  past sort may name a built-in rule id), `sender_key`, `sorted_at`; stage 2's `queued_at`,
   `attempts`, `error`, `model`, `kind`, `fact` (`MailFact`), `links`,
   `needs_until`; the hold's `held_until` (set once: it also marks new mail).
 - **User data**, unlike the Mail cache: kept in backups and forks, keyed by
@@ -101,13 +104,14 @@ inserted (direct after code, promotional after going-out, other last).
 - **What is sorted** (`isSortable`): received mail outside Spam and Trash.
   Sent mail and drafts never.
 - **Sender key** (`senderKeyOf`): `list:<List-Id's id>`, else
-  `from:<address>` — what the memo and the user's rules are keyed by.
+  `from:<address>` — what a correction and a trusted delivery sender are
+  keyed by.
 
 ## Stage 1 (`stage1`, run by the deriver's `summarized`)
 
 The cache calls every `MailRowDerivers.Deriver` with each summary it writes
 (cache `upsertSummaries`: where new message ids first appear). For each
-sortable message with no sort yet, in order, the first that decides:
+sortable message with no sort yet:
 
 0. a sort GIVEN with the mail (`mail_given_sorts`, `server/internal/given.ts`,
    written by `giveSorts` — `apps/mail/fixtures` for a message's `sort`):
@@ -117,21 +121,12 @@ sortable message with no sort yet, in order, the first that decides:
    made instants in the user's zone when it is sorted: a demo snapshot's
    time shift moves the message, and its dates move with it (a jsonb instant
    would not). A code's expiry schedules its re-filing as stage 2's does.
-   Never stale (`resortStale` re-does rule, memo and model sorts only).
-   Nothing on the computer writes these;
-1. the user's rule for its sender (`mail_sender_rules`, "Always for this
-   sender", written by a later step) — sorted, bundle and needs;
-2. the most specific built-in rule (`MailSorting.Rule`, data; an address
-   beats a list beats a longer domain, ties by id) — sorted needing nothing,
-   unless it expects a fact (`extract`) or relays people's messages
-   (`relaysPeople`), then left `sorting` for stage 2 with its bundle as
-   candidate;
-3. the sender memo (`mail_sender_memo`, written by stage 2) once
-   `MEMO_AGREE_MIN` (2) model sorts agreed — sorted if the sender is plain
-   (never needed you, never carried a fact), else a candidate. A memo naming
-   a bundle that is gone is not read, and the next answer starts it over;
-   a prompt change or a new bundle keeps every memo;
-4. otherwise `sorting`, no candidate. A likely person is never decided here.
+   Never stale (`resortStale` re-does model sorts, and past rule and memo
+   ones, only). Nothing on the computer writes these;
+1. otherwise `sorting`, no candidate, queued for the model (`stage1`).
+   Nothing else decides here — no sender rule, memo or user rule (removed
+   2026-12-15, with their tables `mail_sender_rules` / `mail_sender_memo`
+   and the `rules` sub-plugin).
 
 **What stage 1 leaves `sorting` is queued for the model at once**
 (`queued_at` set in the same insert; the drain kicked). The queue is that
@@ -204,8 +199,7 @@ Settings changes (`mail-sorting`, `mail-bundles`) re-read every open window
   tab, the body (`messageBody`, below), and the message's own https
   links by number. The mail is
   data in a fenced JSON block; a card's link is picked by number from that
-  list, never typed. A rule's bundle (a built-in rule expecting a fact) is
-  given as decided.
+  list, never typed. No bundle is given to it: it decides every one.
 - **The body: both versions, deduplicated** (`messageBody`). The text part
   whole (quoted history and signature cut), then `alsoInHtml`: each line of
   the HTML as a reader sees it (`html-decode`'s `htmlVisibleText`: hidden
@@ -250,11 +244,9 @@ Settings changes (`mail-sorting`, `mail-bundles`) re-read every open window
   (thread 1a25664827523856, 2026-12-08: its card read "Google Meet" with a
   Maps search for Directions and nothing to join by).
 - **After an answer** (`writeOutcomes`, one transaction): the sort
-  (`by: model`, or `rule` when a rule chose the bundle), then the sender
-  memo — the same bundle adds one to `agree_count`, another starts it over
-  at 1; `ever_needs` / `ever_fact` OR in. A rule's sort teaches only those
-  two. Then the threads are notified (`mailCache.derivedChanged`).
-- **Claude unavailable**: stage 1 keeps sorting. Claude Code not ready
+  (`by: model`), then the threads are notified (`mailCache.derivedChanged`).
+- **Claude unavailable**: mail waits, reading "sorting…" (new mail shows
+  once its 45 s hold runs out). Claude Code not ready
   (`checkLaunchReadiness`) stops the drain with no attempt spent. A usage
   limit is waited out by `heldAtClaudeLimit`. A call that fails counts an
   attempt on each message and throws (the job's own retries, a bound around
@@ -414,8 +406,7 @@ Trips' data (drawn by `mail/trips`; design
   so it was never a row) dated less than an hour ago (`heldOnArrival`).
   Mail first seen through a fill, a re-list (a catch-up one included) or an
   open is never held.
-- **Held**: stage 1 decides most new mail on the spot (never visible as
-  held). What it leaves undecided is written `held`, `held_until` = learned
+- **Held**: every new message not given a sort is written `held`, `held_until` = learned
   + `MAIL_HOLD_MS` (45 s), queued at once, in one transaction with its
   deadline run. `threadDerived` leaves held messages out: a thread whose
   messages are ALL held is `held` (the cache's `MailDerivedRow.held`: no row
@@ -443,24 +434,24 @@ Trips' data (drawn by `mail/trips`; design
 Design task 5: a developer-only view (`/mail/sorting-check`) that draws a
 sample of the user's Inbox, sorts it, and has the user confirm or correct
 each sort by hand; the numbers against the targets, and a replay of the
-checked messages with the current rules and prompt (`check/e2e/replay.ts`).
-Run the replay before changing the prompt or the rules. Its CLAUDE.md.
+checked messages with the current prompt (`check/e2e/replay.ts`).
+Run the replay before changing the prompt. Its CLAUDE.md.
 
-## Built-in rules (`plugins/rules`)
+## Corrections (`server/internal/move.ts`)
 
-`MAIL_BUILT_IN_RULES` (core), contributed as `MailSorting.Rule`s: senders
-seeded from the 90-day audit's top domains, only those whose mail is one
-kind every time. Its test keeps ids unique and no domain or address claimed
-twice. A rule for a sender that relays people's messages (LinkedIn's
-`hit-reply@`) says `relaysPeople`: its bundle is decided, whether it needs you
-is the model's — a rule never hides a person (the linkedin.com domain rule
-sorted two relayed intro emails as Social on the real account, 2026-12-01).
+"Move to another bundle" (the reader's sorted chip, `POST
+/api/mail/sorting/move`) sorts the thread's newest received message by the
+user (`by: user`, never overwritten) — **that message only**: the sender's
+other and future mail stay the model's. Each move is recorded in
+`mail_sort_corrections` (from / to bundle and needs, sender key) as the
+record to tune the prompt from; nothing reads it yet. Undo
+(`…/move/undo`) puts the sort, the correction and any label taken off back.
 
 <!-- AUTOGENERATED:BEGIN — do not edit; regenerated by `./equin build` -->
 
 ## Plugin reference
 
-- Description: Mail v2 sorting, browser half: registers the mail-sorting switch (on by default) and the mail-bundles setting (labels as bundles, per label) for Settings → Config, and the health report's Mail sorting row (absent while off; attention while Claude Code cannot run and mail waits, a message has waited over 5 minutes, or some could not be sorted; in progress while the model sorts). SortedMailCoverage: the footnote of a list read from the sorted mail (Upcoming, Deliveries) — older mail shows up once a list loads it, and how much loaded mail still waits for the model. Mail v2 sorting, server half: the mail_message_sorts, mail_sender_memo and mail_sender_rules tables (user data, kept in backups and forks), the MailSorting.Rule slot for built-in sender rules (data), and the Mail cache's row deriver — stage 1 on every summary the cache reads (each received message outside Spam and Trash sorted once from the user's rule for its sender, the most specific built-in rule or a settled sender memo; otherwise left sorting for stage 2) and the Bundle / Needs you / Sorting columns of every thread row (a bundled Gmail label first, else the newest sorted message's bundle). And mail.upcoming: the dated things in the sorted mail (a booking, an invitation, a deadline, a bill or renewal with its date, a delivery with its ETA — never an offer), each with its cached message's sender and whether it is Done, soonest first, re-read on every change the Mail cache announces, less the rows the user hid (POST /api/mail/sorting/upcoming/hide and its undo, the mail_upcoming_hides table; apart from Done). And mail.parcels: the parcels in the sorted mail — every delivery mail naming the same order or tracking number (the shop's confirmation, its shipping notice, the carrier's updates) merged into one, its steps, ETA, pickup point and code, what it asks of the user and its timeline; an impostor's delivery mail (its sender not the shop or carrier it claims) joins the parcel it names a number of, never giving it a link, a to-do or a pickup point, and a parcel only such mails make is flagged suspicious; mail.deliveries-suspicious lists who sent each and who it claims to be; each Done or not by the user's word alone — any parcel, delivered or not (POST /api/mail/sorting/parcels/done, the mail_parcel_clears table; its later mails keep it Done) — a Done one kept 30 days after its last mail, any other 90; an impostor's mail is confirmed once the user says its sender is genuine (POST /api/mail/sorting/senders/trust, the mail_trusted_senders table). And mail-sorting.thread: one thread's sort as the reader shows it — the message it is sorted by (its bundle, needs-you, who decided, its sender and the user's rule for them) and its newest fact with the links picked from that message. POST /api/mail/sorting/move (Move to another bundle: the thread's newest received message sorted by the user, never overwritten; with Always for this sender, the sender's rule and the sender's mail re-sorted to it locally, no model call; a bundled label taken off first; the correction recorded and the sender's memo started over), answered with its undo, and POST /api/mail/sorting/move/undo. POST /api/mail/sorting/resort (Sort again: every received message of a thread asked of the model afresh, its old sort dropped back to sorting and queued; held mail and a sort given with the mail left alone). A code's expiry re-files its thread out of the Inbox on time (mail-sorting.needs-until, a delayed job; never Done). Calendar invites: a received message's iCalendar attachment (text/calendar or application/ics, from a sender whose DKIM signature is aligned with its From, outside Spam and Trash, ≤ 64 KB) is read by the mail-sorting.invites job once its thread is read in full, and its event — start, end, zone, title, place, organizer — is the message's fact instead of the model's guess (a booking stays a booking); a later SEQUENCE of the same UID moves it to the newer message and a cancellation clears it. Shown in Mail only (the card, Upcoming): never written to a calendar. All behind Settings → Config → mail-sorting (off), with the mail-bundles setting for which labels act as bundles.
+- Description: Mail v2 sorting, browser half: registers the mail-sorting switch (on by default) and the mail-bundles setting (labels as bundles, per label) for Settings → Config, and the health report's Mail sorting row (absent while off; attention while Claude Code cannot run and mail waits, a message has waited over 5 minutes, or some could not be sorted; in progress while the model sorts). SortedMailCoverage: the footnote of a list read from the sorted mail (Upcoming, Deliveries) — older mail shows up once a list loads it, and how much loaded mail still waits for the model. Mail v2 sorting, server half: the mail_message_sorts table (user data, kept in backups and forks) and the Mail cache's row deriver — stage 1 on every summary the cache reads (each received message outside Spam and Trash given a sort row once and queued for the model, which decides every bundle: no sender rule or memo; a sort given with the mail on a host with no model) and the Bundle / Needs you / Sorting columns of every thread row (a bundled Gmail label first, else the newest sorted message's bundle). And mail.upcoming: the dated things in the sorted mail (a booking, an invitation, a deadline, a bill or renewal with its date, a delivery with its ETA — never an offer), each with its cached message's sender and whether it is Done, soonest first, re-read on every change the Mail cache announces, less the rows the user hid (POST /api/mail/sorting/upcoming/hide and its undo, the mail_upcoming_hides table; apart from Done). And mail.parcels: the parcels in the sorted mail — every delivery mail naming the same order or tracking number (the shop's confirmation, its shipping notice, the carrier's updates) merged into one, its steps, ETA, pickup point and code, what it asks of the user and its timeline; an impostor's delivery mail (its sender not the shop or carrier it claims) joins the parcel it names a number of, never giving it a link, a to-do or a pickup point, and a parcel only such mails make is flagged suspicious; mail.deliveries-suspicious lists who sent each and who it claims to be; each Done or not by the user's word alone — any parcel, delivered or not (POST /api/mail/sorting/parcels/done, the mail_parcel_clears table; its later mails keep it Done) — a Done one kept 30 days after its last mail, any other 90; an impostor's mail is confirmed once the user says its sender is genuine (POST /api/mail/sorting/senders/trust, the mail_trusted_senders table). And mail-sorting.thread: one thread's sort as the reader shows it — the message it is sorted by (its bundle, needs-you and who decided) and its newest fact with the links picked from that message. POST /api/mail/sorting/move (Move to another bundle: the thread's newest received message sorted by the user, never overwritten, that message only — never the sender's other or future mail; a bundled label taken off first; the correction recorded), answered with its undo, and POST /api/mail/sorting/move/undo. POST /api/mail/sorting/resort (Sort again: every received message of a thread asked of the model afresh, its old sort dropped back to sorting and queued; held mail and a sort given with the mail left alone). A code's expiry re-files its thread out of the Inbox on time (mail-sorting.needs-until, a delayed job; never Done). Calendar invites: a received message's iCalendar attachment (text/calendar or application/ics, from a sender whose DKIM signature is aligned with its From, outside Spam and Trash, ≤ 64 KB) is read by the mail-sorting.invites job once its thread is read in full, and its event — start, end, zone, title, place, organizer — is the message's fact instead of the model's guess (a booking stays a booking); a later SEQUENCE of the same UID moves it to the newer message and a cancellation clears it. Shown in Mail only (the card, Upcoming): never written to a calendar. All behind Settings → Config → mail-sorting (off), with the mail-bundles setting for which labels act as bundles.
 - Web:
   - Contributes:
     - `IdKinds.Kind` "msortfix"
@@ -497,10 +488,9 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `resource.declare` "mail.trips:rows"
     - `resource.declare` "mail.upcoming"
     - `resource.declare` "mail.upcoming:rows"
-  - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 31 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/mail/cache` ×14
     - `config_v2` ×3
-    - `database/derived-updated-at` ×2
     - `database/sql-column` ×2
     - `database` ×2
     - `ids` ×2
@@ -520,19 +510,15 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `_mailInvites`
     - `_mailMessageSorts`
     - `_mailParcelClears`
-    - `_mailSenderMemo`
-    - `_mailSenderRules`
     - `_mailSortCorrections`
     - `_mailTrustedSenders`
     - `_mailUpcomingHides`
     - `accountAddress`
     - `batchItems`
     - `giveSorts`
-    - `MailSorting`
     - `MODEL_BATCH_MAX`
     - `outcomeOf`
     - `queueForModel`
-    - `replayStage1`
     - `sortingEnabled`
   - Register:
     - `defineJob('mail-sorting.invites')`
@@ -615,14 +601,10 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `MailParcelNameRow`
     - `MailParcelRow`
     - `MailPendingCount`
-    - `MailSenderMemo`
-    - `MailSenderRule`
     - `MailSenderTrustUndo`
     - `MailSortBy`
     - `MailSortCorrectionId`
     - `MailSortingStatus`
-    - `MailSortRule`
-    - `MailSortRuleMatch`
     - `MailSortState`
     - `MailSortUndo`
     - `MailThreadSort`
@@ -709,8 +691,6 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `MailThreadSortSchema`
     - `mailTrips`
     - `mailUpcoming`
-    - `matchRule`
-    - `MEMO_AGREE_MIN`
     - `mergeInviteFact`
     - `ModelFactSchema`
     - `ModelWhenSchema`
@@ -725,9 +705,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `parcelKeysOf`
     - `parcelState`
     - `resortMailThread`
-    - `ruleMatches`
     - `senderKeyOf`
-    - `senderOfKey`
     - `setMailParcelDone`
     - `SORT_WAIT_ATTENTION_MS`
     - `stage1`
@@ -759,13 +737,11 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `apps/mail/facts`
     - `apps/mail/fixtures`
     - `apps/mail/sorting/check`
-    - `apps/mail/sorting/rules`
     - `apps/mail/threads`
     - `apps/mail/trips`
     - `apps/mail/unsubscribe`
     - `apps/mail/upcoming`
 - Sub-plugins:
   - **`check`** — Mail sorting's hand check, browser half (developer only): the Sorting check pane at /mail/sorting-check — switch sorting on, draw a sample (the Inbox's newest 200 conversations read and sorted…
-  - **`rules`** — Mail sorting's built-in sender rules, as MailSorting.Rule data: well-known senders (GitHub and npm to Code, social networks to Social, banks to Money, ticketing to Going out, Google's sign-in alerts…
 
 <!-- AUTOGENERATED:END -->

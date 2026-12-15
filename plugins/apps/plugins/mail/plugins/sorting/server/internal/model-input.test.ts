@@ -151,7 +151,6 @@ describe("what the model reads of a message", () => {
     const { message, links } = modelMessage("m1", content, facts, {
       me: "me@mine.com",
       zone: "UTC",
-      bundleDecided: null,
     });
     expect(message.addressed).toBe("cc");
     expect(message.from).toBe("Ann <ann@x.com>");
@@ -167,7 +166,6 @@ describe("an answer as the sort it writes", () => {
       accountId: "a",
       messageId: "m",
       threadId: "t",
-      bundleDecided: null,
       senderKey: null,
       by: null,
       attempts: 0,

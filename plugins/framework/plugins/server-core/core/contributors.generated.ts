@@ -91,7 +91,6 @@ export const serverContributors: Readonly<Record<string, readonly string[]>> = {
   "mail.fold-rule": ["apps/plugins/mail/plugins/sorting"],
   "mail.provider": ["apps/plugins/mail/plugins/providers/plugins/gmail","apps/plugins/mail/plugins/providers/plugins/local"],
   "mail.row-deriver": ["apps/plugins/deploy/plugins/site-messages/plugins/mail-flow","apps/plugins/mail/plugins/pins","apps/plugins/mail/plugins/sorting","apps/plugins/mail/plugins/unsubscribe"],
-  "mail.sorting-rule": ["apps/plugins/mail/plugins/sorting/plugins/rules"],
   "mail.unsubscribe-one-click": ["apps/plugins/mail/plugins/unsubscribe#machine"],
   "mandateCapability": ["conversations/plugins/conversation-view/plugins/push-and-exit","conversations/plugins/conversation-view/plugins/push-and-exit/plugins/handoff","conversations/plugins/self-compact","tasks","tasks#machine","tasks/plugins/background-supervisors","tasks/plugins/decisions","tasks/plugins/orchestration/plugins/message","tasks/plugins/orchestration/plugins/watch#machine","tasks/plugins/outcome-report#machine","tasks/plugins/supervisor-run","tasks/plugins/task-mandate/plugins/manage-grant"],
   "mandateDefinition": ["tasks/plugins/background-supervisors","tasks/plugins/mandate-presets"],

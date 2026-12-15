@@ -57,7 +57,7 @@ const SETTLE_MAX_WAIT_MS = 15_000;
 export const mailSortingModelJob = defineJob({
   name: "mail-sorting.model",
   description:
-    "Asks a small model to sort received mail the built-in rules could not: its bundle, whether it needs you, and the one fact it carries (a code, a bill, a booking).",
+    "Asks a small model to sort every received mail: its bundle, whether it needs you, and the one fact it carries (a code, a bill, a booking).",
   // seconds: one model call bounded by MODEL_TIMEOUT_MS, and stored or
   // speculative-priority mail reads.
   hold: "seconds",
