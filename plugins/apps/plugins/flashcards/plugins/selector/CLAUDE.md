@@ -18,6 +18,8 @@
     - `primitives/css/toggle-chip.ToggleChip`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.Input`
+    - `primitives/hover-reveal.hoverRevealClass`
+    - `primitives/hover-reveal.useHoverReveal`
     - `primitives/icon-button.IconButton`
     - `primitives/virtual-rows/row-fold.RowFoldColumn`
     - `primitives/virtual-rows/row-fold.RowFoldTriggerProps`

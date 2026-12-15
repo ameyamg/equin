@@ -8,7 +8,11 @@ import {
   type Preset,
 } from "@plugins/apps/plugins/flashcards/plugins/presets/core";
 import { useEndpointMutation } from "@plugins/infra/plugins/endpoints/web";
-import { Input } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { cn, Input } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import {
+  hoverRevealClass,
+  useHoverReveal,
+} from "@plugins/primitives/plugins/hover-reveal/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import { transient } from "@plugins/primitives/plugins/kept-state/core";
 import type { CheckNode } from "@plugins/primitives/plugins/tree/core";
@@ -21,6 +25,7 @@ import "./preset-bar.css";
 const closeIcon = symbol("close");
 const checkIcon = symbol("check");
 const addIcon = symbol("add");
+const saveIcon = symbol("save");
 
 /**
  * The deck's presets (the prototype's `.presets`), above the section tree:
@@ -29,7 +34,9 @@ const addIcon = symbol("add");
  * A selection that is none of them can be saved as one: the dashed chip
  * turns into a name field (Enter saves, Esc leaves). The row and the chip
  * are always drawn, the chip disabled while there is nothing to save: picking
- * a first section must not push the tree under the pointer.
+ * a first section must not push the tree under the pointer. While the
+ * selection is no preset, hovering a preset offers to update it to the
+ * selection (saved under its own name, which replaces its sections).
  */
 export function PresetBar({
   deckId,
@@ -58,6 +65,12 @@ export function PresetBar({
     setNaming(false);
     setDraft("");
   };
+  // A preset is replaced by a save under its name: never `too-many`.
+  const update = (preset: Preset) =>
+    save.mutateAsync({
+      params: { deckId },
+      body: { name: preset.name, nodeIds: [...picked] as Preset["nodeIds"] },
+    });
   // `mutate`, never awaited: a refused save is shown by the mutation layer's
   // error toast; a full deck answers `too-many`, said here.
   const submit = () => {
@@ -87,42 +100,21 @@ export function PresetBar({
 
   return (
     <div className="fc-presets" role="group" aria-label="Presets">
-      {presets.map((preset) => {
-        const active = preset === on;
-        const pct =
-          preset.total === 0
-            ? 0
-            : Math.round((preset.known / preset.total) * 100);
-        return (
-          <span
-            key={preset.id}
-            className="fc-preset"
-            data-on={active ? "" : undefined}
-          >
-            <button
-              type="button"
-              className="fc-preset-apply"
-              aria-pressed={active}
-              onClick={() => {
-                leave();
-                onPick(presetPick(nodes, preset));
-              }}
-            >
-              <span className="fc-preset-name">{preset.name}</span>
-              <small className="fc-preset-pct">{pct}%</small>
-            </button>
-            <IconButton
-              icon={closeIcon}
-              className="fc-preset-remove"
-              label={`Delete preset ${preset.name}`}
-              tooltip="Delete this preset (what you know of its cards is kept)"
-              onClick={() =>
-                remove.mutateAsync({ params: { presetId: preset.id } })
-              }
-            />
-          </span>
-        );
-      })}
+      {presets.map((preset) => (
+        <PresetChip
+          key={preset.id}
+          preset={preset}
+          active={preset === on}
+          onApply={() => {
+            leave();
+            onPick(presetPick(nodes, preset));
+          }}
+          onUpdate={savable ? () => update(preset) : null}
+          onRemove={() =>
+            remove.mutateAsync({ params: { presetId: preset.id } })
+          }
+        />
+      ))}
       {savable && naming ? (
         <form
           className="fc-preset-form"
@@ -179,5 +171,62 @@ export function PresetBar({
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * One preset: apply it, update it to the selection (`onUpdate`, revealed on
+ * the chip's own hover — `useHoverReveal`, since the deck card around it is a
+ * reveal group of its own), delete it.
+ */
+function PresetChip({
+  preset,
+  active,
+  onApply,
+  onUpdate,
+  onRemove,
+}: {
+  preset: Preset;
+  active: boolean;
+  onApply: () => void;
+  /** Null while the selection is a preset already, or empty. */
+  onUpdate: (() => Promise<unknown>) | null;
+  onRemove: () => Promise<unknown>;
+}): ReactElement {
+  const { revealed, groupProps } = useHoverReveal();
+  const pct =
+    preset.total === 0 ? 0 : Math.round((preset.known / preset.total) * 100);
+  return (
+    <span
+      className="fc-preset"
+      data-on={active ? "" : undefined}
+      {...groupProps}
+    >
+      <button
+        type="button"
+        className="fc-preset-apply"
+        aria-pressed={active}
+        onClick={onApply}
+      >
+        <span className="fc-preset-name">{preset.name}</span>
+        <small className="fc-preset-pct">{pct}%</small>
+      </button>
+      {onUpdate !== null ? (
+        <IconButton
+          icon={saveIcon}
+          className={cn("fc-preset-update", hoverRevealClass(revealed))}
+          label={`Update preset ${preset.name}`}
+          tooltip="Update this preset to the selected sections"
+          onClick={onUpdate}
+        />
+      ) : null}
+      <IconButton
+        icon={closeIcon}
+        className="fc-preset-remove"
+        label={`Delete preset ${preset.name}`}
+        tooltip="Delete this preset (what you know of its cards is kept)"
+        onClick={onRemove}
+      />
+    </span>
   );
 }

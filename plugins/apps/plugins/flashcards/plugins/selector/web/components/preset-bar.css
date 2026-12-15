@@ -1,6 +1,7 @@
 /* The deck's presets (the prototype's .presets / .preset): a row of pills
    above the section tree — a preset's name and known share (pressed: its
-   sections are picked again) with its delete, the one the selection is
+   sections are picked again) with its update (on hover, while the selection
+   is no preset) and its delete, the one the selection is
    ink-filled; then the dashed "Save as preset", which turns into the name
    field. */
 
@@ -66,6 +67,26 @@
   background: color-mix(in srgb, currentColor 16%, transparent);
 }
 .fc-preset-remove svg { width: 10px; height: 10px; }
+
+/* Update to the selection: revealed on the chip's hover (hover-reveal). */
+.fc-preset-update {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-width: 0;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+}
+.fc-preset .fc-preset-update:hover,
+.fc-preset .fc-preset-update:focus-visible {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.fc-preset-update svg { width: 12px; height: 12px; }
 
 .fc-preset-new {
   gap: 6px;

@@ -8230,6 +8230,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/toggle-chip.ToggleChip`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.Input`
+              - `primitives/hover-reveal.hoverRevealClass`
+              - `primitives/hover-reveal.useHoverReveal`
               - `primitives/icon-button.IconButton`
               - `primitives/virtual-rows/row-fold.RowFoldColumn`
               - `primitives/virtual-rows/row-fold.RowFoldTriggerProps`
@@ -67673,8 +67675,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `hoverRevealTargetWithGroupFocus`
           - `useHoverReveal`
       - Cross-plugin:
-        - Imported by: 51 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
-          - `apps` ×17
+        - Imported by: 52 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
+          - `apps` ×18
           - `page` ×9
           - `primitives` ×9
           - `ui` ×4
