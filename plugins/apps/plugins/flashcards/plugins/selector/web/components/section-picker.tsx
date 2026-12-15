@@ -1,4 +1,4 @@
-import { useState, type ReactElement, type ReactNode } from "react";
+import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import type { DeckFields } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import { useFieldTypeParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import {
@@ -12,12 +12,25 @@ import {
   toggleChecked,
   type CheckState,
 } from "@plugins/primitives/plugins/tree/core";
+import {
+  RowFoldColumn,
+  type RowFoldTriggerProps,
+} from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import type { NodeRow } from "../internal/deck-reads";
 import "./section-picker.css";
 
 const chevronIcon = symbol("chevron-right");
+
+/** One row of the picker: a section, how deep it sits, whether it folds. */
+interface Line {
+  node: NodeRow;
+  depth: number;
+  parent: boolean;
+}
+
+const lineKey = (line: Line) => line.node.id;
 
 const byRank = (a: NodeRow, b: NodeRow) =>
   a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0;
@@ -69,21 +82,37 @@ export function SectionPicker({
   );
   const states = checkStates(nodes, picked);
   const tally = new Map(progress.sections.map((s) => [s.nodeId, s] as const));
-  const children = new Map<string | null, NodeRow[]>();
-  for (const n of nodes) {
-    const list = children.get(n.parentId) ?? [];
-    list.push(n);
-    children.set(n.parentId, list);
-  }
-  const lines: { node: NodeRow; depth: number; parent: boolean }[] = [];
-  const walk = (parent: string | null, depth: number): void => {
-    for (const n of (children.get(parent) ?? []).sort(byRank)) {
-      const isParent = children.has(n.id);
-      lines.push({ node: n, depth, parent: isParent });
-      if (isParent && !folded.has(n.id)) walk(n.id, depth + 1);
+  const children = useMemo(() => {
+    const byParent = new Map<string | null, NodeRow[]>();
+    for (const n of nodes) {
+      const list = byParent.get(n.parentId) ?? [];
+      list.push(n);
+      byParent.set(n.parentId, list);
     }
-  };
-  walk(null, 0);
+    for (const list of byParent.values()) list.sort(byRank);
+    return byParent;
+  }, [nodes]);
+  // The rows drawn: a folded section's sections are left out. The open set
+  // they were flattened under (every section with sections, unless folded)
+  // is what the fold reads its toggles from.
+  const { lines, openKeys } = useMemo(() => {
+    const drawn: Line[] = [];
+    const walk = (parent: string | null, depth: number): void => {
+      for (const n of children.get(parent) ?? []) {
+        const isParent = children.has(n.id);
+        drawn.push({ node: n, depth, parent: isParent });
+        if (isParent && !folded.has(n.id)) walk(n.id, depth + 1);
+      }
+    };
+    walk(null, 0);
+    const open = new Set<string>();
+    for (const id of children.keys())
+      if (id !== null && !folded.has(id)) open.add(id);
+    return {
+      lines: drawn as readonly Line[],
+      openKeys: open as ReadonlySet<string>,
+    };
+  }, [children, folded]);
   // The whole deck at once (the prototype's `.tn.all`): the tree's root box.
   // A pick is closed, so every section is in it exactly when all are picked.
   const allState: CheckState =
@@ -113,63 +142,89 @@ export function SectionPicker({
           <span className="fc-section-n">{allTotal}</span>
         </PickButton>
       </div>
-      {lines.map(({ node, depth, parent }) => {
-        const state: CheckState = states.get(node.id) ?? "off";
-        const t = tally.get(node.id) ?? { known: 0, total: 0 };
-        const share = t.total === 0 ? 0 : t.known / t.total;
-        const pct = Math.round(share * 100);
-        return (
-          <div
-            key={node.id}
-            role="treeitem"
-            aria-level={depth + 1}
-            aria-expanded={parent ? !folded.has(node.id) : undefined}
-            className="fc-section"
-            data-parent={parent ? "" : undefined}
-            data-depth={depth}
-          >
-            {parent ? (
-              <button
-                type="button"
-                className="fc-section-caret"
-                aria-label={folded.has(node.id) ? "Unfold" : "Fold"}
-                onClick={() =>
-                  setFolded((cur) => {
-                    const next = new Set(cur);
-                    if (next.has(node.id)) next.delete(node.id);
-                    else next.add(node.id);
-                    return next;
-                  })
-                }
-              >
-                <Icon icon={chevronIcon} className="fc-section-caret-icon" />
-              </button>
-            ) : (
-              <span />
-            )}
-            <PickButton
-              state={state}
-              onPress={() => onPick(toggleChecked(nodes, picked, node.id))}
+      <RowFoldColumn
+        items={lines}
+        getKey={lineKey}
+        openKeys={openKeys}
+        gap="none"
+      >
+        {({ node, depth, parent }, { disclosure }) => {
+          const state: CheckState = states.get(node.id) ?? "off";
+          const t = tally.get(node.id) ?? { known: 0, total: 0 };
+          const share = t.total === 0 ? 0 : t.known / t.total;
+          const pct = Math.round(share * 100);
+          // A tree's item says whether it is expanded; its caret, the
+          // control that folds it, says so too.
+          const trigger = parent ? disclosure(node.id) : undefined;
+          return (
+            <div
+              role="treeitem"
+              aria-level={depth + 1}
+              {...trigger}
+              className="fc-section"
+              data-parent={parent ? "" : undefined}
+              data-depth={depth}
             >
-              <span className="fc-section-title">{node.title}</span>
-              {Example !== undefined && node.example !== null ? (
-                <Example example={node.example} />
+              {trigger !== undefined ? (
+                <FoldCaret
+                  trigger={trigger}
+                  onToggle={() =>
+                    setFolded((cur) => {
+                      const next = new Set(cur);
+                      if (next.has(node.id)) next.delete(node.id);
+                      else next.add(node.id);
+                      return next;
+                    })
+                  }
+                />
+              ) : (
+                <span />
+              )}
+              <PickButton
+                state={state}
+                onPress={() => onPick(toggleChecked(nodes, picked, node.id))}
+              >
+                <span className="fc-section-title">{node.title}</span>
+                {Example !== undefined && node.example !== null ? (
+                  <Example example={node.example} />
+                ) : null}
+                <span className="fc-section-n">{t.total}</span>
+              </PickButton>
+              {generates !== undefined && node.notes !== null ? (
+                <GenerateMore
+                  nodeId={node.id}
+                  what={generates.what}
+                  generation={lastGeneration.get(node.id) ?? null}
+                />
               ) : null}
-              <span className="fc-section-n">{t.total}</span>
-            </PickButton>
-            {generates !== undefined && node.notes !== null ? (
-              <GenerateMore
-                nodeId={node.id}
-                what={generates.what}
-                generation={lastGeneration.get(node.id) ?? null}
-              />
-            ) : null}
-            <Meter value={share} label={`${node.title}: known`} />
-            <span className="fc-section-pct">{pct}%</span>
-          </div>
-        );
-      })}
+              <Meter value={share} label={`${node.title}: known`} />
+              <span className="fc-section-pct">{pct}%</span>
+            </div>
+          );
+        }}
+      </RowFoldColumn>
     </div>
+  );
+}
+
+/** A section with sections under it: its fold caret, the fold's trigger. */
+function FoldCaret({
+  trigger,
+  onToggle,
+}: {
+  trigger: RowFoldTriggerProps;
+  onToggle: () => void;
+}): ReactElement {
+  return (
+    <button
+      type="button"
+      className="fc-section-caret"
+      {...trigger}
+      aria-label={trigger["aria-expanded"] ? "Fold" : "Unfold"}
+      onClick={onToggle}
+    >
+      <Icon icon={chevronIcon} className="fc-section-caret-icon" />
+    </button>
   );
 }
 

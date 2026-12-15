@@ -19,6 +19,8 @@
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.Input`
     - `primitives/icon-button.IconButton`
+    - `primitives/virtual-rows/row-fold.RowFoldColumn`
+    - `primitives/virtual-rows/row-fold.RowFoldTriggerProps`
     - `shell/notifications.useToast`
     - `ui/icons.Icon`
   - Exports (types):

@@ -8,6 +8,7 @@
 //     --path /agents/tasks --row "Design" [--settle 2000] [--window 2500] [--out /tmp/fold] [--headed]
 //   ./equin run …/row-fold.ts --path /agents/all-conversations --group-by Model --group "<model>"
 //   ./equin run …/row-fold.ts --path /debug/traces/<id> --trigger "Collapse"
+//   ./equin run …/row-fold.ts --path /flashcards --open "Interview" --trigger "Fold"
 //
 // --row is a tree row's label, matched exactly (a text node of the row reads
 // it whole). --trigger finds a fold by its trigger, for a flat list that is
@@ -16,7 +17,8 @@
 // `useRowFold().disclosure`) whose accessible label or text is the given one,
 // matched exactly (--nth picks a later one). --group toggles the group header whose text starts with it;
 // --group-by first groups the view by that field (View settings) and puts it
-// back to None after. Works for any tree renderer (windowed or not, a nested table) and
+// back to None after. --open first presses the button whose accessible name
+// starts with it (a card the list sits in, closed on load). Works for any tree renderer (windowed or not, a nested table) and
 // for a lazy node: lines are `[data-tree-id]` rows and `[data-tree-placeholder]`
 // children (and any `[data-row-fold]` line), positions are viewport tops, and
 // a line's visibility is its effective opacity (its own times
@@ -55,12 +57,13 @@ export const e2e = {
 } satisfies E2eScript;
 
 const USAGE =
-  "--path /agents/tasks (--row <label> | --trigger <label> [--nth <n>] | --group <label> [--group-by <field>])";
+  "--path /agents/tasks [--open <button>] (--row <label> | --trigger <label> [--nth <n>] | --group <label> [--group-by <field>])";
 const url = requirePage(USAGE);
 const rowLabel = arg("row");
 const groupLabel = arg("group");
 const groupBy = arg("group-by");
 const triggerLabel = arg("trigger");
+const openLabel = arg("open");
 const nth = numArg("nth", 0);
 const label =
   rowLabel ?? triggerLabel ?? groupLabel ?? requireArg("row", USAGE);
@@ -207,6 +210,14 @@ await withBrowser(async (h) => {
   if (groupBy !== undefined) {
     await page.waitForTimeout(settle);
     await setGroupBy(page, groupBy);
+  }
+  if (openLabel !== undefined) {
+    await page
+      .getByRole("button", {
+        name: new RegExp(`^\\s*${escapeRegExp(openLabel)}`),
+      })
+      .first()
+      .click({ timeout: ELEMENT_TIMEOUT_MS });
   }
   const { trigger: toggle, hover } = await findTrigger(page);
   await toggle.scrollIntoViewIfNeeded();

@@ -45,7 +45,7 @@
   cursor: pointer;
   transition: transform 0.15s;
 }
-.fc-section[aria-expanded="true"] .fc-section-caret { transform: rotate(90deg); }
+.fc-section-caret[aria-expanded="true"] { transform: rotate(90deg); }
 .fc-section-caret-icon { width: 14px; height: 14px; }
 
 .fc-section-pick {

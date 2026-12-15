@@ -14,6 +14,10 @@ import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { RelativeTime } from "@plugins/primitives/plugins/relative-time/web";
 import { DeveloperMark } from "@plugins/audience/plugins/developer-mark/web";
+import {
+  RowFoldColumn,
+  type RowFoldTriggerProps,
+} from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import { useToast } from "@plugins/shell/plugins/notifications/web";
 import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import {
@@ -135,6 +139,18 @@ export function AutoMergeReview({
           (mode === "all" ? true : mode === "none" ? false : auto),
       ),
     [prepared, cols, opened, mode],
+  );
+  // The open folds the rows were drawn under, keyed by the row that opens
+  // each (a fold's first row stays drawn either way): what the row fold
+  // reads a toggle from, and every chevron's aria-expanded.
+  const openKeys = useMemo(
+    () =>
+      new Set(
+        rows.flatMap((r) =>
+          r.kind === "line" && r.toggle?.open ? [r.key] : [],
+        ),
+      ) as ReadonlySet<string>,
+    [rows],
   );
   const toggle = (id: string, open: boolean) =>
     setOpened((o) => ({ ...o, [id]: open }));
@@ -312,21 +328,34 @@ export function AutoMergeReview({
             {rows.length === 0 && (
               <div className="amr-empty">Nothing in your file changed.</div>
             )}
-            {rows.map((r) => (
-              <DiffRow
-                key={r.key}
-                row={r}
-                choiceColumn={choiceColumn}
-                toggle={toggle}
-                choice={choiceButton}
-              />
-            ))}
+            {/* A column switch re-decides which folds start open (they
+                compare the shown columns): a new set of rows, not a fold,
+                so it starts a fold of its own. */}
+            <RowFoldColumn
+              key={extra}
+              items={rows}
+              getKey={rowKey}
+              openKeys={openKeys}
+              gap="none"
+            >
+              {(r, { disclosure }) => (
+                <DiffRow
+                  row={r}
+                  trigger={disclosure(r.key)}
+                  choiceColumn={choiceColumn}
+                  toggle={toggle}
+                  choice={choiceButton}
+                />
+              )}
+            </RowFoldColumn>
           </div>
         </Scroll>
       </div>
     </Stack>
   );
 }
+
+const rowKey = (row: ReviewRow) => row.key;
 
 const Chevron = () => (
   <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
@@ -343,11 +372,14 @@ const Chevron = () => (
 
 function DiffRow({
   row,
+  trigger,
   choiceColumn,
   toggle,
   choice,
 }: {
   row: ReviewRow;
+  /** The fold's trigger for this row (read only when the row folds). */
+  trigger: RowFoldTriggerProps;
   /** The column holding the update's new default, -1 when none is shown. */
   choiceColumn: number;
   toggle: (id: string, open: boolean) => void;
@@ -382,8 +414,8 @@ function DiffRow({
       <div
         className={cn("amr-g", t && "is-tog", t && !t.open && "is-closed")}
         onClick={t ? () => toggle(t.id, !t.open) : undefined}
+        {...(t ? trigger : {})}
         role={t ? "button" : undefined}
-        aria-expanded={t ? t.open : undefined}
         aria-label={t ? (t.open ? "Collapse" : "Expand") : undefined}
       >
         {t && <Chevron />}

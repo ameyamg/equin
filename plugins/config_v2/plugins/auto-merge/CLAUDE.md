@@ -131,11 +131,12 @@ instead of at boot (5).
     - `ConfigNavSlots.Field` → `AutoMergedNavField`
     - `ConfigNavSlots.Field` → `AutoMergeReviewedNavField`
     - `ConfigNavSlots.Notice` → `AutoMergeNavNotice`
-  - Uses: 27 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `config_v2/settings` ×4
     - `infra/endpoints` ×3
     - `network/live/live-state` ×3
     - `primitives/css/ui-kit` ×2
+    - `primitives/virtual-rows/row-fold` ×2
     - `shell/notifications` ×2
     - `audience/developer-mark.DeveloperMark`
     - `audience.useAudience`

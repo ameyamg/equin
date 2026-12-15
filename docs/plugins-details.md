@@ -8228,6 +8228,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.Input`
               - `primitives/icon-button.IconButton`
+              - `primitives/virtual-rows/row-fold.RowFoldColumn`
+              - `primitives/virtual-rows/row-fold.RowFoldTriggerProps`
               - `shell/notifications.useToast`
               - `ui/icons.Icon`
             - Exports (types):
@@ -23668,11 +23670,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ConfigNavSlots.Field` → `AutoMergedNavField`
           - `ConfigNavSlots.Field` → `AutoMergeReviewedNavField`
           - `ConfigNavSlots.Notice` → `AutoMergeNavNotice`
-        - Uses: 27 symbols — full list in [`plugins/config_v2/plugins/auto-merge/REFERENCE.md`](../plugins/config_v2/plugins/auto-merge/REFERENCE.md)
+        - Uses: 29 symbols — full list in [`plugins/config_v2/plugins/auto-merge/REFERENCE.md`](../plugins/config_v2/plugins/auto-merge/REFERENCE.md)
           - `config_v2/settings` ×4
           - `infra/endpoints` ×3
           - `network/live/live-state` ×3
           - `primitives/css/ui-kit` ×2
+          - `primitives/virtual-rows/row-fold` ×2
           - `shell/notifications` ×2
           - `audience/developer-mark.DeveloperMark`
           - `audience.useAudience`
@@ -72280,6 +72283,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useRowFold`
           - Cross-plugin:
             - Imported by:
+              - `apps/flashcards/selector`
+              - `config_v2/auto-merge`
               - `debug/trace/spans`
               - `primitives/data-table`
               - `primitives/data-view`
