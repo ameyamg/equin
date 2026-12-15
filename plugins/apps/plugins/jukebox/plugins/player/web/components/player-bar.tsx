@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { useSurfaceShown } from "@plugins/apps-core/plugins/tabs/web";
+import {
+  useAppLinkProps,
+  useSurfaceShown,
+} from "@plugins/apps-core/plugins/tabs/web";
 import { useConfig, useSetConfig } from "@plugins/config_v2/web";
 import {
   youtubeThumbnailUrl,
@@ -11,6 +14,7 @@ import { Bar } from "@plugins/primitives/plugins/bar/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
+import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -68,6 +72,7 @@ export function PlayerBar(): ReactNode {
   const controller = usePlayerController();
   const pick = usePlayerState(controller);
   const [videoAsked, setVideo] = useState(false);
+  const appLinkProps = useAppLinkProps();
   return matchResource(read, {
     loading: () => null,
     ready: ({ queue }) => {
@@ -102,6 +107,7 @@ export function PlayerBar(): ReactNode {
               pickId: null,
             };
       const elsewhere = transport.elsewhere;
+      const sourceHref = queue.source?.href ?? null;
       return (
         <Stack gap="none">
           {video ? (
@@ -129,7 +135,19 @@ export function PlayerBar(): ReactNode {
               <Fill>
                 <Stack gap="none">
                   <Line>
-                    <Text variant="label">{now.title}</Text>
+                    {sourceHref !== null ? (
+                      // The title opens the view the queue was started from.
+                      <button
+                        type="button"
+                        className={`${yieldClass("x")} text-left hover:underline`}
+                        title={`Open ${queue.source?.name ?? "it"}`}
+                        {...appLinkProps(sourceHref)}
+                      >
+                        <Text variant="label">{now.title}</Text>
+                      </button>
+                    ) : (
+                      <Text variant="label">{now.title}</Text>
+                    )}
                   </Line>
                   <Line>
                     <Text variant="caption" tone="muted">
@@ -159,7 +177,7 @@ export function PlayerBar(): ReactNode {
                     <Text variant="caption" tone="muted">
                       {queue.mix !== null
                         ? `∞ YouTube autoplay · after ${queue.mix.seed.title}`
-                        : `Playing from ${queue.scope ?? "Queue"} · ${queue.index + 1} / ${queue.total}`}
+                        : `Playing from ${queue.source?.name ?? "Queue"} · ${queue.index + 1} / ${queue.total}`}
                     </Text>
                   </Line>
                   {elsewhere !== null && elsewhere.playing ? (
@@ -294,7 +312,12 @@ function IdleBar({ transport }: { transport: JukeboxTransport }): ReactNode {
             return songs.length === 0 ? null : (
               <Button
                 variant="ghost"
-                onClick={() => transport.playList(songs, 0, "Recently saved")}
+                onClick={() =>
+                  transport.playList(songs, 0, {
+                    name: "Recently saved",
+                    href: null,
+                  })
+                }
               >
                 <Icon icon={playIcon} /> Play recently saved
               </Button>

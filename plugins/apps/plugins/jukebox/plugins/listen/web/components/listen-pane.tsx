@@ -26,6 +26,7 @@ import {
   hoverRevealTarget,
 } from "@plugins/primitives/plugins/hover-reveal/web";
 import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
+import type { LinkTarget } from "@plugins/primitives/plugins/link-gesture/core";
 import { useOpenPane } from "@plugins/primitives/plugins/pane/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
@@ -104,6 +105,8 @@ function Hero({
   shape: LibraryShape;
 }): ReactNode {
   const play = usePlayScope();
+  const openPane = useOpenPane();
+  const here = openPane.to(listenPane, {}, { mode: "root" });
   const songs = useLive(jukeboxSongs, { count: true });
   const roots = tags.filter((t) => t.parentId === null).length;
   const rediscoverTo = new Date(
@@ -133,6 +136,7 @@ function Hero({
             play({
               query: { scope: { kind: "all" } },
               name: "Everything",
+              link: here,
               shuffle: true,
             })
           }
@@ -153,6 +157,7 @@ function Hero({
                 },
               },
               name: "Rediscover",
+              link: here,
               shuffle: true,
             })
           }
@@ -244,6 +249,7 @@ function Station({
             play({
               query: { scope: { kind: "tag", tagId: tag.id } },
               name: tag.name,
+              link: tagLink(tag.id),
               shuffle: true,
             })
           }
@@ -308,15 +314,14 @@ function Shelf({
     return null;
   }
   const title = view.title(now);
+  const viewLink = openPane.to(savedViewPane, { viewId }, { mode: "root" });
   return (
     <Stack gap="sm">
       <Cluster gap="sm" align="baseline">
         <Button
           variant="link"
           className="h-auto"
-          {...activationProps(
-            openPane.to(savedViewPane, { viewId }, { mode: "root" }),
-          )}
+          {...activationProps(viewLink)}
         >
           <Text as="h2" variant="heading">
             {title}
@@ -347,6 +352,7 @@ function Shelf({
                 : p.songs.slice(0, SHELF_SIZE)
             }
             name={title}
+            link={viewLink}
           />
         ),
       })}
@@ -359,9 +365,12 @@ type ShelfSong = Playlist["songs"][number];
 function ShelfSongs({
   songs,
   name,
+  link,
 }: {
   songs: readonly ShelfSong[];
   name: string;
+  /** The shelf's whole view: where "Playing from …" leads back to. */
+  link: LinkTarget;
 }): ReactNode {
   const { playList, nowPlayingSongId } = useJukeboxPlayer();
   if (songs.length === 0) {
@@ -380,7 +389,7 @@ function ShelfSongs({
               variant="ghost"
               className="h-auto"
               aria-label={`Play ${s.title}`}
-              onClick={() => playList(songs, i, name)}
+              onClick={() => playList(songs, i, { name, href: link.href() })}
             >
               <Clip className="aspect-video w-full rounded-lg bg-muted">
                 <img

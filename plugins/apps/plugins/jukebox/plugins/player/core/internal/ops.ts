@@ -44,7 +44,7 @@ export function applyQueueOp(
   switch (op.kind) {
     case "play-list":
       return {
-        state: playList(state, op.songs, op.start, op.scope),
+        state: playList(state, op.songs, op.start, op.source),
         outcome: "moved",
       };
     case "enqueue":
@@ -196,7 +196,7 @@ export function queueWindowOf(state: QueueState): QueueWindow {
     offset: from,
     total: state.entries.length,
     index: state.index,
-    scope: state.scope,
+    source: state.source,
     mix: state.mix,
   };
 }

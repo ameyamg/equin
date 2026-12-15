@@ -47,7 +47,7 @@ function queueSong(row: JukeboxSong): QueueSong | null {
 export function PlaySongAction({
   row,
 }: ItemActionProps<JukeboxSong>): ReactNode {
-  const { name } = useSongScope();
+  const { name, link } = useSongScope();
   const activeState = useDataViewActiveState();
   const playlistQuery = useViewPlaylistQuery();
   const play = usePlayScope();
@@ -73,6 +73,7 @@ export function PlaySongAction({
             group.value === null
               ? name
               : `${name} · ${group.value}`,
+          link,
           startSongId: row.id,
         });
       }}

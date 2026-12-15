@@ -18,7 +18,10 @@ const song = (n: number): QueueSong => ({
   youtubeId: `vid${n}`.padEnd(11, "x"),
 });
 const songs = (n: number) => Array.from({ length: n }, (_, i) => song(i + 1));
-const three = playList(EMPTY_QUEUE, songs(3), 0, "Electro");
+const three = playList(EMPTY_QUEUE, songs(3), 0, {
+  name: "Electro",
+  href: null,
+});
 
 describe("applyQueueOp", () => {
   it("next moves on from the entry it names, once", () => {
@@ -85,7 +88,7 @@ describe("applyQueueOp", () => {
   it("play-list and enqueue go through the reducer", () => {
     const r = applyQueueOp(
       EMPTY_QUEUE,
-      { kind: "play-list", songs: songs(2), start: 1, scope: null },
+      { kind: "play-list", songs: songs(2), start: 1, source: null },
       true,
     );
     expect(currentEntry(r.state)?.song.id).toBe("jsong-2");

@@ -23,7 +23,7 @@ import type {
   SavedView,
 } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import { usePlayScope } from "./play";
-import { useViewPlaylistQuery } from "./song-scope";
+import { useSongScope, useViewPlaylistQuery } from "./song-scope";
 
 const shuffleIcon = symbol("shuffle");
 const playIcon = symbol("play-arrow");
@@ -137,6 +137,7 @@ export function TagHeader({
 }): ReactNode {
   const play = usePlayScope();
   const playlistQuery = useViewPlaylistQuery();
+  const { link } = useSongScope();
   const songs = stats?.songs ?? 0;
   return (
     <ScopeHeader
@@ -160,7 +161,9 @@ export function TagHeader({
     >
       <Button
         disabled={songs === 0}
-        onClick={() => play({ query: playlistQuery(), name, shuffle: true })}
+        onClick={() =>
+          play({ query: playlistQuery(), name, link, shuffle: true })
+        }
       >
         <Icon icon={shuffleIcon} />
         Shuffle
@@ -183,6 +186,7 @@ export function ArtistHeader({
 }): ReactNode {
   const play = usePlayScope();
   const playlistQuery = useViewPlaylistQuery();
+  const { link } = useSongScope();
   const songs = stats?.songs ?? 0;
   const inbox = stats?.inbox ?? 0;
   const cover = stats?.cover ?? null;
@@ -216,7 +220,7 @@ export function ArtistHeader({
     >
       <Button
         disabled={songs === 0}
-        onClick={() => play({ query: playlistQuery(), name })}
+        onClick={() => play({ query: playlistQuery(), name, link })}
       >
         <Icon icon={playIcon} />
         Play
@@ -224,7 +228,9 @@ export function ArtistHeader({
       <Button
         variant="outline"
         disabled={songs === 0}
-        onClick={() => play({ query: playlistQuery(), name, shuffle: true })}
+        onClick={() =>
+          play({ query: playlistQuery(), name, link, shuffle: true })
+        }
       >
         <Icon icon={shuffleIcon} />
         Shuffle
@@ -258,6 +264,7 @@ export function SavedViewHeader({
 }): ReactNode {
   const play = usePlayScope();
   const playlistQuery = useViewPlaylistQuery();
+  const { link } = useSongScope();
   const name = view.title(now);
   const counted = songs === undefined ? "…" : plural(songs, "song");
   return (
@@ -278,7 +285,7 @@ export function SavedViewHeader({
         <>
           <Button
             disabled={songs === 0}
-            onClick={() => play({ query: playlistQuery(), name })}
+            onClick={() => play({ query: playlistQuery(), name, link })}
           >
             <Icon icon={playIcon} />
             Play
@@ -287,7 +294,7 @@ export function SavedViewHeader({
             variant="outline"
             disabled={songs === 0}
             onClick={() =>
-              play({ query: playlistQuery(), name, shuffle: true })
+              play({ query: playlistQuery(), name, link, shuffle: true })
             }
           >
             <Icon icon={shuffleIcon} />

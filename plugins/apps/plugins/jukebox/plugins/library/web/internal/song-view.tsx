@@ -319,7 +319,7 @@ function PlayGroupAction({
 }: {
   section: DataViewSection<unknown>;
 }): ReactNode {
-  const { scope, name } = useSongScope();
+  const { scope, name, link } = useSongScope();
   const activeState = useDataViewActiveState();
   const playlistQuery = useViewPlaylistQuery();
   const play = usePlayScope();
@@ -338,8 +338,9 @@ function PlayGroupAction({
     return play({
       query: playlistQuery(group),
       name: `${name} · ${label}`,
+      link,
     });
-  }, [group, playlistQuery, play, name, label]);
+  }, [group, playlistQuery, play, name, label, link]);
   if (group === null || !playable) return null;
   return (
     <IconButton

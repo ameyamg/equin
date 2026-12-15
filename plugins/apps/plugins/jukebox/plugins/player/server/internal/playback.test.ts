@@ -64,7 +64,12 @@ describe("the shared playback", () => {
     const started = await writeQueueOp(t.db, {
       pageId: "a",
       autoplay: true,
-      op: { kind: "play-list", songs: songs(3), start: 0, scope: "Electro" },
+      op: {
+        kind: "play-list",
+        songs: songs(3),
+        start: 0,
+        source: { name: "Electro", href: "/jukebox/tag/t1" },
+      },
     });
     expect(started.outcome).toBe("moved");
     expect(started.watermark).not.toBeNull();
@@ -80,7 +85,10 @@ describe("the shared playback", () => {
 
     const p = await loadPlayback(t.db);
     expect(p.queue.index).toBe(1);
-    expect(p.queue.scope).toBe("Electro");
+    expect(p.queue.source).toEqual({
+      name: "Electro",
+      href: "/jukebox/tag/t1",
+    });
     expect(p.revision).toBe(2);
   });
 
@@ -88,7 +96,7 @@ describe("the shared playback", () => {
     await writeQueueOp(t.db, {
       pageId: "a",
       autoplay: false,
-      op: { kind: "play-list", songs: songs(1), start: 0, scope: null },
+      op: { kind: "play-list", songs: songs(1), start: 0, source: null },
     });
     await writePlayerOp(
       t.db,
@@ -192,7 +200,7 @@ describe("the shared playback", () => {
     await writeQueueOp(t.db, {
       pageId: "a",
       autoplay: true,
-      op: { kind: "play-list", songs: songs(1000), start: 600, scope: null },
+      op: { kind: "play-list", songs: songs(1000), start: 600, source: null },
     });
     const p = await loadPlayback(t.db);
     expect(p.queue.total).toBe(1000);

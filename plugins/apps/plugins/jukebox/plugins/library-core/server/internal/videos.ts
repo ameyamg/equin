@@ -2,14 +2,23 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { defineJob } from "@plugins/infra/plugins/jobs/server";
 import { db, type DbExecutor } from "@plugins/database/server";
-import { checkOembed } from "@plugins/integrations/plugins/youtube/server";
+import {
+  checkOembed,
+  type OembedMeta,
+} from "@plugins/integrations/plugins/youtube/server";
 import {
   statusFromPlayerCode,
   type EmbedStatus,
 } from "@plugins/integrations/plugins/youtube/core";
 import { executeRows } from "@plugins/database/plugins/sql-rows/core";
 import { defineLogSink } from "@plugins/primitives/plugins/log-channels/server";
-import { resolveVideoStatus } from "../../core";
+import { serveValue } from "@plugins/network/plugins/live/server";
+import {
+  jukeboxVideoNames,
+  resolveVideoStatus,
+  type VideoNames,
+  type VideoNamesQuery,
+} from "../../core";
 import { _jukeboxSongs, _jukeboxVideos } from "./tables";
 
 const videoCheckLog = defineLogSink({
@@ -35,10 +44,12 @@ export async function recordVideoRefused(
   const check = await checkOembed(videoId);
   let oembed: EmbedStatus | null = null;
   let oembedCode: number | null = null;
+  let name: OembedName | null = null;
   if (check.kind === "unreachable") {
     videoCheckLog.publish(`${videoId}: no answer (${check.reason})`, "stderr");
   } else {
     oembedCode = check.code;
+    name = nameOf(check.meta);
     if (check.verdict.kind === "decided") oembed = check.verdict.status;
     else {
       videoCheckLog.publish(
@@ -75,7 +86,12 @@ export async function recordVideoRefused(
           }
         : { status };
     const oembedCols = answered
-      ? { oembedStatus: oembed, oembedCode, oembedCheckedAt: now }
+      ? {
+          oembedStatus: oembed,
+          oembedCode,
+          oembedCheckedAt: now,
+          ...(name ?? {}),
+        }
       : {};
     await tx
       .insert(_jukeboxVideos)
@@ -112,11 +128,32 @@ const SWEEP_IN_FLIGHT = 8;
 /** Answers written per upsert: one change for the live reads every 50 videos, not one per video. */
 const SWEEP_WRITE_BATCH = 50;
 
+/** A video's name, as a 200 from oEmbed gives it. */
+interface OembedName {
+  title: string;
+  channel: string;
+}
+
+/** The name in oEmbed's answer; null when it gave none (not a 200, or an unreadable body). */
+function nameOf(meta: OembedMeta | null): OembedName | null {
+  if (meta === null) return null;
+  if (meta.kind === "unreadable") {
+    videoCheckLog.publish(
+      `oEmbed's 200 named no video: ${meta.reason}`,
+      "stderr",
+    );
+    return null;
+  }
+  return { title: meta.title, channel: meta.channel };
+}
+
 /** One oEmbed answer to record. */
 interface OembedAnswer {
   videoId: string;
   code: number;
   status: EmbedStatus | null;
+  /** Null: the answer named nothing — the name last given is kept. */
+  name: OembedName | null;
 }
 
 /**
@@ -156,6 +193,8 @@ async function recordOembedAnswers(answers: readonly OembedAnswer[]) {
           oembedStatus: a.status,
           oembedCode: a.code,
           oembedCheckedAt: now,
+          title: a.name?.title ?? null,
+          channel: a.name?.channel ?? null,
         })),
       )
       .onConflictDoUpdate({
@@ -165,6 +204,8 @@ async function recordOembedAnswers(answers: readonly OembedAnswer[]) {
           oembedStatus: sql`excluded.oembed_status`,
           oembedCode: sql`excluded.oembed_code`,
           oembedCheckedAt: sql`excluded.oembed_checked_at`,
+          title: sql`coalesce(excluded.title, ${_jukeboxVideos.title})`,
+          channel: sql`coalesce(excluded.channel, ${_jukeboxVideos.channel})`,
         },
       });
   });
@@ -236,7 +277,12 @@ export const sweepVideosJob = defineJob({
             "stderr",
           );
         }
-        pending.push({ videoId: id, code: check.code, status });
+        pending.push({
+          videoId: id,
+          code: check.code,
+          status,
+          name: nameOf(check.meta),
+        });
         if (pending.length >= SWEEP_WRITE_BATCH) {
           try {
             await flush();
@@ -257,4 +303,80 @@ export const sweepVideosJob = defineJob({
       `sweep: ${answered} of ${rows.length} videos answered, ${unanswered} gave no answer`,
     );
   },
+});
+
+// ── Naming videos ────────────────────────────────────────────────────────────
+
+/** oEmbed requests in flight while one read names its videos. */
+const NAME_IN_FLIGHT = 8;
+
+/**
+ * The names of `ids` (in their order). A video the ledger has no name for and
+ * oEmbed has not refused (never asked, or answered `ok` before names were
+ * kept) is asked once, and the answer recorded like the sweep's — the write
+ * re-reads this value, which then finds every name in the ledger. A video
+ * oEmbed does not answer for is left out, and asked again on the next read.
+ */
+async function loadVideoNames({ ids }: VideoNamesQuery): Promise<VideoNames> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return { names: [] };
+  const rows = await db
+    .select({
+      videoId: _jukeboxVideos.videoId,
+      title: _jukeboxVideos.title,
+      channel: _jukeboxVideos.channel,
+      oembedStatus: _jukeboxVideos.oembedStatus,
+      oembedCheckedAt: _jukeboxVideos.oembedCheckedAt,
+    })
+    .from(_jukeboxVideos)
+    .where(inArray(_jukeboxVideos.videoId, unique));
+  const known = new Map<string, OembedName>();
+  const asked = new Set<string>();
+  for (const r of rows) {
+    if (r.title !== null && r.channel !== null) {
+      known.set(r.videoId, { title: r.title, channel: r.channel });
+    } else if (r.oembedCheckedAt !== null && r.oembedStatus !== "ok") {
+      asked.add(r.videoId); // oEmbed refused it: it has no name to give.
+    }
+  }
+  const toAsk = unique.filter((id) => !known.has(id) && !asked.has(id));
+  const answers: OembedAnswer[] = [];
+  const worker = async () => {
+    for (let id = toAsk.shift(); id !== undefined; id = toAsk.shift()) {
+      const check = await checkOembed(id);
+      if (check.kind === "unreachable") {
+        videoCheckLog.publish(`${id}: no answer (${check.reason})`, "stderr");
+        continue;
+      }
+      const name = nameOf(check.meta);
+      if (name !== null) known.set(id, name);
+      answers.push({
+        videoId: id,
+        code: check.code,
+        status: check.verdict.kind === "decided" ? check.verdict.status : null,
+        name,
+      });
+    }
+  };
+  await Promise.all(Array.from({ length: NAME_IN_FLIGHT }, worker));
+  await recordOembedAnswers(answers);
+  return {
+    names: unique.flatMap((videoId) => {
+      const name = known.get(videoId);
+      return name === undefined ? [] : [{ videoId, ...name }];
+    }),
+  };
+}
+
+/**
+ * `jukebox.video-names`: read by the queue panel for the Mix's picks. From
+ * the ledger, so a recorded name (this read's own, a sweep's) re-reads it.
+ */
+export const jukeboxVideoNamesServed = serveValue(jukeboxVideoNames, {
+  source: "db",
+  reads: {
+    tables: [_jukeboxVideos],
+    reason: "a video's name is kept in the video ledger once oEmbed gave it",
+  },
+  loader: loadVideoNames,
 });

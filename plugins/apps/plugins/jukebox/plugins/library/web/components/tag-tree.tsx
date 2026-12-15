@@ -461,6 +461,7 @@ function ShuffleTag({
   name: string;
 }): ReactNode {
   const play = usePlayScope();
+  const { tagLink } = useLibraryLinks();
   return (
     <IconButton
       icon={shuffleIcon}
@@ -469,6 +470,7 @@ function ShuffleTag({
         play({
           query: { scope: { kind: "tag", tagId: tagId as JukeboxTag["id"] } },
           name,
+          link: tagLink(tagId),
           shuffle: true,
         })
       }

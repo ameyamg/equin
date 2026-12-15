@@ -70,6 +70,13 @@ export {
   type Playlist,
 } from "./internal/library-reads";
 export {
+  jukeboxVideoNames,
+  VIDEO_NAMES_MAX,
+  type VideoName,
+  type VideoNames,
+  type VideoNamesQuery,
+} from "./internal/video-names";
+export {
   SAVED_VIEW_IDS,
   SAVED_VIEWS,
   type SavedViewId,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
-import type { QueueSong, QueueState } from "./queue";
+import type { QueueSong, QueueSource, QueueState } from "./queue";
 
 // The shapes the shared playback is stored, served and written in: the
 // queue (the reducer's `QueueState`), the page making sound, and the ops.
@@ -15,6 +15,11 @@ export const QueueSongSchema = z.object({
   youtubeId: z.string(),
 }) satisfies z.ZodType<QueueSong>;
 
+export const QueueSourceSchema = z.object({
+  name: z.string(),
+  href: z.string().nullable(),
+}) satisfies z.ZodType<QueueSource>;
+
 export const QueueEntrySchema = z.object({
   key: z.number().int().nonnegative(),
   song: QueueSongSchema,
@@ -24,7 +29,7 @@ export const QueueEntrySchema = z.object({
 export const QueueStateSchema = z.object({
   entries: cappedList(QueueEntrySchema, { max: QUEUE_MAX }),
   index: z.number().int().min(-1),
-  scope: z.string().nullable(),
+  source: QueueSourceSchema.nullable(),
   mix: z.object({ seed: QueueSongSchema }).nullable(),
   nextKey: z.number().int().nonnegative(),
 }) satisfies z.ZodType<QueueState>;
@@ -76,7 +81,7 @@ export const PlaybackSchema = z.object({
     total: z.number().int().nonnegative(),
     /** The queue index playing (or held paused); -1 while the queue is empty. */
     index: z.number().int().min(-1),
-    scope: z.string().nullable(),
+    source: QueueSourceSchema.nullable(),
     mix: z.object({ seed: QueueSongSchema }).nullable(),
   }),
   active: ActivePlayerSchema.nullable(),
@@ -86,12 +91,12 @@ export type QueueWindow = Playback["queue"];
 
 /** A move of the queue, as the server applies it (`applyQueueOp`). */
 export const QueueOpSchema = z.discriminatedUnion("kind", [
-  /** The queue becomes `songs`, from `start`, "Playing from `scope`". */
+  /** The queue becomes `songs`, from `start`, "Playing from `source`". */
   z.object({
     kind: z.literal("play-list"),
     songs: cappedList(QueueSongSchema, { max: QUEUE_MAX }).min(1),
     start: z.number().int().nonnegative(),
-    scope: z.string().nullable(),
+    source: QueueSourceSchema.nullable(),
   }),
   /** Queue a song after the one playing (`next`) or at the end. */
   z.object({

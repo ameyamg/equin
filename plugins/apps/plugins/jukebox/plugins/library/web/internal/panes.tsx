@@ -101,9 +101,15 @@ export function useLibraryLinks(): {
 
 function AllSongsBody(): ReactNode {
   const { artistLink } = useLibraryLinks();
+  const openPane = useOpenPane();
   const songScope = useMemo<SongScope>(
-    () => ({ scope: { kind: "all" }, name: "All songs", artistLink }),
-    [artistLink],
+    () => ({
+      scope: { kind: "all" },
+      name: "All songs",
+      link: openPane.to(allSongsPane, {}, { mode: "root" }),
+      artistLink,
+    }),
+    [openPane, artistLink],
   );
   return (
     <PaneChrome pane={allSongsPane} layout="fill">
@@ -146,9 +152,10 @@ function TagSongs({
     () => ({
       scope: { kind: "tag", tagId: tagId as JukeboxTag["id"] },
       name: tag?.name ?? "Tag",
+      link: tagLink(tagId),
       artistLink,
     }),
-    [tagId, tag?.name, artistLink],
+    [tagId, tag?.name, tagLink, artistLink],
   );
   // The pane's guard (useResolveTag) answered absence: the tag is here.
   if (tag === undefined) throw new Error(`TagSongs: no tag ${tagId}`);
@@ -207,6 +214,7 @@ function ArtistSongs({
         artistId: artistId as JukeboxArtist["id"],
       },
       name: artist?.name ?? "Artist",
+      link: artistLink(artistId),
       artistLink,
     }),
     [artistId, artist?.name, artistLink],

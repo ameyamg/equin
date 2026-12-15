@@ -9339,11 +9339,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `inbox-actions` "play" → `PlayInboxAction`
               - `inbox-actions` "file-artist" → `FileUnderArtistAction`
               - `inbox-actions` "file-tag" → `FileUnderTagAction`
-            - Uses: 30 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/inbox/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/inbox/REFERENCE.md)
+            - Uses: 31 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/inbox/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/inbox/REFERENCE.md)
               - `primitives/data-view` ×5
               - `apps/jukebox/library-core` ×4
+              - `primitives/pane` ×4
               - `primitives/css/ui-kit` ×3
-              - `primitives/pane` ×3
               - `network/live/live-state` ×2
               - `apps/jukebox/library.usePlayScope`
               - `apps/jukebox/player.useJukeboxPlayer`
@@ -9478,20 +9478,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "jukebox.songs:rows"
               - `resource.declare` "jukebox.tags.all"
               - `resource.declare` "jukebox.tags.all:rows"
+              - `resource.declare` "jukebox.video-names"
               - `tag-tree.tree` "jukebox"
               - `derived-table` "jukebox_song_listens"
               - `derived-table` "jukebox_video_saves"
-            - Uses: 22 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
+            - Uses: 23 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
               - `tag-tree/engine` ×5
               - `ids` ×3
               - `database` ×2
               - `infra/endpoints` ×2
               - `infra/entities` ×2
+              - `integrations/youtube` ×2
               - `network/live` ×2
               - `database/derived-tables.DerivedTable`
               - `database/sql-column.parsedText`
               - `infra/jobs.defineJob`
-              - `integrations/youtube.checkOembed`
               - `network/live/filter.filterSql`
               - `primitives/log-channels.defineLogSink`
             - DB schema:
@@ -9516,6 +9517,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `jukebox.songs:rows` (keyed, point)
               - `jukebox.tags.all` (keyed)
               - `jukebox.tags.all:rows` (keyed, point)
+              - `jukebox.video-names` (invalidate, capped: VIDEO_NAMES_MAX)
             - Routes:
               - `POST /api/jukebox/songs`
               - `PATCH /api/jukebox/songs/:id`
@@ -9525,12 +9527,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `POST /api/jukebox/inbox/file-suggested`
               - `POST /api/jukebox/videos/sweep`
           - Core:
-            - Uses: 30 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
+            - Uses: 31 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
               - `network/live/filter` ×5
               - `fields` ×3
               - `ids` ×3
               - `network/live` ×3
               - `tag-tree/engine` ×3
+              - `integrations/youtube` ×2
               - `packages/list-bound` ×2
               - `ui/icons` ×2
               - `fields/bool/config.boolField`
@@ -9540,7 +9543,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields/text/config.textField`
               - `infra/endpoints.defineEndpoint`
               - `infra/entities.entityRef`
-              - `integrations/youtube.youtubeVideoId`
               - `packages/floor-compat.parseUrl`
             - Exports (types):
               - `AddSongBody`
@@ -9571,6 +9573,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SavedViewId`
               - `SongsWhere`
               - `UpdateSongBody`
+              - `VideoName`
+              - `VideoNames`
+              - `VideoNamesQuery`
             - Exports (values):
               - `addSong`
               - `AddSongBodySchema`
@@ -9607,6 +9612,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `JukeboxTagSchema`
               - `jukeboxTagsEntityRef`
               - `jukeboxTagTree`
+              - `jukeboxVideoNames`
               - `LibraryShapeSchema`
               - `LISTEN_PLAY_THRESHOLD_S`
               - `ListenKindSchema`
@@ -9629,6 +9635,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `TOP_ARTISTS_COUNT`
               - `updateSong`
               - `UpdateSongBodySchema`
+              - `VIDEO_NAMES_MAX`
           - Cli:
             - Uses: `framework/server-core.runExec`
           - Cross-plugin:
@@ -9680,15 +9687,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConfigV2.WebRegister` "config"
               - `BackgroundMusic.Source` "jukebox"
               - `JukeboxShell.BottomBar` → `PlayerBar`
-            - Uses: 39 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
+            - Uses: 42 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
               - `integrations/youtube` ×5
               - `apps/jukebox/library-core` ×3
               - `config_v2` ×3
+              - `apps-core/tabs` ×2
               - `infra/endpoints` ×2
               - `music/background` ×2
               - `network/live/live-state` ×2
               - `primitives/latest-ref` ×2
-              - `apps-core/tabs.useSurfaceShown`
               - `apps/jukebox/shell.JukeboxShell`
               - `media/media-session.useMediaSession`
               - `network/live/optimistic-mutation.useAwaitResourceWrite`
@@ -9703,6 +9710,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.Button`
+              - `primitives/css/yield.yieldClass`
+              - `primitives/dom/scroll-reveal.useRevealOnActive`
               - `primitives/icon-button.IconButton`
               - `primitives/networking.useTransport`
               - `primitives/overlay/popover.InlinePopover`
@@ -9753,6 +9762,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `QueueOp`
               - `QueueOutcome`
               - `QueueSong`
+              - `QueueSource`
               - `QueueState`
               - `QueueWindow`
             - Exports (values):
@@ -52280,6 +52290,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses: `integrations/billing.defineExternalService`
         - Exports (types):
           - `OembedCheck`
+          - `OembedMeta`
           - `SearchOptions`
           - `YouTubeSearchResult`
         - Exports (values):
@@ -64061,9 +64072,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/pending-turn`
         - **`yield`** — Yielding-cell layout primitive: yieldClass(axis) is the flex child that falls below its own content width (min-w-0) but never takes slack. The half of <Fill> that gives, without the half that grows.
           - Cross-plugin:
-            - Imported by: 55 plugins — full list in [`plugins/primitives/plugins/css/plugins/yield/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/yield/REFERENCE.md)
+            - Imported by: 56 plugins — full list in [`plugins/primitives/plugins/css/plugins/yield/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/yield/REFERENCE.md)
+              - `apps` ×13
               - `primitives` ×13
-              - `apps` ×12
               - `conversations` ×9
               - `debug` ×5
               - `companions` ×3
@@ -66395,8 +66406,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `revealElement`
               - `useRevealOnActive`
           - Cross-plugin:
-            - Imported by: 66 plugins — full list in [`plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md)
-              - `apps` ×29
+            - Imported by: 67 plugins — full list in [`plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md)
+              - `apps` ×30
               - `primitives` ×17
               - `page` ×7
               - `conversations` ×4

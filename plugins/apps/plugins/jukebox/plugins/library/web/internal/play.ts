@@ -5,12 +5,18 @@ import {
   type PlaylistQuery,
 } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import { useJukeboxPlayer } from "@plugins/apps/plugins/jukebox/plugins/player/web";
+import type { LinkTarget } from "@plugins/primitives/plugins/link-gesture/core";
 
 export interface PlayRequest {
   /** Which songs, read from the server whole (never just the loaded rows). */
   query: PlaylistQuery;
   /** "Playing from …" in the player bar. */
   name: string;
+  /**
+   * The view that shows these songs — the player bar's title opens it. Null
+   * only when no view shows them.
+   */
+  link: LinkTarget | null;
   /** Shuffled, or in the query's order. */
   shuffle?: boolean;
   /** Start at this song (in order: from it on); absent, at the first. */
@@ -28,7 +34,7 @@ export function usePlayScope(): (request: PlayRequest) => Promise<void> {
   const player = useJukeboxPlayer();
   const { playList } = player;
   return useCallback(
-    async ({ query, name, shuffle = false, startSongId }) => {
+    async ({ query, name, link, shuffle = false, startSongId }) => {
       const answer = await read(jukeboxPlaylist, query);
       if (answer.status !== "ready") {
         throw new Error(
@@ -51,7 +57,7 @@ export function usePlayScope(): (request: PlayRequest) => Promise<void> {
           `This song is not in ${name}'s playlist (its video may have just been found dead)`,
         );
       }
-      await playList(songs, start, name);
+      await playList(songs, start, { name, href: link?.href() ?? null });
     },
     [read, playList],
   );

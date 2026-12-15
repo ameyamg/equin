@@ -20,6 +20,8 @@ export interface SongScope {
   readonly scope: PlaylistScope;
   /** "All songs", the tag's or the artist's name — "Playing from …". */
   readonly name: string;
+  /** The song view itself — where "Playing from …" leads back to. */
+  readonly link: LinkTarget;
   /** Where an artist opens (its own song view) — the panes' link, handed down. */
   readonly artistLink: (artistId: string) => LinkTarget;
 }

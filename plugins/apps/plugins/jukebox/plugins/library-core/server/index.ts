@@ -36,7 +36,7 @@ import {
   jukeboxPlaylistServed,
 } from "./internal/library-reads";
 import { jukeboxExploreServed } from "./internal/explore";
-import { sweepVideosJob } from "./internal/videos";
+import { jukeboxVideoNamesServed, sweepVideosJob } from "./internal/videos";
 import {
   handleFileSuggestedInbox,
   jukeboxInboxSuggestionsServed,
@@ -68,6 +68,7 @@ export default {
     ...jukeboxTagsServed.declare,
     ...jukeboxLibraryShapeServed.declare,
     ...jukeboxPlaylistServed.declare,
+    ...jukeboxVideoNamesServed.declare,
     ...jukeboxInboxSuggestionsServed.declare,
     ...jukeboxExploreServed.declare,
     TagTrees.Tree(jukeboxTagTreeServed),

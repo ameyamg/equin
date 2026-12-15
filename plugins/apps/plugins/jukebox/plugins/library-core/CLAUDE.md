@@ -44,20 +44,21 @@
     - `resource.declare` "jukebox.songs:rows"
     - `resource.declare` "jukebox.tags.all"
     - `resource.declare` "jukebox.tags.all:rows"
+    - `resource.declare` "jukebox.video-names"
     - `tag-tree.tree` "jukebox"
     - `derived-table` "jukebox_song_listens"
     - `derived-table` "jukebox_video_saves"
-  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `tag-tree/engine` ×5
     - `ids` ×3
     - `database` ×2
     - `infra/endpoints` ×2
     - `infra/entities` ×2
+    - `integrations/youtube` ×2
     - `network/live` ×2
     - `database/derived-tables.DerivedTable`
     - `database/sql-column.parsedText`
     - `infra/jobs.defineJob`
-    - `integrations/youtube.checkOembed`
     - `network/live/filter.filterSql`
     - `primitives/log-channels.defineLogSink`
   - DB schema:
@@ -82,6 +83,7 @@
     - `jukebox.songs:rows` (keyed, point)
     - `jukebox.tags.all` (keyed)
     - `jukebox.tags.all:rows` (keyed, point)
+    - `jukebox.video-names` (invalidate, capped: VIDEO_NAMES_MAX)
   - Routes:
     - `POST /api/jukebox/songs`
     - `PATCH /api/jukebox/songs/:id`
@@ -91,12 +93,13 @@
     - `POST /api/jukebox/inbox/file-suggested`
     - `POST /api/jukebox/videos/sweep`
 - Core:
-  - Uses: 30 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 31 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/filter` ×5
     - `fields` ×3
     - `ids` ×3
     - `network/live` ×3
     - `tag-tree/engine` ×3
+    - `integrations/youtube` ×2
     - `packages/list-bound` ×2
     - `ui/icons` ×2
     - `fields/bool/config.boolField`
@@ -106,7 +109,6 @@
     - `fields/text/config.textField`
     - `infra/endpoints.defineEndpoint`
     - `infra/entities.entityRef`
-    - `integrations/youtube.youtubeVideoId`
     - `packages/floor-compat.parseUrl`
   - Exports (types):
     - `AddSongBody`
@@ -137,6 +139,9 @@
     - `SavedViewId`
     - `SongsWhere`
     - `UpdateSongBody`
+    - `VideoName`
+    - `VideoNames`
+    - `VideoNamesQuery`
   - Exports (values):
     - `addSong`
     - `AddSongBodySchema`
@@ -173,6 +178,7 @@
     - `JukeboxTagSchema`
     - `jukeboxTagsEntityRef`
     - `jukeboxTagTree`
+    - `jukeboxVideoNames`
     - `LibraryShapeSchema`
     - `LISTEN_PLAY_THRESHOLD_S`
     - `ListenKindSchema`
@@ -195,6 +201,7 @@
     - `TOP_ARTISTS_COUNT`
     - `updateSong`
     - `UpdateSongBodySchema`
+    - `VIDEO_NAMES_MAX`
 - Cli:
   - Uses: `framework/server-core.runExec`
 - Cross-plugin:

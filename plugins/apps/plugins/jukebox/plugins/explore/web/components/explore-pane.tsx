@@ -159,6 +159,7 @@ function Heatmap({
 }): ReactNode {
   const { tagLink } = useLibraryLinks();
   const play = usePlayScope();
+  const here = useOpenPane().to(explorePane, {}, { mode: "root" });
   const names = useMemo(
     () => new Map(tags.map((t) => [t.id as string, t.name])),
     [tags],
@@ -284,6 +285,7 @@ function Heatmap({
                                       },
                                     },
                                     name: `${name} in ${when}`,
+                                    link: here,
                                     shuffle: true,
                                   })
                                 }

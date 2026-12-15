@@ -3,6 +3,7 @@ import {
   Pane,
   PaneChrome,
   defineRoute,
+  useOpenPane,
 } from "@plugins/primitives/plugins/pane/web";
 import {
   DataView,
@@ -114,6 +115,7 @@ function InboxHeader(): ReactNode {
   const suggestions = useLive(jukeboxInboxSuggestions);
   const fileAll = useFileSuggestedInbox();
   const play = usePlayScope();
+  const inboxLink = useOpenPane().to(inboxPane, {}, { mode: "root" });
   const toast = useToast();
   const suggested = foldResource(suggestions, {
     loading: () => null,
@@ -147,7 +149,11 @@ function InboxHeader(): ReactNode {
             ready: (n) => n === 0,
           })}
           onClick={() =>
-            play({ query: { scope: { kind: "inbox" } }, name: "Inbox" })
+            play({
+              query: { scope: { kind: "inbox" } },
+              name: "Inbox",
+              link: inboxLink,
+            })
           }
         >
           <Icon icon={playIcon} />
@@ -231,6 +237,7 @@ export function PlayInboxAction({
   row,
 }: ItemActionProps<JukeboxSong>): ReactNode {
   const play = usePlayScope();
+  const inboxLink = useOpenPane().to(inboxPane, {}, { mode: "root" });
   const playing = useInboxSongPlaying(row);
   const playable = playableOf(row);
   if (playable.kind === "dead") return null;
@@ -247,6 +254,7 @@ export function PlayInboxAction({
         return play({
           query: { scope: { kind: "inbox" } },
           name: "Inbox",
+          link: inboxLink,
           startSongId: row.id,
         });
       }}

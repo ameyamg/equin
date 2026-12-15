@@ -3,7 +3,7 @@ import type { ServerPluginDefinition } from "@plugins/framework/plugins/server-c
 // Server-side YouTube: whether a video plays in an embed (oEmbed), and search
 // (yt-dlp, the `youtube-audio` dependency this plugin declares).
 export { checkOembed } from "./internal/oembed";
-export type { OembedCheck } from "./internal/oembed";
+export type { OembedCheck, OembedMeta } from "./internal/oembed";
 export { searchYouTube, searchYouTubeWith } from "./internal/search";
 export type { SearchOptions, YouTubeSearchResult } from "./internal/search";
 

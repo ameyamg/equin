@@ -5,6 +5,7 @@ import {
   type ActivePlayer,
   type Playback,
   type QueueSong,
+  type QueueSource,
 } from "../../core";
 import { PAGE_ID } from "./page";
 import { usePlayback, usePlaybackWrites } from "./playback";
@@ -22,11 +23,11 @@ import { peekController } from "./store";
  * page that does through the shared playback.
  */
 export interface JukeboxTransport {
-  /** Play `songs` from `start` — the queue becomes them, "Playing from `scope`". */
+  /** Play `songs` from `start` — the queue becomes them, "Playing from `source`". */
   playList(
     songs: readonly QueueSong[],
     start: number,
-    scope: string | null,
+    source: QueueSource | null,
   ): Promise<void>;
   /** Queue a song right after the one playing (plays now on an empty queue). */
   playNext(song: QueueSong): Promise<void>;
@@ -107,12 +108,12 @@ export function useJukeboxTransport(
     playing: music.playing,
     elsewhere,
     playingAnywhere: music.playing || elsewhere?.playing === true,
-    playList: async (songs, start, scope) => {
+    playList: async (songs, start, source) => {
       await writes.queue({
         kind: "play-list",
         songs: [...songs],
         start,
-        scope,
+        source,
       });
       if (!soundsElsewhere()) music.play();
     },

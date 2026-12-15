@@ -1,6 +1,6 @@
 {
-  "id": "96aa5c7f-2c24-4b93-98e9-7ea2928c8405",
-  "prevId": "590d226d-379c-46a4-8960-6ce6db71168d",
+  "id": "b80738d0-73e4-42a2-8767-7f8c0951ee61",
+  "prevId": "96aa5c7f-2c24-4b93-98e9-7ea2928c8405",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6640,6 +6640,18 @@
         "oembed_checked_at": {
           "name": "oembed_checked_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "channel": {
+          "name": "channel",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         }

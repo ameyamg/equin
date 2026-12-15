@@ -244,7 +244,7 @@ export function JukeboxPlayer({
       kind: "play-list",
       songs: shuffled(librarySongs),
       start: 0,
-      scope: LIBRARY_SCOPE_NAME,
+      source: { name: LIBRARY_SCOPE_NAME, href: null },
     });
   }, [librarySongs, playing, empty, transport, writes]);
 

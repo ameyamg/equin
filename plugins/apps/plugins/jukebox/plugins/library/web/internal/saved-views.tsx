@@ -3,6 +3,7 @@ import {
   Pane,
   PaneChrome,
   defineRoute,
+  useOpenPane,
 } from "@plugins/primitives/plugins/pane/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
@@ -112,6 +113,7 @@ function SavedViewSongs({
   ctx: SavedViewContext;
 }): ReactNode {
   const { artistLink } = useLibraryLinks();
+  const openPane = useOpenPane();
   const view = SAVED_VIEWS[viewId];
   const where = useMemo(() => savedViewFilter(viewId, ctx), [viewId, ctx]);
   const count = useLive(jukeboxSongs, { count: true, where });
@@ -119,9 +121,10 @@ function SavedViewSongs({
     () => ({
       scope: { kind: "view", viewId },
       name: view.title(ctx.now),
+      link: openPane.to(savedViewPane, { viewId }, { mode: "root" }),
       artistLink,
     }),
-    [viewId, view, ctx.now, artistLink],
+    [viewId, view, ctx.now, openPane, artistLink],
   );
   return (
     <SongView

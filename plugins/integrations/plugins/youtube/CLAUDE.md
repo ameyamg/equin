@@ -209,6 +209,7 @@ calls the controller makes; `@types/youtube` is not a dependency.
   - Uses: `integrations/billing.defineExternalService`
   - Exports (types):
     - `OembedCheck`
+    - `OembedMeta`
     - `SearchOptions`
     - `YouTubeSearchResult`
   - Exports (values):

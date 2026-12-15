@@ -109,6 +109,10 @@ export const _jukeboxVideos = pgTable("jukebox_videos", {
   /** The HTTP status oEmbed answered, also the ones that say nothing. */
   oembedCode: integer("oembed_code"),
   oembedCheckedAt: timestamp("oembed_checked_at", { withTimezone: true }),
+  /** The video's title as oEmbed last named it; null until a 200 named it. */
+  title: text("title"),
+  /** The channel that posted it, as oEmbed last named it. */
+  channel: text("channel"),
 });
 
 /**

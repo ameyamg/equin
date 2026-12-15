@@ -1,7 +1,7 @@
 // ── The play queue, as a pure step over its state ────────────────────────────
 //
-// What plays: a list of songs and the one playing, the scope it was started
-// from ("Playing from Electro"), and — once the queue has run out with
+// What plays: a list of songs and the one playing, the view it was started
+// from ("Playing from Electro", a link back to it), and — once the queue has run out with
 // autoplay on — YouTube's Mix after its last song. The Mix itself (its picks,
 // the one playing) is the YouTube player's; the queue only knows it plays one
 // and after which song.
@@ -13,6 +13,14 @@ export interface QueueSong {
   readonly title: string;
   readonly artist: string | null;
   readonly youtubeId: string;
+}
+
+/** Where a queue was started from: its name, and the view that shows it. */
+export interface QueueSource {
+  /** "Playing from `name`". */
+  readonly name: string;
+  /** The app URL of the view it was started from; null when no view shows it. */
+  readonly href: string | null;
 }
 
 export interface QueueEntry {
@@ -27,8 +35,8 @@ export interface QueueState {
   readonly entries: readonly QueueEntry[];
   /** The entry playing (or held paused); -1 while the queue is empty. */
   readonly index: number;
-  /** Where the queue was started from, in words; null for a hand-built queue. */
-  readonly scope: string | null;
+  /** Where the queue was started from; null for a hand-built queue. */
+  readonly source: QueueSource | null;
   /** YouTube's Mix plays after the queue's last song (`seed`). */
   readonly mix: { readonly seed: QueueSong } | null;
   readonly nextKey: number;
@@ -37,7 +45,7 @@ export interface QueueState {
 export const EMPTY_QUEUE: QueueState = {
   entries: [],
   index: -1,
-  scope: null,
+  source: null,
   mix: null,
   nextKey: 0,
 };
@@ -62,7 +70,7 @@ export function playList(
   state: QueueState,
   songs: readonly QueueSong[],
   start: number,
-  scope: string | null,
+  source: QueueSource | null,
 ): QueueState {
   if (songs.length === 0) throw new Error("queue: nothing to play");
   if (start < 0 || start >= songs.length) {
@@ -71,7 +79,7 @@ export function playList(
   return {
     entries: entriesOf(songs, state.nextKey),
     index: start,
-    scope,
+    source,
     mix: null,
     nextKey: state.nextKey + songs.length,
   };
@@ -91,7 +99,7 @@ export function enqueue(
   const entry: QueueEntry = { key: state.nextKey, song, refused: false };
   const nextKey = state.nextKey + 1;
   if (state.entries.length === 0) {
-    return { entries: [entry], index: 0, scope: null, mix: null, nextKey };
+    return { entries: [entry], index: 0, source: null, mix: null, nextKey };
   }
   if (state.mix !== null) {
     return {

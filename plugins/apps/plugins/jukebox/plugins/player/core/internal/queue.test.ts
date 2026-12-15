@@ -20,10 +20,13 @@ const song = (n: number): QueueSong => ({
 const three = [song(1), song(2), song(3)];
 
 describe("playList", () => {
-  it("starts at the given song, with its scope", () => {
-    const s = playList(EMPTY_QUEUE, three, 1, "Electro");
+  it("starts at the given song, with its source", () => {
+    const s = playList(EMPTY_QUEUE, three, 1, {
+      name: "Electro",
+      href: "/jukebox/tag/t1",
+    });
     expect(currentEntry(s)?.song.id).toBe("jsong-2");
-    expect(s.scope).toBe("Electro");
+    expect(s.source).toEqual({ name: "Electro", href: "/jukebox/tag/t1" });
     expect(s.mix).toBeNull();
   });
   it("refuses an empty list or a start outside it", () => {

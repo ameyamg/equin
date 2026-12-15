@@ -1,15 +1,18 @@
 import { currentOfWindow } from "../../core";
 import { usePlayback } from "./playback";
 import { useJukeboxTransport } from "./transport";
-import type { QueueSong } from "../../core";
+import type { QueueSong, QueueSource } from "../../core";
 
 /** What the library starts playback with, and what it marks as playing. */
 export interface JukeboxPlayer {
-  /** Play `songs` from `start`: the queue becomes them, "Playing from `scope`". */
+  /**
+   * Play `songs` from `start`: the queue becomes them, "Playing from
+   * `source.name`" — its title in the player bar opens `source.href`.
+   */
   playList(
     songs: readonly QueueSong[],
     start: number,
-    scope: string,
+    source: QueueSource,
   ): Promise<void>;
   /** Queue a song right after the one playing (plays now on an empty queue). */
   playNext(song: QueueSong): Promise<void>;

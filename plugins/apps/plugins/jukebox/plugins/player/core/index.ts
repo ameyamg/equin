@@ -10,6 +10,7 @@ export {
   type Advance,
   type QueueEntry,
   type QueueSong,
+  type QueueSource,
   type QueueState,
 } from "./internal/queue";
 export { playableOf, type Playable } from "./internal/queue-song";

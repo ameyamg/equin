@@ -10,15 +10,15 @@
     - `ConfigV2.WebRegister` "config"
     - `BackgroundMusic.Source` "jukebox"
     - `JukeboxShell.BottomBar` → `PlayerBar`
-  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 42 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `integrations/youtube` ×5
     - `apps/jukebox/library-core` ×3
     - `config_v2` ×3
+    - `apps-core/tabs` ×2
     - `infra/endpoints` ×2
     - `music/background` ×2
     - `network/live/live-state` ×2
     - `primitives/latest-ref` ×2
-    - `apps-core/tabs.useSurfaceShown`
     - `apps/jukebox/shell.JukeboxShell`
     - `media/media-session.useMediaSession`
     - `network/live/optimistic-mutation.useAwaitResourceWrite`
@@ -33,6 +33,8 @@
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.Button`
+    - `primitives/css/yield.yieldClass`
+    - `primitives/dom/scroll-reveal.useRevealOnActive`
     - `primitives/icon-button.IconButton`
     - `primitives/networking.useTransport`
     - `primitives/overlay/popover.InlinePopover`
@@ -83,6 +85,7 @@
     - `QueueOp`
     - `QueueOutcome`
     - `QueueSong`
+    - `QueueSource`
     - `QueueState`
     - `QueueWindow`
   - Exports (values):

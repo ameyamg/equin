@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useRevealOnActive } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import { youtubeThumbnailUrl } from "@plugins/integrations/plugins/youtube/core";
 import { useLive } from "@plugins/network/plugins/live/web";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
@@ -8,7 +9,12 @@ import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { useConfig } from "@plugins/config_v2/web";
-import { jukeboxSongs } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
+import {
+  jukeboxSongs,
+  jukeboxVideoNames,
+  VIDEO_NAMES_MAX,
+  type VideoName,
+} from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import { jukeboxPlayerConfig } from "../../shared/config";
 import { matchResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { usePlayerState } from "../internal/pick-state";
@@ -20,10 +26,13 @@ import type { JukeboxTransport } from "../internal/transport";
 const SHOWN = 60;
 
 /**
- * The queue panel: up next from the song playing (a refused one marked
- * "Not playable", skipped), a click plays an entry, and the tail says the Mix
- * follows with Autoplay on. In the Mix: its picks from the one playing, each
- * "In your library" or "From YouTube", a click plays it.
+ * The queue panel, opened at the song playing: what already played above it
+ * (the served window's entries before it — a refused one marked "Not
+ * playable", skipped), then up next from it; a click plays an entry, and the
+ * tail says the Mix follows with Autoplay on. In the Mix: the queue's played
+ * songs and the Mix's picks before the one playing, then its picks from it,
+ * each named as YouTube names it (its library title when it is a song), a
+ * click plays it.
  */
 export function QueuePanel({
   transport,
@@ -35,36 +44,47 @@ export function QueuePanel({
   return matchResource(read, {
     loading: () => null,
     ready: ({ queue }) => {
+      // The served window starts at `offset`; `at` is the entry playing in it.
+      const at = Math.max(queue.index - queue.offset, 0);
+      const entries = queue.entries.map((entry, i) => ({
+        entry,
+        index: queue.offset + i,
+      }));
+      const entryRow = ({ entry, index }: (typeof entries)[number]) => (
+        <QueueRow
+          key={entry.key}
+          youtubeId={entry.song.youtubeId}
+          title={entry.song.title}
+          sub={
+            entry.refused
+              ? "Not playable — skipped"
+              : (entry.song.artist ?? "Unknown artist")
+          }
+          current={queue.mix === null && index === queue.index}
+          dimmed={entry.refused}
+          onPlay={() => void transport.jump(entry.key)}
+        />
+      );
       if (queue.mix !== null) {
+        // The queue rests on the Mix's seed: it played, with all before it.
         return (
-          <MixPicks seedTitle={queue.mix.seed.title} transport={transport} />
+          <MixPicks
+            seedTitle={queue.mix.seed.title}
+            played={entries.slice(0, at + 1).map(entryRow)}
+            transport={transport}
+          />
         );
       }
-      // The served window starts at `offset`; up next is from the entry playing.
-      const at = Math.max(queue.index - queue.offset, 0);
-      const upNext = queue.entries
-        .map((entry, i) => ({ entry, index: queue.offset + i }))
-        .slice(at, at + SHOWN);
+      const source = queue.source;
       return (
         <Stack gap="none">
-          <PanelHeading>
-            Up next{queue.scope !== null ? ` · ${queue.scope}` : ""}
-          </PanelHeading>
-          {upNext.map(({ entry, index }) => (
-            <QueueRow
-              key={entry.key}
-              youtubeId={entry.song.youtubeId}
-              title={entry.song.title}
-              sub={
-                entry.refused
-                  ? "Not playable — skipped"
-                  : (entry.song.artist ?? "Unknown artist")
-              }
-              current={index === queue.index}
-              dimmed={entry.refused}
-              onPlay={() => void transport.jump(entry.key)}
-            />
-          ))}
+          <Played>{entries.slice(0, at).map(entryRow)}</Played>
+          <OpenedHere>
+            <PanelHeading>
+              Up next{source !== null ? ` · ${source.name}` : ""}
+            </PanelHeading>
+          </OpenedHere>
+          {entries.slice(at, at + SHOWN).map(entryRow)}
           {autoplay ? (
             <PanelHeading>∞ Then YouTube's Mix keeps playing</PanelHeading>
           ) : null}
@@ -74,86 +94,161 @@ export function QueuePanel({
   });
 }
 
+/** What already played, under its heading; nothing when nothing did. */
+function Played({ children }: { children: ReactNode[] }): ReactNode {
+  if (children.length === 0) return null;
+  return (
+    <>
+      <PanelHeading>Played</PanelHeading>
+      {children}
+    </>
+  );
+}
+
+/** Where the panel opens: scrolled to the top, past what already played. */
+function OpenedHere({ children }: { children: ReactNode }): ReactNode {
+  const ref = useRevealOnActive(true, {
+    revealOnMount: true,
+    block: "start",
+    scope: "nearest",
+  });
+  return <div ref={ref}>{children}</div>;
+}
+
 function MixPicks({
   seedTitle,
+  played,
   transport,
 }: {
   seedTitle: string;
+  /** The queue's rows that played before the Mix, its seed last. */
+  played: ReactNode[];
   transport: JukeboxTransport;
 }): ReactNode {
   const controller = usePlayerController();
   const pick = usePlayerState(controller);
   const playlist = pick.kind === "loading" ? null : pick.playlist;
   // The Mix's picks are known only on the page playing it.
-  if (controller === null) {
+  if (controller === null || playlist === null) {
     return (
-      <PanelHeading>
-        YouTube's Mix after “{seedTitle}” plays on the page playing it
-      </PanelHeading>
+      <Stack gap="none">
+        <Played>{played}</Played>
+        <OpenedHere>
+          <PanelHeading>
+            {controller === null
+              ? `YouTube's Mix after “${seedTitle}” plays on the page playing it`
+              : `Finding what YouTube plays after “${seedTitle}”…`}
+          </PanelHeading>
+        </OpenedHere>
+      </Stack>
     );
   }
-  if (playlist === null) {
-    return (
-      <PanelHeading>
-        Finding what YouTube plays after “{seedTitle}”…
-      </PanelHeading>
-    );
-  }
+  // The Mix's 0 is the seed itself, already listed as the queue's last.
   const picks = playlist.ids
     .map((id, index) => ({ id, index }))
-    .slice(playlist.index, playlist.index + SHOWN);
+    .slice(1, playlist.index + SHOWN);
+  const before = picks.filter((p) => p.index < playlist.index);
+  const from = picks.filter((p) => p.index >= playlist.index);
   return (
-    <Stack gap="none">
-      <PanelHeading>Up next · YouTube Mix after “{seedTitle}”</PanelHeading>
-      <KnownPicks ids={picks.map((p) => p.id)}>
-        {(known) =>
-          picks.map(({ id, index }) => {
-            const song = known.get(id);
-            const current = index === playlist.index;
-            return (
-              <QueueRow
-                key={`${index}-${id}`}
-                youtubeId={id}
-                title={
-                  song?.title ??
-                  (current && pick.kind === "ready" && pick.title !== null
-                    ? pick.title
-                    : "From YouTube")
-                }
-                sub={
-                  song !== undefined ? "In your library" : "Not in your library"
-                }
-                current={current}
-                dimmed={false}
-                onPlay={() => transport.playMixAt(index)}
-              />
-            );
-          })
-        }
-      </KnownPicks>
-    </Stack>
+    <PickNames ids={picks.map((p) => p.id)}>
+      {(names) => {
+        const pickRow = ({ id, index }: (typeof picks)[number]) => {
+          const current = index === playlist.index;
+          const name = names.of(id);
+          return (
+            <QueueRow
+              key={`${index}-${id}`}
+              youtubeId={id}
+              title={
+                name?.title ??
+                (current && pick.kind === "ready" && pick.title !== null
+                  ? pick.title
+                  : names.loading
+                    ? "…"
+                    : "A YouTube video")
+              }
+              sub={
+                name === undefined
+                  ? "From YouTube"
+                  : name.inLibrary
+                    ? "In your library"
+                    : name.channel
+              }
+              current={current}
+              dimmed={false}
+              onPlay={() => transport.playMixAt(index)}
+            />
+          );
+        };
+        return (
+          <Stack gap="none">
+            <Played>{[...played, ...before.map(pickRow)]}</Played>
+            <OpenedHere>
+              <PanelHeading>
+                Up next · YouTube Mix after “{seedTitle}”
+              </PanelHeading>
+            </OpenedHere>
+            {from.map(pickRow)}
+          </Stack>
+        );
+      }}
+    </PickNames>
   );
 }
 
-/** The Mix's picks that are library songs, by YouTube id (read live). */
-function KnownPicks({
+/** What a Mix pick is called: its library title when it is a song, else YouTube's. */
+interface PickName {
+  readonly title: string;
+  readonly channel: string;
+  readonly inLibrary: boolean;
+}
+
+interface PickNamesRead {
+  /** Its name, or undefined: not known (yet, while `loading`). */
+  of(id: string): PickName | undefined;
+  readonly loading: boolean;
+}
+
+/**
+ * The Mix's picks named, by YouTube id (both read live): a library song by
+ * its own title, any other video as YouTube names it (`jukebox.video-names`).
+ */
+function PickNames({
   ids,
   children,
 }: {
   ids: readonly string[];
-  children: (known: ReadonlyMap<string, { title: string }>) => ReactNode;
+  children: (names: PickNamesRead) => ReactNode;
 }): ReactNode {
+  const asked = [...new Set(ids)].slice(0, VIDEO_NAMES_MAX);
   const songs = useLive(jukeboxSongs, {
-    where: { youtubeId: { in: [...ids] } },
-    limit: SHOWN,
+    where: { youtubeId: { in: asked } },
+    limit: VIDEO_NAMES_MAX,
   });
-  const known = new Map<string, { title: string }>();
+  const youtube = useLive(jukeboxVideoNames, { ids: asked });
+  const library = new Map<string, string>();
   if (songs.status === "ready") {
     for (const s of songs.data) {
-      if (s.youtubeId !== null) known.set(s.youtubeId, { title: s.title });
+      if (s.youtubeId !== null) library.set(s.youtubeId, s.title);
     }
   }
-  return children(known);
+  const named = new Map<string, VideoName>();
+  if (youtube.status === "ready") {
+    for (const n of youtube.data.names) named.set(n.videoId, n);
+  }
+  return children({
+    loading: songs.status === "loading" || youtube.status === "loading",
+    of: (id) => {
+      const yt = named.get(id);
+      const title = library.get(id);
+      if (title !== undefined) {
+        return { title, channel: yt?.channel ?? "", inLibrary: true };
+      }
+      return yt === undefined
+        ? undefined
+        : { title: yt.title, channel: yt.channel, inLibrary: false };
+    },
+  });
 }
 
 function PanelHeading({ children }: { children: ReactNode }): ReactNode {
