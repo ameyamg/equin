@@ -41,8 +41,20 @@
 
 /** What the owner keeps still. The scroller's offset is derived from it. */
 export type ScrollPosition<A> =
-  /** At the top: content inserted above shows. */
+  /**
+   * At the top: content inserted above shows. Only for a scroller that is at
+   * its start (offset 0) when the position is chosen, or asked for.
+   */
   | { kind: "start" }
+  /**
+   * The offset the scroller has, with nothing on screen to anchor on (no
+   * candidate while it is scrolled: a layout the anchor walk cannot read).
+   * Nothing is written; the browser's own anchoring keeps it at rest, and the
+   * next reader act or settle chooses again. Never `start`: falling back to
+   * the top turned such a layout into a snap to 0 at every settle (the
+   * website's iceberg, plan task 9).
+   */
+  | { kind: "held" }
   /** Following the end (a follower only: {@link OwnerState.follow}). */
   | { kind: "end" }
   | AnchorPosition<A>
@@ -503,8 +515,16 @@ function capture<A>(
     !follower && g.scrollTop <= halfDevicePx(g)
       ? null
       : chooseAnchor({ ...rest, pressed: null, opener: null });
-  if (choice === null) return { position: { kind: "start" }, room: null };
+  if (choice === null) return { position: unanchored(g), room: null };
   return { position: anchorAt(choice.candidate), room };
+}
+
+/**
+ * Where the owner stands with nothing to anchor on: the start only at the
+ * top, else the offset the scroller has ({@link ScrollPosition} `held`).
+ */
+function unanchored<A>(g: Geometry): ScrollPosition<A> {
+  return g.scrollTop <= halfDevicePx(g) ? { kind: "start" } : { kind: "held" };
 }
 
 /**
@@ -547,6 +567,11 @@ export function reconcile<A>(s: OwnerState<A>, frame: Frame<A>): Reconciled<A> {
         state: { ...s, room: null },
         write: distanceToEnd(g) > END_SLACK_PX ? { kind: "end" } : null,
       };
+    case "held":
+      return {
+        state: { ...s, room: keepRoom(s.room, g, g.scrollTop) },
+        write: null,
+      };
     case "offset": {
       const px = clamp(s.position.px, 0, maxScrollTop(g));
       return {
@@ -579,7 +604,7 @@ function reconcileAnchor<A>(
     // The anchor and its handover are gone: re-capture what is on screen
     // now. No write — where it should be is not known.
     const first = frame.firstOnScreen();
-    const next: ScrollPosition<A> = first ? anchorAt(first) : { kind: "start" };
+    const next: ScrollPosition<A> = first ? anchorAt(first) : unanchored(g);
     return {
       state: {
         ...s,

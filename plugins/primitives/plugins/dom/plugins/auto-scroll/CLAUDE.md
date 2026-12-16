@@ -112,12 +112,13 @@ grows the header above it), the website's Foundations page (`WebsiteChrome
 ownScroll`: the iceberg `actOn`s the piece it holds still — plan task 9), the
 Decisions inbox's detail pane (`PaneChrome ownScroll`: its Ask toggle's
 `keepInPlace` hands the toggle to the owner) and
-the `row-fold/scroller-folds` and `tag-tree/filter-sidebar` exhibits. Not the
+the `row-fold/scroller-folds`, `tag-tree/filter-sidebar`,
+`decisions/ask-in-scroller` and `scroll/unanchored` exhibits. Not the
 app sidebar: its lists are DataViews, windowed past a row count (task 7);
 `resize-anchor` still keeps them across a form change.
 
 **Position is state** (`start` | `end` | `anchor` with the screen top it must
-keep, read once | `offset`). **Only reader input and declared navigations
+keep, read once | `offset` | `held`). **Only reader input and declared navigations
 change it** (`step`): a press (what was pressed is the anchor, a press
 claim), `actOn(el)`, Enter / Space on a control, a reader scroll and its
 settle, `announceNavigation` (a drive), find, an edit (ends an offset
@@ -194,6 +195,19 @@ the row above it), else the nearest preceding sibling at any level. A detached
 anchor is found again by its key, then through a region's `locate(key)`,
 at the offset it had inside its keyed row when last measured (never at the
 row's top; never measured inside it: gone, its heir takes over).
+
+**Nothing to anchor on is `held`, never the top.** A settle, a lost anchor
+or the first read that finds no candidate while the scroller is scrolled
+(its content all out of the flow, `aria-hidden` or a layout the walk cannot
+read) holds the offset it has: nothing is written, the browser's anchoring
+stays on, and the next reader act or settle chooses again. The scroller
+carries `data-scroll-unanchored` meanwhile, so such a layout shows in the
+DOM. `start` is only chosen at offset 0 (or asked for). Before, every such
+settle chose `start` and wrote 0: the website's iceberg snapped back to its
+top (plan task 9). Not a report yet: `clientLog` lives in `log-channels`,
+which imports this plugin, and a report needs a kind of its own.
+`e2e/anchor-invariant.ts`' `unanchored-settle` (css/scroll's
+`scroll/unanchored` exhibit: one absolutely positioned drawing) holds it.
 
 **The end room** is the marker as before (below: three other designs
 failed), now rendered by `<Scroll>` and moved only by the owner: raised in

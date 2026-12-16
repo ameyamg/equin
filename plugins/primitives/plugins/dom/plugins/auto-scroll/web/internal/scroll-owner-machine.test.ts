@@ -310,11 +310,20 @@ describe("step — settle", () => {
     expect(s.position).toEqual({ kind: "start" });
   });
 
-  test("an empty scroller is the start", () => {
+  test("an empty scroller at its top is the start", () => {
+    expect(
+      step(driving, {
+        t: "settle",
+        sight: sight({ firstOnScreen: null, geometry: geo({ scrollTop: 0 }) }),
+      }).position,
+    ).toEqual({ kind: "start" });
+  });
+
+  test("scrolled with nothing to anchor on, it holds the offset it has — never the start", () => {
     expect(
       step(driving, { t: "settle", sight: sight({ firstOnScreen: null }) })
         .position,
-    ).toEqual({ kind: "start" });
+    ).toEqual({ kind: "held" });
   });
 
   test("without a drive it is nothing", () => {
@@ -520,9 +529,15 @@ describe("reconcile — anchor", () => {
     expect(r.write).toBeNull();
     expect(anchorOf(r.state)).toMatchObject({ target: "x", wantedTop: 42 });
     expect(r.state.press).toBeNull();
+    // Nothing on screen: the offset it has is held (scrolled), the start
+    // only at the top.
     expect(reconcile(anchored("gone", 1), frame()).state.position).toEqual({
-      kind: "start",
+      kind: "held",
     });
+    expect(
+      reconcile(anchored("gone", 1), frame({ geometry: geo({ scrollTop: 0 }) }))
+        .state.position,
+    ).toEqual({ kind: "start" });
   });
 
   test("nothing is written while a drive is in flight", () => {
@@ -1483,5 +1498,101 @@ describe("reconcile — an anchor at rest at the very end raises no room", () =>
     expect(r.write).toBeNull();
     expect(r.state.room).toBeNull();
     expect(holdsClaim(r.state)).toBe(false);
+  });
+});
+
+describe("held — scrolled with no anchor candidate, the offset stays", () => {
+  const held: S = {
+    ...initialOwnerState<string>(),
+    position: { kind: "held" },
+  };
+
+  test("a settle with no candidate writes nothing, and stays held", () => {
+    const driving: S = {
+      ...anchored("old", 0),
+      drive: {
+        why: "reader",
+        fromEnd: false,
+        last: { distance: 900, movedDown: true },
+      },
+    };
+    const settled = step(driving, {
+      t: "settle",
+      sight: sight({ firstOnScreen: null, geometry: geo({ scrollTop: 1500 }) }),
+    });
+    expect(settled.position).toEqual({ kind: "held" });
+    const r = reconcile(settled, frame({ geometry: geo({ scrollTop: 1500 }) }));
+    expect(r.write).toBeNull();
+    expect(r.state.position).toEqual({ kind: "held" });
+  });
+
+  test("content resizing writes nothing", () => {
+    for (const scrollHeight of [1600, 3000, 9000]) {
+      const r = reconcile(
+        held,
+        frame({ geometry: geo({ scrollTop: 700, scrollHeight }) }),
+      );
+      expect(r.write).toBeNull();
+      expect(r.state.position).toEqual({ kind: "held" });
+    }
+  });
+
+  test("layout motion writes nothing, frame after frame", () => {
+    let s = held;
+    for (let i = 0; i < 10; i++) {
+      const r = reconcile(
+        s,
+        frame({ motion: true, now: i * 16, geometry: geo({ scrollTop: 700 }) }),
+      );
+      expect(r.write).toBeNull();
+      s = r.state;
+    }
+    expect(s.position).toEqual({ kind: "held" });
+  });
+
+  test("it keeps a room it holds, and never raises one", () => {
+    const r = reconcile(
+      { ...held, room: 1301 },
+      frame({ geometry: geo({ scrollTop: 500, scrollHeight: 1200 }) }),
+    );
+    expect(r.state.room).toBe(1301);
+    expect(reconcile(held, frame()).state.room).toBeNull();
+  });
+
+  test("it is no claim: the browser's anchoring stays on", () => {
+    expect(holdsClaim(held)).toBe(false);
+  });
+
+  test("an act with nothing to anchor on changes nothing; with a candidate it anchors", () => {
+    expect(
+      step(held, {
+        t: "act",
+        sight: sight({ firstOnScreen: null }),
+        now: 0,
+      }).position,
+    ).toEqual({ kind: "held" });
+    expect(
+      anchorOf(
+        step(held, {
+          t: "act",
+          sight: sight({ pressed: cand("p", 90) }),
+          now: 0,
+        }),
+      ).target,
+    ).toBe("p");
+  });
+
+  test("the next settle with a candidate anchors on it", () => {
+    const driving: S = {
+      ...held,
+      drive: {
+        why: "reader",
+        fromEnd: false,
+        last: { distance: 400, movedDown: false },
+      },
+    };
+    expect(
+      anchorOf(step(driving, { t: "settle", sight: sight() })).target,
+    ).toBe("first");
   });
 });

@@ -91,6 +91,12 @@ import {
 export const PIN_HEAD_ATTR = "data-pin-head";
 
 /**
+ * On an owned scroller while it holds its offset with nothing on screen to
+ * anchor on (the machine's `held`): a layout the anchor walk cannot read.
+ */
+const UNANCHORED_ATTR = "data-scroll-unanchored";
+
+/**
  * What a feature may ask of a scroller's owner. Nothing here takes a delta,
  * an anchor to keep or a snapshot: a compensation has no spelling.
  */
@@ -391,6 +397,7 @@ class Owner implements ScrollOwner {
     this.markerOffset = 0;
     if (this.madeMarker) this.marker.remove();
     s.removeAttribute(SCROLL_OWNED_ATTR);
+    s.removeAttribute(UNANCHORED_ATTR);
     if (owners.get(s) === this) owners.delete(s);
     this.ready = false;
     this.viewTop = null;
@@ -436,11 +443,12 @@ class Owner implements ScrollOwner {
           this.marker,
           view,
         );
-        if (first)
-          this.state = step(this.state, {
-            t: "restore",
-            position: anchorAt(first),
-          });
+        // Scrolled with nothing to anchor on: hold the offset it has,
+        // never the start (which would write 0).
+        this.state = step(this.state, {
+          t: "restore",
+          position: first ? anchorAt(first) : { kind: "held" },
+        });
       }
     }
     this.ready = true;
@@ -822,6 +830,12 @@ class Owner implements ScrollOwner {
   /** Phase 1: the browser's anchoring is off only while the owner holds a claim. */
   private syncAnchoring(): void {
     const s = this.scroller;
+    // Held with no anchor: said on the scroller, so a layout the anchor walk
+    // cannot read shows in the DOM (and to the e2e), not only as a scroll
+    // that does not keep the reader's row.
+    const unanchored = this.state.position.kind === "held";
+    if (unanchored !== s.hasAttribute(UNANCHORED_ATTR))
+      s.toggleAttribute(UNANCHORED_ATTR, unanchored);
     const claim = holdsClaim(this.state);
     if (claim && this.anchoring === null) {
       this.anchoring = s.style.overflowAnchor;

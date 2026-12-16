@@ -11,4 +11,11 @@ export default [
     widths: [900],
     load: () => import("./internal/follower"),
   }),
+  appExhibit({
+    id: "scroll/unanchored",
+    label:
+      "An owned scroller with nothing to anchor on (its one child out of the flow): scrolled and settled, it keeps its offset",
+    widths: [900],
+    load: () => import("./internal/unanchored"),
+  }),
 ];

@@ -107,8 +107,6 @@ interface Case {
    * whether its pin head (`data-pin-head`) is pinned at the scroller's top.
    */
   expect?: { label: string; pinned: boolean };
-  /** The window's height for the case, when the default would not scroll. */
-  height?: number;
 }
 
 const MAIL = "mail/thread";
@@ -212,17 +210,15 @@ const CASES: Case[] = [
     watchFirst: { among: ".iceberg-item:not(.ghost)", below: 0.4 },
   },
   {
-    // The Decisions inbox's detail pane (owned): the Ask toggle opens the
-    // chat ABOVE itself; keepInPlace hands the toggle to the owner (plan
-    // task 9). Reads the worktree's own decisions (an OPEN one, long
-    // enough to scroll: a closed one draws no Ask), writes nothing.
+    // A decision card in an owned scroller (the Decisions inbox's detail
+    // pane is one): the Ask toggle opens the chat ABOVE itself and
+    // keepInPlace hands the toggle to the owner (plan task 9). Fixture data.
     name: "decision-ask-open",
-    path: "/agents/decisions/decision/dec-1797383258-382yi9",
-    marker: '[data-scroller].part-scroll button[aria-label^="Ask about"]',
-    scroller:
-      '[data-scroller].part-scroll:has(button[aria-label^="Ask about"])',
+    exhibit: "decisions/ask-in-scroller",
+    marker: '[data-decision-scroller] button[aria-label^="Ask about"]',
+    scroller: "[data-decision-scroller]",
     scrollTo: "end",
-    press: '[data-scroller].part-scroll button[aria-label^="Ask about"]',
+    press: '[data-decision-scroller] button[aria-label^="Ask about"]',
   },
   {
     name: "image-grid-zoom",
@@ -570,6 +566,28 @@ const RELOAD_CASES: ReloadCase[] = [
   },
 ];
 
+interface SettleCase {
+  name: string;
+  exhibit: string;
+  scroller: string;
+  scrollTo: number;
+}
+
+/**
+ * A scroller whose owner has nothing on screen to anchor on: scrolled and
+ * settled, it keeps the offset it has (`held`) — never the top. Before, a
+ * settle with no candidate chose the start and wrote 0 (the website's
+ * iceberg, plan task 9).
+ */
+const SETTLE_CASES: SettleCase[] = [
+  {
+    name: "unanchored-settle",
+    exhibit: "scroll/unanchored",
+    scroller: "[data-unanchored-scroller]",
+    scrollTo: 1500,
+  },
+];
+
 /** scrollTop of every painted frame for `ms`, from the first one with a scroller. */
 async function paintedOffsets(
   page: Page,
@@ -611,7 +629,11 @@ const dprs = arg("dpr") === undefined ? [2, 1] : [Number(arg("dpr"))];
 const only = arg("only");
 const out = arg("out");
 const cases = only === undefined ? CASES : CASES.filter((c) => c.name === only);
-if (cases.length === 0 && !RELOAD_CASES.some((c) => c.name === only))
+if (
+  cases.length === 0 &&
+  !RELOAD_CASES.some((c) => c.name === only) &&
+  !SETTLE_CASES.some((c) => c.name === only)
+)
   throw new Error(`no case named "${only}"`);
 
 await withBrowser(async (h) => {
@@ -623,10 +645,6 @@ await withBrowser(async (h) => {
     const tolerance = 1 / dpr;
     for (const c of cases) {
       const label = `${c.name} @${dpr}x`;
-      await page.setViewportSize({
-        ...VIEWPORT,
-        height: c.height ?? VIEWPORT.height,
-      });
       await boot(page, pathUrl(urlOf(c)), {
         marker: c.marker ?? c.press,
         timeoutMs: 60_000,
@@ -738,6 +756,50 @@ await withBrowser(async (h) => {
         `${label}: the reader's wheel moves it afterwards`,
         after < saved - 1,
         `scrollTop ${fmt(after)}`,
+      );
+      await page.setViewportSize(VIEWPORT);
+    }
+    for (const c of SETTLE_CASES) {
+      if (only !== undefined && only !== c.name) continue;
+      const label = `${c.name} @${dpr}x`;
+      await page.setViewportSize(VIEWPORT);
+      await boot(page, pathUrl(urlOf(c)), {
+        marker: c.scroller,
+        timeoutMs: 60_000,
+        settleMs: 1000,
+      });
+      await tagScroller(page, c.scroller);
+      const at = await wheelTo(page, c.scrollTo);
+      if (at < 1) {
+        r.fail(`${label}: the scroller is scrolled`, `scrollTop ${fmt(at)}`);
+        continue;
+      }
+      // Past the reader's settle: every painted frame for 1 s at the offset.
+      const tops = await paintedOffsets(page, c.scroller, 1000);
+      const off = tops.filter((t) => Math.abs(t - at) > tolerance);
+      r.ok(
+        `${label}: settled with nothing to anchor on, it keeps its offset (${fmt(at)} px) for 1 s`,
+        tops.length > 0 && off.length === 0,
+        `${off.length}/${tops.length} painted frames elsewhere; last ${fmt(tops.at(-1) ?? NaN)}`,
+      );
+      if (off.length > 0)
+        r.note(`  scrollTop per frame: ${tops.map(fmt).join(", ")}`);
+      r.ok(
+        `${label}: the owner says it holds with no anchor`,
+        await page.evaluate(() =>
+          (
+            window as unknown as { __scroller: HTMLElement }
+          ).__scroller.hasAttribute("data-scroll-unanchored"),
+        ),
+      );
+      // The window resizes: still nothing written.
+      await page.setViewportSize({ ...VIEWPORT, height: 700 });
+      const resized = await paintedOffsets(page, c.scroller, 600);
+      r.ok(
+        `${label}: a resize keeps it`,
+        resized.length > 0 &&
+          resized.every((t) => Math.abs(t - at) <= tolerance),
+        `scrollTop per frame: ${resized.map(fmt).join(", ")}`,
       );
       await page.setViewportSize(VIEWPORT);
     }
