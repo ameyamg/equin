@@ -15,7 +15,7 @@ import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
-import { keepInPlace } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { scrollOwnerOf } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import {
   useRevealOnActive,
   focusElement,
@@ -197,7 +197,12 @@ export function ImageGrid({
       const grid = gridRef.current;
       const scroller = scrollRef.current;
       if (!grid || !scroller) return;
-      keepInPlace(scroller, anchor(), () => tileVar.set(grid, `${tile}px`));
+      // A ⌘-scroll, a pinch or a zoom key is no press: the reader acts on the
+      // tile it resizes around, and the scroller's owner keeps that tile
+      // where it is on screen through the re-layout (before it paints).
+      const kept = anchor();
+      if (kept) scrollOwnerOf(scroller).actOn(kept);
+      tileVar.set(grid, `${tile}px`);
       setEdge((e) => Math.max(e, tileEdge(tile)));
     });
   }, [store, gridRef, anchor]);
@@ -261,6 +266,9 @@ export function ImageGrid({
       <Scroll
         ref={scrollRef}
         axis="y"
+        // Its owner keeps the tile a resize zooms around in place. Nothing
+        // is lost across a reload: the grid always opens fresh.
+        own
         className="relative size-full px-xl"
         style={{
           paddingTop: area?.top,

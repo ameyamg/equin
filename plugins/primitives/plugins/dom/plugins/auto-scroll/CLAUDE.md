@@ -46,9 +46,11 @@ element's on-screen top every frame for 500 ms: it must stay within one device
 pixel. A Done row leaving is replaced by the row before it; a header pressed
 while partly above the pane may come down once to its pinned place. Opening a
 message must leave the start of its body under its header. It runs at
-`deviceScaleFactor` 2 and 1 on two exhibits, no account, no writes: `mail/thread`
-(apps/mail/reader) and `row-fold/scroller-folds` (a section at the end of a
-scroller, Show fewer below its rows, a row leaving through row-fold).
+`deviceScaleFactor` 2 and 1 on three exhibits, no account, no writes: `mail/thread`
+(apps/mail/reader), `row-fold/scroller-folds` (a section at the end of a
+scroller, Show fewer below its rows, a row leaving through row-fold) and
+`image-viewer/grid` (a gesture that is no press: Control + wheel over a tile
+resizes the grid's tiles, and that tile must not move — `actOn`).
 
 ```bash
 ./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/anchor-invariant.ts \
@@ -80,7 +82,10 @@ It replaces every compensator below once they are migrated (plan tasks
 `OwnScrollersBelow`, or `useScrollOwner(el)` for a scroller not drawn by
 `<Scroll>`. Both opt-ins say `Compensates for: rollout` and go at task 11.
 Owned today: Mail's thread reader (`apps/mail/reader`, `<Scroll own>` — the
-two Mail bugs of 2026-12-15) and the `row-fold/scroller-folds` exhibit.
+two Mail bugs of 2026-12-15), the image viewer's grid (`overlay/image-viewer`,
+`<Scroll own>`: a ⌘-wheel, pinch, `+` / `−` or slider resize `actOn`s the
+tile it zooms around — plan task 6) and the `row-fold/scroller-folds`
+exhibit.
 
 **Position is state** (`start` | `end` | `anchor` with the screen top it must
 keep, read once | `offset`). **Only reader input and declared navigations

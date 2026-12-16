@@ -238,7 +238,7 @@ handler, the `?` sheet and the button tooltips all read.
     - `primitives/css/theme-boundary.ColorSchemeRegion`
     - `primitives/css/viewport-overlay.ViewportOverlay`
     - `primitives/css/yield.yieldClass`
-    - `primitives/dom/auto-scroll.keepInPlace`
+    - `primitives/dom/auto-scroll.scrollOwnerOf`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/media-element.playMedia`
     - `primitives/dom/web-storage.defineStore`

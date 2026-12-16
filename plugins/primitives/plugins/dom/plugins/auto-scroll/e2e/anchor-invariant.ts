@@ -8,13 +8,17 @@
  * Opening a message must also leave the start of its body under its header,
  * on screen.
  *
- * Two exhibits, no account and no writes:
+ * Three exhibits, no account and no writes:
  *  - `mail/thread` (apps/mail/reader): a static five-message thread, the
  *    first folded and long, the rest open, at 1728×963 — the shape of the
  *    two Mail bugs of 2026-12-15 (task-1797360286-y5s26r);
  *  - `row-fold/scroller-folds` (virtual-rows/row-fold): a collapsible
  *    section at the end of a scroller, "Show fewer" below its rows, a flat
- *    list row leaving (Done).
+ *    list row leaving (Done);
+ *  - `image-viewer/grid` (overlay/image-viewer): the viewer's grid of sixty
+ *    images, its tile size changed by a ⌘-wheel over a tile — a gesture that
+ *    is no press: the tile under the pointer (`actOn`) must not move
+ *    (plan task 6, task-1797374178-wrtolm).
  * Each case runs at deviceScaleFactor 2 and 1, on a fresh page.
  *
  * Each frame is read as PAINTED (a task queued from its animation callback,
@@ -71,8 +75,15 @@ interface Case {
   scroller: string;
   /** Where the scroller is put before the press: its end, or this many px down. */
   scrollTo: "end" | number;
-  /** The element pressed. */
+  /** The element pressed — or, for a `zoom`, the one the wheel is over. */
   press: string;
+  /**
+   * `zoom`: no press — Control held, a wheel notch up over `press`
+   * (the image grid's tile resize). The watch starts at the first wheel.
+   */
+  gesture?: "zoom";
+  /** What the exhibit's boot waits for, when `press` is drawn only later. */
+  marker?: string;
   /** The element watched: the pressed one when absent (a row staying in a leaver's place). */
   watch?: string;
   /** A message opened: the first line of its body must end under its header. */
@@ -156,6 +167,16 @@ const CASES: Case[] = [
     press: '[data-press="done:task-20"]',
     watch: '[data-row-key="task-19"]',
   },
+  {
+    name: "image-grid-zoom",
+    exhibit: "image-viewer/grid",
+    marker: '[aria-label="Grid of every image"]',
+    before: ['[aria-label="Grid of every image"]'],
+    scroller: ':has(> [aria-label="All images"])',
+    scrollTo: 300,
+    press: '[data-grid-tile="24"]',
+    gesture: "zoom",
+  },
 ];
 
 interface Sample {
@@ -170,6 +191,8 @@ interface Sample {
 
 interface Outcome {
   samples: Sample[];
+  /** The pressed element's width before and after (a zoom must resize it). */
+  width: { before: number; after: number };
   /** The opened body's first line top and the header's bottom, after the watch. */
   body: {
     lineTop: number;
@@ -216,13 +239,22 @@ async function wheelTo(page: Page, to: "end" | number): Promise<number> {
 }
 
 /**
- * Arms the per-frame sampler (it starts at the next pointerdown, the first
- * sample taken in the pointerdown itself), presses the visible part of
- * `press` with the mouse, and returns the samples and the body check.
+ * Control held, one wheel notch up: the image grid's tiles grow about ×1.35.
+ * One notch: each notch keeps the tile under the pointer THEN, and once the
+ * column count changes that is another tile than the one watched.
+ */
+const ZOOM_NOTCHES = 1;
+const ZOOM_DELTA = -30;
+
+/**
+ * Arms the per-frame sampler (it starts at the next pointerdown — or, for a
+ * zoom, wheel — the first sample taken in that event itself), presses the
+ * visible part of `press` with the mouse (or zooms over it), and returns the
+ * samples and the body check.
  */
 async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
   const point = await page.evaluate(
-    ({ press, watch, ms, expect }) => {
+    ({ press, watch, ms, expect, start }) => {
       const w = window as unknown as {
         __scroller: HTMLElement;
         __samples: Sample[] | null;
@@ -264,7 +296,7 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
       w.__samples = null;
       const samples: Sample[] = [];
       addEventListener(
-        "pointerdown",
+        start,
         () => {
           const t0 = performance.now();
           const take = () =>
@@ -309,25 +341,39 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
         },
         { capture: true, once: true },
       );
-      return { x: r.left + Math.min(r.width / 2, 120), y: (top + bottom) / 2 };
+      return {
+        x: r.left + Math.min(r.width / 2, 120),
+        y: (top + bottom) / 2,
+        width: r.width,
+      };
     },
     {
       press: c.press,
       watch: c.watch ?? null,
       ms: WATCH_MS,
       expect: c.expect ?? null,
+      start: c.gesture === "zoom" ? "wheel" : "pointerdown",
     },
   );
   await page.mouse.move(point.x, point.y);
-  await page.mouse.down();
-  await page.mouse.up();
+  if (c.gesture === "zoom") {
+    await page.keyboard.down("Control");
+    for (let i = 0; i < ZOOM_NOTCHES; i++) {
+      await page.mouse.wheel(0, ZOOM_DELTA);
+      await page.waitForTimeout(50);
+    }
+    await page.keyboard.up("Control");
+  } else {
+    await page.mouse.down();
+    await page.mouse.up();
+  }
   await page.waitForFunction(
     () =>
       (window as unknown as { __samples: Sample[] | null }).__samples !== null,
     null,
     { timeout: 5000 },
   );
-  return page.evaluate(
+  const { samples, body, widthAfter } = await page.evaluate(
     ({ press, bodyIn }) => {
       const w = window as unknown as {
         __scroller: HTMLElement;
@@ -356,10 +402,20 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
           viewportBottom: w.__scroller.getBoundingClientRect().bottom,
         };
       }
-      return { samples: w.__samples, body };
+      const after = document.querySelector(press);
+      return {
+        samples: w.__samples,
+        body,
+        widthAfter: after ? after.getBoundingClientRect().width : 0,
+      };
     },
     { press: c.press, bodyIn: c.bodyIn ?? null },
   );
+  return {
+    samples,
+    body,
+    width: { before: point.width, after: widthAfter },
+  };
 }
 
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
@@ -381,7 +437,7 @@ await withBrowser(async (h) => {
     for (const c of cases) {
       const label = `${c.name} @${dpr}x`;
       await boot(page, pathUrl(`/debug/exhibit-stage/${c.exhibit}`), {
-        marker: c.press,
+        marker: c.marker ?? c.press,
         timeoutMs: 60_000,
         settleMs: 1000,
       });
@@ -406,7 +462,14 @@ await withBrowser(async (h) => {
         r.fail(`${label}: the scroller is scrolled`, `scrollTop ${fmt(at)}`);
         continue;
       }
-      const { samples, body } = await pressAndWatch(page, c);
+      const { samples, body, width } = await pressAndWatch(page, c);
+      // A zoom that resized nothing tests nothing.
+      if (c.gesture === "zoom")
+        r.ok(
+          `${label}: the zoom resized the tile`,
+          width.after > width.before + 10,
+          `${fmt(width.before)} → ${fmt(width.after)} px wide`,
+        );
       if (out !== undefined) {
         await page.screenshot({ path: `${out}-${c.name}-${dpr}x.png` });
       }

@@ -69257,7 +69257,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/theme-boundary.ColorSchemeRegion`
               - `primitives/css/viewport-overlay.ViewportOverlay`
               - `primitives/css/yield.yieldClass`
-              - `primitives/dom/auto-scroll.keepInPlace`
+              - `primitives/dom/auto-scroll.scrollOwnerOf`
               - `primitives/dom/element-size.useResizeObserver`
               - `primitives/dom/media-element.playMedia`
               - `primitives/dom/web-storage.defineStore`
