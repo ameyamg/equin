@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from "react";
-import { assertNotOwned } from "./scroll-owner";
+import { ownerOfScroller } from "./scroll-owner";
 import { pageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
 import { findScrollParent } from "./internal/find-scroll-parent";
 import { findViewAnchor, type ViewAnchor } from "./internal/view-anchor";
@@ -110,6 +110,9 @@ interface Anchor {
  * offset while the old content is still in place; `componentDidUpdate`
  * re-measures it (one forced layout) and scrolls before paint. An anchor gone
  * after the commit (it was replaced) leaves the scroller alone.
+ *
+ * On a scroller the scroll owner owns it only draws the region's box: the
+ * owner keeps the reader's row (data-view's body, plan task 8).
  */
 export class KeepAnchorAcross extends Component<
   KeepAnchorAcrossProps,
@@ -133,7 +136,13 @@ export class KeepAnchorAcross extends Component<
     // before the stylesheet applies nothing has a box: no reader position to keep
     if (!pageStylesApplied()) return null;
     const scroller = findScrollParent(container);
-    assertNotOwned(scroller, "KeepAnchorAcross");
+    // On an owned scroller the owner keeps the region's rows by their key
+    // (the focused row first, placeholders — loaders — never): this
+    // correction would be a second writer. The region still draws its box.
+    // Compensates for: rollout — the region's own anchoring stays for the
+    // scrollers not owned yet, until plan task 11 owns every scroller and
+    // deletes it (task-1797374228-y9naxe).
+    if (ownerOfScroller(scroller) !== undefined) return null;
     const viewTop =
       scroller === document.scrollingElement
         ? 0

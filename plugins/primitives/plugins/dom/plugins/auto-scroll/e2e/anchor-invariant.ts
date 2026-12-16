@@ -134,6 +134,9 @@ interface Case {
 const MAIL = "mail/thread";
 const STAGE = "row-fold/scroller-folds";
 const WINDOW = "virtual-rows/owned-window";
+const DV = "data-view/owned-list";
+const dvRow = (stage: string, key: string) =>
+  `[data-stage="${stage}"] [data-row-key="${key}"]`;
 const header = (id: string) =>
   `[data-mail-message="${id}"] [aria-label$="this message"]`;
 
@@ -292,6 +295,54 @@ const CASES: Case[] = [
     press: '[data-press^="open-above:"]',
     windowed: { below: 60 },
   },
+  // A DataView in an owned scroller (Mail's Inbox, All Conversations: plan
+  // task 8), and the same list unowned — the body's own anchoring, the
+  // fold clock's hold — as the before. A press on a row is its Done.
+  ...(["list", "list-unowned", "table"] as const).flatMap((stage): Case[] => [
+    {
+      // The last row marked Done: the row before it stays where it is.
+      name: `dv-${stage}-done-end`,
+      exhibit: DV,
+      marker: dvRow(stage, "m1"),
+      scroller: `[data-stage="${stage}"]`,
+      scrollTo: "end",
+      press: dvRow(stage, "m600"),
+      watch: dvRow(stage, "m599"),
+    },
+    {
+      // The last day's section collapsed at the end of the list: its
+      // header (pinned, or partly above) stays where it lands.
+      name: `dv-${stage}-section-end`,
+      exhibit: DV,
+      marker: dvRow(stage, "m1"),
+      scroller: `[data-stage="${stage}"]`,
+      scrollTo: "end",
+      press: `[data-stage="${stage}"] [aria-expanded="true"]`,
+      windowed: { below: -40 },
+    },
+  ]),
+  {
+    // Rows of two heights measured as the reader wheels up a windowed table
+    // (its region an empty marker, its rows the grid's siblings).
+    name: "dv-table-wheel-up",
+    exhibit: DV,
+    marker: dvRow("table", "m1"),
+    scroller: '[data-stage="table"]',
+    scrollTo: 12000,
+    press: "",
+    watch: '[data-stage="table"] [data-row-key]',
+    wheelUp: { steps: 6, delta: 100 },
+  },
+  {
+    name: "dv-list-wheel-up",
+    exhibit: DV,
+    marker: dvRow("list", "m1"),
+    scroller: '[data-stage="list"]',
+    scrollTo: 12000,
+    press: "",
+    watch: '[data-stage="list"] [data-row-key]',
+    wheelUp: { steps: 6, delta: 100 },
+  },
   {
     name: "window-wheel-up",
     exhibit: WINDOW,
@@ -359,7 +410,17 @@ async function wheelTo(page: Page, to: "end" | number): Promise<number> {
   });
   await page.mouse.move(box.x, box.y);
   if (to === "end") {
-    await page.mouse.wheel(0, 20_000);
+    // Until the end stays reached: a long list (a paged DataView) is taller
+    // than one wheel, and grows as the reader nears its end.
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.wheel(0, 20_000);
+      await page.waitForTimeout(400);
+      const left = await page.evaluate(() => {
+        const s = (window as unknown as { __scroller: HTMLElement }).__scroller;
+        return s.scrollHeight - s.clientHeight - s.scrollTop;
+      });
+      if (left < 1) break;
+    }
   } else {
     // In notches: one big delta over a page that redraws as it scrolls (the
     // iceberg's berg) can be dropped whole.
@@ -468,12 +529,15 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
           const gapNow = (): number => {
             if (windowed === null) return 0;
             const v = sc.getBoundingClientRect();
-            const rows = [...sc.querySelectorAll("[data-virtual-key]")];
-            const region = rows[0]?.parentElement?.getBoundingClientRect();
-            if (!region) return v.height;
+            const holder =
+              sc.querySelector("[data-virtual-key]")?.parentElement;
+            const region = holder?.getBoundingClientRect();
+            if (!holder || !region) return v.height;
             const lo = Math.max(v.top, region.top);
             const hi = Math.min(v.bottom, region.bottom);
-            const spans = rows
+            // Every box drawn among the rows covers: a windowed table's rows
+            // are the grid's children beside its group headers (no key).
+            const spans = [...holder.children]
               .map((r) => r.getBoundingClientRect())
               .filter((r) => r.height > 0)
               .map((r) => [r.top, r.bottom] as const)
@@ -765,13 +829,16 @@ async function wheelUpAndWatch(
         __watched: HTMLElement;
       };
       const el = w.__watched;
-      // Re-found by its row name if the window re-created it.
+      // Re-found by its row name (or its DataView row key) if the window
+      // re-created it.
+      const name =
+        el.dataset.row === undefined
+          ? `[data-row-key="${el.dataset.rowKey}"]`
+          : `[data-row="${el.dataset.row}"]`;
       const row = el.isConnected
         ? el
-        : w.__scroller.querySelector<HTMLElement>(
-            `[data-row="${el.dataset.row}"]`,
-          );
-      if (!row) throw new Error(`the watched row ${el.dataset.row} is gone`);
+        : w.__scroller.querySelector<HTMLElement>(name);
+      if (!row) throw new Error(`the watched row ${name} is gone`);
       w.__watched = row;
       return {
         top: row.getBoundingClientRect().top,

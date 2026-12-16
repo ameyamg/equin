@@ -133,6 +133,7 @@ describe("step — act", () => {
   test("a press anchors the pressed element at its top now, with a claim", () => {
     const s = step(initialOwnerState<string>(), {
       t: "act",
+      reveal: true,
       sight: sight({ pressed: cand("row", 120, ["prev", 60]) }),
       now: 1000,
     });
@@ -152,6 +153,7 @@ describe("step — act", () => {
   test("pressed partly above the top: wanted at the top, the heir kept beside it", () => {
     const s = step(initialOwnerState<string>(), {
       t: "act",
+      reveal: true,
       sight: sight({ pressed: cand("header", -30, ["prev", -90]) }),
       now: 0,
     });
@@ -163,6 +165,17 @@ describe("step — act", () => {
     });
   });
 
+  test("acted on by no press (actOn: a zoom around a tile partly above the top): kept where it is, with the claim", () => {
+    const s = step(initialOwnerState<string>(), {
+      t: "act",
+      reveal: false,
+      sight: sight({ pressed: cand("tile", -30, ["prev", -90]) }),
+      now: 0,
+    });
+    expect(anchorOf(s).wantedTop).toBe(-30);
+    expect(holdsClaim(s)).toBe(true);
+  });
+
   test("the edge is the content edge: under a top padding, where a sticky header pins", () => {
     for (const [top, wanted] of [
       [-30, 12],
@@ -172,6 +185,7 @@ describe("step — act", () => {
     ] as const) {
       const s = step(initialOwnerState<string>(), {
         t: "act",
+        reveal: true,
         sight: sight({ pressed: cand("header", top), contentTop: 12 }),
         now: 0,
       });
@@ -182,6 +196,7 @@ describe("step — act", () => {
   test("pressed inside a pin head: the head is revealed whole, the press keeps its place in it", () => {
     const s = step(initialOwnerState<string>(), {
       t: "act",
+      reveal: true,
       sight: sight({
         pressed: cand("row", -28),
         pinHead: { ref: "head", top: -40, bottom: 12 },
@@ -199,6 +214,7 @@ describe("step — act", () => {
     for (const pressed of [tall, cand("row", 0), cand("row", 300)]) {
       const s = step(initialOwnerState<string>(), {
         t: "act",
+        reveal: true,
         sight: sight({ pressed }),
         now: 0,
       });
@@ -209,6 +225,7 @@ describe("step — act", () => {
   test("an act with nothing acted on re-captures without a claim", () => {
     const s = step(initialOwnerState<string>(), {
       t: "act",
+      reveal: true,
       sight: sight(),
       now: 0,
     });
@@ -221,6 +238,7 @@ describe("step — act", () => {
     expect(
       step(f, {
         t: "act",
+        reveal: true,
         sight: sight({ pressed: cand("card", 300) }),
         now: 0,
       }),
@@ -235,6 +253,7 @@ describe("step — act", () => {
       }),
       {
         t: "act",
+        reveal: true,
         sight: sight({ pressed: cand("b", 10) }),
         now: 0,
       },
@@ -555,6 +574,7 @@ describe("reconcile — the press claim", () => {
   const pressed = (): S =>
     step(initialOwnerState<string>(), {
       t: "act",
+      reveal: true,
       sight: sight({ pressed: cand("p", 100) }),
       now: 0,
     });
@@ -755,7 +775,13 @@ const FRAMES: Frame<string>[] = (() => {
 })();
 
 const INTENTS: Intent<string>[] = [
-  { t: "act", sight: sight({ pressed: cand("p", 300) }), now: 0 },
+  { t: "act", sight: sight({ pressed: cand("p", 300) }), now: 0, reveal: true },
+  {
+    t: "act",
+    sight: sight({ pressed: cand("p", -20) }),
+    now: 0,
+    reveal: false,
+  },
   { t: "reader-scroll", geometry: geo({ scrollTop: 300 }), movedDown: false },
   { t: "reader-scroll", geometry: geo({ scrollTop: 2190 }), movedDown: true },
   { t: "settle", sight: sight() },
@@ -1049,6 +1075,7 @@ describe("a browser at 2x, box at 43.25, height 858.84", () => {
     const press = cand("h5", b.topOf("h5")!);
     let s = step(initialOwnerState<string>(), {
       t: "act",
+      reveal: true,
       sight: sight({ pressed: press, geometry: b.geometry() }),
       now: 0,
     });
@@ -1090,6 +1117,7 @@ describe("a browser at 2x, box at 43.25, height 858.84", () => {
     expect(press.el.top).toBeLessThan(0);
     let s = step(initialOwnerState<string>(), {
       t: "act",
+      reveal: true,
       sight: sight({ pressed: press, geometry: b.geometry() }),
       now: 0,
     });
@@ -1114,6 +1142,7 @@ describe("a browser at 2x, box at 43.25, height 858.84", () => {
     const press = cand("h3", b.topOf("h3")!);
     let s = step(initialOwnerState<string>(), {
       t: "act",
+      reveal: true,
       sight: sight({ pressed: press, geometry: b.geometry() }),
       now: 0,
     });
@@ -1141,6 +1170,7 @@ describe("a browser at 2x, box at 43.25, height 858.84", () => {
     b.layout();
     let s = step(initialOwnerState<string>(), {
       t: "act",
+      reveal: true,
       sight: sight({
         pressed: cand("h3", b.topOf("h3")!),
         geometry: b.geometry(),
@@ -1435,6 +1465,7 @@ describe("follower — ported from `sticky-scroll-machine.test.ts` (plan task 10
   test("a click without a scroll changes nothing while following", () => {
     const clicked = step(following, {
       t: "act",
+      reveal: true,
       sight: sight({ pressed: cand("card", 300) }),
       now: 0,
     });
@@ -1682,6 +1713,7 @@ describe("held — scrolled with no anchor candidate, the offset stays", () => {
     expect(
       step(held, {
         t: "act",
+        reveal: true,
         sight: sight({ firstOnScreen: null }),
         now: 0,
       }).position,
@@ -1690,6 +1722,7 @@ describe("held — scrolled with no anchor candidate, the offset stays", () => {
       anchorOf(
         step(held, {
           t: "act",
+          reveal: true,
           sight: sight({ pressed: cand("p", 90) }),
           now: 0,
         }),

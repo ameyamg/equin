@@ -19,6 +19,10 @@ export const PlaceholderHeightContext = createContext<
  * row, so nothing of it reads as a value. Each carries its `key` as
  * `data-row-key`, so the viewport measures it like a row and reports it to
  * the read, which subscribes the page again once it is near the screen.
+ *
+ * `aria-busy`: it stands in for rows still to come and is replaced by them,
+ * so the scroll owner never keeps the reader's place by it while a real row
+ * is on screen (auto-scroll's anchor skips loaders).
  */
 export function PagePlaceholders(props: {
   placeholders: readonly DataViewPagePlaceholder[];
@@ -35,6 +39,7 @@ export function PagePlaceholders(props: {
       key={p.key}
       data-row-key={p.key}
       {...{ [PAGE_PLACEHOLDER_ATTR]: "" }}
+      aria-busy="true"
       // A page not loaded yet keeps its height in an icon rail too.
       {...railSpaceProps}
       style={{ height: heightOf(p) }}

@@ -232,7 +232,17 @@ export type Intent<A> =
    * `actOn(el)` gesture (⌘-wheel zoom), an activation key on the
    * focus-visible element, a press in a portal this scroller opened.
    */
-  | { t: "act"; sight: Sight<A>; now: number }
+  | {
+      t: "act";
+      sight: Sight<A>;
+      now: number;
+      /**
+       * A press or a key on it: one clipped at the top comes down once.
+       * `false` for `actOn` (a zoom around a tile, a toggle kept where it
+       * is): it stays where it is on screen, clipped or not.
+       */
+      reveal: boolean;
+    }
   /**
    * A scroll that is the reader's: one the reader-input detector explains
    * (wheel, touch, scroll keys, find, the scrollbar), and EVERY scroll the
@@ -416,9 +426,10 @@ export function step<A>(s: OwnerState<A>, intent: Intent<A>): OwnerState<A> {
       const at = anchorAt(choice.candidate);
       return {
         ...s,
-        position: acted
-          ? revealClipped(at, choice.candidate, intent.sight)
-          : at,
+        position:
+          acted && intent.reveal
+            ? revealClipped(at, choice.candidate, intent.sight)
+            : at,
         drive: null,
         press: acted
           ? { until: intent.now + PRESS_CLAIM_CAP_MS, disturbed: false }

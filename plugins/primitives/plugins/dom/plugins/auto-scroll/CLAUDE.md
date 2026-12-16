@@ -120,8 +120,11 @@ Decisions inbox's detail pane (`PaneChrome ownScroll`: its Ask toggle's
 `keepInPlace` hands the toggle to the owner) and
 the `row-fold/scroller-folds`, `tag-tree/filter-sidebar`,
 `decisions/ask-in-scroller`, `scroll/unanchored` and
-`virtual-rows/owned-window` exhibits. Not the
-app sidebar: its lists are DataViews, windowed past a row count (DataView's own anchoring is task 8);
+`virtual-rows/owned-window` exhibits, Mail's Inbox (`PaneScroll own`) and
+All Conversations (`PaneChrome ownScroll`) — DataView lists whose own
+anchoring (`KeepAnchorAcross`) stands down on an owned scroller, plan task
+8 — and the `data-view/owned-list` and `masonry/live-owned` exhibits. Not
+the app sidebar: its lists are DataViews too, not owned yet;
 `resize-anchor` still keeps them across a form change.
 
 **Position is state** (`start` | `end` | `anchor` with the screen top it must
@@ -176,7 +179,9 @@ collapsible's `PinnedFold` pinned or not), that head comes down whole, so
 the press lands where its head is about to pin. Such a head otherwise reaches
 its pinned place in steps — stuck as far as its still-short message lets it,
 then the rest as the message grows — and the owner chased each step
-(mail-open-first at 2x: +8, then +40).
+(mail-open-first at 2x: +8, then +40). An element acted on by no press (`actOn`:
+a zoom around a tile, a toggle kept in place) is kept where it is, clipped
+or not: the reader is not looking at it as something to open.
 
 **A correction is never repeated** (`afterWrite`). The write's effect on the
 anchor is read back in the same pass: an anchor that did not follow (a sticky
@@ -209,8 +214,11 @@ over). A keyed row placed out of the flow (a window's rows are `position:
 absolute`) still counts as on screen.
 
 **Windowed regions** (`locate(region, { attr, at, wrote })`; virtual-rows
-registers each window on an owned scroller): `at(key)` places a row the
-window does not draw (px from the region's top), and `wrote()` is called
+registers each window on an owned scroller, masonry each band): `at(key)` places a row the
+window does not draw (px from the region's top) — and names the region's
+rows: a keyed row outside every region (a windowed table's rows are the
+grid's siblings, its region an empty marker) belongs to the region with
+its `attr` whose `at(key)` places it, and `wrote()` is called
 after every write of the owner's, in its after-layout pass inside the commit
 before paint, so the window draws the rows the new offset shows in that
 frame — read at the next scroll event instead, a shift past its overscan
@@ -253,7 +261,14 @@ the reconcile, before its write, to what the anchor needs (device-pixel
 snapped, +1); lowered only by a reader scroll; released when the content
 reaches past it or at the top. Never raised for an offset the scroller
 already has (no write, no room). A grid scroller cannot be owned (the marker
-would take a cell): it throws.
+would take a cell): it throws. The marker is `owned-mark`'s
+`SCROLL_ROOM_ATTR`: nothing else moves it or puts anything in it
+(overscroll-hint's bounce did both — 354 px into empty room at the end of
+Mail's Inbox, task-1797374219-g6rkgs). While a bounce draws the content
+displaced (`SCROLL_BOUNCE_ATTR` on the scroller) the reconcile keeps nothing:
+it read the drawing as the anchor moving and raised the room past the end. A press, a
+settle or an `actOn` that comes meanwhile waits for the release, read from
+the layout at rest.
 
 **Browser anchoring, phase 1**: on at rest; `overflow-anchor: none` only while
 the owner holds a claim (a press claim, room, an offset restore, the end),
@@ -261,8 +276,9 @@ written by the owner alone.
 
 **One writer, loudly.** On an owned scroller every compensator throws
 `ScrollOwnedError` (`assertNotOwned`): `keepInPlace(After)`,
-`restoreScrollOffset` (top), `KeepScrollAcross`, `KeepAnchorAcross`,
-`scrollChainBy`, `holdScrollRoom` — and `keepInPlaceAfter`; `keepInPlace`
+`restoreScrollOffset` (top), `KeepScrollAcross`,
+`scrollChainBy`, `holdScrollRoom` — and `keepInPlaceAfter`. `KeepAnchorAcross`
+stands down (it still draws its region's box; below), and `keepInPlace`
 hands its anchor to the owner instead (`actOn`: its decision-card callers sit
 in a transcript, owned, and in the Decisions inbox, not yet). The reload keep
 does not throw: it hands its saved offset to the owner (`restore`, below).
@@ -384,6 +400,12 @@ marked with `anchorAttr` that is visible in the scroller (one also carrying
 `componentDidUpdate` finds the element of the same `anchorAttr` VALUE (content
 identity: it may be re-created) and scrolls by how far it moved. Acts only
 on a key change, so ordinary updates force no layout.
+
+**On an owned scroller it only draws the region's box** (`overflow-anchor:
+none` kept): the snapshot returns nothing and the owner keeps the reader's
+row (`Compensates for: rollout`, goes at plan task 11). It used to throw
+there; a DataView drawn in an owned pane (Mail's Inbox) renders it whatever
+its scroller.
 
 **It is the only anchoring inside its region.** It renders the region's box
 itself (a plain block `div`, handed to the caller through `hostRef`) with

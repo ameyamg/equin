@@ -64416,8 +64416,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ← `primitives.data-view`
           - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
           - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-        - Contributes: 153 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.WebRegister` ×143
+        - Contributes: 156 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.WebRegister` ×146
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
@@ -64755,8 +64755,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useViewRowCounts`
           - `wearsTimeInk`
       - Server:
-        - Contributes: 145 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.Register` ×143
+        - Contributes: 148 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.Register` ×146
           - `ids.kind` ×2
         - Uses:
           - `config_v2.getAllDescriptors`
@@ -65362,10 +65362,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `DataViewSlots.View` "Masonry" → `MasonryView`
               - `DataViewSlots.Setting` "data-view.masonry-zoom" → `ZoomSetting`
-            - Uses: 60 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md)
+            - Uses: 64 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md)
               - `primitives/data-view` ×32
+              - `primitives/dom/auto-scroll` ×5
               - `primitives/dom/focus-group` ×3
-              - `primitives/dom/auto-scroll` ×2
               - `primitives/dom/element-size` ×2
               - `primitives/dom/page-styles` ×2
               - `primitives/latest-ref` ×2
@@ -65384,6 +65384,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.cn`
+              - `primitives/dom/after-layout.commitInPhase`
               - `ui/icons.Icon`
             - Exports (types):
               - `MasonryStage`
@@ -65863,6 +65864,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit`
               - `primitives/data-view`
               - `primitives/data-view/list`
+              - `primitives/data-view/masonry`
               - `primitives/dom/auto-scroll`
               - `primitives/dom/auto-scroll/resize-anchor`
               - `primitives/dom/element-size`
@@ -66024,12 +66026,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Cross-plugin:
                 - Imported by:
                   - `primitives/collapsible`
+                  - `primitives/data-view/masonry`
                   - `primitives/dom/auto-scroll`
                   - `primitives/dom/auto-scroll/resize-anchor`
+                  - `primitives/dom/overscroll-hint`
               - Core:
                 - Exports (values):
+                  - `isBouncing`
                   - `isScrollOwned`
+                  - `isScrollRoom`
+                  - `SCROLL_BOUNCE_ATTR`
                   - `SCROLL_OWNED_ATTR`
+                  - `SCROLL_ROOM_ATTR`
             - **`reader-input`** — The one definition of "the reader acted on this scroller": listenForReaderInput(scope, onInput) reports a gesture (wheel, touchstart, touchmove), a press (pointerdown — the scrollbar's target is the scroller itself) and its release, a scroll key not typed into an editable (focus in scope or on the body), find (⌘F / Ctrl+F, page-wide) and, beside them, an edit (a key or beforeinput on an editable inside the scope — the reader working there, not a scroll, which only a pending reload restore acts on); createReaderWindow is whether a scroll now is the reader's: open from input (or their scroll) until READER_SETTLE_MS has passed AND a rendering update has run after it — a frame boundary, never a wall-clock bound between an input and its own scroll event (WebKit delivers that event at the next rendering update, however late). A leaf with no imports, so auto-scroll and its resize-anchor child (imported by ui-kit) share it without the cycle auto-scroll → ui-kit.
               - Cross-plugin:
                 - Imported by:

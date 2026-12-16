@@ -28,12 +28,18 @@ import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
 import {
   findScrollParent,
   keepInPlaceAfter,
+  watchScrollOwner,
+  type ScrollOwner,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { usePageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
 import {
   clientWidthPx,
   useResizeObserver,
 } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
-import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
+import {
+  useEventCallback,
+  useLatestRef,
+} from "@plugins/primitives/plugins/latest-ref/web";
 import {
   CardMeta,
   CoverFrame,
@@ -89,6 +95,7 @@ import { useMasonryLayout } from "../internal/use-masonry-layout";
 import { useMasonryWindow } from "../internal/use-masonry-window";
 import {
   createAnchorKeeper,
+  keepWithOwner,
   useZoomGestures,
   type AnchorKeeper,
   type ZoomAnchor,
@@ -216,7 +223,9 @@ export function MasonryView(props: DataViewRenderProps<unknown>): ReactNode {
         // A save hands the value back to the config: nothing moved.
         if (liveZoomOf(keep) === undefined || anchor.fresh()) return;
         const top = topTileOf(rootRef.current);
-        if (top) anchor.set(top);
+        if (!top) return;
+        anchor.set(top);
+        keepWithOwner(top.el);
       }),
     [keep, anchor],
   );
@@ -408,16 +417,38 @@ function MasonryBand({
   );
   const layout = placement.layout;
 
+  // On a scroller the scroll owner owns, the owner keeps the reader's tile
+  // by its key — drawn or not: the band is its region, placing every tile
+  // from the layout's numbers (`at`) — and the band writes nothing itself.
+  // Heard as the owner comes and goes: it attaches in a layout effect that
+  // may run after the band's first one.
+  const styled = usePageStylesApplied();
+  const [owner, setOwner] = useState<ScrollOwner | null>(null);
+  const ownerRef = useRef<ScrollOwner | null>(null);
+  useLayoutEffect(() => {
+    const band = bandRef.current;
+    if (!band || !styled) return;
+    return watchScrollOwner(findScrollParent(band), (next) => {
+      ownerRef.current = next;
+      setOwner(next);
+    });
+  }, [styled]);
+
   // Rows taken or lost above the reader grew or shrank the band above them:
   // scroll by as much, before paint, so the reader stays on what they were
   // looking at. Declared before the window, so it is cut at the new scroll.
   // Once per placement: an effect run again on the same one (a remount
   // keeping state, Fast Refresh) must not scroll by its `moved` twice.
+  // Owned, the tile the owner keeps moved by as much: it writes that.
+  // Compensates for: rollout — the band's own write stays for the scrollers
+  // not owned yet, until plan task 11 owns every scroller
+  // (task-1797374228-y9naxe).
   const scrolledFor = useRef<MasonryPlacement | null>(null);
   useLayoutEffect(() => {
     const band = bandRef.current;
     if (scrolledFor.current === placement) return;
     scrolledFor.current = placement;
+    if (ownerRef.current !== null) return;
     if (band && placement.moved !== 0) {
       keepInPlaceAfter(findScrollParent(band), placement.moved);
     }
@@ -425,7 +456,9 @@ function MasonryBand({
 
   // Keep the zoom's anchor tile where it was on screen: scroll by however far
   // the new layout moved it — before paint, so no frame shows the jump.
+  // Owned, the gesture handed that tile to the owner (`actOn`).
   const keepAnchor = useEventCallback(() => {
+    if (ownerRef.current !== null) return;
     const a = anchor.fresh();
     const band = bandRef.current;
     if (!a || !band) return;
@@ -438,15 +471,35 @@ function MasonryBand({
   });
   useLayoutEffect(() => keepAnchor(), [layout, keepAnchor]);
 
-  const range = useMasonryWindow(bandRef, layout, windowed);
+  const { range, redraw } = useMasonryWindow(bandRef, layout, windowed);
 
-  // The band's tiles that activate are its run of the focus walk, in data
+  // Each tile's index by its key: the owner's region places tiles by it, and
+  // the band's tiles that activate are its run of the focus walk, in data
   // order; the arrows read where each tile is from the layout's numbers (the
   // DOM is in order of top, and most tiles are not drawn).
   const indexOf = useMemo(
     () => new Map(keys.map((key, i) => [key, i])),
     [keys],
   );
+
+  // The band as the owner's region: a tile is placed by the layout's own
+  // numbers (never its rect, which a hover lift transforms), drawn or not,
+  // and the window is cut again for each of the owner's writes before paint.
+  const latestAt = useLatestRef((key: string): number | null => {
+    const i = indexOf.get(key);
+    return i === undefined ? null : layout.top[i]!;
+  });
+  useLayoutEffect(() => {
+    const band = bandRef.current;
+    if (owner === null || band === null) return;
+    const located = owner.locate(band, {
+      attr: "data-row-key",
+      at: (key) => latestAt.current(key),
+      wrote: redraw,
+    });
+    return () => located.release();
+  }, [owner, latestAt, redraw]);
+
   const rowActivation = ctx.rowActivation;
   const stopKeys = useMemo(
     () =>
@@ -675,7 +728,9 @@ function readerLineOf(band: HTMLElement | null): number | null {
  * The tile at the top of the screen, as a zoom's anchor: the first tile
  * whose bottom is below the scroller's top edge.
  */
-function topTileOf(root: HTMLElement | null): ZoomAnchor | null {
+function topTileOf(
+  root: HTMLElement | null,
+): (ZoomAnchor & { el: HTMLElement }) | null {
   if (!root) return null;
   const scroller = findScrollParent(root);
   const edge =
@@ -683,9 +738,9 @@ function topTileOf(root: HTMLElement | null): ZoomAnchor | null {
     scroller === document.documentElement
       ? 0
       : scroller.getBoundingClientRect().top;
-  let best: ZoomAnchor | null = null;
+  let best: (ZoomAnchor & { el: HTMLElement }) | null = null;
   // Tiles only: a page placeholder carries a row key too, and is in no band.
-  for (const el of root.querySelectorAll(
+  for (const el of root.querySelectorAll<HTMLElement>(
     "[data-row-key]:not([data-page-placeholder])",
   )) {
     const rect = el.getBoundingClientRect();
@@ -695,6 +750,7 @@ function topTileOf(root: HTMLElement | null): ZoomAnchor | null {
         key: el.getAttribute("data-row-key")!,
         clientTop: rect.top,
         at: performance.now(),
+        el,
       };
     }
   }

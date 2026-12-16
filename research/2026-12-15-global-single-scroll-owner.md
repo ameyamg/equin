@@ -222,6 +222,12 @@ Sizes: S under a day, M one to two, L three or more.
 Parallel: 0, 1, 2, 3. Then 4 alone. After 5: 6, 7 and 9 in parallel; 8 after 7;
 10 is one agent. 11 last.
 
+Task 8 found a third writer on owned scrollers: overscroll-hint's bounce
+moved the owner's room marker and hung its end anchor in it (354 px of empty
+room at the end of Mail's Inbox), and the owner read the displaced drawing
+as its anchor moving. The marker and a bouncing scroller are now marked
+(`owned-mark`): the bounce leaves the marker alone, the owner waits it out.
+
 Bug 2 is fixed at task 5. Bug 1 is expected fixed there too, but only task 2's
 report from the user's Chrome can confirm it.
 

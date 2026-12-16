@@ -3,12 +3,26 @@ import { findScrollParent } from "@plugins/primitives/plugins/dom/plugins/auto-s
 import { usePageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
 import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
 import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
+import { commitInPhase } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { masonryWindow, type MasonryLayout } from "../../core";
 
 /** The tiles a band draws: a range `[start, end)` of `layout.byTop`. */
 export interface TileRange {
   start: number;
   end: number;
+}
+
+/** A band's window, and how to cut it again now. */
+export interface MasonryWindow {
+  range: TileRange;
+  /**
+   * Cut the window for the scroller's offset now. The scroll owner calls it
+   * (through the band's region) right after its own write, in its
+   * after-layout pass: committed there (`commitInPhase`), the tiles the new
+   * offset shows are drawn before paint — at the scroll event's frame
+   * instead, a write past the overscan would paint a blank band first.
+   */
+  redraw(): void;
 }
 
 /** Drawn ahead of the screen on either side, in screens: one. A new window
@@ -33,7 +47,7 @@ export function useMasonryWindow(
   bandRef: RefObject<HTMLElement | null>,
   layout: MasonryLayout,
   enabled: boolean,
-): TileRange {
+): MasonryWindow {
   const n = layout.top.length;
   const [range, setRange] = useState<TileRange>(() => ({
     start: 0,
@@ -117,8 +131,14 @@ export function useMasonryWindow(
     { deps: [enabled, styled] },
   );
 
-  if (!enabled) return { start: 0, end: n };
-  return { start: Math.min(range.start, n), end: Math.min(range.end, n) };
+  const redraw = useEventCallback((): void => {
+    if (enabled) commitInPhase(measure);
+  });
+  if (!enabled) return { range: { start: 0, end: n }, redraw };
+  return {
+    range: { start: Math.min(range.start, n), end: Math.min(range.end, n) },
+    redraw,
+  };
 }
 
 function isDocumentScroller(el: HTMLElement): boolean {

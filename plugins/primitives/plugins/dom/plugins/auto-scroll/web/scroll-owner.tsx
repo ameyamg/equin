@@ -43,7 +43,11 @@ import {
   type ReaderInput,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
-import { SCROLL_OWNED_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
+import {
+  isBouncing,
+  SCROLL_OWNED_ATTR,
+  SCROLL_ROOM_ATTR,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
 import { announceNavigation, listenForNavigation } from "./announce-navigation";
 import { keptUnowned } from "./scroller-marks";
 import {
@@ -115,7 +119,9 @@ export interface ScrollOwner {
   revealOffset(top: number, options?: { behavior?: ScrollBehavior }): void;
   /**
    * The reader acts on `el` by a gesture that is no press (⌘-wheel zoom, a
-   * zoom key): it is kept where it is on screen through what follows.
+   * zoom key, a toggle kept in place): it is kept where it is on screen
+   * through what follows — clipped at the top too, never brought down as a
+   * pressed one is.
    */
   actOn(el: Element): void;
   /**
@@ -343,6 +349,8 @@ class Owner implements ScrollOwner {
   } | null = null;
   /** Intents decided at the next read (they need a rest sight), in arrival order. */
   private readonly pending = new Set<"settle" | "unfollow" | "edit">();
+  /** An act asked while a bounce drew the content displaced. */
+  private actWhenAtRest: { el: Element; reveal: boolean } | null = null;
   /** Bumped at detach: a read queued before it writes nothing after it. */
   private epoch = 0;
   /** The scroller's own inline `overflow-anchor` while we hold it at none. */
@@ -636,7 +644,7 @@ class Owner implements ScrollOwner {
           el !== this.marker &&
           this.scroller.contains(el)
         )
-          this.act(el, now);
+          this.act(el, now, true);
         return;
       }
       case "gesture":
@@ -652,7 +660,7 @@ class Owner implements ScrollOwner {
     const t = e.target;
     if (!(t instanceof HTMLElement) || t === this.scroller) return;
     if (t.isContentEditable || t.matches("input, textarea, select")) return;
-    this.act(t, performance.now());
+    this.act(t, performance.now(), true);
   }
 
   /**
@@ -688,14 +696,22 @@ class Owner implements ScrollOwner {
     this.reveal(target, { block: "start" });
   }
 
-  private act(el: Element, now: number): void {
+  private act(el: Element, now: number, reveal: boolean): void {
     if (!this.ready) return;
     const s = this.scroller;
+    // Pressed while a bounce draws the content displaced: its top read now
+    // is not its layout's. Acted on once the bounce lets go.
+    if (isBouncing(s)) {
+      this.actWhenAtRest = { el, reveal };
+      this.queue();
+      return;
+    }
     const view = viewOf(s);
     this.viewTop = view.top;
     this.intent({
       t: "act",
       now,
+      reveal,
       sight: {
         geometry: this.geometry(view),
         pressed: candidate(el, s, this.marker, view),
@@ -820,9 +836,18 @@ class Owner implements ScrollOwner {
     return null;
   }
 
-  /** The windowed region `row` is drawn in, if one registered. */
+  /**
+   * The windowed region `row` is drawn in, if one registered: the region
+   * holding its box, else the region that places its key (`at`). A region
+   * need not hold its rows: a windowed table's region is an empty marker at
+   * the head of its rows, which are its grid's siblings (data-table).
+   */
   private locatorOf(row: Element): Locator | null {
     for (const l of this.locators) if (l.region.contains(row)) return l;
+    const key = keyOf(row);
+    if (key === null || key.row !== row) return null;
+    for (const l of this.locators)
+      if (l.attr === key.attr && l.at(key.key) !== null) return l;
     return null;
   }
 
@@ -864,9 +889,22 @@ class Owner implements ScrollOwner {
     const view = viewOf(s);
     const g = this.geometry(view);
     const now = performance.now();
+    // A bounce draws the content displaced, its layout unmoved: nothing to
+    // keep, and nothing read now is where the layout has it. What is queued
+    // (a settle, an act) waits: the bounce's release puts the layers' styles
+    // back (a mutation), and the reconcile after it reads the layout at rest.
+    if (isBouncing(s)) return undefined;
     for (const t of [...this.pending])
       this.state = step(this.state, { t, sight: this.restSight(view, g) });
     this.pending.clear();
+    if (this.actWhenAtRest !== null) {
+      const { el, reveal } = this.actWhenAtRest;
+      this.actWhenAtRest = null;
+      if (s.contains(el)) {
+        this.act(el, now, reveal);
+        return undefined; // the act queued the reconcile that keeps it
+      }
+    }
     const motion = this.motions.size > 0 || layoutMotionRuns(s);
     const marker = this.marker;
     const viewMoved = this.viewTop === null ? 0 : view.top - this.viewTop;
@@ -1049,7 +1087,7 @@ class Owner implements ScrollOwner {
   actOn(el: Element): void {
     if (!this.scroller.contains(el) || el === this.scroller)
       throw new Error("scroll owner: actOn an element outside its scroller");
-    this.act(el, performance.now());
+    this.act(el, performance.now(), false);
   }
 
   locate(region: Element, window: WindowedRegion): LocatedRegion {
@@ -1180,7 +1218,7 @@ const MARKER_STYLE: CSSProperties = {
 function makeMarker(doc: Document): HTMLElement {
   const m = doc.createElement("div");
   m.setAttribute("aria-hidden", "true");
-  m.dataset.scrollRoom = "";
+  m.setAttribute(SCROLL_ROOM_ATTR, "");
   Object.assign(m.style, MARKER_STYLE);
   return m;
 }
@@ -1241,7 +1279,7 @@ export function OwnedScrollRoom(): ReactNode {
     <div
       ref={setMarker}
       aria-hidden="true"
-      data-scroll-room=""
+      {...{ [SCROLL_ROOM_ATTR]: "" }}
       style={MARKER_STYLE}
     />
   );

@@ -22,6 +22,11 @@
  *            WebKit delivers the scroll event at that late update (seen at
  *            300–400 ms on a loaded host, 15 ms on an idle one), and Chromium
  *            under load gets the same delay;
+ *  - end:    notches past the end leave the scroller at its end: no frame
+ *            shows it past the end or its scroll height grown (the
+ *            overscroll bounce once hung its end anchor in the owner's room
+ *            marker, which the owner then moved: 354 px into an empty room
+ *            and back, Mail's Inbox);
  *  - owned equals unowned for every case.
  *
  *   ./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/wheel-delivery.ts \
@@ -129,6 +134,54 @@ async function stream(page: Page): Promise<number> {
   return scrollTop(page);
 }
 
+/** At the end, 6 notches more: the furthest any painted frame went past it. */
+async function pastEnd(page: Page): Promise<{ px: number; why: string }> {
+  for (let i = 0; i < 12; i++) {
+    await page.mouse.wheel(0, 3000);
+    await page.waitForTimeout(100);
+  }
+  await page.waitForTimeout(LAND_MS);
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __sc: HTMLElement;
+      __past: number;
+      __on: boolean;
+    };
+    const sc = w.__sc;
+    const end = sc.scrollHeight - sc.clientHeight;
+    w.__past = 0;
+    w.__on = true;
+    const tick = () => {
+      const past = Math.max(
+        sc.scrollTop - end,
+        sc.scrollHeight - sc.clientHeight - end,
+      );
+      if (past > w.__past) {
+        w.__past = past;
+        const room = sc.querySelector<HTMLElement>("[data-scroll-room]");
+        (w as unknown as { __why: string }).__why =
+          `top ${sc.scrollTop - end}, height ${sc.scrollHeight - sc.clientHeight - end}, room top ${room?.style.top ?? "none"}`;
+      }
+      if (w.__on) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.wheel(0, NOTCH);
+    await page.waitForTimeout(LONG_TASK_MS + 150);
+  }
+  await page.waitForTimeout(LAND_MS);
+  return page.evaluate(() => {
+    const w = window as unknown as {
+      __past: number;
+      __on: boolean;
+      __why?: string;
+    };
+    w.__on = false;
+    return { px: Math.round(w.__past), why: w.__why ?? "" };
+  });
+}
+
 /** From deep, each notch up: how far the watched row moved, against the notch. */
 async function up(page: Page): Promise<string[]> {
   for (let i = 0; i < 30; i++) {
@@ -173,6 +226,7 @@ async function run(label: string, newPage: () => Promise<Page>) {
     down: {} as never,
     stream: {} as never,
     "long task": {} as never,
+    end: {} as never,
   };
   for (const stage of STAGES) {
     const at = (c: string) => `${label} ${c} — ${stage}`;
@@ -203,6 +257,17 @@ async function run(label: string, newPage: () => Promise<Page>) {
       at("up: each notch moves the row on screen by the notch"),
       off.length === 0,
       off.join("; "),
+    );
+    await page.close();
+
+    page = await newPage();
+    await open(page, stage);
+    const end = await pastEnd(page);
+    results.end![stage] = end.px;
+    r.ok(
+      at("end: notches past the end move nothing past it"),
+      end.px <= 1,
+      `${end.px} px past the end (${end.why})`,
     );
     await page.close();
 

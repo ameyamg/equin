@@ -181,6 +181,22 @@ never the surface box: moving the box would drag its clip over adjacent chrome.
   its end). If the anchor cannot reach
   the end without adding extent, the bounce is skipped rather than scroll the
   page.
+- **A scroll room marker is not content.** The 1px first child a scroller's
+  end is held by (`[data-scroll-room]`: the scroll owner's, or
+  `holdScrollRoom`'s) has its `top` written by its holder, so it is never a
+  moved layer nor the anchor's host (`isScrollRoom`, auto-scroll's
+  `owned-mark` core). Before, the bounce moved it and hung its anchor in it;
+  the owner then moved the marker, carrying the anchor a scroller's height
+  past the end, and the reader's next wheel scrolled 354 px into empty room
+  and back (Mail's Inbox, task-1797374219-g6rkgs).
+- **It says it is drawing.** While locked, the surface carries
+  `data-overscroll-bounce` (`SCROLL_BOUNCE_ATTR`, `owned-mark`): its boxes are
+  drawn displaced, its layout is not. The scroll owner keeps nothing while it
+  is set (it read the displaced rows as its anchor moving and raised its end
+  room 3 px past the end); the release puts the layers' styles back, and the
+  owner's next reconcile reads the layout at rest. Pinned in a real browser by
+  auto-scroll's `e2e/wheel-delivery.ts` ("end", owned and unowned, Chromium
+  and WebKit).
 
 `e2e/overscroll-hint-verify.ts` checks all three on synthetic surfaces, once a
 probe gesture has shown the hint is installed (its `Core.Root` controller can

@@ -1382,6 +1382,15 @@ const { pages, paging } = useLivePagesPaging(conversationsGone, {});
     recycled virtual rows scrolled whole pages. The paging footer under it opts out
     too: anchored on it, a page landing while the reader sat at the list's
     end pushed them down by its height and paged on and on.
+    **On a scroller the scroll owner owns** (`<PaneScroll own>`, `PaneChrome
+    ownScroll` — Mail's Inbox and All Conversations, plan task 8) the box is
+    only the box: `KeepAnchorAcross` stands down and the owner keeps the
+    reader's row by its key (a focused row first, else the first row on
+    screen; a placeholder is `aria-busy`, so never chosen while a real row
+    shows), finding an undrawn row through the windows' `locate`. A table's
+    window region is an empty marker beside its rows: the owner finds a row
+    outside every region through the region whose `at(key)` places it
+    (auto-scroll, "Windowed regions").
   - **A grid keeps its columns**: grid views use `useGridPhase` (web barrel) to pad
     `index mod columns` spacer cells while pages stand above.
   - No viewport → internal `NO_PLACEHOLDERS`.
@@ -3254,8 +3263,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ← `primitives.data-view`
     - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
     - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-  - Contributes: 153 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.WebRegister` ×143
+  - Contributes: 156 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.WebRegister` ×146
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
@@ -3593,8 +3602,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `useViewRowCounts`
     - `wearsTimeInk`
 - Server:
-  - Contributes: 145 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.Register` ×143
+  - Contributes: 148 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.Register` ×146
     - `ids.kind` ×2
   - Uses:
     - `config_v2.getAllDescriptors`

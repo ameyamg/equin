@@ -22,6 +22,11 @@
  * Everything is measured once, in `lockSurface`, while nothing is moved yet.
  */
 
+import {
+  isScrollRoom,
+  SCROLL_BOUNCE_ATTR,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
+
 export type Axis = "x" | "y";
 
 /** A surface locked for one bounce: draw offsets on it, then release it. */
@@ -97,6 +102,10 @@ export function lockSurface(
     }
   }
 
+  // While drawn displaced, the surface says so: a reader's-place keeper (the
+  // scroll owner) must not read the displacement as content moving.
+  surface.setAttribute(SCROLL_BOUNCE_ATTR, "");
+
   const held: Held[] = pinned
     .filter((p) => !candidates.includes(p))
     .map((node) => ({ node, at: edgeOf(node, axis) }));
@@ -121,6 +130,7 @@ export function lockSurface(
       });
     },
     release() {
+      surface.removeAttribute(SCROLL_BOUNCE_ATTR);
       for (const l of layers) restoreLayer(l);
       for (const h of held) h.node.style.translate = "";
       anchor?.el.remove();
@@ -135,10 +145,14 @@ export function lockSurface(
  * children are skipped (only an element can be moved), and a `display:
  * contents` wrapper (a theme boundary around a pane header) is looked through:
  * it draws no box, so moving it moves nothing, and its children are the layers.
+ * A scroll room marker is no content (`owned-mark`'s `SCROLL_ROOM_ATTR`): its
+ * holder writes its `top`, so moving it — or hanging the end anchor in it —
+ * made two writers of one box, and the end anchor rode the marker a
+ * scroller's height past the end.
  */
 function contentLayers(parent: HTMLElement): HTMLElement[] {
   return Array.from(parent.children).flatMap((c) =>
-    !(c instanceof HTMLElement)
+    !(c instanceof HTMLElement) || isScrollRoom(c)
       ? []
       : getComputedStyle(c).display === "contents"
         ? contentLayers(c)

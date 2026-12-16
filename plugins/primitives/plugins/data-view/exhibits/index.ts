@@ -10,4 +10,11 @@ export default [
     widths: [420, 720, 1080],
     load: () => import("./internal/fold-by"),
   }),
+  appExhibit({
+    id: "data-view/owned-list",
+    label:
+      "A DataView in a scroller the scroll owner owns: list, list not owned, table",
+    widths: [1280],
+    load: () => import("./internal/owned-list"),
+  }),
 ];

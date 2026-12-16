@@ -261,11 +261,18 @@ interface Step {
   landed: number;
 }
 
-/** Scrolls by `frac` of the viewport. */
+/**
+ * Scrolls by `frac` of the viewport (up when negative), as the reader does:
+ * the real wheel over the scroller, so a scroll owner (auto-scroll) sees the
+ * reader's input in the frame of its scroll. A script writing `scrollTop` is
+ * no reader: an owner puts an offset nothing explains back (it did, whenever
+ * the page was busy for more than its reader window between the two). The
+ * wheel moves by exactly its delta (no smooth scrolling here), so where it
+ * lands is known without reading it back after the page's reaction.
+ */
 async function scrollBy(page: Page, frac: number): Promise<Step> {
-  return page.evaluate(
+  const before = await page.evaluate(
     ({ f, sel }) => {
-      const w = window as unknown as { __byScript?: boolean };
       const sc = document.querySelector<HTMLElement>("[data-e2e-scroller]")!;
       const box = sc.getBoundingClientRect();
       const rows = [...sc.querySelectorAll(sel)];
@@ -273,26 +280,39 @@ async function scrollBy(page: Page, frac: number): Promise<Step> {
       const dom = rows
         .map((r) => r.getAttribute("data-row-key")!)
         .filter((k) => !seen.has(k) && seen.add(k));
-      // The anchor: the last row wholly on screen — a step of under a
-      // screen leaves it on screen.
-      const anchorEl = rows.findLast((r) => {
+      // The anchor: a row wholly on screen that a step of under a screen
+      // leaves on screen — the last one going down, the first going up.
+      const onScreen = (r: Element) => {
         const b = r.getBoundingClientRect();
         return b.top >= box.top && b.bottom <= box.bottom;
-      });
+      };
+      const anchorEl = f > 0 ? rows.findLast(onScreen) : rows.find(onScreen);
       const anchor = anchorEl
         ? {
             key: anchorEl.getAttribute("data-row-key")!,
             top: anchorEl.getBoundingClientRect().top - box.top,
           }
         : null;
-      const from = sc.scrollTop;
-      w.__byScript = true;
-      sc.scrollTop += Math.round(sc.clientHeight * f);
-      w.__byScript = false;
-      return { dom, anchor, from, landed: sc.scrollTop };
+      return {
+        dom,
+        anchor,
+        from: sc.scrollTop,
+        max: sc.scrollHeight - sc.clientHeight,
+        px: Math.round(sc.clientHeight * f),
+        x: box.left + box.width / 2,
+        y: box.top + box.height / 2,
+      };
     },
     { f: frac, sel: ROW },
   );
+  await page.mouse.move(before.x, before.y);
+  await page.mouse.wheel(0, before.px);
+  return {
+    dom: before.dom,
+    anchor: before.anchor,
+    from: before.from,
+    landed: Math.max(0, Math.min(before.max, before.from + before.px)),
+  };
 }
 
 /**
@@ -520,6 +540,10 @@ await withBrowser(async (h) => {
   };
   checkColumns("head", first);
   const headKeys = first.visible.slice(0, 5);
+  // The rows that were on screen on the way down: the way up must show
+  // them again. Not every row drawn — the window draws ahead, and the rows
+  // it drew below the last screen down are never on the way up.
+  const shownDown = new Set<string>(first.visible);
 
   const violations: string[] = [];
   /** Steps whose rows moved on their own, or that skipped rows. */
@@ -597,6 +621,7 @@ await withBrowser(async (h) => {
       lastKnown = i;
     }
     learn(s.dom);
+    for (const k of s.visible) shownDown.add(k);
     checkColumns(`step ${steps}`, s);
     trace.push({
       step: steps,
@@ -644,28 +669,7 @@ await withBrowser(async (h) => {
   let up = 0;
   for (;;) {
     up++;
-    const step = await page.evaluate(
-      ({ f, sel }) => {
-        const sc = document.querySelector<HTMLElement>("[data-e2e-scroller]")!;
-        const box = sc.getBoundingClientRect();
-        // The anchor: the first row wholly on screen — a step up of under a
-        // screen leaves it on screen.
-        const anchorEl = [...sc.querySelectorAll(sel)].find((r) => {
-          const b = r.getBoundingClientRect();
-          return b.top >= box.top && b.bottom <= box.bottom;
-        });
-        const anchor = anchorEl
-          ? {
-              key: anchorEl.getAttribute("data-row-key")!,
-              top: anchorEl.getBoundingClientRect().top - box.top,
-            }
-          : null;
-        const from = sc.scrollTop;
-        sc.scrollTop -= Math.round(sc.clientHeight * f);
-        return { anchor, from, landed: sc.scrollTop };
-      },
-      { f: STEP, sel: ROW },
-    );
+    const step = await scrollBy(page, -STEP);
     await frames(page);
     const s = await settled(page);
     if (s !== null && step.anchor !== null) {
@@ -709,8 +713,8 @@ await withBrowser(async (h) => {
   r.eq("no continuity violation scrolling back up", backViolations, []);
   if (STEP < 1) {
     r.eq(
-      "every row seen on the way down was seen again on the way up",
-      order.filter((k) => !seenUp.has(k)).slice(0, 20),
+      "every row on screen on the way down was seen again on the way up",
+      order.filter((k) => shownDown.has(k) && !seenUp.has(k)).slice(0, 20),
       [],
     );
   }

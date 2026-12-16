@@ -1,3 +1,4 @@
+import { SCROLL_ROOM_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
 import { SCROLLER_FOLLOWS_ATTR } from "./scroller-marks";
 import { assertNotOwned } from "./scroll-owner";
 
@@ -122,7 +123,7 @@ export function holdScrollRoom(
     if (style.display.endsWith("grid")) return NOTHING_HELD;
     const marker = document.createElement("div");
     marker.setAttribute("aria-hidden", "true");
-    marker.dataset.scrollRoom = "";
+    marker.setAttribute(SCROLL_ROOM_ATTR, "");
     // 1px tall, pulled up by its own height: no room in the flow, and a box
     // with an area (an empty one adds nothing to the scroll height). In a
     // flex scroller its bottom margin takes back the gap it would open.

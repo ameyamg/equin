@@ -3,6 +3,11 @@ import {
   useEventCallback,
   useLatestRef,
 } from "@plugins/primitives/plugins/latest-ref/web";
+import {
+  findScrollParent,
+  scrollOwnerOf,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { isScrollOwned } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
 
 /** A ⌘-scroll / trackpad pinch step: the zoom is multiplied by
  *  `exp(-deltaY × this)` (the image viewer's grid rate). */
@@ -72,7 +77,9 @@ export function useZoomGestures(
 
   const anchorAt = useEventCallback((target: EventTarget | null): void => {
     const el =
-      target instanceof Element ? target.closest("[data-row-key]") : null;
+      target instanceof Element
+        ? target.closest<HTMLElement>("[data-row-key]")
+        : null;
     const key = el?.getAttribute("data-row-key");
     if (!el || !key) return;
     anchor.set({
@@ -80,6 +87,7 @@ export function useZoomGestures(
       clientTop: el.getBoundingClientRect().top,
       at: performance.now(),
     });
+    keepWithOwner(el);
   });
 
   const onWheel = useEventCallback((e: WheelEvent): void => {
@@ -178,4 +186,15 @@ function wheelFactor(e: WheelEvent): number {
         : e.deltaY;
   const bounded = Math.max(-MAX_WHEEL_PX, Math.min(MAX_WHEEL_PX, px));
   return Math.exp(-bounded * WHEEL_RATE);
+}
+
+/**
+ * On a scroller the scroll owner owns, the tile a zoom keeps is the owner's
+ * to keep: the reader acts on it by a gesture that is no press (`actOn`),
+ * and it stays where it is on screen — drawn or not after the re-layout (the
+ * band is the owner's region). Unowned, the band keeps it itself
+ * (`keepAnchor`, from the anchor recorded here).
+ */
+export function keepWithOwner(tile: HTMLElement): void {
+  if (isScrollOwned(findScrollParent(tile))) scrollOwnerOf(tile).actOn(tile);
 }

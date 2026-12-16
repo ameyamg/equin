@@ -65,7 +65,9 @@ beforeEach(() => {
       return DOMRect.fromRect({ y: Number(this.dataset.pinned), height: h });
     const y = this.dataset.y;
     if (y === undefined) return realRect.call(this);
-    return DOMRect.fromRect({ y: Number(y) - clamp(), height: h });
+    // `dy`: drawn displaced (a bounce's transform), its layout unmoved.
+    const dy = Number(this.dataset.dy ?? 0);
+    return DOMRect.fromRect({ y: Number(y) - clamp() + dy, height: h });
   };
   root = createRoot(scroller);
 });
@@ -221,6 +223,52 @@ describe("the scroll owner", () => {
     expect(markerOffset()).toBeGreaterThanOrEqual(800);
   });
 
+  it("a bounce drawing the content displaced is not content moving: nothing written until it ends", async () => {
+    top = 300;
+    renderRows();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    press(row(9));
+    const before = writes;
+    scroller.setAttribute("data-overscroll-bounce", "");
+    await growAbove(5, 40);
+    expect(writes).toBe(before);
+    scroller.removeAttribute("data-overscroll-bounce");
+    // The bounce's release puts the layers' styles back: a mutation.
+    row(0).style.top = "";
+    row(0).style.position = "relative";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(row(9).getBoundingClientRect().top).toBe(360 - 300);
+  });
+
+  it("a press during a bounce is read once the bounce lets go, never from the displaced drawing", async () => {
+    top = 300;
+    renderRows();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const before = writes;
+    scroller.setAttribute("data-overscroll-bounce", "");
+    for (const i of ROWS) row(i).dataset.dy = "30";
+    press(row(9));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(writes).toBe(before);
+    scroller.removeAttribute("data-overscroll-bounce");
+    for (const i of ROWS) delete row(i).dataset.dy;
+    row(0).style.position = "relative"; // the release: a mutation
+    await act(async () => {
+      await Promise.resolve();
+    });
+    // Anchored where its layout has it: nothing to write.
+    expect(row(9).getBoundingClientRect().top).toBe(360 - 300);
+    expect(scroller.scrollTop).toBe(300);
+  });
+
   it("moves the content where a pinned anchor went, once", async () => {
     top = 300;
     renderRows(<div data-header="" data-pinned="10" />);
@@ -343,6 +391,40 @@ async function wheelTo(to: number): Promise<void> {
     await Promise.resolve();
   });
 }
+
+describe("windowed regions", () => {
+  it("a region that does not hold its rows (a windowed table's marker) names them by `at`: a reader drive keeps the first one", async () => {
+    // data-table: the window's region is an empty marker at the head of its
+    // rows, which are the grid's children beside it.
+    act(() =>
+      root.render(
+        <>
+          <OwnedScrollRoom />
+          <div data-region data-y={0} data-h={0} />
+          {ROWS.map((i) => (
+            <div key={i} data-row={i} data-virtual-key={i} data-y={i * 40} />
+          ))}
+        </>,
+      ),
+    );
+    const region = scroller.querySelector<HTMLElement>("[data-region]")!;
+    const located = scrollOwnerOf(region).locate(region, {
+      attr: "data-virtual-key",
+      at: (key) => {
+        const el = scroller.querySelector<HTMLElement>(
+          `[data-virtual-key="${key}"]`,
+        );
+        return el === null ? null : Number(el.dataset.y);
+      },
+      wrote: () => {},
+    });
+    await wheelTo(300);
+    // Rows above the reader measured larger than estimated, mid-drive.
+    await growAbove(5, 50);
+    expect(scroller.scrollTop).toBe(350);
+    located.release();
+  });
+});
 
 describe("end mode: the stick-to-bottom follower (plan task 10)", () => {
   it("follows growing content, a press changes nothing, the reader's scroll up parks, jump follows again", async () => {

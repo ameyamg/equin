@@ -7,7 +7,18 @@
  * own counters (CDP `Performance.getMetrics`) give the main thread's script,
  * layout and style time over the whole scroll, per run.
  *
+ * `--exhibit` / `--columns` measure another exhibit drawn the same way (each
+ * column a `[data-stage]` holding one scroller of rows): data-view's
+ * `data-view/owned-list` with `--columns list,list-unowned` is a grouped,
+ * paged DataView list owned and not.
+ *
+ * `--path <route>` measures one real list instead, its scroller the first
+ * row's scrolling ancestor; run it on a build that owns the list and on one
+ * that does not to compare (`--label` names the line).
+ *
  *   ./equin run plugins/primitives/plugins/virtual-rows/e2e/owned-scroll-cost.ts [--runs 3]
+ *     [--exhibit virtual-rows/owned-window] [--columns long,long-unowned]
+ *     [--path <route> [--label <name>]]
  */
 import {
   arg,
@@ -28,7 +39,12 @@ export const e2e = {
   },
 } satisfies E2eScript;
 
-const COLUMNS = ["long", "long-unowned"] as const;
+const EXHIBIT = arg("exhibit") ?? "virtual-rows/owned-window";
+const PATH = arg("path");
+const COLUMNS =
+  PATH !== undefined
+    ? [arg("label") ?? PATH]
+    : (arg("columns") ?? "long,long-unowned").split(",");
 const METRICS = [
   "ScriptDuration",
   "LayoutDuration",
@@ -39,7 +55,9 @@ const STEPS = 40;
 const STEP_PX = 240;
 
 const runs = Number(arg("runs") ?? "3");
-const r = report("virtual-rows — scroll cost, owned vs unowned");
+const r = report(
+  `virtual-rows — scroll cost, owned vs unowned (${PATH ?? EXHIBIT})`,
+);
 const fmt = (s: number) => `${(s * 1000).toFixed(0)} ms`;
 
 await withBrowser(async (h) => {
@@ -50,23 +68,27 @@ await withBrowser(async (h) => {
         viewport: { width: 1728, height: 963 },
         deviceScaleFactor: 2,
       });
-      await boot(
-        page,
-        pathUrl("/debug/exhibit-stage/virtual-rows/owned-window"),
-        {
-          marker: `[data-stage="${column}"] [data-row]`,
-          timeoutMs: 60_000,
-          settleMs: 1000,
+      const base = PATH !== undefined ? "body" : `[data-stage="${column}"]`;
+      await boot(page, pathUrl(PATH ?? `/debug/exhibit-stage/${EXHIBIT}`), {
+        marker: `${base} :is([data-row], [data-row-key])`,
+        timeoutMs: 60_000,
+        settleMs: 1000,
+      });
+      const at = await page.evaluate(
+        ({ base, own }) => {
+          const root = document.querySelector<HTMLElement>(base)!;
+          const scrolls = (el: HTMLElement) =>
+            /(auto|scroll)/.test(getComputedStyle(el).overflowY);
+          let sc: HTMLElement | null = own
+            ? root.querySelector<HTMLElement>("[data-row], [data-row-key]")
+            : [...root.querySelectorAll<HTMLElement>("*")].find(scrolls)!;
+          while (own && sc !== null && !scrolls(sc)) sc = sc.parentElement;
+          if (sc === null) throw new Error("no scroller found");
+          const v = sc.getBoundingClientRect();
+          return { x: v.left + v.width / 2, y: v.top + v.height / 2 };
         },
+        { base, own: PATH !== undefined },
       );
-      const at = await page.evaluate((column) => {
-        const base = document.querySelector(`[data-stage="${column}"]`)!;
-        const sc = [...base.querySelectorAll<HTMLElement>("*")].find((el) =>
-          /(auto|scroll)/.test(getComputedStyle(el).overflowY),
-        )!;
-        const v = sc.getBoundingClientRect();
-        return { x: v.left + v.width / 2, y: v.top + v.height / 2 };
-      }, column);
       await page.mouse.move(at.x, at.y);
       const cdp = await page.context().newCDPSession(page);
       await cdp.send("Performance.enable");
