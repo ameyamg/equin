@@ -8,7 +8,7 @@
  * Opening a message must also leave the start of its body under its header,
  * on screen.
  *
- * Three exhibits, no account and no writes:
+ * Four exhibits, no account and no writes:
  *  - `mail/thread` (apps/mail/reader): a static five-message thread, the
  *    first folded and long, the rest open, at 1728×963 — the shape of the
  *    two Mail bugs of 2026-12-15 (task-1797360286-y5s26r);
@@ -18,7 +18,14 @@
  *  - `image-viewer/grid` (overlay/image-viewer): the viewer's grid of sixty
  *    images, its tile size changed by a ⌘-wheel over a tile — a gesture that
  *    is no press: the tile under the pointer (`actOn`) must not move
- *    (plan task 6, task-1797374178-wrtolm).
+ *    (plan task 6, task-1797374178-wrtolm);
+ *  - `virtual-rows/owned-window` (virtual-rows): windowed rows in owned
+ *    scrollers — a group folded mid-list and at the end, every row above
+ *    the pressed one growing, two folded groups opening above the reader
+ *    (plan task 7, task-1797374184-p7ye8m). These cases also check every
+ *    painted frame for a blank band (viewport inside the rows' region that
+ *    no row covers), and `window-wheel-up` wheels up through rows never
+ *    drawn: the first row on screen must move by exactly each wheel step.
  * Each case runs at deviceScaleFactor 2 and 1, on a fresh page. One more
  * case, `mail-reload`, is not a press: the owned thread scrolled, then the
  * page reloaded, must reopen at the saved offset and hold it (the reload
@@ -107,10 +114,26 @@ interface Case {
    * whether its pin head (`data-pin-head`) is pinned at the scroller's top.
    */
   expect?: { label: string; pinned: boolean };
+  /**
+   * A windowed list (virtual-rows): `press` names several elements and the
+   * first one wholly on screen, at least this far under the scroller's top,
+   * is pressed (which row shows depends on measured heights). Each painted
+   * frame is also checked for a blank band: the window's rows must cover
+   * the part of the viewport their region spans.
+   */
+  windowed?: { below: number };
+  /**
+   * No press: the reader wheels UP this many steps of `delta` px through
+   * rows the window has not drawn. The first row on screen (`watch`, the
+   * first match under the top) must move down by exactly each step: a row
+   * first measured above it, larger than its estimate, must not push it.
+   */
+  wheelUp?: { steps: number; delta: number };
 }
 
 const MAIL = "mail/thread";
 const STAGE = "row-fold/scroller-folds";
+const WINDOW = "virtual-rows/owned-window";
 const header = (id: string) =>
   `[data-mail-message="${id}"] [aria-label$="this message"]`;
 
@@ -230,6 +253,54 @@ const CASES: Case[] = [
     press: '[data-grid-tile="24"]',
     gesture: "zoom",
   },
+  {
+    // A group folded mid-list (row-fold on an owned window).
+    name: "window-fold-group",
+    exhibit: WINDOW,
+    scroller: '[data-stage="groups"]',
+    scrollTo: 900,
+    press: '[data-press^="fold:"]',
+    windowed: { below: 60 },
+  },
+  {
+    // The last group folded at the end: its rows leave below the reader.
+    name: "window-fold-group-end",
+    exhibit: WINDOW,
+    scroller: '[data-stage="groups"]',
+    scrollTo: "end",
+    press: '[data-press="fold:g8"]',
+    windowed: { below: 0 },
+  },
+  {
+    // Every row above the pressed one grows by two lines, most of them
+    // above the viewport.
+    name: "window-grow-above",
+    exhibit: WINDOW,
+    scroller: '[data-stage="groups"]',
+    scrollTo: 1500,
+    press: '[data-press^="grow:"]',
+    windowed: { below: 200 },
+  },
+  {
+    // Two folded groups open above the reader: 28 rows land above them,
+    // first measured there (larger than the estimate), a shift far past
+    // the window's overscan — the owner's write must be drawn in its frame.
+    name: "window-open-above",
+    exhibit: WINDOW,
+    scroller: '[data-stage="groups"]',
+    scrollTo: 1500,
+    press: '[data-press^="open-above:"]',
+    windowed: { below: 60 },
+  },
+  {
+    name: "window-wheel-up",
+    exhibit: WINDOW,
+    scroller: '[data-stage="long"]',
+    scrollTo: 9000,
+    press: "",
+    watch: "[data-row]",
+    wheelUp: { steps: 6, delta: 100 },
+  },
 ];
 
 interface Sample {
@@ -240,6 +311,11 @@ interface Sample {
   scrollTop: number;
   /** The scroller's top on screen. */
   viewTop: number;
+  /**
+   * A windowed case: the tallest stretch of the viewport inside the rows'
+   * region no row covers (px) — a blank band.
+   */
+  gap: number;
 }
 
 interface Outcome {
@@ -323,14 +399,23 @@ const ZOOM_DELTA = -30;
  */
 async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
   const point = await page.evaluate(
-    ({ press, watch, watchFirst, ms, expect, start }) => {
+    ({ press, watch, watchFirst, ms, expect, start, windowed }) => {
       const w = window as unknown as {
         __scroller: HTMLElement;
         __samples: Sample[] | null;
       };
       const sc = w.__scroller;
-      const pressed = document.querySelector<HTMLElement>(press);
-      if (!pressed) throw new Error(`no ${press}`);
+      const view = sc.getBoundingClientRect();
+      const pressed =
+        windowed === null
+          ? document.querySelector<HTMLElement>(press)
+          : ([...sc.querySelectorAll<HTMLElement>(press)].find((el) => {
+              const r = el.getBoundingClientRect();
+              return (
+                r.top >= view.top + windowed.below && r.bottom <= view.bottom
+              );
+            }) ?? null);
+      if (!pressed) throw new Error(`no ${press} on screen`);
       if (expect) {
         const label = pressed.getAttribute("aria-label");
         if (label !== expect.label)
@@ -378,6 +463,31 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
         start,
         () => {
           const t0 = performance.now();
+          // The tallest stretch of the viewport, inside the rows' region,
+          // that no windowed row covers.
+          const gapNow = (): number => {
+            if (windowed === null) return 0;
+            const v = sc.getBoundingClientRect();
+            const rows = [...sc.querySelectorAll("[data-virtual-key]")];
+            const region = rows[0]?.parentElement?.getBoundingClientRect();
+            if (!region) return v.height;
+            const lo = Math.max(v.top, region.top);
+            const hi = Math.min(v.bottom, region.bottom);
+            const spans = rows
+              .map((r) => r.getBoundingClientRect())
+              .filter((r) => r.height > 0)
+              .map((r) => [r.top, r.bottom] as const)
+              .sort((a, b) => a[0] - b[0]);
+            let at = lo;
+            let gap = 0;
+            for (const [t, b] of spans) {
+              if (b <= at) continue;
+              if (t > at) gap = Math.max(gap, Math.min(t, hi) - at);
+              at = Math.max(at, b);
+              if (at >= hi) break;
+            }
+            return Math.max(gap, hi - at);
+          };
           const take = () =>
             samples.push({
               t: Math.round(performance.now() - t0),
@@ -386,6 +496,7 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
                 : null,
               scrollTop: sc.scrollTop,
               viewTop: sc.getBoundingClientRect().top,
+              gap: gapNow(),
             });
           take();
           // Each frame is read as it was PAINTED: in a task queued from the
@@ -433,6 +544,7 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
       ms: WATCH_MS,
       expect: c.expect ?? null,
       start: c.gesture === "zoom" ? "wheel" : "pointerdown",
+      windowed: c.windowed ?? null,
     },
   );
   await page.mouse.move(point.x, point.y);
@@ -624,6 +736,63 @@ async function paintedOffsets(
   );
 }
 
+/**
+ * The reader wheels up `steps` times by `delta`, letting each settle: the
+ * first row on screen when it starts must move down by exactly what the
+ * scroller let the wheel move each time (the full step, or to the top).
+ * Returns per step the row's move and the step it should have been.
+ */
+async function wheelUpAndWatch(
+  page: Page,
+  c: Case & { wheelUp: { steps: number; delta: number } },
+): Promise<{ moved: number; want: number }[]> {
+  await page.evaluate((sel) => {
+    const w = window as unknown as {
+      __scroller: HTMLElement;
+      __watched: HTMLElement;
+    };
+    const v = w.__scroller.getBoundingClientRect();
+    const first = [...w.__scroller.querySelectorAll<HTMLElement>(sel)].find(
+      (el) => el.getBoundingClientRect().top >= v.top + 20,
+    );
+    if (!first) throw new Error(`no ${sel} on screen`);
+    w.__watched = first;
+  }, c.watch!);
+  const read = () =>
+    page.evaluate(() => {
+      const w = window as unknown as {
+        __scroller: HTMLElement;
+        __watched: HTMLElement;
+      };
+      const el = w.__watched;
+      // Re-found by its row name if the window re-created it.
+      const row = el.isConnected
+        ? el
+        : w.__scroller.querySelector<HTMLElement>(
+            `[data-row="${el.dataset.row}"]`,
+          );
+      if (!row) throw new Error(`the watched row ${el.dataset.row} is gone`);
+      w.__watched = row;
+      return {
+        top: row.getBoundingClientRect().top,
+        scrollTop: w.__scroller.scrollTop,
+      };
+    });
+  const out: { moved: number; want: number }[] = [];
+  let prev = await read();
+  for (let i = 0; i < c.wheelUp.steps; i++) {
+    await page.mouse.wheel(0, -c.wheelUp.delta);
+    await page.waitForTimeout(400);
+    const now = await read();
+    out.push({
+      moved: now.top - prev.top,
+      want: Math.min(c.wheelUp.delta, prev.scrollTop),
+    });
+    prev = now;
+  }
+  return out;
+}
+
 const r = report("auto-scroll — a pressed element does not move");
 const dprs = arg("dpr") === undefined ? [2, 1] : [Number(arg("dpr"))];
 const only = arg("only");
@@ -646,7 +815,11 @@ await withBrowser(async (h) => {
     for (const c of cases) {
       const label = `${c.name} @${dpr}x`;
       await boot(page, pathUrl(urlOf(c)), {
-        marker: c.marker ?? c.press,
+        // A windowed list draws only what shows: wait for its rows.
+        marker:
+          c.windowed !== undefined || c.wheelUp !== undefined
+            ? `${c.scroller} [data-virtual-key]`
+            : (c.marker ?? c.press),
         timeoutMs: 60_000,
         settleMs: 1000,
       });
@@ -659,6 +832,16 @@ await withBrowser(async (h) => {
         r.fail(
           `${label}: the scroller is scrolled`,
           `scrollTop ${fmt(at)} (after each notch: ${wheeled.map(fmt).join(", ")})`,
+        );
+        continue;
+      }
+      if (c.wheelUp !== undefined) {
+        const steps = await wheelUpAndWatch(page, { ...c, wheelUp: c.wheelUp });
+        const off = steps.filter((x) => Math.abs(x.moved - x.want) > tolerance);
+        r.ok(
+          `${label}: the first row on screen moves only by the reader's ${c.wheelUp.steps} wheel steps`,
+          off.length === 0,
+          `moved per step (px): ${steps.map((x) => fmt(x.moved)).join(", ")}; the wheel's: ${steps.map((x) => fmt(x.want)).join(", ")}`,
         );
         continue;
       }
@@ -704,6 +887,16 @@ await withBrowser(async (h) => {
         r.note(`  displacement per frame (px): ${deltas.map(fmt).join(", ")}`);
         r.note(
           `  scrollTop per frame: ${samples.map((s) => fmt(s.scrollTop)).join(", ")}`,
+        );
+      }
+      if (c.windowed !== undefined) {
+        const blank = samples.filter((x) => x.gap > 1);
+        r.ok(
+          `${label}: every painted frame draws rows over the whole viewport`,
+          blank.length === 0,
+          blank.length === 0
+            ? `${samples.length} frames`
+            : `blank band in ${blank.length}/${samples.length} frames, tallest ${fmt(Math.max(...blank.map((x) => x.gap)))} px`,
         );
       }
       if (body !== null) {

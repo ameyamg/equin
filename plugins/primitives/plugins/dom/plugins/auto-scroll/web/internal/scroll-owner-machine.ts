@@ -111,6 +111,18 @@ export interface OwnerState<A> {
    * top.
    */
   room: number | null;
+  /**
+   * The first row on screen of a windowed region (one that registered with
+   * `locate`), and its offset from the region's top, as of the last
+   * reconcile. What a reader's drive keeps: see {@link reconcile}.
+   */
+  windowRow: WindowRow<A> | null;
+}
+
+/** A windowed row and its offset from its region's top (CSS px). */
+export interface WindowRow<A> {
+  ref: A;
+  offset: number;
 }
 
 export interface Drive {
@@ -139,6 +151,7 @@ export function initialOwnerState<A>(): OwnerState<A> {
     drive: null,
     press: null,
     room: null,
+    windowRow: null,
   };
 }
 
@@ -264,6 +277,12 @@ export interface Frame<A> {
   geometry: Geometry;
   /** Declared layout motion (a fold tween) runs in this frame. */
   motion: boolean;
+  /**
+   * The pointer that pressed is still down: a press claim waits for its
+   * release — the press's effect comes at the click, which a still frame
+   * before it (a button's `:active` transition ended) must not pre-empt.
+   */
+  held: boolean;
   now: number;
   /**
    * How far the scroller's viewport moved down the screen since the last
@@ -283,6 +302,16 @@ export interface Frame<A> {
   precedingOf(ref: A): Seen<A> | null;
   /** Read when the anchor and its heir are both gone, or a press claim ends. */
   firstOnScreen(): Candidate<A> | null;
+  /**
+   * The first row on screen of a windowed region (`locate`), with its offset
+   * from the region's top; null when no such row shows.
+   */
+  windowRow(): WindowRow<A> | null;
+  /**
+   * `ref`'s offset from its windowed region's top now — drawn, or placed by
+   * the region (`locate`); null when it is gone.
+   */
+  offsetInWindow(ref: A): number | null;
 }
 
 /** The single offset write of a reconcile: applied AFTER {@link OwnerState.room}. */
@@ -549,13 +578,9 @@ function lowerRoom(room: number | null, g: Geometry): number | null {
  */
 export function reconcile<A>(s: OwnerState<A>, frame: Frame<A>): Reconciled<A> {
   const g = frame.geometry;
-  if (s.drive !== null) {
-    // The reader's (or a navigation's) scroll is in flight: write nothing.
-    return {
-      state: { ...s, room: keepRoom(s.room, g, g.scrollTop) },
-      write: null,
-    };
-  }
+  if (s.drive !== null) return reconcileDrive(s, s.drive, frame);
+  const windowRow = frame.windowRow();
+  s = s.windowRow === windowRow ? s : { ...s, windowRow };
   switch (s.position.kind) {
     case "start":
       return {
@@ -582,6 +607,48 @@ export function reconcile<A>(s: OwnerState<A>, frame: Frame<A>): Reconciled<A> {
     case "anchor":
       return reconcileAnchor(s, s.position, frame);
   }
+}
+
+/**
+ * The reader's (or a navigation's) scroll is in flight: their offset is
+ * theirs, never corrected — with one exception, a windowed region's rows.
+ *
+ * A window places its rows by `top` inside it and learns a row's real size
+ * only when it first draws it — on a reader scrolling up, ABOVE what they
+ * read. Every row below then moves down by the size's error, and the
+ * browser's scroll anchoring cannot hold them (a change of an anchor's `top`
+ * suppresses it). So while the READER drives, the first windowed row on
+ * screen keeps its place: content moving it inside its region is written
+ * back (offset in the region, which the reader's own scrolling never
+ * changes), then the row on screen is re-read for the next frame. Not
+ * during a navigation (the window's own command lands it, re-reading the
+ * row it targets every frame) or find.
+ */
+function reconcileDrive<A>(
+  s: OwnerState<A>,
+  drive: Drive,
+  frame: Frame<A>,
+): Reconciled<A> {
+  const g = frame.geometry;
+  let write: ScrollWrite | null = null;
+  // Not while layout motion runs (a fold): what it moves is its own tween,
+  // not a measurement to compensate — and the row is re-read after it.
+  const kept = drive.why === "reader" && !frame.motion ? s.windowRow : null;
+  if (kept !== null) {
+    const now = frame.offsetInWindow(kept.ref);
+    const moved = now === null ? 0 : now - kept.offset;
+    if (Math.abs(moved) > halfDevicePx(g))
+      write = top(Math.max(0, g.scrollTop + moved));
+  }
+  return {
+    state: {
+      ...s,
+      room: keepRoom(s.room, g, g.scrollTop),
+      // Re-read every frame: the reader scrolls on, past it.
+      windowRow: drive.why === "reader" ? frame.windowRow() : null,
+    },
+    write,
+  };
 }
 
 function reconcileAnchor<A>(
@@ -681,17 +748,19 @@ function withHeir<A>(
 /**
  * The press claim after a frame: it ends at the first frame with no declared
  * motion in which the anchor did not move — once one showed motion or a move
- * (a press is followed by its effect a few frames later, at the click) — or
- * at its cap.
+ * (a press is followed by its effect a few frames later, at the click) and
+ * the pointer is up (the click comes at the release: the pressed button's
+ * own `:active` transition is motion that ends before it) — or at its cap.
  */
 function pressAfter(
   press: PressClaim | null,
-  frame: { motion: boolean; now: number },
+  frame: { motion: boolean; held: boolean; now: number },
   moved: boolean,
 ): PressClaim | null {
   if (press === null || frame.now >= press.until) return null;
   if (frame.motion || moved)
     return press.disturbed ? press : { ...press, disturbed: true };
+  if (frame.held) return press;
   return press.disturbed ? null : press;
 }
 

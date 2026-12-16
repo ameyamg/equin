@@ -91,15 +91,6 @@ function passedOver(el: Element, marker: Element | null): boolean {
 }
 
 /**
- * Pinned or out of the flow: its screen place says nothing about where the
- * content is (a stuck header stays while everything under it moves).
- */
-function outOfFlow(el: Element): boolean {
-  const p = getComputedStyle(el).position;
-  return p === "sticky" || p === "fixed" || p === "absolute";
-}
-
-/**
  * Where `el`'s content ends on screen, overflow included when it shows (a
  * clipped box shows nothing past its own box). `scrollHeight` of a box that
  * does not scroll is its content's extent.
@@ -124,7 +115,8 @@ function* boxChildren(el: Element): Generator<Element> {
  * first child at each level that reaches into the viewport, until one is
  * wholly on screen or is a keyed row (a row is the unit a reader keeps their
  * place by). Skips the room marker, inert and aria-hidden boxes (a window's probe
- * and spacers, a leaving row) and boxes out of the flow (a pinned header).
+ * and spacers, a leaving row) and boxes out of the flow (a pinned header),
+ * keyed rows aside (a window's rows are placed absolutely).
  */
 export function firstOnScreen(
   scroller: HTMLElement,
@@ -148,7 +140,17 @@ export function firstOnScreen(
         const bottom = overflowBottom(child, r);
         if (bottom <= view.top || bottom <= r.top) continue;
       }
-      if (outOfFlow(child)) continue;
+      // A keyed row placed absolutely is a windowed row (virtual-rows places
+      // each by `top` in its region): still the unit a reader keeps their
+      // place by. A pinned (sticky, fixed) one is not: it does not move with
+      // the content.
+      const position = getComputedStyle(child).position;
+      if (
+        position === "sticky" ||
+        position === "fixed" ||
+        (position === "absolute" && !child.matches(KEYED))
+      )
+        continue;
       found = child;
       break;
     }

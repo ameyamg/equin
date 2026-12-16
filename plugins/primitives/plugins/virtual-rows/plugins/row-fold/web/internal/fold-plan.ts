@@ -26,6 +26,13 @@ export interface FoldPlan {
   rows: RowMotion[];
   /** Offset of what follows the host, px (≤ 0): at the start, at the end. */
   follow: { from: number; to: number };
+  /**
+   * Per row key read, the slide of a row that stays and sits right after it
+   * (every run up to and including that row): what a row the renderer draws
+   * only later in the fold — a window scrolled mid-fold — slides by, read
+   * from the row before it (`slideAfter`).
+   */
+  after: ReadonlyMap<string, { from: number; to: number }>;
 }
 
 type Kind = "reveal" | "hide" | "stay";
@@ -49,7 +56,8 @@ type Kind = "reveal" | "hide" | "stay";
  * elements (a windowed body's spacers) are skipped. A row's share of a
  * run is its height plus the host's `row-gap` (a flex column's gap) — never
  * the distance to the next row, which a pinned sticky header misreports. Rows
- * whose path never crosses the viewport are left alone.
+ * whose path never comes within the fold's travel of the viewport are left
+ * alone.
  */
 export function planRowFold(
   host: HTMLElement,
@@ -73,12 +81,16 @@ export function planRowFold(
     });
   }
 
-  const out: RowMotion[] = [];
+  const candidates: (RowMotion & { lo: number; hi: number })[] = [];
+  const after = new Map<string, { from: number; to: number }>();
   const push = (row: (typeof rows)[number], from: RowFrame, to: RowFrame) => {
-    const lo = row.top + Math.min(from.y, to.y);
-    const hi = row.top + row.height + Math.max(from.y, to.y);
-    if (hi < 0 || lo > viewportHeight) return;
-    out.push({ el: row.el, from, to });
+    candidates.push({
+      el: row.el,
+      from,
+      to,
+      lo: row.top + Math.min(from.y, to.y),
+      hi: row.top + row.height + Math.max(from.y, to.y),
+    });
   };
   // Heights of the revealed / hidden runs above the current row.
   let revealedAbove = 0;
@@ -89,6 +101,10 @@ export function planRowFold(
     if (kind === "stay") {
       if (revealedAbove !== hiddenAbove)
         push(rows[i]!, { y: -revealedAbove }, { y: -hiddenAbove });
+      after.set(rows[i]!.el.dataset.rowFold!, {
+        from: -revealedAbove,
+        to: -hiddenAbove,
+      });
       i++;
       continue;
     }
@@ -115,9 +131,28 @@ export function planRowFold(
     }
     if (kind === "reveal") revealedAbove += run;
     else hiddenAbove += run;
+    for (let k = i; k < end; k++)
+      after.set(rows[k]!.el.dataset.rowFold!, {
+        from: -revealedAbove,
+        to: -hiddenAbove,
+      });
     i = end;
   }
-  return { rows: out, follow: { from: -revealedAbove, to: -hiddenAbove } };
+  // A row whose path never crosses the viewport is left alone — counting
+  // the scroller moving by up to the fold's whole travel meanwhile: a scroll
+  // owner keeping what the reader pressed still writes the offset as the
+  // rows slide, and brings rows into view that started off it (left alone,
+  // they stood at their final place below rows still offset by the slide).
+  const reach = Math.abs(revealedAbove - hiddenAbove);
+  const out: RowMotion[] = [];
+  for (const { el, from, to, lo, hi } of candidates)
+    if (hi >= -reach && lo <= viewportHeight + reach)
+      out.push({ el, from, to });
+  return {
+    rows: out,
+    follow: { from: -revealedAbove, to: -hiddenAbove },
+    after,
+  };
 }
 
 /** One end of a row's motion as a Web Animations keyframe. */

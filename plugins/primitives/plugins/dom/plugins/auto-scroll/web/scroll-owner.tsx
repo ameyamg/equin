@@ -29,6 +29,7 @@ import {
 } from "react";
 import {
   afterLayout,
+  afterPaint,
   watchMutations,
   type MutationChanges,
 } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
@@ -43,7 +44,7 @@ import {
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 import { SCROLL_OWNED_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
-import { listenForNavigation } from "./announce-navigation";
+import { announceNavigation, listenForNavigation } from "./announce-navigation";
 import { keptUnowned } from "./scroller-marks";
 import {
   scrollChildIntoView,
@@ -63,8 +64,10 @@ import {
   type Geometry,
   type Intent,
   type OwnerState,
+  type PressClaim,
   type RestSight,
   type ScrollWrite,
+  type WindowRow,
 } from "./internal/scroll-owner-machine";
 import {
   candidate,
@@ -104,20 +107,23 @@ export interface ScrollOwner {
   /** A navigation the reader asked for: bring `target` into view. */
   reveal(target: HTMLElement, options?: ScrollChildIntoViewOptions): void;
   /**
+   * A navigation the reader asked for, to an offset of the scroller's
+   * content: a windowed row the window has not drawn has a place but no
+   * element yet (virtual-rows' `scrollToIndex`, and every step of it that
+   * re-lands the row as rows above it are measured).
+   */
+  revealOffset(top: number, options?: { behavior?: ScrollBehavior }): void;
+  /**
    * The reader acts on `el` by a gesture that is no press (⌘-wheel zoom, a
    * zoom key): it is kept where it is on screen through what follows.
    */
   actOn(el: Element): void;
   /**
-   * A windowed region places an anchor it does not draw: `at(key)` is the
-   * row's offset in the scroller's content (px), or null. Keys are read from
-   * `attr` on the anchor. Returns the unregister.
+   * A windowed region (virtual-rows) in this scroller. Its rows are kept by
+   * their key and their offset in it (`WindowedRegion`), and it learns every
+   * write of the owner's before the frame paints.
    */
-  locate(
-    region: Element,
-    attr: string,
-    at: (key: string) => number | null,
-  ): () => void;
+  locate(region: Element, window: WindowedRegion): LocatedRegion;
   /**
    * End mode: the scroller follows its end until the reader leaves it
    * (`useStickyScroll` is this, wired). `onMode` hears the follower's mode
@@ -140,6 +146,40 @@ export interface FollowOptions {
   /** Told the follower's mode now, then at every change. */
   onMode?: (mode: FollowMode) => void;
   at?: "end" | "here";
+}
+
+/** What a windowed region tells its scroller's owner (`ScrollOwner.locate`). */
+export interface WindowedRegion {
+  /** The attribute its rows carry their key in (`data-virtual-key`). */
+  attr: string;
+  /**
+   * Where the row of `key` sits, in px from the region's top — drawn or not
+   * (an anchor the window stopped drawing is placed by it) — or null when
+   * the region has no such row.
+   */
+  at(key: string): number | null;
+  /**
+   * The owner just wrote the offset (in its after-layout pass, inside the
+   * commit that runs before paint): the region draws the rows it now shows,
+   * in this frame — read at the scroll event, a shift past its overscan
+   * would paint a blank band first.
+   */
+  wrote(): void;
+}
+
+/** A region the owner keeps rows of (`ScrollOwner.locate`). */
+export interface LocatedRegion {
+  /**
+   * The region re-placed its rows in this after-layout phase, from its own
+   * measurement (a window's rows resized: the rows below move by `top`) —
+   * after the owner's reconcile of this frame may have read the layout
+   * without it. The owner reconciles again in this phase, and a press claim
+   * that reconcile ended (it saw nothing move) stands: the click's effect
+   * is landing now.
+   */
+  placed(): void;
+  /** Unregister. */
+  release(): void;
 }
 
 export interface FollowHandle {
@@ -165,6 +205,37 @@ export class ScrollOwnedError extends Error {
 }
 
 const owners = new WeakMap<Element, Owner>();
+/** Who hears a scroller's owner come and go (`watchScrollOwner`). */
+const ownerWatchers = new WeakMap<
+  Element,
+  Set<(owner: ScrollOwner | null) => void>
+>();
+
+function announceOwner(scroller: Element, owner: ScrollOwner | null): void {
+  for (const watch of ownerWatchers.get(scroller) ?? []) watch(owner);
+}
+
+/**
+ * The owner of `scroller` itself, now (called at once) and whenever one
+ * attaches or detaches. For a part that writes the scroller itself unless it
+ * is owned (virtual-rows): an owner attaches in a layout effect, which can
+ * run after the part found its scroller. Returns the unsubscribe.
+ */
+export function watchScrollOwner(
+  scroller: Element,
+  onOwner: (owner: ScrollOwner | null) => void,
+): () => void {
+  let set = ownerWatchers.get(scroller);
+  if (!set) {
+    set = new Set();
+    ownerWatchers.set(scroller, set);
+  }
+  set.add(onOwner);
+  onOwner(owners.get(scroller) ?? null);
+  return () => {
+    set.delete(onOwner);
+  };
+}
 
 /** The owner of the nearest owned scroller at or above `el`; throws without one. */
 export function scrollOwnerOf(el: Element): ScrollOwner {
@@ -216,13 +287,20 @@ export function declareLayoutMotion(box: Element): LayoutMotion {
 
 // ── The owner ───────────────────────────────────────────────────────────────
 
-interface Locator {
+interface Locator extends WindowedRegion {
   region: Element;
-  attr: string;
-  at: (key: string) => number | null;
 }
 
 const noop = (): void => {};
+
+/** Two positions keep the same thing (an anchor's heir and top may differ). */
+function samePosition(
+  a: OwnerState<Element>["position"],
+  b: OwnerState<Element>["position"],
+): boolean {
+  if (a.kind !== b.kind) return false;
+  return a.kind !== "anchor" || (b.kind === "anchor" && a.target === b.target);
+}
 
 class Owner implements ScrollOwner {
   private state: OwnerState<Element> = initialOwnerState();
@@ -251,6 +329,13 @@ class Owner implements ScrollOwner {
   /** A scroll before this time (performance.now) is the reader's. */
   private readerUntil = -Infinity;
   private pressHeld = false;
+  /** A press claim a reconcile ended, until the next frame is painted. */
+  private endedClaim: {
+    press: PressClaim;
+    position: OwnerState<Element>["position"];
+    /** The position the ending gave: revived only while it still stands. */
+    after: OwnerState<Element>["position"];
+  } | null = null;
   private settleTimer: ReturnType<typeof setTimeout> | null = null;
   /** Intents decided at the next read (they need a rest sight), in arrival order. */
   private readonly pending = new Set<"settle" | "unfollow" | "edit">();
@@ -324,6 +409,7 @@ class Owner implements ScrollOwner {
       );
     owners.set(s, this);
     s.setAttribute(SCROLL_OWNED_ATTR, "");
+    announceOwner(s, this);
     this.prevTop = s.scrollTop;
     const onScroll = () => this.onScroll();
     const onKey = (e: KeyboardEvent) => this.onActivationKey(e);
@@ -376,6 +462,7 @@ class Owner implements ScrollOwner {
    * the position the scroller has then.
    */
   detach(): void {
+    this.endedClaim = null;
     // A hold this owner can no longer carry out ends here: its keep must
     // not wait for a reader it will never hear about.
     const end = this.restoreEnd;
@@ -398,7 +485,10 @@ class Owner implements ScrollOwner {
     if (this.madeMarker) this.marker.remove();
     s.removeAttribute(SCROLL_OWNED_ATTR);
     s.removeAttribute(UNANCHORED_ATTR);
-    if (owners.get(s) === this) owners.delete(s);
+    if (owners.get(s) === this) {
+      owners.delete(s);
+      announceOwner(s, null);
+    }
     this.ready = false;
     this.viewTop = null;
     this.state = initialOwnerState();
@@ -727,10 +817,48 @@ class Owner implements ScrollOwner {
     if (twin !== null && generatesBox(twin))
       return twin.getBoundingClientRect().top - view.top + inRow;
     for (const l of this.locators) {
-      if (l.attr !== key.attr || !l.region.isConnected) continue;
+      if (l.attr !== key.attr || !generatesBox(l.region)) continue;
       const offset = l.at(key.key);
-      if (offset !== null) return offset - this.scroller.scrollTop + inRow;
+      if (offset !== null)
+        return l.region.getBoundingClientRect().top - view.top + offset + inRow;
     }
+    return null;
+  }
+
+  /** The windowed region `row` is drawn in, if one registered. */
+  private locatorOf(row: Element): Locator | null {
+    for (const l of this.locators) if (l.region.contains(row)) return l;
+    return null;
+  }
+
+  /**
+   * The first row on screen of a windowed region, and its offset in it — its
+   * LAYOUT offset, from the region's own placement (`at`): never its rect,
+   * which follows a transform (a fold sliding it, a dragged row), so a slide
+   * would read as content moving and be written into the scroll.
+   */
+  private windowRow(view: View): WindowRow<Element> | null {
+    if (this.locators.size === 0) return null;
+    const first = firstOnScreen(this.scroller, this.marker, view);
+    const key = first === null ? null : keyOf(first);
+    if (key === null) return null;
+    const l = this.locatorOf(key.row);
+    if (l === null || l.attr !== key.attr) return null;
+    const offset = l.at(key.key);
+    return offset === null ? null : { ref: key.row, offset };
+  }
+
+  /** A windowed row's layout offset in its region now (`at`), drawn or not. */
+  private offsetInWindow(row: Element): number | null {
+    const key = keyOf(row);
+    if (key === null) return null;
+    const l = this.locatorOf(row) ?? this.locatorByAttr(key.attr);
+    if (l === null) return null;
+    return l.at(key.key);
+  }
+
+  private locatorByAttr(attr: string): Locator | null {
+    for (const l of this.locators) if (l.attr === attr) return l;
     return null;
   }
 
@@ -751,6 +879,7 @@ class Owner implements ScrollOwner {
     const frame: Frame<Element> = {
       geometry: g,
       motion,
+      held: this.pressHeld,
       now,
       viewMoved,
       topOf: (el) => this.topOf(el, view),
@@ -760,14 +889,44 @@ class Owner implements ScrollOwner {
       },
       firstOnScreen: () =>
         candidate(firstOnScreen(s, marker, view), s, marker, view),
+      windowRow: () => this.windowRow(view),
+      offsetInWindow: (el) => this.offsetInWindow(el),
     };
     const { state, write } = reconcile(this.state, frame);
+    // A claim this reconcile ended (it saw nothing move) may be revived
+    // until the next frame is painted: a region placing its rows from its
+    // own measurement (`placed`) can finish the layout it read — later in
+    // this phase, or in the next frame's when the reconcile ran between
+    // frames (a release's).
+    // Only a claim that ended on a still frame: one that ran out at its cap
+    // is over whatever moves next.
+    if (
+      this.state.press !== null &&
+      state.press === null &&
+      now < this.state.press.until
+    ) {
+      const ended = {
+        press: this.state.press,
+        position: this.state.position,
+        after: state.position,
+      };
+      this.endedClaim = ended;
+      requestAnimationFrame(() =>
+        afterPaint(() => {
+          if (this.endedClaim === ended) this.endedClaim = null;
+        }),
+      );
+    }
     this.state = state;
     this.noticeRestoreEnd();
     this.noticeMode();
     const position = state.position;
+    // A drive's write keeps a windowed row, not the anchor: nothing of the
+    // anchor's to check after it.
     const anchorTop =
-      write?.kind === "top" && position.kind === "anchor"
+      write?.kind === "top" &&
+      position.kind === "anchor" &&
+      state.drive === null
         ? this.topOf(position.target, view)
         : null;
     // Where the marker's bottom sits with no offset (content coordinates).
@@ -810,6 +969,7 @@ class Owner implements ScrollOwner {
     const after = s.scrollTop;
     this.lastWritten = after;
     this.unmoved = after === before ? { from: before, px } : null;
+    if (after !== before) this.tellRegions();
     const position = this.state.position;
     if (anchorTop === null || position.kind !== "anchor") return;
     // A correction is never repeated: the anchor must have followed it.
@@ -824,7 +984,13 @@ class Owner implements ScrollOwner {
     if (checked.rewrite !== null) {
       s.scrollTop = checked.rewrite;
       this.lastWritten = s.scrollTop;
+      this.tellRegions();
     }
+  }
+
+  /** Every windowed region draws for the offset just written, before paint. */
+  private tellRegions(): void {
+    for (const l of [...this.locators]) if (l.region.isConnected) l.wrote();
   }
 
   /** Phase 1: the browser's anchoring is off only while the owner holds a claim. */
@@ -880,21 +1046,51 @@ class Owner implements ScrollOwner {
     scrollChildIntoView(this.scroller, target, options);
   }
 
+  revealOffset(top: number, options?: { behavior?: ScrollBehavior }): void {
+    announceNavigation(this.scroller);
+    this.scroller.scrollTo({ top, behavior: options?.behavior ?? "auto" });
+  }
+
   actOn(el: Element): void {
     if (!this.scroller.contains(el) || el === this.scroller)
       throw new Error("scroll owner: actOn an element outside its scroller");
     this.act(el, performance.now());
   }
 
-  locate(
-    region: Element,
-    attr: string,
-    at: (key: string) => number | null,
-  ): () => void {
-    const l: Locator = { region, attr, at };
+  locate(region: Element, window: WindowedRegion): LocatedRegion {
+    if (!this.scroller.contains(region) || region === this.scroller)
+      throw new Error("scroll owner: locate a region outside its scroller");
+    const l: Locator = {
+      region,
+      attr: window.attr,
+      at: (key) => window.at(key),
+      wrote: () => window.wrote(),
+    };
     this.locators.add(l);
-    return () => {
-      this.locators.delete(l);
+    return {
+      placed: () => {
+        if (!this.locators.has(l)) return;
+        const ended = this.endedClaim;
+        // Revived only while nothing has changed the position since (a
+        // follow, a restore, a reader's scroll): the same kind, keeping the
+        // same element.
+        if (
+          ended !== null &&
+          this.state.press === null &&
+          this.state.drive === null &&
+          samePosition(this.state.position, ended.after)
+        )
+          this.state = {
+            ...this.state,
+            press: ended.press,
+            position: ended.position,
+          };
+        this.endedClaim = null;
+        this.queue();
+      },
+      release: () => {
+        this.locators.delete(l);
+      },
     };
   }
 

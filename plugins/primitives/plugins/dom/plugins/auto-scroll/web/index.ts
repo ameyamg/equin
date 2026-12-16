@@ -43,12 +43,15 @@ export {
   ScrollOwnedError,
   scrollOwnerOf,
   useScrollOwner,
+  watchScrollOwner,
 } from "./scroll-owner";
 export type {
   FollowHandle,
   FollowOptions,
   LayoutMotion,
+  LocatedRegion,
   ScrollOwner,
+  WindowedRegion,
 } from "./scroll-owner";
 export type { HoldScrollRoomOptions, ScrollRoomHold } from "./hold-scroll-room";
 export type { KeepScrollAcrossProps } from "./keep-scroll-across";

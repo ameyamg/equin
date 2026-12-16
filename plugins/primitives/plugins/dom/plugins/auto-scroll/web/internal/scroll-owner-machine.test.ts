@@ -60,11 +60,14 @@ const frame = (
   return {
     geometry: p.geometry ?? geo(),
     motion: p.motion ?? false,
+    held: p.held ?? false,
     now: p.now ?? 0,
     viewMoved: p.viewMoved ?? 0,
     topOf: (ref) => tops[ref] ?? null,
     precedingOf: p.precedingOf ?? (() => null),
     firstOnScreen: p.firstOnScreen ?? (() => null),
+    windowRow: p.windowRow ?? (() => null),
+    offsetInWindow: p.offsetInWindow ?? (() => null),
   };
 };
 
@@ -572,6 +575,24 @@ describe("reconcile — the press claim", () => {
     expect(anchorOf(s).target).toBe("p");
   });
 
+  test("waits for the release: a still frame while held ends nothing", () => {
+    let s = pressed();
+    // The button's own :active transition: motion, then still — held.
+    s = reconcile(
+      s,
+      frame({ now: 10, motion: true, held: true, tops: { p: 100 } }),
+    ).state;
+    s = reconcile(s, frame({ now: 30, held: true, tops: { p: 100 } })).state;
+    expect(s.press).not.toBeNull();
+    // Released, the click's layout moves the pressed element: kept.
+    const r = reconcile(s, frame({ now: 60, tops: { p: 164 } }));
+    expect(r.state.press).not.toBeNull();
+    expect(r.write).toEqual({ kind: "top", px: 564 });
+    // The first still frame after the release ends the claim.
+    s = reconcile(r.state, frame({ now: 80, tops: { p: 100 } })).state;
+    expect(s.press).toBeNull();
+  });
+
   test("when it ends, the anchor falls back to the first element on screen", () => {
     let s = reconcile(
       pressed(),
@@ -698,10 +719,11 @@ const FRAMES: Frame<string>[] = (() => {
   for (const scrollTop of [0, 43.5, 1700.5])
     for (const scrollHeight of [900, 5000])
       for (const aTop of [-300, 99.75, 160.5, 1200, null])
-        for (const [motion, now] of [
-          [false, 10],
-          [true, 10],
-          [false, 5000],
+        for (const [motion, now, held] of [
+          [false, 10, false],
+          [true, 10, false],
+          [false, 10, true],
+          [false, 5000, false],
         ] as const)
           out.push({
             geometry: geo({
@@ -711,6 +733,7 @@ const FRAMES: Frame<string>[] = (() => {
               devicePixelRatio: 2,
             }),
             motion,
+            held,
             now,
             viewMoved: 0,
             topOf: (ref) =>
@@ -720,6 +743,13 @@ const FRAMES: Frame<string>[] = (() => {
                 ? { ref: "prev", top: (aTop ?? 50) - 50, bottom: aTop ?? 50 }
                 : null,
             firstOnScreen: () => cand("first", 5),
+            // A windowed row on screen, its offset in its region moved by
+            // a row measured above it in some frames, gone in others.
+            windowRow: () => ({ ref: "w", offset: 400 }),
+            offsetInWindow: (ref) =>
+              ref !== "w" || aTop === null
+                ? null
+                : 400 + (aTop === 160.5 ? 37.25 : 0),
           });
   return out;
 })();
@@ -752,6 +782,14 @@ const STARTS: S[] = [
       handover: { ref: "prev", offset: -50 },
     },
   },
+  anchored("a", 100, {
+    drive: { why: "reader", fromEnd: false, last: null },
+    windowRow: { ref: "w", offset: 400 },
+  }),
+  anchored("a", 100, {
+    drive: { why: "navigation", fromEnd: false, last: null },
+    windowRow: { ref: "w", offset: 400 },
+  }),
 ];
 
 /**
@@ -770,8 +808,19 @@ function frameViolation(
   r: Reconciled<string>,
 ): string | null {
   if (s.drive !== null) {
-    if (r.write !== null) return "a write during a drive";
     if (r.state.position !== s.position) return "a drive's position changed";
+    // The one write a drive makes: a reader's, putting back the windowed
+    // row on screen where content inside its region moved it.
+    const kept = s.drive.why === "reader" && !f.motion ? s.windowRow : null;
+    const now = kept === null ? null : f.offsetInWindow(kept.ref);
+    const moved = kept === null || now === null ? 0 : now - kept.offset;
+    const want =
+      Math.abs(moved) > 0.5 / f.geometry.devicePixelRatio
+        ? Math.max(0, f.geometry.scrollTop + moved)
+        : null;
+    if (want === null && r.write !== null) return "a write during a drive";
+    if (want !== null && (r.write?.kind !== "top" || r.write.px !== want))
+      return "a drive's write is not the windowed row's move";
   }
   if (s.room !== null && r.state.room !== null && r.state.room < s.room)
     return "the room fell";
@@ -941,6 +990,7 @@ class FakeScroller {
     return {
       geometry: this.geometry(),
       motion,
+      held: false,
       now,
       viewMoved: 0,
       topOf: (k) => this.topOf(k),
@@ -952,6 +1002,23 @@ class FakeScroller {
         return { ref: prev.key, top, bottom: top + prev.h };
       },
       firstOnScreen: () => null,
+      // The rows are one windowed region starting at the content's top.
+      windowRow: () => {
+        let y = 0;
+        for (const r of this.rows) {
+          if (y + r.h - this.scrollTop > 0) return { ref: r.key, offset: y };
+          y += r.h;
+        }
+        return null;
+      },
+      offsetInWindow: (k) => {
+        let y = 0;
+        for (const r of this.rows) {
+          if (r.key === k) return y;
+          y += r.h;
+        }
+        return null;
+      },
     };
   }
   /** One after-layout pass: the room first, then the write. */
@@ -1095,6 +1162,54 @@ describe("a browser at 2x, box at 43.25, height 858.84", () => {
     b.room = s.room;
     b.layout();
     expect(b.scrollTop).toBe(at);
+  });
+});
+
+describe("a windowed region while the reader scrolls (virtual-rows)", () => {
+  const rows = () =>
+    Array.from({ length: 80 }, (_, i) => ({ key: `r${i}`, h: 32 }));
+
+  test("a row first measured above the reader, larger than its estimate, moves nothing on screen", () => {
+    const b = new FakeScroller(rows());
+    b.set(1600);
+    let s = b.apply(initialOwnerState<string>(), false, 0);
+    s = step(s, {
+      t: "reader-scroll",
+      geometry: b.geometry(),
+      movedDown: false,
+    });
+    // The reader scrolls up a notch; the window draws and measures rows
+    // above them, each 20 px taller than its estimate.
+    b.set(b.scrollTop - 120);
+    s = step(s, {
+      t: "reader-scroll",
+      geometry: b.geometry(),
+      movedDown: false,
+    });
+    s = b.apply(s, false, 1);
+    const first = s.windowRow!;
+    const top = b.topOf(first.ref)!;
+    for (const k of ["r40", "r41", "r42"]) b.row(k).h = 52;
+    b.layout();
+    s = b.apply(s, false, 2);
+    expect(Math.abs(b.topOf(first.ref)! - top)).toBeLessThanOrEqual(0.25);
+    // The next frame, nothing moved: no write.
+    const writes = b.writes;
+    s = b.apply(s, false, 3);
+    expect(b.writes).toBe(writes);
+    expect(s.drive).not.toBeNull();
+  });
+
+  test("a navigation's drive keeps nothing: the window's command lands it", () => {
+    const b = new FakeScroller(rows());
+    b.set(1600);
+    let s = b.apply(initialOwnerState<string>(), false, 0);
+    s = step(s, { t: "navigate" });
+    for (const k of ["r40", "r41"]) b.row(k).h = 52;
+    b.layout();
+    const writes = b.writes;
+    b.apply(s, false, 1);
+    expect(b.writes).toBe(writes);
   });
 });
 

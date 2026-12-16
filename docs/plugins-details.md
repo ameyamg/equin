@@ -42862,9 +42862,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 235 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+            - Imported by: 236 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
               - `apps` ×73
-              - `primitives` ×36
+              - `primitives` ×37
               - `conversations` ×27
               - `page` ×26
               - `debug` ×11
@@ -65979,6 +65979,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `KeepScrollAcrossProps`
               - `KeptInstances`
               - `LayoutMotion`
+              - `LocatedRegion`
               - `PressedMovedFault`
               - `PressFrame`
               - `PressMove`
@@ -65992,6 +65993,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `StickyScrollPersist`
               - `UseEdgeAutoScrollOptions`
               - `UseStickyScrollOptions`
+              - `WindowedRegion`
             - Exports (values):
               - `announceNavigation`
               - `assertNotOwned`
@@ -66025,6 +66027,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useScrollAcrossReload`
               - `useScrollOwner`
               - `useStickyScroll`
+              - `watchScrollOwner`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/density --space-xs`
@@ -72303,19 +72306,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/tabbed-view`
     - **`virtual-rows`** — Self-discovering windowed row renderer (@tanstack/react-virtual): renders only the rows intersecting the host's scroll viewport (+overscan) inside a full-height sizer, discovering the scroll container at runtime. Shared by data-view's list / gallery / icons views and data-table. A window whose scroller grows with its content draws only the part of it that shows (its box clipped by every clipping ancestor and the screen, followed through their scrolls; useVirtualRows' scrollToIndex scrolls the box that really scrolls), and the layout bug is reported through unboundedWindowReportSink. Plus offscreenSkipClass: content-visibility: auto for a mounted box sized from outside its content (a fixed-height line, an aspect-ratio cover), so the browser skips styling it while off screen.
       - Web:
-        - Uses:
+        - Uses: 21 symbols — full list in [`plugins/primitives/plugins/virtual-rows/REFERENCE.md`](../plugins/primitives/plugins/virtual-rows/REFERENCE.md)
+          - `primitives/dom/auto-scroll` ×5
+          - `primitives/dom/after-layout` ×3
+          - `primitives/css/ui-kit` ×2
+          - `primitives/dom/element-size` ×2
+          - `primitives/dom/focus-group` ×2
           - `primitives/css/coords.Placed`
-          - `primitives/css/ui-kit.cn`
-          - `primitives/css/ui-kit.railSpaceProps`
           - `primitives/css/viewport-overlay.describeElement`
-          - `primitives/dom/after-layout.afterLayout`
-          - `primitives/dom/auto-scroll.findScrollParent`
-          - `primitives/dom/auto-scroll.scrollChainBy`
           - `primitives/dom/box-presence.generatesBox`
-          - `primitives/dom/element-size.useResizeObserver`
-          - `primitives/dom/element-size.useScrollerPlacement`
-          - `primitives/dom/focus-group.useFocusReveal`
-          - `primitives/dom/focus-group.useTabStopKey`
           - `primitives/dom/page-styles.usePageStylesApplied`
           - `primitives/latest-ref.useLatestRef`
           - `primitives/ui-context.lineageOrigin`

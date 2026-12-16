@@ -188,6 +188,12 @@ export function useRowFold<T>({
   // while rendering it): a commit whose rows were drawn, read by the host
   // check — a renderer drawing no rows (an empty table's label) owes no host.
   const markedUnder = useRef<RowDisclosure<T> | null>(null);
+  // The tween in flight, for rows drawn after it started (`slideLateRows`).
+  const inFlight = useRef<LateRowSlide | null>(null);
+  const drawnOrder = useMemo(
+    () => new Map(drawn.map((item, i) => [getKey(item, i), i])),
+    [drawn, getKey],
+  );
 
   useLayoutEffect(() => {
     if (disclosure === null) return;
@@ -242,7 +248,8 @@ export function useRowFold<T>({
       },
       (start) => {
         pinned.release();
-        const { rows: motions, follow } = plan();
+        const planned = plan();
+        const { rows: motions, follow } = planned;
         // How far the fold travels: the rows below a run move by its height.
         const distance = Math.max(
           0,
@@ -269,6 +276,19 @@ export function useRowFold<T>({
           anim.startTime = start;
           running.push(anim);
         }
+        // Every row read now has its motion (or none: its path misses the
+        // viewport); a row drawn later gets the slide of its place.
+        const read = new WeakSet<Element>();
+        for (const el of rowsOf(hostEl)) read.add(el);
+        inFlight.current = {
+          host: hostEl,
+          start,
+          timing,
+          after: planned.after,
+          read,
+          moving: (key) => disclosure.revealed.has(key) || hiddenKeys.has(key),
+          running,
+        };
         // What follows the host slides with the rows: its box shrinks as the
         // hidden runs fold away and grows as the revealed ones open, in layout
         // (a later section is no row of this host, so nothing else moves it).
@@ -290,12 +310,23 @@ export function useRowFold<T>({
       },
     );
     return () => {
+      inFlight.current = null;
       run.end();
       for (const anim of running) anim.cancel();
       pinned.release();
       frozen.release();
     };
   }, [disclosure, hiddenKeys, hostId]);
+
+  // Every commit while a fold slides: a row drawn after its start (a window
+  // whose scroller moved mid-fold — the scroll owner keeping what the reader
+  // pressed still while rows open above it) slides with the rows around it,
+  // instead of standing at its final place beside rows still offset by the
+  // slide (a blank band between them).
+  useLayoutEffect(() => {
+    const slide = inFlight.current;
+    if (slide !== null) slideLateRows(slide, drawnOrder);
+  });
 
   const fold: RowFold<T> = {
     items: drawn,
@@ -575,5 +606,64 @@ class PinnedRows {
       this.host.el.style.marginBottom = this.host.marginBottom;
       this.host = null;
     }
+  }
+}
+
+/** A fold's tween in flight, as a row drawn after its start needs it. */
+interface LateRowSlide {
+  host: HTMLElement;
+  start: number;
+  timing: KeyframeAnimationOptions;
+  /** `FoldPlan.after`: the slide of a row right after each row read. */
+  after: FoldPlan["after"];
+  /** The rows read when the tween started (each has its motion). */
+  read: WeakSet<Element>;
+  /** A revealed or hidden row's key: it grows or folds, never only slides. */
+  moving: (key: string) => boolean;
+  running: Animation[];
+}
+
+/** The host's own rows (a row of a fold host nested inside is that host's). */
+function rowsOf(host: HTMLElement): HTMLElement[] {
+  return [...host.querySelectorAll<HTMLElement>("[data-row-fold]")].filter(
+    (el) => el.closest("[data-row-fold-host]") === host,
+  );
+}
+
+/**
+ * Give each row drawn since the tween started the slide of its place: the
+ * slide after the nearest row before it that the plan read (in the drawn
+ * order), on the tween's own clock. A row before every row read slides by
+ * nothing.
+ */
+function slideLateRows(
+  slide: LateRowSlide,
+  order: ReadonlyMap<string, number>,
+): void {
+  let read: { index: number; key: string }[] | null = null;
+  for (const el of rowsOf(slide.host)) {
+    if (slide.read.has(el)) continue;
+    slide.read.add(el);
+    const key = el.dataset.rowFold!;
+    const at = order.get(key);
+    if (at === undefined || slide.moving(key)) continue;
+    read ??= [...slide.after.keys()]
+      .map((k) => ({ index: order.get(k) ?? -1, key: k }))
+      .filter((r) => r.index >= 0)
+      .sort((a, b) => a.index - b.index);
+    let before: string | null = null;
+    for (const r of read) {
+      if (r.index >= at) break;
+      before = r.key;
+    }
+    if (before === null) continue;
+    const { from, to } = slide.after.get(before)!;
+    if (from === to) continue;
+    const anim = el.animate(
+      [rowKeyframe({ y: from }), rowKeyframe({ y: to })],
+      slide.timing,
+    );
+    anim.startTime = slide.start;
+    slide.running.push(anim);
   }
 }

@@ -148,6 +148,15 @@ both carrying the section's `rowProps` (one run).
   one in flight where it is (the hidden rows drop at once).
 - **Windowed lists** draw `inFlight` (capped) rows past the window's end
   while a fold runs (`useVirtualRows`' `drawPastEnd`).
+- **The scroller may move during the fold.** A scroll owner keeping what the
+  reader pressed still writes the offset frame by frame as the rows slide,
+  so rows off screen at the start come into view: a row is animated if its
+  path comes within the fold's whole travel of the viewport (not only if it
+  crosses it), and a row the renderer draws after the tween started (a
+  window reaching new rows as the offset moves) gets the slide of its place
+  — that of the row before it (`FoldPlan.after`) — on the tween's clock.
+  Before, both stood at their final place below rows still offset by the
+  slide: a blank band up to 289 px (window-open-above).
 
 Probe: `e2e/row-fold.ts --path /agents/tasks --row <label>` (or `--group
 <label> [--group-by <field>]` for a DataView group) toggles twice and reads

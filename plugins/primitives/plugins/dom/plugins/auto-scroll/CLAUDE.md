@@ -46,11 +46,17 @@ element's on-screen top every frame for 500 ms: it must stay within one device
 pixel. A Done row leaving is replaced by the row before it; a header pressed
 while partly above the pane may come down once to its pinned place. Opening a
 message must leave the start of its body under its header. It runs at
-`deviceScaleFactor` 2 and 1 on three exhibits, no account, no writes: `mail/thread`
+`deviceScaleFactor` 2 and 1 on four exhibits, no account, no writes: `mail/thread`
 (apps/mail/reader), `row-fold/scroller-folds` (a section at the end of a
-scroller, Show fewer below its rows, a row leaving through row-fold) and
+scroller, Show fewer below its rows, a row leaving through row-fold),
 `image-viewer/grid` (a gesture that is no press: Control + wheel over a tile
-resizes the grid's tiles, and that tile must not move — `actOn`).
+resizes the grid's tiles, and that tile must not move — `actOn`) and
+`virtual-rows/owned-window` (windowed rows in owned scrollers: a group folded
+mid-list and at the end, every row above the pressed one growing, two folded
+groups opening above the reader). Windowed cases also check every painted
+frame for a blank band (viewport inside the rows' region no row covers), and
+`window-wheel-up` wheels up through rows never drawn: the first row on screen
+must move by exactly each wheel step.
 `mail-reload` scrolls the thread (in a 500 px tall window, so it scrolls
 folded), reloads, and requires every painted frame for 1 s after the thread
 shows to be at the saved offset, then the reader's wheel to move it.
@@ -113,8 +119,9 @@ ownScroll`: the iceberg `actOn`s the piece it holds still — plan task 9), the
 Decisions inbox's detail pane (`PaneChrome ownScroll`: its Ask toggle's
 `keepInPlace` hands the toggle to the owner) and
 the `row-fold/scroller-folds`, `tag-tree/filter-sidebar`,
-`decisions/ask-in-scroller` and `scroll/unanchored` exhibits. Not the
-app sidebar: its lists are DataViews, windowed past a row count (task 7);
+`decisions/ask-in-scroller`, `scroll/unanchored` and
+`virtual-rows/owned-window` exhibits. Not the
+app sidebar: its lists are DataViews, windowed past a row count (DataView's own anchoring is task 8);
 `resize-anchor` still keeps them across a form change.
 
 **Position is state** (`start` | `end` | `anchor` with the screen top it must
@@ -146,8 +153,9 @@ its commit to its end; a fold says nothing else), or seen
 (`transitionrun` / `animationstart`, and every finite animation of a box-moving
 property found by `getAnimations({ subtree: true })` while the owner already
 looks each frame — an `el.animate()` fold tween fires no event). A press claim
-also looks every frame (it ends at the first still frame after motion, or
-after 1 s).
+also looks every frame (it ends at the first still frame after motion with
+the pointer up — the click comes at the release, and the pressed button's own
+`:active` transition is motion that ends before it — or after 1 s).
 
 **Pressed, it stays under the pointer — on screen.** Tops are read from the
 viewport's top, so the scroller itself moving down the screen (a header above
@@ -192,9 +200,37 @@ landing inside it — stopping there held nothing), skipping loaders
 and `aria-hidden` boxes and pinned / out-of-flow ones. Its heir, re-read each
 frame, is the previous keyed row inside a keyed row (a Done row hands over to
 the row above it), else the nearest preceding sibling at any level. A detached
-anchor is found again by its key, then through a region's `locate(key)`,
-at the offset it had inside its keyed row when last measured (never at the
-row's top; never measured inside it: gone, its heir takes over).
+anchor is found again by its key, then through a region's `locate`
+(`at(key)`), at the offset it had inside its keyed row when last measured
+(never at the row's top; never measured inside it: gone, its heir takes
+over). A keyed row placed out of the flow (a window's rows are `position:
+absolute`) still counts as on screen.
+
+**Windowed regions** (`locate(region, { attr, at, wrote })`; virtual-rows
+registers each window on an owned scroller): `at(key)` places a row the
+window does not draw (px from the region's top), and `wrote()` is called
+after every write of the owner's, in its after-layout pass inside the commit
+before paint, so the window draws the rows the new offset shows in that
+frame — read at the next scroll event instead, a shift past its overscan
+would paint a blank band first. The window's own writes go through the
+owner: its commands as navigations (`revealOffset(top)`), its attach write
+dropped, its size adjustment off. **While the reader drives, a windowed row
+is kept**: rows are placed by `top`, which suppresses the browser's scroll
+anchoring, and a window first measures rows above the reader as they scroll
+up — each one larger than its estimate would push what they read down. So
+in a READER drive (not a navigation, not find) the first windowed row on
+screen keeps its offset in its region: the reconcile writes back what
+content inside the region moved it, then re-reads the row on screen
+(`reconcileDrive`). The reader's own scrolling never changes that offset.
+**A window places its rows after the owner looked**: a row resized (the
+click's effect) is measured by virtual-core's own `ResizeObserver`, which can
+be delivered after the owner's reconcile of the frame — the rows below it
+still at their old `top`, so the pressed element read as still and its claim
+ended. On an owned scroller the window commits its re-placement inside that
+delivery (`runAsAfterLayout` + `commitInPhase`) and calls the region's
+`placed()` (`locate` returns `{ placed, release }`): the owner reconciles
+again in the phase, and a press claim ended since the last painted frame
+stands again (window-grow-above: the pressed row moved +112 px before).
 
 **Nothing to anchor on is `held`, never the top.** A settle, a lost anchor
 or the first read that finds no candidate while the scroller is scrolled
@@ -232,12 +268,14 @@ does not throw: it hands its saved offset to the owner (`restore`, below).
 scroller. The other order too: the owner refuses to attach to a scroller
 whose reload keep attached first and writes on its own (`keptUnowned`). `resize-anchor`
 (below auto-scroll in the import graph) skips scrollers carrying
-`owned-mark`'s `data-scroll-owned`. Not guarded: `@tanstack/react-virtual`'s
-own size-change adjustment (task 7) — do not own a scroller with a window yet.
+`owned-mark`'s `data-scroll-owned`. A window (virtual-rows) on an owned
+scroller writes only through the owner (above): it hears the owner come and
+go through `watchScrollOwner(scroller, cb)`, since an owner attaches in a
+layout effect that can run after the window found its scroller.
 
 **API**: `scrollOwnerOf(el)` (the nearest owned scroller at or above; throws
-without one) → `reveal(target, o)` (a navigation), `actOn(el)`,
-`locate(region, attr, at)`, `follow({ threshold, onMode, at })` → `{ jump,
+without one) → `reveal(target, o)` / `revealOffset(top, o)` (navigations), `actOn(el)`,
+`locate(region, { attr, at, wrote })` → `{ placed, release }`, `follow({ threshold, onMode, at })` → `{ jump,
 stop }` (end mode, `useStickyScroll`'s: one follower per scroller; joining a
 held offset parked), `restore(px, { onEnd })` → release (offset mode: `px`
 held as content arrives, the browser's anchoring off, until the reader acts
@@ -759,6 +797,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `KeepScrollAcrossProps`
     - `KeptInstances`
     - `LayoutMotion`
+    - `LocatedRegion`
     - `PressedMovedFault`
     - `PressFrame`
     - `PressMove`
@@ -772,6 +811,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `StickyScrollPersist`
     - `UseEdgeAutoScrollOptions`
     - `UseStickyScrollOptions`
+    - `WindowedRegion`
   - Exports (values):
     - `announceNavigation`
     - `assertNotOwned`
@@ -805,6 +845,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `useScrollAcrossReload`
     - `useScrollOwner`
     - `useStickyScroll`
+    - `watchScrollOwner`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/density --space-xs`

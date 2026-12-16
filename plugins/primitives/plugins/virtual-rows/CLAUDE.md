@@ -59,6 +59,36 @@
   window draws `drawPastEnd` extra rows so rows sliding through the viewport
   exist. See [`plugins/row-fold/CLAUDE.md`](plugins/row-fold/CLAUDE.md).
 
+- **On a scroller the scroll owner owns, the window writes nothing itself**
+  (auto-scroll's owner, "Windowed regions"; plan task 7). It hears the owner
+  come and go (`watchScrollOwner`: an owner attaches in a layout effect that
+  can run after the window found its scroller), then:
+  - **No size adjustment.** `shouldAdjustScrollPositionOnItemSizeChange` is
+    off and `scrollToFn` throws if one still arrives: the owner keeps the
+    reader's row by its key, so a window compensating too would be two
+    writers.
+  - **Commands are navigations**: `scrollToIndex` (and each re-landing of it
+    as rows above the target are measured) goes to `owner.revealOffset`;
+    virtual-core's attach write (the offset it just read) is dropped.
+  - **The owner finds its rows**: `owner.locate(region, { attr:
+    "data-virtual-key", at, wrote })` — `at(key)` places a row the window
+    does not draw (from virtual-core's measurements), and `wrote()` feeds
+    the owner's write to virtual-core's offset callback inside the commit
+    before paint, so the rows that offset shows are drawn in that frame
+    (else a shift past the overscan painted a blank band).
+  - **Rows re-placed from a measurement land in that frame.** A row
+    measured by virtual-core's own `ResizeObserver` re-renders the window
+    inside that delivery (`runAsAfterLayout` + `commitInPhase`), then tells
+    the owner (`placed()`), which reconciles again — the rows below a grown
+    one move in the same frame as their growth, and the owner sees them
+    where they are drawn. Unowned, that re-render stays virtual-core's own
+    (a later task).
+  Pinned by `web/__tests__/owned-scroller.test.tsx` (jsdom) and the
+  `window-*` cases of `auto-scroll/e2e/anchor-invariant.ts` on
+  `exhibits/owned-window` (real browser, 1x and 2x). The room marker is the
+  owned scroller's first child, the window's sizer a later one, so a sizer
+  styled by `:first-child` or `space-y` would see it: none is.
+
 - **A window in a focus group** (`dom/focus-group`) registers its reveal
   (`useFocusReveal`: a key moving to a row it does not draw scrolls it in —
   `scrollToIndex`, align auto — and the row's stop focuses itself on mount)
@@ -157,19 +187,15 @@
 
 - Description: Self-discovering windowed row renderer (@tanstack/react-virtual): renders only the rows intersecting the host's scroll viewport (+overscan) inside a full-height sizer, discovering the scroll container at runtime. Shared by data-view's list / gallery / icons views and data-table. A window whose scroller grows with its content draws only the part of it that shows (its box clipped by every clipping ancestor and the screen, followed through their scrolls; useVirtualRows' scrollToIndex scrolls the box that really scrolls), and the layout bug is reported through unboundedWindowReportSink. Plus offscreenSkipClass: content-visibility: auto for a mounted box sized from outside its content (a fixed-height line, an aspect-ratio cover), so the browser skips styling it while off screen.
 - Web:
-  - Uses:
+  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/dom/auto-scroll` ×5
+    - `primitives/dom/after-layout` ×3
+    - `primitives/css/ui-kit` ×2
+    - `primitives/dom/element-size` ×2
+    - `primitives/dom/focus-group` ×2
     - `primitives/css/coords.Placed`
-    - `primitives/css/ui-kit.cn`
-    - `primitives/css/ui-kit.railSpaceProps`
     - `primitives/css/viewport-overlay.describeElement`
-    - `primitives/dom/after-layout.afterLayout`
-    - `primitives/dom/auto-scroll.findScrollParent`
-    - `primitives/dom/auto-scroll.scrollChainBy`
     - `primitives/dom/box-presence.generatesBox`
-    - `primitives/dom/element-size.useResizeObserver`
-    - `primitives/dom/element-size.useScrollerPlacement`
-    - `primitives/dom/focus-group.useFocusReveal`
-    - `primitives/dom/focus-group.useTabStopKey`
     - `primitives/dom/page-styles.usePageStylesApplied`
     - `primitives/latest-ref.useLatestRef`
     - `primitives/ui-context.lineageOrigin`

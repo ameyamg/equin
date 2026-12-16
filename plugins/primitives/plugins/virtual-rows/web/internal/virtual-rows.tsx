@@ -14,12 +14,15 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from "react";
 import {
   defaultRangeExtractor,
+  elementScroll,
   measureElement as measureRowElement,
+  observeElementOffset,
   useVirtualizer,
   type Range,
   type Virtualizer,
@@ -28,8 +31,15 @@ import {
 import {
   findScrollParent,
   scrollChainBy,
+  watchScrollOwner,
+  type LocatedRegion,
+  type ScrollOwner,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
-import { afterLayout } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import {
+  afterLayout,
+  commitInPhase,
+  runAsAfterLayout,
+} from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 import { usePageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
 import {
@@ -443,6 +453,29 @@ export function useVirtualRows<T>({
   // the scroller at mount, then after layout on a resize of the scroller (or,
   // while unbounded, of a clip) and on a scroll of any of them.
   const [span, setSpan] = useState<VisibleSpan | null>(null);
+  // The scroller's scroll owner (auto-scroll), when it has one: then the
+  // owner is its one writer, and the window writes nothing itself (see
+  // `scrollToFn` below). Held in a ref too, set by the watch itself: an
+  // owner attaching in a layout effect is known to `scrollToFn` before the
+  // re-render it causes.
+  const [owner, setOwner] = useState<ScrollOwner | null>(null);
+  const ownerRef = useRef<ScrollOwner | null>(null);
+  // Commands in flight (`scrollToIndex` until its `onSettled`): on an owned
+  // scroller, a write that is not one is virtual-core's attach write of the
+  // offset it just read.
+  const commands = useRef(0);
+  // virtual-core's own offset callback (`observeElementOffset`): the owner's
+  // writes are handed to it in the frame they are made.
+  const offsetChanged = useRef<
+    ((offset: number, isScrolling: boolean) => void) | null
+  >(null);
+  // A row virtual-core's own ResizeObserver just measured, on an owned
+  // scroller (`measureElement` below): its re-placement is committed in
+  // that delivery, as part of the after-layout phase (`onChange`).
+  const observedRow = useRef<Element | null>(null);
+  const [, placeRows] = useReducer((n: number) => n + 1, 0);
+  // This window as its owner keeps it (`owner.locate`, below).
+  const locatedRef = useRef<LocatedRegion | null>(null);
 
   // Indexes of the pinned (keepMounted) items. Empty (cheap early-out) whenever
   // nothing is pinned, which is the common, non-dragging case.
@@ -612,6 +645,19 @@ export function useVirtualRows<T>({
     items,
   );
 
+  useLayoutEffect(() => {
+    if (scrollEl === null) return;
+    return watchScrollOwner(scrollEl, (next) => {
+      ownerRef.current = next;
+      // The gate is set in render from `owner`: until that re-render, an
+      // owner already writes — so the adjustment goes off with it, now.
+      if (next !== null)
+        latestVirtualizer.current.shouldAdjustScrollPositionOnItemSizeChange =
+          () => false;
+      setOwner(next);
+    });
+  }, [scrollEl]);
+
   // The size a row has (measured, else probed, else the caller's guess): what
   // the default overscan distance is counted in.
   const rowSize =
@@ -645,6 +691,15 @@ export function useVirtualRows<T>({
         ? () => learnedSize.size ?? probedSize ?? estimateSize
         : estimateSize,
     measureElement: (el, entry, instance) => {
+      // The delivery's own notify runs in this callback: a batch that
+      // notifies nothing leaves no row behind for a later change.
+      if (entry !== undefined && ownerRef.current !== null) {
+        if (observedRow.current === null)
+          queueMicrotask(() => {
+            observedRow.current = null;
+          });
+        observedRow.current = el;
+      }
       const size = measureRowElement(el, entry, instance);
       // A row with no box (its section collapsed, the rows kept mounted)
       // measures 0, which is not its size: it keeps the one it has, so the
@@ -663,6 +718,53 @@ export function useVirtualRows<T>({
     getItemKey: (index) => getKey(items[index]!, index),
     rangeExtractor,
     scrollMargin,
+    // On a scroller the scroll owner owns, every write goes through it: a
+    // command's (`scrollToIndex`, and each of its re-landings as rows above
+    // the target are measured) is a navigation (`revealOffset`); the attach
+    // write puts back the offset just read, so it is dropped (the owner's
+    // position stands); and a size adjustment cannot happen — it is off
+    // there (below). Unowned: virtual-core's own write.
+    scrollToFn: (offset, options, instance) => {
+      const o = ownerRef.current;
+      if (o === null) {
+        elementScroll(offset, options, instance);
+        return;
+      }
+      // No flaw: the gate is off on an owned scroller from the moment the owner is known (set with `ownerRef`); this asserts it held.
+      if (options.adjustments)
+        throw new Error(
+          "virtual-rows: a size adjustment on a scroller the scroll owner owns — the owner keeps the reader's row; the window must not compensate",
+        );
+      if (commands.current === 0) return;
+      o.revealOffset(offset, {
+        behavior: options.behavior === "smooth" ? "smooth" : "auto",
+      });
+    },
+    // On an owned scroller, a row measured by virtual-core's own observer
+    // re-places the rows below it in the same frame, before paint: committed
+    // inside the after-layout phase, so the owner's reconcile of that frame
+    // sees the rows where they are drawn. Left to virtual-core's render
+    // (not sync when nothing was adjusted — and nothing is, there), they
+    // moved a task later, after the owner's reconcile: what the reader
+    // pressed moved down by the growth of every row above it, and the owner
+    // re-anchored on the first row on screen (window-grow-above, +112 px).
+    onChange: (_instance, sync) => {
+      const row = observedRow.current;
+      observedRow.current = null;
+      if (row === null || sync) return;
+      runAsAfterLayout(() => {
+        commitInPhase(placeRows);
+        locatedRef.current?.placed();
+      }, [row]);
+    },
+    observeElementOffset: (instance, cb) => {
+      offsetChanged.current = cb;
+      const stop = observeElementOffset(instance, cb);
+      return () => {
+        if (offsetChanged.current === cb) offsetChanged.current = null;
+        stop?.();
+      };
+    },
   });
 
   // The commit that changes the items renders the window against the margin
@@ -677,8 +779,13 @@ export function useVirtualRows<T>({
   // scrolled the reader back by the whole step (−700 px, measured). Until
   // the margin is measured for the items drawn, a size it learns adjusts
   // nothing; the window is redrawn at the true margin before paint.
+  // On an owned scroller never: the owner keeps the reader's row — by its
+  // key at rest, by its offset in this region while the reader scrolls
+  // (auto-scroll's scroll owner) — and a second compensation would move it
+  // twice.
   virtualizer.shouldAdjustScrollPositionOnItemSizeChange =
-    marginItems === items ? undefined : () => false;
+    owner === null && marginItems === items ? undefined : () => false;
+  const latestVirtualizer = useLatestRef(virtualizer);
   // Every index virtual-core reads off a row element (its ref callback, its
   // ResizeObserver entries) comes from the row's key, looked up in the items
   // of the latest render — set here, like the options `useVirtualizer` sets
@@ -706,11 +813,20 @@ export function useVirtualRows<T>({
     ) => {
       if (scrollEl === null) return;
       const align = options.align ?? "auto";
-      if (span === null) {
+      // A command is in flight until it settles: its writes are navigations
+      // (`scrollToFn`).
+      const command = (): void => {
+        commands.current++;
         virtualizer.scrollToIndex(index, {
           align,
           behavior: options.behavior === "smooth" ? "smooth" : "auto",
+          onSettled: () => {
+            commands.current--;
+          },
         });
+      };
+      if (span === null) {
+        command();
         return;
       }
       // The scroller grows with its content: its own scroll moves nothing.
@@ -720,10 +836,7 @@ export function useVirtualRows<T>({
       const now = readVisibleSpan(scrollEl, clips);
       const item = virtualizer.measurementsCache[index];
       if (now === null || item === undefined) {
-        virtualizer.scrollToIndex(index, {
-          align,
-          behavior: options.behavior === "smooth" ? "smooth" : "auto",
-        });
+        command();
         return;
       }
       scrollChainBy(
@@ -759,6 +872,35 @@ export function useVirtualRows<T>({
     revealedKey.current = revealKey;
     scrollToIndex(revealIndex, { align: "auto" });
   }, [scrollEl, revealKey, revealIndex, scrollToIndex]);
+
+  // An owned scroller keeps the reader's row by its key: this region places
+  // a row it does not draw (an anchor the window stopped drawing), and draws
+  // for each of the owner's writes in the frame it is made — read at the next
+  // scroll event instead, a write past the overscan would paint a blank band
+  // first. Called in the owner's after-layout pass, inside its commit, so
+  // the rows render before paint.
+  const latestAt = useLatestRef((key: string): number | null => {
+    const index = indexByKey.get(key);
+    const item =
+      index === undefined ? undefined : virtualizer.measurementsCache[index];
+    return item === undefined
+      ? null
+      : item.start - virtualizer.options.scrollMargin;
+  });
+  useLayoutEffect(() => {
+    const region = measureRef.current;
+    if (owner === null || region === null || scrollEl === null) return;
+    const located = owner.locate(region, {
+      attr: VIRTUAL_KEY_ATTR,
+      at: (key) => latestAt.current(key),
+      wrote: () => offsetChanged.current?.(scrollEl.scrollTop, false),
+    });
+    locatedRef.current = located;
+    return () => {
+      if (locatedRef.current === located) locatedRef.current = null;
+      located.release();
+    };
+  }, [owner, scrollEl, latestAt]);
 
   // While disabled the virtualizer measures nothing (total size 0); hold the
   // sizer at its estimated extent so the content never collapses — a collapse
