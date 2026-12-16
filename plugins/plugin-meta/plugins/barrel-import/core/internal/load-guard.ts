@@ -90,6 +90,41 @@ export class BarrelLoadReadError extends Error {
   override name = "BarrelLoadReadError";
 }
 
+/** Thrown for a long-lived handle opened inside a barrel load's span. */
+export class BarrelLoadHandleError extends Error {
+  override name = "BarrelLoadHandleError";
+}
+
+/**
+ * The globals that open a handle living as long as the process, refused while
+ * a barrel's modules evaluate: constructing one (`new MessageChannel()`), or
+ * calling `setInterval`. Their other uses (a `typeof` probe, a static such as
+ * `WebSocket.OPEN`) go through.
+ *
+ * Why: whatever imports the barrel inherits the handle, and an open port with
+ * a handler, a worker, a socket or an interval keeps a process's event loop
+ * alive. A check process that evaluated after-layout's barrel while its
+ * installer opened a MessageChannel at import printed its passing verdict and
+ * then sat 2 h at 0% CPU (build-1797415676-6xb9sy, task-1797424164-8fqvoy).
+ * Bun lets such a port go only when no closure captures its channel, so a
+ * plain probe exits and the real module does not: a refusal at evaluation is
+ * the only reliable signal.
+ *
+ * No flaw: a module's top level cannot be typed as free of side effects, so
+ * the boundary where barrels are evaluated is where opening one is refused.
+ *
+ * Not covered: a one-shot `setTimeout` (it ends on its own), `Bun.serve` /
+ * `Bun.listen` / `Bun.connect`, `node:net`, `fs.watch`, a subprocess, and a
+ * module evaluated before the first barrel import.
+ */
+const HANDLE_GLOBALS = [
+  "MessageChannel",
+  "BroadcastChannel",
+  "Worker",
+  "WebSocket",
+  "setInterval",
+] as const;
+
 const NAMESPACE = "equin-barrel-load";
 const SELF = fileURLToPath(import.meta.url);
 
@@ -103,6 +138,8 @@ let inputsResolved = false;
 let open: { id: number; barrel: string } | null = null;
 let realEnv: NodeJS.ProcessEnv | null = null;
 let realCwd: (() => string) | null = null;
+/** The handle globals the open span replaced, to put back when it closes. */
+let realHandles: Map<string, unknown> | null = null;
 
 /**
  * The file of the innermost stack frame that is neither this guard, timed-fs,
@@ -136,6 +173,46 @@ function check(what: string): void {
       "A barrel's evaluated record (plugin-records) is keyed by its code and the declared load inputs only, so any other load-time read is an input no key names: " +
       "read it inside a function called at run time instead of at module top level.",
   );
+}
+
+/** Refuses a handle opened inside the open span, by anyone (a package too). */
+function refuseHandle(what: string): never {
+  const file = readerFile();
+  const barrel = open ? relative(REPO_ROOT, open.barrel) : "?";
+  const at = file ? ` by ${relative(REPO_ROOT, file)}` : "";
+  throw new BarrelLoadHandleError(
+    `[barrel-import] ${what} was called${at} while the modules of ${barrel} were evaluating. ` +
+      "A handle opened at module top level (a port, a worker, a socket, an interval) lives as long as the process, " +
+      "so a CLI process that imports this barrel (a check, docgen) is kept alive after its work is done and never exits: " +
+      "open it inside a function called at run time (at its first use) instead.",
+  );
+}
+
+/**
+ * Replaces each handle global with a proxy refusing a call or a construction
+ * while a span is open; returns the originals. Outside a span the proxy
+ * forwards: a module that kept a reference at load (`class X extends
+ * WebSocket`, `const si = setInterval`) still opens its handle at run time.
+ */
+function guardHandles(): Map<string, unknown> {
+  const real = new Map<string, unknown>();
+  const scope = globalThis as unknown as Record<string, unknown>;
+  for (const name of HANDLE_GLOBALS) {
+    const value = scope[name];
+    if (typeof value !== "function") continue;
+    real.set(name, value);
+    scope[name] = new Proxy(value, {
+      construct(target, args, newTarget) {
+        if (open) refuseHandle(`new ${name}()`);
+        return Reflect.construct(target, args, newTarget) as object;
+      },
+      apply(target, self, args) {
+        if (open) refuseHandle(`${name}()`);
+        return Reflect.apply(target, self, args) as unknown;
+      },
+    });
+  }
+  return real;
 }
 
 function guardedEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
@@ -191,6 +268,7 @@ export function enterBarrelLoad(id: number): void {
   installFsCallGuard((op, target) =>
     check(`${op}(${target ?? ""}) was called`),
   );
+  realHandles = guardHandles();
 }
 
 /** Closes import `id`'s span, if it is the open one. */
@@ -202,6 +280,10 @@ export function leaveBarrelLoad(id: number): void {
   process.cwd = realCwd!;
   realEnv = null;
   realCwd = null;
+  const scope = globalThis as unknown as Record<string, unknown>;
+  // Null when the span's enter threw before guarding them.
+  for (const [name, value] of realHandles ?? []) scope[name] = value;
+  realHandles = null;
 }
 
 /**

@@ -4,7 +4,11 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { barrelLoadInputs, BarrelLoadReadError } from "./internal/load-guard";
+import {
+  barrelLoadInputs,
+  BarrelLoadHandleError,
+  BarrelLoadReadError,
+} from "./internal/load-guard";
 import { importBarrel, registerBarrelStubs } from "./internal/stubs";
 
 // Each fixture is a module written to a temp dir (never a repo file: a module
@@ -36,6 +40,12 @@ const F = [
   "export const v = 1;",
   "let caught: unknown;\ntry { void process.env.LOAD_GUARD_TEST_VAR; } catch (e) { caught = e; }\nexport const name = (caught as Error | undefined)?.name;",
   "await Promise.resolve();\nexport const v = 1;",
+  // 9: what after-layout's installer once did at import.
+  "const channel = new MessageChannel();\nchannel.port1.onmessage = () => {};\nexport const post = () => channel.port2.postMessage(null);",
+  "export const id = setInterval(() => {}, 1000);",
+  "export const open = WebSocket.OPEN;\nexport const port = () => new MessageChannel();",
+  "let caught: unknown;\ntry { new BroadcastChannel('load-guard'); } catch (e) { caught = e; }\nexport const name = (caught as Error | undefined)?.name;",
+  "export class Port extends MessageChannel {}\nconst si = setInterval;\nexport const tick = () => clearInterval(si(() => {}, 1000));",
 ].map(fixture);
 
 process.env.LOAD_GUARD_TEST_VAR = "set";
@@ -99,6 +109,40 @@ describe("a barrel's load", () => {
     return importBarrel(file).then((mod) =>
       expect(mod.name).toBe(new BarrelLoadReadError("").name),
     );
+  });
+});
+
+describe("a barrel's load refuses a handle that would keep the process alive", () => {
+  test("a message port opened at module top level, naming the module", () => {
+    expect(importBarrel(F[9]!)).rejects.toThrow(
+      /new MessageChannel\(\) was called by .*fixture-\d+\.ts while the modules of/,
+    );
+  });
+
+  test("an interval started at module top level", () => {
+    expect(importBarrel(F[10]!)).rejects.toThrow(/setInterval\(\) was called/);
+  });
+
+  test("lets a static read through, and a handle opened at run time", async () => {
+    const mod = await importBarrel(F[11]!);
+    expect(mod.open).toBe(WebSocket.OPEN);
+    const channel = (mod.port as () => MessageChannel)();
+    expect(channel).toBeInstanceOf(MessageChannel);
+    channel.port1.close();
+  });
+
+  test("a reference kept at load opens its handle at run time", async () => {
+    const mod = await importBarrel(F[13]!);
+    const Port = mod.Port as new () => MessageChannel;
+    const channel = new Port();
+    expect(channel).toBeInstanceOf(Port);
+    channel.port1.close();
+    (mod.tick as () => void)();
+  });
+
+  test("the refusal is a BarrelLoadHandleError at the construction", async () => {
+    const mod = await importBarrel(F[12]!);
+    expect(mod.name).toBe(new BarrelLoadHandleError("").name);
   });
 });
 

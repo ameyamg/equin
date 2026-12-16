@@ -62,7 +62,15 @@ apart). Inside the span:
   the machine or the install, the same for every process sharing a store;
 - and except reads a package makes (the innermost frame is under
   `node_modules/`): a package's code is pinned by the lockfile, and how it
-  probes its host as it loads is not ours to change.
+  probes its host as it loads is not ours to change;
+- opening a handle that lives as long as the process — `new MessageChannel()`,
+  `new BroadcastChannel()`, `new Worker()`, `new WebSocket()`, `setInterval()`
+  — throws `BarrelLoadHandleError`, by anyone (a package too), naming the
+  module: whatever imports the barrel inherits the handle, and a CLI process
+  (a check) never exits. Open it at its first use instead. Don't trust a
+  plain bun probe: Bun lets an open port go when no closure captures its
+  channel. Not seen: one-shot `setTimeout`, `Bun.serve` / `listen` /
+  `connect`, `node:net`, `fs.watch`, a subprocess.
 
 Why: an evaluated record is keyed by the barrel's code; any other load-time
 input would be served stale to every checkout. Every barrel import is
