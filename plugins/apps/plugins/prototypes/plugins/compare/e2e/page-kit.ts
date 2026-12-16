@@ -16,8 +16,11 @@ export interface PageKit {
   paintsBox(cs: CSSStyleDeclaration, el?: Element): boolean;
   /** The element drawing an element's words (its first non-icon text run's parent); null = none. */
   wordsOf(el: Element): Element | null;
-  /** An element's drawn children; each one's element stamped with `coverAttr` when given. */
-  readChildren(el: Element, coverAttr: string | null): ChildReading;
+  /** An element's drawn children; each one's element passed to `cover` when given. */
+  readChildren(
+    el: Element,
+    cover: ((el: Element) => void) | null,
+  ): ChildReading;
   /** What an element draws by itself (its own text runs, an icon, a painted box, …); empty = a wrapper. */
   drawsOf(el: Element): string[];
   /** An element's structural kind: its ancestry as `tag.class` steps (the key), and its last three (for a reader). */
@@ -294,7 +297,7 @@ export function installPageKit(maxChildren: number): void {
 
   const readChildren = (
     el: Element,
-    coverAttr: string | null,
+    onCover: ((el: Element) => void) | null,
   ): ChildReading => {
     const o = el.getBoundingClientRect();
     const items: ChildItem[] = [];
@@ -325,7 +328,7 @@ export function installPageKit(maxChildren: number): void {
       total++;
       if (items.length >= maxChildren) return;
       items.push(item);
-      if (coverAttr !== null) cover.setAttribute(coverAttr, "");
+      if (onCover !== null) onCover(cover);
     };
     const icon = (svg: Element): void => {
       const r = svg.getBoundingClientRect();
@@ -546,8 +549,8 @@ export interface CoverageInPage {
 /**
  * Runs IN a side's frame (after installPageKit and the measuring passes):
  * every visible element that draws something by itself, grouped into kinds by
- * ancestry — covered when an instance carries `coverAttr` (stamped by the
- * measuring pass on each entry's element, its words element and its drawn
+ * ancestry — covered when its key is in `covered` (the kinds the measuring
+ * pass read: each entry's element, its words element and its drawn
  * children). Elements a `sampleContent` selector matches are left out —
  * those elements only, never their descendants, so a badge on a sample
  * picture still counts. A `sideOnly` selector (the mapping's `appOnly` on the
@@ -556,8 +559,10 @@ export interface CoverageInPage {
 export function coverageInPage(arg: {
   /** The counterpart drawn inline in the page (an exhibit): its frame screen; null = the whole document. */
   root: string | null;
-  coverAttr: string;
-  hoverCoverAttr: string;
+  /** Kind keys (kindOf) the measuring passes read at rest. */
+  covered: string[];
+  /** Kind keys a hover entry read hovered. */
+  hoverCovered: string[];
   sampleContent: string[];
   /** Whole subtrees left out: what this side draws and the other does not (declared, a difference). */
   sideOnly: string[];
@@ -568,6 +573,8 @@ export function coverageInPage(arg: {
   const scope =
     arg.root === null ? document.body : document.querySelector(arg.root);
   if (!scope) throw new Error(`coverage: root ${arg.root} not found`);
+  const covered = new Set(arg.covered);
+  const hoverCovered = new Set(arg.hoverCovered);
   const excluded = new Set<Element>();
   const sampleContent = arg.sampleContent.map((selector) => {
     let count = 0;
@@ -634,7 +641,7 @@ export function coverageInPage(arg: {
     }
     kind.count++;
     for (const d of draws) if (!kind.draws.includes(d)) kind.draws.push(d);
-    if (el.hasAttribute(arg.coverAttr)) kind.covered = true;
+    if (covered.has(k.key)) kind.covered = true;
   }
 
   const hover = new Map<
@@ -668,7 +675,7 @@ export function coverageInPage(arg: {
               display: k.display,
               covered: false,
             };
-            if (el.hasAttribute(arg.hoverCoverAttr)) h.covered = true;
+            if (hoverCovered.has(k.key)) h.covered = true;
             hover.set(k.key, h);
           }
         }

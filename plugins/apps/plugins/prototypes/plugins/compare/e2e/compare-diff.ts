@@ -135,6 +135,7 @@ import {
   runAppSetup,
   measureSide,
   metricsTableText,
+  type CoveredKinds,
   type LoadedMapping,
   type MetricsScope,
 } from "./part-metrics";
@@ -426,13 +427,23 @@ async function settle(page: Page): Promise<void> {
 }
 
 /**
- * What each picked option shows in frame A's document now, beside what it
- * should: a choice's `<html data-*>`, a color's computed `--<name>` (as the
- * page's `var()` reads it).
+ * What each option the run names shows in frame A's document now, beside
+ * what it should: a choice's `<html data-*>`, a color's computed `--<name>`
+ * (as the page's `var()` reads it). A picked option wants its pick; an
+ * unpicked choice wants its default (printed `(default)` in the header) — no
+ * attribute reads as the default the author wrote, any other value is a pick
+ * left in frame A's shared record. An unpicked color is not read: its default
+ * has no single spelling to compare.
  */
-async function shownPicks(
-  page: Page,
-): Promise<{ name: string; shown: string | null; wanted: string }[]> {
+async function shownPicks(page: Page): Promise<
+  {
+    name: string;
+    shown: string | null;
+    wanted: string;
+    /** An unpicked choice: an absent attribute is its default. */
+    absentIsWanted: boolean;
+  }[]
+> {
   const handle = await screen(page, "A")
     .locator("iframe:not([aria-hidden])")
     .elementHandle();
@@ -444,9 +455,19 @@ async function shownPicks(
             name: o.name,
             color: o.kind === "color",
             wanted: o.kind === "color" ? pickedColor(o, picks) : picks[o.name]!,
+            absentIsWanted: false,
           },
         ]
-      : [],
+      : o.kind === "choice"
+        ? [
+            {
+              name: o.name,
+              color: false,
+              wanted: o.default,
+              absentIsWanted: true,
+            },
+          ]
+        : [],
   );
   if (!frame) return wanted.map((w) => ({ ...w, shown: null }));
   const shown = await frame.evaluate(
@@ -464,6 +485,7 @@ async function shownPicks(
   return wanted.map((w, i) => ({
     name: w.name,
     wanted: w.wanted,
+    absentIsWanted: w.absentIsWanted,
     shown: shown[i] ?? null,
   }));
 }
@@ -530,9 +552,9 @@ async function runSetup(
   page: Page,
   r: ReturnType<typeof report>,
   st: RunState,
-): Promise<void> {
+): Promise<"done" | "failed"> {
   const mapping = st.mapping;
-  if (!mapping || mapping.appSetup.length === 0) return;
+  if (!mapping || mapping.appSetup.length === 0) return "done";
   const failures = await runAppSetup(
     page,
     await appMetricsScope(page),
@@ -543,9 +565,13 @@ async function runSetup(
       tag(st, "every app setup click matches exactly one element"),
       failures.join("; "),
     );
-    await r.finish();
+    return "failed";
   }
+  return "done";
 }
+
+/** The kinds each side's measuring passes read, for the coverage pass: null with no mapping. */
+type SidesCovered = { mock: CoveredKinds; app: CoveredKinds } | null;
 
 /**
  * The part-metrics pass: both documents measured per mapping entry, the table
@@ -560,10 +586,10 @@ async function runMetrics(
   r: ReturnType<typeof report>,
   size: { w: number; h: number },
   st: RunState,
-): Promise<void> {
+): Promise<SidesCovered> {
   const metricTargets = st.mapping?.targets;
   const out = st.out;
-  if (!metricTargets) return;
+  if (!metricTargets) return null;
   const mockFrame = await iframeIn(screen(page, "A"));
   if (!mockFrame) throw new Error("frame A (the mock) has no live iframe");
   const mockScope: MetricsScope = { frame: mockFrame, root: null };
@@ -648,6 +674,7 @@ async function runMetrics(
         .join("; ")}${unread.length > 12 ? " …" : ""}`,
     );
   }
+  return { mock: mock.covered, app: app.covered };
 }
 
 /**
@@ -662,6 +689,7 @@ async function runCoverage(
   page: Page,
   r: ReturnType<typeof report>,
   st: RunState,
+  covered: SidesCovered,
 ): Promise<void> {
   const mapping = st.mapping;
   const out = st.out;
@@ -673,12 +701,14 @@ async function runCoverage(
   const mock = await measureCoverage(
     { frame: mockFrame, root: null },
     "mock",
+    covered?.mock ?? null,
     sample.map((s) => s.mock),
     mockOnly.map((m) => m.mock),
   );
   const app = await measureCoverage(
     await appMetricsScope(page),
     "app",
+    covered?.app ?? null,
     sample.flatMap((s) => (s.app === undefined ? [] : [s.app])),
     appOnly.map((a) => a.app),
   );
@@ -783,7 +813,19 @@ interface MockDoc {
   size: { w: number; h: number };
 }
 
-async function runState(h: Harness, r: Report, st: RunState): Promise<MockDoc> {
+/**
+ * How one state's run ended: measured, or not — a check the state could not
+ * pass before measuring (the mock not on its scene, a setup click matching
+ * nothing, …), already failed on the report under the state's name. The run
+ * goes on to the next state; the failure keeps its verdict red.
+ */
+type StateOutcome = { kind: "measured"; doc: MockDoc } | { kind: "unmeasured" };
+
+async function runState(
+  h: Harness,
+  r: Report,
+  st: RunState,
+): Promise<StateOutcome> {
   const scene = st.scene;
   const out = st.out;
   if (states.length > 1) {
@@ -800,6 +842,14 @@ async function runState(h: Harness, r: Report, st: RunState): Promise<MockDoc> {
     colorScheme,
     appColorScheme: forcedScheme,
   });
+
+  /** The state ends unmeasured: its failure is on the report; its page errors may say why. */
+  const unmeasured = async (): Promise<StateOutcome> => {
+    for (const err of captured.pageErrors)
+      r.note(`${tag(st, "")}page error: ${err}`);
+    await context.close();
+    return { kind: "unmeasured" };
+  };
 
   // A fresh session: the canvas opens as frame A alone, then gets the Real app.
   await openCanvas(page, name, scene ? { scene: scene.name } : {});
@@ -818,7 +868,7 @@ async function runState(h: Harness, r: Report, st: RunState): Promise<MockDoc> {
   if ((await page.locator(appSelector("found")).count()) === 0) {
     const why = (await counterpart.innerText()).replace(/\s+/g, " ").trim();
     r.fail(tag(st, "counterpart resolves on this deploy"), why);
-    await r.finish();
+    return unmeasured();
   }
 
   await pickOptions(page);
@@ -862,17 +912,26 @@ async function runState(h: Harness, r: Report, st: RunState): Promise<MockDoc> {
 
   // The mock must show the variant asked for — checked on the document
   // itself, since a capture of the default would diff just as happily.
-  if (Object.keys(picks).length > 0) {
-    const off = (await shownPicks(page)).filter((p) => p.shown !== p.wanted);
-    if (off.length > 0) {
-      r.fail(
-        tag(st, "the mock shows the picked options"),
-        off
-          .map((p) => `${p.name}=${String(p.shown)}, wanted ${p.wanted}`)
-          .join("; "),
-      );
-      await r.finish();
-    }
+  // Unpicked choices too: frame A's shared picks can hold one the run did
+  // not ask for, and the header names its default.
+  const off = (await shownPicks(page)).filter(
+    (p) => p.shown !== p.wanted && !(p.absentIsWanted && p.shown === null),
+  );
+  if (off.length > 0) {
+    r.fail(
+      tag(st, "the mock shows the picked options (or the defaults)"),
+      off
+        .map(
+          (p) =>
+            `${p.name}=${String(p.shown)}, wanted ${p.wanted}${
+              p.absentIsWanted
+                ? " (its default: frame A's shared picks hold another value — pass --options to compare it)"
+                : ""
+            }`,
+        )
+        .join("; "),
+    );
+    return unmeasured();
   }
 
   // The mock must be on the scene asked for — its document's own fragment.
@@ -886,7 +945,7 @@ async function runState(h: Harness, r: Report, st: RunState): Promise<MockDoc> {
         tag(st, `the mock is on scene ${scene.name}`),
         `its location.hash is ${String(hash)}, wanted ${scene.fragment}`,
       );
-      await r.finish();
+      return unmeasured();
     }
   }
 
@@ -895,7 +954,7 @@ async function runState(h: Harness, r: Report, st: RunState): Promise<MockDoc> {
       tag(st, `the frames are ${width}px wide`),
       `they settled at ${size.w}×${size.h} — the window could not be sized to it`,
     );
-    await r.finish();
+    return unmeasured();
   }
 
   const mockDoc = (await iframeIn(screen(page, "A")))?.url();
@@ -906,14 +965,16 @@ async function runState(h: Harness, r: Report, st: RunState): Promise<MockDoc> {
       `${tag(st, "")}the app was not moved for this scene (no appSetup step applies): it is compared in the state the app opens in`,
     );
   }
-  await runSetup(page, r, st);
-  await runMetrics(page, r, size, st);
-  await runCoverage(page, r, st);
+  if ((await runSetup(page, r, st)) === "failed") {
+    return unmeasured();
+  }
+  const covered = await runMetrics(page, r, size, st);
+  await runCoverage(page, r, st, covered);
   if (metricsOnly) {
     for (const err of captured.pageErrors)
       r.note(`${tag(st, "")}page error: ${err}`);
     await context.close();
-    return { url: mockDoc, size };
+    return { kind: "measured", doc: { url: mockDoc, size } };
   }
 
   const mockPng = await capture(mock, out, "mock");
@@ -973,7 +1034,7 @@ async function runState(h: Harness, r: Report, st: RunState): Promise<MockDoc> {
     r.note(`${tag(st, "")}page error: ${err}`);
   }
   await context.close();
-  return { url: mockDoc, size };
+  return { kind: "measured", doc: { url: mockDoc, size } };
 }
 
 /**
@@ -1068,11 +1129,19 @@ async function runViews(
 
 await withBrowser(async (h) => {
   const r = report(`compare-diff — ${meta.title}`);
+  if (states.length === 0) throw new Error("no state to run");
   let mockDoc: MockDoc | undefined;
-  for (const st of states) mockDoc = await runState(h, r, st);
-  if (mockDoc === undefined)
-    throw new Error("no state ran: refused before launch");
-  await runViews(h, r, mockDoc);
+  for (const st of states) {
+    const outcome = await runState(h, r, st);
+    if (outcome.kind === "measured") mockDoc = outcome.doc;
+  }
+  if (mockDoc === undefined) {
+    r.note(
+      "views: not explored — no state was measured (each one's failure is above)",
+    );
+  } else {
+    await runViews(h, r, mockDoc);
+  }
   // A variant nobody picked was photographed at its default — say so beside
   // the verdict, where a reader of the number will see it.
   const unpicked = meta.options.filter((o) => !(o.name in picks));

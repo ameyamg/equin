@@ -652,10 +652,12 @@ type RawResult =
 /**
  * Runs IN the frame (serialized — self-contained, the kit installed first).
  * `root` scopes the queries and is the origin of the box; null = the frame's
- * document and viewport (an iframe). `coverAttr` is stamped on every
- * element the pass compares what it draws of — the entry's (when its props
- * read each thing it draws), its words' (when they read type or ink), its
- * drawn children's — for the coverage pass to count.
+ * document and viewport (an iframe). `covered` lists the kind (kit.kindOf)
+ * of every element the pass compares what it draws of — the entry's (when its
+ * props read each thing it draws), its words' (when they read type or ink),
+ * its drawn children's — for the coverage pass to count. Kinds, not stamps on
+ * the elements: a page that re-renders between this pass and the coverage
+ * pass replaces its elements, never their kinds.
  */
 function measureInPage(arg: {
   root: string | null;
@@ -667,16 +669,18 @@ function measureInPage(arg: {
     reads: Reads;
   }[];
   wordsAttr: string;
-  coverAttr: string | null;
-}): RawResult[] {
+}): { results: RawResult[]; covered: string[] } {
   const kit = (window as unknown as { __pmKit: PageKit }).__pmKit;
   const rootEl = arg.root === null ? null : document.querySelector(arg.root);
   if (arg.root !== null && !rootEl) {
-    return arg.items.map(() => ({
-      kind: "missing" as const,
-      count: 0,
-      reason: `root ${arg.root} not found`,
-    }));
+    return {
+      results: arg.items.map(() => ({
+        kind: "missing" as const,
+        count: 0,
+        reason: `root ${arg.root} not found`,
+      })),
+      covered: [],
+    };
   }
   const scope: ParentNode = rootEl ?? document;
   const origin = rootEl ? rootEl.getBoundingClientRect() : { left: 0, top: 0 };
@@ -686,7 +690,11 @@ function measureInPage(arg: {
     old.removeAttribute(arg.wordsAttr);
   }
 
-  return arg.items.map((item): RawResult => {
+  const covered = new Set<string>();
+  const cover = (e: Element): void => {
+    covered.add(kit.kindOf(e).key);
+  };
+  const results = arg.items.map((item): RawResult => {
     let all: NodeListOf<Element>;
     try {
       all = scope.querySelectorAll(item.selector);
@@ -722,21 +730,19 @@ function measureInPage(arg: {
         had === null ? item.mark : `${had} ${item.mark}`,
       );
     }
-    if (arg.coverAttr !== null) {
-      // Covered only by what the entry's props compare: a box whose fill and
-      // border no prop reads, or a label whose type and ink none does, was
-      // not checked however often its element was found.
-      const read = (d: string): boolean =>
-        d === "box"
-          ? item.reads.paint
-          : d === "text"
-            ? item.reads.type
-            : d === "icon"
-              ? item.reads.type || item.reads.size
-              : item.reads.size;
-      if (kit.drawsOf(el).every(read)) el.setAttribute(arg.coverAttr, "");
-      if (item.reads.type) words?.setAttribute(arg.coverAttr, "");
-    }
+    // Covered only by what the entry's props compare: a box whose fill and
+    // border no prop reads, or a label whose type and ink none does, was
+    // not checked however often its element was found.
+    const read = (d: string): boolean =>
+      d === "box"
+        ? item.reads.paint
+        : d === "text"
+          ? item.reads.type
+          : d === "icon"
+            ? item.reads.type || item.reads.size
+            : item.reads.size;
+    if (kit.drawsOf(el).every(read)) cover(el);
+    if (item.reads.type && words !== null) cover(words);
     const widest = (
       [
         [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor],
@@ -796,9 +802,10 @@ function measureInPage(arg: {
               ? "self"
               : kit.describe(words),
       },
-      children: item.children ? kit.readChildren(el, arg.coverAttr) : null,
+      children: item.children ? kit.readChildren(el, cover) : null,
     };
   });
+  return { results, covered: [...covered] };
 }
 
 /** Runs IN the frame: tag the element (or its closest `hoverTarget`) to hover. */
@@ -827,10 +834,6 @@ function markHoverInPage(arg: {
 const HOVER_ATTR = "data-part-metrics-hover";
 /** Stamped by measureInPage on the element drawing an entry's words, for CDP to find. */
 const WORDS_ATTR = "data-part-metrics-words";
-/** Stamped on each side by the resting pass on everything it compared, for the coverage pass. */
-const COVER_ATTR = "data-part-metrics-covered";
-/** The same, by a hover entry: the kind's hover state was measured. */
-const HOVER_COVER_ATTR = "data-part-metrics-hover-covered";
 
 type CdpNode = {
   nodeId: number;
@@ -841,21 +844,37 @@ type CdpNode = {
 };
 
 /**
- * The family each marked element's words were actually drawn in — the
- * platform font with the most glyphs among those Chromium used for the
- * element's text (CDP `CSS.getPlatformFontsForNode`), so a stack whose first
- * family never loaded reads as the fallback it fell to. Read through the
- * frame's own session when it is out of process (the mock, served from its
- * own origin), else the page's, whose pierced document holds same-process
- * frames; a mark not found there is an error, not a guess.
+ * An evaluate in the paused frame (Playwright's own waits for the pause to
+ * end): `fn` is sent as its source, so it must be self-contained, as for
+ * `frame.evaluate`.
  */
-async function renderedFamilies(
+type PausedEvaluate = <A, R>(fn: (arg: A) => R, arg: A) => Promise<R>;
+
+/** The function whose `debugger` statement pauses a frame for whileFramePaused. */
+const PAUSE_FN = "__partMetricsPause";
+
+/**
+ * Run `work` with the frame's scripts paused, and a CDP session that sees the
+ * frame's document: the frame's own when it is out of process (the mock,
+ * served from its own origin), else the page's, whose pierced document holds
+ * same-process frames.
+ *
+ * Paused, because a measurement marks elements in one evaluate and reads them
+ * back over CDP: a page that re-renders between the two replaces the marked
+ * element and the mark goes with it (the Jukebox mock remounts its sidebar
+ * rows on every 250 ms tick of its player clock — a component defined inside
+ * another). The pause is a `debugger` statement evaluated in the frame: it
+ * holds the renderer's main thread, so no timer, event or frame callback of
+ * the page runs. Protocol calls still run in V8's message loop on pause, but
+ * Playwright's evaluates wait for the pause to end, so `work` evaluates
+ * through the paused call frame (`evaluate`). In-process frames share the
+ * thread, so the page around the frame is paused too.
+ */
+async function whileFramePaused<T>(
   page: Page,
   frame: Frame,
-  marks: readonly string[],
-): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  if (marks.length === 0) return out;
+  work: (cdp: CDPSession, evaluate: PausedEvaluate) => Promise<T>,
+): Promise<T> {
   const cdp: CDPSession = await page
     .context()
     .newCDPSession(frame)
@@ -870,41 +889,120 @@ async function renderedFamilies(
       throw err;
     });
   try {
+    // Before the pause: CSS.enable waits on the page's main thread.
     await cdp.send("DOM.enable");
     await cdp.send("CSS.enable");
-    const { root } = await cdp.send("DOM.getDocument", {
-      depth: -1,
-      pierce: true,
+    await cdp.send("Debugger.enable");
+    // Ours is the pause in PAUSE_FN. Any other — the page's own `debugger`
+    // statement, which pauses only because this session enabled the
+    // debugger — is resumed at once, as it would run with no debugger.
+    let strayResumeError: unknown;
+    let ours: (callFrameId: string) => void = () => {};
+    const paused = new Promise<{ callFrameId: string }>((resolve) => {
+      ours = (callFrameId) => resolve({ callFrameId });
     });
-    const found = new Map<string, number>();
-    const walk = (node: CdpNode): void => {
-      const a = node.attributes ?? [];
-      for (let i = 0; i < a.length; i += 2) {
-        if (a[i] !== WORDS_ATTR) continue;
-        for (const mark of (a[i + 1] ?? "").split(" ")) {
-          found.set(mark, node.nodeId);
-        }
+    const onPaused = (ev: {
+      callFrames: { functionName: string; callFrameId: string }[];
+    }): void => {
+      const top = ev.callFrames[0];
+      if (top?.functionName === PAUSE_FN) ours(top.callFrameId);
+      // Sent from an event handler: a failure is kept and thrown once the
+      // pause ends.
+      else {
+        cdp.send("Debugger.resume").catch((err: unknown) => {
+          strayResumeError ??= err;
+        });
       }
-      for (const c of node.children ?? []) walk(c);
-      for (const c of node.shadowRoots ?? []) walk(c);
-      if (node.contentDocument) walk(node.contentDocument);
     };
-    walk(root as CdpNode);
-    for (const mark of marks) {
-      const nodeId = found.get(mark);
-      if (nodeId === undefined) {
+    cdp.on("Debugger.paused", onPaused);
+    const held = frame.evaluate(`(function ${PAUSE_FN}() { debugger; })()`);
+    const first = await Promise.race([paused, held.then(() => "ran" as const)]);
+    if (first === "ran") {
+      throw new Error(
+        "pausing the frame: its `debugger` statement ran without pausing (is another debugger client skipping pauses?)",
+      );
+    }
+    const { callFrameId } = first;
+    const evaluate: PausedEvaluate = async (fn, arg) => {
+      const res = await cdp.send("Debugger.evaluateOnCallFrame", {
+        callFrameId,
+        expression: `(${fn.toString()})(${JSON.stringify(arg)})`,
+        returnByValue: true,
+      });
+      if (res.exceptionDetails) {
         throw new Error(
-          `rendered family: the words marked ${mark} are not in the page's pierced DOM (an out-of-process frame?)`,
+          `evaluating in the paused frame: ${
+            res.exceptionDetails.exception?.description ??
+            res.exceptionDetails.text
+          }`,
         );
       }
-      const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", {
-        nodeId,
-      });
-      const top = [...fonts].sort((a, b) => b.glyphCount - a.glyphCount)[0];
-      out.set(mark, top ? top.familyName : "(no glyphs)");
+      return res.result.value;
+    };
+    let result: T;
+    try {
+      result = await work(cdp, evaluate);
+    } catch (err) {
+      // Resume before rethrowing, and never let a failed resume hide why
+      // the work failed.
+      cdp.off("Debugger.paused", onPaused);
+      await Promise.allSettled([cdp.send("Debugger.resume"), held]);
+      throw err;
     }
+    cdp.off("Debugger.paused", onPaused);
+    await cdp.send("Debugger.resume");
+    await held;
+    if (strayResumeError !== undefined) throw strayResumeError;
+    return result;
   } finally {
     await cdp.detach();
+  }
+}
+
+/**
+ * The family each marked element's words were actually drawn in — the
+ * platform font with the most glyphs among those Chromium used for the
+ * element's text (CDP `CSS.getPlatformFontsForNode`), so a stack whose first
+ * family never loaded reads as the fallback it fell to. Called inside
+ * whileFramePaused, in the same pause as the evaluate that marked them; a
+ * mark not found is an error, not a guess.
+ */
+async function renderedFamilies(
+  cdp: CDPSession,
+  marks: readonly string[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (marks.length === 0) return out;
+  const { root } = await cdp.send("DOM.getDocument", {
+    depth: -1,
+    pierce: true,
+  });
+  const found = new Map<string, number>();
+  const walk = (node: CdpNode): void => {
+    const a = node.attributes ?? [];
+    for (let i = 0; i < a.length; i += 2) {
+      if (a[i] !== WORDS_ATTR) continue;
+      for (const mark of (a[i + 1] ?? "").split(" ")) {
+        found.set(mark, node.nodeId);
+      }
+    }
+    for (const c of node.children ?? []) walk(c);
+    for (const c of node.shadowRoots ?? []) walk(c);
+    if (node.contentDocument) walk(node.contentDocument);
+  };
+  walk(root as CdpNode);
+  for (const mark of marks) {
+    const nodeId = found.get(mark);
+    if (nodeId === undefined) {
+      throw new Error(
+        `rendered family: the words marked ${mark} are not in the page's pierced DOM, though the frame is paused since they were marked`,
+      );
+    }
+    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", {
+      nodeId,
+    });
+    const top = [...fonts].sort((a, b) => b.glyphCount - a.glyphCount)[0];
+    out.set(mark, top ? top.familyName : "(no glyphs)");
   }
   return out;
 }
@@ -1026,26 +1124,47 @@ export async function measureSide(
   scope: MetricsScope,
   side: "mock" | "app",
   targets: readonly MetricTarget[],
-): Promise<{ values: Map<string, Measured>; missing: Missing[] }> {
+): Promise<{
+  values: Map<string, Measured>;
+  missing: Missing[];
+  covered: CoveredKinds;
+}> {
   await scope.frame.evaluate(installPageKit, MAX_CHILDREN_IN_PAGE);
   const values = new Map<string, Measured>();
   const missing: Missing[] = [];
+  const covered: CoveredKinds = { resting: new Set(), hovered: new Set() };
   /** A token naming the target (its key may hold spaces). */
   const markOf = (t: MetricTarget): string => `${side}-${targets.indexOf(t)}`;
-  /** Take a frame's results, the words' rendered family read while they are marked. */
-  const takeAll = async (
+  /**
+   * Measure `ts` in the frame and take the results, the words' rendered
+   * family read in the same pause, while they are still marked.
+   */
+  const measureAll = (
     ts: readonly MetricTarget[],
-    results: readonly RawResult[],
-  ): Promise<void> => {
-    const marks = ts.flatMap((t, i) => {
-      const res = results[i];
-      return res?.kind === "ok" && res.values["font-family"] === ""
-        ? [markOf(t)]
-        : [];
+    into: Set<string>,
+  ): Promise<void> =>
+    whileFramePaused(page, scope.frame, async (cdp, evaluate) => {
+      const { results, covered: kinds } = await evaluate(measureInPage, {
+        root: scope.root,
+        items: ts.map((t) => ({
+          selector: t[side].selector,
+          nth: t[side].nth,
+          mark: markOf(t),
+          children: t.children,
+          reads: readsOf(t.props),
+        })),
+        wordsAttr: WORDS_ATTR,
+      });
+      for (const k of kinds) into.add(k);
+      const marks = ts.flatMap((t, i) => {
+        const res = results[i];
+        return res?.kind === "ok" && res.values["font-family"] === ""
+          ? [markOf(t)]
+          : [];
+      });
+      const families = await renderedFamilies(cdp, marks);
+      ts.forEach((t, i) => take(t, results[i], families));
     });
-    const families = await renderedFamilies(page, scope.frame, marks);
-    ts.forEach((t, i) => take(t, results[i], families));
-  };
   const take = (
     t: MetricTarget,
     res: RawResult | undefined,
@@ -1080,20 +1199,10 @@ export async function measureSide(
     }
   };
 
-  const resting = targets.filter((t) => !t.hover);
-  const restingRes = await scope.frame.evaluate(measureInPage, {
-    root: scope.root,
-    items: resting.map((t) => ({
-      selector: t[side].selector,
-      nth: t[side].nth,
-      mark: markOf(t),
-      children: t.children,
-      reads: readsOf(t.props),
-    })),
-    wordsAttr: WORDS_ATTR,
-    coverAttr: COVER_ATTR,
-  });
-  await takeAll(resting, restingRes);
+  await measureAll(
+    targets.filter((t) => !t.hover),
+    covered.resting,
+  );
 
   for (const t of targets.filter((x) => x.hover)) {
     const s = t[side];
@@ -1117,22 +1226,8 @@ export async function measureSide(
     }
     await scope.frame.locator(`[${HOVER_ATTR}]`).hover({ timeout: 5000 });
     await page.waitForTimeout(HOVER_SETTLE_MS);
-    const hovered = await scope.frame.evaluate(measureInPage, {
-      root: scope.root,
-      items: [
-        {
-          selector: s.selector,
-          nth: s.nth,
-          mark: markOf(t),
-          children: t.children,
-          reads: readsOf(t.props),
-        },
-      ],
-      wordsAttr: WORDS_ATTR,
-      // Measured hovered: covers the kind's hover state, not its resting look.
-      coverAttr: HOVER_COVER_ATTR,
-    });
-    await takeAll([t], hovered);
+    // Measured hovered: covers the kind's hover state, not its resting look.
+    await measureAll([t], covered.hovered);
     await page.mouse.move(0, 0);
   }
   await scope.frame.evaluate((attr) => {
@@ -1140,7 +1235,7 @@ export async function measureSide(
       old.removeAttribute(attr);
     }
   }, WORDS_ATTR);
-  return { values, missing };
+  return { values, missing, covered };
 }
 
 // --- comparing ------------------------------------------------------------
@@ -1207,6 +1302,12 @@ export function compareMetrics(
 
 // --- coverage --------------------------------------------------------------
 
+/** The kinds (kindOf keys) one side's measuring passes read, at rest and hovered. */
+export interface CoveredKinds {
+  resting: Set<string>;
+  hovered: Set<string>;
+}
+
 /** What the run measured of the mock, and what it did not. */
 export interface Coverage extends CoverageInPage {
   mapped: number;
@@ -1214,12 +1315,13 @@ export interface Coverage extends CoverageInPage {
 }
 
 /**
- * One side's coverage, read after its measuring pass (whose stamps it counts)
- * — or with no mapping at all, when nothing is covered. Clears the stamps.
+ * One side's coverage, counting the kinds its measuring pass read — none
+ * with no mapping at all.
  */
 export async function measureCoverage(
   scope: MetricsScope,
   side: "mock" | "app",
+  covered: CoveredKinds | null,
   sampleContent: readonly string[],
   /** What this side draws and the other does not (appOnly / mockOnly): whole subtrees left out. */
   sideOnly: readonly string[] = [],
@@ -1227,22 +1329,12 @@ export async function measureCoverage(
   await scope.frame.evaluate(installPageKit, MAX_CHILDREN_IN_PAGE);
   const res = await scope.frame.evaluate(coverageInPage, {
     root: scope.root,
-    coverAttr: COVER_ATTR,
-    hoverCoverAttr: HOVER_COVER_ATTR,
+    covered: [...(covered?.resting ?? [])],
+    hoverCovered: [...(covered?.hovered ?? [])],
     sampleContent: [...sampleContent],
     sideOnly: [...sideOnly],
     hoverRules: side === "mock",
   });
-  await scope.frame.evaluate(
-    (attrs) => {
-      for (const attr of attrs) {
-        for (const el of document.querySelectorAll(`[${attr}]`)) {
-          el.removeAttribute(attr);
-        }
-      }
-    },
-    [COVER_ATTR, HOVER_COVER_ATTR],
-  );
   return {
     ...res,
     mapped: res.kinds.filter((k) => k.covered).length,

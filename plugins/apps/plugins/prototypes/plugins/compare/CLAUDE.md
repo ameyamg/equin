@@ -111,6 +111,9 @@ first) unless `--options` names the variant. The values are judged against
 the page's declarations by the same rule the server applies to a frame URL (an
 undeclared name or value refuses the run), picked through frame A's own options
 pill, and checked on the mock document's `<html data-*>` before the capture.
+An unpicked choice is checked too: a `data-*` holding another value than the
+default the header prints (a pick left in frame A's shared record) fails the
+state instead of measuring it under a variant the header does not name.
 Frame A's picks are the shared record; the harness reverts what the run wrote.
 
 **A run measures every declared state of the mock.** Without `--scene` it
@@ -126,6 +129,10 @@ names them in `skipScenes` (`{ "scene": "<name>" | "start", "note" }`): they
 are not opened, and each is printed as `NOT MEASURED, skipped by the
 mapping` with its note on every run. A declared scene no `appSetup` step
 applies to is compared in the state the app opens in, and the run says so.
+A state the run cannot measure (the mock not on its scene, a setup click
+matching nothing, the counterpart not resolving) fails under its own
+`[<state>]` line and the run goes on to the next state: the verdict stays
+red, and every other state is still measured.
 
 `--scene <name>` opens that one state only — frame A's `;scene=` — for
 iterating on it; it checks the mock's `location.hash` is that scene's
@@ -259,7 +266,7 @@ one of:
   data-view's "Addressable views"), so `"goto": "/sonata;view.sonata.library=all"`
   opens the All table whatever this device picked last. A framed counterpart only — an inline exhibit has no URL.
 - `{ "when"?, "scene"?, "click": "<selector>", "note"? }` — clicks in the app document;
-  the selector must match exactly one element or the run fails.
+  the selector must match exactly one element, or that state fails unmeasured.
 
 The app settles after each (load, two frames, 500ms) and one line
 `app setup: goto <path>` / `app setup: click <selector>` is printed per step.
@@ -288,6 +295,12 @@ the platform font Chromium drew the words in (CDP
 `CSS.getPlatformFontsForNode`, the font with the most glyphs), so a stack
 whose first family never loaded reads as its fallback; families compare
 case-folded with a variable-font suffix dropped (`Inter Variable` = `Inter`).
+Each side is measured with its frame's scripts paused (a `debugger`
+statement, resumed after the font read): a page that re-renders between the
+measurement and the CDP read would replace the element it read (the Jukebox
+mock remounts its sidebar rows on every tick of its player clock). Coverage
+counts the element kinds the measuring pass read, never marks left on the
+elements, for the same reason.
 Colours go through relative colour syntax to sRGB and compare as the
 harness's `deltaE`, the worse of the two composites over black and white (so
 alpha counts). It prints part · prop · mock · app · Δ · ok and writes

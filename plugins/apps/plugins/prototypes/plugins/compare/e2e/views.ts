@@ -186,8 +186,8 @@ async function kindsOf(
   await page.evaluate(installPageKit, MAX_CHILDREN_IN_PAGE);
   const res = await page.evaluate(coverageInPage, {
     root: null,
-    coverAttr: "data-views-unused",
-    hoverCoverAttr: "data-views-unused",
+    covered: [],
+    hoverCovered: [],
     sampleContent: exclude.sampleContent,
     sideOnly: exclude.mockOnly,
     hoverRules: false,
