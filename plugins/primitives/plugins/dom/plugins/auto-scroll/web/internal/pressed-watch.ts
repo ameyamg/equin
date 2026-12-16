@@ -5,6 +5,7 @@ import { PIN_HEAD_ATTR } from "../scroll-owner";
 import { contentTopOf, pinHeadOf } from "./owner-sight";
 import { afterPaint } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import {
+  DRAG_PX,
   listenForReaderInput,
   type ReaderInput,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
@@ -54,8 +55,6 @@ const SETTLE_MS = 600;
 const MAX_MS = 4000;
 /** Recorded frames per press at most: 4 s of change at 60 Hz. */
 const MAX_FRAMES = 240;
-/** A pointer that travels this far while down is a drag (or a selection). */
-const DRAG_PX = 6;
 
 function round(n: number): number {
   return Math.round(n * 100) / 100;

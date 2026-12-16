@@ -1363,6 +1363,23 @@ describe("follower — ported from `sticky-scroll-machine.test.ts` (plan task 10
     }
   });
 
+  test("following, a scroll that lands at the end leaves nothing: the browser's clamp is no drive", () => {
+    // The content at the end shrank: the offset clamped UP to the new end,
+    // its event in the window a press opened (follower.ts at 2x).
+    for (const distance of [0, 0.5, END_SLACK_PX]) {
+      const s = scrolled(following, distance, false);
+      expect(s).toBe(following);
+      expect(followModeOf(s)).toBe("following");
+    }
+    // Past the slack it is the reader leaving, however short.
+    expect(followModeOf(scrolled(following, END_SLACK_PX + 1, false))).toBe(
+      "driving",
+    );
+    // A drive in flight keeps its scrolls (a navigation leaving the end).
+    const nav = step(following, { t: "navigate" });
+    expect(followModeOf(scrolled(nav, 0.5, false))).toBe("driving");
+  });
+
   test("an armed scroll up from the end drives, and nothing is written", () => {
     // Even inside the margin: a smooth navigation leaving the end starts
     // within it, and a write would cancel it.

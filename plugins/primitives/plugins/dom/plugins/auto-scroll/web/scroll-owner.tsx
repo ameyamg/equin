@@ -40,6 +40,7 @@ import {
 import {
   createReaderWindow,
   listenForReaderInput,
+  pressCanScroll,
   type ReaderInput,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
@@ -340,6 +341,14 @@ class Owner implements ScrollOwner {
    */
   private readonly reader = createReaderWindow(() => this.onReaderClosed());
   private pressHeld = false;
+  /**
+   * The held press can scroll (`pressCanScroll`: a scrollbar, a middle
+   * button — or any press once it drags): its scrolls are the reader's. A
+   * click on content does not scroll, so the browser's own scrolls while it
+   * is held (a clamp as a follower's streaming row settles shorter) are not
+   * theirs.
+   */
+  private pressScrolls = false;
   /** A press claim a reconcile ended, until the next frame is painted. */
   private endedClaim: {
     press: PressClaim;
@@ -505,6 +514,7 @@ class Owner implements ScrollOwner {
     this.pending.clear();
     this.motions.clear();
     this.pressHeld = false;
+    this.pressScrolls = false;
     this.reader.reset();
     this.lastWritten = null;
     this.unmoved = null;
@@ -629,11 +639,20 @@ class Owner implements ScrollOwner {
         return;
       case "release":
         this.pressHeld = false;
+        this.pressScrolls = false;
         this.reader.settle();
+        return;
+      case "drag":
+        this.pressScrolls = true;
+        this.arm();
         return;
       case "press": {
         this.pressHeld = true;
-        this.arm();
+        // Only a press that can scroll opens the reader window: a click on
+        // content scrolls nothing until it drags.
+        this.pressScrolls =
+          e instanceof MouseEvent && pressCanScroll(this.scroller, e);
+        if (this.pressScrolls) this.arm();
         const t = e.target;
         const el =
           t instanceof Element ? t : t instanceof Node ? t.parentElement : null;
@@ -750,13 +769,21 @@ class Owner implements ScrollOwner {
     if (ours) return;
     // During a drive every scroll we did not write is the reader's (a
     // navigation's own scroll events, momentum after the input).
-    if (this.pressHeld || this.reader.open || this.state.drive !== null) {
-      this.lastWritten = null;
-      this.intent({
+    if (this.pressScrolls || this.reader.open || this.state.drive !== null) {
+      const scrolled: Intent<Element> = {
         t: "reader-scroll",
         geometry: this.geometry(viewOf(s)),
         movedDown: top > prev,
-      });
+      };
+      // A scroll that leaves nothing (following, it landed at the end: the
+      // browser's clamp) is no reader scroll: it must not keep their window
+      // open for the next scroll nobody made. Only a look.
+      if (step(this.state, scrolled) === this.state) {
+        this.queue();
+        return;
+      }
+      this.lastWritten = null;
+      this.intent(scrolled);
       this.reader.arm();
       return;
     }

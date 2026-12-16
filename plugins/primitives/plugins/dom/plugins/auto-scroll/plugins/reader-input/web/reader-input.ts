@@ -5,6 +5,11 @@
  * - `press` — pointerdown inside the scope, any button. A scrollbar drag's
  *   target is the scroller itself, and middle-click autoscroll and drag-select
  *   autoscroll start with one too;
+ * - `drag` — the pointer of a held `press` moved past {@link DRAG_PX}, or
+ *   left the scope's box (a selection dragged just past the scroller's edge
+ *   autoscrolls inside the slop): from here a press on content can scroll
+ *   (drag-select autoscroll). A press on
+ *   content that never drags scrolls nothing ({@link pressCanScroll});
  * - `release` — the pointerup / pointercancel that ends a `press`: a press
  *   held still (a paused scrollbar drag) is still the reader's;
  * - `key` — a scroll key (arrows, PageUp/PageDown, Home, End, Space) not typed
@@ -26,7 +31,26 @@
  * announce it (`announceNavigation`).
  */
 export type ReaderInput =
-  "gesture" | "press" | "release" | "key" | "find" | "edit";
+  "gesture" | "press" | "drag" | "release" | "key" | "find" | "edit";
+
+/** How far a held press's pointer moves before it is a `drag`, in CSS px. */
+export const DRAG_PX = 6;
+
+/**
+ * Whether a press can scroll `scope` by itself, before any drag: its target
+ * is the scroller itself (its scrollbar: a scrollbar drag moves the offset
+ * with the pointer still inside the press's own slop), or it is not the
+ * primary button (middle-click autoscroll). A primary press on content
+ * scrolls nothing until it drags: a click on a row while content streams
+ * must not make the browser's own scrolls meanwhile (a clamp as the content
+ * at the end shrank) the reader's (task-1797403812-hux9fg). Pure.
+ */
+export function pressCanScroll(
+  scope: Element | Document,
+  e: Pick<PointerEvent, "target" | "button">,
+): boolean {
+  return e.target === scope || e.button !== 0;
+}
 
 /**
  * How long after the reader's last input (or their last scroll, which keeps
@@ -137,6 +161,21 @@ function isEditable(target: EventTarget | null): boolean {
   );
 }
 
+/** Whether the pointer is outside an element scope's box (a document has none). */
+function outside(
+  scope: Element | Document,
+  e: Pick<PointerEvent, "clientX" | "clientY">,
+): boolean {
+  if (scope instanceof Document) return false;
+  const r = scope.getBoundingClientRect();
+  return (
+    e.clientX < r.left ||
+    e.clientX > r.right ||
+    e.clientY < r.top ||
+    e.clientY > r.bottom
+  );
+}
+
 /** Which reader input `e` is for `scope`, or null when it is none. Pure. */
 function classifyKey(
   scope: Element | Document,
@@ -168,15 +207,31 @@ export function listenForReaderInput(
   scope: Element | Document,
   onInput: (input: ReaderInput, event: Event) => void,
 ): () => void {
-  let pressed = false;
+  /** The held press's start, until it drags (then null) or is released. */
+  let pressed: { x: number; y: number } | null = null;
+  let held = false;
   const onGesture = (e: Event) => onInput("gesture", e);
   const onPress = (e: Event) => {
-    pressed = true;
+    held = true;
+    // Every pointerdown is a PointerEvent (a MouseEvent); the scope's
+    // listener is typed for any element or document.
+    pressed = e instanceof MouseEvent ? { x: e.clientX, y: e.clientY } : null;
     onInput("press", e);
   };
+  const onMove = (e: PointerEvent) => {
+    if (pressed === null) return;
+    if (
+      Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) <= DRAG_PX &&
+      !outside(scope, e)
+    )
+      return;
+    pressed = null;
+    onInput("drag", e);
+  };
   const onRelease = (e: Event) => {
-    if (!pressed) return;
-    pressed = false;
+    if (!held) return;
+    held = false;
+    pressed = null;
     onInput("release", e);
   };
   const onKeyDown = (e: KeyboardEvent) => {
@@ -192,6 +247,7 @@ export function listenForReaderInput(
   for (const type of GESTURES) scope.addEventListener(type, onGesture, capture);
   scope.addEventListener("pointerdown", onPress, capture);
   scope.addEventListener("beforeinput", onBeforeInput, capture);
+  window.addEventListener("pointermove", onMove, capture);
   window.addEventListener("pointerup", onRelease, capture);
   window.addEventListener("pointercancel", onRelease, capture);
   // eslint-disable-next-line shortcuts/no-window-key-listener -- observes, never handles: the browser performs the scroll (a scroll key) or the find (⌘F) and nothing is prevented; a scroll key counts only when focus is in the scope or on the body, and find-in-page is page-wide by nature
@@ -201,6 +257,7 @@ export function listenForReaderInput(
       scope.removeEventListener(type, onGesture, capture);
     scope.removeEventListener("pointerdown", onPress, capture);
     scope.removeEventListener("beforeinput", onBeforeInput, capture);
+    window.removeEventListener("pointermove", onMove, capture);
     window.removeEventListener("pointerup", onRelease, capture);
     window.removeEventListener("pointercancel", onRelease, capture);
     window.removeEventListener("keydown", onKeyDown, capture);

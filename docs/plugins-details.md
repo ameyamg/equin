@@ -65917,25 +65917,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `Core.Root` → `BrowserHoldRelease`
               - `Core.Root` → `PressedWatch`
-            - Uses:
-              - `primitives/css/ui-kit.Button`
-              - `primitives/css/ui-kit.cn`
-              - `primitives/dom/after-layout.afterLayout`
-              - `primitives/dom/after-layout.afterPaint`
-              - `primitives/dom/after-layout.MutationChanges`
-              - `primitives/dom/after-layout.watchMutations`
-              - `primitives/dom/auto-scroll/reader-input.createReaderWindow`
-              - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
-              - `primitives/dom/auto-scroll/reader-input.ReaderInput`
+            - Uses: 21 symbols — full list in [`plugins/primitives/plugins/dom/plugins/auto-scroll/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/auto-scroll/REFERENCE.md)
+              - `primitives/dom/auto-scroll/reader-input` ×5
+              - `primitives/dom/after-layout` ×4
+              - `primitives/css/ui-kit` ×2
+              - `primitives/dom/element-size` ×2
+              - `primitives/dom/web-storage` ×2
+              - `primitives/latest-ref` ×2
               - `primitives/dom/box-presence.generatesBox`
-              - `primitives/dom/element-size.useResizeObserver`
-              - `primitives/dom/element-size.useScrollerPlacement`
               - `primitives/dom/in-view.useInView`
               - `primitives/dom/page-styles.pageStylesApplied`
-              - `primitives/dom/web-storage.defineStore`
-              - `primitives/dom/web-storage.useStore`
-              - `primitives/latest-ref.useEventCallback`
-              - `primitives/latest-ref.useLatestRef`
               - `ui/icons.Icon`
             - Exports (types):
               - `CloneWithScrollOptions`
@@ -66038,7 +66029,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `SCROLL_BOUNCE_ATTR`
                   - `SCROLL_OWNED_ATTR`
                   - `SCROLL_ROOM_ATTR`
-            - **`reader-input`** — The one definition of "the reader acted on this scroller": listenForReaderInput(scope, onInput) reports a gesture (wheel, touchstart, touchmove), a press (pointerdown — the scrollbar's target is the scroller itself) and its release, a scroll key not typed into an editable (focus in scope or on the body), find (⌘F / Ctrl+F, page-wide) and, beside them, an edit (a key or beforeinput on an editable inside the scope — the reader working there, not a scroll, which only a pending reload restore acts on); createReaderWindow is whether a scroll now is the reader's: open from input (or their scroll) until READER_SETTLE_MS has passed AND a rendering update has run after it — a frame boundary, never a wall-clock bound between an input and its own scroll event (WebKit delivers that event at the next rendering update, however late). A leaf with no imports, so auto-scroll and its resize-anchor child (imported by ui-kit) share it without the cycle auto-scroll → ui-kit.
+            - **`reader-input`** — The one definition of "the reader acted on this scroller": listenForReaderInput(scope, onInput) reports a gesture (wheel, touchstart, touchmove), a press (pointerdown — the scrollbar's target is the scroller itself; pressCanScroll says whether it scrolls before it drags), its drag (the held pointer past DRAG_PX) and its release, a scroll key not typed into an editable (focus in scope or on the body), find (⌘F / Ctrl+F, page-wide) and, beside them, an edit (a key or beforeinput on an editable inside the scope — the reader working there, not a scroll, which only a pending reload restore acts on); createReaderWindow is whether a scroll now is the reader's: open from input (or their scroll) until READER_SETTLE_MS has passed AND a rendering update has run after it — a frame boundary, never a wall-clock bound between an input and its own scroll event (WebKit delivers that event at the next rendering update, however late). A leaf with no imports, so auto-scroll and its resize-anchor child (imported by ui-kit) share it without the cycle auto-scroll → ui-kit.
               - Cross-plugin:
                 - Imported by:
                   - `primitives/dom/auto-scroll`
@@ -66049,7 +66040,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ReaderWindow`
                 - Exports (values):
                   - `createReaderWindow`
+                  - `DRAG_PX`
                   - `listenForReaderInput`
+                  - `pressCanScroll`
                   - `READER_SETTLE_MS`
             - **`resize-anchor`** — useAnchorAcrossResize(box, anchorAttr): when `box` changes width (a sidebar resting as its icon rail, peeking, or back to full), every scroller inside it keeps the first marked element the reader saw at the same place on screen, instead of keeping its scroll offset in pixels while the content above re-lays out. A child of auto-scroll with no ui-kit import, so ui-kit's sidebar can use it without the cycle auto-scroll → ui-kit.
               - Web:

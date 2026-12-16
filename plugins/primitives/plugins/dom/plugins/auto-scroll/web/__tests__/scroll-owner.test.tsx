@@ -98,9 +98,10 @@ function row(i: number): HTMLElement {
   return scroller.querySelector<HTMLElement>(`[data-row="${i}"]`)!;
 }
 
+/** A primary click: pressed and released where it is, no drag. */
 function press(el: Element): void {
-  el.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-  window.dispatchEvent(new Event("pointerup"));
+  el.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
+  window.dispatchEvent(new MouseEvent("pointerup", { button: 0 }));
 }
 
 /** Rows below `from` move down by `by` (content grew above them), as a mutation. */
@@ -467,6 +468,134 @@ describe("end mode: the stick-to-bottom follower (plan task 10)", () => {
     expect(scroller.scrollTop).toBe(800);
   });
 
+  it("the browser's clamp at the end, its scroll event delivered after a press, is not the reader's: still following", async () => {
+    // follower.ts at 2x (task-1797403812-hux9fg): the streaming row settled
+    // shorter, the browser clamped the offset (already the end: no write, so
+    // it is not `lastWritten`), the press opened the reader window, and the
+    // clamp's scroll event — at the next rendering update — read as the
+    // reader's. The drive showed the jump button, the viewport shrank, and
+    // frames painted 12–37 px short of the end until it settled.
+    renderRows();
+    const modes: string[] = [];
+    scrollOwnerOf(row(0)).follow({
+      threshold: 50,
+      onMode: (m) => modes.push(m),
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    content = 900;
+    row(19).style.height = "140px";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(700);
+    // The write's own scroll event, as a browser delivers it: ours.
+    scroller.dispatchEvent(new Event("scroll"));
+    // The last row settles shorter: the offset clamps to the new end, read
+    // by the reconcile its mutation queues.
+    content = 880;
+    row(19).style.height = "120px";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(680);
+    press(row(18));
+    scroller.dispatchEvent(new Event("scroll"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(modes).toEqual(["following"]);
+    // Still the end's: content arriving is followed.
+    content = 960;
+    row(19).style.height = "200px";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(760);
+  });
+
+  it("a click on content held while the browser clamps — its event after content grew again — is not the reader's: still following", async () => {
+    // follower.ts, frames pace: the clamp's event came with the content
+    // already regrown (25 px from the end). Read as the reader's under the
+    // held press (or in the window it opened), it drove and settled PARKED.
+    renderRows();
+    const modes: string[] = [];
+    scrollOwnerOf(row(0)).follow({
+      threshold: 50,
+      onMode: (m) => modes.push(m),
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(600);
+    scroller.dispatchEvent(new Event("scroll")); // the write's own: ours
+    row(18).dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true, button: 0 }),
+    );
+    // The last row settles shorter (the offset clamps), then the next line
+    // lands before the clamp's scroll event is delivered.
+    content = 780;
+    top = 580;
+    content = 805;
+    scroller.dispatchEvent(new Event("scroll"));
+    window.dispatchEvent(new MouseEvent("pointerup", { button: 0 }));
+    scroller.dispatchEvent(new Event("scroll"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(modes).toEqual(["following"]);
+    row(19).style.height = "65px"; // a mutation: the reconcile looks
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(605);
+  });
+
+  for (const [how, pressAndMove] of [
+    [
+      "a press on the scroller itself (its scrollbar)",
+      () =>
+        scroller.dispatchEvent(
+          new MouseEvent("pointerdown", { bubbles: true, button: 0 }),
+        ),
+    ],
+    [
+      "a press on content that drags (drag-select autoscroll)",
+      () => {
+        row(18).dispatchEvent(
+          new MouseEvent("pointerdown", {
+            bubbles: true,
+            button: 0,
+            clientY: 100,
+          }),
+        );
+        window.dispatchEvent(new MouseEvent("pointermove", { clientY: 0 }));
+      },
+    ],
+  ] as const)
+    it(`${how} scrolls: its scroll is the reader's, it drives`, async () => {
+      renderRows();
+      const modes: string[] = [];
+      scrollOwnerOf(row(0)).follow({
+        threshold: 50,
+        onMode: (m) => modes.push(m),
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(scroller.scrollTop).toBe(600);
+      pressAndMove();
+      scroller.scrollTop = 400;
+      scroller.dispatchEvent(new Event("scroll"));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(modes.at(-1)).toBe("driving");
+      expect(scroller.scrollTop).toBe(400);
+      window.dispatchEvent(new MouseEvent("pointerup", { button: 0 }));
+    });
+
   it("joins a held reload restore, parked; the keep giving it up leaves it parked", async () => {
     renderRows();
     const owner = scrollOwnerOf(row(0));
@@ -567,6 +696,37 @@ describe("a reader scroll whose event comes late (WebKit: at the next rendering 
       await renderingUpdate(true);
       expect(scroller.scrollTop).toBe(300);
     });
+
+  it("following, a clamp at the end inside a gesture's window does not keep the window open", async () => {
+    // A clamp the machine ignores (it lands at the end) is no reader
+    // scroll: re-arming on it, every clamp of a streaming row extended the
+    // window, and a later scroll nobody made read as the reader's.
+    renderRows();
+    const modes: string[] = [];
+    scrollOwnerOf(row(0)).follow({
+      threshold: 50,
+      onMode: (m) => modes.push(m),
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(600);
+    await renderingUpdate(true); // the write's own event: ours
+    // A wheel at the end moves nothing, but opens the window.
+    scroller.dispatchEvent(new Event("wheel", { bubbles: true }));
+    vi.advanceTimersByTime(100);
+    content = 780; // the streaming row settles shorter: clamped to 580
+    await renderingUpdate(true);
+    expect(modes).toEqual(["following"]);
+    // Past the wheel's window: a scroll nobody made is put back.
+    vi.advanceTimersByTime(100);
+    await renderingUpdate(false);
+    content = 900;
+    top = 400;
+    await renderingUpdate(true);
+    expect(modes).toEqual(["following"]);
+    expect(scroller.scrollTop).toBe(700);
+  });
 });
 
 describe("the browser's own scrolls the reader asked for", () => {

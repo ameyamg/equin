@@ -12,6 +12,13 @@ export default [
     load: () => import("./internal/follower"),
   }),
   appExhibit({
+    id: "scroll/follower-frames",
+    label:
+      "A stick-to-bottom follower whose stream grows on every animation frame",
+    widths: [900],
+    load: () => import("./internal/follower-frames"),
+  }),
+  appExhibit({
     id: "scroll/unanchored",
     label:
       "An owned scroller with nothing to anchor on (its one child out of the flow): scrolled and settled, it keeps its offset",

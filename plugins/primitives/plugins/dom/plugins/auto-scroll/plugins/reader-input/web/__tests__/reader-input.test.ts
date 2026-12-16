@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { listenForReaderInput, type ReaderInput } from "../reader-input";
+import {
+  DRAG_PX,
+  listenForReaderInput,
+  pressCanScroll,
+  type ReaderInput,
+} from "../reader-input";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -40,6 +45,42 @@ describe("listenForReaderInput", () => {
     el.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     window.dispatchEvent(new Event("pointerup"));
     expect(seen).toEqual(["press", "release"]);
+  });
+
+  /** The scope's box: 0–100 px on both axes (jsdom lays out nothing). */
+  function boxed(el: Element): void {
+    el.getBoundingClientRect = () =>
+      DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 100 });
+  }
+
+  it("reports a held press leaving the scope's box as a drag, even inside the slop", () => {
+    // A selection dragged just past the scroller's edge autoscrolls.
+    const el = makeScroller();
+    boxed(el);
+    const { seen } = setup(el);
+    const at = (type: string, y: number) =>
+      new MouseEvent(type, { bubbles: true, clientX: 50, clientY: y });
+    el.firstElementChild!.dispatchEvent(at("pointerdown", 98));
+    window.dispatchEvent(at("pointermove", 100)); // on the edge: inside
+    window.dispatchEvent(at("pointermove", 102)); // 4 px moved, outside
+    expect(seen).toEqual(["press", "drag"]);
+  });
+
+  it("reports a held press moving past DRAG_PX as a drag, once per press", () => {
+    const el = makeScroller();
+    boxed(el);
+    const { seen } = setup(el);
+    const at = (type: string, x: number) =>
+      new MouseEvent(type, { bubbles: true, clientX: x, clientY: 50 });
+    // No press: a move is nothing.
+    window.dispatchEvent(at("pointermove", 100));
+    el.firstElementChild!.dispatchEvent(at("pointerdown", 10));
+    window.dispatchEvent(at("pointermove", 10 + DRAG_PX)); // inside the slop
+    window.dispatchEvent(at("pointermove", 10 + DRAG_PX + 1));
+    window.dispatchEvent(at("pointermove", 50));
+    window.dispatchEvent(at("pointerup", 50));
+    window.dispatchEvent(at("pointermove", 200)); // released
+    expect(seen).toEqual(["press", "drag", "release"]);
   });
 
   it("reports a release only for a press it saw, once", () => {
@@ -145,5 +186,15 @@ describe("listenForReaderInput", () => {
     el.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     key(document.body, { key: "PageUp" });
     expect(seen).toEqual([]);
+  });
+});
+
+describe("pressCanScroll", () => {
+  it("a press on the scroller itself (its scrollbar) or with another button can scroll; a primary press on content cannot", () => {
+    const el = makeScroller();
+    const row = el.firstElementChild!;
+    expect(pressCanScroll(el, { target: el, button: 0 })).toBe(true);
+    expect(pressCanScroll(el, { target: row, button: 1 })).toBe(true);
+    expect(pressCanScroll(el, { target: row, button: 0 })).toBe(false);
   });
 });

@@ -10,7 +10,13 @@ import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 
 /** Rows drawn before the stream starts: enough to scroll at any height. */
 const INITIAL_ROWS = 60;
-/** One row lands every STEP_MS, its text growing a word per step meanwhile. */
+/**
+ * How the stream lands. `bursts`: a step every STEP_MS (a server's pushes),
+ * several frames painted between two growths. `frames`: a step every
+ * animation frame, so every frame grows (a reply streaming at full speed).
+ */
+export type FollowerPace = "bursts" | "frames";
+/** A `bursts` step lands every STEP_MS. */
 const STEP_MS = 80;
 /** The stream stops here (a page left open must not grow forever). */
 const MAX_ROWS = 600;
@@ -26,20 +32,30 @@ const MAX_ROWS = 600;
  * button `aria-label="Jump to bottom"`.
  */
 export default function FollowerExhibit(): ReactNode {
+  return <FollowerStream pace="bursts" />;
+}
+
+export function FollowerStream({ pace }: { pace: FollowerPace }): ReactNode {
   const [rows, setRows] = useState(INITIAL_ROWS);
   const [words, setWords] = useState(1);
-  // The stream: a timer standing in for a server's pushes (an exhibit has
-  // no server). A row lands every 6 steps; the last row grows on the others.
+  // The stream: a timer or a frame callback standing in for a server's
+  // pushes (an exhibit has no server). A row lands every 6 steps; the last
+  // row grows on the others.
   useEffect(() => {
     if (rows >= MAX_ROWS) return;
-    const timer = setTimeout(() => {
+    const step = () => {
       if (words >= 6) {
         setRows((n) => n + 1);
         setWords(1);
       } else setWords((w) => w + 1);
-    }, STEP_MS);
+    };
+    if (pace === "frames") {
+      const frame = requestAnimationFrame(step);
+      return () => cancelAnimationFrame(frame);
+    }
+    const timer = setTimeout(step, STEP_MS);
     return () => clearTimeout(timer);
-  }, [rows, words]);
+  }, [rows, words, pace]);
 
   const { scrollRef, bottomSentinel, isFollowing, jumpToBottom } =
     useStickyScroll();

@@ -83,16 +83,24 @@ itself.
 
 ## The follower, in a real layout (`e2e/follower.ts`)
 
-On css/scroll's `scroll/follower` exhibit (rows streaming in at the end, the
-last one growing), every check read on painted frames at 2x and 1x:
+On css/scroll's follower exhibits (rows streaming in at the end, the last
+one growing — in bursts, `scroll/follower`, a step every 80 ms, and on every
+animation frame, `scroll/follower-frames`), every check read on painted
+frames at 2x and 1x:
 following while it streams (every frame at the end), a press on a row
 changing nothing (following or parked), the wheel up parking it (offset and
 first row still for 1 s of streaming, the jump button shown), jump to
 bottom following again, a parked reader reloaded reopening parked at the
 saved offset (held as the stream re-grows the content), a following one
-reopening following. Declared `manual`, like the anchor invariant. 18/18
-on the old follower and on the owner's end mode (plan task 10), at 2x and
-1x.
+reopening following. Declared `manual`, like the anchor invariant. The
+press step failed 2–3 runs in 4 at 2x (frames 12–37 px short, the browser's
+clamp read as the reader leaving) until a scroll landing at the end stopped
+starting a drive ("Modes") and a click on content stopped counting as
+scrolling input ("Reader input"; task-1797403812-hux9fg). Each frame is also
+read at the end of its rendering step, and that read stands when the DOM
+changed between the paint and the after-paint read: a task can run there
+(React's commit, the stream's timer), and the read then lays out content
+never painted — one frame 25 px "short", traced (the script's header).
 
 ```bash
 ./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/follower.ts [--dpr 2]
@@ -132,7 +140,9 @@ keep, read once | `offset` | `held`). **Only reader input and declared navigatio
 change it** (`step`): a press (what was pressed is the anchor, a press
 claim), `actOn(el)`, Enter / Space on a control, a reader scroll and its
 settle, `announceNavigation` (a drive), find, an edit (ends an offset
-restore only). A scroll event is the reader's under a held press, inside
+restore only). A scroll event is the reader's under a held press that can
+scroll (`pressCanScroll`: on the scroller itself — its scrollbar — or not
+the primary button; a press on content only once it drags), inside
 the reader window (`createReaderWindow`, "Reader input" below: from input or
 their last scroll until a rendering update `READER_SETTLE_MS` later), or
 during a drive;
@@ -442,6 +452,7 @@ rule, from the 2026-10-23 rebuttal table:
 |---|---|---|
 | `gesture`: wheel, touchstart, touchmove | inside the scope | the reader moving content |
 | `press`: pointerdown, any button | inside the scope, the scroller itself included | a scrollbar drag's target is the scroller; middle-click and drag-select autoscroll start here |
+| `drag` | the held press's pointer moved past `DRAG_PX` (6) | from here a press on content can scroll (drag-select autoscroll) |
 | `release` | the pointerup / pointercancel ending that press | a press held still (a paused scrollbar drag) is still the reader's |
 | `key`: arrows, PageUp/PageDown, Home, End, Space | not typed into an editable; focus in the scope or on the body | the browser scrolls the focused scroller, or the one under the last click |
 | `find`: ⌘F / Ctrl+F | anywhere | find-in-page scrolls to its match; the find bar's own keys never reach the page |
@@ -449,7 +460,14 @@ rule, from the 2026-10-23 rebuttal table:
 
 `gesture`, `press`, `key` and `find` are "the reader scrolled"; `edit` is
 reported beside them so keys are classified in one place. Input moves nothing by itself: a click with no scroll after it changes
-nothing. A scroll is the reader's under a held press or inside the **reader
+nothing. **A primary press on content scrolls nothing until it drags**
+(`pressCanScroll`): the owner neither counts its hold nor opens the window
+for it. A click on a row of a streaming follower held while the browser
+clamped the offset (the streaming row settling shorter) read the clamp's
+event — delivered with the content already regrown, 25 px from the end — as
+the reader leaving: it drove and settled parked (`follower.ts`, frames pace,
+5 runs in 40; task-1797403812-hux9fg). A scroll is the reader's under a held
+press that can scroll or inside the **reader
 window** (`createReaderWindow`): open from the input, re-armed by each of the
 reader's scrolls in the owner (momentum; not in `useAnchorAcrossResize`, whose
 own writes would keep it open), and closed only by a rendering update that runs
@@ -462,7 +480,7 @@ with `scrollTop` already moved and its scroll event came 300–410 ms later
 owner undid every notch (30 notches down left an owned list at 0;
 task-1797374219-g6rkgs). The update's scroll steps run before its frame
 callbacks, so the event that update delivers still finds the window open. A
-scroll key's scroll comes the same way; a scrollbar drag is a held press,
+scroll key's scroll comes the same way; a scrollbar drag is a held press that can scroll,
 its last scroll arming the window for the event that follows the release
 (the release and an announced navigation only schedule the settle,
 `settle()`, opening nothing). The owner,
@@ -515,7 +533,15 @@ browser's anchoring is on), `anchored` (parked: the owner keeps the row on
 screen like any owned scroller's). A scroll that lands within the reader
 window and that the owner did not write is the reader's: arriving at the end
 follows at once, anything else drives; while driving every scroll is the
-reader's (momentum). On settle, the distance and direction **of the reader's
+reader's (momentum) — except one that lands at the end (within
+`END_SLACK_PX`) while following with no drive in flight: nothing left the
+end, whoever scrolled. The browser clamping the offset UP as content at the
+end shrinks (a streaming row settling shorter) delivers its event at the
+next rendering update; landing in the window a press opened, it drove —
+nothing written, the jump button shown (the viewport 12 px shorter), frames
+painted 12–37 px short of the end until the settle (`follower.ts` at 2x).
+The old follower wrote the bottom on every resize, so the clamp became its
+`lastWritten`; the owner writes only past the slack. On settle, the distance and direction **of the reader's
 last scroll** decide; content that streamed in meanwhile is not their
 displacement. A press without a scroll (a click on a card) changes nothing
 while following.
@@ -804,25 +830,16 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
   - Contributes:
     - `Core.Root` → `BrowserHoldRelease`
     - `Core.Root` → `PressedWatch`
-  - Uses:
-    - `primitives/css/ui-kit.Button`
-    - `primitives/css/ui-kit.cn`
-    - `primitives/dom/after-layout.afterLayout`
-    - `primitives/dom/after-layout.afterPaint`
-    - `primitives/dom/after-layout.MutationChanges`
-    - `primitives/dom/after-layout.watchMutations`
-    - `primitives/dom/auto-scroll/reader-input.createReaderWindow`
-    - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
-    - `primitives/dom/auto-scroll/reader-input.ReaderInput`
+  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/dom/auto-scroll/reader-input` ×5
+    - `primitives/dom/after-layout` ×4
+    - `primitives/css/ui-kit` ×2
+    - `primitives/dom/element-size` ×2
+    - `primitives/dom/web-storage` ×2
+    - `primitives/latest-ref` ×2
     - `primitives/dom/box-presence.generatesBox`
-    - `primitives/dom/element-size.useResizeObserver`
-    - `primitives/dom/element-size.useScrollerPlacement`
     - `primitives/dom/in-view.useInView`
     - `primitives/dom/page-styles.pageStylesApplied`
-    - `primitives/dom/web-storage.defineStore`
-    - `primitives/dom/web-storage.useStore`
-    - `primitives/latest-ref.useEventCallback`
-    - `primitives/latest-ref.useLatestRef`
     - `ui/icons.Icon`
   - Exports (types):
     - `CloneWithScrollOptions`

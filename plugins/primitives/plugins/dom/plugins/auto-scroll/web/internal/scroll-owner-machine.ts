@@ -440,6 +440,20 @@ export function step<A>(s: OwnerState<A>, intent: Intent<A>): OwnerState<A> {
       const g = intent.geometry;
       const room = lowerRoom(s.room, g);
       const distance = distanceToEnd(g);
+      // Following, with no drive in flight, a scroll that lands at the end
+      // has not left it, whoever made it: the browser clamping the offset as
+      // content at the end shrank (a streaming row settling shorter) moves
+      // it UP, and its event — at the next rendering update — lands in the
+      // window a press opened. Read as the reader's, it drove: nothing
+      // written, the jump button shown, frames painted 12–37 px short of the
+      // end until the settle (follower.ts at 2x, task-1797403812-hux9fg).
+      // A drive's own scrolls (a navigation leaving the end) stay its own.
+      if (
+        s.position.kind === "end" &&
+        s.drive === null &&
+        distance <= END_SLACK_PX
+      )
+        return s;
       // Arriving at the end resumes following at once, so content streaming
       // in while the reader is still on the wheel is followed.
       if (
