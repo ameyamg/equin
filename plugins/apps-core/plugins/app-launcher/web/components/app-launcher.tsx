@@ -235,7 +235,6 @@ export function AppLauncher({
         side="bottom"
         align="start"
         width="picker"
-        padding="sm"
         trigger={
           <Button
             variant="ghost"

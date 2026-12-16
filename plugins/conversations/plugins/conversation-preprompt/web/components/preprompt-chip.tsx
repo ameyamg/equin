@@ -46,7 +46,6 @@ export function PrepromptChip() {
         </Badge>
       }
       width="xl"
-      padding="sm"
     >
       <ConfigPopoverHeader
         label="Preprompt instructions"

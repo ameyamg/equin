@@ -140,8 +140,7 @@ function TaskPicker({
       open={open}
       onOpenChange={onOpenChange}
       width="lg"
-      padding="sm"
-      rows
+      layout="picker"
     >
       <Stack gap="sm">
         <SearchInput

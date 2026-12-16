@@ -76,8 +76,7 @@ interface HoverPopoverBase extends ContentPositionerProps {
   contentClassName?: ClassName;
 }
 
-/** What the panel's content is (`layout`; a held site states a step): see
- *  ui-kit's `PopoverBody`. */
+/** What the panel's content is (`layout`): see ui-kit's `PopoverBody`. */
 export type HoverPopoverProps = HoverPopoverBase & PopoverBody;
 
 /**
@@ -107,8 +106,6 @@ export function HoverPopover({
   sideOffset,
   width,
   layout,
-  padding,
-  rows,
   maxHeight,
   contentClassName,
 }: HoverPopoverProps) {
@@ -222,7 +219,7 @@ export function HoverPopover({
         align={align}
         sideOffset={sideOffset}
         width={width}
-        {...(padding !== undefined ? { padding, rows } : { layout })}
+        layout={layout}
         maxHeight={maxHeight}
         className={contentClassName}
         // A hover card belongs beside its trigger, on a phone too: a tap

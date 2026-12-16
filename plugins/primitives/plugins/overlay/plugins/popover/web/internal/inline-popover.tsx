@@ -7,7 +7,6 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import type {
   PopoverWidth,
-  PopoverHeldPadding,
   PopoverMaxHeight,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import {
@@ -39,28 +38,21 @@ type ContentPositionerProps = Pick<
  *   rows' text. The strips are sticky inside the one scroller.
  * - `snug`: the same `xs` inset around content that is not menu rows (a
  *   picker that draws its own rows): no text indent.
+ * - `picker`: a picker's own controls on one edge, the theme's picker inset
+ *   (a search field and the rows it filters, swatches). `capsule`: a tight
+ *   shell around controls with their own rounded ends. Both ui-kit bodies
+ *   (`PopoverLayout`).
  * - left out: ui-kit's padded popover body (`PopoverContent`'s own `flow`):
- *   `flow`'s pixels with no bars and no scroller of its own. One site, held
- *   on it: the UI-context chip, whose host closes when a click moves focus
- *   onto a part's scrolling body (task-1796736900-5c9r5j). Write `flow`.
- *
- * `padding` (+ `rows`) is the held arm: a step that is no layout's, kept by
- * the sites that cannot take a layout without moving their pixels
- * (`PopoverHeldPadding`). Debt: nothing new is written on it.
+ *   `flow`'s pixels with no bars and no scroller of its own. Held on it:
+ *   the UI-context chip, whose host closes when a click moves focus onto a
+ *   part's scrolling body (task-1796736900-5c9r5j), and the sites that came
+ *   off a padding step (task-1797286574-ela8t0: preprompt chip, status
+ *   badge, date mention, inline math, the website's Wish panel), whose move to the panel part is a host change to test per
+ *   site. New code writes `flow`.
  */
-type InlinePopoverBody =
-  | {
-      layout?: PanelLayout | "rows" | "snug";
-      padding?: never;
-      rows?: never;
-    }
-  | {
-      layout?: undefined;
-      /** Held: a step that is no layout's (see `PopoverHeldPadding`). */
-      padding: PopoverHeldPadding;
-      /** Held: the content is padded rows (the rail's text rail). */
-      rows?: boolean;
-    };
+interface InlinePopoverBody {
+  layout?: PanelLayout | "rows" | "snug" | "picker" | "capsule";
+}
 
 interface InlinePopoverBase extends ContentPositionerProps {
   /** Trigger element — open/close behavior is merged via base-ui render prop. */
@@ -97,14 +89,12 @@ export function InlinePopover({
   align = "start",
   side = "bottom",
   width,
-  padding,
   maxHeight,
   contentClassName,
   finalFocus,
   resetOnClose,
   header,
   footer,
-  rows,
   layout,
   open,
   onOpenChange,
@@ -118,7 +108,7 @@ export function InlinePopover({
       ) : (
         triggerNode
       )}
-      {layout === undefined || layout === "rows" || layout === "snug" ? (
+      {layout !== "flow" && layout !== "fill" ? (
         <PopoverContent
           align={align}
           side={side}
@@ -128,7 +118,7 @@ export function InlinePopover({
           resetOnClose={resetOnClose}
           header={header}
           footer={footer}
-          {...(padding !== undefined ? { padding, rows } : { layout })}
+          layout={layout}
           className={contentClassName}
         >
           {children}

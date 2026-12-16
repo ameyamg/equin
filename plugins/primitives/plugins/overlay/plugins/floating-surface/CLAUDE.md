@@ -49,9 +49,10 @@ originates inside it) and the `data-open:` / `data-closed:` animation variants
   (defaults `content` / `viewport`). **`layout`** — what the content is:
   `flow` (default, the theme's popover inset), `fill` (no inset), `rows` (a
   list of menu rows: the menu part), `snug` (the same `xs` inset around
-  content that is not menu rows). No step: `padding` exists only as
-  the held arm of `PopoverBody` (`2xs` / `sm` / `lg`, each a pixel move
-  waiting for a decision). The surface always fits the viewport
+  content that is not menu rows), `picker` (a picker's own controls on one
+  edge, the theme's `popoverPickerPad`) or `capsule` (a tight `2xs` shell
+  around controls with their own rounded ends). No step: `padding` does not exist on
+  a popover host (a type error). The surface always fits the viewport
   and scrolls internally; `maxHeight` is only a comfort cap on top of that.
 - **`side`** / **`align`** / **`sideOffset`** — preferred placement (defaults
   `bottom` / `start` / `4`); flips on collision.

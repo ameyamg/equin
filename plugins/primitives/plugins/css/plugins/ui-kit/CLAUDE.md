@@ -377,7 +377,12 @@ popover inset, `part-popover`), `fill` (one child that is a complete surface
 or runs edge to edge, `part-bare`) or `rows` (a list of menu rows: the menu
 part, so the header and loose text line up with the rows' text), or `snug`
 (the same `xs` inset around content that is not menu rows — a toolbar, a
-caption, a picker drawing its own rows: no text indent). Each is an
+caption, a picker drawing its own rows: no text indent), `picker` (a
+picker's own controls on ONE edge: a search field and the rows it filters, a
+row of swatches, a grid of tiles; the theme's `popoverPickerPad`, `sm` by
+default, on every side, the field scrolling with the list) or `capsule` (a
+tight `2xs` shell around controls that carry their own rounded ends: a folded
+strip of icon buttons, a switcher's choices). Each is an
 `OverlayPanel surface`, publishes its edges through the edge protocol and no
 rail. `FloatingAction` takes nothing: a pill is `part-capsule`, any other
 shape `part-bare`. `InlinePopover`'s `flow` / `fill` draw a `Part.Panel`
@@ -385,22 +390,19 @@ instead (surface-parts). The header and footer strips of a panel on a part
 are `part-at-edge-text`, and their children are a region on the strip's
 padding, so a child can step out to the panel's edge.
 
-Held, and typed as such: `padding` (`PopoverHeldPadding`: `2xs` · `sm` · `lg`,
-with `rows`) keeps a popover at a step no layout has. It is a part all the
-same (`part-held-<step>`, `part-held-rows`: it pays the step, says it through
-the edge protocol and publishes no rail); each site is a pixel move waiting
-for a decision, and a new popover never writes one.
+No popover host takes a `padding` step or `rows` (type errors): every site is
+on a layout.
 
 **A dialog, a sheet and the card tooltip are parts too.** `DialogContent`
 draws `surface="dialog"` (`part-dialog`: loose content, the `lg` step on every
 side). `BottomSheet` takes a `layout`: `flow` (the default, `part-popover`),
 `fill` (`part-bare`) or `dialog` (a sheet standing in for a dialog: the phone
-action button's). `TooltipCardContent` draws `surface="tooltip-card"` (`sm`).
+action button's). `TooltipCardContent` draws `surface="tooltip-card"` (the tooltip family's own
+inset, `tooltipCardPad`, overlay group; default `sm`).
 So **no floating panel publishes the rail**, and `OverlayPanel` has no
 `padding` role: `POPOVER_PADDING` and `PopoverPadding` are gone.
 
-Four props, all optional, all visual: `width` · `surface` (or a host's held
-`padding`) · `maxHeight` · `header`. **Two things are invariants, not props** — a call site cannot forget
+Four props, all optional, all visual: `width` · `surface` · `maxHeight` · `header`. **Two things are invariants, not props** — a call site cannot forget
 them, which is the whole point (a per-surface panel is how `PopoverContent`
 shipped with no height clamp at all while its four siblings each had a different
 one):
@@ -675,7 +677,6 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `PhoneForm`
     - `PopoverAnchorLostFault`
     - `PopoverBody`
-    - `PopoverHeldPadding`
     - `PopoverLayout`
     - `PopoverMaxHeight`
     - `PopoverWidth`
@@ -838,13 +839,13 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `useSingleLine`
     - `WithTooltip`
 - Cross-plugin:
-  - Uses tokens: 429 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 431 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/data-view` ×115
-    - `ui/tokens/density` ×97
+    - `ui/tokens/density` ×98
     - `ui/tokens/color-palette` ×71
     - `ui/tokens/type-scale` ×47
     - `ui/tokens/shape` ×18
-    - `ui/tokens/overlay` ×16
+    - `ui/tokens/overlay` ×17
     - `ui/tokens/sidebar-metrics` ×14
     - `ui/tokens/shadow` ×12
     - `ui/tokens/categorical` ×11

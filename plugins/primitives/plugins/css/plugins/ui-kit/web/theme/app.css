@@ -3376,9 +3376,11 @@
  *                  distance instead: a host moves to that, and accepts its
  *                  move, one at a time.)
  *   part-menu      rows (above): a popover whose content is a list of rows.
- *   part-capsule   a pill capsule around one line of controls (the floating
- *                  action bar): the `2xs` step, so a control's rounded end
- *                  echoes the capsule's.
+ *   part-capsule   a tight shell around controls that carry their own rounded
+ *                  ends (the floating action bar's pill, a folded strip of
+ *                  icon buttons, a switcher's choices): the `2xs` step, so a
+ *                  control's rounded end echoes the capsule's.
+ *   part-picker    below.
  *
  * `--part-out-block-*` as on the menu body: these are padded scrollers too
  * (their strips, their fades and a search field reach across the block
@@ -3418,6 +3420,25 @@
   --part-end: closed;
   --part-out-block-start: var(--space-2xs); --part-out-block-end: var(--space-2xs);
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
+/* `part-picker`: a picker's own controls on ONE edge (a search field and the
+ * rows it filters, a row of swatches, a grid of tiles): the theme's picker
+ * inset (`--popover-picker-pad`, density group; default the `sm` step) on
+ * every side. Wider than a menu's `xs` because a field's box is always drawn;
+ * tighter than `part-popover` because the controls bring their own padding.
+ * Strips and loose text stand on the rows' text (the row pad as text indent).
+ * What `rail-sm` (with `rail-rows`) was on these hosts. */
+@utility part-picker {
+  /* twmerge: sg-rail */
+  padding-block: var(--popover-picker-pad);
+  padding-inline: var(--popover-picker-pad) var(--popover-picker-pad);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--popover-picker-pad); --part-out-edge-end: var(--popover-picker-pad);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--popover-picker-pad); --part-out-block-end: var(--popover-picker-pad);
+  --part-text-indent-start: var(--pad-row-x); --part-text-indent-end: var(--pad-row-x);
   --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 /* THE DIALOG BODY: `part-dialog` is the body of a dialog (`DialogContent`)
@@ -3513,73 +3534,22 @@
   --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 /* THE CARD TOOLTIP: `part-tooltip-card` is the body of a hover card drawn as
- * a tooltip (`TooltipCardContent`): one subject described in a few lines, the
- * `sm` step from its edge. What `rail-sm` was on that host. */
+ * a tooltip (`TooltipCardContent`): one subject described in a few lines, on
+ * the tooltip family's own inset (`tooltipCardPad`, overlay group; default the
+ * `sm` step), not a popover's: a theme that widens popovers does not widen
+ * hover cards. What `rail-sm` was on that host. */
 @utility part-tooltip-card {
   /* twmerge: sg-rail */
-  padding-block: var(--space-sm);
-  padding-inline: var(--space-sm) var(--space-sm);
+  padding-block: var(--tooltip-card-pad);
+  padding-inline: var(--tooltip-card-pad) var(--tooltip-card-pad);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
-  --part-out-edge-start: var(--space-sm); --part-out-edge-end: var(--space-sm);
+  --part-out-edge-start: var(--tooltip-card-pad); --part-out-edge-end: var(--tooltip-card-pad);
   --part-owed-start: 0px; --part-owed-end: 0px;
   --part-end: closed;
-  --part-out-block-start: var(--space-sm); --part-out-block-end: var(--space-sm);
+  --part-out-block-start: var(--tooltip-card-pad); --part-out-block-end: var(--tooltip-card-pad);
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
   --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
-/* THE HELD BODIES: a popover whose inset is a step no layout has
- * (`PopoverHeldPadding`, popover-width.ts). Each such site needs a decision
- * (which layout it becomes is a move of its pixels), so until then its body
- * keeps the step. It is a part all the same: it pays the step, says it
- * through the edge protocol and PUBLISHES NO RAIL, so the decision no longer
- * holds the rail. Debt, shrink-only: `OverlayPanel` alone writes these, for
- * a host's held `padding`; a class goes with its last site.
- * Compensates for: a step where a layout belongs
- * (research/2026-12-07-global-one-spacing-system-rail-deletion.md, "Held:
- * sites still on a `padding` step"). */
-@utility part-held-2xs {
-  /* twmerge: sg-rail */
-  padding-block: var(--space-2xs);
-  padding-inline: var(--space-2xs) var(--space-2xs);
-  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
-  --part-out-edge-start: var(--space-2xs); --part-out-edge-end: var(--space-2xs);
-  --part-owed-start: 0px; --part-owed-end: 0px;
-  --part-end: closed;
-  --part-out-block-start: var(--space-2xs); --part-out-block-end: var(--space-2xs);
-  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
-}
-@utility part-held-sm {
-  /* twmerge: sg-rail */
-  padding-block: var(--space-sm);
-  padding-inline: var(--space-sm) var(--space-sm);
-  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
-  --part-out-edge-start: var(--space-sm); --part-out-edge-end: var(--space-sm);
-  --part-owed-start: 0px; --part-owed-end: 0px;
-  --part-end: closed;
-  --part-out-block-start: var(--space-sm); --part-out-block-end: var(--space-sm);
-  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
-}
-@utility part-held-lg {
-  /* twmerge: sg-rail */
-  padding-block: var(--space-lg);
-  padding-inline: var(--space-lg) var(--space-lg);
-  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
-  --part-out-edge-start: var(--space-lg); --part-out-edge-end: var(--space-lg);
-  --part-owed-start: 0px; --part-owed-end: 0px;
-  --part-end: closed;
-  --part-out-block-start: var(--space-lg); --part-out-block-end: var(--space-lg);
-  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
-}
-/* `part-held-rows`, beside a held body whose content is padded rows (what
- * `rail-rows` said on the rail): the rows' text indent, so the header and
- * footer strips and loose text line up with the rows' text, as in a menu.
- * Same specificity as the held bodies: it wins because Tailwind emits a
- * utility that sets only custom properties after one that pads (as
- * `part-listbox` over `part-menu`); the built sheet is where to check. */
-@utility part-held-rows { --part-text-indent-start: var(--pad-row-x); --part-text-indent-end: var(--pad-row-x); } /* twmerge: standalone -- a held row host's text-indent declaration; it composes with the held body it qualifies. */
 /* THE BLOCK DISTANCE: `--part-out-block-start` / `-end`, the edge protocol's
  * block half. How far out the edge of the nearest PADDED SCROLLER's box is on
  * the block axis, from its content edge: what a sticky strip pins across

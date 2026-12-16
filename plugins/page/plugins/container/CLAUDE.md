@@ -205,7 +205,7 @@ are the two users today.
   built from the control-panel vocabulary (`ControlPanel.Section` / `.Row` / …),
   which the shell then opens with a `ControlPanelPopover`: those members need a
   `cp-panel` ancestor to inherit their inset from and hang their hairlines off,
-  and the body already owns its padding, so a `PopoverContent padding="sm"`
+  and the body already owns its padding, so a padded `PopoverContent` (`layout="flow"`)
   around it would be a second inset. `width: PopoverWidth` is the other case —
   arbitrary content in an ordinary padded popover (the TODO card's launch form,
   the agent-notes authorship list). Neither is a default for the other: a panel

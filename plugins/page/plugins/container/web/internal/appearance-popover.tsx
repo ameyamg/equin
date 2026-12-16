@@ -120,7 +120,7 @@ export function ContainerAppearancePopover({
 
   // Panel-shaped sections open through the vocabulary's own surface: the body
   // brings its own inset and its bands draw their own hairlines, so a
-  // `PopoverContent padding="sm"` around it would be a second padding role.
+  // a padded `PopoverContent` around it would be a second padding role.
   if (panel) {
     return (
       <ControlPanelPopover
@@ -153,7 +153,7 @@ export function ContainerAppearancePopover({
       >
         {trigger}
       </PopoverTrigger>
-      <PopoverContent width={width} padding="sm" align="start">
+      <PopoverContent width={width} align="start">
         {sections({ editor, close })}
       </PopoverContent>
     </Popover>

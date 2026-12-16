@@ -78,7 +78,6 @@ function DateMentionView({
       open={open}
       onOpenChange={setOpen}
       width="content"
-      padding="sm"
       trigger={
         // A real element for the popover to anchor to (LinkChip forwards no ref).
         // The editor must not see the click as a click on the block's text.

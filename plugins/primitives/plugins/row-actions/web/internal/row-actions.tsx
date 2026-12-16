@@ -694,7 +694,7 @@ function FoldedActions({
       ) : (
         <WithTooltip content="Actions">{trigger}</WithTooltip>
       )}
-      <PopoverContent side="bottom" align="end" width="snug" padding="2xs">
+      <PopoverContent side="bottom" align="end" width="snug" layout="capsule">
         <Stack
           gap="none"
           align="stretch"

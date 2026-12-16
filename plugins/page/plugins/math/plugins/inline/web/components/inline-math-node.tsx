@@ -65,7 +65,6 @@ function InlineMathView({
         setOpen(next);
       }}
       width="lg"
-      padding="sm"
       trigger={
         <span
           role="button"

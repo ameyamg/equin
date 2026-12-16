@@ -78,8 +78,9 @@ export function TagPickerPopover(
       onOpenChange={setOpen}
       trigger={trigger}
       width="picker"
-      // The menu part's inset; the tree draws its own rows.
-      layout="snug"
+      // A list of rows: the sheet's header and the empty states stand on
+      // the rows' text.
+      layout="rows"
       maxHeight="xl"
       resetOnClose
     >

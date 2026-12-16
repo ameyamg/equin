@@ -82,7 +82,6 @@ export function ImproveNavItem() {
       }}
       align="end"
       width="2xl"
-      padding="lg"
       contentClassName={picking ? cn("hidden") : undefined}
       trigger={
         form === "row" ? (

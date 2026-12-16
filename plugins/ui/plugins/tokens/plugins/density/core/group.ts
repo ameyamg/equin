@@ -298,6 +298,12 @@ export const densityGroup = defineTokenGroup("density", {
   // step (a menu's `xs`, a dialog's `lg`) keeps it. Default = the `md` step
   // every popover always had.
   popoverPad: { default: "var(--space-md)", label: "Popover padding" },
+  // A picker popover's inset (`layout="picker"`: a search field and its rows,
+  // swatches, tiles on one edge).
+  popoverPickerPad: {
+    default: "var(--space-sm)",
+    label: "Picker popover padding",
+  },
   // A control panel's geometry (`ControlPanel`): the panel's own inset — which
   // also spaces its bands — and its row height. Defaults = the `xs` step and
   // the `md` control height it always used, so a panel row is as tall as a

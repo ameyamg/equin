@@ -157,8 +157,7 @@ function AddScopeButton({
     <InlinePopover
       tooltip="Customize for an app"
       width="sm"
-      padding="2xs"
-      rows
+      layout="rows"
       trigger={
         <ToggleChip
           active={false}

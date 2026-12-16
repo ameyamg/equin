@@ -15,7 +15,7 @@ required `draftKey`.
 
 ## Plugin reference
 
-- Description: Single-import wrapper for the Popover + Trigger + Content pattern with sensible defaults. With `layout` (flow | fill) the popover draws a surface part (Part.Panel, skin popover) itself: the content states no inset, header and footer are the panel's bars; `padding` / `rows` are the old body, kept for the sites not moved yet.
+- Description: Single-import wrapper for the Popover + Trigger + Content pattern with sensible defaults. With `layout` (flow | fill) the popover draws a surface part (Part.Panel, skin popover) itself: the content states no inset, header and footer are the panel's bars; `rows` / `snug` / `picker` / `capsule` draw ui-kit's popover body on that layout. It takes no padding step.
 - Web:
   - Uses:
     - `primitives/css/surface-parts.PanelLayout`

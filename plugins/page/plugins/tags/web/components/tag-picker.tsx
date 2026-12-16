@@ -129,7 +129,7 @@ export function TagPicker({
         if (!next) setEditing(null);
       }}
       width="md"
-      layout="snug"
+      layout="rows"
     >
       <Stack gap="xs">
         <SearchInput

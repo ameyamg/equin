@@ -63960,7 +63960,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PhoneForm`
               - `PopoverAnchorLostFault`
               - `PopoverBody`
-              - `PopoverHeldPadding`
               - `PopoverLayout`
               - `PopoverMaxHeight`
               - `PopoverWidth`
@@ -64123,13 +64122,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 429 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 431 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×115
-              - `ui/tokens/density` ×97
+              - `ui/tokens/density` ×98
               - `ui/tokens/color-palette` ×71
               - `ui/tokens/type-scale` ×47
               - `ui/tokens/shape` ×18
-              - `ui/tokens/overlay` ×16
+              - `ui/tokens/overlay` ×17
               - `ui/tokens/sidebar-metrics` ×14
               - `ui/tokens/shadow` ×12
               - `ui/tokens/categorical` ×11
@@ -69419,7 +69418,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit`
               - `primitives/error-boundary`
               - `tasks/launch-options`
-        - **`popover`** — Single-import wrapper for the Popover + Trigger + Content pattern with sensible defaults. With `layout` (flow | fill) the popover draws a surface part (Part.Panel, skin popover) itself: the content states no inset, header and footer are the panel's bars; `padding` / `rows` are the old body, kept for the sites not moved yet.
+        - **`popover`** — Single-import wrapper for the Popover + Trigger + Content pattern with sensible defaults. With `layout` (flow | fill) the popover draws a surface part (Part.Panel, skin popover) itself: the content states no inset, header and footer are the panel's bars; `rows` / `snug` / `picker` / `capsule` draw ui-kit's popover body on that layout. It takes no padding step.
           - Web:
             - Uses:
               - `primitives/css/surface-parts.PanelLayout`
@@ -82294,6 +82293,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --popover`
               - `ui/tokens/color-palette --popover-foreground`
               - `ui/tokens/density --space-md`
+              - `ui/tokens/density --space-sm`
               - `ui/tokens/density --space-xs`
               - `ui/tokens/shadow --shadow`
               - `ui/tokens/shadow --shadow-md`

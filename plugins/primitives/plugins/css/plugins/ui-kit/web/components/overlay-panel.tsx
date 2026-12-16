@@ -5,10 +5,8 @@ import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/lib/utils
 import { SURFACE_LEVELS } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/surface";
 import {
   POPOVER_WIDTH,
-  POPOVER_HELD_PART,
   POPOVER_MAX_HEIGHT,
   type PopoverWidth,
-  type PopoverHeldPadding,
   type PopoverMaxHeight,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/popover-width";
 import { SingleLineProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/single-line";
@@ -99,7 +97,7 @@ interface OverlayPanelBaseProps extends Passthrough<HTMLDivElement> {
    * but its content brings the scroller: a surface part (`Part.Panel`), whose
    * bars stay and whose body scrolls and fades. The panel is then a clamped
    * column that pays no inset and draws no strip of its own: `surface`,
-   * `padding`, `rows`, `header` and `footer` do not apply (the part owns
+   * `header` and `footer` do not apply (the part owns
    * them).
    * Written by a host that draws the part (`InlinePopover layout`), never by
    * feature code.
@@ -162,6 +160,8 @@ interface OverlayPanelBaseProps extends Passthrough<HTMLDivElement> {
  * - `bare`: one child that is a complete surface or runs edge to edge (a
  *   control panel, a colour picker, a surface part). The body pays nothing.
  * - `capsule`: a pill around one line of controls (the floating action bar).
+ * - `picker`: a picker's own controls on one edge (a search field and its
+ *   rows, swatches, tiles): the theme's picker inset, `sm` by default.
  * - `dialog`: a dialog's loose content, and a sheet standing in for one: the
  *   body stands on the text edge, the `lg` step from the panel's.
  * - `tooltip-card`: a hover card drawn as a tooltip, the `sm` step.
@@ -172,6 +172,7 @@ export type OverlayPanelSurface =
   | "popover"
   | "bare"
   | "capsule"
+  | "picker"
   | "dialog"
   | "tooltip-card";
 
@@ -181,12 +182,13 @@ const SURFACE_PART: Record<OverlayPanelSurface, string> = {
   popover: "part-popover",
   bare: "part-bare",
   capsule: "part-capsule",
+  picker: "part-picker",
   dialog: "part-dialog",
   "tooltip-card": "part-tooltip-card",
 };
 
 /**
- * What states the panel's inset. Either way the panel is a PART: its body
+ * What states the panel's inset. The panel is a PART: its body
  * pays its own distance once, says where its edges are through the surface
  * parts' edge protocol (rows, separators, the header and footer strips and
  * loose children find their edge through it), and publishes no rail.
@@ -195,23 +197,10 @@ const SURFACE_PART: Record<OverlayPanelSurface, string> = {
  *   ({@link OverlayPanelSurface}). Written by a host (`DropdownMenuContent`,
  *   `SelectContent`, `PopoverContent`, `DialogContent`, `BottomSheet`,
  *   `FloatingSurface`, `FloatingAction`), never by feature code.
- * - `padding` (held): a popover host's step that is no layout's
- *   ({@link PopoverHeldPadding}), with `rows` when its content is padded
- *   rows. The same part at that step (app.css, "THE HELD BODIES"); debt,
- *   each site waiting for the decision that gives it a layout.
  */
-type OverlayPanelInsetProps =
-  | { surface?: OverlayPanelSurface; padding?: never; rows?: never }
-  | {
-      surface?: undefined;
-      /** Held: a step that is no layout's. */
-      padding: PopoverHeldPadding;
-      /**
-       * Held: the content is padded ROWS (menu rows, `Row` pills): the
-       * header, the footer and loose text stand where the rows' text is.
-       */
-      rows?: boolean;
-    };
+interface OverlayPanelInsetProps {
+  surface?: OverlayPanelSurface;
+}
 
 export type OverlayPanelProps = OverlayPanelBaseProps & OverlayPanelInsetProps;
 
@@ -219,10 +208,8 @@ export function OverlayPanel({
   width = "content",
   maxHeight = "viewport",
   scroll = true,
-  padding,
   header,
   footer,
-  rows = false,
   surface: surfacePart,
   motion = true,
   sheet,
@@ -323,11 +310,7 @@ export function OverlayPanel({
             ],
         // A surface part as the content pays its own inset: the panel around
         // it pays nothing.
-        part
-          ? SURFACE_PART.bare
-          : padding !== undefined
-            ? [POPOVER_HELD_PART[padding], rows && "part-held-rows"]
-            : SURFACE_PART[surfacePart ?? "popover"],
+        part ? SURFACE_PART.bare : SURFACE_PART[surfacePart ?? "popover"],
         scroll &&
           POPOVER_MAX_HEIGHT[sheet === undefined ? maxHeight : "viewport"],
         scroll === true &&

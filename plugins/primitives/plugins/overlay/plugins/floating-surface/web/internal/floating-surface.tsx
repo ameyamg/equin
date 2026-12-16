@@ -113,8 +113,10 @@ interface FloatingSurfaceBase {
 /**
  * The body is a LAYOUT chosen by what the content is (`flow`, the default: the
  * theme's popover inset; `fill`: no inset, the content is a complete surface;
- * `rows`: a list of menu rows), or — held, each one a pixel move waiting for a
- * decision — a `padding` step (a held part, no rail). See `PopoverBody`.
+ * `rows`: a list of menu rows; `snug`: the rows' inset around content that
+ * is not menu rows; `picker`: a picker's own controls on one edge;
+ * `capsule`: a tight shell around controls with their own rounded ends).
+ * See `PopoverBody`.
  */
 export type FloatingSurfaceProps = FloatingSurfaceBase & PopoverBody;
 
@@ -139,9 +141,7 @@ export function FloatingSurface({
   anchor,
   children,
   width = "content",
-  layout,
-  padding,
-  rows,
+  layout = "flow",
   maxHeight = "viewport",
   scroll = true,
   side = "bottom",
@@ -256,9 +256,7 @@ export function FloatingSurface({
         ref={setFloatingEl}
         style={floatingStyles}
         width={width}
-        {...(padding === undefined
-          ? { surface: POPOVER_LAYOUT_SURFACE[layout ?? "flow"] }
-          : { padding, rows })}
+        surface={POPOVER_LAYOUT_SURFACE[layout]}
         maxHeight={maxHeight}
         scroll={scroll}
         onPointerEnter={onPointerEnter}

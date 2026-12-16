@@ -161,49 +161,35 @@ export const POPOVER_WIDTH: Record<PopoverWidth, string> = {
 //   snug   the same `xs` inset around content that is NOT menu rows (a
 //          toolbar, a caption, a list that draws its own rows): no text
 //          indent, so its strips and loose text stay on the fill edge.
-//          What `padding="xs"` without `rows` was; a list among them that
-//          should be `rows` is an 8px move of its sheet header and empty
-//          states, held like the steps below.
-export type PopoverLayout = "flow" | "fill" | "rows" | "snug";
+//   picker  a picker's own controls on ONE edge: a search field and the rows
+//          it filters, a row of swatches, a grid of tiles. The theme's
+//          picker inset (`popoverPickerPad`, default the `sm` step) on every
+//          side: wider than a menu's `xs`, because the field's box is always
+//          drawn and would look pressed against the edge; tighter than
+//          `flow`, because the controls bring their own inner padding. The
+//          field scrolls with the list. Strips and loose text stand on the
+//          rows' text.
+//   capsule a tight shell around controls that carry their own rounded
+//          ends (a strip of icon buttons, a switcher's choices): the `2xs`
+//          step, so a control's corner echoes the shell's. The floating
+//          action bar's pill is the same part.
+export type PopoverLayout =
+  "flow" | "fill" | "rows" | "snug" | "picker" | "capsule";
 
 export const POPOVER_LAYOUT_SURFACE = {
   flow: "popover",
   fill: "bare",
   rows: "menu",
   snug: "listbox",
+  picker: "picker",
+  capsule: "capsule",
 } as const satisfies Record<PopoverLayout, string>;
 
-// THE HELD STEPS. A popover that pads by a step that is no layout's (`sm`,
-// `2xs`, `lg`) cannot take a layout without moving its pixels, and a move in an app is the
-// user's to approve. Until then such a site keeps its step, as a held body
-// (`part-held-<step>`, with `part-held-rows` for its rows' text indent;
-// app.css "THE HELD BODIES"): a part like the layouts', which publishes no
-// rail. Debt, shrink-only: nothing new is written on it. `none`, `xs`, `md`
-// and `panel` are gone: they are `fill`, `rows` / `snug` and `flow`.
-export type PopoverHeldPadding = "2xs" | "sm" | "lg";
-
-/** The held body each held step draws (`OverlayPanel` reads it). */
-export const POPOVER_HELD_PART: Record<PopoverHeldPadding, string> = {
-  "2xs": "part-held-2xs",
-  sm: "part-held-sm",
-  lg: "part-held-lg",
-};
-
-/** A popover host's body props: a `layout`, or (held sites) a step. */
-export type PopoverBody =
-  | {
-      /** What the content is (see `PopoverLayout`); default `flow`. */
-      layout?: PopoverLayout;
-      padding?: never;
-      rows?: never;
-    }
-  | {
-      layout?: undefined;
-      /** Held: a step that is no layout's (see `PopoverHeldPadding`). */
-      padding: PopoverHeldPadding;
-      /** Held: the content is padded rows (their text indent is said). */
-      rows?: boolean;
-    };
+/** A popover host's body props: a `layout`. No popover states a step. */
+export interface PopoverBody {
+  /** What the content is (see `PopoverLayout`); default `flow`. */
+  layout?: PopoverLayout;
+}
 
 // Max-height is its own axis, co-located with width/padding. The contract in one
 // line: THE PANEL ALWAYS FITS THE VIEWPORT, AND THE ROLE IS A COMFORT CAP ON TOP

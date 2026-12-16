@@ -78,6 +78,7 @@ popover width roles (the `panel` padding role).
     - `ui/tokens/color-palette --popover`
     - `ui/tokens/color-palette --popover-foreground`
     - `ui/tokens/density --space-md`
+    - `ui/tokens/density --space-sm`
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shadow --shadow`
     - `ui/tokens/shadow --shadow-md`

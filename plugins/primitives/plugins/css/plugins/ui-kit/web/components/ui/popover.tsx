@@ -238,12 +238,10 @@ function PopoverContent({
   anchor,
   collisionAvoidance,
   width = "content",
-  layout,
-  padding,
+  layout = "flow",
   maxHeight = "viewport",
   header,
   footer,
-  rows,
   scroll,
   resetOnClose = false,
   phone = "sheet",
@@ -378,11 +376,8 @@ function PopoverContent({
                 maxHeight={maxHeight}
                 header={header}
                 footer={footer}
-                // On a part by what the content is (`layout`), unless the
-                // site is one of the held ones that still states a step.
-                {...(padding === undefined
-                  ? { surface: POPOVER_LAYOUT_SURFACE[layout ?? "flow"] }
-                  : { padding, rows })}
+                  // On a part by what the content is (`layout`).
+                  surface={POPOVER_LAYOUT_SURFACE[layout]}
                 {...(scroll ? { scroll } : {})}
                 {...(sheet ? { sheet: "popup" as const } : {})}
                 className={className}

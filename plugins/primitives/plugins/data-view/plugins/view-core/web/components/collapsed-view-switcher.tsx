@@ -224,7 +224,7 @@ export function CollapsedViewSwitcher<T extends ViewTypeMeta>({
             open={listOpen}
             onOpenChange={setListOpen}
             trigger={trigger(popupOpen)}
-            padding="2xs"
+            layout="capsule"
             width="menu-fit"
             maxHeight="lg"
           >

@@ -169,7 +169,6 @@ function FailedToStartChip({
       onOpenChange={setOpen}
       align="end"
       width="card"
-      padding="sm"
       trigger={
         <HeaderChip
           as="button"

@@ -20,7 +20,6 @@ export {
   type PopoverWidth,
   type PopoverLayout,
   type PopoverBody,
-  type PopoverHeldPadding,
   type PopoverMaxHeight,
 } from "./theme/popover-width";
 export {

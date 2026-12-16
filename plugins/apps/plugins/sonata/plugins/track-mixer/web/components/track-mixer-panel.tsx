@@ -94,7 +94,7 @@ function ColorSwatch({
     <InlinePopover
       tooltip="Track color"
       width="content"
-      padding="sm"
+      layout="picker"
       trigger={
         <button
           type="button"
@@ -188,7 +188,7 @@ function InstrumentPicker({
       onOpenChange={setOpen}
       tooltip="Track instrument"
       width="sm"
-      padding="sm"
+      layout="picker"
       trigger={
         <Line
           as="button"

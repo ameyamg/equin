@@ -276,6 +276,9 @@ const popupShadow = shadowGroup.fragment({
   },
 });
 const popupCorner = shapeGroup.fragment(both({ radiusPopover: "0.875rem" }));
+// 16px: a padded popup's inset in the site's frame (the Wish panel; the mock
+// draws 18px), wider than the app default (`space-md`).
+const popupInset = densityGroup.fragment(both({ popoverPad: "1rem" }));
 
 /**
  * The site's own theme — its look: palette, chart ramp, typeface and its
@@ -298,7 +301,14 @@ const popupCorner = shapeGroup.fragment(both({ radiusPopover: "0.875rem" }));
 export const equinTheme = defineTheme({
   id: "equin",
   label: "equin",
-  fragments: [colorPalette, chart, fontFamily, popupShadow, popupCorner],
+  fragments: [
+    colorPalette,
+    chart,
+    fontFamily,
+    popupShadow,
+    popupCorner,
+    popupInset,
+  ],
 });
 
 /**

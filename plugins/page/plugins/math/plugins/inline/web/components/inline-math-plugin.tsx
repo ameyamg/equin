@@ -84,7 +84,7 @@ export function InlineMathPlugin(_: BlockTextPluginProps) {
       // exactly this — grow to the content, floor at a comfortable min, cap at
       // the viewport.
       width="fit"
-      padding="sm"
+      layout="flow"
     >
       <Stack gap="sm">
         <Center className="min-h-6">

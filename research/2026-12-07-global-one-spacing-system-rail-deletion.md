@@ -1456,3 +1456,76 @@ collapsed.
 - **Docs**: `css/rail/CLAUDE.md`, `surface-parts/CLAUDE.md` (the protocol
   tables' rail rows, "The parts sit on the rail"), the `css` skill, `parts.css`'s
   header comment, this plan.
+
+## 2026-12-15: the held popover sites leave the padding step (task-1797286574-ela8t0), built, held for the go
+
+### Answer in short
+
+No popover host takes a `padding` step any more: `PopoverHeldPadding`, `POPOVER_HELD_PART` and the `part-held-*` classes (where the dialog task, dcef0c2aec, had parked the held sites at the same pixels) are deleted, and `PopoverBody` is `{ layout? }`. All 18 held sites and the three tag pickers stand on a layout; the tooltip card stands on a part of its own. Every opened panel measures `publishesRail: false`. Nothing is pushed: every site but the tooltip card moves, so the list went to the supervisor for a go per site.
+
+### What each site became
+
+| site | was | is | moves |
+|---|---|---|---|
+| Settings scope tabs "+ App" | `2xs` + rows | `rows` | +2px |
+| DataView collapsed view switcher | `2xs` | `rows` | +2px |
+| row-actions folded popup | `2xs` | `snug` (touch sheet: `rows`) | +2px |
+| preprompt chip, failed-to-start chip, Pages date mention, inline math (node, caret), appearance popover, link card in edit mode, app launcher, Sonata track colour | `sm` | `flow` | +4px |
+| Pages page-link and prototype blocks, task decisions block | `sm` + rows | `rows` | −4px on the rows; the search field keeps 8px (`menu-field` tops its room up to `sm`) |
+| Sonata track instrument | `sm` | `rows` | same as above |
+| website Wish panel | `lg` | `flow` | −4px (the task said −12: `rail-lg` is 16px there, flow 12px) |
+| tag pickers (Pages, field, tag-tree) | `snug` | `rows` | 0 on desktop; the phone sheet's top strip moves in 8px (Pages, tag-tree) or 14px (field) |
+| tooltip card | `sm` | `part-tooltip-card` on its own token | 0 |
+
+### The tooltip card is not a popover
+
+`TooltipCardContent` draws `OverlayPanel surface="tooltip-card"` (`part-tooltip-card`, made by the dialog task at the `sm` step). This task makes its inset `--tooltip-card-pad`, a new token of the overlay group (`tooltipCardPad`, default `var(--space-sm)`): it belongs with the tooltip family's other tokens (`p-tooltip`, `tooltip-offset`), not with the popover inset, so a theme that widens popovers does not widen hover cards. Putting it on `flow` instead would be +4px.
+
+### Proof
+
+- New `ui-kit/e2e/popup-shots.ts`: opens a state list (click, hover, right-click, key, type, tap steps), writes a picture and the panel's classes, padding and boxes; `--wear` re-dresses the panel with another class list on the same page; `--compare` diffs two runs.
+- 30 states opened on the build. "Before" is main's class list worn on the build; on the 16 states main can open (the others live on a probe page of the worktree database) real main and the worn before agree on padding, panel size and every box.
+- Alternatives measured the same way: `capsule` on row-actions (= main's pixels), `flow` on the view switcher, the Sonata instrument picker and the tooltip card, `snug` against `rows` on 9 states (no box moves on desktop).
+- Behaviour (`popover-behaviour.ts`, build against main): identical records for the website Wish panel, the preprompt chip and Settings "+ App" (and 13 untouched popovers on the same screens).
+- An independent by-eye agent on the 30 pairs: the form popovers at 12px read better; the search-plus-rows pickers read worse (field at 8px, row pills at 4px, no dividing rule, unlike the tag picker).
+- Tests of ui-kit, overlay, row-actions and the tag picker: 51 files pass.
+
+### Prototypes (D27)
+
+Website Wish: 18px (main's side). App launcher: 8, 8 and 5px in three prototypes (main's side). Sonata instrument: panel 6px (between). Sonata colour: 4px and 14px (they disagree). DataView view switcher: 5px (the build's side). Tag picker: list 4px, no phone form drawn. Hover card: 10/12px and 8px. No prototype shows the other popovers.
+
+### Not opened, not checked
+
+- The failed-to-start chip (no conversation in that state): +4px by arithmetic.
+- One hover card only (agent header "Pushed"), of the many `TooltipCardContent` sites.
+- Behaviour of hover-opened sites (launcher, row actions) and of Sonata's two popovers is not recorded by the script; they were opened by the capture runs only.
+- `popup-shots.ts` was written after the build, so no build's checks have covered it yet.
+
+### Variants built for the decisions (same day, same task; the build now holds these)
+
+- **Search-plus-rows pickers** (page-link, prototype, task decisions, Sonata instrument): the search field is the popover's `header` on `layout="rows"`. It stays while the list scrolls, stands on the rows' text edge (12px), and the header strip's rule spans the panel under it. A hand-placed `<Separator>` in the body is refused by `control-panel/no-adhoc-panel-body`; the header is the sanctioned shape. Panel +5px taller than main. By eye: better than main and than rows without the rule; one flaw, the strip leaves 12px above the field and 8px under it (the shared strip's geometry, not these sites').
+- **App launcher** on `snug`: 4px, panel 8px shorter than main. By eye: about the same as main, better than `flow`; the bottom rule stops 4px short of each edge.
+- **Website Wish panel**: `equinTheme` (the theme the site's popups wear) sets `popoverPad: 1rem`. The panel measures 16px, as on main: no box moves. The app chrome's popups wear `fixed:chrome` and keep 12px; across the site's 11 pages no other loose popover opens inside the site's scope (Learn is `snug`, Tips' sort is a menu, the demo and the media player wear their own themes, the story's images open the image viewer).
+
+### As decided and pushed (2026-12-16; D29 dec-1797290940-qzva1y, D30 dec-1797292984-x69aw1, D31 dec-1797292991-5ikuce)
+
+The user looked at the pairs and preferred main's look on several: the odd steps were mostly deliberate looks the layouts could not say, a gap in the layouts. This section replaces the table and the variants above where they disagree.
+
+Two layouts were added (`PopoverLayout`), each a stylesheet part with no rail:
+
+- `picker` (`part-picker`): a picker's own controls on one edge (a search field and the rows it filters, a row of swatches); the theme's `popoverPickerPad` (density group, default `sm`) on every side, text indent one row pad, the field scrolling with the list. What `sm` (+ rows) was.
+- `capsule` (`part-capsule`, the floating action bar's): a tight `2xs` shell around controls that carry their own rounded ends.
+
+| site | is | against main |
+|---|---|---|
+| Pages page-link, prototype, task decisions pickers; Sonata track instrument and track colour | `picker` | no move |
+| DataView collapsed view switcher, row-actions folded popup | `capsule` | no move |
+| website Wish panel | `flow`, the site's theme sets `popoverPad` 16px | no move |
+| tooltip card | `part-tooltip-card` on `tooltipCardPad` | no move |
+| preprompt chip, failed-to-start chip, Pages date mention, inline math (node, caret), appearance popover, link card in edit mode, app launcher (D31 = B) | `flow` | +4px |
+| Settings scope tabs "+ App" | `rows` | +2px |
+| tag pickers | `rows` | the phone sheet's grabber strip box only |
+
+Not built in the end: the pinned-header pickers, the launcher on `snug`, row actions on `snug`, the view switcher and Sonata's instrument picker on `rows`, Sonata's colour on `flow`.
+
+Other search-plus-rows popovers, already on a layout and not touched: the tag pickers (`rows`, a rule under the field), DataView's field and chip filters (control-panel bodies, `flow`), Plugin Studio's entry editor (`flow`). The tag picker is the nearest in shape to `picker`; it differs by its rule and its 4px rows.

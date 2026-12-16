@@ -53,6 +53,10 @@ export const overlayGroup = defineTokenGroup("overlay", {
   // Its padding (`p-tooltip`). Defaults = the `md` / `xs` spacing steps.
   tooltipPadX: { default: "var(--space-md)", label: "Tooltip inline padding" },
   tooltipPadY: { default: "var(--space-xs)", label: "Tooltip block padding" },
+  // The inset of a tooltip drawn as a card (`TooltipCardContent`, the
+  // `part-tooltip-card` body): several lines read on hover. Default = the `sm`
+  // step, tighter than a popover's inset (`popoverPad`), which holds controls.
+  tooltipCardPad: { default: "var(--space-sm)", label: "Tooltip card padding" },
   // Its drop shadow (`shadow-tooltip`). Default = the `md` tier.
   tooltipShadow: { default: "var(--shadow-md)", label: "Tooltip shadow" },
   // How far it sits off its trigger (`tooltip-offset`, a margin on the side
