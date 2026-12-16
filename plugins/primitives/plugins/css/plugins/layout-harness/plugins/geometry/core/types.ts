@@ -42,9 +42,11 @@ export interface FixtureDims {
 // - truncationOnsetOrder      `first` enters the truncating state at a WIDER
 //                             container width than `last` (first truncates first).
 // - neverTruncatesWhenRoomy   at the widest width, no listed slot truncates.
-// - railAlignment             EVERY measured slot's content starts on the rail
-//                             the region published (`railOrigin + railStart`),
-//                             and a region that published none fails outright.
+// - edgeAlignment             EVERY measured slot's content starts on the edge
+//                             the region published (`edgeOrigin + edgeStart`,
+//                             the edge protocol's `--part-out-edge-start`); a
+//                             region that pads without saying so reads 0 and
+//                             fails on the distance.
 //                             The one invariant asserted over the WHOLE slot set
 //                             rather than named slots, because it is the one the
 //                             fixture must not be able to scope to the children
@@ -79,7 +81,7 @@ export type GeometryInvariant =
   | { kind: "truncationOnsetOrder"; first: string; last: string }
   | { kind: "truncatesTogether"; slots: string[] }
   | { kind: "neverTruncatesWhenRoomy"; slots: string[] }
-  | { kind: "railAlignment"; epsilon?: number }
+  | { kind: "edgeAlignment"; epsilon?: number }
   | { kind: "opticalCenter"; slots: string[]; epsilon?: number }
   | {
       kind: "falsification";
@@ -97,9 +99,9 @@ export type GeometryInvariant =
  * which box is the host, and a fixture that named two would be describing two
  * primitives.
  *
- * It lives here, in this shared core leaf, and not beside `RAIL_MARKER_ATTR` in the harness's own
+ * It lives here, in this shared core leaf, and not beside `EDGE_MARKER_ATTR` in the harness's own
  * `region-children.tsx`, because the two markers are authored by opposite sides.
- * The rail marker is the harness's wrapper around children the harness itself
+ * The edge marker is the harness's wrapper around children the harness itself
  * supplies, so only harness code ever writes it; this one marks a box in the
  * FIXTURE's own tree, and a fixture reaches the harness only through core barrels. The
  * mutation reads it back through the same constant, so the box the fixture
@@ -126,12 +128,12 @@ export type FixtureMutation =
   //                   its own text, and a row centring on that cell drops every
   //                   sibling half the phantom space → violates `opticalCenter`.
   | { kind: "swapLeafDisplay"; value: string }
-  // Re-publish the rail as `value` from BELOW the region, so the children keep
-  // the geometry the region gave them while the published number no longer
-  // describes it. That is the only way to prove `railAlignment` compares
-  // against the PUBLISHED rail rather than merely observing that the children
+  // Re-publish the edge distance (both `--part-out-edge-*`) as `value` from
+  // BELOW the region, so the children keep the geometry the region gave them
+  // while the published number no longer describes it. That is the only way to
+  // prove `edgeAlignment` compares against the PUBLISHED edge rather than merely observing that the children
   // agree with each other — which they would, whatever the number said.
-  | { kind: "railOverride"; value: string }
+  | { kind: "edgeOverride"; value: string }
   // Hand every measured `[data-geo]` box back to the layout engine —
   // `flex-shrink: 1` + `min-width: 0`, which is what an ordinary flex item is.
   // The falsification for a primitive whose contract is "a box I measure is the
@@ -141,12 +143,12 @@ export type FixtureMutation =
   | { kind: "shrinkSlots" }
   // Re-publish what a FOLLOWER still owes as `value` (both `--part-owed-*`),
   // from below the region. A region that pays sets the debt to `0px`; forcing it
-  // back to the full rail reproduces the double-pay bug exactly — the owner pads
-  // and the follower pads again, so the follower's content lands at twice the
-  // rail while every inheriting sibling stays put. One `value` goes to both
-  // properties: `railAlignment` asserts the inline START only (the end is along
+  // back to the full edge distance reproduces the double-pay bug exactly — the
+  // owner pads and the follower pads again, so the follower's content lands at
+  // twice the inset while every inheriting sibling stays put. One `value` goes
+  // to both properties: `edgeAlignment` asserts the inline START only (the end is along
   // for the ride), which is where the bug class lives.
-  | { kind: "railOwedOverride"; value: string }
+  | { kind: "owedOverride"; value: string }
   // Re-declare ONE measured slot as a different space-sharing role — the four
   // roles being the closed set `rigid | yield | grow | fill` (see
   // `css/plugins/{rigid,yield,grow,fill}`). Role-shaped rather than

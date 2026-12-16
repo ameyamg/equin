@@ -20,9 +20,6 @@ ruleTester.run("no-spacing-in-feature", rule, {
     { code: `const DOC = "px-md is banned here";` },
     // Other style keys.
     { code: `const el = <div style={{ width: 12, top: 4 }} />;` },
-    // A rail class is rail/no-rail-in-feature's, not this rule's.
-    { code: `const el = <div className="rail-follow" />;` },
-    { code: `const c = railClass({ rail: "md" });` },
     // Parts state no inset.
     {
       code: `const el = <Part.Card title="A"><Part.Full>x</Part.Full></Part.Card>;`,

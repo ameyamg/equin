@@ -19,7 +19,7 @@ function Between({ children }: { children: ReactNode }) {
 }
 
 describe("a divider turns its rule to the area's flow", () => {
-  it("draws a flat rule on the rail in a vertical area", () => {
+  it("draws a flat rule on the text edge in a vertical area", () => {
     const { getByRole } = render(
       <Between>
         <DividerBox

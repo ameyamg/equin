@@ -516,7 +516,7 @@ export function IconsView(props: DataViewRenderProps<unknown>): ReactNode {
   };
 
   // One section's body: its grid inside the section's `SectionBody` band, which
-  // pays the rail and ends in the fold line.
+  // pays the owed inset and ends in the fold line.
   const lastSection = sections.at(-1);
   // Whether the surface windows: on every tile it holds, across its sections.
   const surfaceWindowed = windowsSurface(sections, VIRTUALIZE_THRESHOLD);

@@ -25,19 +25,19 @@ import { transient } from "@plugins/primitives/plugins/kept-state/core";
 //
 // ### What belongs in the kit
 //
-// Children that know NOTHING about the rail. A child that opts in (a rail class,
-// a wrapper that re-insets) proves nothing: it would land correctly against a
+// Children that know NOTHING about the edge protocol. A child that opts in (a
+// part placement class, a wrapper that re-insets) proves nothing: it would land correctly against a
 // region that published a wrong number, because it would be reading the same
 // wrong number. The one exception is deliberate and named — `bled-row` exercises
 // the escape hatch, whose whole contract is that cancel-and-reapply lands the
-// content back on exactly the rail it cancelled.
+// content back on exactly the edge distance it cancelled.
 
 /**
  * The measurement box a member is marked on.
  *
  * `data-geo` cannot go on the component itself: an `<Input>` has its own border
  * and inline padding, so its CONTENT edge sits ~13px inside its box and the slot
- * would read a rail that is 13px off for no reason a region could fix. The probe
+ * would read an edge that is 13px off for no reason a region could fix. The probe
  * is a padding-free, border-free block that fills the region's inline axis, so
  * its content edge IS its left edge IS the child's box edge — the same reason
  * `control-panel`'s fixtures measure through a `Fills` wrapper.
@@ -118,7 +118,7 @@ export const REGION_CHILDREN: RegionChild[] = [
     // child-adjacency selector (`> * + *`, `:first-child`) sees one span and
     // matches nothing, so the contributed child sits flush while the fixture's
     // own hand-written children look fine. Custom-property inheritance passes
-    // straight through, which is exactly why the rail is a var pair.
+    // straight through, which is exactly why the edge distance is a var pair.
     id: "contents-wrapped",
     node: (
       <div style={{ display: "contents" }}>
@@ -137,12 +137,12 @@ export const REGION_CHILDREN: RegionChild[] = [
     // the inverse holds: the bands inset themselves with `part-at-text` and the
     // container does not pad. Put a follower under a region that DOES pad and it
     // applies the inset a second time; 24px silently becomes 48px. That is why
-    // the rail publishes a second pair, `--part-owed-*` — what a follower still
-    // owes, which the `rail-<step>` ramp sets to `0px` because the owner already
+    // the edge protocol says a second pair, `--part-owed-*` — what a follower
+    // still owes, which a region that pads sets to `0px` because it already
     // paid.
     //
-    // Nothing about `railAlignment` changes to accommodate this: it measures
-    // content against `railOrigin + railStart`, which BOTH topologies satisfy
+    // Nothing about `edgeAlignment` changes to accommodate this: it measures
+    // content against `edgeOrigin + edgeStart`, which BOTH topologies satisfy
     // when correct. The oracle stays topology-blind; the kit is what makes the
     // second topology present at all. Without this member the gate measures five
     // children that all inherit — the same shape of blindness as measuring only
@@ -164,10 +164,11 @@ export const REGION_CHILDREN: RegionChild[] = [
   {
     // The escape, exercised as a member rather than described in a doc.
     // `part-at-edge-pad` (the edge protocol's `edge` placement, which every
-    // rail region publishes for) cancels the region's inset with negative inline margins and
-    // re-applies it as its own padding, in ONE class — so the box reaches the
-    // region's edge (that full-width hover fill is what makes a row read as a
-    // row) while the CONTENT comes back to the same rail everything else is on.
+    // region opener publishes for) cancels the region's inset with negative
+    // inline margins and re-applies it as its own padding, in ONE class — so the
+    // box reaches the region's edge (that full-width hover fill is what makes a
+    // row read as a row) while the CONTENT comes back to the same inset
+    // everything else is on.
     //
     // `data-geo` sits on the bleeding element itself, not on a wrapper: the two
     // halves of the escape are its margin and its padding, and only
@@ -184,24 +185,24 @@ export const REGION_CHILDREN: RegionChild[] = [
 
 /**
  * The attribute marking the harness's own wrapper around the kit — the element
- * `__measure` reads the published rail from, and the element `railOverride`
- * re-publishes it on.
+ * `__measure` reads the published edge distance from, and the element
+ * `edgeOverride` / `owedOverride` re-publish on.
  *
  * It has to be read from INSIDE the region rather than off the harness's width
  * wrapper, because custom properties inherit DOWN: the region publishes on its
  * own box, which is a descendant of the container. Reading it where the children
- * read it is also the honest question — "what rail do the children see?" — and
+ * read it is also the honest question — "what edge do the children see?" — and
  * it is what lets `__measure` find the publishing box by walking back up.
  */
-export const RAIL_MARKER_ATTR = "data-geo-rail";
+export const EDGE_MARKER_ATTR = "data-geo-edge";
 
 // Spread rather than written literally, so the marker and the selector
 // `__measure` finds it with cannot drift apart. Typed as a Record so the spread
 // is not a fresh object literal, which JSX would excess-property-check.
-const RAIL_MARKER_PROPS: Record<string, string> = { [RAIL_MARKER_ATTR]: "" };
+const EDGE_MARKER_PROPS: Record<string, string> = { [EDGE_MARKER_ATTR]: "" };
 
 /**
- * The kit, wrapped in the harness's `display: contents` rail marker.
+ * The kit, wrapped in the harness's `display: contents` edge marker.
  *
  * The marker generates no box, so it changes nothing about how the region lays
  * its children out — it is the same transparency `renderIsolated` relies on, and
@@ -209,7 +210,7 @@ const RAIL_MARKER_PROPS: Record<string, string> = { [RAIL_MARKER_ATTR]: "" };
  */
 export function RegionChildren(): ReactElement {
   return (
-    <div {...RAIL_MARKER_PROPS} style={{ display: "contents" }}>
+    <div {...EDGE_MARKER_PROPS} style={{ display: "contents" }}>
       {/* `cloneElement` for the key rather than a keyed wrapper: a wrapper would
           make EVERY member `display: contents`, which is one of the members —
           `contents-wrapped` only tests anything while its siblings are plain. */}

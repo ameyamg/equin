@@ -8,7 +8,6 @@
 - Exemptions:
   - Exempts itself from:
     - `surface-parts/no-spacing-in-feature` — `.` (sanctioned)
-    - `rail/no-rail-in-feature` — `.` (sanctioned)
     - `hover-reveal-safety/no-hand-hover-reveal` — `.` (sanctioned)
 - Sub-plugins:
   - **`breadcrumb-separator`** — Breadcrumb-separator region (chevron / slash). Contributes its variant-region host into BreadcrumbSlots.Separator.

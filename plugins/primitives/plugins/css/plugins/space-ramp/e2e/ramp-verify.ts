@@ -36,12 +36,6 @@ export const e2e = {
 const r = report("space-ramp");
 
 // The property each family writes, and which one probe reads back.
-//
-// `rail-owe` is the exception: it deliberately applies NO padding — it publishes
-// the rail for its `rail-follow` descendants to apply — so it is probed through a
-// follower child, which is the contract itself. Reading its `--rail-start`
-// directly would not work anyway: getComputedStyle returns a custom property's
-// substitution text (`var(--space-md)`), not a resolved length.
 const PROBE_PROPERTY: Record<keyof typeof RAMP_CLASSES, string> = {
   gap: "gap",
   "gap-x": "column-gap",
@@ -53,14 +47,7 @@ const PROBE_PROPERTY: Record<keyof typeof RAMP_CLASSES, string> = {
   pr: "padding-right",
   pb: "padding-bottom",
   pl: "padding-left",
-  rail: "padding-left",
-  "rail-x": "padding-left",
-  "rail-y": "padding-top",
-  "rail-owe": "padding-left",
 };
-
-/** Families probed through a `rail-follow` child rather than on the box itself. */
-const PROBED_VIA_FOLLOWER = new Set<keyof typeof RAMP_CLASSES>(["rail-owe"]);
 
 const families = Object.keys(RAMP_CLASSES) as Array<keyof typeof RAMP_CLASSES>;
 
@@ -76,11 +63,9 @@ await withBrowser(async (h) => {
     ({
       classes,
       property,
-      viaFollower,
     }: {
       classes: Record<string, Record<string, string>>;
       property: Record<string, string>;
-      viaFollower: string[];
     }) => {
       const host = document.createElement("div");
       host.style.position = "fixed";
@@ -95,15 +80,7 @@ await withBrowser(async (h) => {
           const el = document.createElement("div");
           el.className = cls;
           host.appendChild(el);
-          // A publishing-only family owes its rail to a follower, so measure the
-          // follower — the box itself is correctly unpadded.
-          let probe = el;
-          if (viaFollower.includes(family)) {
-            probe = document.createElement("div");
-            probe.className = "rail-follow";
-            el.appendChild(probe);
-          }
-          out[family]![step] = getComputedStyle(probe)
+          out[family]![step] = getComputedStyle(el)
             .getPropertyValue(property[family]!)
             .trim();
           el.remove();
@@ -115,7 +92,6 @@ await withBrowser(async (h) => {
     {
       classes: RAMP_CLASSES as Record<string, Record<string, string>>,
       property: PROBE_PROPERTY as Record<string, string>,
-      viaFollower: [...PROBED_VIA_FOLLOWER] as string[],
     },
   )) as Record<string, Record<string, string>>;
 

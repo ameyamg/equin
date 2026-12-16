@@ -851,7 +851,7 @@ It owns:
 - per-section `CollapsibleProvider`;
 - the header.
 
-Headers sit on the rail via `part-at-text` — no per-view header inset.
+Headers sit on the surface's text edge via `part-at-text` — no per-view header inset.
 
 **A section that leaves folds out (`query`).** A section whose rows all
 leave under the same rows query (Mail's day Done all) is held, inert, while
@@ -974,7 +974,7 @@ table partitions via `useHierarchyTree` and draws each section's slice as a
 
 ### `footnote` — one line under the rows
 
-`footnote?: ReactNode` (`DataViewBaseProps`) draws one line on the rail after
+`footnote?: ReactNode` (`DataViewBaseProps`) draws one line on the surface's text edge after
 the drawn view (its empty state included) and the hidden-rows footer — what a
 list says about its own coverage (Mail's Upcoming: older mail not sorted yet).
 Not drawn while the body is loading or failed.
@@ -3131,11 +3131,11 @@ UI: **"Properties"** in View settings (`MdTune`) "Current view" — a `view`-sco
   glyph in the cover's corner.
 - Sizes/inks are `ui/tokens/data-view` tokens (gallery CLAUDE.md).
 
-## The rail (the inverted topology)
+## The text edge (the inverted topology)
 
 Every horizontal band the DataView owns (toolbar, bodies, group headers, table rows,
 skeletons) applies `part-at-text`: the surface parts' `text` placement, which pays
-what the surface still owes (`--part-owed-*`). No band reads a rail variable. **The DataView container itself never pads — its
+what the surface still owes (`--part-owed-*`). **The DataView container itself never pads — its
 bands do** (making `PaneChrome` a region owner would inset full-bleed panes).
 
 - **The DataView pays for the slots it hands out.** The toolbar band pays the
@@ -3144,17 +3144,21 @@ bands do** (making `PaneChrome` a region owner would inset full-bleed panes).
   arrangement insets its own cards), and the `notice` is drawn in a paying band.
   Feature code passes bare content to both.
 
-- **Feature code hosts a DataView in a surface and writes no rail class**
+- **Feature code hosts a DataView in a surface and states no inset**
   ([`surface-parts`](../css/plugins/surface-parts/CLAUDE.md)): a pane that is one
   DataView is `<PaneChrome layout="fill">`; a DataView between other content of a
   `flow` / `page` body goes in a `<Part.Full>`; in a card or a panel,
   `layout="fill"`. The bands then pay the surface's edge themselves.
-- A **primitive** that insets a DataView opens a region (`rail-<step>`, pads and
-  publishes, zeroing `--rail-owed-*`). Never `Inset` + a rail class on one box.
-- A primitive host wanting a **different** rail publishes `--rail-start` / `--rail-end` without
-  padding (the app-shell sidebar).
+- A **primitive** that insets a DataView opens a region: a class that pads
+  and says so through the edge protocol (`part-column` behind `Column inset`,
+  `part-detail-stack`, a floating panel's body: out-edge = its pad, owed 0), so
+  the bands pay nothing more. A plain padder (`<Inset>`, `p-*`) is no region:
+  it clears what is owed and the bands sit on its padding.
+- A primitive host wanting a **different** text edge without padding says it
+  is owed (the app-shell sidebar's `part-sidebar`: out 0, owed = the sidebar's
+  inset), and the bands pay it.
 
-See `research/2026-08-17-global-inset-ownership-rail-contract-v2.md`.
+The protocol: [`surface-parts`](../css/plugins/surface-parts/CLAUDE.md), "The edge protocol".
 
 ## Placement: always natural-height, never owns a scroll
 

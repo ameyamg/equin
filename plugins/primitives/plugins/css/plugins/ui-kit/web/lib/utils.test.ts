@@ -104,13 +104,13 @@ for (const entry of GROUP_ENTRIES) {
 
 // — Tier 2: relations the closure derives, which no declared list names ————————
 
-it("a rail publishes on the inline axis only, so p keeps its block padding", () => {
-  // `p` is broader than `sg-rail-x`: a later p replaces the region outright, but a
-  // later rail-x must not delete p (its block half is legitimately still applied).
-  expect<string>(cn("rail-x-lg", "p-2")).toBe("p-2");
-  const both = cn("p-2", "rail-x-lg");
+it("an inline-only part says the inline axis only, so p keeps its block padding", () => {
+  // `p` is broader than `sg-part-x`: a later p replaces the region outright, but a
+  // later inline-only part must not delete p (its block half is legitimately still applied).
+  expect<string>(cn("part-inspector", "p-2")).toBe("p-2");
+  const both = cn("p-2", "part-inspector");
   expect<string>(both).toContain("p-2");
-  expect<string>(both).toContain("rail-x-lg");
+  expect<string>(both).toContain("part-inspector");
 });
 
 it("size is broader than a height-only control utility", () => {
@@ -122,16 +122,16 @@ it("size is broader than a height-only control utility", () => {
   expect<string>(both).toContain("control-sm");
 });
 
-it("a rail beats the per-edge padding groups its own list widens into", () => {
+it("a part beats the per-edge padding groups its own list widens into", () => {
   // `ps`/`pe`/`pbs`/`pbe` are real 3.5.0 groups that BuiltinGroupId cannot even
   // spell; the closure over tailwind-merge's own map covers them.
-  expect<string>(cn("ps-2", "rail-lg")).toBe("rail-lg");
+  expect<string>(cn("ps-2", "part-dialog")).toBe("part-dialog");
 });
 
-it("the axis families still compose — disjoint properties AND disjoint vars", () => {
-  const result = cn("rail-x-lg", "rail-y-sm");
-  expect<string>(result).toContain("rail-x-lg");
-  expect<string>(result).toContain("rail-y-sm");
+it("an inline-only part composes with a block padding — disjoint properties", () => {
+  const result = cn("part-inspector", "py-sm");
+  expect<string>(result).toContain("part-inspector");
+  expect<string>(result).toContain("py-sm");
 });
 
 // — Tier 3: the real composition shapes ————————————————————————————————————————
@@ -142,15 +142,15 @@ it("the axis families still compose — disjoint properties AND disjoint vars", 
 // its table rows pass without touching the real shape. These assert
 // `cn(BASE, callerClassName)` — how every primitive actually composes.
 
-it("a caller's padding replaces a panel's rail rather than layering on it", () => {
-  // A region class, then the caller: cn(…, "rail-lg", …, className).
-  expect<string>(cn("rail-lg", "px-2")).toBe("px-2");
+it("a caller's padding replaces a panel's part rather than layering on it", () => {
+  // A region class, then the caller: cn(…, "part-dialog", …, className).
+  expect<string>(cn("part-dialog", "px-2")).toBe("px-2");
 });
 
-it("a rail applied over a caller's padding replaces it, so what is published is applied", () => {
+it("a part applied over a caller's padding replaces it, so what it says is what it applies", () => {
   // The reported bug: base-first / className-last used to keep BOTH, so the
-  // element advertised --rail-start: lg while px-2 did the padding.
-  expect<string>(cn("px-2", "rail-lg")).toBe("rail-lg");
+  // element said one distance while px-2 did the padding.
+  expect<string>(cn("px-2", "part-dialog")).toBe("part-dialog");
 });
 
 it("Card: a caller's axis padding still overrides one axis of p-card", () => {
@@ -207,9 +207,9 @@ it("ToggleChip: the control padding and gap override the chip shell's", () => {
   expect<string>(result).not.toContain("gap-xs");
 });
 
-it("SectionCard: rail-x-lg pb-lg composes — different axes", () => {
-  const result = cn("rail-x-lg pb-lg");
-  expect<string>(result).toContain("rail-x-lg");
+it("an inline-only part and pb-lg compose — different axes", () => {
+  const result = cn("part-inspector pb-lg");
+  expect<string>(result).toContain("part-inspector");
   expect<string>(result).toContain("pb-lg");
 });
 
@@ -242,20 +242,16 @@ it("a standalone utility coexists with unrelated classes", () => {
   expect<string>(cn("focus-ring", "shadow-md")).toBe("focus-ring shadow-md");
 });
 
-it("rail-bleed and a rail class stay mutually exclusive in both orders", () => {
-  // rail-bleed is `extend px`, and every rail group names px, so escaping a region
-  // and opening one remain two jobs for two elements.
-  expect<string>(cn("rail-lg", "rail-bleed")).toBe("rail-bleed");
-  expect<string>(cn("rail-bleed", "rail-lg")).toBe("rail-lg");
-});
-
 it("the edge placement and an inline padding stay mutually exclusive in both orders", () => {
-  // part-at-edge-pad is `extend px` for rail-bleed's reason: a neighbouring
-  // px-* must not override the pad while the margins still step out.
+  // part-at-edge-pad is `extend px`: a neighbouring px-* must not override
+  // the pad while the margins still step out. Every part group names px, so
+  // escaping a region and opening one remain two jobs for two elements.
   expect<string>(cn("part-at-edge-pad", "px-md")).toBe("px-md");
   expect<string>(cn("px-md", "part-at-edge-pad")).toBe("part-at-edge-pad");
-  expect<string>(cn("rail-lg", "part-at-edge-pad")).toBe("part-at-edge-pad");
-  expect<string>(cn("rail-bleed", "part-at-edge-pad")).toBe("part-at-edge-pad");
+  expect<string>(cn("part-dialog", "part-at-edge-pad")).toBe(
+    "part-at-edge-pad",
+  );
+  expect<string>(cn("part-at-edge-pad", "part-dialog")).toBe("part-dialog");
 });
 
 it("a panel's own backdrop-blur replaces the overlay's themed backdrop, not the reverse", () => {

@@ -93,7 +93,6 @@ export function AutoMergeNavNotice() {
     <Text
       as="div"
       variant="body"
-      // eslint-disable-next-line rail/no-adhoc-band -- the same strip as debug/config-orphans' StrandedConfigNotice in this slot; moves with it (task-1794239361-kagy27)
       className="border-b border-info/30 bg-info/10 px-md py-sm text-info"
     >
       <Stack direction="row" gap="sm" align="center" wrap>

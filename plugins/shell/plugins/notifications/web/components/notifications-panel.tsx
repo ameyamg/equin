@@ -353,7 +353,7 @@ function Section({
   if (rows.length === 0) return null;
   return (
     <>
-      {/* On the panel's text rail (`px-row` over the `xs` rail), where the
+      {/* On the rows' text edge (`px-row` over the panel's `xs` inset), where the
           header's title sits — the rows below pad themselves. */}
       <Text as="p" variant="group" tone="faint" className="px-row pt-sm pb-2xs">
         {title}
@@ -435,7 +435,7 @@ export type { Filter as NotificationsFilter };
 
 /**
  * The popover's header strip (its `header` slot: sticky, its rule across the
- * panel, its text on the panel's text rail): the title, Mark all read and View
+ * panel, its text on the rows' text edge): the title, Mark all read and View
  * all, then the category chips and, under a picked category, the state chips.
  * Mounted only while the popover is open, like the body.
  */

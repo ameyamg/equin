@@ -4,10 +4,10 @@ import {
 } from "@plugins/plugin-meta/plugins/exhibits/core";
 import { SectionCard } from "@plugins/primitives/plugins/section-card/web";
 
-// ── The card body as a rail region ──────────────────────────────────
+// ── The card body as an edge-protocol region ────────────────────────
 //
 // A `SectionCard`'s body is `part-inspector`: it applies the inset AND publishes it,
-// so a descendant that follows the rail (a DataView's bands, a `DataTable`'s
+// so a descendant that follows the edge (a DataView's bands, a `DataTable`'s
 // rows) knows the card already paid. That one class carries two claims that fail
 // in opposite directions, and only a fixture whose children it does not choose
 // can hold both:
@@ -15,9 +15,9 @@ import { SectionCard } from "@plugins/primitives/plugins/section-card/web";
 //   - **it stopped publishing.** Swap `part-inspector` back to `px-lg` and every
 //     inheriting child still lands exactly where it does today — the padding is
 //     unchanged. Nothing about the card looks different; what breaks is a
-//     follower somewhere inside it, which now has no number to read. The
-//     harness's `railAlignment` fails on an unpublished rail outright, so the
-//     silent half becomes the loud half.
+//     follower somewhere inside it, which now has no number to read. A plain
+//     padder says an edge of 0, so the harness's `edgeAlignment` finds every
+//     child off it by the padding, and the silent half becomes the loud half.
 //   - **a follower inside started paying twice.** `part-inspector` sets
 //     `--part-owed-*` to `0px` because the owner paid; if that ever stops, the
 //     `follower` member of `REGION_CHILDREN` insets itself a second time and
@@ -30,7 +30,7 @@ import { SectionCard } from "@plugins/primitives/plugins/section-card/web";
 // wrapper at a time.
 //
 // Widths are two real detail-pane column widths rather than the panel roles —
-// a card body's inset is a fixed step, so the sweep is checking the rail holds
+// a card body's inset is a fixed step, so the sweep is checking the edge holds
 // as the box around it changes, not that a role was picked.
 export const sectionCardExhibits: Exhibit[] = [
   regionExhibit({
@@ -46,7 +46,7 @@ export const sectionCardExhibits: Exhibit[] = [
       </SectionCard>
     ),
   }),
-  // The inspector variant shares the card's body rail by construction (one
+  // The inspector variant shares the card's body inset by construction (one
   // `CollapsibleContent`, two frames), so the same two failure modes apply — and
   // a flat frame with no border box of its own is exactly where a body inset
   // would be easiest to lose without anyone seeing it.

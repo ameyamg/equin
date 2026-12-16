@@ -1,15 +1,15 @@
 import { RAMP_CLASSES, SPACE_STEPS } from "../ramp.generated";
 
 /**
- * The closed spacing ramp. Each step maps to a `gap-<step>` / `p-<step>` /
- * `rail-<step>` … `@utility` backed by the density token group's `--space-*`
- * runtime vars, so every gap, inset and rail scales together with the active
+ * The closed spacing ramp. Each step maps to a `gap-<step>` / `p-<step>` …
+ * `@utility` backed by the density token group's `--space-*`
+ * runtime vars, so every gap and inset scales together with the active
  * density preset. Pick a step, never a raw `gap-2`/`p-3` — the
  * `no-adhoc-spacing` lint rule enforces this repo-wide.
  */
 export type SpaceStep = (typeof SPACE_STEPS)[number];
 
-/** A step-keyed `@utility` family — `gap`, `p`, `px`, `rail-x`, … */
+/** A step-keyed `@utility` family — `gap`, `p`, `px`, … */
 export type RampFamily = keyof typeof RAMP_CLASSES;
 
 /**
@@ -34,7 +34,7 @@ export function rampClass(family: RampFamily, step: SpaceStep): string {
  * A step as a CSS length, for the two places a class cannot reach: an inline
  * `style` offset (`<Sticky>`'s edge distance, `<Pin>`'s corner inset). The
  * semantic ramp declares no inset (`top-*`/`left-*`) utilities, only gap /
- * padding / rail ones.
+ * padding ones.
  *
  * Deliberately a formula rather than a generated table: this is a custom-property
  * reference, not a class name, so nothing has to scan it, and the `--space-*`

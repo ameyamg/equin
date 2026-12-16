@@ -30,7 +30,9 @@ function ErrorStates() {
 /**
  * A box drawn as an app sidebar's inner box (`data-nav-rail`, the `nav-rail`
  * container every `rail:` style queries), at the given width: 48px is the icon
- * rail at rest, wider is the full sidebar.
+ * rail at rest, wider is the full sidebar. The full box is a region `xs` from its
+ * edge with no text indent, said through the edge protocol
+ * (`part-menu part-listbox`, the snug popover body's classes).
  */
 function SidebarBox(props: { width: "rail" | "full" }) {
   return (
@@ -39,7 +41,7 @@ function SidebarBox(props: { width: "rail" | "full" }) {
       className={
         props.width === "rail"
           ? "@container/nav-rail w-12 rounded-md border bg-sidebar"
-          : "@container/nav-rail w-60 rail-xs rounded-md border bg-sidebar"
+          : "@container/nav-rail w-60 part-menu part-listbox rounded-md border bg-sidebar"
       }
     >
       <ErrorStates />
@@ -60,8 +62,8 @@ function Rows() {
 }
 
 // A Placeholder declares no inline inset: its text lands on the edge of the
-// region it sits in — the rail in a plain region, the rows' text edge in a row
-// host — level with the content around it.
+// region it sits in — the region's edge in a plain region, the rows' text edge
+// in a row host — level with the content around it.
 export const placeholderExhibits: Exhibit[] = [
   isolatedExhibit({
     id: "placeholder/hosts",
@@ -69,17 +71,12 @@ export const placeholderExhibits: Exhibit[] = [
     widths: [320],
     render: () => (
       <Stack gap="lg">
-        <Stack gap="none" className="rail-md rounded-md border">
-          <Text variant="label">Region (rail-md)</Text>
+        <Stack gap="none" className="part-inset-md rounded-md border">
+          <Text variant="label">Region (part-inset-md)</Text>
           <Placeholder>No items yet.</Placeholder>
-          <Text variant="body">Content on the rail</Text>
+          <Text variant="body">Content on the region&apos;s edge</Text>
         </Stack>
-        <Stack gap="none" className="rail-xs rail-rows rounded-md border">
-          <Rows />
-          <Placeholder>No more results.</Placeholder>
-        </Stack>
-        {/* A menu's body (the menu part): the same text edge as the row
-            host above, with no rail published. */}
+        {/* A row host (the menu part): the placeholder on the rows' text. */}
         <Stack gap="none" className="part-menu rounded-md border">
           <Rows />
           <Placeholder>No more results.</Placeholder>

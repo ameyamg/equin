@@ -112,7 +112,7 @@ export type AppShellSidebarNav = {
  * A custom sidebar region — a whole section the shell cannot describe as one
  * nav row (a tree, a search box, a split launch control). `title`/`icon` still
  * label it in the layout editor. Build its rows from `SidebarMenu`, which
- * applies the sidebar's rail inset itself, so they align with nav entries.
+ * applies the sidebar's inset itself, so they align with nav entries.
  *
  * Its ICON RAIL form (the desktop sidebar of a surface under 800px: one glyph
  * wide at rest, the full sidebar peeking open over the content) is its own

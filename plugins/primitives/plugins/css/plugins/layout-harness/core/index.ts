@@ -8,7 +8,7 @@ export {
   checkNeverTruncatesWhenRoomy,
   checkTruncationOnsetOrder,
   checkTruncatesTogether,
-  checkRailAlignment,
+  checkEdgeAlignment,
   checkOpticalCenter,
 } from "./oracle";
 export type { OracleResult } from "./oracle";

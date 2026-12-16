@@ -24,7 +24,6 @@ the user explicitly approved that specific placement.
     - `surface-parts/no-part-pane-in-feature` — `plugins/pane/web/components/pane-chrome.tsx`, `plugins/css/plugins/surface-parts` (sanctioned)
     - `surface-parts/no-spacing-in-feature` — `.` (sanctioned)
     - `surface-parts:no-spacing-in-feature-css` — `.` (sanctioned)
-    - `rail/no-rail-in-feature` — `.` (sanctioned)
     - `css:no-hand-built-shape:grid` — `.` (sanctioned)
     - `hover-reveal-safety/no-hand-hover-reveal` — `.` (sanctioned)
 - Sub-plugins:
@@ -41,7 +40,7 @@ the user explicitly approved that specific placement.
   - **`command-palette`** [exempt] — Cmd+K command palette primitive. Plugins contribute commands via CommandPalette.Item; the dialog renders them with fuzzy search and keyboard navigation.
   - **`commit-list`** [exempt] — Reusable commit row rendering and git log types. Git log parser, `git diff -z` name-status / numstat / raw+numstat parsers, the runGit invocation and commit row types for reuse across plugins.
   - **`copy-to-clipboard`** — useCopyToClipboard hook and CopyButton component for the clipboard write + timeout-reset pattern.
-  - **`css`** [test helpers] [exempt] [59 sub-plugins] — Umbrella for global CSS layout primitives (named-slot rows, grids, clusters, overlays) with the shrink hierarchy baked into one place.
+  - **`css`** [test helpers] [exempt] [58 sub-plugins] — Umbrella for global CSS layout primitives (named-slot rows, grids, clusters, overlays) with the shrink hierarchy baked into one place.
   - **`cursor-pagination`** — Cursor-pagination primitive: the error-gated useInfiniteScroll observer + InfiniteScrollFooter (load-more spinner / Retry / sentinel), and the ScrollSentinel component. The pages themselves come…
   - **`data-table`** [exempt] — Sortable/filterable flex-layout data table primitive.
   - **`data-view`** [test helpers] [exempt] [12 sub-plugins] — Notion-like multi-view data surface: one typed field schema rendered through swappable views with per-view sort/search/filter.

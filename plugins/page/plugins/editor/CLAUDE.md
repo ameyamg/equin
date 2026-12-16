@@ -2909,12 +2909,12 @@ mint a dangling one.
     - `ui/tokens/shape` ×2
     - `ui/tokens/font-family --font-mono`
     - `ui/tokens/shadow --shadow`
-  - Imported by: 94 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 93 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `page` ×62
     - `apps` ×16
     - `reports` ×4
     - `active-data` ×3
-    - `primitives` ×3
+    - `primitives` ×2
     - `tasks` ×2
     - `conversations/conversation-view/jsonl-viewer/tool-call/page-tools`
     - `debug/slow-ops`

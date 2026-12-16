@@ -1,7 +1,7 @@
 // One open popup per state, as a picture and as boxes: for each state the
 // script opens the popup by the state's steps, then writes a PNG of the
-// region around it and a record of the panel (its part / rail classes, its
-// padding, whether it publishes the rail) and of every box inside it,
+// region around it and a record of the panel (its part classes, its
+// padding) and of every box inside it,
 // relative to the panel's border box.
 //
 // It asserts nothing: run it on two deploys (main with `--url`, then this
@@ -15,9 +15,9 @@
 // optionally `panel` (the popup's selector; default the last open
 // `[data-overlay-panel]`) and `width` / `height` / `touch`.
 //
-// `--wear <field>`: before the measure, the panel's part / rail classes are
+// `--wear <field>`: before the measure, the panel's part classes are
 // replaced by the state's `<field>` (a class list in the state, e.g.
-// `"before": "rail-sm rail-rows"`): the same page, the same data, another
+// `"before": "part-menu"`): the same page, the same data, another
 // body. For a popup main cannot open without a write (main is read-only), or
 // to show an alternative. It changes the panel's classes only: a header
 // strip or a sheet's top strip keeps this build's.
@@ -71,7 +71,6 @@ const recordSchema = z.object({
   name: z.string(),
   classes: z.array(z.string()),
   padding: z.array(z.number()),
-  publishesRail: z.boolean(),
   panel: z.object({ w: z.number(), h: z.number() }),
   clip: z.object({
     x: z.number(),
@@ -107,7 +106,7 @@ if (compareAt !== -1) {
       continue;
     }
     console.log(
-      `\n## ${name}\n  A: ${ra.classes.join(" ")} pad ${ra.padding.join("/")} rail ${ra.publishesRail} panel ${ra.panel.w}x${ra.panel.h}\n  B: ${rb.classes.join(" ")} pad ${rb.padding.join("/")} rail ${rb.publishesRail} panel ${rb.panel.w}x${rb.panel.h}`,
+      `\n## ${name}\n  A: ${ra.classes.join(" ")} pad ${ra.padding.join("/")} panel ${ra.panel.w}x${ra.panel.h}\n  B: ${rb.classes.join(" ")} pad ${rb.padding.join("/")} panel ${rb.panel.w}x${rb.panel.h}`,
     );
     if (ra.boxes.length !== rb.boxes.length)
       console.log(`  boxes: ${ra.boxes.length} vs ${rb.boxes.length}`);
@@ -181,8 +180,7 @@ async function measure(
       if (panel === undefined) return null;
       if (worn !== null) {
         for (const c of [...panel.classList])
-          if (c.startsWith("part-") || c.startsWith("rail-"))
-            panel.classList.remove(c);
+          if (c.startsWith("part-")) panel.classList.remove(c);
         panel.classList.add(...worn.split(" ").filter((c) => c !== ""));
       }
       const rect = panel.getBoundingClientRect();
@@ -222,16 +220,13 @@ async function measure(
         walk(child, `${child.tagName.toLowerCase()}[${i}]`),
       );
       return {
-        classes: [...panel.classList].filter(
-          (c) => c.startsWith("part-") || c.startsWith("rail-"),
-        ),
+        classes: [...panel.classList].filter((c) => c.startsWith("part-")),
         padding: [
           cs.paddingTop,
           cs.paddingRight,
           cs.paddingBottom,
           cs.paddingLeft,
         ].map((v) => Number.parseFloat(v)),
-        publishesRail: cs.getPropertyValue("--rail-start").trim() !== "",
         panel: {
           w: Math.round(rect.width * 10) / 10,
           h: Math.round(rect.height * 10) / 10,
@@ -295,7 +290,7 @@ await withBrowser(async (h) => {
       );
       done.push(state.name);
       console.log(
-        `ok ${state.name}: ${rest.classes.join(" ")} pad ${rest.padding.join("/")} rail ${rest.publishesRail}`,
+        `ok ${state.name}: ${rest.classes.join(" ")} pad ${rest.padding.join("/")}`,
       );
     } catch (err) {
       failed.push(state.name);

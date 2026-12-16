@@ -60,43 +60,42 @@ existed. Each member covers a distinct way a region gets it wrong:
 | `bare-button` | a shrink-to-fit control, where the input stretches to fill |
 | `bare-text` | prose with no chrome of its own for a per-child rule to inset |
 | `contents-wrapped` | how a CONTRIBUTED panel arrives — `renderIsolated` wraps every contribution in a `display: contents` span, transparent to layout and opaque to selectors, so a region insetting via `> * + *` matches nothing |
-| `follower` | the **other topology** — a `part-at-text` band that insets ITSELF (data-view's shape). The only member that applies anything, so the only one that can catch a double-pay: put it under a region that also pads and 24px becomes 48px unless what the region says is owed (`--part-owed-*`, published beside `--rail-owed-*`) is honoured |
-| `bled-row` | the escape: `part-at-edge-pad` (the edge protocol's `edge` placement, which every rail region publishes for) steps out to the region's edge and pads back as one class, and the content must come back to the same rail |
+| `follower` | the **other topology** — a `part-at-text` band that insets ITSELF (data-view's shape). The only member that applies anything, so the only one that can catch a double-pay: put it under a region that also pads and 24px becomes 48px unless what the region says is owed (`--part-owed-*`) is honoured |
+| `bled-row` | the escape: `part-at-edge-pad` (the edge protocol's `edge` placement, which every region publishes for) steps out to the region's edge and pads back as one class, and the content must come back to the same text edge |
 
-`railAlignment` itself is topology-blind — it measures content against
-`railOrigin + railStart`, which both the inherit-by-doing-nothing and the
+`edgeAlignment` itself is topology-blind — it measures content against
+`edgeOrigin + edgeStart`, which both the inherit-by-doing-nothing and the
 follow-it-yourself shapes satisfy when correct. The kit, not the oracle, is what
 makes the second shape present at all.
 
 A region cannot pick its invariants either.
 [`measurable-exhibits.ts`](web/internal/measurable-exhibits.ts) supplies
-them — `railAlignment`, `noClip`, and a `railOverride` falsification — and
+them — `edgeAlignment`, `noClip`, and the `edgeOverride` / `owedOverride`
+falsifications — and
 rewrites each region into an ordinary `MeasurableExhibit`. That expansion is pure
 sugar: the suite and the measurer page consume one shape, and neither knows a
 region is a second kind.
 
-### How the rail is measured
+### How the edge is measured
 
-"The rail" here is the region's inset as the edge protocol says it
-(surface-parts): `--part-out-edge-start` / `-end`, the step-out distance every
-region opener declares, read by the harness since 2026-12-15 (it read
-`--rail-start` before; the invariant keeps its name, and the mutations
-`railOverride` / `railOwedOverride` now write `--part-out-edge-*` /
-`--part-owed-*`).
+The edge here is the region's inset as the edge protocol says it
+([`surface-parts`](../surface-parts/CLAUDE.md), "The edge protocol"):
+`--part-out-edge-start` / `-end`, the step-out distance every region opener
+declares.
 
-`railAlignment` asserts that at every width, **every** measured slot's
-`contentLeft` (`rect.left + paddingLeft`) equals `railOrigin + railStart`. Three
+`edgeAlignment` asserts that at every width, **every** measured slot's
+`contentLeft` (`rect.left + paddingLeft`) equals `edgeOrigin + edgeStart`. Three
 mechanics carry that:
 
-- **The rail is resolved to pixels by laying it out, never by parsing text.**
+- **The distance is resolved to pixels by laying it out, never by parsing text.**
   `--part-out-edge-start: var(--space-lg)` has the computed value `1rem`, and
-  control-panel's rails are `calc()` chains — `parseFloat` reads `1` and `NaN`.
+  control-panel's insets are `calc()` chains — `parseFloat` reads `1` and `NaN`.
   `__measure` sizes a hidden probe by the var and reads back its box (the same
   idiom as `ui-kit/e2e/scroll-fade-verify.ts`).
 - **It is read from inside the region**, off the harness's own
-  `data-geo-rail` marker (a `display: contents` wrapper around the kit), because
+  `data-geo-edge` marker (a `display: contents` wrapper around the kit), because
   custom properties inherit downward: the region publishes on its own box, a
-  descendant of the container. `railOrigin` is then found by walking back UP from
+  descendant of the container. `edgeOrigin` is then found by walking back UP from
   the marker to the outermost ancestor still reporting that same value — the
   publisher — and taking its **padding-box** left edge. Padding box, not border
   box: a bordered `OverlayPanel` would otherwise read 1px off at every width.
@@ -104,17 +103,17 @@ mechanics carry that:
   registered (initial `0px`), and a plain padder resets them to 0: its children
   then stand off an edge of 0 and the alignment fails on the distance.
   Publication is what makes the number knowable from outside the primitive, so
-  "I inset correctly but told nobody" is a failure and not a style. That is the whole of what turns the rail contract
+  "I inset correctly but told nobody" is a failure and not a style. That is the whole of what turns the edge protocol
   from a convention into something a build can check.
 
 Two falsifications, each isolating a different bug, both mutating from the marker
 (below the region, above the children — the cascade is per element, so a
 declaration on the region itself would lose to the region's own):
 
-- **`railOverride`** re-publishes the rail as `0px`. The children stay where the
+- **`edgeOverride`** re-publishes the step-out distance (`--part-out-edge-*`) as `0px`. The children stay where the
   region put them; only the claimed number moves. So a green result would mean
   the oracle was merely checking the children agree with each other.
-- **`railOwedOverride`** forces `--rail-owed-*` and `--part-owed-*` back to the full rail, which only
+- **`owedOverride`** forces `--part-owed-*` back to the full step-out distance, which only
   a follower (`part-at-text`) child reads — reproducing the double-pay (24px → 48px) while
   every inheriting sibling stays put. It can only be satisfied by the `follower`
   member, so it fails loudly the moment the debt stops being paid.
@@ -129,7 +128,7 @@ size of its own content, whatever else is in the row*, and it pairs with
 A fourth, **`shrinkWrapHost`**, is about the box ABOVE the primitive. It sets
 `width: max-content` on the element the fixture marked with `HOST_MARKER_ATTR`,
 so the host stops handing the primitive a width and starts taking its width from
-it. (That marker is exported from `core/`, unlike the rail's: the rail marker
+it. (That marker is exported from `core/`, unlike the edge marker: the edge marker
 wraps children the harness itself supplies, while this one names a box in the
 fixture's own tree, and a fixture may import nothing but the core barrel.)
 
@@ -172,7 +171,7 @@ engine across a width sweep separates them (`yield/siblings-yield-together`).
 
 **Known limit:** two nested regions publishing the *same* value resolve to the
 outer one as publisher. Nesting is shadowing, so a correct inner region uses a
-different step; a fixture that genuinely needs identical nested rails is not
+different step; a fixture that genuinely needs identical nested insets is not
 expressible today.
 
 ## The consumers (one catalog, generic collection)
@@ -416,7 +415,7 @@ JSX for the dev runtime), so the page is a production one whoever invokes it.
 
 Pure, DOM-free functions — one per `GeometryInvariant` kind (`noOverlap`,
 `noClip`, `leftPack`, `topPack`, `rigidIntegrity`, `pinnedRight`, `neverTruncatesWhenRoomy`,
-`truncationOnsetOrder`, `truncatesTogether`, `railAlignment`, `opticalCenter`),
+`truncationOnsetOrder`, `truncatesTogether`, `edgeAlignment`, `opticalCenter`),
 dispatched by `evaluateInvariant`. `truncationOnsetOrder` and `truncatesTogether`
 are the two halves of the shrink hierarchy and neither can express the other: `truncationOnsetOrder` asserts STRICT priority
 (one cell gives up characters first), `truncatesTogether` asserts the row shares
@@ -459,7 +458,7 @@ measurement asks what is DRAWN.
   not what anyone sees.
 - **Neither** — `null`, and a named slot reporting `null` FAILS. A box with no
   ink has nothing to align, and counting it as agreeing with every sibling is how
-  a gate quietly stops gating. Same decision as `railStart`'s `null`.
+  a gate quietly stops gating.
 
 ε defaults to 0.75px: the real fault is 2-3px (half a strut's descent), while
 sub-pixel text metrics drift by tenths.
@@ -513,13 +512,13 @@ somehow is not.
     - `MeasuredFixture`
     - `OracleResult`
   - Exports (values):
+    - `checkEdgeAlignment`
     - `checkLeftPack`
     - `checkNeverTruncatesWhenRoomy`
     - `checkNoClip`
     - `checkNoOverlap`
     - `checkOpticalCenter`
     - `checkPinnedRight`
-    - `checkRailAlignment`
     - `checkRigidIntegrity`
     - `checkTopPack`
     - `checkTruncatesTogether`

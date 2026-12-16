@@ -364,10 +364,10 @@ the context menus built on it) draws `OverlayPanel surface="menu"` and
 `SelectContent` `surface="listbox"`: the panel is the menu part (`part-menu`,
 `app.css`), its inset is the part's, and `padding` / `rows` do not exist on
 that arm (a type error). A listbox adds `part-listbox` (no text indent: its
-phone sheet's header stays on the fill edge, where it stood on the rail; debt,
-see the class's comment).
+phone sheet's header stays on the fill edge; debt, see the class's comment).
 Rows, separators, the header strip and loose children find their edge through
-the surface parts' edge protocol; the panel publishes no rail
+the surface parts' edge protocol: the panel says out-edge = its fill distance,
+owed 0, and the rows' text indent
 ([`surface-parts`](../surface-parts/CLAUDE.md), "The edge protocol").
 
 **A popover's panel takes a layout, not a step.** `PopoverContent`,
@@ -383,8 +383,8 @@ row of swatches, a grid of tiles; the theme's `popoverPickerPad`, `sm` by
 default, on every side, the field scrolling with the list) or `capsule` (a
 tight `2xs` shell around controls that carry their own rounded ends: a folded
 strip of icon buttons, a switcher's choices). Each is an
-`OverlayPanel surface`, publishes its edges through the edge protocol and no
-rail. `FloatingAction` takes nothing: a pill is `part-capsule`, any other
+`OverlayPanel surface`, publishes its edges through the edge protocol (out-edge =
+its pad, owed 0, `--part-end: closed`). `FloatingAction` takes nothing: a pill is `part-capsule`, any other
 shape `part-bare`. `InlinePopover`'s `flow` / `fill` draw a `Part.Panel`
 instead (surface-parts). The header and footer strips of a panel on a part
 are `part-at-edge-text`, and their children are a region on the strip's
@@ -399,7 +399,7 @@ side). `BottomSheet` takes a `layout`: `flow` (the default, `part-popover`),
 `fill` (`part-bare`) or `dialog` (a sheet standing in for a dialog: the phone
 action button's). `TooltipCardContent` draws `surface="tooltip-card"` (the tooltip family's own
 inset, `tooltipCardPad`, overlay group; default `sm`).
-So **no floating panel publishes the rail**, and `OverlayPanel` has no
+So **every floating panel says its own edges through the edge protocol** (out-edge = its pad, owed 0), and `OverlayPanel` has no
 `padding` role: `POPOVER_PADDING` and `PopoverPadding` are gone.
 
 Four props, all optional, all visual: `width` · `surface` · `maxHeight` · `header`. **Two things are invariants, not props** — a call site cannot forget
@@ -607,9 +607,9 @@ centring/offset change must keep the popup hugging the visible panel.
     is what makes a bleed free; inside a nested `ScrollArea` (viewport
     `overflow: scroll` on both axes) the same class buys sideways scroll rather
     than a wider box.
-  - **Never `<DialogContent className="rail-bleed">`.** It reads as the
-    replacement for the old `padded={false}` and half-works, which is why it is
-    worth naming: `rail-bleed` is `extend px`, so it *removes* the panel's own
+  - **Never `<DialogContent className="part-at-edge-pad">`.** It reads as the
+    way to drop the panel's inset and half-works, which is why it is
+    worth naming: `part-at-edge-pad` is `extend px`, so it *removes* the panel's own
     `part-dialog` — the panel loses its inset (the intended half) and simultaneously
     bleeds itself by its parent's step-out distance. Bleed the child, never the
     panel.
@@ -898,7 +898,6 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `surface/no-adhoc-surface` — `web/components/ui` (sanctioned)
     - `viewport-overlay/no-adhoc-viewport-overlay` — `web/components/ui` (sanctioned)
     - `kept-state/no-raw-text-input` — `web/components/ui/textarea.tsx` (sanctioned)
-    - `rail:tokens-only-shrink` — `web/theme/app.css` (sanctioned)
 - Core:
   - Exports (types):
     - `ClassName`

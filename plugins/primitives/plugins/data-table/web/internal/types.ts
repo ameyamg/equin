@@ -191,7 +191,7 @@ export interface DataTableTree<TRow> {
    */
   headerLeading?: (label: ReactNode) => ReactNode;
   /**
-   * How far this row's pill starts past the rail (a CSS length), in `outline`
+   * How far this row's pill starts past the text edge (a CSS length), in `outline`
    * presentation: a tree whose rows' fills step in with their depth (the
    * tree's `--tree-pill-indent`). The `leading` head then pays only the rest
    * of its indent. Ignored in `grid` (a ruled row has no pill to move).

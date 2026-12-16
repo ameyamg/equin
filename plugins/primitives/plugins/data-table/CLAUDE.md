@@ -7,19 +7,19 @@
 Every subgrid row — the column header, each data row, each `col-span-full` group
 header — carries `py-row part-at-text`: block padding from the row density token
 (`--pad-row-y`), inline padding from the surface parts' edge protocol
-(`--part-owed-*`: what nobody applied yet). The table reads no rail variable
-(since 2026-12-08, the plan's task 3). There is no per-table opt-out, and
+(`--part-owed-*`: what nobody applied yet). There is no per-table opt-out, and
 column alignment holds for the same reason the old fixed padding worked: every
 row reads the _same_ value.
 
-The default resolves to `--chrome-pad-x` (0.75rem), so a table
-in a plain pane looks unchanged. A table inside a host that opened a rail region
-(any `detail-sections` card body, the app-shell sidebar) follows that host's rail
-instead — which is the point: the table stops being the one band that ignores it.
+With no region around it what is owed is the floor (`part-owed-floor`: the
+pane's inset, else `--chrome-pad-x`, 0.75rem), so a table in a plain pane sits
+on the pane's text edge. A table inside a host that opened a region (any
+`detail-sections` card body, the app-shell sidebar's owing region) follows that
+host's text edge instead — which is the point: the table is no band that ignores it.
 
-**In a region that already PAID its rail** (a pane's `flow` / `reading` /
-`wide` / `page` body, a `detail-sections` card body — a part region,
-`rail-<step>` / `rail-document` owe nothing), a follower would pay 0 and the rows would sit flush on the rail with
+**In a region that already PAID its inset** (a pane's `flow` / `page` body, a
+`detail-sections` card body, a floating panel's body — anything that publishes
+owed 0), a follower would pay 0 and the rows would sit flush on the text edge with
 no gutter for their fills. So a grid / outline table's box cancels what its
 region paid (`REGION_BLEED`: a negative inline margin of `--part-out-edge-*`, to the
 region's edge, published as `--dt-bleed-*`, with what the rows then owe computed
@@ -28,18 +28,18 @@ owed (`REGION_OWED`: `--part-owed-*`, and `--part-out-edge-*: 0px`). Under a pad
 distance is 0: the table stays inside the padder. In the grid look (`data-table.css`, `dt-grid`) the grid
 then pads itself by the bleed and every full-span row takes the same negative
 margin: a subgrid row's margin and padding add to its edge cells' margins, so
-the -bleed and the row's +rail cancel there and **no column moves or narrows**
+the -bleed and the row's +inset cancel there and **no column moves or narrows**
 — rows, rules, fills and the frozen cells span the region, text on the
-rail. (Paying the rail on the row alone takes it out of the first and last
+region's text edge. (Paying the inset on the row alone takes it out of the first and last
 tracks: Studio's fixed 2rem `#` column lost 16px and wrapped its label.) A
 grid table bleeding in a CLOSED region (`--part-end: closed` — a section card
 body, ending at the card's edge) draws no rule under its last row: edge to edge
 right above the region's block padding it would read as an empty row. In an
-OPEN region (`rail-document`: a pane body that runs on past the table) the
+OPEN region (`--part-end: open`: a pane body that runs on past the table) the
 closing rule stays (a container style query on the registered
-`--dt-bleed-start` and on `--part-end`). An outline row is a pill on the rail
-(its own margin), so it takes only the owed rail. Under a `rail-owe-` owner or
-with no region the paid amount is 0 and nothing changes. The owed half sits on
+`--dt-bleed-start` and on `--part-end`). An outline row is a pill on the text edge
+(its own margin), so it takes only what is owed. In an owing region (the
+sidebar) or with no region the paid amount is 0 and nothing changes. The owed half sits on
 the grid, not the box: declared on the box it would be what the box's own
 margin reads. A soft table keeps its own frame (`SOFT_BOX`).
 
@@ -182,8 +182,8 @@ labels as in every look, below). Cells take the `cell` pick (`rolePickScope`
 on the row, `rolePickClass(fallback, false)` on each cell). The table's
 box is the optional frame (`rounded-soft-frame p-soft-frame shadow-soft-frame
 bg-soft-frame-fill border-soft-frame-border`, all none by default, an
-inline-size container) and sits ON the rail as a margin; the grid inside sets
-`--part-owed-*: 0px`, so rows, group bands and footers pay no rail again. Wider
+inline-size container) and sits ON the text edge as a margin; the grid inside sets
+`--part-owed-*: 0px`, so rows, group bands and footers pay no inset again. Wider
 than its box it scrolls sideways like a grid table (no frozen columns: a soft
 row pads itself); a revealed cluster takes the trailing track as in grid. The
 windowed body's first estimate is 48px (`softRowH`'s default). The grid and
@@ -206,10 +206,10 @@ for the part-metrics diff).
 
 An outline row takes the tree row's geometry, so a nested outline table reads
 as a tree: `min-h-tree-row`, `py-xs`, `text-body`, and the pill sits ON
-the rail — the rail is the row's margin, its content padded `--space-xs` inside
+the text edge — the inset is the row's margin, its content padded `--space-xs` inside
 the pill (`OUTLINE_INSET`; nested, only its trailing edge — the tree head pays
 the lead inset inside its indent, as `TreeRowChrome` does), where a grid row
-pays the rail as padding. Its
+pays the inset as padding. Its
 revealed action cluster overlays the row's trailing edge (`RowActions`' default
 pin, masked by the row's `--scrim`) instead of reserving a track, as a tree
 row's does — a sidebar's labels keep that width. A persistent cluster still
@@ -246,7 +246,7 @@ row's lead inset and disclosure slot).
   (a lazy placeholder child) — no decoration hook, no actions, no checkbox;
   `null` → an ordinary row. Windowed, the band is still measured.
 - **`pillIndent(row)`** — in `outline`, how far the row's pill starts past
-  the rail (a CSS length: the tree's per-depth `--tree-pill-indent`, which the
+  the text edge (a CSS length: the tree's per-depth `--tree-pill-indent`, which the
   Pages theme sets). The row's own start margin carries it, so the fill steps
   in with the depth as a `TreeRowChrome`'s does; the `leading` head then pays
   only the content's share of its indent.
@@ -332,7 +332,7 @@ scrolls sideways.
   (`[background-color:var(--dt-row-tint)]`; hover, selected and a decoration's
   `highlighted` set it), never a `bg-*` class, so the pinned cell follows every
   row state. It reaches over the column gap on its right (and column 0 over the
-  row's rail inset: `--dt-row-pad-start`, what the row pays, published by the
+  row's inline inset: `--dt-row-pad-start`, what the row pays, published by the
   grid because inside a row nothing is owed) so nothing peeks past it. The last frozen column casts an
   edge shadow once scrolled (`dt-frozen-edge`, data-table.css): a scroll-driven
   animation on the nearest scroller's inline axis — no listener; an engine

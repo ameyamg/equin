@@ -240,9 +240,10 @@ type-scale preset still themes whichever role is picked.
 
 The three write different properties (padding vs font-size vs which role is
 picked), so there is no container/child race here and nothing to escape from —
-this is **not** the [rail contract](../rail/CLAUDE.md), despite the surface
-resemblance of "they compose, no double-apply". Do not reach for a rail utility
-to reconcile them; they never needed reconciling.
+this is **not** the edge protocol
+([`surface-parts`](../surface-parts/CLAUDE.md), "The edge protocol"), despite
+the surface resemblance of "they compose, no double-apply". Do not reach for a
+placement to reconcile them; they never needed reconciling.
 
 ## Enforcement
 

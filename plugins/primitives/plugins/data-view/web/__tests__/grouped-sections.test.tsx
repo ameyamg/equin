@@ -200,11 +200,11 @@ describe("GroupedSections — group header", () => {
     ).toBeNull();
   });
 
-  it("the band pays the rail and the header keeps its row pad", () => {
+  it("the band pays what is owed and the header keeps its row pad", () => {
     renderSections();
     const header = screen.getByRole("button", { name: "Queue6" });
-    // The header row itself follows no rail (its own `p-row` stays), so its
-    // label lands on the rows' text column; its sticky band pays the rail.
+    // The header row itself is no follower (its own `p-row` stays), so its
+    // label lands on the rows' text column; its sticky band pays the owed inset.
     expect(header.className).not.toContain("part-at-text");
     expect(header.className).toContain("p-row");
     expect(header.closest(".part-at-text")).not.toBeNull();

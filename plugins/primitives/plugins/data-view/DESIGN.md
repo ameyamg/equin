@@ -359,7 +359,7 @@ of representative and the count badge.
   paging stalls silently.
 - **Why there is no exported `FoldLine`.** A view cannot forget the line or put
   it on a different edge than its entries. `SectionBody` is the one band that
-  pays the rail, so the line's content must not `part-at-text` again.
+  pays what is owed, so the line's content must not `part-at-text` again.
 - **Why the fold editor uses `useFilterPanelStack()`.** A pushed page replaces
   the root's subtree. Without re-entering the scope, a nested group opened from
   the fold editor edits the view's filter instead of `fold.keep`.
@@ -841,8 +841,8 @@ slots are isolated by construction and keep full `TRow` typing.
 - **Why `section` is required and nullable.** `null` ("ordinary host fields")
   is a real answer. A defaulted optional field would file a forgetful arm's
   columns under the host's own name, with nothing to catch it.
-- **Why `ControlPanel.Subhead`.** It follows the panel's label rails. Because it
-  carries no rail class of its own, it is also right in `field-picker.tsx`'s
+- **Why `ControlPanel.Subhead`.** It follows the panel's label edges. Because it
+  states no inset of its own, it is also right in `field-picker.tsx`'s
   bare `InlinePopover`, where there is no panel.
 - **Trade-off of "band order is body order":** a column can never sit between
   two bands in the table while Properties shows it inside one. The cost is

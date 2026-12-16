@@ -231,7 +231,7 @@ pay it themselves. Content an app writes straight into `sidebar` (a search
 field, a switcher, one loose row) goes in `<SidebarStrip>`: it pays the
 sidebar's inset and states no number. `lead` is the room above it: `none`
 (default), `item` (it follows a row) or `group` (it follows a group). Feature
-code writes no placement or rail class for this.
+code writes no placement or padding class for this.
 
 ## The brand: one `AppShell.Brand`, never a `header` prop
 

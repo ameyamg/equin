@@ -371,10 +371,11 @@ export function checkTruncatesTogether(
   return { ok: true };
 }
 
-// ── railAlignment ──────────────────────────────────────────────────
+// ── edgeAlignment ──────────────────────────────────────────────────
 //
-// At every measured width, EVERY measured slot's content starts on the rail the
-// region published: `contentLeft ≈ railOrigin + railStart`.
+// At every measured width, EVERY measured slot's content starts on the edge the
+// region published (the edge protocol's `--part-out-edge-start`):
+// `contentLeft ≈ edgeOrigin + edgeStart`.
 //
 // Three properties make this the one invariant that cannot be scoped down to the
 // children a container already handles:
@@ -383,33 +384,23 @@ export function checkTruncatesTogether(
 //     walks the whole measured set, so the gate covers whatever the harness put
 //     in the region — including the members added to `REGION_CHILDREN` long
 //     after the region was contributed.
-//   - It compares against an ABSOLUTE reference (the published rail), not
+//   - It compares against an ABSOLUTE reference (the published edge), not
 //     against a sibling. Children agreeing with each other is precisely what a
 //     region whose inset was applied twice, or not at all, still produces.
-//   - A region that published NO rail fails. Publication is what makes the
-//     number knowable from outside the primitive, so "I inset correctly but
-//     told nobody" is a failure, not a style. That is what turns the contract
+//   - A region that pads without saying so fails. The distances are registered
+//     with an initial `0px`, so its children stand off an edge of 0 and the
+//     comparison fails on the distance. Publication is what makes the number
+//     knowable from outside the primitive, so "I inset correctly but told
+//     nobody" is a failure, not a style. That is what turns the contract
 //     from a convention into something a build can check.
-export function checkRailAlignment(
+export function checkEdgeAlignment(
   measuredByWidth: Record<number, MeasuredFixture>,
   epsilon = DEFAULT_EPSILON,
 ): OracleResult {
   let compared = 0;
   for (const width of widthsOf(measuredByWidth)) {
     const m = measuredByWidth[width]!;
-    if (m.railStart === null || m.railEnd === null) {
-      const missing = [
-        m.railStart === null ? "--part-out-edge-start" : null,
-        m.railEnd === null ? "--part-out-edge-end" : null,
-      ]
-        .filter((n) => n !== null)
-        .join(" and ");
-      return {
-        ok: false,
-        detail: `railAlignment: at width ${width}px, the region publishes no ${missing} — a box that applies an inline inset must OPEN the region (a part class pads and says the distance in one class), so content that knows nothing about the inset can be measured against it`,
-      };
-    }
-    const expected = m.railOrigin + m.railStart;
+    const expected = m.edgeOrigin + m.edgeStart;
     for (const id of m.order) {
       const slot = m.slots[id];
       if (!slot) continue;
@@ -417,7 +408,7 @@ export function checkRailAlignment(
       if (!closeEnough(slot.contentLeft, expected, epsilon)) {
         return {
           ok: false,
-          detail: `railAlignment: at width ${width}px, slot "${id}" starts its content at ${slot.contentLeft.toFixed(1)} but the region's published rail puts it at ${expected.toFixed(1)} (rail origin ${m.railOrigin.toFixed(1)} + --part-out-edge-start ${m.railStart.toFixed(1)}), off by ${(slot.contentLeft - expected).toFixed(1)}px (ε=${epsilon}) — the region and this child both applied an inset, or neither did`,
+          detail: `edgeAlignment: at width ${width}px, slot "${id}" starts its content at ${slot.contentLeft.toFixed(1)} but the region's published edge puts it at ${expected.toFixed(1)} (edge origin ${m.edgeOrigin.toFixed(1)} + --part-out-edge-start ${m.edgeStart.toFixed(1)}), off by ${(slot.contentLeft - expected).toFixed(1)}px (ε=${epsilon}) — the region and this child both applied an inset, or neither did, or the region pads without saying the distance (a part class pads and says it in one class)`,
         };
       }
     }
@@ -425,7 +416,7 @@ export function checkRailAlignment(
   if (compared === 0) {
     return {
       ok: false,
-      detail: `railAlignment: no slots were measured across the width sweep — the region rendered none of the harness's children, so nothing was checked`,
+      detail: `edgeAlignment: no slots were measured across the width sweep — the region rendered none of the harness's children, so nothing was checked`,
     };
   }
   return { ok: true };
@@ -449,8 +440,7 @@ export function checkRailAlignment(
 //
 // A present slot whose optical centre is `null` FAILS. A box with no ink has
 // nothing to align, and reading that as "agrees with everyone" would turn an
-// empty measurement into a green gate — the same reason an unpublished rail
-// fails `railAlignment` instead of defaulting to 0.
+// empty measurement into a green gate.
 //
 // ε defaults to 0.75px: a real misalignment of this class is 2-3px (half a
 // strut's descent), while sub-pixel text metrics and a glyph's own ink rounding
@@ -550,8 +540,8 @@ export function evaluateInvariant(
       return checkTruncationOnsetOrder(measuredByWidth, inv.first, inv.last);
     case "truncatesTogether":
       return checkTruncatesTogether(measuredByWidth, inv.slots);
-    case "railAlignment":
-      return checkRailAlignment(measuredByWidth, inv.epsilon);
+    case "edgeAlignment":
+      return checkEdgeAlignment(measuredByWidth, inv.epsilon);
     case "opticalCenter":
       return checkOpticalCenter(measuredByWidth, inv.slots, inv.epsilon);
     case "falsification":

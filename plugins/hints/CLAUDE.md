@@ -501,14 +501,24 @@ Exhibits: `hints/card`, `hints/caption`, `hints/spotlight`, `hints/welcome`.
     - `ui/tokens/color-palette --popover-foreground`
     - `ui/tokens/font-family --font-sans`
     - `ui/tokens/shadow --shadow-popover`
-  - Imported by: 21 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×7
-    - `active-data` ×3
-    - `conversations` ×3
-    - `apps-core` ×2
+  - Imported by:
+    - `active-data/id-chip`
+    - `active-data/prototype`
+    - `active-data/show-me`
+    - `apps-core/app-launcher`
+    - `apps-core/phone-actions`
+    - `apps/deploy/site-reports`
+    - `apps/desktop/windows`
+    - `apps/home/app-cards`
+    - `apps/home/tour`
+    - `apps/prototypes/canvas`
+    - `apps/website/landing/screenshot`
+    - `apps/website/promo-film`
+    - `conversations/conversation-view/open-app`
+    - `conversations/conversation-view/push-and-exit`
+    - `conversations/conversations-view/data-view`
     - `debug/phone-audit`
     - `hints/help-menu`
-    - `primitives/css/rail`
     - `shell/global-action-bar`
     - `tasks/task-draft-form`
     - `wish`

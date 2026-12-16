@@ -537,7 +537,7 @@ function FlatTableView(props: DataViewRenderProps<unknown>): ReactNode {
               // The same header node the flat views render (GroupedSections),
               // so every group-header style reads identically here.
               // A nested section's header steps in by its depth. The band
-              // around it already paid the rail, so no guides (they start at it).
+              // around it already paid the inset, so no guides (they start at it).
               header: (trigger) => (
                 <NestedSectionIndent
                   depth={section.nesting?.depth ?? 0}

@@ -46,37 +46,37 @@ export interface MeasurableExhibit {
 /** The invariants every region fixture is gated on. Not overridable. */
 function regionInvariants(): GeometryInvariant[] {
   return [
-    // The contract itself: every child's content starts on the published rail.
-    { kind: "railAlignment" },
-    // The rail's other half. The `bled-row` member reaches back out to the region's edge,
+    // The contract itself: every child's content starts on the published edge.
+    { kind: "edgeAlignment" },
+    // The edge's other half. The `bled-row` member reaches back out to the region's edge,
     // and `noClip` is what says "back out to the EDGE" rather than past it — a
     // bleed that cancels more than the region applied overhangs, which is the
     // classic way a divider ends up 4px wider than its panel.
     { kind: "noClip" },
-    // Proof the gate bites. The mutation re-publishes the rail as a different
+    // Proof the gate bites. The mutation re-publishes the edge as a different
     // number from below the region, leaving the children where the region put
     // them: only the claimed value moved, so an oracle that merely checked the
-    // children agree with EACH OTHER would stay green. `railAlignment` must go
+    // children agree with EACH OTHER would stay green. `edgeAlignment` must go
     // red. (The `bled-row` member reads the edge protocol, which the
     // mutation leaves alone: it stays where the region put it and is off the
-    // claimed rail like its siblings.)
+    // claimed edge like its siblings.)
     {
       kind: "falsification",
-      mutate: { kind: "railOverride", value: "0px" },
-      expectViolated: { kind: "railAlignment" },
+      mutate: { kind: "edgeOverride", value: "0px" },
+      expectViolated: { kind: "edgeAlignment" },
     },
     // Proof the gate bites on the DOUBLE-PAY, which is a different bug from the
-    // one above and invisible to it. Forcing the debt back to the full rail
+    // one above and invisible to it. Forcing the debt back to the full edge
     // makes the `follower` member apply an inset the region already applied —
-    // 24px becomes 48px, the exact regression `--rail-owed-*` exists to prevent
+    // 24px becomes 48px, the exact regression `--part-owed-*` exists to prevent
     // — while every inheriting sibling stays exactly where it was. So this
     // falsification can only be satisfied by the follower, and it fails loudly
     // ("falsification did not bite") the moment a region stops paying the debt
     // it publishes.
     {
       kind: "falsification",
-      mutate: { kind: "railOwedOverride", value: "var(--part-out-edge-start)" },
-      expectViolated: { kind: "railAlignment" },
+      mutate: { kind: "owedOverride", value: "var(--part-out-edge-start)" },
+      expectViolated: { kind: "edgeAlignment" },
     },
   ];
 }

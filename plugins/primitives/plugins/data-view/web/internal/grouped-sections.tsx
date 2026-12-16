@@ -143,12 +143,12 @@ export interface GroupedSectionsProps {
  * the toolbar's `nav` keeps the headers sliding under it at the hand-off.
  *
  * The header's horizontal inset is the ambient **rail** (`part-at-text`),
- * the same rail every view body reads, paid by the sticky BAND while the header
+ * the same owed inset every view body pays, paid by the sticky BAND while the header
  * row keeps its own `p-row` inside it — so the label lands on the rows' TEXT
- * column (rail + row pad), a caption over the rows, and there is no per-view
+ * column (text edge + row pad), a caption over the rows, and there is no per-view
  * `headerClassName` axis to keep in sync with each body's padding. A nested
- * header pays the rail inside its indent instead, so the indent (and its
- * guides) sit outside the rail like the body's.
+ * header pays the inset inside its indent instead, so the indent (and its
+ * guides) sit outside the inset like the body's.
  *
  * **The `table` view is the documented exception** and composes `StickyStack`
  * itself (inside `data-table`) under this same policy: its headers are
@@ -472,11 +472,11 @@ function SectionFrame({
         ref={blockRef}
         {...blockListeners}
         {...foldProps}
-        // The header pays the rail on its BAND and keeps the row's own
+        // The header pays the owed inset on its BAND and keeps the row's own
         // `p-row` inside it, so its label lands on the rows' TEXT column
-        // (rail + row pad) — a caption over the rows. A nested header pays
+        // (text edge + row pad) — a caption over the rows. A nested header pays
         // it inside its indent instead, so the indent (and its guides) sit
-        // outside the rail like the body's.
+        // outside the inset like the body's.
         // A dragged block is lifted: the header's band is opaque already
         // (`mask`); both halves cast the shadow.
         className={cn(depth === 0 && "part-at-text", blockDragging && LIFTED)}

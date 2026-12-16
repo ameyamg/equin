@@ -140,7 +140,7 @@ export function ViewSection(props: {
           mask
           layer="nav"
           ref={headerRef}
-          // The band pays the rail and the row keeps its own `p-row`, so the
+          // The band pays the owed inset and the row keeps its own `p-row`, so the
           // label lands on the rows' text column — a caption over the rows, as
           // a quiet group header does. It also takes any section spacing the
           // theme adds beyond the row's own padding, so the row's hover fill

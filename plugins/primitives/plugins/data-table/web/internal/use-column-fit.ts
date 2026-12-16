@@ -266,7 +266,7 @@ const dtViewWidthVar = defineScriptVar({
  * Where frozen columns 1…n-1 pin: each at the summed width of the columns
  * before it, read from the grid's resolved tracks — never from the cells,
  * which a sideways scroll has already moved while they are pinned. Column 0's
- * cell reaches over its row's rail inset to the row's edge (`LEAD_EDGE`), so
+ * cell reaches over its row's owed inset to the row's edge (`LEAD_EDGE`), so
  * its pinned box starts where the row does; every other column's cell starts
  * at its track, which sits the grid's start padding (the region bleed) plus
  * the tracks and gaps before it from the row's edge.

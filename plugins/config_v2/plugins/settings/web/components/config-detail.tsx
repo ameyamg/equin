@@ -680,7 +680,7 @@ function ConfigDetailBody({
           {/* The fields — and ONLY the fields — are the panel body. Everything
               above is pane chrome and stays outside it: the scope tabs, the
               three conflict banners, the Reset all / Stop customizing / Raw file
-              toolbar, and the raw + diff views. The panel publishes the rail,
+              toolbar, and the raw + diff views. The panel pays the inset,
               the row height and the hairlines between bands; it owns neither the
               scroll (PaneChrome's is already the scroller) nor the width (the
               pane's own role). */}

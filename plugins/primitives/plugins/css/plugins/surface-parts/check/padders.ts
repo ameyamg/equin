@@ -2,15 +2,12 @@
 // those say nothing, on a side they pad, about the surface parts' step-out
 // distances. Pure text in, names out.
 //
-// A block answers for a side in one of two ways:
+// A block answers for a side in one of these ways:
 //   - it RESETS: `--part-out-fill-<side>: 0px; --part-out-edge-<side>: 0px`
 //     (a padder that is no region);
-//   - it PUBLISHES: `--part-out-fill-<side>: 0px;
-//     --part-out-edge-<side>: var(--rail-<side>)` (a rail region class: its
-//     box is a region, and its distance is the rail it declares). No other
-//     value passes, so a publication cannot name a number of its own;
 //   - it PUBLISHES ITS OWN PADDING (a part region written as a utility: the
-//     menu body, `part-menu`): `--part-out-fill-<side>: 0px`, and
+//     menu body, `part-menu`; the control panel, `cp-panel`):
+//     `--part-out-fill-<side>: 0px`, and
 //     `--part-out-edge-<side>` is, to the letter, the value its
 //     `padding-inline` gives that side. The distance published is the padding
 //     applied, so it cannot name a number the box does not pad by;
@@ -179,7 +176,12 @@ function declared(block: Block, name: string): string | null {
  *  it applies there: its content edge is that far in from its own box. */
 function publishesOwnPad(block: Block, side: Side): boolean {
   const i = side === "start" ? 0 : 1;
-  const pad = inlinePair(block, "padding")?.[i];
+  // The pair, or that side's own longhand (a region on one side only: the
+  // control panel's inline group, `cp-group`).
+  const pad =
+    inlinePair(block, "padding")?.[i] ??
+    declared(block, `padding-inline-${side}`) ??
+    undefined;
   return (
     pad !== undefined &&
     !isZero(pad) &&
@@ -295,10 +297,7 @@ function answersFor(
       declares(block, `--part-out-edge-${side}`, ["inherit"]) &&
       inlinePair(block, "padding")?.[i] === `var(--part-strip-${side})`) ||
     (declares(block, `--part-out-fill-${side}`, ["0px"]) &&
-      declares(block, `--part-out-edge-${side}`, [
-        "0px",
-        `var(--rail-${side})`,
-      ])) ||
+      declares(block, `--part-out-edge-${side}`, ["0px"])) ||
     publishesOwnPad(block, side) ||
     padsBackStepOut(block, side) ||
     (resetByChildren &&

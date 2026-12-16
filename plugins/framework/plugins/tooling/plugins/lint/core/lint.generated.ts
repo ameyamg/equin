@@ -120,7 +120,6 @@ export const lintEntries: CollectedEntry[] = [
   { pluginPath: "primitives/plugins/css/plugins/motion", id: "primitives.css.motion", loader: () => import("@plugins/primitives/plugins/css/plugins/motion/lint"), dependsOn: [] },
   { pluginPath: "primitives/plugins/css/plugins/radio-group", id: "primitives.css.radio-group", loader: () => import("@plugins/primitives/plugins/css/plugins/radio-group/lint"), dependsOn: [] },
   { pluginPath: "primitives/plugins/css/plugins/radius", id: "primitives.css.radius", loader: () => import("@plugins/primitives/plugins/css/plugins/radius/lint"), dependsOn: [] },
-  { pluginPath: "primitives/plugins/css/plugins/rail", id: "primitives.css.rail", loader: () => import("@plugins/primitives/plugins/css/plugins/rail/lint"), dependsOn: [] },
   { pluginPath: "primitives/plugins/css/plugins/row", id: "primitives.css.row", loader: () => import("@plugins/primitives/plugins/css/plugins/row/lint"), dependsOn: [] },
   { pluginPath: "primitives/plugins/css/plugins/space-ramp", id: "primitives.css.space-ramp", loader: () => import("@plugins/primitives/plugins/css/plugins/space-ramp/lint"), dependsOn: [] },
   { pluginPath: "primitives/plugins/css/plugins/spacing", id: "primitives.css.spacing", loader: () => import("@plugins/primitives/plugins/css/plugins/spacing/lint"), dependsOn: [] },

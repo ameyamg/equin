@@ -19,7 +19,7 @@ export default [
     kind: "debt",
     task: "task-1795999952-4462c1",
     reason:
-      "Content that still states its own insets (padding classes, rail-*): the deployment chain and the controls strip above the build history, the toolbar popover, a log section, an exhibit stage. Both Build panes are on the pane part; the rest of the app is linted.",
+      "Content that still states its own insets (padding classes): the deployment chain and the controls strip above the build history, the toolbar popover, a log section, an exhibit stage. Both Build panes are on the pane part; the rest of the app is linted.",
   },
   {
     rule: "e2e-harness/no-request-interception",

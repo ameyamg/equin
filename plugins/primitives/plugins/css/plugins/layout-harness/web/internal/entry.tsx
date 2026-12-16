@@ -15,7 +15,7 @@ import {
   measurableExhibits,
   type MeasurableExhibit,
 } from "./measurable-exhibits";
-import { RAIL_MARKER_ATTR } from "./region-children";
+import { EDGE_MARKER_ATTR } from "./region-children";
 import type { HarnessWindow } from "./harness-window";
 // The ONLY place the real Tailwind stylesheet is imported — the exhibits
 // themselves never import it (so they stay Bun-safe). Bundling it here means the
@@ -237,8 +237,8 @@ function svgInkCenter(svg: SVGSVGElement): number | null {
  * A box's optical centre, or `null` when it bears no ink to have one.
  *
  * `null` is a measurement OUTCOME, not a default: the `opticalCenter` invariant
- * reports it as a failure, the same way `railAlignment` fails on an unpublished
- * rail. A spacer silently agreeing with every sibling is the shape of a gate
+ * reports it as a failure, the same way `edgeAlignment` fails on a child off
+ * the region's edge. A spacer silently agreeing with every sibling is the shape of a gate
  * that has stopped checking anything.
  */
 function opticalCenterOf(el: Element): number | null {
@@ -252,40 +252,42 @@ function opticalCenterOf(el: Element): number | null {
   return only instanceof SVGSVGElement ? svgInkCenter(only) : null;
 }
 
-// A rail this large is not a rail — it is the marker saying the property was
-// never published, arriving as `var()`'s fallback so "unpublished" and "0px"
-// stay distinguishable. Padding cannot be negative, so a negative sentinel would
-// collapse back to 0 and lose exactly that distinction.
-const RAIL_UNPUBLISHED_SENTINEL = 99_999;
+// A distance this large is no distance — it is `var()`'s fallback, which a
+// REGISTERED property never takes (it always has a computed value, its initial
+// `0px` at worst). Reading it means the edge protocol's `@property`
+// registrations (surface-parts' `parts.css`) are missing from the page, which
+// is a broken page, not a region that said nothing. Padding cannot be negative,
+// so a negative sentinel would collapse back to 0 and be indistinguishable.
+const EDGE_UNREGISTERED_SENTINEL = 99_999;
 
 /**
  * Resolve the region's inset — where a child that does nothing lands, from
  * the region's box — to PIXELS as `host` sees it: the edge protocol's
  * step-out distance (`--part-out-edge-start` / `-end`, surface-parts), which
- * every region opener says. (It read the rail's `--rail-start` until the
- * rail deletion plan's task 7; the invariant keeps the name `railAlignment`.)
- * The distances are registered (initial `0px`), so a box that pads without
- * saying so reads 0, never "unpublished": its children then stand off a rail
- * of 0 and the invariant fails on the distance.
+ * every region opener says. The distances are registered (initial `0px`), so
+ * a box that pads without saying so reads 0, never "unpublished": its children
+ * then stand off an edge of 0 and `edgeAlignment` fails on the distance.
  *
- * By laying them out, never by parsing the computed text: the ramp declares
- * `--rail-start: var(--space-lg)`, whose computed value is the string `1rem`,
- * and control-panel's rails are `calc()` chains. `parseFloat` reads `1` and
- * `NaN` respectively — a rail that is wrong by a factor of 16, silently. Same
- * probe idiom as `ui-kit/e2e/scroll-fade-verify.ts`.
+ * By laying them out, never by parsing the computed text: a part declares
+ * `--part-out-edge-start: var(--space-lg)`, whose computed value is the string
+ * `1rem`, and control-panel's distances are `calc()` chains. `parseFloat` reads
+ * `1` and `NaN` respectively — an edge that is wrong by a factor of 16,
+ * silently. Same probe idiom as `ui-kit/e2e/scroll-fade-verify.ts`.
  */
-function resolveRail(host: HTMLElement): {
-  start: number | null;
-  end: number | null;
-} {
+function resolveEdge(host: HTMLElement): { start: number; end: number } {
   const probe = document.createElement("div");
   probe.style.cssText =
     "position:fixed;top:-999999px;left:-999999px;visibility:hidden;width:0";
   host.appendChild(probe);
-  const lengthOf = (name: string): number | null => {
-    probe.style.height = `var(${name}, ${RAIL_UNPUBLISHED_SENTINEL}px)`;
+  const lengthOf = (name: string): number => {
+    probe.style.height = `var(${name}, ${EDGE_UNREGISTERED_SENTINEL}px)`;
     const h = probe.getBoundingClientRect().height;
-    return Math.abs(h - RAIL_UNPUBLISHED_SENTINEL) < 0.5 ? null : h;
+    if (Math.abs(h - EDGE_UNREGISTERED_SENTINEL) < 0.5) {
+      throw new Error(
+        `${name} resolved to var()'s fallback, which a registered property never does — the edge protocol's @property registrations (surface-parts parts.css) are not on the measurer page`,
+      );
+    }
+    return h;
   };
   const start = lengthOf("--part-out-edge-start");
   const end = lengthOf("--part-out-edge-end");
@@ -294,7 +296,7 @@ function resolveRail(host: HTMLElement): {
 }
 
 /**
- * Find the box that PUBLISHED the rail the marker sees, walking up from the
+ * Find the box that PUBLISHED the edge distance the marker sees, walking up from the
  * marker to (and including) the container.
  *
  * Custom properties inherit, so the marker's computed `--part-out-edge-start` is shared
@@ -302,18 +304,18 @@ function resolveRail(host: HTMLElement): {
  * OUTERMOST ancestor still reporting that same value — one step further up the
  * value changes (or disappears), because that is where the declaration is.
  *
- * Why bother, rather than measuring from the container: the rail is an offset
+ * Why bother, rather than measuring from the container: the edge is an offset
  * from the publisher's PADDING box, and the publisher is usually not the
  * harness's width wrapper. A bordered region (an `OverlayPanel`) sits one pixel
  * inside it, and a region rendered inside its own chrome sits further in still —
  * measuring from the wrapper would report every child as off-by-the-chrome.
  *
  * Boxless elements are never chosen as the host: the marker itself is
- * `display: contents`, and `railOverride` publishes ON the marker, so without
+ * `display: contents`, and `edgeOverride` publishes ON the marker, so without
  * this the mutated run would resolve its origin to a 0×0 rect at the viewport
- * origin and "fail" for a reason unrelated to the rail.
+ * origin and "fail" for a reason unrelated to the edge.
  */
-function railHostOf(
+function edgeHostOf(
   marker: HTMLElement,
   containerEl: HTMLElement,
 ): HTMLElement {
@@ -443,32 +445,32 @@ function applyMutation(scope: HTMLElement, mutate: FixtureMutation): void {
       }
       throw new Error(`swapLeafDisplay: unsupported value "${mutate.value}"`);
     }
-    case "railOverride": {
-      // Re-publish the rail from the harness's own marker — BELOW the region,
+    case "edgeOverride": {
+      // Re-publish the edge distance from the harness's own marker — BELOW the region,
       // ABOVE the children. Nothing moves: the region already laid its children
       // out, and the children never read the var themselves. All that changes is
       // the number the region claims to have used.
       //
       // That is the only mutation that isolates the assertion under test. Moving
       // the children instead would also trip `noClip` and `noOverlap`, so a
-      // green `railAlignment` could hide behind its neighbours; this one is
+      // green `edgeAlignment` could hide behind its neighbours; this one is
       // invisible to every other invariant, so if the falsification bites, it
       // bit HERE.
       //
       // Setting it on the region itself would not take: the cascade is per
       // element, so the region's own declaration wins on the region's own box
       // whatever an ancestor says, `!important` included.
-      const marker = scope.querySelector<HTMLElement>(`[${RAIL_MARKER_ATTR}]`);
+      const marker = scope.querySelector<HTMLElement>(`[${EDGE_MARKER_ATTR}]`);
       if (!marker) {
         throw new Error(
-          `railOverride mutation: no [${RAIL_MARKER_ATTR}] in the fixture subtree — railOverride only applies to region fixtures, whose children the harness itself supplies`,
+          `edgeOverride mutation: no [${EDGE_MARKER_ATTR}] in the fixture subtree — edgeOverride only applies to region fixtures, whose children the harness itself supplies`,
         );
       }
       partOutEdgeStartVar.set(marker, mutate.value);
       partOutEdgeEndVar.set(marker, mutate.value);
       break;
     }
-    case "railOwedOverride": {
+    case "owedOverride": {
       // Same placement, and for the same cascade reason: the region declares
       // `--part-owed-*: 0px` on its own box (in the same breath as the
       // padding), so only a declaration BELOW it reaches the children.
@@ -476,10 +478,10 @@ function applyMutation(scope: HTMLElement, mutate: FixtureMutation): void {
       // Only a follower (`part-at-text`) reads the debt, so this moves exactly
       // one member and leaves the rest untouched — which is what makes a red
       // result here mean "the follower double-paid" and nothing else.
-      const marker = scope.querySelector<HTMLElement>(`[${RAIL_MARKER_ATTR}]`);
+      const marker = scope.querySelector<HTMLElement>(`[${EDGE_MARKER_ATTR}]`);
       if (!marker) {
         throw new Error(
-          `railOwedOverride mutation: no [${RAIL_MARKER_ATTR}] in the fixture subtree — railOwedOverride only applies to region fixtures, whose children the harness itself supplies`,
+          `owedOverride mutation: no [${EDGE_MARKER_ATTR}] in the fixture subtree — owedOverride only applies to region fixtures, whose children the harness itself supplies`,
         );
       }
       partOwedStartVar.set(marker, mutate.value);
@@ -743,28 +745,28 @@ Promise.all([loadExhibits(), loadMeasuredFace()]).then(
           opticalCenter: opticalCenterOf(el),
         };
       }
-      // The rail is read where the CHILDREN read it — from inside the region, off
+      // The edge is read where the CHILDREN read it — from inside the region, off
       // the harness's own marker — because custom properties inherit downward and
       // the region publishes on its own box, a descendant of the container. A
       // fixture that authors its own children has no marker, so the container is
-      // asked instead; those fixtures assert no `railAlignment`, and the fields
-      // are then simply the ambient rail, whatever it is.
+      // asked instead; those fixtures assert no `edgeAlignment`, and the fields
+      // are then simply the ambient edge distance, whatever it is.
       const marker = container.querySelector<HTMLElement>(
-        `[${RAIL_MARKER_ATTR}]`,
+        `[${EDGE_MARKER_ATTR}]`,
       );
-      const railHost = marker ? railHostOf(marker, containerEl) : containerEl;
-      const rail = resolveRail(marker ?? containerEl);
-      const railRect = railHost.getBoundingClientRect();
+      const edgeHost = marker ? edgeHostOf(marker, containerEl) : containerEl;
+      const edge = resolveEdge(marker ?? containerEl);
+      const edgeRect = edgeHost.getBoundingClientRect();
       return {
         container: box(containerEl),
         slots,
         order,
         // The padding box, not the border box: a region's border sits outside the
-        // rail it publishes.
-        railOrigin:
-          railRect.left + px(getComputedStyle(railHost).borderLeftWidth),
-        railStart: rail.start,
-        railEnd: rail.end,
+        // edge it publishes.
+        edgeOrigin:
+          edgeRect.left + px(getComputedStyle(edgeHost).borderLeftWidth),
+        edgeStart: edge.start,
+        edgeEnd: edge.end,
       };
     };
 

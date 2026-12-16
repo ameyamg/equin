@@ -1572,3 +1572,48 @@ Behaviour that changed by construction, with no site found: a pane root nested i
 ### Not opened, not checked
 
 Neither deploy was in these states: the deployment chain's `OffChain`, `PinList`, `ChainMessage` and cut-off states; the bell's state chips; the attempt pane's "No attempts."; the Gantt's empty state; the recovery view's empty state; Sonata's empty library; a live background shell's loading output; Settings' invalid and conflict config diffs; the conversation's running-agents band (open on main only). No test asserts the new floor (the parity exhibit's `pane-in-paid` case was removed with the rail arm it tested).
+
+## 2026-12-16: task 10: the rail is deleted. This plan is closed (task-1797255882-t7oywu, second push)
+
+### Answer in short
+
+There is one spacing system. No rail class, no rail variable, no rail plugin, no rail lint, no document that teaches it. `rg` for a rail class or variable over `plugins`, `docs` and `.claude` finds one unrelated name (`--rail-glow`, a prototype of the website demo's sample data). No box moved.
+
+### Deleted
+
+- **The plugin** `primitives/css/rail`, 26 files: the variable names and `railClass()` (no caller left), the dev guard `useRailGuard` (its one user, the control panel, drops it), four lints (`rail/no-rail-in-feature`, `rail/no-adhoc-band`, `rail/no-pad-under-owner`, `rail/no-panel-bleed`), the `rail:tokens-only-shrink` check, four e2e scripts.
+- **The stylesheet**: the 47 `rail-*` utilities with their section, `@property --rail-row-pad`, the `@ramp families` line and so 4 of the 14 generated ramp families, every `--rail-*` declaration (11 `initial` blocks on the stylesheet parts, the control panel's publication). `app.css` is 318 lines shorter. In `parts.css`: the 30 mirror declarations of a part region.
+- **Around it**: 67 per-site `rail/no-adhoc-band` disables in 55 files; the last 3 exemption entries (the two sanctioned `rail/no-rail-in-feature` entries and `app.css`'s for the token count) and the parity exhibit's; the probes `rail-readers.ts`, `edge-parity.ts` and `panel-inset-verify.ts`; the parity exhibit (`protocol-parity`); the rail arm of `surface-parts:padders-reset` and of the debt ratchet; the lint message's rail sentence.
+
+### Renamed or rewritten, same behaviour
+
+- The control panel pays a private pair, `--cp-inset-start` / `--cp-inset-end` (what `--rail-start` / `--rail-end` were on `cp-panel` and `cp-group`), and says it through the edge protocol as before. Nothing outside `cp-*` read the old pair.
+- The merge groups `sg-rail` / `sg-rail-x` are `sg-part` / `sg-part-x` (same members, same excludes); `sg-rail-y` had only rail classes.
+- The layout harness: `railAlignment` → `edgeAlignment`, `railOverride` → `edgeOverride`, `railOwedOverride` → `owedOverride`, the marker `data-geo-edge`; the oracle's "unpublished" branch is gone (the protocol's variables are registered, so the read always has a value; the probe throws if the registration is missing from the page).
+- Exhibit fixtures that wore a rail class wear the part class with the same declarations: `rail-md` → `part-inset-md`, `rail-xs rail-rows` → `part-menu`, `rail-xs` → `part-menu part-listbox`. One duplicate box of `placeholder/hosts` is removed. The exhibit `surface-parts/rail-on-edge` is `surface-parts/placements-on-edge`.
+- `surface-parts:padders-reset` accepts a region that pads one side by its longhand (`cp-group`), under the same to-the-letter rule as the pair.
+
+### What the docs say now
+
+24 documents and the `css` skill were rewritten in present terms. A surface (a pane layout, `Part.Panel`, `Part.Card`, a floating panel's body, a region class, the control panel) pads and says what it did through inherited variables: `--part-out-edge-*` (what was applied: what a bleed steps out by), `--part-owed-*` (what a follower still pays), `--part-out-block-*`, `--part-text-indent-*`, `--part-end`. A padding utility resets them, so a plain padder is no region. The floors: `part-owed-floor` owes the pane's inset, a theme scope outside every surface owes the chrome pad, a scope inside one inherits. Primitives stand on an edge through four placements (`part-at-text`, `part-at-edge-pad`, `part-at-edge-text`, `part-at-row-text`). Feature code states no inset: the lint refuses placements and `part-inset-*` there.
+
+### Proof
+
+- `css-swap.ts`, the build under main's stylesheets: 125 resting states (the 114 of task 9 and the website's 11 pages) at desktop and at phone width; popups by crawl over 17 apps (76 menus, 325 popovers and dialogs, 63 at phone width). Differences: Debug's profiling page (live: thousands of boxes differ with nothing changed) and 0.02px on one title.
+- `keyboard-scroll.ts`, 114 paths at 420px: the same records as before the deletion.
+- Independent review of the diff: no computed value changes; every removed disable and class searched for; fixtures' declarations compared pair by pair.
+- Independent by-eye pass on control panels, menus, dialogs and the changed exhibits, build against main.
+- Build green (all checks, `layout-geometry` included); tests of the touched plugins pass.
+
+### What still says "rail", and why
+
+- **Not the rail**: the sidebar's icon rail (`rail:` variant, `nav-rail`, `railCellProps`, `--sidebar-rail`, `rail-cell-fault`), the app rail, the outline rail, the control panel's icon and text rails (`--cp-rail-icon`), Sonata's scrubber, the editor's block rail, setup steps, timelines.
+- **This plan and the research docs** before it: history.
+- **`part-owed-keep`** (the menu-bar panel's stack, D27): not part of the rail, left as it is.
+
+### Left open
+
+- `part-inset-*` (six classes, six feature sites, and now three exhibit fixtures): a missing shape kept as debt; each site wants a real surface.
+- No test asserts the floors (`part-owed-floor`, the scope floor and its inherit rule).
+- The dev guard that named a child padding on top of the control panel's inset is gone with `useRailGuard`; nothing replaces it.
+- A rule under a follower: a theme scope that is a direct child of a `part-at-text` box inherits what the follower's parent owes (the scope's inherit rule outweighs the follower's child rule). No site.

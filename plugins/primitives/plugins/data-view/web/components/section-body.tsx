@@ -16,7 +16,7 @@ export interface SectionBodyProps {
   foldLines: DataViewFoldLines | undefined;
   /**
    * The band's BLOCK padding — the view's own rhythm (`py-sm`, `pb-sm`). The
-   * inline inset is the rail's, which this band pays. Dropped when the band holds
+   * inline inset is what the surface owes, which this band pays. Dropped when the band holds
    * only its fold line, so an all-folded section is not an empty padded gap.
    */
   className?: string;
@@ -26,15 +26,15 @@ export interface SectionBodyProps {
 }
 
 /**
- * The body band of one DataView section: the ONE box that pays the ambient rail
+ * The body band of one DataView section: the ONE box that pays the owed inset
  * (`part-at-text`) for the section's content, with the section's fold line as its
  * last row.
  *
  * The fold line lives here, not beside the band, so it lands wherever the view's
  * own entries land — a view never states that edge, so it cannot state it wrong.
- * A list's rows are `Row`s inside the band (pill on the rail, text one row pad
+ * A list's rows are `Row`s inside the band (pill on the text edge, text one row pad
  * in), and the fold line is a `Row` in the same band, so its caption sits on the
- * rows' content column; a gallery's cards sit on the rail, and so does the fold
+ * rows' content column; a gallery's cards sit on the text edge, and so does the fold
  * line's pill. When the fold line was a free-standing band carrying its own
  * `part-at-text`, that class replaced its row padding, and in the list it drew one
  * row pad left of every row it closed.

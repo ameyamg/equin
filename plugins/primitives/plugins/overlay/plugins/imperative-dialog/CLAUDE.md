@@ -23,7 +23,8 @@ The second arg is `{ size, className, dismissible }`. `size`/`className` go
 straight to `DialogContent`, which owns the panel chrome (see ui-kit's "Dialog
 owns the panel"). Padding is **not** among them: the panel always opens its own inset
 region, and content that must reach the panel edge says so itself with
-`rail-bleed`. For a yes/no guard, reach for `useConfirmDialog` (`plugins/confirm`)
+the edge placement (`part-at-edge-pad`, a primitive's or a declared local
+part's; feature code puts such content in a shared component that does). For a yes/no guard, reach for `useConfirmDialog` (`plugins/confirm`)
 instead of hand-rolling a confirm body.
 
 ## `dismissible` — the one dialog that should not close on an outside press

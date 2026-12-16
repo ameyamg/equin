@@ -30,7 +30,7 @@ export default [
     kind: "debt",
     task: "task-1795999952-4462c1",
     reason:
-      "Content that still states its own insets (padding classes, rail-*): the conflict banners, diffs and raw view of the config detail pane, the auto-merge notices, the config popover header, an exhibit stage. The config list and detail panes are on the pane part. The rest of the app is linted.",
+      "Content that still states its own insets (padding classes): the conflict banners, diffs and raw view of the config detail pane, the auto-merge notices, the config popover header, an exhibit stage. The config list and detail panes are on the pane part. The rest of the app is linted.",
   },
   {
     rule: "surface-parts:no-spacing-in-feature-css",

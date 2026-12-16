@@ -17,7 +17,6 @@ export function FactRow({ children }: { children: ReactNode }): ReactNode {
       direction="row"
       align="center"
       gap="md"
-      // eslint-disable-next-line rail/no-adhoc-band -- No flaw: this IS the local part that owns the strip (FactRow); its rule spans the card's text column on purpose, which a Band (rule on the region's edge) does not draw
       className="min-h-10 border-t py-xs first:border-t-0"
     >
       {children}
@@ -40,7 +39,6 @@ export function FactRowButton({
       as="button"
       type="button"
       {...trigger}
-      // eslint-disable-next-line rail/no-adhoc-band -- No flaw: this IS the local part that owns the strip (FactRow); its rule spans the card's text column on purpose, which a Band (rule on the region's edge) does not draw
       className="min-h-10 w-full gap-md border-t py-xs text-left first:border-t-0"
     >
       {children}

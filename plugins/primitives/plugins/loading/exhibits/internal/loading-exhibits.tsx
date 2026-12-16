@@ -20,7 +20,9 @@ function LoadingStates() {
 /**
  * A box drawn as an app sidebar's inner box (`data-nav-rail`, the `nav-rail`
  * container every `rail:` style queries): 48px is the icon rail at rest,
- * wider is the full sidebar.
+ * wider is the full sidebar. The full box is a region `xs` from its
+ * edge with no text indent, said through the edge protocol
+ * (`part-menu part-listbox`, the snug popover body's classes).
  */
 function SidebarBox(props: { width: "rail" | "full" }) {
   return (
@@ -29,7 +31,7 @@ function SidebarBox(props: { width: "rail" | "full" }) {
       className={
         props.width === "rail"
           ? "@container/nav-rail w-12 rounded-md border bg-sidebar"
-          : "@container/nav-rail w-60 rail-xs rounded-md border bg-sidebar"
+          : "@container/nav-rail w-60 part-menu part-listbox rounded-md border bg-sidebar"
       }
     >
       <LoadingStates />

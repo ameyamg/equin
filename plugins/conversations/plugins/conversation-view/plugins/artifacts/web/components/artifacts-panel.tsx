@@ -34,7 +34,7 @@ export function ArtifactsPanel({
 }) {
   return (
     // The popover owns every inset (`xs`, a row host): the rows land on its
-    // rail, and the header title and every section heading on its text rail —
+    // content edge, and the header title and every section heading on the rows' text —
     // one left edge for all of them, by construction rather than by a sum.
     <Stack gap="sm">
         <ConversationArtifacts.Kind.Render>

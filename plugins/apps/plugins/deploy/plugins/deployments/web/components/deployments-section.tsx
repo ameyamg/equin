@@ -84,7 +84,7 @@ export function DeploymentsSection({
   });
 
   return (
-    // Nothing about the rail here: `detail-sections` opens the region on every
+    // Nothing about the inset here: `detail-sections` opens the region on every
     // section's card body, generically, so a DataView dropped into one is
     // correctly inset with zero per-section code.
     <>

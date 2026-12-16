@@ -86,24 +86,25 @@ One edit from wrong:
   (`--popover` = `--card`, and `--border` is calibrated against `--card`).
   `e2e/hairline-verify.ts` measures rendered contrast.
 
-## The panel is a rail region, and it has exactly one owner
+## The panel is a region, and it has exactly one owner
 
-An instance of the repo-wide rail contract — read
-[`primitives/css/rail`](../rail/CLAUDE.md).
+A region in the surface parts' edge protocol — read
+[`surface-parts`](../surface-parts/CLAUDE.md), "The edge protocol".
 
 **One box opens the region — `cp-panel`, as its own padding. Every other
-participant either inherits the rail or cancels it, never both.**
+participant either inherits the panel's content edge or cancels it,
+never both.**
 
 - **Inherits** — raw `<Input>`, a contributed `FieldRenderer`, a section label, any
   JSX dropped in a `Section`. Lands on the rail by doing nothing (no wrapper, no
   class). Never add your own content inset inside a panel.
-- **Cancels** — only `cp-row`, `cp-rule` and `cp-setting` (deliberately not `rail-bleed`): they
+- **Cancels** — only `cp-row`, `cp-rule` and `cp-setting` (deliberately not `part-at-edge-pad`): they
   bleed out by `--cp-panel-pad` so the hover/selected fill spans the panel's inner
   edge, then re-apply `--cp-row-pad-x`, landing the leading cell back on the rail.
   What they cancel is read from the surface parts' edge protocol
   (`--part-out-edge-*`: how far out the region's edge is), which `cp-panel` and
-  an inline `cp-group` publish beside the rail; so do `cp-setting`, a band's
-  rule and a `menu-field`. None reads a rail variable. A row reads the distance
+  an inline `cp-group` publish; so do `cp-setting`, a band's
+  rule and a `menu-field`. A row reads the distance
   on its own box, so it cannot reset it there: its children do (a child rule
   under `cp-setting` in `app.css`), so nothing inside a row's cells steps out
   (a cell that itself said `inherit`, a bleed placed directly as a cell, would:
@@ -112,8 +113,9 @@ participant either inherits the rail or cancels it, never both.**
   `Stack`, a `Scroll`) the distance is 0 and a row does not bleed. One padder states the hang
   itself: a form's box (`cp-form-box`), whose rows (a list's items) hang one
   row pad into its padding.
-- `cp-panel` publishes an **asymmetric** `--rail-start` / `--rail-end` directly
-  (custom-value case) and pays its own rail, so `--rail-owed-*` is `0px`.
+- `cp-panel` pays an **asymmetric** inset, `--cp-inset-start` /
+  `--cp-inset-end` (private to the panel), and says it through the protocol:
+  `--part-out-edge-*` = each side's inset, `--part-owed-*: 0px`, text indent 0.
 
 **The rail is the ICON rail**: the panel's content edge is where every row's
 icon, indicator and drag handle begins.
@@ -293,7 +295,8 @@ of its own.
 **An inline group is a nested rail region** (`cp-group`) — never a margin, never
 `border-l` + `pl-lg`.
 
-- It republishes the rail as `panel-pad + rail-icon + step` (not the bare step)
+- It re-declares its start inset (`--cp-inset-start`, and `--part-out-edge-start`
+  through the protocol) as `panel-pad + rail-icon + step` (not the bare step)
   and redeclares `--cp-row-pad-start`, because a nested `cp-row` bleeds back by
   the chrome pad and re-applies its own leading padding.
 - Gated by `group-nested-rail`.
@@ -368,7 +371,7 @@ Declared at every theme-scope root in
 [`ui-kit`'s `app.css`](../ui-kit/web/theme/app.css), not inside `@utility` (a
 custom property reading a themed var freezes where declared).
 
-Exception: `--rail-start` reads `--cp-rail-icon`, which `cp-panel` redeclares,
+Exception: `--cp-inset-start` reads `--cp-rail-icon`, which `cp-panel` redeclares,
 so both live on `cp-panel`.
 
 | Token | Value | What it is |
@@ -387,11 +390,11 @@ so both live on `cp-panel`.
 `--cp-icon-gap` is in the rail formula because the column gap follows the gutter
 track; drop it and the rail is 8px off.
 
-`cp-panel` publishes the shared rail pair — the **whole** padding, chrome pad
-included:
+`cp-panel` pays its inset pair — the **whole** padding, chrome pad included —
+and says the same numbers as its step-out distance (`--part-out-edge-*`):
 
-- `--rail-start: calc(panel-pad + rail-icon)`
-- `--rail-end: calc(panel-pad + row-pad-x)`
+- `--cp-inset-start: calc(panel-pad + rail-icon)`
+- `--cp-inset-end: calc(panel-pad + row-pad-x)`
 
 Utilities:
 
@@ -481,7 +484,6 @@ surface isn't viewport-capped, it fails loudly.
   - plus the region exhibits `region` / `pane-region` (`regionExhibit`, filled
     from `REGION_CHILDREN`, so a new kit member re-gates the panel
     automatically).
-- `useRailGuard` (`primitives/css/rail/web`) — same check in dev on the live DOM.
 - The harness compares **widths only**:
   - invariant #2 rests on `--cp-row-h` + the unit test;
   - colour rests on `e2e/hairline-verify.ts` (manual; self-falsifying — paints
@@ -503,12 +505,11 @@ surface isn't viewport-capped, it fails loudly.
 
 - Description: The control-panel vocabulary: ControlPanel plus its closed set of members (Section, Subhead, Row, Setting, Block, Group, RuleList, RuleRow, Field, Footer, Empty, Stack, LabelMark) and its four surfaces: ControlPanelPopover (a menu of choices), ControlPanelPane (a settings pane), ControlPanelCard (a titled settings card under a gear — sections drawn as headings over prose) and ControlPanelForm (a record's fields as a form: label over description beside a control column aligned at every depth, nesting as tinted boxes). The container draws the hairlines, the row is a grid so every label starts at one x, selection has one language per meaning, and width is a role rather than a measurement.
 - Web:
-  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×12
     - `primitives/dom/element-size` ×2
     - `primitives/row-actions` ×2
     - `primitives/css/fill.Fill`
-    - `primitives/css/rail.useRailGuard`
     - `primitives/css/selection-indicator.CheckboxIndicator`
     - `primitives/css/spacing.Stack`
     - `primitives/css/switch.SwitchIndicator`

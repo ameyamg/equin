@@ -47,7 +47,7 @@ export function ControlPanelForm({ label, children }: ControlPanelFormProps) {
 
 const FORM_HOST: ControlPanelHost = {
   nesting: "inline",
-  // A box costs one box inset, not a rail step, so a form inlines three group
+  // A box costs one box inset, not a group's icon-column step, so a form inlines three group
   // levels — e.g. an object holding a list of records whose items hold an
   // object (three boxes; a list's items are boxes, the list itself is not) —
   // before a deeper group falls back to a push.

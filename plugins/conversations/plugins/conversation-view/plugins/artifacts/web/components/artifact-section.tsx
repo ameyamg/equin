@@ -20,7 +20,7 @@ export function ArtifactSection({
       {/*
         `px-row` is the inline half of the `p-row` padding an `ArtifactRow` puts
         on itself, so the heading starts where the rows' glyphs do — the
-        popover's text rail.
+        rows' text edge.
       */}
       <SectionLabel className="px-row">{label}</SectionLabel>
       {children}

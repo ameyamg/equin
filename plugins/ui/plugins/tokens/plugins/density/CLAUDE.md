@@ -37,8 +37,8 @@ value.
   content (its header stays on the pane edge): `parts.css` gives each
   `.part-pane[data-layout="fill"]`
   `--pane-inset: var(--content-inset, var(--document-pad-x))` and
-  `part-at-text` floors at it
-  (`var(--rail-owed-start, var(--rail-start, var(--pane-inset, var(--chrome-pad-x))))`).
+  the pane root's floor (`part-owed-floor`) owes it
+  (`var(--pane-inset, var(--chrome-pad-x))`), which `part-at-text` pays.
   Unset, it is the pane edge, as in every other pane.
 - `contentInsetContainer` (`--content-inset-container`, `normal` |
   `inline-size`, default `normal`) — makes each such pane an inline-size

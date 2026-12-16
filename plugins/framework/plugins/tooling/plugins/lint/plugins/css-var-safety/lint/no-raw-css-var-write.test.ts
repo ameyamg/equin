@@ -50,7 +50,7 @@ ruleTester.run("no-raw-css-var-write", rule, {
       errors: [{ messageId: "rawSetProperty" }],
     },
     {
-      code: `const V = "--rail-h"; el.style.setProperty(V, "2px");`,
+      code: `const V = "--bar-h"; el.style.setProperty(V, "2px");`,
       errors: [{ messageId: "rawSetProperty" }],
     },
     {

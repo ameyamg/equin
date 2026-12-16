@@ -293,7 +293,7 @@ export const densityGroup = defineTokenGroup("density", {
     default: "var(--space-md)",
     label: "Settings card padding",
   },
-  // A popover's own inset — the `panel` padding role (`rail-panel`), the
+  // A popover's own inset — the `flow` layout's pad (`part-popover`), the
   // default of `PopoverContent` / `OverlayPanel`. A call site that names a
   // step (a menu's `xs`, a dialog's `lg`) keeps it. Default = the `md` step
   // every popover always had.

@@ -36,7 +36,7 @@ export interface BandProps extends React.HTMLAttributes<HTMLDivElement> {
  * `footer` (an overlay panel's, a `Column`'s), which also bleeds through the
  * surface's block padding — a band cannot know it is first, so it would sit
  * under that padding twice. Not for a box of ROWS either: rows already sit on
- * the rail and pad themselves; a band would indent them a second time.
+ * the region's content edge and pad themselves; a band would indent them a second time.
  */
 export function Band({ rule, children, className, ref, ...rest }: BandProps) {
   return (

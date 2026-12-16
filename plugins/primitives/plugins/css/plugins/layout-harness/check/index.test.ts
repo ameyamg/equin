@@ -63,7 +63,7 @@ const ORACLE_FAILURE_WITH_REAL_TIMEOUT = `bun test v1.3.13
 plugins/.../layout-geometry.test.ts:
 (fail) badge/long > noOverlap
 error: ${GEOMETRY_VIOLATION_MARKER} noOverlap: at width 320px, slot "leading" (right=140.0) overlaps "content" (left=132.0) by 8.0px (ε=0.5)
-(fail) control-panel/region > railAlignment [120001ms]
+(fail) control-panel/region > edgeAlignment [120001ms]
   ^ a beforeEach/afterEach hook timed out for this test.
 
  0 pass

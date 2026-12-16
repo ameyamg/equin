@@ -598,8 +598,10 @@ together (Prototypes, Sonata):
 
 - `contentInset`: `parts.css` gives every `.part-pane[data-layout="fill"]`
   `--pane-inset: var(--content-inset, <the pane edge>)`, and every
-  `part-at-text` band in the body floors at it
-  ([`rail`](../css/plugins/rail/CLAUDE.md)). Unset ⇒ the pane edge.
+  `part-at-text` band in the body pays it: the pane's floor
+  (`part-owed-floor`) owes `--pane-inset`
+  ([`surface-parts`](../css/plugins/surface-parts/CLAUDE.md), "The edge
+  protocol"). Unset ⇒ the pane edge.
 - `contentInsetContainer` (`normal` | `inline-size`): makes each such pane an
   inline-size container, so a `cqi` in `contentInset` is a fraction of the
   pane.

@@ -435,10 +435,8 @@ export function defineDetailSections<
         onOpenChange={setOpen}
       >
         {/* No wrapper, and nothing to declare: `SectionCard`'s body opens its
-            own rail region, so a DataView dropped into a section is inset once,
-            by the card. The marker that used to live here spoke for a box in
-            another plugin — which is why it had to be re-stated at every host
-            that ever padded one. */}
+            own region, so a DataView dropped into a section is inset once,
+            by the card. */}
         <Body {...entityProps} />
       </SectionCard>
     );

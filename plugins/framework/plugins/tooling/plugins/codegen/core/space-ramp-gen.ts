@@ -12,11 +12,10 @@ import { appCssPath, collectUtilityDecls } from "./app-css-utilities";
  * declarations in app.css.
  *
  * app.css is the SINGLE SOURCE OF TRUTH for the ramp, because it is where the
- * 112 `@utility` classes actually exist. The ramp used to be re-declared in
- * TypeScript instead: `SpaceStep` in `primitives/css/spacing/web` and `RailStep`
- * in `primitives/css/rail/core` were two independent unions of the same 8 steps
- * (the second existed only because `core` may not import `web`), and fifteen
- * `Record<Step, string>` tables across six files spelled the class names out by
+ * ramp's `@utility` classes actually exist. The ramp used to be re-declared in
+ * TypeScript instead: two independent unions of the same 8 steps (one in a
+ * `web` barrel, one in a `core` one, because `core` may not import `web`), and
+ * fifteen `Record<Step, string>` tables across six files spelled the class names out by
  * hand, with two more copies of the step→CSS-length resolver. Nothing
  * kept any of them in sync, and the drift was silent — a step present in one
  * union and absent from another produced a missing utility, not a type error.
@@ -25,7 +24,7 @@ import { appCssPath, collectUtilityDecls } from "./app-css-utilities";
  * with no `@utility` behind it becomes unspellable rather than silently unstyled.
  *
  * THE LITERAL TABLES ARE STILL THE POINT. Tailwind emits an `@utility` only when
- * its source scanner finds the literal token, so `` `rail-x-${step}` `` at a call
+ * its source scanner finds the literal token, so `` `px-${step}` `` at a call
  * site compiles to nothing. Generating the literals into a scanned `core/` module
  * keeps the scanner satisfied while removing the copies.
  *
@@ -39,7 +38,6 @@ import { appCssPath, collectUtilityDecls } from "./app-css-utilities";
  * ```css
  * /* @ramp steps: none 2xs xs xsm sm smd md lg xl 2xl *\/
  * /* @ramp families: gap gap-x gap-y p px py pt pr pb pl *\/
- * /* @ramp families: rail rail-x rail-y rail-owe *\/
  * ```
  *
  * Exactly one `steps:` decl; one or more `families:` decls (unioned in file

@@ -3029,7 +3029,7 @@ export interface DataViewBaseProps<TRow> extends PlacementSpec {
   /**
    * One line under the rows, once the view is drawn — what the list says
    * about its own coverage (Mail's Upcoming: "Older mail isn't sorted yet").
-   * On the rail, after the drawn view (its empty state included) and the
+   * On the text edge, after the drawn view (its empty state included) and the
    * hidden-rows footer; not drawn while the body is loading or failed.
    *
    * A FUNCTION is the list's tail line: handed where the read stands at its
@@ -3162,7 +3162,7 @@ export interface DataViewBaseProps<TRow> extends PlacementSpec {
   /**
    * A notice about the surface's data — something the user must act on that
    * no row can say (a source it cannot read). Drawn between the toolbar and
-   * the rows, on the rail, in every view and every body state (loading,
+   * the rows, on the text edge, in every view and every body state (loading,
    * empty, failed), scrolling with the rows. The host adds no spacing — a
    * notice that renders nothing leaves no gap, so it owns the room under it.
    */

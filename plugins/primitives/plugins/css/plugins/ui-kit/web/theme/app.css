@@ -1087,8 +1087,8 @@
  *        box's unshifted flow position is. The `box-shadow` below: ink overflow,
  *        exactly as the spec says — removing it left the phantom unchanged too.
  *  - A negative INLINE margin of EXACTLY the host's own inline padding — the
- *    inline half of the rail its padding class published (`--rail-start` /
- *    `--rail-end`, THE RAIL below), the same source the block axis reads. The
+ *    inset the edge protocol says is applied on its region
+ *    (`--part-out-edge-start` / `-end`), said by whatever padded it. The
  *    strip's border box is then the host's padding box to the pixel, so the
  *    gradient reaches the border for every padding role and adds NO sideways
  *    scroll range. It used to over-bleed a fixed -1.5rem and let the host's
@@ -1096,8 +1096,9 @@
  *    extent: an overflow-hidden box is still a scroll container, so the excess
  *    became a 24px `scrollLeft` range that focus or scroll-into-view could
  *    reach, sliding the whole panel's content under its left edge (seen in the
- *    Places search suggestions). Absent a rail, the `0px` fallbacks keep the
- *    strip on the content box — never wider than the host.
+ *    Places search suggestions). Absent a padded region, the registered `0px`
+ *    initial value keeps the strip on the content box — never wider than the
+ *    host.
  *  - THE HOST'S OWN BLOCK PADDING, COVERED BY A `box-shadow`, because the same
  *    over-bleed trick is illegal on this axis: `overflow-y` is `auto`, so an
  *    over-bleeding block box would ADD scrollable area rather than be clipped.
@@ -1116,8 +1117,8 @@
  *    `SURFACE_LEVELS` publishes `--chrome-mask`. So the fade fits any padding
  *    role, present and future, with no per-role wiring here. PER EDGE, not one
  *    shared number: a host with asymmetric block padding would otherwise have one
- *    of its two strips silently wrong. Absent a rail, the `0px` fallbacks
- *    reproduce the un-padded case.
+ *    of its two strips silently wrong. Absent a padded host, the `0px`
+ *    fallbacks reproduce the un-padded case.
  *  - Fades to `--chrome-mask` — the surface's co-published "my background, for
  *    something painting over me" (see theme/surface.ts) — never a hardcoded
  *    `--popover`, so the fade follows the surface if it is ever re-toned. The ramp
@@ -1225,8 +1226,8 @@
    * clipped at the host's padding box, which is precisely the region that needs
    * covering, and the solid mask is contiguous with the gradient's own solid lip.
    *
-   * So each strip differs from its mirror in exactly four ways — which edge of
-   * the rail it reaches across, which edge it sticks to, which way its gradient
+   * So each strip differs from its mirror in exactly four ways — which block
+   * distance it reaches across, which edge it sticks to, which way its gradient
    * runs, and which way its shadow bleeds. Everything else they SHARE, above. */
   &::before {
     --scroll-fade-pad: var(--part-out-block-start, 0px);
@@ -1641,7 +1642,7 @@
 @utility pl-chrome { padding-left: var(--chrome-pad-x); --part-out-fill-start: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; } /* twmerge: extend pl */
 /* A pane header's insets (`Bar tier="pane"`): THE pane edge, density
  * `documentPadX` (default the `lg` step) on both sides — the one edge every
- * pane's header text, a document body (`rail-document`) and a DataView's bands
+ * pane's header text, a document body (`part-inset-document`) and a DataView's bands
  * (`--pane-inset`, which every `PaneChrome` root publishes) stand on. One token
  * and no per-pane or per-header knob, so no two panes can put their titles on
  * different edges. A leading icon control (sidebar toggle, Back — the
@@ -1712,280 +1713,15 @@
  * a leaf's reserved space) — density `treeChevronW`, default `1.25rem`. */
 @utility w-tree-chevron { width: var(--tree-chevron-w); } /* twmerge: extend w */
 
-/* ── THE RAIL ─────────────────────────────────────────────────────────────
- * Applying padding is the act of OPENING A REGION, not decorating a box. A box
- * either opens a region — declares where its contents' edge is — or it lives in
- * one somebody else opened and does nothing at all. There is no third thing,
- * which is why "both of them applied it" is what *opened a region by accident*
- * looks like from outside: a child indented twice, and not one call site that
- * reads as wrong.
- *
- * A rail class PUBLISHES the inset and APPLIES it in the same breath, so the
- * number exists exactly once. What it publishes is then readable to CSS —
- * `--rail-start` / `--rail-end` on the inline axis, `--rail-block-start` /
- * `--rail-block-end` on the block axis — which is the whole point: a class name
- * has no length, so a descendant that must adapt to the region (bleed out of
- * it, reach across it, follow it) has nothing to read unless the owner says it
- * out loud. These are the GEOMETRY half of the publish-your-own-role contract;
- * `--chrome-mask` / `--hover-fill` are the COLOUR half. See theme/CLAUDE.md.
- *
- * TWO PAIRS ON THE INLINE AXIS, because a descendant asks two different
- * questions and one number cannot answer both:
- *
- *   - `--rail-start`/`--rail-end` — the inset that HAS BEEN APPLIED between my
- *     content and the region's edge, wherever in the chain it was applied. This
- *     is what a bleeder cancels, and it is why cancelling it lands on the edge
- *     in either topology.
- *   - `--rail-owed-start`/`--rail-owed-end` — the inset a follower must STILL
- *     APPLY ITSELF. Zero when the owner already paid it; equal to the rail when
- *     the owner published a region without padding (see `rail-owe-<step>`).
- *
- * Conflating them is a real bug, not a hypothetical: in data-view the bands pay
- * and the container does not, so a container that pays AND publishes a non-zero
- * "you owe this" is telling every band inside it to pay a second time. `rail-lg`
- * over a `rail-follow` band would sit at 48px where it sits at 24 today.
- *
- * You inherit alignment by doing nothing. A bare <Input> dropped in a region
- * lands on the rail because the region already moved its content edge — no
- * wrapper, no opt-in, nothing to forget. Nesting is shadowing, not
- * accumulation: an inner region re-declares the vars for its own subtree and
- * the outer value simply stops being visible, with nothing to wire up.
- * Custom-property inheritance passes through `display: contents` wrappers too,
- * which is what `renderIsolated` wraps every contributed panel in.
- *
- * NONE OF THE VARS HAS A ROOT DEFAULT, deliberately. Every read carries its own
- * fallback (`var(--rail-start, 0px)`, or the chrome pad for `rail-follow`), and
- * a `0px` default at `:root` would make every one of those fallbacks dead code
- * — `rail-follow` would resolve to zero everywhere and every pane would go
- * flush. "Nobody opened a region here" has to stay distinguishable from
- * "someone opened one of width zero", which is a real and different state
- * (`rail-x-none` — how flush is spelled). (`css-vars-supplied` only demands a
- * declaring owner for fallback-LESS refs, so it is satisfied either way.)
- *
- * WHY A PARALLEL RAMP rather than publishing from `p-*`/`px-*` directly.
- * Folding it in is tempting — every padded box would open a region for free.
- * It is wrong for one concrete reason: `p-md` and `px-lg` legitimately coexist
- * on one element (tailwind-merge keeps both; `px` wins by CSS order), so
- * `--rail-start` would resolve by STYLESHEET ORDER rather than by any cascade
- * a human intended. Under its own groups a rail class carries exactly one rail
- * declaration per axis, and a plain padding class removes it whole — in EITHER
- * order, which is the part that had to be built. `excludes:` compiles to a
- * mutual rule, so `cn("px-md", "rail-lg")` and `cn("rail-lg", "px-md")` each
- * keep exactly one class and what is published is always what is applied.
- * (It used to compile one-directionally — a later builtin removed the group,
- * never the reverse — so the commoner base-classes-first order kept both and
- * `rail-lg` advertised `lg` while `px-md` did the padding. That is the lie this
- * marker now makes unrepresentable.)
- *
- * A PUBLISHING UTILITY LISTS THE PER-EDGE GROUPS TOO. The mutual set is
- * authored, and the closure in lib/utils.ts only widens it downward (whatever
- * `p` beats, we beat) and upward (whatever beats `px`, beats us). Neither
- * direction reaches a NARROWER neighbour on its own — so without `pt` in the
- * list, a later `pt-2` would sit alongside `rail-lg` and `--rail-block-start`
- * would advertise a number `padding-top` no longer applies. Every edge a rail
- * class publishes is therefore named. `sg-pad` does NOT do this, and must not:
- * `p-card` publishes nothing, so `p-card px-2` legitimately keeps both and the
- * card's block padding survives.
- *
- * THREE GROUPS, NOT ONE, and the shape is copied from p/px/py rather than
- * invented. The two axis families write disjoint properties AND disjoint vars,
- * so `rail-x-lg rail-y-sm` has to compose — one shared group would silently
- * drop the first of them, which is the same class of invisible breakage this
- * contract exists to kill. Within an axis, two rail classes still conflict and
- * exactly one survives. And a `p-*`/`px-*`/`py-*` in either position removes the
- * rail outright rather than half-overriding it: you replace a region, you do not
- * edit one.
- * @twmerge group sg-rail excludes: p px py pt pr pb pl
- * @twmerge group sg-rail-x excludes: px pr pl
- * @twmerge group sg-rail-y excludes: py pt pb */
-/* @ramp families: rail rail-x rail-y rail-owe */
-@utility rail-none { --rail-edge: closed; --rail-start: 0px;              --rail-end: 0px; --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);              --rail-block-start: 0px;              --rail-block-end: 0px;              --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-2xs  { --rail-edge: closed; --rail-start: var(--space-2xs); --rail-end: var(--space-2xs); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-block-start: var(--space-2xs); --rail-block-end: var(--space-2xs); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-xs   { --rail-edge: closed; --rail-start: var(--space-xs);  --rail-end: var(--space-xs); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-block-start: var(--space-xs);  --rail-block-end: var(--space-xs);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-xsm  { --rail-edge: closed; --rail-start: var(--space-xsm);  --rail-end: var(--space-xsm); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-block-start: var(--space-xsm);  --rail-block-end: var(--space-xsm);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-sm   { --rail-edge: closed; --rail-start: var(--space-sm);  --rail-end: var(--space-sm); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-block-start: var(--space-sm);  --rail-block-end: var(--space-sm);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-smd  { --rail-edge: closed; --rail-start: var(--space-smd);  --rail-end: var(--space-smd); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-block-start: var(--space-smd);  --rail-block-end: var(--space-smd);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-md   { --rail-edge: closed; --rail-start: var(--space-md);  --rail-end: var(--space-md); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-block-start: var(--space-md);  --rail-block-end: var(--space-md);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-lg   { --rail-edge: closed; --rail-start: var(--space-lg);  --rail-end: var(--space-lg); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-block-start: var(--space-lg);  --rail-block-end: var(--space-lg);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-xl   { --rail-edge: closed; --rail-start: var(--space-xl);  --rail-end: var(--space-xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-block-start: var(--space-xl);  --rail-block-end: var(--space-xl);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-@utility rail-2xl  { --rail-edge: closed; --rail-start: var(--space-2xl); --rail-end: var(--space-2xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-block-start: var(--space-2xl); --rail-block-end: var(--space-2xl); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-/* The `panel` padding role (`PopoverContent` / `OverlayPanel`'s default): the
- * theme's popover inset (`--popover-pad`, density group, default the `md` step). */
-@utility rail-panel { --rail-edge: closed; --rail-start: var(--popover-pad); --rail-end: var(--popover-pad); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-block-start: var(--popover-pad); --rail-block-end: var(--popover-pad); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail */
-/* The `document` region: a body read as a
- * document — the density group's reading inset (`documentPadX`, default the
- * `lg` step; `documentPadTop` / `documentPadBottom`, default `md`), the same
- * margins a rendered Markdown file wears. It is the one OPEN region
- * (`--rail-edge: open`): its content runs on into the page rather than ending at
- * a box edge, which every other region publishes as `closed`. */
-@utility rail-document { --rail-edge: open; --rail-start: var(--document-pad-x); --rail-end: var(--document-pad-x); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-block-start: var(--document-pad-top); --rail-block-end: var(--document-pad-bottom); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: open; } /* twmerge: sg-rail */
-/* The inline axis on its own — the rail proper, and the member almost every
- * region actually wants (a pane opens a horizontal region; its vertical rhythm
- * is a different decision). */
-@utility rail-x-none { --rail-edge: closed; --rail-start: 0px;              --rail-end: 0px; --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);              --rail-owed-start: 0px; --rail-owed-end: 0px; padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-x-2xs  { --rail-edge: closed; --rail-start: var(--space-2xs); --rail-end: var(--space-2xs); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-x-xs   { --rail-edge: closed; --rail-start: var(--space-xs);  --rail-end: var(--space-xs); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-x-xsm  { --rail-edge: closed; --rail-start: var(--space-xsm);  --rail-end: var(--space-xsm); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-x-sm   { --rail-edge: closed; --rail-start: var(--space-sm);  --rail-end: var(--space-sm); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-x-smd  { --rail-edge: closed; --rail-start: var(--space-smd);  --rail-end: var(--space-smd); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-x-md   { --rail-edge: closed; --rail-start: var(--space-md);  --rail-end: var(--space-md); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-x-lg   { --rail-edge: closed; --rail-start: var(--space-lg);  --rail-end: var(--space-lg); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail-x */
-/* The pane's own text edge as an inline region (`PaneMessage`): a message standing
- * in for a pane's content starts where the pane header's title does. It reads
- * `--pane-inset` (the pane edge every `PaneChrome` root publishes — the header's
- * own inset — or a `fill` pane's content inset from its theme), else, outside any
- * pane, the pane edge itself (`--document-pad-x`), so it follows the header by
- * construction. Inline only: the message's block
- * room is its own (`Placeholder`'s `py-sm`), never stacked on a region's. */
-@utility rail-x-pane { --rail-edge: open; --rail-start: var(--pane-inset, var(--document-pad-x)); --rail-end: var(--pane-inset, var(--document-pad-x)); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: open; } /* twmerge: sg-rail-x */
-@utility rail-x-xl   { --rail-edge: closed; --rail-start: var(--space-xl);  --rail-end: var(--space-xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: 0px; --rail-owed-end: 0px; padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-x-2xl  { --rail-edge: closed; --rail-start: var(--space-2xl); --rail-end: var(--space-2xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-inline: var(--rail-start) var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-end: closed; } /* twmerge: sg-rail-x */
-/* PUBLISH WITHOUT PAYING — open a region and hand the bill to the children.
- * The inverted topology, stated out loud instead of emerging from a var nobody
- * set: the owner declares where its contents' edge is, applies no padding of
- * its own, and every `rail-follow` band inside applies the rail itself. Its one
- * live user is the app-shell sidebar, whose DataView bands align to the nav
- * rail while the sidebar's own painted surface runs full width.
- * Both pairs carry the step here — the rail because that IS the region's inset
- * once a band has paid it (so a bleeder inside a band still lands on the edge),
- * the owed pair because nothing has been paid yet.
- * Inline only, like `rail-bleed` and `rail-follow`: `rail-follow` is the only
- * thing that reads the owed pair, and nothing follows on the block axis.
- * Note that setting `--rail-start` alone (through a style object, say) lands in
- * this arm by default — the owed fallback reads the rail. That is the right
- * default for a hand-published rail, but it means a hand-published rail that
- * ALSO pads is the one shape that double-insets. Use the ramp, or this. */
-@utility rail-owe-none { --rail-edge: closed; --rail-start: 0px;              --rail-end: 0px; --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);              --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-owe-2xs  { --rail-edge: closed; --rail-start: var(--space-2xs); --rail-end: var(--space-2xs); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-owe-xs   { --rail-edge: closed; --rail-start: var(--space-xs);  --rail-end: var(--space-xs); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-owe-xsm  { --rail-edge: closed; --rail-start: var(--space-xsm);  --rail-end: var(--space-xsm); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-owe-sm   { --rail-edge: closed; --rail-start: var(--space-sm);  --rail-end: var(--space-sm); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-owe-smd  { --rail-edge: closed; --rail-start: var(--space-smd);  --rail-end: var(--space-smd); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-owe-md   { --rail-edge: closed; --rail-start: var(--space-md);  --rail-end: var(--space-md); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-owe-lg   { --rail-edge: closed; --rail-start: var(--space-lg);  --rail-end: var(--space-lg); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-owe-xl   { --rail-edge: closed; --rail-start: var(--space-xl);  --rail-end: var(--space-xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad);  --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-/* `rail-owe-sm` at the sidebar-metrics `sidebarRail` token. What the
- * app-shell sidebar's region was until 2026-12-15: the sidebar is
- * `part-sidebar` now (the same owed distance, the protocol alone). No live
- * user: kept as a fixture of the parts' parity exhibit until the rail goes. */
-@utility rail-owe-sidebar { --rail-edge: closed; --rail-start: var(--sidebar-rail); --rail-end: var(--sidebar-rail); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-@utility rail-owe-2xl  { --rail-edge: closed; --rail-start: var(--space-2xl); --rail-end: var(--space-2xl); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --part-text-indent-start: var(--rail-row-pad); --part-text-indent-end: var(--rail-row-pad); --rail-owed-start: var(--rail-start); --rail-owed-end: var(--rail-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: var(--rail-start); --part-owed-end: var(--rail-end); --part-end: closed; } /* twmerge: sg-rail-x */
-
-/* The block axis on its own. It is published for the same reason the inline
- * pair is — a sticky inset resolves against the CONTENT box, so `scroll-edge-fade`'s
- * edge strips cannot reach a padded edge they are unable to measure. There is
- * no owed twin on this axis: `rail-follow` is the only reader of the owed pair
- * and it is inline-only. */
-@utility rail-y-none { --rail-block-start: 0px;              --rail-block-end: 0px;              --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-2xs  { --rail-block-start: var(--space-2xs); --rail-block-end: var(--space-2xs); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-xs   { --rail-block-start: var(--space-xs);  --rail-block-end: var(--space-xs);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-xsm  { --rail-block-start: var(--space-xsm);  --rail-block-end: var(--space-xsm);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-sm   { --rail-block-start: var(--space-sm);  --rail-block-end: var(--space-sm);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-smd  { --rail-block-start: var(--space-smd);  --rail-block-end: var(--space-smd);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-md   { --rail-block-start: var(--space-md);  --rail-block-end: var(--space-md);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-lg   { --rail-block-start: var(--space-lg);  --rail-block-end: var(--space-lg);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-xl   { --rail-block-start: var(--space-xl);  --rail-block-end: var(--space-xl);  --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-@utility rail-y-2xl  { --rail-block-start: var(--space-2xl); --rail-block-end: var(--space-2xl); --part-out-block-start: var(--rail-block-start); --part-out-block-end: var(--rail-block-end); padding-block: var(--rail-block-start) var(--rail-block-end); } /* twmerge: sg-rail-y */
-
-/* THE ESCAPE — and the only one. A child that must reach the region's inner
- * edge (a row whose hover fill reads as a row; a hairline that spans the panel)
- * CANCELS the rail and RE-APPLIES it, and the two are ONE class so you cannot
- * write half of the pair. Half of it is the entire bug: cancel without
- * re-applying and the content moves; re-apply without cancelling and it moves
- * twice.
- * The width term pays back what the negative margins gave away — a `<button>`
- * host sizes to its content, so `width: auto` would SHRINK the row instead of
- * filling it.
- * It reads the ambient distance rather than naming one, so the same class
- * works in whatever region the child actually landed in — which is what makes
- * a bleeding row portable. (`cp-row` used to name a panel-private inset var,
- * so it bled correctly only inside a control panel.) Outside any region the
- * distance is 0 and a child is simply a child: nothing to cancel, nothing to
- * restore.
- *
- * It reads what was APPLIED on its own box (`--part-out-edge-*`; until the
- * plan's task 4, the rail's applied pair), never what is owed:
- *   - inside `rail-lg`: the container paid lg, so cancelling lg lands on its
- *     padding box. The bleeder may be any depth down through non-padding
- *     wrappers; they all span the container's content box, so the same lg
- *     reaches the same edge.
- *   - under a box that pads without being a region (a padding utility, an
- *     `Inset`, a follower): that box reset the distance, so the bleed steps
- *     out by nothing. The rail's bleed cancelled its region's number there,
- *     which that box never applied.
- *   - a direct child of a publish-without-paying owner: nothing has been
- *     applied, so it steps out by nothing.
- *
- * ATOMIC IN CSS IS ONLY HALF OF IT — it must be atomic in CLASS STRINGS too.
- * Fusing the three declarations means nobody can WRITE half an escape; it does
- * not stop a neighbour NEUTRALISING half of one. A stray `px-md` on the same
- * element overrides the re-apply while the negative margins and the width term
- * still bleed, which is cancel-without-reapply — the exact bug, reached
- * sideways.
- * Hence `extend px`, and not the `standalone` its three properties would
- * suggest. The marker does not claim this IS an inline-padding utility; it
- * claims this and an inline-padding utility are MUTUALLY EXCLUSIVE, so
- * `cn("rail-bleed", "px-md")` and `cn("px-md", "rail-bleed")` both keep exactly
- * one class WHOLE. (A synthetic group with `excludes: px` would now say the same
- * thing — symmetry is no longer the reason to prefer same-group membership. What
- * still is: a group cannot yet name ANOTHER synthetic group, and `extend px` is
- * what earns the mutual relation with `sg-rail`/`sg-rail-x` for free, since both
- * list `px`.)
- * KNOWN GAP, and it is the `width` term: `extend px` guards the padding half
- * only, so a later `w-full` overrides the width while the negative margins keep
- * bleeding — cancel-without-reapply, reached through the one door this marker
- * leaves open. Closing it means a `sg-bleed` group saying `excludes: px w mx`,
- * which first needs synthetic↔synthetic relations so it can re-declare what
- * `extend px` gives it today. Until then: do not pair `rail-bleed` with a width
- * utility.
- * `py` is untouched by design: this is inline-axis only, and a bled row wants
- * its own block padding (`py-row` on a data-table row is exactly that).
- * The one cost: `rail-lg rail-bleed` on ONE element now resolves to the bleed
- * alone. Escaping a region and opening a new one are two jobs; give them two
- * elements.
- *
- * SINCE THE PLAN'S TASK 4 (research/2026-12-07-global-one-spacing-system-rail-deletion.md)
- * this is the legacy name of `part-at-edge-pad` (under "PART RESET" below):
- * the same declarations, kept for the feature files that still write it (the
- * debt list of `rail/no-rail-in-feature`) and deleted with the last of them.
- * It reads the edge protocol (`--part-out-edge-*`), not the rail: no bleed
- * reads a rail variable. Primitives write `part-at-edge-pad`. What is said
- * above about class strings holds for both names. */
-@utility rail-bleed {
-  /* twmerge: extend px */
-  --part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit;
-  margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end));
-  width: calc(100% + var(--part-out-edge-start) + var(--part-out-edge-end));
-  padding-inline: var(--part-out-edge-start) var(--part-out-edge-end);
-}
-
-/* FOLLOW — the legacy name of the surface parts' `text` placement
- * (`part-at-text`, under "PART RESET" below): the same declarations, kept for
- * the feature files that still write it (the debt list of
- * `rail/no-rail-in-feature`) and deleted with the last of them. It reads the
- * edge protocol (`--part-owed-*`), not the rail: since the plan's task 3
- * (research/2026-12-07-global-one-spacing-system-rail-deletion.md) no follower
- * reads a rail variable. Primitives write `part-at-text`. */
-@utility rail-follow { padding-inline: var(--part-owed-start) var(--part-owed-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; } /* twmerge: extend px */
-
-/* THE TEXT RAIL — where a region's TEXT starts, as opposed to where its
- * boxes start. In most regions the two are one edge: every rail class above
- * publishes `--rail-text-start` / `--rail-text-end` as its rail plus
- * `--rail-row-pad`, which is 0px. A region whose content is ROWS — padded
- * pills, the menu's `px-row`, `Row`'s `p-row` — has its text one row pad
- * further in than its boxes, so a band or a label that must line up with the
- * rows' text reads the text rail, never the rail plus a hand-picked number.
- *
- * `rail-rows` is how a row host says so. `--rail-row-pad` is registered
- * NON-INHERITED (`@property` below), which is the whole mechanism: the host's
- * own rail class adds it to the rail it publishes ON THE HOST, and every
- * nested region — whose rail class reads its own, initial, 0px — resets the
- * text rail to its own rail by construction. Nothing leaks one level down,
- * and no rule has to win a specificity or source-order contest against the
- * rail class on the same element. A region with no rail class (a
- * hand-published one) publishes no text rail; readers fall back to its rail. */
-@property --rail-row-pad { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@utility rail-rows { --rail-row-pad: var(--pad-row-x); } /* twmerge: standalone -- a row host's text-rail declaration; it composes with whatever rail class the host wears. */
+/* THE MERGE GROUPS OF A BOX THAT PADS AND SAYS SO. A stylesheet part below
+ * (`part-menu`, `part-popover`, `part-column`, `part-inset-*`, ...) applies an
+ * inset and says it through the edge protocol in one block, so a plain padding
+ * class on the same element must remove it whole, in either order, or the box
+ * would say a distance it no longer applies. Every edge such a class pads is
+ * named, because the closure in lib/utils.ts widens a group up and down, never
+ * sideways into a narrower neighbour (`pt` beside `p`).
+ * @twmerge group sg-part excludes: p px py pt pr pb pl
+ * @twmerge group sg-part-x excludes: px pr pl */
 
 /* TEXT INDENT — loose text (a `Placeholder`, an empty or loading state) that
  * sits on the region's content edge like any content, but must line up with
@@ -1995,15 +1731,12 @@
  * region. Every region says the indent (0, or its row pad), so a region
  * nested in a row host is no row host. It never pays the region's inset
  * itself, so unlike `part-at-text` it is safe anywhere (nested in a follower,
- * in a hand-padded box): the inset is the region's to pay. What
- * `rail-text-indent` was (the text rail minus the rail); it reads nothing of
- * the rail (research/2026-12-07-global-one-spacing-system-rail-deletion.md,
- * task 7). */
+ * in a hand-padded box): the inset is the region's to pay. */
 @utility part-at-row-text { padding-inline: var(--part-text-indent-start, 0px) var(--part-text-indent-end, 0px); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: inherit; --part-out-edge-end: 0px; --part-owed-end: inherit; } /* twmerge: extend px */
 
 
-/* The vertical half of `p-row`, for a row that takes its inline inset from the
- * rail but its block padding from the row density token. */
+/* The vertical half of `p-row`, for a row that takes its inline inset from its
+ * region but its block padding from the row density token. */
 @utility py-row { padding-top: var(--pad-row-y); padding-bottom: var(--pad-row-y); } /* twmerge: extend py */
 /* A menu row's block inset (`MENU_ROW`): the density group's `menuRowPadY`,
  * default the `xs` step every menu row had. */
@@ -2154,11 +1887,12 @@
  *   - `cp-panel` — THE REGION OWNER: the panel's chrome pad PLUS the content
  *     inset every non-row child lands on — the ICON RAIL, so a section label, a
  *     search field and a swatch grid share one left edge with every row's icon.
- *     It publishes both as the shared rail (the full rule is in its own comment
- *     below). It also DECLARES `--cp-rail-icon`'s handle-less case itself, and
- *     that placement is load-bearing: a custom property declared in terms of
- *     another is substituted where it is DECLARED, so a rail published at the
- *     root would freeze on the root's `--cp-rail-icon` and the derived-track
+ *     It pays both as its own padding (`--cp-inset-start` / `-end`) and says
+ *     them as the edge protocol's `--part-out-edge-*` (the full rule is in its
+ *     own comment below). It also DECLARES `--cp-rail-icon`'s handle-less case
+ *     itself, and that placement is load-bearing: a custom property declared in
+ *     terms of another is substituted where it is DECLARED, so an inset declared
+ *     at the root would freeze on the root's `--cp-rail-icon` and the derived-track
  *     rule below — which moves `--cp-rail-icon` ON THIS BOX — would never reach
  *     it. Must sit on the SAME element as `cp-body`: a band's rule bleeds back
  *     out through this inset, and `cp-body`'s cancellation of the first rule is
@@ -2208,14 +1942,13 @@
  *     `cp-row`'s leading pair is. Its label cell lands on the same computed x as
  *     `cp-row`'s, which is invariant #1 across the two grids.
  *   - `cp-group` — the NESTED region an inline group opens: it re-declares the
- *     rail one step deeper and pays it, so a nested row and nested loose content
+ *     panel's start inset one step deeper and pays it, so a nested row and nested loose content
  *     keep one x inside the group the same way they do inside the panel.
  *
  * There is no `cp-rail-icon` utility and no `--cp-rail-text` token, and the two
  * absences are one fact. Loose content lands on the ICON rail by doing nothing,
- * because the rail the panel publishes IS the icon rail — so the hanging class a
- * section label used to carry computes to zero and was deleted rather than
- * defaulted. The TEXT rail is an interior column of the row grid, reached by the
+ * because the start inset the panel pays IS the icon rail — so a section label
+ * needs no hanging class. The TEXT rail is an interior column of the row grid, reached by the
  * row's own tracks, and nothing outside a row has any business naming it.
  *
  * Nested `& > * + *` / `&[data-span]` selectors inside `@utility` are supported
@@ -2224,79 +1957,68 @@
 @utility cp-panel {
   /* The panel is a REGION in the surface parts' terms too (see "PART RESET"):
      each side its own distance, nothing owed. */
-  --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--cp-inset-start); --part-out-edge-end: var(--cp-inset-end); --part-owed-start: 0px; --part-owed-end: 0px;
   /* twmerge: extend p */
   /* ── THE REGION OWNER ────────────────────────────────────────────────
      EXACTLY ONE BOX OPENS THE PANEL'S REGION — this one, as its own padding.
-     Every other participant either INHERITS the rail or CANCELS it, never
+     Every other participant either INHERITS the inset or CANCELS it, never
      both:
 
        - inherits — a raw <Input>, a FieldRenderer, a section label, any loose
-         JSX. It lands on the rail by doing NOTHING, which is the point:
-         content needs no wrapper and no opt-in to be aligned. There is no rail
-         class left to forget — the hanging `cp-rail-icon` a section label used
-         to carry computed to zero the moment the rail BECAME the icon rail, so
-         it was deleted rather than defaulted.
+         JSX. It lands on the panel's content edge by doing NOTHING, which is
+         the point: content needs no wrapper and no opt-in to be aligned, and
+         there is no class to forget.
        - cancels — `cp-row` / `cp-rule` / `cp-setting`, and only they (negative inline
          margins, so the row BOX bleeds back out and its fill reads as a row).
          Each then re-inserts its own padding, landing its leading cell back on
-         the rail. A canceller never also inherits, and an inheritor never pads.
+         the icon rail. A canceller never also inherits, and an inheritor never pads.
 
      THE START RAIL IS THE ICON RAIL — where every row's icon, indicator and
      drag handle begins, and where a section label already sat. So a heading, a
      search field and a swatch grid share ONE left edge with the rows' leading
      column, and only a row's LABEL indents past the icon column that is
      actually there.
-     This is a deliberate trade against the TEXT rail it replaced. On the text
-     rail the panel's content box was exactly a row's content BAND — aligned on
-     BOTH sides, ending at the row's trailing cell — which is a real property
-     and was not wrong; it answered a different question. It bought that
-     right-side symmetry by handing loose content an interior column of the row
-     grid: a search field indented 26px past the heading above it, the heading
-     alone escaping by hanging back through `cp-rail-icon`, and the panel
-     padding 62px left against 12px right. We take the left-edge symmetry
-     instead, and keep the end rail where it was.
+     This is a deliberate trade against aligning on the TEXT rail. There the
+     panel's content box would be exactly a row's content BAND — aligned on
+     BOTH sides, ending at the row's trailing cell — a real property that
+     answers a different question. It buys that right-side symmetry by handing
+     loose content an interior column of the row grid: a search field indented
+     26px past the heading above it, and the panel padding 62px left against
+     12px right. We take the left-edge symmetry instead.
 
-     It publishes that inset as the SHARED rail (`--rail-start`/`--rail-end`,
-     see THE RAIL above) and as the edge protocol's step-out distance
-     (`--part-out-edge-*`, the first line of this block), rather than a
-     panel-private pair. The cancellers below read the protocol's pair, so a
-     row's escape names no panel and a `ControlPanel.Row` is droppable anywhere. The values
-     are asymmetric — the start rail is the chrome pad plus the icon rail, the
-     end rail the chrome pad plus the row's own pad — so this sets the vars
-     directly instead of taking a step off the `rail-<step>` ramp; that is the
-     documented custom-value case.
+     It pays that inset as its padding (`--cp-inset-start` / `-end`) and says
+     it as the edge protocol's step-out distance (`--part-out-edge-*`, the
+     first line of this block). The cancellers below read the protocol's pair,
+     so a row's escape names no panel and a `ControlPanel.Row` is droppable
+     anywhere. The values are asymmetric — the start inset is the chrome pad
+     plus the icon rail, the end inset the chrome pad plus the row's own pad —
+     so this sets them directly instead of taking a step off the spacing ramp.
 
-     THE RAIL IS THE WHOLE PADDING, chrome pad included, and it has to be: the
-     rail is defined as where a child that does nothing lands, and a bare
-     <Input> here lands past both terms. Publishing only the content half would
-     advertise a rail 4px short of the one a child actually sits on — precisely
-     the lie this contract exists to make impossible. The chrome pad is
-     recovered where it is actually needed, by the two cancellers below, which
-     deliberately stop short of the panel's inner edge. */
-  --rail-start: calc(var(--cp-panel-pad) + var(--cp-rail-icon));
-  --rail-end: calc(var(--cp-panel-pad) + var(--cp-row-pad-x));
-  /* Its text rail IS its rail: the rail above already carries the row's
-     inset (the sum the two-part inset publishes), so a band's text and a
-     row's text share it with no row pad added on top. */
-  --rail-text-start: var(--rail-start);
-  --rail-text-end: var(--rail-end);
+     THE INSET IS THE WHOLE PADDING, chrome pad included, and it has to be: the
+     out-edge distance is where a child that does nothing lands, measured from
+     the panel's edge, and a bare <Input> here lands past both terms. Saying
+     only the content half would advertise a distance 4px short of the one a
+     child actually sits at — precisely the lie this contract exists to make
+     impossible. The chrome pad is recovered where it is actually needed, by
+     the two cancellers below, which deliberately stop short of the panel's
+     inner edge. */
+  --cp-inset-start: calc(var(--cp-panel-pad) + var(--cp-rail-icon));
+  --cp-inset-end: calc(var(--cp-panel-pad) + var(--cp-row-pad-x));
   /* …and in the protocol's terms: no text indent (loose text in a panel
-     stands on the panel's rail). */
+     stands on the panel's content edge). */
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  /* The panel PAYS its own rail, so nothing inside it owes one — without this a
-     `rail-follow` band dropped in a panel would inset itself a second time. */
-  --rail-owed-start: 0px;
-  --rail-owed-end: 0px;
+  /* The panel PAYS its own inset, so nothing inside it owes one (the first
+     line of this block): a `part-at-text` band dropped in a panel does not
+     inset itself a second time. */
   padding-block: var(--cp-panel-pad);
-  padding-inline: var(--rail-start) var(--rail-end);
+  padding-inline: var(--cp-inset-start) var(--cp-inset-end);
   /* DERIVED TRACK #1 — the gutter. Nothing in this panel hangs a drag handle,
      so there is no gutter track, and the icon rail collapses to the row's own
      inline padding. `cp-row` / `cp-rule` drop the track itself below; this is
-     the same fact stated to everything that reads the rail — the panel's own
-     padding first of all, which is why this declaration and `--rail-start`
-     must land on ONE box: `--rail-start` is substituted where it is declared,
-     so it reads the `--cp-rail-icon` computed HERE. Measured: root-declared, a
+     the same fact stated to everything that reads the panel's inset — its own
+     padding first of all, which is why this declaration and `--cp-inset-start`
+     must land on ONE box: `--cp-inset-start` is substituted where it is
+     declared, so it reads the `--cp-rail-icon` computed HERE. Measured: root-declared, a
      handle-less panel pads 36px left against 12px right; declared here, 12/12.
      A PANEL-wide scan, deliberately: derive it per row and a row with a handle
      would indent its label past a row without one, which is the conditional
@@ -2366,10 +2088,10 @@
   /* THE SETTINGS CARD SURFACE (`ControlPanelCard`) — on the popup, so its
      title row (the popover's `header`, outside the panel body) and the body
      read one inset. A card is roomier than a menu: its inset is the density
-     token `settingsCardPad`, and the panel's rail follows from it exactly as it
+     token `settingsCardPad`, and the panel's inset follows from it exactly as it
      follows from `panelPad` in a popover (chrome pad + a row's own pad), so
      rows, loose content and band rules all keep the contract. Its foot pads by
-     the whole rail, so the content sits in an even frame on three sides; the
+     the whole end inset, so the content sits in an even frame on three sides; the
      top is the title row's. */
   --cp-panel-pad: var(--settings-card-pad);
   & .cp-panel {
@@ -2489,14 +2211,14 @@
      and a loose <Input> share one x. The width has to grow by what the margins
      gave back: a `<button>` host sizes to its content, so `width: auto` would
      shrink the row rather than fill.
-     This is NOT `rail-bleed`, on two counts, both deliberate:
+     This is NOT `part-at-edge-pad`, on two counts, both deliberate:
        - it stops `--cp-panel-pad` SHORT of the region's edge. The chrome gap is
          the breathing room a row's fill keeps from the panel's edge; a full
          escape would paint the fill flush against it.
-       - it re-applies its OWN `--cp-row-pad-x`, not the rail. A row's leading
-         cell x comes from the grid tracks (pad + gutter + gap = the icon rail,
-         and one icon column further on, the label's text rail), so re-applying
-         the rail would push every row a whole icon rail further in.
+       - it re-applies its OWN `--cp-row-pad-x`, not the region's inset. A row's
+         leading cell x comes from the grid tracks (pad + gutter + gap = the icon
+         rail, and one icon column further on, the label's text rail), so
+         re-applying the inset would push every row a whole icon rail further in.
      `min()` is what keeps the row droppable OUTSIDE a panel: where nothing was
      applied (no region, a region that owes, under a padder that is no region:
      the distance is 0) there is nothing to hang back out of, and the row must
@@ -2581,19 +2303,20 @@
 @utility menu-field {
   /* twmerge: standalone -- Composite row geometry for a menu's search field (bleed margins + width, and its glyph / input / clear cells); not a single-property utility another class should selectively override. */
   /* A menu's search field IS its first row, so it takes a row's geometry
-     (`cp-row` above), not a loose field's: its box bleeds out of the rail to
+     (`cp-row` above), not a loose field's: its box bleeds out of the inset to
      where a row's fill starts, its glyph sits in the rows' icon column one row pad in,
      and its text starts on the rows' label rail — glyph, then icon gap. Cells
      are attribute-marked so the field owns none of this per call site.
      The bleed is a CONTROL PANEL's alone: its rows bleed, so its search row
-     does. Elsewhere (a dropdown, a dialog's list) rows sit on the rail, and a
-     field bleeding out of a dialog's wide rail would run past every row. */
+     does. Elsewhere (a dropdown, a dialog's list) rows sit on the content
+     edge, and a field bleeding out of a dialog's wide inset would run past
+     every row. */
   position: relative;
-  /* Room of its own. Rows may sit on a narrow rail (a menu's `xs`): their pill
-     is invisible until hovered, so the rail reads as the panel's edge. The
-     search field's box is ALWAYS drawn, so on the same rail it looks pressed
-     against the edge. It tops its inset up to the `sm` step from the region's
-     edge (nothing on a rail already that wide), and keeps an `xs` step under
+  /* Room of its own. Rows may sit on a narrow inset (a menu's `xs`): their pill
+     is invisible until hovered, so the content edge reads as the panel's edge.
+     The search field's box is ALWAYS drawn, so on the same inset it looks
+     pressed against the edge. It tops its inset up to the `sm` step from the
+     region's edge (nothing on an inset already that wide), and keeps an `xs` step under
      its box when a rule follows — the rule's own `xs` room completes the `sm`
      gap (a host that stacks it with a gap already spaces it). Margins are the
      mechanism because the room depends on the inset it sits on, which only the
@@ -2666,7 +2389,7 @@
   column-gap: var(--cp-rule-gap);
   align-items: center;
   /* The same cancellation as `cp-row`, for the same reasons — see it there,
-     including why this is not `rail-bleed` and why the clamp is there. */
+     including why this is not `part-at-edge-pad` and why the clamp is there. */
   --cp-bleed-start: calc(min(var(--cp-panel-pad), var(--part-out-edge-start)) - var(--part-out-edge-start));
   --cp-bleed-end: calc(min(var(--cp-panel-pad), var(--part-out-edge-end)) - var(--part-out-edge-end));
   margin-inline: var(--cp-bleed-start) var(--cp-bleed-end);
@@ -2745,7 +2468,7 @@
      against a real `cp-row` rather than trusting this comment.
 
      Everything else is `cp-row` verbatim, deliberately: the same two written-out
-     cancellation terms (never `rail-bleed` — see the reasons at `cp-row`), the
+     cancellation terms (never `part-at-edge-pad` — see the reasons at `cp-row`), the
      same width payback, the same `--cp-row-h`, the same radius. A Setting and a
      Row in one panel are the same box with different contents. */
   display: grid;
@@ -2890,16 +2613,17 @@
 }
 
 @utility cp-group {
-  /* twmerge: standalone -- Composite nested rail region (the deeper published rail + the inline padding that pays it + the region-relative row pad); no single-value built-in group to conflict with. */
-  /* AN INLINE GROUP IS A NESTED RAIL REGION, not a margin and not a border-left
+  /* twmerge: standalone -- Composite nested region (the deeper start inset + the inline padding that pays it + the region-relative row pad); no single-value built-in group to conflict with. */
+  /* AN INLINE GROUP IS A NESTED REGION, not a margin and not a border-left
      with a `pl-lg` beside it. Nesting is shadowing: this box re-declares the
-     rail for its own subtree and pays it as its own padding, so everything
-     inside behaves exactly as it does at panel level, one step in.
-     The step is one `--cp-icon-col`. The rail it publishes is NOT that step: it
+     panel's start inset (`--cp-inset-start`) for its own subtree and pays it
+     as its own padding, so everything inside behaves exactly as it does at
+     panel level, one step in.
+     The step is one `--cp-icon-col`. The inset it declares is NOT that step: it
      is `panel-pad + rail-icon + step`, because a nested `cp-row` bleeds back by
      the chrome pad and then re-applies its own leading padding, and the only
      inset at which nested loose content and a nested row's LEADING CELL land on
-     one x is the panel's own construction shifted by the step. Publish the bare
+     one x is the panel's own construction shifted by the step. Declare the bare
      step instead and nested loose content lands 12px LEFT of a nested row's
      leading cell at the Comfortable preset — invariant #1 broken inside the
      group, which is exactly the kind of thing that reads as fine in a
@@ -2907,25 +2631,22 @@
      `var(--cp-icon-col)` fails `control-panel/group-nested-rail` with
      "group-row-icon (left=42.0) … after group-rail (right=30.0)".
      `--cp-row-pad-start` is the other half of the same fact: the two row grids
-     re-apply THEIR OWN padding when they cancel a rail, so a deeper region has
+     re-apply THEIR OWN padding when they cancel an inset, so a deeper region has
      to say how much that is. It is redeclared here rather than read by name in
      `cp-row`, so neither grid names this utility.
-     The end side is deliberately left inherited (`--rail-end`, and the step-out
-     distance `--part-out-edge-end` a nested row reads). This region insets only
-     its start, and a nested row must still bleed by the PANEL's end distance or
-     it would stop short of where its ungrouped siblings end.
-     Publishing a different `--rail-start` is also what tells `useRailGuard` this
-     is its own region: the guard compares the declaration, and a child that
-     opened one answers to its own rail rather than to the panel's. */
+     The end side is deliberately left inherited (`--cp-inset-end`, and the
+     step-out distance `--part-out-edge-end` a nested row reads). This region
+     insets only its start, and a nested row must still bleed by the PANEL's
+     end distance or it would stop short of where its ungrouped siblings end. */
   &[data-inline] {
-    --rail-start: calc(
+    --cp-inset-start: calc(
       var(--cp-panel-pad) + var(--cp-rail-icon) + var(--cp-icon-col)
     );
     --cp-row-pad-start: calc(var(--cp-row-pad-x) + var(--cp-icon-col));
-    padding-inline-start: var(--rail-start);
+    padding-inline-start: var(--cp-inset-start);
     /* A region on its start side only, in the surface parts' terms too: the
-       end distance stays the panel's, like `--rail-end`. */
-    --part-out-fill-start: 0px; --part-out-edge-start: var(--rail-start); --part-owed-start: 0px;
+       end distance stays the panel's, like `--cp-inset-end`. */
+    --part-out-fill-start: 0px; --part-out-edge-start: var(--cp-inset-start); --part-owed-start: 0px;
   }
 }
 
@@ -3067,10 +2788,9 @@
      the fields beside it. So the box states the hang itself: the row's own
      leading inset (the icon rail) at the start and its row pad at the end,
      which puts the row's leading cell on the box's content edge and its fill
-     one row pad into the box's padding. These are the numbers the rows had
-     when they read the panel's rail through the box (rail minus chrome pad),
-     so no row moved when they left the rail (plan task 5; measured on
-     Settings' config forms). Two classes of specificity: it must win over
+     one row pad into the box's padding: the panel's inset minus the chrome
+     pad, so a row in a box lines up with a row in the panel. Two classes of
+     specificity: it must win over
      the row's own declaration whatever the utilities' order. */
   & .cp-row,
   & .cp-rule,
@@ -3123,7 +2843,7 @@
  * The steps themselves are declared ONCE, here, and every step-keyed family is
  * declared beside its own utilities. `space-ramp-gen` reads both to generate
  * primitives/css/space-ramp — the ramp's one TypeScript declaration, which every
- * consumer (Stack, Inset, Column, railClass, Sticky, Pin) reads instead of
+ * consumer (Stack, Inset, Column, Sticky, Pin) reads instead of
  * re-spelling the steps or the class names. Every declared family must carry
  * every declared step, so adding a step means adding its @utility to each family
  * here; the space-ramp-in-sync check fails otherwise. */
@@ -3168,18 +2888,18 @@
  * (primitives/css/surface-parts: a Full, a block on `edge`). A region declares
  * them; a part reads them. A box that pads without being a region moves its
  * content in, so a part below it that still stepped out by the region's
- * distance would overhang that box (the rail's second trap). So a padder
+ * distance would overhang that box. So a padder
  * RESETS the pair of each side it pads to `0px`, in the block that pads.
  *
  * A padder that pads ZERO (`p-none`, `px-none`, …) moves nothing in and does
  * not reset. A one-sided padder (`pl-*`, `pr-*`) resets its own side only: on
  * the other side its content edge is still the region's.
  *
- * A PADDER ALSO SAYS NOTHING IS OWED INSIDE IT (`--part-owed-<side>: 0px`, the
- * plan's decision 3): it moved its content in, so a follower inside it (a
- * DataView's band, a table's rows, a `Loading` skeleton, the sidebar's menus)
- * must not pay the surface's inset on top of the box's padding. Before, a
- * table in a `p-lg` box in a `fill` pane paid 16px twice. Two boxes whose
+ * A PADDER ALSO SAYS NOTHING IS OWED INSIDE IT (`--part-owed-<side>: 0px`):
+ * it moved its content in, so a follower inside it (a DataView's band, a
+ * table's rows, a `Loading` skeleton, the sidebar's menus) must not pay the
+ * surface's inset on top of the box's padding (a table in a `p-lg` box in a
+ * `fill` pane would pay 16px twice). Two boxes whose
  * padding is ROOM beside their content, not the inset, say `inherit` instead
  * (what was owed still is): the bands' room for the floating action bar
  * (`pr-` / `px-floating-bar-room`: DataView's toolbar inside still pays the
@@ -3189,19 +2909,14 @@
  * utility whose padding is room says so with `part-owed-keep` (below). The check below holds it per side. Not
  * reached, as for the step-out distances: padding written outside a utility.
  *
- * A RAIL REGION CLASS PUBLISHES INSTEAD OF RESETTING (the path to one spacing
- * system, research/2026-12-07-global-one-spacing-system-rail-deletion.md,
- * task 1): its box is a region, so on each side it pads it says
- * `--part-out-edge-<side>: var(--rail-<side>)` — the rail's own number under
- * the parts' name — and what is owed. A paying class (`rail-<step>`,
- * `rail-x-<step>`, `rail-panel`, `rail-document`, `rail-x-pane`,
- * `cp-panel`, `cp-group` on its start side) owes nothing;
- * an owing one (`rail-owe-<step>`, `rail-owe-sidebar`) applied nothing and
- * owes its rail. `--part-end` mirrors `--rail-edge` wherever that is declared.
- * The fill distance of a rail region is 0: its rows are boxes on its content
- * edge, there is no fill edge further out. Nothing reads these from a rail
- * region yet except a `Part.Full` / `Part.State` placed in one: the readers
- * move in the plan's tasks 3 to 5.
+ * A REGION WRITTEN AS A UTILITY SAYS ITS OWN PADDING INSTEAD OF RESETTING:
+ * its box is a region, so on each side it pads it says
+ * `--part-out-edge-<side>` = the padding it applies, and what is owed. A
+ * paying region (`part-menu`, `part-popover`, `part-column`, `part-inset-*`,
+ * …, `cp-panel`, `cp-group` on its start side) owes nothing; an owing one
+ * (`part-sidebar`) applies nothing and says its inset is owed. The fill
+ * distance of such a region is 0: its rows are boxes on its content edge,
+ * there is no fill edge further out.
  *
  * The `surface-parts:padders-reset` check fails on an inline-padding
  * `@utility` here that does neither, on a side it pads.
@@ -3213,10 +2928,10 @@
  * for a box whose children do not span its inline extent (a row `Stack`, a
  * `Line`, a `Grid`, a `Center`: a part in one cell would step out over its
  * neighbours). It is written at ZERO specificity (`:where`): a box that wears
- * it AND a region class (a `Scroll` with `rail-x-sm`: Files' folder pane) is a
- * region, and the region's publication must win whatever the two utilities'
- * order in the stylesheet — with both at one class of specificity the reset
- * won, and a table inside stopped bleeding (the plan's risk 2). */
+ * it AND a region class (a `Scroll` with `part-inset-x-sm`: Files' folder
+ * pane) is a region, and the region's publication must win whatever the two
+ * utilities' order in the stylesheet — with both at one class of specificity
+ * the reset would win, and a table inside would stop bleeding. */
 @utility part-reset { :where(&) { --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; } } /* twmerge: standalone -- two custom properties, no box property; composes with everything. */
 /* `part-at-text` is the `text` PLACEMENT of the edge protocol: a box that pays
  * what is still OWED here (`--part-owed-*`) without opening a region of its
@@ -3239,7 +2954,7 @@
  * layer, so a box inside that says what it owes itself (a region, a `Full`'s
  * child, a pane root's or a theme scope's floor) wins. */
 @layer base {
-  :where(.part-at-text, .rail-follow) > * {
+  :where(.part-at-text) > * {
     --part-owed-start: 0px;
     --part-owed-end: 0px;
   }
@@ -3264,14 +2979,11 @@
 /* `part-at-edge-pad` is the `edge` PLACEMENT of the edge protocol, with its
  * pad: the box steps out to its region's edge (`--part-out-edge-*`) and pads
  * back exactly what it stepped out by, as one class, so its rule or fill spans
- * the region while its content stays on `text`. What `rail-bleed` did by the
- * rail (css/rail, "the escape"), read from the protocol alone: a menu's
- * separator, a strip with a hairline across a dialog or a listbox.
+ * the region while its content stays on `text`: a menu's separator, a strip
+ * with a hairline across a dialog or a listbox.
  * Where nothing was applied it does nothing: in a `fill` body, a `Full`, an
  * owing region (the sidebar), under a padder that is no region, and inside a
  * follower (`part-at-text` is a padder: its content edge is not the region's).
- * The rail cancelled its own number in the last three (its second trap; "no
- * answer" for the owing region).
  * It says `inherit` for the step-out distances, and that is its answer to the
  * `padders-reset` check: its content edge is where the region's content edge
  * was, so what is inside it is exactly as far from the edge and the fill as
@@ -3282,8 +2994,8 @@
  * notifications' chip strip) the reset would be what it reads, and it would
  * step out by nothing. `inherit` at a class's specificity wins over that
  * zero-specificity reset.
- * Same `extend px` membership and the same known gap as `rail-bleed`: a later
- * `px-*` replaces it whole; never pair it with a width utility.
+ * It is in the `extend px` group, with a known gap: a later `px-*` replaces
+ * it whole; never pair it with a width utility.
  * Private to primitives and declared local parts (the lint refuses `part-at-*`
  * in feature code). */
 @utility part-at-edge-pad {
@@ -3297,9 +3009,7 @@
  * draw it (`OverlayPanel surface="menu"`: `DropdownMenuContent`, its submenus,
  * the context menus built on it, `SelectContent`). It is the panel part's
  * ROWS body, and it lives here because those hosts do: `Part.Panel`
- * (surface-parts) is built on ui-kit, so a host in ui-kit cannot draw it
- * (research/2026-12-07-global-one-spacing-system-rail-deletion.md, the
- * 2026-12-14 note).
+ * (surface-parts) is built on ui-kit, so a host in ui-kit cannot draw it.
  *
  * A menu's content is ROWS, so its body stands on the `fill` edge, not on
  * `text`: it pads the panel's fill distance (the `xs` step, on both axes),
@@ -3314,16 +3024,12 @@
  * TEXT without being a row (the header strip, loose text) takes the same
  * distance from `--part-text-indent-*` (below). So a row, a label, a
  * separator, a header and a loose child (a search field, an `Inset`, a
- * `Row`) each find their edge through the protocol and nothing in a menu
- * reads the rail. The body PUBLISHES NO RAIL; it sets the
- * rail's variables back to `initial`, so one inherited from around the host
- * (a menu drawn in a portal host inside a region) cannot reach in. Those
- * lines go with the rail (the plan's task 10).
+ * `Row`) each find their edge through the protocol.
  *
  * Two things the protocol does not carry are said here, because this body is
- * a PADDED SCROLLER (the plan expected none to be left: a part pads a region
- * inside its scroller. A listbox cannot: base-ui sizes the list against the
- * popup by percentages, so no box may stand between them):
+ * a PADDED SCROLLER (a part pads a region inside its scroller; a listbox
+ * cannot: base-ui sizes the list against the popup by percentages, so no box
+ * may stand between them):
  *
  *   --part-out-block-start / -end   how far out the body's edge is on the
  *       block axis: what its sticky strips, its edge fades and a search
@@ -3334,10 +3040,10 @@
  *       (`part-at-row-text`: `Placeholder`, `Loading`'s text). It is NOT owed:
  *       paying it would pull every follower off the rows' boxes.
  *
- * The same merge group as the rail's region classes: it publishes what it
- * pads, so a later `p-*` / `px-*` replaces it whole. */
+ * In the `sg-part` merge group: it says what it pads, so a later `p-*` /
+ * `px-*` replaces it whole. */
 @utility part-menu {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: var(--space-xs);
   padding-inline: var(--space-xs) var(--space-xs);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3346,33 +3052,29 @@
   --part-end: closed;
   --part-out-block-start: var(--space-xs); --part-out-block-end: var(--space-xs);
   --part-text-indent-start: var(--pad-row-x); --part-text-indent-end: var(--pad-row-x);
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 /* `part-listbox`, beside `part-menu` on a listbox (`SelectContent`): the
  * rows' text indent is not said, so a strip and loose text stand on the fill
- * edge. Compensates for: on the rail a listbox never declared its rows
- * (`rail-rows`), so its phone sheet's header stands one row pad left of its
- * options' text, where a menu's lines up; saying the indent moves that
- * header 8px (research/2026-12-07-global-one-spacing-system-rail-deletion.md,
- * the 2026-12-14 note: a move held for a decision). */
+ * edge. Compensates for: a listbox's phone sheet header has always stood one
+ * row pad left of its options' text, where a menu's lines up; saying the
+ * indent moves that header 8px, a move held for a decision
+ * (research/2026-12-07-global-one-spacing-system-rail-deletion.md, the
+ * 2026-12-14 note). */
 @utility part-listbox { --part-text-indent-start: 0px; --part-text-indent-end: 0px; } /* twmerge: standalone -- a listbox's text-indent declaration; it composes with `part-menu`. */
 /* THE POPOVER BODIES: what `part-menu` is to a menu, for the hosts that float
  * a popover (`OverlayPanel surface`: `PopoverContent` and what is built on it,
  * the caret surface, the floating action). Stylesheet contracts for the same
  * reason (`Part.Panel` is built on ui-kit), with the same rule: the body pays
- * its own distance once, says it through the edge protocol, and PUBLISHES NO
- * RAIL (the rail's variables go back to `initial`; those lines go with the
- * rail, the plan's task 10). A host picks one by what its content IS, never
- * by a step (research/2026-12-07-global-one-spacing-system-rail-deletion.md,
- * the 2026-12-14 note on popovers):
+ * its own distance once and says it through the edge protocol. A host picks
+ * one by what its content IS, never by a step:
  *
  *   part-popover   loose content (a form, text, a picker): the body stands on
  *                  `text`, the theme's popover inset (`--popover-pad`, density
- *                  group) on every side. What `rail-panel` was.
+ *                  group) on every side.
  *   part-bare      one child that is a complete surface or runs edge to edge
  *                  (a control panel, a colour picker, a list with its own
- *                  gutter): the body pays nothing and nothing is owed. What
- *                  `rail-none` was. (`Part.Panel layout="fill"` owes its text
+ *                  gutter): the body pays nothing and nothing is owed.
+ *                  (`Part.Panel layout="fill"` owes its text
  *                  distance instead: a host moves to that, and accepts its
  *                  move, one at a time.)
  *   part-menu      rows (above): a popover whose content is a list of rows.
@@ -3385,9 +3087,9 @@
  * `--part-out-block-*` as on the menu body: these are padded scrollers too
  * (their strips, their fades and a search field reach across the block
  * padding). `--part-out-fill-*` is 0 as in every region nothing steps out to
- * `fill` in. The same merge group as the rail's region classes. */
+ * `fill` in. In the `sg-part` merge group, like `part-menu`. */
 @utility part-popover {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: var(--popover-pad);
   padding-inline: var(--popover-pad) var(--popover-pad);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3396,10 +3098,9 @@
   --part-end: closed;
   --part-out-block-start: var(--popover-pad); --part-out-block-end: var(--popover-pad);
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 @utility part-bare {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: 0px;
   padding-inline: 0px 0px;
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3408,10 +3109,9 @@
   --part-end: closed;
   --part-out-block-start: 0px; --part-out-block-end: 0px;
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 @utility part-capsule {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: var(--space-2xs);
   padding-inline: var(--space-2xs) var(--space-2xs);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3420,17 +3120,15 @@
   --part-end: closed;
   --part-out-block-start: var(--space-2xs); --part-out-block-end: var(--space-2xs);
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 /* `part-picker`: a picker's own controls on ONE edge (a search field and the
  * rows it filters, a row of swatches, a grid of tiles): the theme's picker
  * inset (`--popover-picker-pad`, density group; default the `sm` step) on
  * every side. Wider than a menu's `xs` because a field's box is always drawn;
  * tighter than `part-popover` because the controls bring their own padding.
- * Strips and loose text stand on the rows' text (the row pad as text indent).
- * What `rail-sm` (with `rail-rows`) was on these hosts. */
+ * Strips and loose text stand on the rows' text (the row pad as text indent). */
 @utility part-picker {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: var(--popover-picker-pad);
   padding-inline: var(--popover-picker-pad) var(--popover-picker-pad);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3439,18 +3137,17 @@
   --part-end: closed;
   --part-out-block-start: var(--popover-picker-pad); --part-out-block-end: var(--popover-picker-pad);
   --part-text-indent-start: var(--pad-row-x); --part-text-indent-end: var(--pad-row-x);
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 /* THE DIALOG BODY: `part-dialog` is the body of a dialog (`DialogContent`)
  * and of a sheet that stands in for one (`BottomSheet layout="dialog"`: the
  * phone action button's sheets). Loose content on `text`, the `lg` step from
  * the panel's edge on every side: a dialog is a page laid over the page, so
- * it stands one step further in than a popover. What `rail-lg` was. A bar of
+ * it stands one step further in than a popover. A bar of
  * the dialog (`DialogBar`: a search field over a rule, a title strip, a hint
  * footer) is the `edge` placement with its pad (`part-at-edge-pad`): its
  * hairline spans the panel, its content stays on `text`. */
 @utility part-dialog {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: var(--space-lg);
   padding-inline: var(--space-lg) var(--space-lg);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3459,26 +3156,21 @@
   --part-end: closed;
   --part-out-block-start: var(--space-lg); --part-out-block-end: var(--space-lg);
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
-/* THE REGION OPENERS THAT ARE NO FLOATING PANEL (the rail deletion plan's
- * task 7): a shared primitive that pads its own body and lets followers and
- * bleeds inside it find that edge. Each is what a rail class was on that
- * primitive (same padding, same protocol numbers) and publishes no rail (it
- * sets the rail's variables to `initial`, like the panel parts above). A
- * theme scope root inside one inherits what is owed (the rule beside
+/* THE REGION OPENERS THAT ARE NO FLOATING PANEL: a shared primitive that
+ * pads its own body and lets followers and bleeds inside it find that edge.
+ * A theme scope root inside one inherits what is owed (the rule beside
  * `[data-overlay-panel] [data-theme-scope]` below).
  *
  * `part-column`: a region of `Column inset` (its header, its body's scroller,
  * its footer). A column's content is rows: loose content `sm` from the
- * column's edge, the rows' text one row pad further in (the text indent, what
- * `rail-rows` said), and the same step above and under it, so two regions
- * sit one step apart on each side of their boundary. What
- * `rail-x-sm rail-rows py-sm` was: like that pair it does not say the block
- * distance (`--part-out-block-*`), so the body scroller's edge fades stay as
- * they were. */
+ * column's edge, the rows' text one row pad further in (the text indent),
+ * and the same step above and under it, so two regions sit one step apart on
+ * each side of their boundary. It does not say the block distance
+ * (`--part-out-block-*`), so the body scroller's edge fades stand on its
+ * content box. */
 @utility part-column {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: var(--space-sm);
   padding-inline: var(--space-sm) var(--space-sm);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3486,27 +3178,25 @@
   --part-owed-start: 0px; --part-owed-end: 0px;
   --part-end: closed;
   --part-text-indent-start: var(--pad-row-x); --part-text-indent-end: var(--pad-row-x);
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 /* `part-inspector`: the body of a section card in the `inspector` chrome
  * (`section-card`): `lg` from the section's edge, inline only (the body's
- * room under itself is its own). What `rail-x-lg` was. */
+ * room under itself is its own). */
 @utility part-inspector {
-  /* twmerge: sg-rail-x */
+  /* twmerge: sg-part-x */
   padding-inline: var(--space-lg) var(--space-lg);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
   --part-out-edge-start: var(--space-lg); --part-out-edge-end: var(--space-lg);
   --part-owed-start: 0px; --part-owed-end: 0px;
   --part-end: closed;
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 /* `part-detail-stack`: the stack of cards `detail-sections` draws where the
  * pane around it has no inset of its own (Plugin view, Review): `lg` on every
- * side. What `rail-lg` was. A stack in a pane that already placed its content
+ * side. A stack in a pane that already placed its content
  * is `part-bare`. */
 @utility part-detail-stack {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: var(--space-lg);
   padding-inline: var(--space-lg) var(--space-lg);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3515,7 +3205,6 @@
   --part-end: closed;
   --part-out-block-start: var(--space-lg); --part-out-block-end: var(--space-lg);
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 /* `part-inset-*`: A BOX INSIDE A SURFACE THAT IS A REGION AT ITS OWN STEP.
  * Debt, one class per site: the box pads by a step that is not its surface's
@@ -3525,7 +3214,7 @@
  * that (it resets the step-out distances: a table inside stays in the
  * padding). Each site wants a surface instead (a `Part.Card`, a pane layout,
  * a `Column inset`), which is a pixel move and its own decision; until then
- * its pixels are kept here. What a `rail-<step>` class was on these boxes.
+ * its pixels are kept here.
  * Written by spacing-debt files only (the lint
  * `surface-parts/no-spacing-in-feature` refuses `part-inset-*` like
  * `part-at-*`); a new box never wears one.
@@ -3541,7 +3230,7 @@
  *                         end (its tables' last rule stays, as in a pane body)
  */
 @utility part-inset-x-2xs {
-  /* twmerge: sg-rail-x */
+  /* twmerge: sg-part-x */
   padding-inline: var(--space-2xs) var(--space-2xs);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
   --part-out-edge-start: var(--space-2xs); --part-out-edge-end: var(--space-2xs);
@@ -3550,7 +3239,7 @@
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
 }
 @utility part-inset-x-xs {
-  /* twmerge: sg-rail-x */
+  /* twmerge: sg-part-x */
   padding-inline: var(--space-xs) var(--space-xs);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
   --part-out-edge-start: var(--space-xs); --part-out-edge-end: var(--space-xs);
@@ -3559,7 +3248,7 @@
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
 }
 @utility part-inset-x-sm {
-  /* twmerge: sg-rail-x */
+  /* twmerge: sg-part-x */
   padding-inline: var(--space-sm) var(--space-sm);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
   --part-out-edge-start: var(--space-sm); --part-out-edge-end: var(--space-sm);
@@ -3568,7 +3257,7 @@
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
 }
 @utility part-inset-md {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: var(--space-md);
   padding-inline: var(--space-md) var(--space-md);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3579,7 +3268,7 @@
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
 }
 @utility part-inset-rows-sm {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: var(--space-sm);
   padding-inline: var(--space-sm) var(--space-sm);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3590,7 +3279,7 @@
   --part-text-indent-start: var(--pad-row-x); --part-text-indent-end: var(--pad-row-x);
 }
 @utility part-inset-document {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: var(--document-pad-top) var(--document-pad-bottom);
   padding-inline: var(--document-pad-x) var(--document-pad-x);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3605,8 +3294,8 @@
  * sidebar's full width, so the region pads nothing and says the sidebar's
  * inset (`--sidebar-rail`, the sidebar-metrics token) is still owed. Every
  * band inside pays it through the `text` placement: a `SidebarMenu`, a
- * DataView's bands and rows, an app's own strip (`SidebarStrip`). What
- * `rail-owe-sidebar` was. Not in a padding merge group: it pads nothing. */
+ * DataView's bands and rows, an app's own strip (`SidebarStrip`). Not in a
+ * padding merge group: it pads nothing. */
 @utility part-sidebar {
   /* twmerge: standalone -- Custom properties only, no box property; nothing to conflict with. */
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3614,15 +3303,14 @@
   --part-owed-start: var(--sidebar-rail); --part-owed-end: var(--sidebar-rail);
   --part-end: closed;
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 /* THE CARD TOOLTIP: `part-tooltip-card` is the body of a hover card drawn as
  * a tooltip (`TooltipCardContent`): one subject described in a few lines, on
  * the tooltip family's own inset (`tooltipCardPad`, overlay group; default the
  * `sm` step), not a popover's: a theme that widens popovers does not widen
- * hover cards. What `rail-sm` was on that host. */
+ * hover cards. */
 @utility part-tooltip-card {
-  /* twmerge: sg-rail */
+  /* twmerge: sg-part */
   padding-block: var(--tooltip-card-pad);
   padding-inline: var(--tooltip-card-pad) var(--tooltip-card-pad);
   --part-out-fill-start: 0px; --part-out-fill-end: 0px;
@@ -3631,7 +3319,6 @@
   --part-end: closed;
   --part-out-block-start: var(--tooltip-card-pad); --part-out-block-end: var(--tooltip-card-pad);
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
-  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
 /* THE BLOCK DISTANCE: `--part-out-block-start` / `-end`, the edge protocol's
  * block half. How far out the edge of the nearest PADDED SCROLLER's box is on
@@ -3639,16 +3326,13 @@
  * (`pin-overlay-*`, `my-overlay-*`, `mt-overlay-edge`), what an edge fade's
  * shadow covers (`scroll-edge-fade`) and what a search field tops up to the
  * `sm` step (`menu-field`). Said by every box that pads a region on the block
- * axis: the panel bodies above, a part region (`parts.css`), and for as long
- * as the rail exists its block classes (`rail-<step>`, `rail-y-<step>`,
- * `rail-panel`, `rail-document`), each beside the `--rail-block-*` it
- * publishes. Nothing reads the rail's block pair any more. Unregistered, so
+ * axis: the panel bodies above and a part region (`parts.css`). Unregistered, so
  * "nobody padded" stays unset and each reader's fallback (0, or the `sm`
  * step for the field) applies. A part's own region pads INSIDE its scroller
  * and holds its bars outside it, so there the distance is the region's and
  * its scroller says 0 (`parts.css`, the popover skin). */
-/* THE STRIP: `part-at-edge-text` is the `edge` placement with the `text` one
- * (the plan's reading of `rail-band`): the box steps out to the region's edge
+/* THE STRIP: `part-at-edge-text` is the `edge` placement with the `text` one:
+ * the box steps out to the region's edge
  * and pads back what it stepped out by PLUS the row host's text indent
  * (`--part-text-indent-*`, 0 outside a row host), so its hairline spans the
  * region and its content stands on the rows' text. A menu's header and
@@ -3658,8 +3342,7 @@
  * It is the `text` placement too: it also pays what is still OWED where it
  * stands (`--part-owed-*`: 0 in a region that paid, the surface's text
  * distance in a `fill` body, a `Full` or a bare pane), so a band in a body
- * that applied nothing still lines up with the pane header. What `rail-band`
- * did through the rail's floors.
+ * that applied nothing still lines up with the pane header.
  * It reads the step-out and what is owed on itself, so it says `inherit` for
  * them and its children are told (the child rule below): the strip's own
  * padding to step out by, nothing owed, no text indent. Same `px` membership
@@ -3774,7 +3457,7 @@
 /* Document-flow rhythm — the ONE place a margin is the mechanism, so it is a
  * role of its own and never a ramp margin class (the ramp has none, on
  * purpose: between boxes the container owns the space — <Stack gap>,
- * <Inline gap>, <Fill>, rail-bleed). Rendered prose (markdown, a code fence or
+ * <Inline gap>, <Fill>, part-at-edge-pad). Rendered prose (markdown, a code fence or
  * table inside it) is a run of blocks that cannot be a flex column: a float
  * must wrap them, and the gap between two blocks depends on the PAIR (a heading
  * after a paragraph), which only collapsing margins express. Each role reads a
@@ -4327,20 +4010,19 @@
        invariant #1 measurable rather than approximate.
        `cp-panel` REDECLARES it when nothing in the panel hangs a drag handle
        (no gutter track ⇒ the rail is the row's own inline padding), which is
-       also why the `--rail-start` that reads it must be published on that same
-       box.
+       also why the `--cp-inset-start` that reads it must be declared on that
+       same box.
        There is no `--cp-rail-text` twin. The text rail — where a row's LABEL
        starts — is an interior column of the row grid, and handing it to loose
        content indented a search field 26px past the section label above it
        while the panel padded 62px left against 12px right. Nothing outside a
        row has any business naming it. */
     --cp-rail-icon: calc(var(--cp-row-pad-x) + var(--cp-gutter) + var(--cp-icon-gap));
-    /* The panel's own content inset is NOT a token here: it is the rail
-       `cp-panel` publishes (`--rail-start`/`--rail-end`, THE RAIL above), and a
-       rail belongs to the box that opened the region, never to the document
-       root. The ownership rule that used to sit beside these tokens now sits on
-       `cp-panel` itself, where it can be read next to the padding it
-       describes. */
+    /* The panel's own content inset is NOT a token here: it is the
+       `--cp-inset-start` / `-end` pair `cp-panel` declares and pays, and an
+       inset belongs to the box that opened the region, never to the document
+       root. The ownership rule sits on `cp-panel` itself, where it can be read
+       next to the padding it describes. */
     }
   /* A theme-scope root INSIDE a floating panel is still on that panel: it
      re-derives the overlay's colour roles in its own scope instead of the

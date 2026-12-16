@@ -97,8 +97,8 @@ export interface ControlPanelGroupProps {
  *    sub-object of fifteen loses the reader their place. Below the budget it
  *    pushes anyway, so a list-of-objects-of-lists still has somewhere to go.
  *
- * The indent is a NESTED RAIL REGION (`cp-group`), never a margin and never a
- * `border-l` + `pl-lg`: the group re-declares the rail one step deeper and pays
+ * The indent is a NESTED REGION (`cp-group`), never a margin and never a
+ * `border-l` + `pl-lg`: the group re-declares the panel's start inset one step deeper and pays
  * it, so a nested row's bleed reaches the group's edge and everything inside
  * behaves exactly as it does at panel level, one step in.
  */

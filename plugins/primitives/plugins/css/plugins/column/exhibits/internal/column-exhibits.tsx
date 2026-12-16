@@ -44,16 +44,17 @@ export const columnExhibits: Exhibit[] = [
       />
     ),
   }),
-  // A `Band` puts its text on the host's TEXT edge: in a row host (`rail-rows`,
-  // a menu, `Column inset`) one row pad past the rail, level with the rows'
-  // text; in a plain region, on the rail. Its rule runs edge to edge in both.
+  // A `Band` puts its text on the host's TEXT edge: in a row host (a menu body,
+  // `part-menu`, or `Column inset`) one row pad past the region's edge, level
+  // with the rows' text; in a plain region (`part-inset-md`), on the region's
+  // edge. Its rule runs edge to edge in both.
   isolatedExhibit({
     id: "column/band",
     label: "Band in a row host and in a plain region",
     widths: [288, 400],
     render: () => (
       <Stack gap="lg">
-        <Stack gap="none" className="rail-xs rail-rows rounded-md border">
+        <Stack gap="none" className="part-menu rounded-md border">
           <Rows />
           <Band rule="top">
             <Text variant="caption" tone="muted">
@@ -62,11 +63,11 @@ export const columnExhibits: Exhibit[] = [
           </Band>
           <Rows />
         </Stack>
-        <Stack gap="none" className="rail-md rounded-md border">
-          <Text variant="body">Loose content on the rail</Text>
+        <Stack gap="none" className="part-inset-md rounded-md border">
+          <Text variant="body">Loose content on the edge</Text>
           <Band rule="both">
             <Text variant="caption" tone="muted">
-              Band — on the rail
+              Band — on the region&apos;s edge
             </Text>
           </Band>
           <Text variant="body">More loose content</Text>

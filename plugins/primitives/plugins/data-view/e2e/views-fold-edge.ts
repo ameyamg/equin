@@ -74,7 +74,7 @@ await withBrowser(async (h) => {
     const row = pill.closest<HTMLElement>(".region-line.gap-toolbar")!;
     const folded = () =>
       pill.querySelector('[aria-hidden="true"][inert]') !== null;
-    // The sub-pixel step is added to the row's own inset (its rail
+    // The sub-pixel step is added to the row's own inset (its owed-inset
     // padding), so the edge found above stays where it is.
     const base = parseFloat(getComputedStyle(row).paddingLeft) || 0;
     const unsteady: string[] = [];

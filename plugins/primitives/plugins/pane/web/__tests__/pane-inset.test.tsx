@@ -191,10 +191,10 @@ describe("PaneChrome pane edge", () => {
     expect(inBody?.textContent).toBe("false");
   });
 
-  it("no pane opens a rail region of its own: the body's inset is the part's", () => {
+  it("no pane opens a region of its own: the body's inset is the part's", () => {
     for (const body of BODIES) {
       const { container } = mount(body);
-      expect(container.querySelector(".rail-document")).toBeNull();
+      expect(container.querySelector('[class*="part-inset-"]')).toBeNull();
       cleanup();
     }
   });

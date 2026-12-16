@@ -58,10 +58,12 @@ function Band() {
   return <div aria-hidden="true" className="h-2 bg-muted" />;
 }
 
-// ── The rail's traps, attempted with a Full ───────────────────────────
+// ── The edge protocol's traps, attempted with a Full ──────────────────
 //
-// css/rail/CLAUDE.md, "Three traps, one shape". `Part.Full` is the one part
-// that steps out of its region, so it is the one that could fall in them:
+// The three traps of an inset said in one place and paid in another
+// (research/2026-12-07-global-one-spacing-system-rail-deletion.md).
+// `Part.Full` is the one part that steps out of its region, so it is the one
+// that could fall in them:
 //
 // 2. A bleed under a box that pads without publishing overhangs it. An
 //    `Inset` holds a Full: it starts and ends at the Inset's content edge,
@@ -74,7 +76,7 @@ function Band() {
 // inset of its own, and a follower in a region is the `region-*` exhibits'.)
 const traps = isolatedExhibit({
   id: "surface-parts/traps",
-  label: "The rail's traps, attempted with a Full",
+  label: "The edge protocol's traps, attempted with a Full",
   widths: PANEL_WIDTHS,
   render: () => (
     <PanelStage>
@@ -114,7 +116,8 @@ const traps = isolatedExhibit({
 // string, a `display: contents` wrapper (slot-render puts one around every
 // contribution), a plain wrapper box (a `Stack`, a component's own root), and
 // every kind of padder that is no part — `Inset`, a raw padding utility, a
-// rail region of the old contract, a `part-at-text` band — and a cell that
+// `part-at-text` band — a region class that is no part (`part-inset-md`), and
+// a cell that
 // does not span the region (a row `Stack`, a `Grid`). Through a wrapper that
 // is no padder a Full still reaches the region's edge and loose text is still
 // on `text`; under a padder or in a cell, a Full stays inside it.
@@ -159,10 +162,10 @@ const wrappers = isolatedExhibit({
             <Band />
           </Part.Full>
         </div>
-        <Probe id="rail-box" />
-        <div className="rail-md">
-          <Probe id="rail-origin" />
-          <Part.Full data-geo="rail-full">
+        <Probe id="region-box" />
+        <div className="part-inset-md">
+          <Probe id="region-origin" />
+          <Part.Full data-geo="region-full">
             <Band />
           </Part.Full>
         </div>
@@ -208,9 +211,9 @@ const wrappers = isolatedExhibit({
       at("inset-text", 0, "inset-origin"),
       at("inset-full", 0, "inset-origin"),
       at("pl-full", 0, "pl-origin"),
-      // A rail region class is a region in the parts' terms too (the edge
+      // A region class (it pads and says the distance through the edge
       // protocol): a Full reaches its box edge, as it does a part region's.
-      at("rail-full", 0, "rail-box"),
+      at("region-full", 0, "region-box"),
       at("follow-full", 0, "follow-origin"),
       // A cell that does not span the region: a Full stays inside its cell.
       at("cell-full", 0, "cell-origin"),
@@ -489,17 +492,17 @@ function virtualRows(id: string, scrolled: boolean): Exhibit {
   });
 }
 
-// ── Rail compatibility: the old contract's children in a new region ───
+// ── Regions under the harness's kit ───────────────────────────────────
 //
 // Region exhibits: the harness supplies the children (its kit: a bare input,
 // button and text, a `display: contents` wrapper, a `part-at-text` follower
-// band and a `part-at-edge-pad` row) and asserts every one's content on the rail
-// the region published. So each new region is, in the old contract's terms, a
-// paid region: an unmigrated child does what it does in a document pane today.
+// band and a `part-at-edge-pad` row) and asserts every one's content on the
+// edge the region published (`edgeAlignment`): each part body is a paid
+// region, so a child that knows nothing lands on its text edge.
 const regions: Exhibit[] = [
   regionExhibit({
     id: "surface-parts/region-pane-flow",
-    label: "Pane flow body, as a rail region (harness kit)",
+    label: "Pane flow body, as a region (harness kit)",
     widths: PANE_WIDTHS,
     render: (children) => (
       <PaneStage bare>
@@ -509,7 +512,7 @@ const regions: Exhibit[] = [
   }),
   regionExhibit({
     id: "surface-parts/region-pane-page",
-    label: "Pane page body, as a rail region (harness kit)",
+    label: "Pane page body, as a region (harness kit)",
     widths: [360, 1400],
     render: (children) => (
       <PaneStage bare>
@@ -519,7 +522,7 @@ const regions: Exhibit[] = [
   }),
   regionExhibit({
     id: "surface-parts/region-panel",
-    label: "Panel body, as a rail region (harness kit)",
+    label: "Panel body, as a region (harness kit)",
     widths: PANEL_WIDTHS,
     render: (children) => (
       <PanelStage bare>
@@ -531,7 +534,7 @@ const regions: Exhibit[] = [
   }),
   regionExhibit({
     id: "surface-parts/region-card",
-    label: "Card body, as a rail region (harness kit)",
+    label: "Card body, as a region (harness kit)",
     widths: PANEL_WIDTHS,
     render: (children) => <Part.Card title="Card">{children}</Part.Card>,
   }),
@@ -570,9 +573,9 @@ function oldChildrenInvariants(id: string, text: number) {
   ];
 }
 
-const railOnEdge = isolatedExhibit({
-  id: "surface-parts/rail-on-edge",
-  label: "Old rail children on edge: in a Full, and in a fill pane body",
+const placementsOnEdge = isolatedExhibit({
+  id: "surface-parts/placements-on-edge",
+  label: "Followers and bleeds on edge: in a Full, and in a fill pane body",
   widths: PANE_WIDTHS,
   render: () => (
     <div>
@@ -949,7 +952,7 @@ export const proofExhibits: Exhibit[] = [
   virtualRows("surface-parts/virtual-rows", false),
   virtualRows("surface-parts/virtual-rows-scrolled", true),
   ...regions,
-  railOnEdge,
+  placementsOnEdge,
   cardHead,
   bars,
   cardBody,

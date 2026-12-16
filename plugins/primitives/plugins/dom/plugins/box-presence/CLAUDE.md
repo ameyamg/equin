@@ -2,7 +2,7 @@
 
 `generatesBox(el)`: is this element drawn as anything at all? The question a
 popover asks of its anchor (`ui-kit`'s anchor-lost rule), the adaptive bar of
-its row, the rail guard of the children it measures.
+its row, the layout harness of the children it measures.
 
 - `false` when the element left the document, is `display: contents`, or sits
   under `display: none` (itself or an ancestor, the `hidden` attribute
@@ -35,7 +35,6 @@ suites went red. So the read has one home:
     - `hints`
     - `primitives/adaptive-bar`
     - `primitives/css/layout-harness`
-    - `primitives/css/rail`
     - `primitives/css/ui-kit`
     - `primitives/dom/auto-scroll`
     - `primitives/dom/element-size/resize-loop-trace`

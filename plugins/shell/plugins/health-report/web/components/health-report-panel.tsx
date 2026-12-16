@@ -181,7 +181,7 @@ function ContributedRow({
 /**
  * The report's header strip — the merged dot and the verdict — drawn in the
  * popover's own `header` slot (sticky, its rule across the panel, its text on
- * the panel's text rail). Always drawn (the slot's strip is there either way):
+ * the rows' text edge). Always drawn (the slot's strip is there either way):
  * over the ordered rows once their order is known, else over every status the
  * probes have published — the same set, since one probe is mounted per
  * contributed row, which is what the button's dot merges too.

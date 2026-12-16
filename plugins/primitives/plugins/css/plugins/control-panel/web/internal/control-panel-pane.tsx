@@ -22,8 +22,8 @@ export interface ControlPanelPaneProps {
  *
  * It owns exactly three things and nothing else:
  *
- *  - The body (`ControlPanel`), which publishes the rail. It is the SAME rail
- *    the popover path publishes, and that is what makes a settings pane and a
+ *  - The body (`ControlPanel`), which pays the panel's inset. It is the SAME
+ *    inset the popover path pays, and that is what makes a settings pane and a
  *    filter popover line up pixel for pixel rather than merely look similar.
  *  - The `ControlPanel.Stack`, so `usePanelStack()` works and deep nesting has
  *    somewhere to go — a `Group` past the inline budget pushes rather than

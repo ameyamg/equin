@@ -2215,7 +2215,7 @@ function DataViewBodyInner<TRow>(
                 the view child (and its loading skeleton): virtualizer measurement
                 caches, inline editors, and local tree expand state are per-instance
                 and must not leak between two instances of the same view type. */}
-            {/* The surface's notice: above every body state, on the rail —
+            {/* The surface's notice: above every body state, on the text edge —
                 outside the measured rows box, so it is never taken for a row.
                 No spacing of its own: a notice with nothing to say renders
                 nothing and must leave no gap, so the notice owns its margin. */}

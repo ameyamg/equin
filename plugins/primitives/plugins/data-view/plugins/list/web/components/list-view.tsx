@@ -1418,7 +1418,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
   // Whether the surface windows: on every row it holds, across its sections.
   const surfaceWindowed = windowsSurface(sections, VIRTUALIZE_THRESHOLD);
   // One section's body: its rows — windowed past the threshold, else a plain
-  // `.map` — inside the section's `SectionBody` band, which pays the rail and
+  // `.map` — inside the section's `SectionBody` band, which pays the owed inset and
   // ends in the fold line, so the line's caption sits on the rows' own column.
   const renderSection = (
     section: DataViewSection<unknown>,
@@ -1532,7 +1532,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
       renderSection(shown[0]!, activeId, listed)
     ) : (
       // Grouped: the shared pinned/stacking group-header chrome. GroupedSections
-      // follows the ambient rail too, so header and body sit on one rail.
+      // pays the owed inset too, so header and body sit on one text edge.
       <GroupedSections
         sections={shown}
         collapsedSections={props.collapsedSections}

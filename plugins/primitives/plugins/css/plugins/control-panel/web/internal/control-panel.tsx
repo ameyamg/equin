@@ -3,10 +3,10 @@ import {
   MENU_LABEL_PAINT,
   MenuSurfaceProvider,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { useRailGuard } from "@plugins/primitives/plugins/css/plugins/rail/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 
 import type React from "react";
+import { useRef } from "react";
 
 import { useSectionStyle } from "./host";
 import { SETTINGS_HEADING, SETTINGS_PROSE } from "./settings-picks";
@@ -47,26 +47,22 @@ export interface ControlPanelProps {
  *
  * The inset is the first inversion, and it has ONE owner: this box applies it as
  * padding, so content that does nothing at all — a raw `<Input>` inside a
- * Section, a contributed `FieldRenderer`, a section label — lands on the rail
- * this box published. A `Row` is not an exception to that, it is the CANCELLING
- * case: it bleeds the rail back out so its fill reaches the panel's inner edge,
- * then re-inserts its own padding, landing its leading cell on the very rail it
- * cancelled. Nothing inherits AND pads.
+ * Section, a contributed `FieldRenderer`, a section label — lands on the icon
+ * rail this box's padding puts it on. A `Row` is not an exception to that, it is
+ * the CANCELLING case: it bleeds the inset back out so its fill reaches the
+ * panel's inner edge, then re-inserts its own padding, landing its leading cell
+ * on the very rail it cancelled. Nothing inherits AND pads.
  *
- * That is not a panel rule — it is the repo-wide rail contract, of which this
- * panel was the prototype: the model lives in
- * [`primitives/css/rail`](../../../rail/CLAUDE.md), the utilities that carry it
- * in `app.css`, and `cp-panel` is simply the region owner that publishes an
- * asymmetric pair. `useRailGuard` below is the same rule read back off the
- * rendered DOM in dev, so a child that pads on top of the panel's rail names
- * itself instead of merely looking a little indented.
+ * In the surface parts' terms the panel is a region
+ * ([`surface-parts`](../../../surface-parts/CLAUDE.md), "The edge protocol"):
+ * `cp-panel` in `app.css` pays an asymmetric pair and says it, so a row steps
+ * out by a distance it reads and names no panel.
  *
- * The rail is the ICON rail — the same x every row's icon, indicator and drag
- * handle begins at — and that is the correction v2 made: it used to be the TEXT
- * rail — an interior column of the row grid — so a search field
- * landed 26px right of the section label above it, the panel padded 62px left
- * against 12px right, and one leading glyph on one footer row moved every block
- * in the panel. Which leading tracks exist is now derived from what the panel
+ * The inset lands content on the ICON rail — the same x every row's icon,
+ * indicator and drag handle begins at — never the TEXT rail, an interior column
+ * of the row grid: there a search field would land 26px right of the section
+ * label above it, the panel would pad 62px left against 12px right, and one
+ * leading glyph on one footer row would move every block in the panel. Which leading tracks exist is now derived from what the panel
  * actually puts in them (`data-cp-handle` / `data-cp-icon` on the rows), so a
  * panel with no handles and no icons has neither column and its content sits
  * flush on one edge.
@@ -91,11 +87,7 @@ export function ControlPanel({
   className,
   children,
 }: ControlPanelProps) {
-  // The rail guard goes on THIS box because this is the publisher: `cp-panel`
-  // declares the rail here, and a rail is measured from its publisher's padding
-  // box. Attached one level down it would compare children against a rail whose
-  // origin it could not see.
-  const rootRef = useRailGuard<HTMLDivElement>("ControlPanel");
+  const rootRef = useRef<HTMLDivElement>(null);
   usePanelOverflowGuard(rootRef, ariaLabel);
   return (
     <div
@@ -166,12 +158,9 @@ export interface ControlPanelSectionProps {
  * lands on the panel's rail beside every row's leading cell, with no wrapper
  * here and no opt-in at the call site.
  *
- * The label is no exception, and it used to be the only one: it carried a
- * `cp-rail-icon` class that hung it BACK one column, because the panel's inset
- * was the text rail and the label wanted the icon rail. Now the inset IS the
- * icon rail, that offset computes to zero — so the class was deleted rather
- * than defaulted, and the label lands on one left edge with every icon,
- * indicator, drag handle and loose control in the panel by doing nothing.
+ * The label is no exception: the inset IS the icon rail, so the label lands
+ * on one left edge with every icon, indicator, drag handle and loose control
+ * in the panel by doing nothing.
  */
 export function ControlPanelSection({
   label,
@@ -280,7 +269,7 @@ export interface ControlPanelEmptyProps {
  * The "nothing here yet" line — on the panel's own rail, so it reads as part of
  * the section it closes rather than as loose prose floating in the panel.
  *
- * It carries NO rail class to get there. The panel's content box starts on that
+ * It carries NO class to get there. The panel's content box starts on that
  * rail (the inset-ownership rule in `app.css`), so this lands there by being
  * ordinary content — the same way a consumer's own `<Input>` does.
  */

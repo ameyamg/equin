@@ -24,7 +24,7 @@ export default [
     kind: "debt",
     task: "task-1795999952-4462c1",
     reason:
-      "Content inside Tasks' panes and cards that still states its own insets (padding or margin classes, rail-*, <Inset>). The surfaces themselves are parts; the rest of the app is linted.",
+      "Content inside Tasks' panes and cards that still states its own insets (padding or margin classes, <Inset>). The surfaces themselves are parts; the rest of the app is linted.",
   },
   {
     rule: "surface-parts:no-spacing-in-feature-css",

@@ -2,7 +2,7 @@
 
 The spacing ramp's **one declaration**: what the steps are, and what class each
 step-keyed `@utility` family gives each step. No components — `spacing` owns
-`<Stack>`/`<Inset>`, `rail` owns `railClass`; both read the ramp from here, as do
+`<Stack>`/`<Inset>` and reads the ramp from here, as do
 `column`, `cluster`, `inline`, `sticky`, `pin`.
 
 ## The scale
@@ -43,10 +43,8 @@ preset) may still name them, like any token.
 | `xl`  | 1.5rem      | `*-6`          |
 | `2xl` | 2rem        | `*-8`          |
 
-`core/`-only on purpose: `railClass()` lives in `rail/core`, and the boundary
-config's `core: ["core"]` means it can only reach another `core/`. Its own plugin
-rather than `spacing/core` because `rail` importing "spacing" to look up
-`rail-x-md` reads wrong.
+`core/`-only on purpose: the ramp is data, and a `core/` barrel is the one every
+runtime and every other plugin's `core/` may import.
 
 ## app.css is the source
 
@@ -57,12 +55,11 @@ declares its own families beside its own utilities):
 ```css
 /* @ramp steps: none 2xs xs xsm sm smd md lg xl 2xl */
 /* @ramp families: gap gap-x gap-y p px py pt pr pb pl */
-/* @ramp families: rail rail-x rail-y rail-owe */
 ```
 
 The classes are what actually exists; the TypeScript is derived — so a step in
 the union with no `@utility` behind it is unspellable. `space-ramp-gen.ts`
-requires every declared family to carry every declared step (14 × 10), and
+requires every declared family to carry every declared step (10 × 10), and
 `space-ramp-in-sync` fails otherwise. The reverse is deliberately unchecked:
 `p-chip`/`p-row`/`p-card` are legitimate non-ramp `p-` members.
 
@@ -120,7 +117,7 @@ only when another file happens to spell the same class. Pass the step to
 
 ## Plugin reference
 
-- Description: The spacing ramp's one declaration: the closed step set and the literal class each step-keyed @utility family gives each step, generated from app.css so a step that exists in TypeScript but has no @utility behind it is unspellable. Read by every consumer (Stack, Inset, Column, railClass, Sticky, Pin) instead of re-spelling the steps.
+- Description: The spacing ramp's one declaration: the closed step set and the literal class each step-keyed @utility family gives each step, generated from app.css so a step that exists in TypeScript but has no @utility behind it is unspellable. Read by every consumer (Stack, Inset, Column, Sticky, Pin) instead of re-spelling the steps.
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/density --space-2xl`
@@ -142,7 +139,6 @@ only when another file happens to spell the same class. Pass the step to
     - `primitives/css/grid`
     - `primitives/css/inline`
     - `primitives/css/pin`
-    - `primitives/css/rail`
     - `primitives/css/spacing`
     - `primitives/css/sticky`
     - `primitives/data-view`

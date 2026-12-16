@@ -9,7 +9,7 @@ Reference UI: prototype `proto-1791725279-9yramg` at its defaults
 ## Spacing: surface parts, no hand-picked inset
 
 The app is built from surface parts (`primitives/css/surface-parts`, its first
-pilot): feature code here states no padding, margin or `rail-*`
+pilot): feature code here states no padding, margin or placement
 (`surface-parts/no-spacing-in-feature`, no debt entry).
 
 - The side panel, the page overlay panel and the pick bar are `Part.Panel`s;
@@ -27,7 +27,7 @@ pilot): feature code here states no padding, margin or `rail-*`
 - Not on parts yet: the tag sidebar is a `Column inset` (a primitive's
   region flag), because the tag picker inside it (`tag-tree/picker`, not
   migrated) follows the edge that column says (`part-column`, the edge
-  protocol; no rail).
+  protocol).
 
 ## The screen (`web/components/places-screen.tsx`)
 

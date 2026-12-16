@@ -42862,9 +42862,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 236 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+            - Imported by: 235 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
               - `apps` ×73
-              - `primitives` ×37
+              - `primitives` ×36
               - `conversations` ×27
               - `page` ×26
               - `debug` ×11
@@ -42939,9 +42939,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `waitForNotBusy`
                   - `waitForScreenReady`
               - Cross-plugin:
-                - Imported by: 80 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
+                - Imported by: 79 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
                   - `apps` ×27
-                  - `primitives` ×14
+                  - `primitives` ×13
                   - `conversations` ×11
                   - `page` ×8
                   - `tasks` ×7
@@ -44084,14 +44084,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ui/tokens/color-palette --popover-foreground`
       - `ui/tokens/font-family --font-sans`
       - `ui/tokens/shadow --shadow-popover`
-    - Imported by: 21 plugins — full list in [`plugins/hints/REFERENCE.md`](../plugins/hints/REFERENCE.md)
-      - `apps` ×7
-      - `active-data` ×3
-      - `conversations` ×3
-      - `apps-core` ×2
+    - Imported by:
+      - `active-data/id-chip`
+      - `active-data/prototype`
+      - `active-data/show-me`
+      - `apps-core/app-launcher`
+      - `apps-core/phone-actions`
+      - `apps/deploy/site-reports`
+      - `apps/desktop/windows`
+      - `apps/home/app-cards`
+      - `apps/home/tour`
+      - `apps/prototypes/canvas`
+      - `apps/website/landing/screenshot`
+      - `apps/website/promo-film`
+      - `conversations/conversation-view/open-app`
+      - `conversations/conversation-view/push-and-exit`
+      - `conversations/conversations-view/data-view`
       - `debug/phone-audit`
       - `hints/help-menu`
-      - `primitives/css/rail`
       - `shell/global-action-bar`
       - `tasks/task-draft-form`
       - `wish`
@@ -57864,12 +57874,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape` ×2
           - `ui/tokens/font-family --font-mono`
           - `ui/tokens/shadow --shadow`
-        - Imported by: 94 plugins — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
+        - Imported by: 93 plugins — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
           - `page` ×62
           - `apps` ×16
           - `reports` ×4
           - `active-data` ×3
-          - `primitives` ×3
+          - `primitives` ×2
           - `tasks` ×2
           - `conversations/conversation-view/jsonl-viewer/tool-call/page-tools`
           - `debug/slow-ops`
@@ -61342,7 +61352,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `surface-parts/no-part-pane-in-feature` — `plugins/pane/web/components/pane-chrome.tsx`, `plugins/css/plugins/surface-parts` (sanctioned)
       - `surface-parts/no-spacing-in-feature` — `.` (sanctioned)
       - `surface-parts:no-spacing-in-feature-css` — `.` (sanctioned)
-      - `rail/no-rail-in-feature` — `.` (sanctioned)
       - `css:no-hand-built-shape:grid` — `.` (sanctioned)
       - `hover-reveal-safety/no-hand-hover-reveal` — `.` (sanctioned)
   - Plugins:
@@ -62408,12 +62417,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `line/no-raw-single-line-provider` — `web/internal/column.tsx` (sanctioned)
         - **`control-panel`** — The control-panel vocabulary: ControlPanel plus its closed set of members (Section, Subhead, Row, Setting, Block, Group, RuleList, RuleRow, Field, Footer, Empty, Stack, LabelMark) and its four surfaces: ControlPanelPopover (a menu of choices), ControlPanelPane (a settings pane), ControlPanelCard (a titled settings card under a gear — sections drawn as headings over prose) and ControlPanelForm (a record's fields as a form: label over description beside a control column aligned at every depth, nesting as tinted boxes). The container draws the hairlines, the row is a grid so every label starts at one x, selection has one language per meaning, and width is a role rather than a measurement.
           - Web:
-            - Uses: 29 symbols — full list in [`plugins/primitives/plugins/css/plugins/control-panel/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/control-panel/REFERENCE.md)
+            - Uses: 28 symbols — full list in [`plugins/primitives/plugins/css/plugins/control-panel/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/control-panel/REFERENCE.md)
               - `primitives/css/ui-kit` ×12
               - `primitives/dom/element-size` ×2
               - `primitives/row-actions` ×2
               - `primitives/css/fill.Fill`
-              - `primitives/css/rail.useRailGuard`
               - `primitives/css/selection-indicator.CheckboxIndicator`
               - `primitives/css/spacing.Stack`
               - `primitives/css/switch.SwitchIndicator`
@@ -62711,13 +62719,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MeasuredFixture`
               - `OracleResult`
             - Exports (values):
+              - `checkEdgeAlignment`
               - `checkLeftPack`
               - `checkNeverTruncatesWhenRoomy`
               - `checkNoClip`
               - `checkNoOverlap`
               - `checkOpticalCenter`
               - `checkPinnedRight`
-              - `checkRailAlignment`
               - `checkRigidIntegrity`
               - `checkTopPack`
               - `checkTruncatesTogether`
@@ -63043,39 +63051,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `radio/no-adhoc-radio` — `.` (sanctioned)
             - Exempted by: `primitives/css/radio-group` (0 debt)
         - **`radius`** — Corner-radius standard: the token-driven rounded-* scale and its enforcing lint rule (no-adhoc-radius).
-        - **`rail`** — Web half of the rail contract: useRailGuard, the dev-only structural guard a region owner attaches to its own box. It measures every child's content edge against the rail the region published and names whoever applied an inset on top of it — the double-inset that looks reasonable at every call site and is only visible as content indented twice.
-          - Web:
-            - Uses:
-              - `primitives/css/script-var.defineScriptVar`
-              - `primitives/dom/box-presence.generatesBox`
-            - Exports (values):
-              - `railEndVar`
-              - `railOwedEndVar`
-              - `railOwedStartVar`
-              - `railStartVar`
-              - `useRailGuard`
-          - Core:
-            - Uses:
-              - `primitives/css/space-ramp.rampClass`
-              - `primitives/css/space-ramp.SpaceStep`
-            - Exports (types): `RailSides`
-            - Exports (values):
-              - `RAIL_BLOCK_END_VAR`
-              - `RAIL_BLOCK_START_VAR`
-              - `RAIL_END_VAR`
-              - `RAIL_OWED_END_VAR`
-              - `RAIL_OWED_START_VAR`
-              - `RAIL_START_VAR`
-              - `RAIL_TEXT_END_VAR`
-              - `RAIL_TEXT_START_VAR`
-              - `railClass`
-          - Cross-plugin:
-            - Imported by: `primitives/css/control-panel`
-          - Exemptions:
-            - Exempts itself from: `rail:tokens-only-shrink` — `.` (sanctioned)
-            - Exempted by:
-              - `primitives` (0 debt)
-              - `ui` (0 debt)
         - **`resizable`** — Resizable panel groups in the ui-kit look (react-resizable-panels): ResizablePanelGroup, ResizablePanel and ResizableHandle.
           - Web:
             - Uses: `primitives/css/ui-kit.cn`
@@ -63197,9 +63172,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `defineScriptState`
         - **`script-var`** — Script-written CSS custom properties, declared with their reach: defineScriptVar({ name, reach: "self" }) is a var app.css declares non-inherited (its SCRIPT-VARS block: @property, syntax *, so var() fallbacks read as before — static, since registering one from script restyles the whole document) and a write restyles only its element; reach "subtree" keeps it inherited — descendants read it — with a written why. The handle sets, clears, reads and spreads it into a JSX style (style(value)); defineScriptVarFamily names a subtree family by prefix. The only spelling of a script write of a custom property (css-var-safety/no-raw-css-var-write); script-var:declarations keeps one literal declaration per name and the SCRIPT-VARS block in step with the self vars.
           - Cross-plugin:
-            - Imported by: 42 plugins — full list in [`plugins/primitives/plugins/css/plugins/script-var/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/script-var/REFERENCE.md)
-              - `primitives` ×17
+            - Imported by: 41 plugins — full list in [`plugins/primitives/plugins/css/plugins/script-var/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/script-var/REFERENCE.md)
               - `apps` ×16
+              - `primitives` ×16
               - `ui` ×2
               - `apps-core`
               - `config_v2/auto-merge`
@@ -63316,7 +63291,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `music/background`
               - `primitives/data-view/masonry`
               - `primitives/overlay/image-viewer`
-        - **`space-ramp`** — The spacing ramp's one declaration: the closed step set and the literal class each step-keyed @utility family gives each step, generated from app.css so a step that exists in TypeScript but has no @utility behind it is unspellable. Read by every consumer (Stack, Inset, Column, railClass, Sticky, Pin) instead of re-spelling the steps.
+        - **`space-ramp`** — The spacing ramp's one declaration: the closed step set and the literal class each step-keyed @utility family gives each step, generated from app.css so a step that exists in TypeScript but has no @utility behind it is unspellable. Read by every consumer (Stack, Inset, Column, Sticky, Pin) instead of re-spelling the steps.
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/density --space-2xl`
@@ -63338,7 +63313,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/grid`
               - `primitives/css/inline`
               - `primitives/css/pin`
-              - `primitives/css/rail`
               - `primitives/css/spacing`
               - `primitives/css/sticky`
               - `primitives/data-view`
@@ -63567,7 +63541,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks/background-supervisors/spend`
           - Exemptions:
             - Exempted by: `primitives/css/ui-kit` (0 debt)
-        - **`surface-parts`** — The surfaces feature code builds a screen from, none of which can state an inset (research/2026-11-27-global-surface-parts.md). Part.Pane (a pane's body, rendered by PaneChrome's layout prop, never written by hand: toolbar, footer, overlay, layout flow | page | fill), Part.Panel (popover, menu, dialog, sidebar, floating card: header, toolbar, media, footer, skin menu | card | popover (the skin InlinePopover draws), layout flow | fill) and Part.Card (a head, toolbar, footer, layout flow | fill; a card in a card is a well) own their bars and their body's inset; their look is the ui/tokens/surface-parts token group, set per app theme. In a body: Part.Full (a block edge to edge: a DataView, a table, media), Part.State (text standing in for content, on the text edge in every layout) and Part.StandIn (a state in place of a pane's whole body). No part takes className or a padding prop. Content inside a surface is written by the app; this plugin has no content parts, but shared components draw most of it (a DataView's gallery / list / masonry views, Grid, Scroll axis x, hover reveal, IconButton): use one before declaring a local part. Feature code states no inset and no rail class (lint surface-parts/no-spacing-in-feature).
+        - **`surface-parts`** — The surfaces feature code builds a screen from, none of which can state an inset (research/2026-11-27-global-surface-parts.md). Part.Pane (a pane's body, rendered by PaneChrome's layout prop, never written by hand: toolbar, footer, overlay, layout flow | page | fill), Part.Panel (popover, menu, dialog, sidebar, floating card: header, toolbar, media, footer, skin menu | card | popover (the skin InlinePopover draws), layout flow | fill) and Part.Card (a head, toolbar, footer, layout flow | fill; a card in a card is a well) own their bars and their body's inset; their look is the ui/tokens/surface-parts token group, set per app theme. In a body: Part.Full (a block edge to edge: a DataView, a table, media), Part.State (text standing in for content, on the text edge in every layout) and Part.StandIn (a state in place of a pane's whole body). No part takes className or a padding prop. Content inside a surface is written by the app; this plugin has no content parts, but shared components draw most of it (a DataView's gallery / list / masonry views, Grid, Scroll axis x, hover reveal, IconButton): use one before declaring a local part. Feature code states no inset (lint surface-parts/no-spacing-in-feature).
           - Web:
             - Uses:
               - `primitives/collapsible.FoldMotion`
@@ -63618,7 +63592,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/background/catalog`
               - `ui/theme-engine/theme-customizer`
           - Exemptions:
-            - Exempts itself from: `rail:tokens-only-shrink` — `exhibits/internal/protocol-parity.tsx` (sanctioned)
             - Exempted by:
               - `active-data` (6 debt)
               - `apps-core` (1 debt)
@@ -64158,7 +64131,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `surface/no-adhoc-surface` — `web/components/ui` (sanctioned)
               - `viewport-overlay/no-adhoc-viewport-overlay` — `web/components/ui` (sanctioned)
               - `kept-state/no-raw-text-input` — `web/components/ui/textarea.tsx` (sanctioned)
-              - `rail:tokens-only-shrink` — `web/theme/app.css` (sanctioned)
           - Core:
             - Exports (types):
               - `ClassName`
@@ -66087,7 +66059,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `hints`
               - `primitives/adaptive-bar`
               - `primitives/css/layout-harness`
-              - `primitives/css/rail`
               - `primitives/css/ui-kit`
               - `primitives/dom/auto-scroll`
               - `primitives/dom/element-size/resize-loop-trace`
@@ -80384,7 +80355,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
   - Exemptions:
     - Exempts itself from:
       - `surface-parts/no-spacing-in-feature` — `.` (sanctioned)
-      - `rail/no-rail-in-feature` — `.` (sanctioned)
       - `hover-reveal-safety/no-hand-hover-reveal` — `.` (sanctioned)
   - Plugins:
     - **`breadcrumb-separator`** — Breadcrumb-separator region (chevron / slash). Contributes its variant-region host into BreadcrumbSlots.Separator.

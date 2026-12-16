@@ -75,19 +75,6 @@ describe("manifestsAbove", () => {
     ]);
     expect(manifestsAbove(debt("a").target)).toEqual([debt("a").manifest]);
   });
-
-  test("holds a local part of the rail rule: a local part is no way to a rail class", () => {
-    const railPart: ResolvedExemption = {
-      ...debt("a"),
-      rule: "rail/no-rail-in-feature",
-      kind: "local-part",
-      part: "Strip",
-      tried: [{ part: "primitives/css/grid", lacks: "l" }],
-    };
-    expect(
-      heldExemptions([railPart], new Set(["rail/no-rail-in-feature"])),
-    ).toEqual([railPart]);
-  });
 });
 
 describe("the ratchet across plugin moves", () => {

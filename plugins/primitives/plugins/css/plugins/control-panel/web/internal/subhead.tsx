@@ -29,7 +29,7 @@ export interface ControlPanelSubheadProps {
  *
  * And it is NOT a field label: that rung names ONE control and is drawn in a
  * row's label cell, on the TEXT rail. This names a RUN, which is the band label's
- * side of invariant #1's split — so it carries no rail class at all and lands on
+ * side of invariant #1's split — so it carries no class of its own and lands on
  * whatever region hosts it by doing nothing, beside the band label above it and an
  * icon column back from the labels below. Gated by the `subhead-rail` fixture
  * rather than by this paragraph.

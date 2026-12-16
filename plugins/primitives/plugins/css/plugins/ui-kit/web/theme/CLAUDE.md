@@ -60,46 +60,47 @@ surface co-publishes both — see the `:root, [data-theme-scope]` defaults here,
 | `--hover-fill` | `bg-hover-fill` | *a visible step off my background*, for a control highlighting **inside** me |
 | `--selected-fill` | `bg-selected-fill` | *the current row's fill on me* — the palette's `--selected` on the canvas, a popover's `popoverSelected` in a menu |
 
-**Geometry roles** — the rail: where the things inside me start. Published by
-the `rail-*` utilities in `app.css` (see the RAIL section there, and
-[`primitives/css/rail`](../../../rail/CLAUDE.md) for the model).
+**Geometry roles** — the edge protocol: where the edges of the region I sit in
+are. Published by every box that opens a region (the surface parts, the
+`part-*` region classes in `app.css`, the control panel) and read through the
+placements (`part-at-text`, `part-at-edge-pad`, `part-at-edge-text`,
+`part-at-row-text`). The model:
+[`surface-parts`](../../../surface-parts/CLAUDE.md), "The edge protocol".
 
-| var | published by | means |
-|---|---|---|
-| `--rail-start` / `--rail-end` | `rail-<step>`, `rail-x-`, `rail-owe-` | the inline inset **already applied** between a child's content and my edge |
-| `--rail-owed-start` / `--rail-owed-end` | same three | the inline inset a follower must **still apply itself** — `0` from the paying classes, the step from `rail-owe-` |
-| `--rail-block-start` / `--rail-block-end` | `rail-<step>`, `rail-y-` | *my block padding*, per edge. Read by nothing: the same classes say it as `--part-out-block-*` (below) |
+| var | means |
+|---|---|
+| `--part-out-edge-start` / `-end` | how far OUT the region's edge is from my content edge: the inset **already applied** on this box's region, what a bleed steps out by (`part-at-edge-pad`, a `Full`, a bleeding table) |
+| `--part-out-fill-start` / `-end` | how far out the region's fill edge is (where a row's hover fill would start) |
+| `--part-owed-start` / `-end` | the inline inset a follower must **still apply itself**: `0` in a region that paid, the surface's text distance in one that owes (a `fill` body, the sidebar, a bare pane). What `part-at-text` pays |
+| `--part-out-block-start` / `-end` | the block distance (below) |
+| `--part-text-indent-start` / `-end` | how far in the rows' TEXT is from the content edge in a row host (a menu body, a picker body, `Column inset`): the row pad, else 0. What `part-at-row-text` pays |
+| `--part-end` | `closed` (content ends at a box edge) or `open` (a pane body that runs on) |
 
-**`--rail-start` is what a bleeder cancels; `--rail-owed-*` is what a follower
-still pays.** They are two questions, and one number cannot answer both: in the
-inverted topology (data-view — the bands inset themselves, the container does
-not) a container that pads *and* publishes a non-zero rail is telling every band
-inside it to pay again, which doubles the inset. A follower (`part-at-text`)
-reads what is owed from the surface parts' edge protocol (`--part-owed-*`,
-which every rail class publishes beside the rail's pair); a bleed (`part-at-edge-pad`, legacy name `rail-bleed`) reads the protocol's
-step-out distance (`--part-out-edge-*`): what was applied on its own box, 0 in an owing region.
+**Out-edge is what a bleed cancels; owed is what a follower still pays.** They
+are two questions, and one number cannot answer both: in the inverted topology
+(data-view — the bands inset themselves, the container does not) a container
+that pads *and* says the same distance is owed tells every band inside it to
+pay again, which doubles the inset. So a region that pads says out-edge = its
+pad and owed 0; a region that owes (`part-sidebar`) says out 0 and owed = its
+inset. A padding utility resets the protocol on the sides it pads (out 0,
+owed 0): a padder is no region. The few that only make room beside the
+content say `inherit` for what is owed (listed in surface-parts' doc).
 
-A floating panel's body publishes none of these (`OverlayPanel`: every
-menu, listbox, popover, dialog, sheet and card tooltip is a part: `part-menu`,
-`part-popover`, `part-dialog`, …). It sets them to `initial` and says its
-block padding as `--part-out-block-start` / `-end` and its rows' text indent
-as `--part-text-indent-start` / `-end`.
+Floors: a pane root, `Part.Pane`'s box and an exhibit stage wear
+`part-owed-floor` (owed = `var(--pane-inset, var(--chrome-pad-x))`); `:root`
+and a theme scope outside every surface owe the chrome pad; a theme scope
+inside a surface inherits what that surface says.
 
-**The block distance** (`--part-out-block-*`) is the edge protocol's block
-half, and the only block number anything reads: every box that pads a region
-on the block axis says it (a panel body, a part region, and each rail block
-class beside its `--rail-block-*`). It exists for `scroll-edge-fade`'s sticky edge strips: a sticky inset
+**The block distance** (`--part-out-block-*`) is the protocol's block half, and
+the only block number anything reads: every box that pads a region on the block
+axis says it (a panel body, a part region, the `part-*` region classes). It
+exists for `scroll-edge-fade`'s sticky edge strips: a sticky inset
 resolves against the **content** box, so a strip at `top: 0` parks the host's
 block padding short of the visible inner edge and scrolled content re-emerges
 unfaded in the last few pixels. The strip has to know a length the padding class
 alone cannot tell it. Per edge, not one shared number — a host with asymmetric
-block padding would otherwise have one of its two strips silently wrong.
-
-Unlike the colour pair, the rail vars have **no `:root` default**, and must not
-gain one: every read carries its own fallback (`var(--rail-start, 0px)`), the
-floor chain `part-owed-floor` evaluates ends on the chrome pad, and a `0px`
-default would make all of them dead code — every pane would go flush. "Nobody opened a region here" must stay
-distinguishable from "someone opened one of width zero".
+block padding would otherwise have one of its two strips silently wrong. It is
+unregistered, so "nobody padded" stays unset and each reader's fallback applies.
 
 `--hover-fill` exists because a **transparent** control has no surface of its own:
 `Button variant="ghost"` used to hover to the fixed `bg-muted`, which is
@@ -110,8 +111,8 @@ surface color onto itself and read as *no hover at all* — while the
 so one row highlighted in two different ways. Following `--hover-fill` makes the
 two identical **by construction** rather than by matching hardcoded classes.
 
-Consequences when adding a **colour** role (the rail is per-region by
-construction, so none of these apply to it):
+Consequences when adding a **colour** role (the edge protocol is per-region
+by construction, so none of these apply to it):
 
 - **Publish both together.** A new tinted surface that sets a background and
   neither var inherits the *enclosing* surface's — the hover/mask silently
@@ -177,9 +178,10 @@ real padding.
 
 **But a utility that PUBLISHES what it applies must also name the per-edge
 groups** — closure widens up and down, never sideways into a narrower neighbour,
-so without `pt` a later `pt-2` sits beside `rail-lg` and `--rail-block-start`
-advertises a number `padding-top` no longer applies. Hence
-`sg-rail excludes: p px py pt pr pb pl`, while non-publishing `sg-pad` stays at
+so without `pt` a later `pt-2` sits beside `part-popover` and
+`--part-out-block-start` advertises a number `padding-top` no longer applies.
+Hence `sg-part excludes: p px py pt pr pb pl` (and `sg-part-x excludes: px pr
+pl` for a part that pads only the inline axis), while non-publishing `sg-pad` stays at
 `excludes: p` so `p-card px-2` can legitimately keep both.
 
 `under: <builtin…> -- <reason>` is the one-directional escape (the built-in is

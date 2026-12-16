@@ -28,6 +28,13 @@ describe("paddersWithoutReset", () => {
     ).toEqual(["body"]);
   });
 
+  test("a region on one side says that side's own padding (its longhand)", () => {
+    const group = (edge: string) =>
+      `@utility group { padding-inline-start: var(--a); --part-out-fill-start: 0px; --part-out-edge-start: ${edge}; --part-owed-start: 0px; }`;
+    expect(paddersWithoutReset(group("var(--a)"))).toEqual([]);
+    expect(paddersWithoutReset(group("var(--b)"))).toEqual(["group"]);
+  });
+
   test("an inline padder that resets passes", () => {
     const css = `@utility px-md { padding-left: 1rem; padding-right: 1rem; ${RESET} }`;
     expect(paddersWithoutReset(css)).toEqual([]);
@@ -71,10 +78,10 @@ describe("paddersWithoutReset", () => {
         `@utility pad-only { ${KEEP} padding-inline: var(--part-out-edge-start) var(--part-out-edge-end); }`,
       ),
     ).toEqual(["pad-only"]);
-    // Steps out by one number and pads back another (the rail's).
+    // Steps out by one number and pads back another.
     expect(
       paddersWithoutReset(
-        `@utility mixed { ${KEEP} margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end)); padding-inline: var(--rail-start) var(--rail-end); }`,
+        `@utility mixed { ${KEEP} margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end)); padding-inline: var(--other-start) var(--other-end); }`,
       ),
     ).toEqual(["mixed"]);
     // A second padding declaration could override the pad.
@@ -178,27 +185,6 @@ describe("paddersWithoutReset", () => {
     expect(
       paddersWithoutReset(`@utility odd { padding-inline: 0 1rem; ${END} }`),
     ).toEqual([]);
-  });
-
-  test("a rail region class publishes its rail instead of resetting", () => {
-    const region = `--rail-start: 1rem; --rail-end: 1rem; padding-inline: var(--rail-start) var(--rail-end);`;
-    expect(
-      paddersWithoutReset(
-        `@utility rail-lg { ${region} --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); }`,
-      ),
-    ).toEqual([]);
-    // Any other number is not a publication.
-    expect(
-      paddersWithoutReset(
-        `@utility rail-lg { ${region} --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 1rem; --part-out-edge-end: var(--rail-end); }`,
-      ),
-    ).toEqual(["rail-lg"]);
-    // Nor is the other side's rail.
-    expect(
-      paddersWithoutReset(
-        `@utility rail-lg { ${region} --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-end); --part-out-edge-end: var(--rail-end); }`,
-      ),
-    ).toEqual(["rail-lg"]);
   });
 
   test("block-only padding and a comment about padding are not padders", () => {

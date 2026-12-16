@@ -106,7 +106,7 @@ export interface ToolbarParts {
  *
  * The host's band also pays the surface's inline inset for the arrangement
  * (the `text` placement): `component` hands over bare content and states no
- * inset of its own — no padding, no rail class. Only an {@link overlay}
+ * inset of its own — no padding, no placement class. Only an {@link overlay}
  * arrangement, whose band floats and pays nothing, insets its own cards.
  */
 export interface ToolbarArrangement {

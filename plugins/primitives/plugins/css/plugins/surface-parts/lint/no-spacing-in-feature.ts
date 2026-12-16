@@ -35,10 +35,6 @@ const createRule = lintRuleCreator(import.meta.url);
  * template. A per-site `eslint-disable` of this rule is not counted anywhere
  * either.
  *
- * A `rail-*` class and `railClass()` are refused by a rule of their own,
- * `rail/no-rail-in-feature`, with its own debt list: a debt entry of this
- * rule (a file of hand-written content padding) does not let a rail class in.
- *
  * `gap` is not spacing in this sense: it has one owner by construction (the
  * container) and stays (`<Stack gap>`, `gap-*`).
  *
@@ -125,7 +121,6 @@ export default function buildRule({
           'Draw content with a shared component first: records as cards or rows are a DataView (gallery: cover, title, line2, hover actions, a primary round action; list; masonry), a card grid is `<Grid minCellWidth>`, a sideways strip `<Scroll axis="x">`, hover controls `useHoverReveal` / `hoverRevealTarget`, a round icon button `<IconButton shape="pill">`, a tinted note, tile or hero `<Part.Card wash>` (more: the exhibits catalog and each plugin\'s CLAUDE.md reference). ' +
           "Only a component none of them draws that needs an inset of its own (a row, a note, a tile) is a local part, naming what was tried in `tried`: " +
           'a file of its own, declared in this plugin\'s exempt/index.ts (`kind: "local-part"`, `part: "<Name>"`, and `tried`: the shared parts you weighed, each with what it lacks). ' +
-          "Do not write a `rail-*` class to get the inset back: the rail is private to primitives (rail/no-rail-in-feature). " +
           "Recipes to copy: the `surface-parts/recipe-*` exhibits. See plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md.",
       },
     },

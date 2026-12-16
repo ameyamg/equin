@@ -402,14 +402,13 @@ describe("ControlPanel — the container draws the hairline", () => {
         </ControlPanel.Section>
       </ControlPanel>,
     );
-    // jsdom applies no stylesheet, so this reads what `useRailGuard` reads off a
-    // live panel: the classes the member DECLARES. A sub-head names a RUN, which
+    // jsdom applies no stylesheet, so this reads the classes the member DECLARES. A sub-head names a RUN, which
     // is the eyebrow's rung, and it reaches the panel's content edge by carrying
     // nothing at all — the same way `Empty` does. The rendered geometry is
     // `fixtures/control-panel/subhead-rail`'s job.
     const classes = screen.getByText("Build").className.split(/\s+/);
     expect(classes.filter((c) => /^-?p[xls]-/.test(c))).toEqual([]);
-    expect(classes.filter((c) => c.startsWith("rail-"))).toEqual([]);
+    expect(classes.filter((c) => /^part-(at|inset)-/.test(c))).toEqual([]);
   });
 
   it("keeps the panel stack out of the layout, so ONE box spaces the bands", () => {
@@ -931,7 +930,7 @@ describe("ControlPanel.Group — the host owns the presentation", () => {
         </ControlPanel.Section>
       </ControlPanelPane>,
     );
-    // Depth 0 is inline — a nested rail region, not a margin.
+    // Depth 0 is inline — a nested region, not a margin.
     const region = container.querySelector(".cp-group[data-inline]");
     expect(region).not.toBeNull();
     // Depth 1 is past the pane's budget, so it falls back to a drill row rather

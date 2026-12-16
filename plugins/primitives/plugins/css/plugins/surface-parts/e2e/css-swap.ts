@@ -25,8 +25,8 @@
 //
 // `--alias` (repeatable) is for a class this build RENAMED in the DOM: the
 // base's sheets do not know the new name, so every box wearing it would read
-// as moved. With `--alias part-at-edge-pad=rail-bleed`, every selector of the
-// base's sheets that names `.rail-bleed` also matches `.part-at-edge-pad`: the
+// as moved. With `--alias new-name=old-name`, every selector of the
+// base's sheets that names `.old-name` also matches `.new-name`: the
 // swap then compares the new class's declarations against what the base gave
 // the old class on the same element.
 //

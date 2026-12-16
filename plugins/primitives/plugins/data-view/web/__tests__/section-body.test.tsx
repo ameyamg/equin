@@ -82,7 +82,7 @@ describe("SectionBody — fold line", () => {
   });
 });
 
-// The alignment contract: the band pays the rail ONCE, and the fold line is a row
+// The alignment contract: the band pays the owed inset ONCE, and the fold line is a row
 // INSIDE it that pays none of its own — so it lands where the band's entries
 // land. A fold line carrying `part-at-text` itself is what drew it one row pad
 // left of the list rows it closed.

@@ -4,7 +4,7 @@ import { DataTable } from "../internal/data-table";
 import type { ColumnDef, DataTablePresentation } from "../internal/types";
 
 // The `soft` look (token-sized borderless rows, a hairline between them, a
-// picked / cased header, the frame on the rail) — and the grid look it must
+// picked / cased header, the frame on the text edge) — and the grid look it must
 // leave exactly as it was.
 
 type Row = { id: string; n: number };
@@ -81,7 +81,7 @@ describe("DataTable soft presentation", () => {
     );
   });
 
-  it("puts the box on the rail and owes its contents none", () => {
+  it("puts the box on the text edge and owes its contents none", () => {
     renderTable("soft");
     const box = document.querySelector<HTMLElement>('[data-part="t"]')!;
     // The box stands on what the surface still owes (a margin).

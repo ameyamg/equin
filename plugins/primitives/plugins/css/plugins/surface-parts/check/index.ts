@@ -18,16 +18,15 @@ import { CSS_RULE } from "./rules";
 /**
  * `surface-parts:padders-reset` — every `@utility` of the app stylesheet that
  * pads on the inline axis also resets the surface parts' step-out distances on
- * each side it pads, or, when it is a rail region class, publishes them.
+ * each side it pads, or, when it is a region, says the padding it applies.
  *
  * A part on `fill` or `edge` steps out of its region by the distance the
  * region declared. A box that pads without being a region must zero that
- * distance for what is inside it, or a part below it overhangs the box (the
- * rail's second trap). The padding utilities carry the reset themselves, so a
- * padder that forgets has no spelling among them — as long as a utility added
- * later carries it too, which is what this check holds. A rail region class
- * (`rail-lg`, `cp-panel`) is a region: it publishes its rail as the distance
- * (`--part-out-edge-<side>: var(--rail-<side>)`), the one other value allowed.
+ * distance for what is inside it, or a part below it overhangs the box. The
+ * padding utilities carry the reset themselves, so a padder that forgets has
+ * no spelling among them — as long as a utility added later carries it too,
+ * which is what this check holds. A region written as a utility (`part-menu`,
+ * `cp-panel`) says, to the letter, the padding it applies as the distance.
  *
  * The same holds for what is OWED (`--part-owed-<side>`, the inset nobody
  * applied yet): a padder moved its content in, so it says nothing is owed
@@ -45,7 +44,7 @@ import { CSS_RULE } from "./rules";
 const paddersReset: Check = {
   id: "surface-parts:padders-reset",
   description:
-    "every inline-padding @utility in app.css resets (or, a rail region class, publishes) the surface parts' step-out distances on each side it pads (--part-out-fill-start/-end, --part-out-edge-start/-end), and says what is still owed inside it (--part-owed-start/-end)",
+    "every inline-padding @utility in app.css resets (or, a region, says its own padding as) the surface parts' step-out distances on each side it pads (--part-out-fill-start/-end, --part-out-edge-start/-end), and says what is still owed inside it (--part-owed-start/-end)",
   async run(): Promise<CheckResult> {
     const root = await getWorktreeRoot();
     const css = readFileSync(join(root, APP_STYLESHEET_PATH), "utf8");
@@ -69,7 +68,7 @@ const paddersReset: Check = {
     return {
       ok: false,
       message: `these @utility blocks pad a side of the inline axis without resetting or publishing the surface parts' step-out distances of that side: ${missing.join(", ")}${owedMessage === "" ? "" : `; ${owedMessage}`}`,
-      hint: `${owing.length === 0 ? "" : `${owedHint} `}For each side padded (start: left / inline-start; end: right / inline-end), add "--part-out-fill-<side>: 0px; --part-out-edge-<side>: 0px;" in the block that pads, in ${APP_STYLESHEET_PATH} (see "PART RESET" there). A padder that does not reset lets a Full below it overhang it. A rail region class publishes instead: "--part-out-edge-<side>: var(--rail-<side>)". A box that steps out by var(--part-out-edge-<side>) and pads back exactly that says inherit for both. A box that reads the distance on itself and pads by another number (a control panel's row) says inherit for both and is named in a \":where(.<name>) > *\" rule that resets them to 0px.`,
+      hint: `${owing.length === 0 ? "" : `${owedHint} `}For each side padded (start: left / inline-start; end: right / inline-end), add "--part-out-fill-<side>: 0px; --part-out-edge-<side>: 0px;" in the block that pads, in ${APP_STYLESHEET_PATH} (see "PART RESET" there). A padder that does not reset lets a Full below it overhang it. A region written as a utility says its own padding instead: "--part-out-edge-<side>" is, to the letter, the value its padding-inline gives that side. A box that steps out by var(--part-out-edge-<side>) and pads back exactly that says inherit for both. A box that reads the distance on itself and pads by another number (a control panel's row) says inherit for both and is named in a \":where(.<name>) > *\" rule that resets them to 0px.`,
     };
   },
 };

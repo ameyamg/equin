@@ -32,7 +32,7 @@ export function BackupPanel({ selectedRunId }: BackupPanelProps) {
   const { mutate: triggerBackup, isPending } = useEndpointMutation(runBackup);
   return (
     // One block of the pane's page column (`layout="page"`): the pane part
-    // pays the inset and publishes the rail the DataView's bands follow.
+    // pays the inset and says it through the edge protocol the DataView's bands read.
     <Stack gap="xl">
       <Stack gap="xs">
         <Stack direction="row" gap="md" align="center" justify="between">

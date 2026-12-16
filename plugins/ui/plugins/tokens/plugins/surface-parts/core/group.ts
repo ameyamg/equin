@@ -8,7 +8,7 @@ import { defineTokenGroup } from "@plugins/ui/plugins/theme-engine/core";
  * (`surfacePartsGroup.fragment(…)`) and its structure stays every app's.
  *
  * **Every default is what real screens drew before the parts reached them**:
- * the pane values are the `rail-lg` body wrapper Tasks' panes wrote by hand,
+ * the pane values are the `lg` body wrapper Tasks' panes wrote by hand,
  * the card values are `section-card`'s. A theme that leaves the group out
  * changes nothing.
  */

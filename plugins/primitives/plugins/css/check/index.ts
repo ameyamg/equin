@@ -102,7 +102,6 @@ const NOT_A_LAYOUT_MECHANIC: Record<string, string> = {
   radius: "a token standard (corner radius) + its own lint rule",
   resizable:
     "a third-party control (react-resizable-panels: a user-draggable split) in the ui-kit look, used by one surface — its own plugin so the package loads only where it is drawn; the layout it holds is still composed with the advertised primitives",
-  rail: "a dev-only guard on who owns a region's content edge — an inset audit, not a box to reach for",
   "selection-indicator": "checkbox/radio glyph boxes — leaves",
   slider:
     "a form control (a themed range input) — a leaf, and a sibling of `switch` and `radio-group` above. It takes a `className` for its own width the way any leaf does; nothing about it arranges other boxes.",

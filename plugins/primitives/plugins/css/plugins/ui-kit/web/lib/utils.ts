@@ -18,9 +18,9 @@ import {
 // therefore needs BOTH entries to be mutually exclusive with a built-in; with only
 // one, base-classes-first / caller-className-last (the repo's dominant order)
 // leaves both classes alive and the CSS cascade decides. That is a real lie for a
-// utility that publishes what it applies: `cn("px-md", "rail-lg")` used to keep
-// both, so the element advertised `--rail-start: lg` while actually being padded
-// `md`. `excludes:` emits both directions.
+// utility that says what it applies: `cn("px-md", "part-dialog")` keeping both
+// would leave the element saying the dialog's distance while being padded `md`.
+// `excludes:` emits both directions.
 const DEFAULT_CONFIG = getDefaultConfig();
 const DEFAULT_CONFLICTS: Record<string, readonly string[]> =
   DEFAULT_CONFIG.conflictingClassGroups;

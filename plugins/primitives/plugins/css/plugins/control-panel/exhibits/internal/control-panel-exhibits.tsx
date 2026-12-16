@@ -155,7 +155,7 @@ export const controlPanelExhibits: Exhibit[] = [
   // A region exhibit (`regionExhibit`) hands the harness a HOLE instead: it says only "this box
   // opens a region", and `REGION_CHILDREN` decides what goes in it — a bare
   // input, a bare button, bare prose, a `display: contents`-wrapped
-  // contribution, a `rail-follow` band, a `rail-bleed` row. Adding a member
+  // contribution, a `part-at-text` band, a `part-at-edge-pad` row. Adding a member
   // there re-gates this panel with no edit here, which is what turns
   // "any new fixture must render something other than a Row" from a sentence
   // asking authors to remember into something they cannot get wrong.
@@ -163,14 +163,15 @@ export const controlPanelExhibits: Exhibit[] = [
   // The children go inside a `Section` because that is how content actually
   // reaches a panel, and because the band is claimed to be inset-transparent:
   // `cp-panel` is the one box that pays, `cp-band` adds nothing, so a child
-  // lands on the rail through it by doing nothing at all. Both halves of that
+  // lands on the panel's edge through it by doing nothing at all. Both halves of that
   // claim are under test here.
   //
   // Swept at every width ROLE (262 / 320 / 524) like everything else in this
-  // file: a panel is only ever one of those widths, and `cp-panel`'s rail is an
+  // file: a panel is only ever one of those widths, and `cp-panel`'s inset is an
   // asymmetric `calc()` pair (chrome pad + icon rail on the start, chrome pad +
   // row pad on the end) rather than a step off the ramp — so this is also the
-  // fixture that proves a hand-built rail publishes what it actually applies.
+  // fixture that proves a hand-built region says (`--part-out-edge-*`) what it
+  // actually applies.
   regionExhibit({
     id: "control-panel/region",
     label: "Panel region",
@@ -186,7 +187,7 @@ export const controlPanelExhibits: Exhibit[] = [
   //
   // `ControlPanelPane` opens a region too — the SAME one, which is the whole
   // claim: a pane and a popover align pixel for pixel because both publish the
-  // rail from one `cp-panel`, not because two surfaces were tuned to look alike.
+  // edge from one `cp-panel`, not because two surfaces were tuned to look alike.
   // A region fixture cannot scope its own children, so the same `REGION_CHILDREN`
   // kit re-gates both hosts and a member added there re-gates both with no edit
   // here.
@@ -393,11 +394,11 @@ export const controlPanelExhibits: Exhibit[] = [
   //
   // The other side of the split `block-label-rail` gates. A `Subhead` labels a
   // run of rows rather than one control, so it belongs on the eyebrow's rung —
-  // the panel's own content edge — and carries no rail class to get there. The
-  // failure it exists to catch is the member acquiring an inline padding of its
-  // own (it shipped as hand-rolled `px-2xs` typography in data-view, 4px past
-  // the rail), which no rail guard sees because the heading is a grandchild of
-  // the panel root rather than a direct child.
+  // the panel's own content edge — and carries no placement class to get there.
+  // The failure it exists to catch is the member acquiring an inline padding of
+  // its own (it shipped as hand-rolled `px-2xs` typography in data-view, 4px past
+  // the panel's edge), which a check of the panel's direct children would not
+  // see because the heading is a grandchild of the panel root.
   //
   // Again a panel WITH an icon column: without one the eyebrow's rail and a row
   // label's are the same x, and a sub-head that drifted onto the field-label

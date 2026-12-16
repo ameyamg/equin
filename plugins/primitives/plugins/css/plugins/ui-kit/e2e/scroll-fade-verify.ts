@@ -276,7 +276,7 @@ async function panelGeometry(
   if (!box) throw new Error("panelGeometry: panel has no box");
   const css = await panel.evaluate((el) => {
     // Resolve the custom properties to PIXELS by laying them out, never by
-    // parsing their text: `--scroll-fade-h` is `2.5rem` and the rail vars are
+    // parsing their text: `--scroll-fade-h` is `2.5rem` and the block distances are
     // themselves `var()`s onto a spacing token, so `parseFloat` on the computed
     // value reads 2.5 and NaN respectively — an 18px band that never reaches
     // past the solid plateau, and assertions that then measure nothing.

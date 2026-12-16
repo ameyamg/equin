@@ -293,7 +293,7 @@ function CommandRow({
       aria-selected={isActive}
       className={cn(
         // `px-sm` is the row's OWN pad, inside its own fill — not a second copy
-        // of the panel's rail, which the list above already inherits.
+        // of the panel's inset, which the list above already sits inside.
         "cursor-pointer gap-sm rounded-md px-sm py-xs text-body",
         isActive && "bg-accent text-accent-foreground",
       )}

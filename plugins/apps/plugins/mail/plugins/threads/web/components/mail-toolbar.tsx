@@ -24,9 +24,9 @@ import {
 /**
  * The list's reading column: the DataView's `measure`, so the rows are drawn
  * in it; the toolbar centres the search box on the same column through
- * `--dv-measure`. The rows' bands pay the rail inside the column
+ * `--dv-measure`. The rows' bands pay the owed inset inside the column
  * (`part-at-text`, the chrome pad here), so the column is the prototype's
- * 860px day cards plus that rail on each side — and the toolbar's row pays
+ * 860px day cards plus that inset on each side — and the toolbar's row pays
  * nothing (the DataView's band paid the surface's inset around the whole
  * toolbar), so its column is the cards' own width ({@link MAIL_COLUMN}): the
  * search box is exactly as wide as the cards, in a wide window and in one
@@ -35,7 +35,7 @@ import {
 export const MAIL_MEASURE = "calc(53.75rem + 2 * var(--chrome-pad-x))";
 
 /** The toolbar's content on the cards' column: the body's measure
- *  (`DataViewProps.measure`) less the rail its bands pay on each side. */
+ *  (`DataViewProps.measure`) less the inset its bands pay on each side. */
 const MAIL_COLUMN =
   "mx-auto w-full max-w-[calc(var(--dv-measure)-2*var(--chrome-pad-x))]";
 

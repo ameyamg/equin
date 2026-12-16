@@ -14,9 +14,9 @@ The surfaces feature code builds a screen from
   [`research/2026-12-05-global-edge-spacing-census.md`](../../../../../../research/2026-12-05-global-edge-spacing-census.md)),
   but shared components draw most content already: reach for them before
   writing your own (**Shared content first**, below).
-- **Feature code writes no padding and no rail class.** The rail
-  ([`css/rail`](../rail/CLAUDE.md)) is what primitives are built on; the parts
-  publish it for them. Two lints hold this (below).
+- **Feature code writes no padding.** Every surface says where its edges are
+  through the edge protocol (below), and the primitives stand on it through
+  its placements; feature code states neither. A lint holds this (below).
 
 ## What is in it
 
@@ -137,8 +137,7 @@ every pixel of the pane's width, and every frame of a resize restyled the
 whole pane: a 40 px width change of a Sonata window cost 20-50 ms of
 forced layout, 12.7 ms since (report-1796597581-e8nnxm). The price: a
 reader under a nested size container resolves them against that
-container, as the rail's `--pane-inset` does — and, in a `page` pane, the
-rail the region writes from them (`--rail-start` / `--rail-text-*`).
+container, as `--pane-inset` is.
 
 | var | means |
 | --- | --- |
@@ -148,30 +147,28 @@ rail the region writes from them (`--rail-start` / `--rail-text-*`).
 | `--part-end` | `closed` (content ends at a box edge) or `open` (a pane body that runs on); unset where no region says |
 
 Start and end are separate because a control panel insets each side
-differently. **Everything that opens a region publishes them, in the parts'
-terms and the rail's at once**, so at any element the two give the same
-numbers (`--part-out-edge-*` = the rail's `rail − owed`, `--part-owed-*` = the
-rail's follower chain, `--part-end` = `--rail-edge`):
+differently. **Everything that opens a region publishes them**, and every
+padding utility resets them on the sides it pads, so at any element they say
+the truth about the box's surroundings:
 
 | who | publishes |
 | --- | --- |
 | a part region (`flow`, `page`) | out-edge = its text distance, out-fill = its row pad, owed 0 |
 | a `fill` body, a `Full`'s children | out 0, owed = the surface's text distance |
-| a menu's body (`part-menu`, ui-kit's `app.css`: `OverlayPanel surface="menu"` behind `DropdownMenuContent`, its submenus and the context menus; `surface="listbox"` behind `SelectContent`, which adds `part-listbox`: text indent 0) | out-edge = its fill distance (`xs`), out-fill 0, owed 0, `--part-end: closed`; **no rail** (it sets the rail's variables to `initial`). Beside the protocol: `--part-out-block-*` (its block padding: what its strips, fades and a search field reach across) and `--part-text-indent-*` (the row pad: how far in the rows' text is) |
-| a popover's body on a stylesheet part (ui-kit's `app.css`, behind `PopoverContent`, `HoverPopover`, `FloatingSurface`, `InlinePopover` with no `layout` or `layout="rows"`, `FloatingAction`): `part-popover` (the `flow` layout: the theme's popover pad on every side), `part-bare` (the `fill` layout: no inset), `part-menu` (the `rows` layout; with `part-listbox`, text indent 0, the `snug` layout and adaptive-bar's overflow panel), `part-capsule` (the pill floating action bar: `2xs`) | out-edge = its pad, out-fill 0, owed 0, `--part-end: closed`, `--part-out-block-*` = its block pad, text indent 0 (the row pad in `part-menu`); **no rail** |
-| a dialog's body (`part-dialog`: `DialogContent`, `BottomSheet layout="dialog"`; `lg`), a card tooltip's (`part-tooltip-card`: `tooltipCardPad`, default `sm`), a picker popover's (`part-picker`, the `picker` layout: `popoverPickerPad`, default `sm`, text indent one row pad) | the same: out-edge = its pad, owed 0, closed, `--part-out-block-*` = its pad; **no rail**. Every floating panel is one of these rows: no overlay host publishes the rail |
-| a region opener that is no floating panel (ui-kit's `app.css`; the plan's task 7): `part-column` (a region of `Column inset`: `sm` on every side, text indent one row pad; it does not say the block distance), `part-inspector` (the inspector section card's body: `lg`, inline only), `part-detail-stack` (the `detail-sections` stack: `lg` on every side), and `part-bare` again (a detail stack in a pane that already placed its content) | out-edge = its pad, out-fill 0, owed 0, `--part-end: closed`, text indent as said; **no rail**. A theme scope root inside one inherits what is owed |
-| every box that pads a region on the block axis: the panel bodies above, a part region, and the rail's block classes (`rail-<step>`, `rail-y-<step>`, `rail-panel`, `rail-document`) | `--part-out-block-start` / `-end`: **the block distance**, how far out the padded box's edge is on the block axis. Unregistered: unset where nobody padded |
-| a paying rail class (`rail-<step>`, `rail-x-<step>`, `rail-x-pane`, `rail-panel`, `rail-document`) | out-edge = its rail, out-fill 0, owed 0, text indent 0 (one row pad with `rail-rows`) |
-| the app sidebar's region (`part-sidebar`, ui-kit's `app.css`, written by `app-shell`): the one owing region | out 0, owed = the sidebar's inset (`--sidebar-rail`), `--part-end: closed`, text indent 0; **no rail**. Its bands pay it through the `text` placement: a `SidebarMenu`, a DataView's bands and rows, an app's own strip (`SidebarStrip`, `app-shell`) |
-| an owing rail class (`rail-owe-<step>`: no user left beside the parity exhibit), a grid table's rows | out 0, owed = its rail |
-| the control panel (`cp-panel`, an inline `cp-group`) | out-edge = its rail, each side its own |
+| a menu's body (`part-menu`, ui-kit's `app.css`: `OverlayPanel surface="menu"` behind `DropdownMenuContent`, its submenus and the context menus; `surface="listbox"` behind `SelectContent`, which adds `part-listbox`: text indent 0) | out-edge = its fill distance (`xs`), out-fill 0, owed 0, `--part-end: closed`. Beside the protocol: `--part-out-block-*` (its block padding: what its strips, fades and a search field reach across) and `--part-text-indent-*` (the row pad: how far in the rows' text is) |
+| a popover's body on a stylesheet part (ui-kit's `app.css`, behind `PopoverContent`, `HoverPopover`, `FloatingSurface`, `InlinePopover` with no `layout` or `layout="rows"`, `FloatingAction`): `part-popover` (the `flow` layout: the theme's popover pad on every side), `part-bare` (the `fill` layout: no inset), `part-menu` (the `rows` layout; with `part-listbox`, text indent 0, the `snug` layout and adaptive-bar's overflow panel), `part-capsule` (the pill floating action bar: `2xs`) | out-edge = its pad, out-fill 0, owed 0, `--part-end: closed`, `--part-out-block-*` = its block pad, text indent 0 (the row pad in `part-menu`) |
+| a dialog's body (`part-dialog`: `DialogContent`, `BottomSheet layout="dialog"`; `lg`), a card tooltip's (`part-tooltip-card`: `tooltipCardPad`, default `sm`), a picker popover's (`part-picker`, the `picker` layout: `popoverPickerPad`, default `sm`, text indent one row pad) | the same: out-edge = its pad, owed 0, closed, `--part-out-block-*` = its pad. Every floating panel is one of these rows |
+| a region opener that is no floating panel (ui-kit's `app.css`; the plan's task 7): `part-column` (a region of `Column inset`: `sm` on every side, text indent one row pad; it does not say the block distance), `part-inspector` (the inspector section card's body: `lg`, inline only), `part-detail-stack` (the `detail-sections` stack: `lg` on every side), and `part-bare` again (a detail stack in a pane that already placed its content) | out-edge = its pad, out-fill 0, owed 0, `--part-end: closed`, text indent as said. A theme scope root inside one inherits what is owed |
+| every box that pads a region on the block axis: the panel bodies above, a part region, the region classes that pad both axes | `--part-out-block-start` / `-end`: **the block distance**, how far out the padded box's edge is on the block axis. Unregistered: unset where nobody padded |
+| a box inside a surface that is a region at its own step (`part-inset-x-2xs`, `-x-xs`, `-x-sm`, `part-inset-md`, `part-inset-rows-sm`, `part-inset-document`; ui-kit's `app.css`). **Debt**, one class per site, written only by spacing-debt files and refused in feature code like `part-at-*`: each site wants a surface instead. Never vocabulary for a new box | out-edge = its pad, out-fill 0, owed 0, text indent 0 (one row pad in `part-inset-rows-sm`), `--part-end` closed (open in `part-inset-document`) |
+| the app sidebar's region (`part-sidebar`, ui-kit's `app.css`, written by `app-shell`): the one owing region | out 0, owed = the sidebar's inset (`--sidebar-rail`), `--part-end: closed`, text indent 0. Its bands pay it through the `text` placement: a `SidebarMenu`, a DataView's bands and rows, an app's own strip (`SidebarStrip`, `app-shell`) |
+| a grid table's grid (`data-table`) | out 0, owed = what its box cancelled plus what was owed |
+| the control panel (`cp-panel`, an inline `cp-group`: the start side alone) | out-edge = its inset (`--cp-inset-start` / `-end`), each side its own, owed 0 |
 | a padding utility (`p-*`, `px-*`, `pl-*`…: a padder that is no region) | out 0 and owed 0, on each side it pads |
-| a pane root, `Part.Pane`'s box, an exhibit stage (`part-owed-floor`) and every theme scope root | owed = the rail's floor chain: the pane's inset, else the chrome pad |
+| a pane root, `Part.Pane`'s box, an exhibit stage (`part-owed-floor`) | owed = `var(--pane-inset, var(--chrome-pad-x))`: the pane's inset, else the chrome pad |
+| `:root` and a theme scope root outside every surface | owed = the chrome pad. A theme scope root inside a surface (a pane root, a part, a floating panel, the control panel, a region class) inherits what that surface says |
 
-**Who reads the protocol** (the plan,
-`research/2026-12-07-global-one-spacing-system-rail-deletion.md`, moves
-primitives off the rail one family at a time):
+**Who reads the protocol:**
 
 | reader | reads |
 | --- | --- |
@@ -182,7 +179,7 @@ primitives off the rail one family at a time):
 | the `edge` placement with its pad, `part-at-edge-pad` (below): a menu's separator, the strips of the command palette and of a listbox, DataView's pinned toolbar band and its fade (the mask spans the surface; the follower inside pays what is owed) | out-edge |
 | the control panel's cancellers: `cp-row`, `cp-rule`, `cp-setting` (they step out to `--cp-panel-pad` short of the edge and pad by their own number; their children reset the distances, a child rule), a band's rule (`cp-band`), a menu's search field (`menu-field`: its room at the sides) | out-edge |
 | a menu's or a popover's header and footer strips, a sheet's top strip over one, and a `Band` (`part-at-edge-text`, ui-kit's `app.css`): out to the edge, back in by the step-out plus what is owed (a band in a `fill` body) plus the row host's text indent. Its children are a region on that padding (out-edge = the strip's pad, owed 0), so a child can step out to the panel's edge (the bell popover's sideways chip strips) | out-edge, owed, `--part-text-indent-*` |
-| a panel's sticky strips (their pin and their bleed through the block padding), a scroller's edge fades, a search field's room above itself (`menu-field`) | `--part-out-block-*`, and nothing of the rail |
+| a panel's sticky strips (their pin and their bleed through the block padding), a scroller's edge fades, a search field's room above itself (`menu-field`) | `--part-out-block-*` |
 | loose text in a row host (`part-at-row-text`: `Placeholder`, `Loading`'s text). Every region says the indent: a menu body and `Column inset` (`part-column`) one row pad, every other region 0 | `--part-text-indent-*` |
 
 **The placements.** A primitive or a declared local part that must stand on an
@@ -200,30 +197,13 @@ edge writes a placement class; feature code never does (lint
 - `part-at-edge-pad` (an `@utility` in ui-kit's `app.css`, in the `px` merge
   group): steps out to the region's edge and pads back exactly what it
   stepped out by, as one class: a rule or a strip's hairline spans the region,
-  its content stays on `text`. What `rail-bleed` did by the rail. It says
+  its content stays on `text`. It says
   `inherit` for the distances: its content edge is the region's, so a field
   or a second bleed inside it reads the same numbers, and a reset worn by
   the same box (a `Scroll` that bleeds) is not what it reads. Where nothing was
   applied it does nothing: a `fill` body, a `Full`, an owing region (the
   sidebar), under a padder that is no region, inside a `part-at-text` box.
   Never pair it with a width utility.
-
-Where the protocol and the rail disagree on purpose:
-
-- the step-out distance under a padder that is no region (below): the parts
-  read 0, the rail still carries its region's number (the rail's second trap);
-- a `Full`'s own box: the rail changes on the `Full`, the parts on its children;
-- a `Full` hands unmigrated followers one floor for both sides
-  (`--pane-inset`, the start's);
-- inside a part's bar: the bar paid, so the parts owe 0 and a follower pays
-  nothing; the rail says nothing there and its chain gives the pane's floor.
-
-`./equin run plugins/primitives/plugins/css/plugins/surface-parts/e2e/edge-parity.ts`
-compares the two at every element of a list of screens; the exhibits
-`protocol-parity-rail` and `protocol-parity-surfaces` hold one case per kind
-of region. `e2e/rail-readers.ts` asks the other question: at every element
-that reads the rail today, the rail's number against the protocol's (what would
-move if that reader switched), over a crawl of screens and their popups.
 
 ### Padders reset the step-out distances
 
@@ -272,12 +252,12 @@ border.
 The two distances are the surface's skin: a panel is `space-xs` + `padRowX`
 (density tokens); a pane and a card read the surface-parts token group (below).
 
-**The parts sit on the rail; feature code does not.** A `flow` or `page`
-region publishes the rail's variables as a paid region, and a `fill` body or a
-`Full` publishes none (the pane-edge floor), so the primitives that still read
-the rail (bands, `Placeholder`, overlay hosts) stand where
-they did before the parts. That is the primitives' business: feature code states a
-surface and never a `rail-*` class.
+**The protocol is the primitives' business; feature code does not touch it.** A
+`flow` or `page` region says it paid (owed 0), and a `fill` body or a `Full` says
+the surface's text distance is owed, so the primitives that follow (bands,
+`Loading`, a table's rows) and those that bleed (strips, separators) stand on
+the right edge by reading it. Feature code states a surface, and never a
+placement or a padding class.
 
 ## The look comes from the app: the token group
 
@@ -300,10 +280,8 @@ token.
 `surface-parts/no-spacing-in-feature` (`lint/`): outside `plugins/primitives`
 and `plugins/ui` (which exempt themselves), a file states no inset: no padding
 or margin class, no `space-x/y-*`, no `<Inset>`, no `insetClass()`, no
-`padding*` / `margin*` key in a `style` object. `gap` stays. A `rail-*` class
-and `railClass()` are refused by a rule of their own, `rail/no-rail-in-feature`
-([`css/rail`](../rail/CLAUDE.md)), with its own per-file debt list: a debt
-entry of the spacing rule does not let a rail class in. Its stylesheet half is the check
+`padding*` / `margin*` key in a `style` object, no placement (`part-at-*`) and no
+`part-inset-*`. `gap` stays. Its stylesheet half is the check
 `surface-parts:no-spacing-in-feature-css`: a plugin's own `.css` declares no
 padding or margin.
 
@@ -323,8 +301,7 @@ Three ways through, in this order:
 3. **Debt, for an app not migrated yet.** `kind: "debt"` entries (generated
    2026-11-30, all naming task-1795999952-4462c1) cover what an app wrote
    before the lint; inside one nothing is linted. `surface-parts:debt-only-shrinks`
-   refuses a `debt` or `sanctioned` entry for these rules (and an entry of
-   any kind, `local-part` included, for `rail/no-rail-in-feature`) that covers anything
+   refuses a `debt` or `sanctioned` entry for these rules that covers anything
    the merge base with `main` did not exempt: an entry may be narrowed, moved
    into a child plugin's manifest or deleted, never added or widened. A pane
    migration narrows its app's entry to the files that still state an inset
@@ -362,8 +339,8 @@ the rule is counted nowhere: do not use one (use a shared component, else declar
   host that takes arbitrary content (`section-card`) wraps it in one box so the
   content's own rhythm is the only one.
 - **A state that stands in for a pane's body is a `Part.StandIn`.** `Loading`,
-  a `Placeholder`, an error block pay the pane edge themselves (they follow
-  the rail); in a `flow` pane's region they would be inset twice. A
+  a `Placeholder`, an error block pay the pane edge themselves (they pay
+  what is owed); in a `flow` pane's region they would be inset twice. A
   `<Part.StandIn>` written where the content would be gives the pane a `fill`
   body while it is there, whatever the pane's `layout` (the region's
   `:has(> .part-stand-in)` rule), so a pane states its content's layout once
@@ -428,8 +405,9 @@ the rule is counted nowhere: do not use one (use a shared component, else declar
   floats over the body, between the bars, and does not scroll (Pages' outline
   rail and find bar). The layer takes no pointer; a piece in it does, unless
   it opts out (`pointer-events-none`: decoration).
-- **A `Full` is the pane-edge floor again.** Inside it no rail is published and
-  `--pane-inset` is the distance it stepped out by, so a DataView or a
+- **A `Full` is the pane-edge floor again.** Inside it nothing is stepped out
+  (out-edge 0), what is owed is the distance it stepped out by, and
+  `--pane-inset` is that distance, so a DataView or a
   `Loading` skeleton on `edge` keeps the surface's gutter, exactly as in a
   `fill` body.
 - **`page` is the layout of a pane that is a page**, and it takes no
@@ -474,14 +452,10 @@ Geometry assertions are mostly about x: check a screenshot too.
 
 - Proofs (`exhibits/internal/proofs.tsx`): `traps`, `wrappers`,
   `nested-scroller`, `wide-full`, `classic-scrollbar`, `sticky-text`,
-  `virtual-rows`, `virtual-rows-scrolled`, `rail-on-edge`, the four `region-*`
+  `virtual-rows`, `virtual-rows-scrolled`, `placements-on-edge`, the four `region-*`
   exhibits (the harness's own child kit in each body), `card-head`, `bars`,
   `card-body`, `rhythm`, `page` and `page-narrow`, `state-in-fill`, `stand-in`
   and `stand-in-page`, `overlay`.
-- The edge protocol (`exhibits/internal/protocol-parity.tsx`):
-  `protocol-parity-rail` and `protocol-parity-surfaces`, one case per kind of
-  region, each measured four ways (what the rail and the parts say is owed,
-  and how far out the edge is): the four must land on the same pixel.
 - Recipes (`exhibits/internal/recipes.tsx`), to copy: `recipe-detail-cards`
   (a detail pane built from slot contributions: a stack of Cards),
   `recipe-canvas`, `recipe-floating-card`, `recipe-page`, `recipe-card-grid`,
@@ -495,7 +469,7 @@ Geometry assertions are mostly about x: check a screenshot too.
 
 ## Plugin reference
 
-- Description: The surfaces feature code builds a screen from, none of which can state an inset (research/2026-11-27-global-surface-parts.md). Part.Pane (a pane's body, rendered by PaneChrome's layout prop, never written by hand: toolbar, footer, overlay, layout flow | page | fill), Part.Panel (popover, menu, dialog, sidebar, floating card: header, toolbar, media, footer, skin menu | card | popover (the skin InlinePopover draws), layout flow | fill) and Part.Card (a head, toolbar, footer, layout flow | fill; a card in a card is a well) own their bars and their body's inset; their look is the ui/tokens/surface-parts token group, set per app theme. In a body: Part.Full (a block edge to edge: a DataView, a table, media), Part.State (text standing in for content, on the text edge in every layout) and Part.StandIn (a state in place of a pane's whole body). No part takes className or a padding prop. Content inside a surface is written by the app; this plugin has no content parts, but shared components draw most of it (a DataView's gallery / list / masonry views, Grid, Scroll axis x, hover reveal, IconButton): use one before declaring a local part. Feature code states no inset and no rail class (lint surface-parts/no-spacing-in-feature).
+- Description: The surfaces feature code builds a screen from, none of which can state an inset (research/2026-11-27-global-surface-parts.md). Part.Pane (a pane's body, rendered by PaneChrome's layout prop, never written by hand: toolbar, footer, overlay, layout flow | page | fill), Part.Panel (popover, menu, dialog, sidebar, floating card: header, toolbar, media, footer, skin menu | card | popover (the skin InlinePopover draws), layout flow | fill) and Part.Card (a head, toolbar, footer, layout flow | fill; a card in a card is a well) own their bars and their body's inset; their look is the ui/tokens/surface-parts token group, set per app theme. In a body: Part.Full (a block edge to edge: a DataView, a table, media), Part.State (text standing in for content, on the text edge in every layout) and Part.StandIn (a state in place of a pane's whole body). No part takes className or a padding prop. Content inside a surface is written by the app; this plugin has no content parts, but shared components draw most of it (a DataView's gallery / list / masonry views, Grid, Scroll axis x, hover reveal, IconButton): use one before declaring a local part. Feature code states no inset (lint surface-parts/no-spacing-in-feature).
 - Web:
   - Uses:
     - `primitives/collapsible.FoldMotion`
@@ -546,7 +520,6 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `infra/background/catalog`
     - `ui/theme-engine/theme-customizer`
 - Exemptions:
-  - Exempts itself from: `rail:tokens-only-shrink` — `exhibits/internal/protocol-parity.tsx` (sanctioned)
   - Exempted by:
     - `active-data` (6 debt)
     - `apps-core` (1 debt)

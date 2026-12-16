@@ -84,7 +84,7 @@ floats over the label.
 
 ## Who owns the inset: the surface
 
-**Feature code states no inset.** The edge of a surface is the surface's, and a surface is a part ([`css/surface-parts`](../../../plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md)). No padding class, no margin, no `<Inset>`, and **no `rail-*` class**: lints `surface-parts/no-spacing-in-feature` and `rail/no-rail-in-feature`.
+**Feature code states no inset.** The edge of a surface is the surface's, and a surface is a part ([`css/surface-parts`](../../../plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md)). No padding class, no margin, no `<Inset>`, no placement (`part-at-*`) and no `part-inset-*`: lint `surface-parts/no-spacing-in-feature` (its stylesheet half: `surface-parts:no-spacing-in-feature-css`).
 
 - **A pane** is `<PaneChrome layout="flow | page | fill" toolbar footer>`. `flow`: cards, a form, a detail. `page`: one centred column whose max width and insets are the app theme's. `fill`: one DataView, a canvas, an editor. `PaneChrome` renders the pane part itself: never write `<Part.Pane>` (lint `surface-parts/no-part-pane-in-feature`).
 - **The body of a popover, menu, sidebar or floating card** is a `Part.Panel`; **a card** is a `Part.Card` (`SectionCard` and `detail-sections` draw one).
@@ -94,8 +94,8 @@ floats over the label.
 
 ```tsx
 // WRONG — feature code opening a region by hand around a DataView.
-<div className="rail-x-lg"><DataView … /></div>
 <Inset pad="lg"><DataView … /></Inset>
+<div className="px-lg"><DataView … /></div>
 
 // RIGHT — the pane states its layout; the DataView pays the pane's edge itself.
 <PaneChrome pane={pane} layout="fill"><DataView … /></PaneChrome>
@@ -107,7 +107,18 @@ floats over the label.
 </PaneChrome>
 ```
 
-The rail (`rail-<step>`, `rail-bleed`, `--rail-*`) and the edge protocol's placements (`part-at-text`: a band that pays what its surface still owes) are what the shared primitives are built on, and the parts publish it for them. It is private to `plugins/primitives` and `plugins/ui`: read [`css/rail`](../../../plugins/primitives/plugins/css/plugins/rail/CLAUDE.md) only when writing or debugging a primitive (lint `rail/no-rail-in-feature`; a state in a list's place in a `fill` pane is a `PaneMessage`, not a `part-at-text` / `rail-follow` box; a custom DataView toolbar or `notice` is bare content, the DataView pays its inset).
+### Under the surfaces: the edge protocol (primitives only)
+
+Every surface says where its edges are through inherited variables, and the shared primitives stand on them; this is private to `plugins/primitives` and `plugins/ui` (and declared local parts). Read [`surface-parts`](../../../plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md), "The edge protocol", when writing or debugging a primitive.
+
+- **A region says two things per side**: `--part-out-edge-*` (how far out its edge is: the inset already applied, what a bleed steps out by) and `--part-owed-*` (the inset nobody applied yet, what a follower pays). A region that pads says out-edge = its pad, owed 0; an owing region (the sidebar's `part-sidebar`) says out 0, owed = its inset. Also `--part-out-block-*` (block distance, read by edge fades and sticky strips), `--part-text-indent-*` (the rows' text in a row host) and `--part-end` (`open` / `closed`).
+- **Follow** (stand on the text edge without opening a region): `part-at-text` pays what is owed and clears it for everything inside. A DataView's bands, a table's rows, `Loading`'s skeletons, the sidebar's menus.
+- **Bleed** (a rule or fill spanning the region, content back on `text`): `part-at-edge-pad` steps out by `--part-out-edge-*` and pads it back; `part-at-edge-text` (a `Band`, a menu's header strip) also pays what is owed and the row host's text indent. Loose text that must line up with rows' text: `part-at-row-text`. Never pair a placement with a width utility.
+- **Open a region** with a part (`Part.Panel`, `Part.Card`, a pane layout) or a region class that pads and says so in one block (`part-column` behind `Column inset`, `part-detail-stack`, the panel bodies). `<Inset>` / `p-*` are plain padders: every padding utility resets the protocol on the sides it pads (out 0, owed 0), so a bleed inside stays inside it.
+- **Floors**: a pane root wears `part-owed-floor` (owed = `var(--pane-inset, var(--chrome-pad-x))`); `:root` and a theme scope outside every surface owe the chrome pad; a theme scope inside a surface inherits.
+- `part-inset-*` is a six-class debt family (one per legacy site), never vocabulary for a new box.
+
+In feature code none of this appears: a state in a list's place in a `fill` pane is a `PaneMessage`, not a `part-at-text` box; a custom DataView toolbar or `notice` is bare content, the DataView pays its inset.
 
 ## Layout primitives
 

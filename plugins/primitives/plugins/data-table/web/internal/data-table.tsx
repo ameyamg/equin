@@ -285,7 +285,7 @@ const ROW_HIGHLIGHT: Record<DataTablePresentation, string> = {
 const OWED_START = "var(--part-owed-start)";
 const OWED_END = "var(--part-owed-end)";
 /**
- * An outline row is the tree row's pill ON the rail: the rail is its margin
+ * An outline row is the tree row's pill ON the text edge: what is owed is its margin
  * (the pill starts where a `part-at-text` band's content does), and the pill
  * pads its own content by the tree row's inset — so its label sits where a
  * `TreeRowChrome` row's does.
@@ -304,8 +304,8 @@ const OUTLINE_INSET_NESTED: CSSProperties = {
 /**
  * A frozen cell reaches over the column gap on its right (negative margin,
  * paid back as padding), so nothing scrolling under it shows beside it while
- * it is pinned; the first column's also reaches over its row's rail inset on
- * the left, its content still on the rail. Column 0 pins at 0, every other
+ * it is pinned; the first column's also reaches over its row's owed inset on
+ * the left, its content still on the text edge. Column 0 pins at 0, every other
  * frozen column at the summed width of the columns before it
  * (`frozenLeftVar`, measured by `useColumnFit`).
  */
@@ -379,10 +379,10 @@ function frozenCell(c: number): CSSProperties {
   return { ...frozenEdge(c), ...FROZEN_FILL };
 }
 /**
- * A soft table's box sits on the rail (a margin, like an outline pill) and is
- * the rail's OWNER for everything inside it: the grid publishes nothing owed,
- * so its rows, group bands and footers pay no rail again — the frame (its
- * padding) and each row's own padding are the inset.
+ * A soft table's box sits on the text edge (what is owed, as a margin, like
+ * an outline pill) and PAYS it for everything inside it: the grid publishes
+ * nothing owed, so its rows, group bands and footers pay no inset again — the
+ * frame (its padding) and each row's own padding are the inset.
  */
 const SOFT_BOX: CSSProperties = { marginInline: `${OWED_START} ${OWED_END}` };
 /** The inline inset the enclosing region already PAID on each side: how far
@@ -392,11 +392,11 @@ const SOFT_BOX: CSSProperties = { marginInline: `${OWED_START} ${OWED_END}` };
 const PAID_START = "var(--part-out-edge-start)";
 const PAID_END = "var(--part-out-edge-end)";
 /**
- * A grid / outline table's box in a region that paid its rail (a pane's
+ * A grid / outline table's box in a region that paid its inset (a pane's
  * `flow` body, a detail-sections card): it cancels what
  * was paid (a negative margin, to the region's edge) and hands it back as OWED,
  * so every `part-at-text` row spans the region — its fill and rules full-bleed —
- * and pays the rail as padding, its text still on the rail. Where nothing was
+ * and pays the inset as padding, its text still on the text edge. Where nothing was
  * paid the margin is 0 and the owed value is the region's own: the table is
  * unchanged there.
  */
@@ -1025,7 +1025,7 @@ export function DataTable<TRow>({
         <div
           // A grid table's rows bleed to a paid region's edge without moving a
           // column (`dt-grid`, data-table.css). An outline row is a pill ON
-          // the rail (its own margin), so it takes only the owed rail.
+          // the text edge (its own margin), so it takes only what is owed.
           // `relative`: the resize edge line hangs off it.
           // eslint-disable-next-line layout/no-adhoc-layout -- subgrid table host: a dynamic gridTemplateColumns grid whose rows are full-span subgrids (no Frame/Grid equivalent)
           className={cn(
@@ -1077,11 +1077,11 @@ export function DataTable<TRow>({
                 // A soft header is borderless: a height and the room under it.
                 !soft && "border-b",
                 // Every subgrid row — this header, each data row, each group header —
-                // takes its inline padding from the ambient rail and its block padding
-                // from the row density token. Column alignment holds because they all
-                // read the SAME rail, which is what made the old fixed padding work.
+                // takes its inline padding from what is owed (`part-at-text`) and its
+                // block padding from the row density token. Column alignment holds
+                // because they all read the SAME owed inset.
                 // An outline's header takes its rows' inset instead (the pill
-                // on the rail), so its labels sit over theirs.
+                // on the text edge), so its labels sit over theirs.
                 outlineHeader
                   ? [OUTLINE_HEADER_CLASS, "items-center"]
                   : soft
@@ -1446,10 +1446,10 @@ function DataTableRowImpl<TRow>({
       className={cn(
         look.base,
         !selected && look.hover,
-        // Same rail as the column header and the group headers — see there.
+        // Same owed inset as the column header and the group headers — see there.
         // An outline row is the tree row's pill instead: its block padding
-        // is the tree row's, its rail a margin (`OUTLINE_INSET`). A soft row
-        // pads itself (`p-soft-row`, in its look); its box paid the rail.
+        // is the tree row's, the owed inset a margin (`OUTLINE_INSET`). A soft row
+        // pads itself (`p-soft-row`, in its look); its box paid the inset.
         outline ? "py-xs" : soft ? undefined : [rowPad, "part-at-text"],
         // Reveals the trailing RowActions cluster; its bundled `relative` also
         // hosts the decoration overlay (a positioned row with `z-index: auto`

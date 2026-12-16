@@ -25,7 +25,7 @@ export interface NestedSectionIndentProps {
 /**
  * The indent of one nested group-by section's header or body: `depth` steps of
  * the tree indent (`--tree-indent`), the same step a tree row nests by, ahead of
- * whatever the band inside pays for the rail. Header and body of a section take
+ * whatever owed inset the band inside pays. Header and body of a section take
  * the same depth, so a section's rows sit under its own header's label edge
  * and its child sections one step further in.
  *

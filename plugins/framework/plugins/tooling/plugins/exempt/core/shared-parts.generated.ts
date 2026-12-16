@@ -49,7 +49,6 @@ export type SharedPart =
   | "primitives/css/pin"
   | "primitives/css/placeholder"
   | "primitives/css/radio-group"
-  | "primitives/css/rail"
   | "primitives/css/resizable"
   | "primitives/css/rigid"
   | "primitives/css/row"

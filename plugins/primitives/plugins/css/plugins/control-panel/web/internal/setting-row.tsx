@@ -175,8 +175,8 @@ export function SettingNote({ children }: { children: React.ReactNode }) {
  *
  * It sits on the PANEL's rail rather than under the label it explains, and that
  * is deliberate: reaching the text rail would mean applying an inset on top of
- * the region's, which is the double-inset the rail contract exists to make
- * impossible (and which `useRailGuard` reports). In a panel with no icon track —
+ * the region's, which is the double inset one owner per region exists to make
+ * impossible. In a panel with no icon track —
  * which is every settings panel — the two rails coincide anyway.
  */
 export function SettingDescription({

@@ -191,7 +191,7 @@ const SURFACE_PART: Record<OverlayPanelSurface, string> = {
  * What states the panel's inset. The panel is a PART: its body
  * pays its own distance once, says where its edges are through the surface
  * parts' edge protocol (rows, separators, the header and footer strips and
- * loose children find their edge through it), and publishes no rail.
+ * loose children find their edge through it).
  *
  * - `surface` (default `popover`): what the content IS
  *   ({@link OverlayPanelSurface}). Written by a host (`DropdownMenuContent`,

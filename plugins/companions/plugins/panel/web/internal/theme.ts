@@ -152,7 +152,7 @@ const density = densityGroup.fragment(
     padRowX: "10px",
     padRowY: "6px",
     statusDotMd: "7px",
-    // The rail a band follows when no region opened one: the rules between
+    // What a band owes when no region opened one: the rules between
     // the panel's sections, 8px in from its padding.
     chromePadX: "8px",
     // The smallest controls: the icon's round + (18px, a 14px glyph) at xs,

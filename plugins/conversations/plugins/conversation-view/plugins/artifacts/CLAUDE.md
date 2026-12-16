@@ -106,9 +106,10 @@ are one decision: the glyph is sized from the ROW's rung, so a title on a
 different one is back out of step.
 
 Everything in the panel shares one left edge, and the popover owns it: it is
-an `xs` row host (`padding="xs" rows`), so the rows land on its rail and the
-header's title (its `header` slot) lands on its text rail — rail plus a row's
-`--pad-row-x`. A section heading or a bespoke section's loose text says
+a row host (`layout="rows"`: the menu part, `xs`), so the rows land on its
+content edge and the header's title (its `header` slot) lands on the rows' text
+edge — the content edge plus a row's `--pad-row-x` (the edge protocol's text
+indent). A section heading or a bespoke section's loose text says
 `px-row`, which is exactly a row's `p-row` inline half, so it starts where the
 rows' glyphs do. Nothing in the panel pays the popover's inset again.
 

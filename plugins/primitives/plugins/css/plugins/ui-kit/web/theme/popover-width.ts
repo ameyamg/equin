@@ -144,10 +144,9 @@ export const POPOVER_WIDTH: Record<PopoverWidth, string> = {
 };
 
 // HOW A POPOVER'S CONTENT MEETS ITS EDGES is a layout, chosen by what the
-// content is, never a step (research/2026-12-07-global-one-spacing-system-
-// rail-deletion.md, the 2026-12-14 note on popovers). Each is a part `OverlayPanel` draws
-// (`surface`, app.css "THE POPOVER BODIES"): it pays its own distance, says
-// it through the surface parts' edge protocol, and publishes no rail.
+// content is, never a step. Each is a part `OverlayPanel` draws
+// (`surface`, app.css "THE POPOVER BODIES"): it pays its own distance and says
+// it through the surface parts' edge protocol.
 //
 //   flow   loose content (a form, text, a picker): the theme's popover inset
 //          on every side. The default.

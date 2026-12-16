@@ -354,7 +354,7 @@ export function GalleryView(props: DataViewRenderProps<unknown>): ReactNode {
 
   // Render one section's cells: plain auto-fill grid below the threshold, else
   // the lane-aware windowed grid — inside the section's `SectionBody` band, which
-  // pays the rail and ends in the fold line.
+  // pays the owed inset and ends in the fold line.
   const renderSection = (
     section: DataViewSection<unknown>,
     cells: GalleryCell[],
@@ -419,8 +419,8 @@ export function GalleryView(props: DataViewRenderProps<unknown>): ReactNode {
 
   // Grouped: the shared pinned/stacking group-header chrome (identical to the
   // list's — the header is the same navigational aid whether the group holds rows
-  // or cards). GroupedSections follows the ambient rail too, so each header
-  // sits on the same rail as the grid body (which also reads `part-at-text`).
+  // or cards). GroupedSections pays the owed inset too, so each header
+  // sits on the same text edge as the grid body (which also reads `part-at-text`).
   return focusGroup(
     <GroupedSections
       sections={sections}

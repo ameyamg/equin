@@ -6,7 +6,7 @@ import { PillsToolbar } from "./pills-toolbar";
 /**
  * The default wide toolbar: one in-flow row of [title] [views pill] ···
  * [tools pill: search · controls · actions | create] — {@link PillsToolbar}
- * on the in-flow band (on the rail, a small gap above and below).
+ * on the in-flow band (on the text edge, a small gap above and below).
  */
 function BarToolbar(parts: ToolbarParts): ReactNode {
   return <PillsToolbar {...parts} />;

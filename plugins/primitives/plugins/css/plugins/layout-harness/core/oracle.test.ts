@@ -6,7 +6,7 @@ import {
   checkNoOverlap,
   checkOpticalCenter,
   checkPinnedRight,
-  checkRailAlignment,
+  checkEdgeAlignment,
   checkRigidIntegrity,
   checkTopPack,
   checkTruncationOnsetOrder,
@@ -30,8 +30,8 @@ function box(left: number, right: number, top = 0, bottom = 20): MeasuredBox {
 }
 
 // `contentLeft` defaults to the box's own left edge — a probe with no padding of
-// its own, which is what every measured slot but a `rail-bleed` row is. The rail
-// tests below pass it explicitly.
+// its own, which is what every measured slot but a `part-at-edge-pad` row is.
+// The edge tests below pass it explicitly.
 // `opticalCenter` defaults to the box's vertical middle — the answer for a box
 // whose ink happens to fill it. The optical tests below pass it explicitly,
 // because the whole point of the invariant is that ink and box disagree.
@@ -45,21 +45,22 @@ function slot(
 }
 
 // A canonical 4-slot row: leading | content | meta | trailing inside a container.
-// The rail fields default to "no region published anything", which is the state
+// The edge fields default to "no region said a distance" — the registered
+// properties' initial 0px, measured from the container — which is the state
 // every non-region fixture measures in.
 function row(
   container: MeasuredBox,
   slots: MeasuredFixture["slots"],
   order: string[],
-  rail: { origin?: number; start?: number | null; end?: number | null } = {},
+  edge: { origin?: number; start?: number; end?: number } = {},
 ): MeasuredFixture {
   return {
     container,
     slots,
     order,
-    railOrigin: rail.origin ?? container.left,
-    railStart: rail.start ?? null,
-    railEnd: rail.end ?? null,
+    edgeOrigin: edge.origin ?? container.left,
+    edgeStart: edge.start ?? 0,
+    edgeEnd: edge.end ?? 0,
   };
 }
 
@@ -292,28 +293,28 @@ describe("checkTruncationOnsetOrder", () => {
   });
 });
 
-describe("checkRailAlignment", () => {
-  // A region whose padding box starts at x=0 and publishes an 8px rail: every
+describe("checkEdgeAlignment", () => {
+  // A region whose padding box starts at x=0 and publishes an 8px edge: every
   // child's content must start at 8, whatever its own box does.
-  const RAIL = { origin: 0, start: 8, end: 8 };
+  const EDGE = { origin: 0, start: 8, end: 8 };
 
-  test("passes when every child's content starts on the published rail", () => {
+  test("passes when every child's content starts on the published edge", () => {
     const m = row(
       box(0, 262),
       {
-        // A plain child: its box IS its content, and it sits on the rail.
+        // A plain child: its box IS its content, and it sits on the edge.
         "bare-input": slot(box(8, 254)),
         // The escape: the box bleeds back out to the region's edge (left=0) and
-        // re-applies the rail as its own padding, so its CONTENT is still at 8.
+        // re-applies the inset as its own padding, so its CONTENT is still at 8.
         "bled-row": slot(box(0, 262), false, 8),
       },
       ["bare-input", "bled-row"],
-      RAIL,
+      EDGE,
     );
-    expect(checkRailAlignment({ 262: m }).ok).toBe(true);
+    expect(checkEdgeAlignment({ 262: m }).ok).toBe(true);
   });
 
-  test("fails and NAMES the child that is off the rail", () => {
+  test("fails and NAMES the child that is off the edge", () => {
     const m = row(
       box(0, 262),
       {
@@ -321,76 +322,57 @@ describe("checkRailAlignment", () => {
         "bare-button": slot(box(8, 100)),
       },
       ["bare-input", "bare-button"],
-      RAIL,
+      EDGE,
     );
-    const r = checkRailAlignment({ 262: m });
+    const r = checkEdgeAlignment({ 262: m });
     expect(r.ok).toBe(false);
     if (!r.ok) {
-      expect(r.detail).toContain("railAlignment:");
+      expect(r.detail).toContain("edgeAlignment:");
       expect(r.detail).toContain("bare-input");
       expect(r.detail).toContain("off by -8.0px");
     }
   });
 
   // The case that makes publication load-bearing rather than polite: a region
-  // may well have inset its children correctly, but if it published nothing
-  // there is no number to check them against, and the next child that arrives
-  // knowing nothing has nothing to inherit.
-  test("fails when the region publishes no rail", () => {
+  // may well have inset its children correctly, but if it does not say the
+  // distance the registered property reads its initial 0px, so there is no
+  // number its children match, and the next child that arrives knowing nothing
+  // has nothing to inherit.
+  test("fails when the region pads without saying the distance", () => {
     const m = row(box(0, 262), { "bare-input": slot(box(8, 254)) }, [
       "bare-input",
     ]);
-    const r = checkRailAlignment({ 262: m });
+    const r = checkEdgeAlignment({ 262: m });
     expect(r.ok).toBe(false);
-    if (!r.ok) {
-      expect(r.detail).toContain(
-        "publishes no --part-out-edge-start and --part-out-edge-end",
-      );
-    }
-  });
-
-  test("fails when only the end half of the rail is published", () => {
-    const m = row(
-      box(0, 262),
-      { "bare-input": slot(box(8, 254)) },
-      ["bare-input"],
-      {
-        origin: 0,
-        start: 8,
-        end: null,
-      },
-    );
-    const r = checkRailAlignment({ 262: m });
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.detail).toContain("publishes no --part-out-edge-end");
+    if (!r.ok) expect(r.detail).toContain("off by 8.0px");
   });
 
   // The measured slot set is the harness's, not the fixture's — so an empty one
   // means the region dropped the children, which must never read as a pass.
   test("fails when the region rendered no children at all", () => {
-    const m = row(box(0, 262), {}, [], RAIL);
-    const r = checkRailAlignment({ 262: m });
+    const m = row(box(0, 262), {}, [], EDGE);
+    const r = checkEdgeAlignment({ 262: m });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.detail).toContain("no slots were measured");
   });
 
-  // The rail is an offset from the publisher's PADDING box, so a bordered region
+  // The edge is an offset from the publisher's PADDING box, so a bordered region
   // (an OverlayPanel) has an origin one pixel inside its border box. Measuring
   // from the border box would report every child as 1px off at every width.
-  test("measures from the rail origin, not the container's border box", () => {
+  test("measures from the edge origin, not the container's border box", () => {
     const m = row(
       box(0, 262),
       { "bare-input": slot(box(9, 253)) },
       ["bare-input"],
       { origin: 1, start: 8, end: 8 },
     );
-    expect(checkRailAlignment({ 262: m }).ok).toBe(true);
+    expect(checkEdgeAlignment({ 262: m }).ok).toBe(true);
   });
 
-  // The double-pay: a `rail-follow` child under a region that already padded
-  // applies the inset a second time, so its content lands at twice the rail
-  // while its inheriting siblings stay put. One member off the rail is enough.
-  test("fails when one child paid the rail twice", () => {
+  // The double-pay: a `part-at-text` child under a region that already padded
+  // applies the inset a second time, so its content lands at twice the inset
+  // while its inheriting siblings stay put. One member off the edge is enough.
+  test("fails when one child paid the inset twice", () => {
     const m = row(
       box(0, 262),
       {
@@ -398,9 +380,9 @@ describe("checkRailAlignment", () => {
         follower: slot(box(16, 246)),
       },
       ["bare-input", "follower"],
-      RAIL,
+      EDGE,
     );
-    const r = checkRailAlignment({ 262: m });
+    const r = checkEdgeAlignment({ 262: m });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.detail).toContain("follower");
@@ -408,17 +390,17 @@ describe("checkRailAlignment", () => {
     }
   });
 
-  // What `railOverride` produces: the children never moved, only the published
+  // What `edgeOverride` produces: the children never moved, only the published
   // number did. Nothing else about the measurement changed, which is what makes
   // the falsification a proof about THIS invariant.
-  test("fails when the published rail no longer describes the geometry", () => {
+  test("fails when the published edge no longer describes the geometry", () => {
     const m = row(
       box(0, 262),
       { "bare-input": slot(box(8, 254)) },
       ["bare-input"],
       { origin: 0, start: 0, end: 0 },
     );
-    expect(checkRailAlignment({ 262: m }).ok).toBe(false);
+    expect(checkEdgeAlignment({ 262: m }).ok).toBe(false);
   });
 });
 
@@ -524,13 +506,13 @@ describe("evaluateInvariant dispatcher", () => {
     expect(r.ok).toBe(false);
   });
 
-  test("routes to the right checker (railAlignment)", () => {
+  test("routes to the right checker (edgeAlignment)", () => {
     const m = row(box(0, 100), { a: slot(box(0, 100)) }, ["a"], {
       origin: 0,
       start: 8,
       end: 8,
     });
-    const r = evaluateInvariant({ kind: "railAlignment" }, { 100: m });
+    const r = evaluateInvariant({ kind: "edgeAlignment" }, { 100: m });
     expect(r.ok).toBe(false);
   });
 

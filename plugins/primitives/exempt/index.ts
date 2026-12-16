@@ -26,13 +26,6 @@ export default [
       "Not feature code: the stylesheets of primitives and ui components are where spacing is owned.",
   },
   {
-    rule: "rail/no-rail-in-feature",
-    paths: ["."],
-    kind: "sanctioned",
-    reason:
-      "Not feature code: the rail is what the shared primitives and ui components are built on (overlay hosts, sidebar, DataView, DataTable, Loading, Placeholder, the surface parts). They are the only code that writes a rail class.",
-  },
-  {
     rule: "css:no-hand-built-shape:grid",
     paths: ["."],
     kind: "sanctioned",

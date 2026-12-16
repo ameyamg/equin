@@ -23,25 +23,21 @@
 
    A part on `edge` (a `Full`) steps OUT by the first pair; a state on `text`
    pays the third. (No shared part stands on `fill` today: the pair is declared
-   and reset everywhere, for the row hosts of the plan's task 6.)
+   and reset everywhere.)
 
-   WHO PUBLISHES IT — everything that can open a region, in these terms and in
-   the rail's (css/rail) at once, so that at any box the two give one number
-   (research/2026-12-07-global-one-spacing-system-rail-deletion.md, task 1;
-   proved by the `surface-parts/protocol-parity` exhibit and
-   `e2e/edge-parity.ts`):
+   WHO PUBLISHES IT — everything that can open a region:
 
      a part region (below)            pads to `text`: out = its distances,
                                       owed 0. `fill` body: out 0, owed = its
                                       text distance. A `Full`: the same, one
                                       box down
-     a rail region class (app.css)    `rail-<step>`, `rail-x-…`, `rail-panel`,
-                                      `rail-document`, `rail-x-pane`:
-                                      out-edge = its rail,
-                                      owed 0. `rail-owe-…`:
-                                      out 0, owed = its rail. The sidebar
-                                      (`part-sidebar`): the same, no rail
-     the control panel (app.css)      `cp-panel`: each side its own rail;
+     a region class (app.css)         `part-menu`, `part-popover`,
+                                      `part-column`, `part-inset-*`, …:
+                                      out-edge = its padding, owed 0.
+                                      The sidebar (`part-sidebar`): out 0,
+                                      owed = its inset
+     the control panel (app.css)      `cp-panel`: each side its own inset
+                                      (`--cp-inset-start` / `-end`);
                                       `cp-group`: the start side alone
      a table's grid (data-table)      what it cancelled is owed by its rows
      a pane root, a theme-scope root  `part-owed-floor` (app.css): what is owed
@@ -71,8 +67,7 @@
    custom properties): a 40 px width change of a Sonata window cost 20-50 ms of forced layout,
    12.7 ms since (report-1796597581-e8nnxm). The cost of the trade: a reader
    under a nested size container resolves the region's container units
-   against that container instead — as the rail's `--pane-inset` always has,
-   and now also the rail a `page` region writes from these (`--rail-start`). */
+   against that container instead — as `--pane-inset` always has. */
 @property --part-out-fill-start {
   syntax: "*";
   inherits: true;
@@ -117,7 +112,7 @@
    A pane's and a card's values are THEME TOKENS (the `surface-parts` token
    group, `ui/tokens/surface-parts`): an app that wants another look sets them
    in its theme, and the defaults are what real screens drew before the parts
-   reached them (a pane: the `rail-lg` body wrapper; a card: `section-card`).
+   reached them (a pane: an `lg` body wrapper; a card: `section-card`).
    So are a popover's (the `popover` skin of a panel). A `menu` or `card`
    panel's are still fixed here: they become tokens when a pilot needs one
    to differ. */
@@ -154,10 +149,6 @@
 /* Its body is the scroller the edge fades stand in: they reach across no
    padding of the scroller's own (the region inside it pays the inset). */
 .part-panel[data-skin="popover"] > .part-scroll {
-  --rail-start: 0px;
-  --rail-end: 0px;
-  --rail-block-start: 0px;
-  --rail-block-end: 0px;
   --part-out-block-start: 0px;
   --part-out-block-end: 0px;
 }
@@ -323,8 +314,7 @@
   padding-inline: calc(var(--part-fill) + var(--part-row-pad));
   /* A bar is not a region: nothing inside it steps out. And it paid its
      inset, so nothing inside it owes one (a State in a bar stands on the
-     bar's text edge). The rail says nothing in a bar: a rail follower there
-     still pays the pane's floor — one place where the two systems differ. */
+     bar's text edge). */
   --part-out-fill-start: 0px;
   --part-out-fill-end: 0px;
   --part-out-edge-start: 0px;
@@ -433,17 +423,6 @@
   --part-owed-start: 0px;
   --part-owed-end: 0px;
   --part-end: closed;
-  /* In today's terms a PAID region: a follower band (`part-at-text`) adds
-     nothing, a `rail-bleed` reaches the edge (css/rail). */
-  --rail-edge: closed;
-  --rail-start: var(--part-out-edge-start);
-  --rail-end: var(--part-out-edge-end);
-  --rail-text-start: var(--part-out-edge-start);
-  --rail-text-end: var(--part-out-edge-end);
-  --rail-owed-start: 0px;
-  --rail-owed-end: 0px;
-  --rail-block-start: var(--part-block-start);
-  --rail-block-end: var(--part-block-end);
   /* The block half of the edge protocol: what a sticky strip, an edge fade
      or a search field reaches across (app.css, "THE BLOCK DISTANCE"). */
   --part-out-block-start: var(--part-block-start);
@@ -472,7 +451,6 @@
 }
 .part-pane > .part-body > .part-scroll > .part-region {
   --part-end: open;
-  --rail-edge: open;
 }
 
 /* Pane `page`: a page, not a pane of cards: one centred column under a max
@@ -516,10 +494,10 @@
 }
 
 /* Pane `fill`: the body pays no inset — a DataView, a canvas, an editor
-   fills it. There is nothing to step out of, and no rail is published: as in
-   any pane today, a band that follows the rail (a DataView's rows) pays the
-   pane's own edge (`--pane-inset`, css/rail "the pane-inset floor"), which
-   `--part-owed-start` / `-end` carry for a Full further down.
+   fills it. There is nothing to step out of: a band that follows (a
+   DataView's rows) pays the pane's own edge (`--pane-inset`, the pane's
+   `part-owed-floor`), which `--part-owed-start` / `-end` carry for a Full
+   further down.
    The region is EXACTLY the scroller's height, so a child's `h-full` (a
    canvas, an editor that scrolls itself) is the visible body; a child taller
    than that (a DataView) overflows the region and the scroller scrolls it.
@@ -554,17 +532,8 @@
   --part-owed-start: var(--pane-inset, var(--part-row-pad));
   --part-owed-end: var(--pane-inset, var(--part-row-pad));
   --part-end: initial;
-  --rail-edge: initial;
-  --rail-start: initial;
-  --rail-end: initial;
-  --rail-text-start: initial;
-  --rail-text-end: initial;
-  --rail-owed-start: initial;
-  --rail-owed-end: initial;
-  --rail-block-start: initial;
-  --rail-block-end: initial;
-  /* The block distance of whatever is above (a panel body, a rail block
-     class): a region says its own, or none. */
+  /* The block distance of whatever is above (a panel body): a region says
+     its own, or none. */
   --part-out-block-start: initial;
   --part-out-block-end: initial;
   --part-text-indent-start: initial;
@@ -616,8 +585,7 @@
 }
 
 /* Full: a block on `edge`. Inside it the surface has applied nothing, which
-   is the state of a pane body today: no rail is published (`initial` makes
-   every `var(--rail-*, …)` take its fallback) and `--pane-inset`, the floor a
+   is the state of a `fill` body: `--pane-inset`, the floor a
    `part-at-text` band pays, is the distance the Full stepped out by plus what
    was already owed (a Full in a `fill` body). So an unmigrated DataView or a
    `Loading` skeleton placed on `edge` keeps the surface's gutter, and nothing
@@ -629,21 +597,14 @@
   );
   --part-owed-next-end: calc(var(--part-out-edge-end) + var(--part-owed-end));
   --part-end: initial;
-  --rail-edge: initial;
-  --rail-start: initial;
-  --rail-end: initial;
-  --rail-text-start: initial;
-  --rail-text-end: initial;
-  --rail-owed-start: initial;
-  --rail-owed-end: initial;
   /* In a menu body (ui-kit's `part-menu`) a Full's content is not the
      menu's rows: loose text in it takes no row indent. */
   --part-text-indent-start: initial;
   --part-text-indent-end: initial;
-  /* One number for both sides: the floor is the rail's, and it has no start
-     and end. Every region a Full is used in today is symmetric; in one that
-     is not (a control panel) an unmigrated follower's end side would pay the
-     start's. */
+  /* One number for both sides: `--pane-inset` has no start and end. Every
+     region a Full is used in today is symmetric; in one that is not (a
+     control panel) a follower reading `--pane-inset` on its end side would
+     pay the start's. */
   --pane-inset: var(--part-owed-next-start);
 }
 .part-full > * {

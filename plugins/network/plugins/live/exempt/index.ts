@@ -73,7 +73,7 @@ export default [
     kind: "debt",
     task: "task-1795999952-4462c1",
     reason:
-      "Not migrated to surface parts yet: 1 file states its own insets (padding or margin classes, rail-*, <Inset>). The entry goes when this app is built from parts.",
+      "Not migrated to surface parts yet: 1 file states its own insets (padding or margin classes, <Inset>). The entry goes when this app is built from parts.",
   },
   {
     rule: "cancellation/no-anonymous-abort",

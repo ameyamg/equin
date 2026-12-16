@@ -1,4 +1,4 @@
-/* A grid / outline table in a region that already PAID its rail (a document
+/* A grid / outline table in a region that already PAID its inset (a document
    pane body, a section card body): the table's box cancels that inset
    (`REGION_BLEED`, a negative margin) and publishes what it cancelled as
    `--dt-bleed-*`. The rows then reach the region's edge WITHOUT moving a
@@ -8,11 +8,11 @@
      position they had before the box bled;
    - every full-span row (header, data row, group band, footer) takes the same
      negative margin, so its box — its rule, its fills — spans the region;
-   - the row pays the rail as padding (`part-at-text`, owed = the rail).
+   - the row pays the inset as padding (`part-at-text`, owed = what the box cancelled).
 
    A subgrid row's margin and padding are added to the margins of the cells in
-   its edge tracks, so the -bleed and +rail cancel out on those cells: the
-   tracks are exactly the region's width as before. (Paying the rail on the
+   its edge tracks, so the -bleed and +inset cancel out on those cells: the
+   tracks are exactly the region's width as before. (Paying the inset on the
    row alone, without the grid's padding and the row's margin, takes it out of
    the first and last tracks: a fixed 2rem `#` column lost 16px and wrapped
    its label.)
@@ -40,7 +40,7 @@
 /* A table bleeding in a CLOSED region (a section card body: it ends at the
    card's edge) draws no rule under its last row — edge to edge right above the
    region's block padding and the card's border it would read as an empty row.
-   In an OPEN region (a pane part's body, `rail-document`: a pane body that runs on into whatever
+   In an OPEN region (a pane part's body: a pane body that runs on into whatever
    follows the table) the closing rule stays, as it does where the table does
    not bleed at all. Every region publishes `--part-end` (`closed`, or `open`
    for the document region) in the surface parts' edge protocol; every element

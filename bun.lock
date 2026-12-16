@@ -7093,10 +7093,6 @@
       "name": "@equin/plugin-primitives-css-radius",
       "version": "0.0.1",
     },
-    "plugins/primitives/plugins/css/plugins/rail": {
-      "name": "@equin/plugin-primitives-css-rail",
-      "version": "0.0.1",
-    },
     "plugins/primitives/plugins/css/plugins/resizable": {
       "name": "@equin/plugin-primitives-css-resizable",
       "version": "0.0.1",
@@ -12626,8 +12622,6 @@
     "@equin/plugin-primitives-css-radio-group": ["@equin/plugin-primitives-css-radio-group@workspace:plugins/primitives/plugins/css/plugins/radio-group"],
 
     "@equin/plugin-primitives-css-radius": ["@equin/plugin-primitives-css-radius@workspace:plugins/primitives/plugins/css/plugins/radius"],
-
-    "@equin/plugin-primitives-css-rail": ["@equin/plugin-primitives-css-rail@workspace:plugins/primitives/plugins/css/plugins/rail"],
 
     "@equin/plugin-primitives-css-resizable": ["@equin/plugin-primitives-css-resizable@workspace:plugins/primitives/plugins/css/plugins/resizable"],
 

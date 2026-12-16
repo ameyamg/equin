@@ -679,7 +679,7 @@ export const dataViewGroup = defineTokenGroup("data-view", {
     label: "Group header block padding",
   },
   // Its inline padding: the row's own (`p-row`), so the label lands on a
-  // list row's text column; 0 puts it on the rail, over a gallery's card edge.
+  // list row's text column; 0 puts it on the band's text edge, over a gallery's card edge.
   groupHeaderPadX: {
     default: "var(--pad-row-x)",
     label: "Group header inline padding",

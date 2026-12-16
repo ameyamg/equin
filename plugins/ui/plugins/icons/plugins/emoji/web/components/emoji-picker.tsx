@@ -208,7 +208,7 @@ export interface EmojiPickerProps {
  * Its emojibase data comes from the asset mirror (`emojibase/en/…`), never a
  * CDN, so it works offline after one warm-up. Renders just the emoji block (header + search + grid) — surface
  * chrome (popover, footer rows) is the caller's, and like `IconPicker` it
- * applies no content inset of its own, landing on its host panel's rail.
+ * applies no content inset of its own, landing on its host panel's content edge.
  *
  * Mount it only while visible (e.g. inside an open popover): it loads its data
  * on mount.

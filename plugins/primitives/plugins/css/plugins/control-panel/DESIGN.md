@@ -65,13 +65,13 @@ depth, so the mechanism keys on layout participation.
   collided with `--sidebar`. There is no collision here.
 - A preset that ever collides fails `e2e/hairline-verify.ts` loudly.
 
-## The panel is a rail region, and it has exactly one owner
+## The panel is a region, and it has exactly one owner
 
-**Why the cancellers don't use `rail-bleed`.** They stop `--cp-panel-pad` short
-of the rail's origin so the row's fill reaches the panel's inner edge — that
-full-width hover / selected fill is what makes a row read as a row. Two terms
-written out with a reason are allowed by the [rail contract](../rail/CLAUDE.md);
-reaching for half of `rail-bleed` is not.
+**Why the cancellers don't use `part-at-edge-pad`.** They stop `--cp-panel-pad` short
+of the panel's edge so the row's fill reaches the panel's inner edge — that
+full-width hover / selected fill is what makes a row read as a row, and
+`part-at-edge-pad` steps out the whole distance and pads it all back. The two
+terms are written out, each with its reason, in the cancellers themselves.
 
 **Why the ICON rail, not the text rail.** Rejected: the panel content edge on
 the text rail (after the gutter and icon column). Failure modes:
@@ -154,8 +154,9 @@ a call site that has mixed the two up.
 
 Invariant #1's split is band-and-run versus field, not "heading versus body".
 
-`Subhead` reaches its rail by carrying no class at all (the *inherit* half of
-the rail contract), so it is equally correct in a region that is not a panel.
+`Subhead` reaches its rail by carrying no class at all (content lands on its
+region's text edge by doing nothing), so it is equally correct in a region that
+is not a panel.
 `subhead-rail` gates it in a panel with an icon column, where the two rails are
 genuinely apart.
 
@@ -266,8 +267,8 @@ and "delete this preset" are both legal DOM on one row.
 ## Geometry: the `--cp-*` tokens
 
 **Why the rail is the whole padding.** A rail means *where a child that does
-nothing lands*, and a bare `<Input>` lands past both terms. Publishing only the
-content half would advertise a rail 4px short of the real one; the two
+nothing lands*, and a bare `<Input>` lands past both terms. Saying only the
+content half as the step-out distance would put the region's edge 4px short of the real one; the two
 cancellers recover the chrome pad on purpose.
 
 **Why so few new numbers.** `--cp-icon-col` and `--cp-prefix-col` are column
