@@ -115,6 +115,10 @@ An unpicked choice is checked too: a `data-*` holding another value than the
 default the header prints (a pick left in frame A's shared record) fails the
 state instead of measuring it under a variant the header does not name.
 Frame A's picks are the shared record; the harness reverts what the run wrote.
+So **two runs on one mock at once disturb each other**: a second run (from any
+worktree) picking or resetting options mid-run shows this run's next state in
+its picks — `FAIL [<state>] the mock shows the picked options — theme=dark,
+wanted light`. Run one comparison per mock at a time.
 
 **A run measures every declared state of the mock.** Without `--scene` it
 opens the start (the page with no fragment) and then each scene the document
@@ -157,8 +161,14 @@ content URL in a page of its own at the size the states were compared at
 2. from the start, it clicks each kind of clickable element — a button, a
    link, a clicking role, anything styled `cursor: pointer`: every instance
    of a kind with up to 12, the first 3 of a kind with more (a list's rows),
-   at most 120 clicks — reloading between clicks, each a real Playwright
-   click (pointer events first, so a menu opening on pointerdown opens);
+   at most 120 clicks — reloading between clicks, each a real pointer click
+   (pointer events first, so a menu opening on pointerdown opens) at the
+   visible centre of the clickable, found in the same evaluate that finds the
+   clickable (never a mark on it: the Jukebox mock remounts its sidebar
+   buttons 4×/s and a mark is gone before the click); a clickable another
+   element is drawn over is listed `NOT CLICKED, unreachable` and gated like
+   the budget. It opens the URL the mock's document was **served** at (its
+   navigation entry), never its location now, which a page may rewrite;
 3. a click whose state draws element kinds **no declared state draws** reached
    a state the comparison cannot open: printed as `NOT DECLARED <n>: click
    "<words>" → <kinds>` (clicks reaching mostly the same new kinds are one
@@ -300,7 +310,9 @@ statement, resumed after the font read): a page that re-renders between the
 measurement and the CDP read would replace the element it read (the Jukebox
 mock remounts its sidebar rows on every tick of its player clock). Coverage
 counts the element kinds the measuring pass read, never marks left on the
-elements, for the same reason.
+elements, for the same reason. A hover entry and an `appSetup` click are
+Playwright actions on a locator that re-resolves the entry's selector at each
+attempt, never a mark: a remount between finding and acting re-finds it.
 Colours go through relative colour syntax to sRGB and compare as the
 harness's `deltaE`, the worse of the two composites over black and white (so
 alpha counts). It prints part · prop · mock · app · Δ · ok and writes

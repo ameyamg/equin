@@ -26,6 +26,15 @@ export interface PageKit {
   /** An element's structural kind: its ancestry as `tag.class` steps (the key), and its last three (for a reader). */
   kindOf(el: Element): { key: string; display: string };
   describe(el: Element): string;
+  /**
+   * Where a pointer reaches `el`: scrolled to the centre, the centre of its
+   * part in the viewport — or why it cannot (another element on top, no
+   * pointer events). Returned as data, never a stamp on `el`: a page that
+   * remounts it (the Jukebox mock's sidebar, 4×/s) drops a stamp before the
+   * click lands, and whatever it draws in its place is what a person's
+   * pointer would reach.
+   */
+  pointOf(el: Element): { x: number; y: number } | { blocked: string };
 }
 
 export const MAX_CHILDREN_IN_PAGE = 24;
@@ -504,6 +513,35 @@ export function installPageKit(maxChildren: number): void {
     };
   };
 
+  const pointOf = (
+    el: Element,
+  ): { x: number; y: number } | { blocked: string } => {
+    el.scrollIntoView({ block: "center", inline: "center" });
+    // The centre of its part in the viewport: an element taller than the
+    // viewport (a panel) is reached where it shows.
+    const r = el.getBoundingClientRect();
+    const left = Math.max(r.left, 0);
+    const right = Math.min(r.right, innerWidth);
+    const top = Math.max(r.top, 0);
+    const bottom = Math.min(r.bottom, innerHeight);
+    if (right <= left || bottom <= top) {
+      return { blocked: "no part of it is in the viewport" };
+    }
+    const x = (left + right) / 2;
+    const y = (top + bottom) / 2;
+    const hit = document.elementFromPoint(x, y);
+    if (hit === null) return { blocked: "its centre is outside the viewport" };
+    if (hit !== el && !el.contains(hit)) {
+      return {
+        blocked:
+          getComputedStyle(el).pointerEvents === "none"
+            ? "it takes no pointer events (pointer-events: none)"
+            : `${describe(hit)} is drawn over its centre`,
+      };
+    }
+    return { x, y };
+  };
+
   w.__pmKit = {
     color,
     visible,
@@ -513,6 +551,7 @@ export function installPageKit(maxChildren: number): void {
     drawsOf,
     kindOf,
     describe,
+    pointOf,
   };
 }
 

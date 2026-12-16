@@ -32,6 +32,7 @@ import {
   installPageKit,
   coverageInPage,
   MAX_CHILDREN_IN_PAGE,
+  type PageKit,
 } from "./page-kit";
 
 /** The run's name for the mock's state with no scene: its document's default. */
@@ -77,6 +78,8 @@ export interface ViewsReport {
   otherDocs: string[];
   /** Clickables found at the start that a reload no longer drew (a shuffled sample): not clicked. */
   vanished: number;
+  /** Clickables a pointer cannot reach (another element drawn over them): not clicked, each with why. */
+  blocked: string[];
 }
 
 interface Clickable {
@@ -87,27 +90,19 @@ interface Clickable {
   occurrence: number;
 }
 
-/** The attribute the explorer stamps on the one element it is about to click. */
-const CLICK_ATTR = "data-views-click";
-
 /**
  * Runs IN the page: the topmost clickable elements, in document order. With
  * a `mark`, the same walk finds that clickable again (after a reload) and
- * stamps it with `markAttr` for Playwright to click — one enumeration for
- * both, so finding and re-finding cannot disagree.
+ * returns where to click it — one enumeration for both, so finding and
+ * re-finding cannot disagree. A point, not a stamp on the element: a mock
+ * that remounts its buttons (the Jukebox sidebar, 4×/s) drops a stamp before
+ * the click lands.
  */
-function clickablesInPage(arg: {
-  mark: Clickable | null;
-  markAttr: string;
-}): Clickable[] {
-  const kit = (
-    window as unknown as {
-      __pmKit: {
-        visible(el: Element): boolean;
-        kindOf(el: Element): { key: string; display: string };
-      };
-    }
-  ).__pmKit;
+function clickablesInPage(arg: { mark: Clickable | null }): {
+  clickables: Clickable[];
+  point?: { x: number; y: number } | { blocked: string };
+} {
+  const kit = (window as unknown as { __pmKit: PageKit }).__pmKit;
   const ROLES = new Set([
     "button",
     "link",
@@ -129,9 +124,6 @@ function clickablesInPage(arg: {
     if (role !== null && ROLES.has(role)) return true;
     return getComputedStyle(el).cursor === "pointer";
   };
-  for (const el of document.querySelectorAll(`[${arg.markAttr}]`)) {
-    el.removeAttribute(arg.markAttr);
-  }
   const out: Clickable[] = [];
   const seen = new Map<string, number>();
   const marked = new Set<Element>();
@@ -169,12 +161,11 @@ function clickablesInPage(arg: {
       c.label === arg.mark.label &&
       c.occurrence === arg.mark.occurrence
     ) {
-      el.setAttribute(arg.markAttr, "");
-      return [c];
+      return { clickables: [c], point: kit.pointOf(el) };
     }
     out.push(c);
   }
-  return arg.mark ? [] : out;
+  return { clickables: arg.mark ? [] : out };
 }
 
 type KindRow = { key: string; display: string; sample: string };
@@ -253,9 +244,8 @@ export async function exploreViews(
     }
 
     await load(page, url);
-    const all = await page.evaluate(clickablesInPage, {
+    const { clickables: all } = await page.evaluate(clickablesInPage, {
       mark: null,
-      markAttr: CLICK_ATTR,
     });
     const byKind = new Map<string, Clickable[]>();
     for (const c of all) byKind.set(c.key, [...(byKind.get(c.key) ?? []), c]);
@@ -273,20 +263,24 @@ export async function exploreViews(
     const leftPage: string[] = [];
     const otherDocs: string[] = [];
     let vanished = 0;
+    const blocked: string[] = [];
     let clicked = 0;
     for (const target of toClick) {
       await load(page, url);
-      const found = await page.evaluate(clickablesInPage, {
-        mark: target,
-        markAttr: CLICK_ATTR,
-      });
-      if (found.length === 0) {
+      const found = await page.evaluate(clickablesInPage, { mark: target });
+      if (!found.point) {
         vanished++;
+        continue;
+      }
+      if ("blocked" in found.point) {
+        blocked.push(
+          `"${target.label}" (${target.display}): ${found.point.blocked}`,
+        );
         continue;
       }
       // A real click — pointer and mouse events before the click — so a
       // menu or popover opening on pointerdown opens.
-      await page.locator(`[${CLICK_ATTR}]`).click({ timeout: 5_000 });
+      await page.mouse.click(found.point.x, found.point.y);
       // The pointer off the page, as for every capture: what a hover reveals
       // where the click left it (a row's actions) is not a state of its own.
       await page.mouse.move(0, 0);
@@ -326,6 +320,7 @@ export async function exploreViews(
       leftPage,
       otherDocs,
       vanished,
+      blocked,
     };
   } finally {
     await page.close();
@@ -401,6 +396,7 @@ export function viewsText(v: ViewsReport): string {
         : ""
     }${v.vanished > 0 ? `; ${v.vanished} gone after a reload, not clicked` : ""}`,
   );
+  for (const b of v.blocked) out.push(`  NOT CLICKED, unreachable: ${b}`);
   for (const l of v.leftPage) out.push(`  a link out, not followed: ${l}`);
   for (const l of v.otherDocs) {
     out.push(`  NOT MEASURED, another document of the mock: ${l}`);

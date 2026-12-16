@@ -36,6 +36,7 @@ import { repairAgentWrites, settleAgentWrites } from "./agent-writes";
 import { assertDeployIdentity } from "./deploy-identity";
 import {
   isTargetOrigin,
+  stampAppDocumentParam,
   targetIsLocalGateway,
   targetNamespace,
   unconsumedPage,
@@ -443,7 +444,11 @@ async function runBrowser<T>(fn: (h: Harness) => Promise<T>): Promise<T> {
           await markAgentContext(context, originSource());
           await keepOriginHeadersOnTarget(context);
           if (opts.appColorScheme !== undefined) {
-            await forceAppColorScheme(context, opts.appColorScheme);
+            await stampAppDocumentParam(
+              context,
+              COLOR_SCHEME_PARAM,
+              opts.appColorScheme,
+            );
           }
           // Before the first page, so every page is filmed from its first paint.
           recorder?.attach(context);
@@ -694,26 +699,4 @@ async function waitForMarker(
       { cause: err },
     );
   }
-}
-
-/**
- * Stamp `?color-scheme=<scheme>` on every http(s) document `context` opens —
- * top pages and frames — before the page's own scripts read it (an init
- * script runs first), so the app boots in that scheme. The URL is rewritten
- * in place (`history.replaceState`): no reload, no extra navigation.
- */
-async function forceAppColorScheme(
-  context: BrowserContext,
-  scheme: ColorScheme,
-): Promise<void> {
-  await context.addInitScript(
-    ([param, value]) => {
-      const url = new URL(location.href);
-      if (!url.protocol.startsWith("http")) return;
-      if (url.searchParams.get(param) === value) return;
-      url.searchParams.set(param, value);
-      history.replaceState(history.state, "", url.href);
-    },
-    [COLOR_SCHEME_PARAM, scheme] as const,
-  );
 }

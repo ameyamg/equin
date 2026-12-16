@@ -957,7 +957,16 @@ async function runState(
     return unmeasured();
   }
 
-  const mockDoc = (await iframeIn(screen(page, "A")))?.url();
+  // The URL the mock's document was SERVED at (its navigation entry), not its
+  // location now, which the page or the session may have rewritten since
+  // (`history.replaceState`): the views exploration opens it again.
+  const mockDoc = await (
+    await iframeIn(screen(page, "A"))
+  )?.evaluate(() => {
+    const nav = performance.getEntriesByType("navigation")[0];
+    if (!nav) throw new Error("the mock's document has no navigation entry");
+    return nav.name;
+  });
   if (mockDoc === undefined)
     throw new Error("frame A (the mock) has no live iframe");
   if (scene && !st.mapping?.appSetup.length) {
@@ -1096,6 +1105,7 @@ async function runViews(
   const unreachedWhy = `scene(s) drawing exactly the start's element kinds — the page does not seem to read their fragment at load, so the start was measured under their name: ${unreached
     .map((d) => `${d.name} (${d.fragment})`)
     .join(", ")}`;
+  const blockedWhy = `${views.blocked.length} clickable(s) not clicked, another element drawn over them — the mock was explored in part: ${views.blocked.join("; ")}`;
   const budgetWhy = `${views.notClicked} clickable element(s) not clicked (the exploration's click budget ran out) — the mock was explored in part`;
   const docsWhy = `${views.otherDocs.length} click(s) open another document of the mock, which no scene of this one declares: ${views.otherDocs.join("; ")}`;
   if (failOnMetrics) {
@@ -1115,6 +1125,11 @@ async function runViews(
       budgetWhy,
     );
     r.ok(
+      "every clickable the exploration planned is reachable by a pointer",
+      views.blocked.length === 0,
+      blockedWhy,
+    );
+    r.ok(
       "no click opens another document of the mock",
       views.otherDocs.length === 0,
       docsWhy,
@@ -1123,6 +1138,7 @@ async function runViews(
     if (undeclared > 0) r.note(why);
     if (unreached.length > 0) r.note(unreachedWhy);
     if (views.notClicked > 0) r.note(budgetWhy);
+    if (views.blocked.length > 0) r.note(blockedWhy);
     if (views.otherDocs.length > 0) r.note(docsWhy);
   }
 }

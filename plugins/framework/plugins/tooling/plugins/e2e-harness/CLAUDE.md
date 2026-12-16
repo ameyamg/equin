@@ -566,9 +566,12 @@ choice, the app's declared default, the global one), not the OS appearance —
 `prefers-color-scheme` only reaches an app set to `system`. So a session's
 `colorScheme` (the emulated OS appearance) does not show a dark app light.
 `session({ appColorScheme: "light" })` does: an init script stamps
-`?color-scheme=light` on every document the session opens, before its own
-scripts run (`primitives/dom/document-scheme`), and the desktop and every app
-boot in that scheme — for this session's pages only, with no setting written.
+`?color-scheme=light` on every document the session opens on the app's own
+origin, before its own scripts run (`primitives/dom/document-scheme`), and the
+desktop and every app boot in that scheme — for this session's pages only,
+with no setting written. Not on another origin: a prototype's content host
+refuses the parameter as an undeclared option (`stampAppDocumentParam`,
+`e2e/target.ts`).
 `screenshot.ts --color-scheme`, `compare-diff.ts --color-scheme` and
 `register_before_after`'s `colorScheme` all go through it; check a change in
 both schemes by capturing once per scheme. Never write a colour-mode setting to

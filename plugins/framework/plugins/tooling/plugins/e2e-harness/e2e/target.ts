@@ -93,6 +93,7 @@ import {
   namespaceUrl,
 } from "@plugins/infra/plugins/namespace/core";
 import type { Namespace } from "@plugins/infra/plugins/namespace/core";
+import type { BrowserContext } from "playwright";
 import { arg, flag, harnessArg, usage, wasReadByScript } from "./args";
 import { harnessGatewayPort } from "./gateway-port";
 
@@ -397,6 +398,33 @@ export function isTargetOrigin(url: string): boolean {
   const { origin } = new URL(url);
   const t = target();
   return origin === t.origin || origin === t.pageOrigin;
+}
+
+/**
+ * Stamp `?<name>=<value>` on every document of `context` on the target's APP
+ * origin — top pages and frames — before the document's own scripts read it
+ * (an init script runs first), rewriting the URL in place
+ * (`history.replaceState`: no reload, no extra navigation). The app's origin
+ * only, decided in the page and kept here: a prototype's content host
+ * (`<id>.content.localhost`) is not the app, and its server refuses an
+ * undeclared parameter — the mock's location then named a URL that serves an
+ * error, which compare-diff's views exploration opened and measured.
+ */
+export async function stampAppDocumentParam(
+  context: BrowserContext,
+  name: string,
+  value: string,
+): Promise<void> {
+  await context.addInitScript(
+    ([appOrigin, param, wanted]) => {
+      if (location.origin !== appOrigin) return;
+      const url = new URL(location.href);
+      if (url.searchParams.get(param) === wanted) return;
+      url.searchParams.set(param, wanted);
+      history.replaceState(history.state, "", url.href);
+    },
+    [target().origin, name, value] as const,
+  );
 }
 
 /**

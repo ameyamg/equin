@@ -37,7 +37,7 @@
 // values match" is always printed beside "N of M kinds measured".
 
 import { readFileSync } from "node:fs";
-import type { CDPSession, Frame, Page } from "playwright";
+import type { CDPSession, Frame, Locator, Page } from "playwright";
 import { z } from "zod";
 import { usage } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import { waitForNetworkIdle } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/core";
@@ -808,17 +808,13 @@ function measureInPage(arg: {
   return { results, covered: [...covered] };
 }
 
-/** Runs IN the frame: tag the element (or its closest `hoverTarget`) to hover. */
-function markHoverInPage(arg: {
+/** Runs IN the frame: why the element (or its closest `hoverTarget`) cannot be hovered, or null. */
+function hoverMissingInPage(arg: {
   root: string | null;
   selector: string;
   nth: number;
   hoverTarget: string | null;
-  attr: string;
 }): string | null {
-  for (const old of document.querySelectorAll(`[${arg.attr}]`)) {
-    old.removeAttribute(arg.attr);
-  }
   const scope: ParentNode =
     arg.root === null
       ? document
@@ -827,11 +823,19 @@ function markHoverInPage(arg: {
   if (!el) return "matches nothing";
   const target = arg.hoverTarget === null ? el : el.closest(arg.hoverTarget);
   if (!target) return `no ancestor matches hover target ${arg.hoverTarget}`;
-  target.setAttribute(arg.attr, "");
   return null;
 }
 
-const HOVER_ATTR = "data-part-metrics-hover";
+/**
+ * A side's element as a Playwright locator, re-resolved by its selector at
+ * every attempt — never a stamp on the element, which a page remounting it
+ * (the Jukebox sidebar, 4×/s) drops before the action lands.
+ */
+function locate(scope: MetricsScope, selector: string): Locator {
+  return scope.root === null
+    ? scope.frame.locator(selector)
+    : scope.frame.locator(scope.root).locator(selector);
+}
 /** Stamped by measureInPage on the element drawing an entry's words, for CDP to find. */
 const WORDS_ATTR = "data-part-metrics-words";
 
@@ -1015,15 +1019,11 @@ export interface MetricsScope {
   root: string | null;
 }
 
-/** Runs IN the frame: how many elements match, and tag the first for a click. */
-function markClickInPage(arg: {
-  root: string | null;
-  selector: string;
-  attr: string;
-}): { count: number; error?: string } {
-  for (const old of document.querySelectorAll(`[${arg.attr}]`)) {
-    old.removeAttribute(arg.attr);
-  }
+/** Runs IN the frame: how many elements match the setup click's selector. */
+function clickCountInPage(arg: { root: string | null; selector: string }): {
+  count: number;
+  error?: string;
+} {
   const scope: ParentNode =
     arg.root === null
       ? document
@@ -1034,11 +1034,8 @@ function markClickInPage(arg: {
   } catch (err) {
     return { count: 0, error: `invalid selector: ${(err as Error).message}` };
   }
-  if (all.length === 1) all[0]?.setAttribute(arg.attr, "");
   return { count: all.length };
 }
-
-const CLICK_ATTR = "data-part-metrics-click";
 
 /** After a setup step: load, two animation frames, a pause. */
 async function settleApp(page: Page, scope: MetricsScope): Promise<void> {
@@ -1079,10 +1076,9 @@ export async function runAppSetup(
       await settleApp(page, scope);
       continue;
     }
-    const res = await scope.frame.evaluate(markClickInPage, {
+    const res = await scope.frame.evaluate(clickCountInPage, {
       root: scope.root,
       selector: step.click,
-      attr: CLICK_ATTR,
     });
     if (res.count !== 1) {
       return [
@@ -1095,14 +1091,11 @@ export async function runAppSetup(
       ];
     }
     console.log(`app setup: click ${step.click}`);
-    await scope.frame.locator(`[${CLICK_ATTR}]`).click({ timeout: 5000 });
+    // Playwright's click (strict: one element), re-resolving the selector
+    // until the element is visible, stable and reachable.
+    await locate(scope, step.click).click({ timeout: 5000 });
     await settleApp(page, scope);
   }
-  await scope.frame.evaluate((attr) => {
-    for (const old of document.querySelectorAll(`[${attr}]`)) {
-      old.removeAttribute(attr);
-    }
-  }, CLICK_ATTR);
   return [];
 }
 
@@ -1207,12 +1200,11 @@ export async function measureSide(
   for (const t of targets.filter((x) => x.hover)) {
     const s = t[side];
     await page.mouse.move(0, 0);
-    const why = await scope.frame.evaluate(markHoverInPage, {
+    const why = await scope.frame.evaluate(hoverMissingInPage, {
       root: scope.root,
       selector: s.selector,
       nth: s.nth,
       hoverTarget: s.hoverTarget,
-      attr: HOVER_ATTR,
     });
     if (why !== null) {
       missing.push({
@@ -1224,7 +1216,17 @@ export async function measureSide(
       });
       continue;
     }
-    await scope.frame.locator(`[${HOVER_ATTR}]`).hover({ timeout: 5000 });
+    const el = locate(scope, s.selector).nth(s.nth);
+    // The closest ancestor-or-self matching hoverTarget: ancestor-or-self is
+    // in document order, so the last one is the closest.
+    await (
+      s.hoverTarget === null
+        ? el
+        : el
+            .locator("xpath=ancestor-or-self::*")
+            .and(scope.frame.locator(s.hoverTarget))
+            .last()
+    ).hover({ timeout: 5000 });
     await page.waitForTimeout(HOVER_SETTLE_MS);
     // Measured hovered: covers the kind's hover state, not its resting look.
     await measureAll([t], covered.hovered);
