@@ -234,7 +234,7 @@ function TaskAttemptsPane({
     <PaneChrome pane={attemptPane} layout="fill">
       {/* A region of rows (each attempt header and conversation row pads
           px-sm): the empty state lands on the rows' text edge. */}
-      <div className="rail-sm rail-rows">
+      <div className="part-inset-rows-sm">
         {taskAttempts.length === 0 ? (
           <Placeholder>No attempts.</Placeholder>
         ) : (

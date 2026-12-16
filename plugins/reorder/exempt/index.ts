@@ -18,16 +18,6 @@ export default [
       "Not migrated to surface parts yet: 5 files state their own insets (padding or margin classes, rail-*, <Inset>). The entry goes when this app is built from parts.",
   },
   {
-    rule: "rail/no-rail-in-feature",
-    paths: [
-      "plugins/node-types/plugins/divider/web/components/divider-box.tsx",
-    ],
-    kind: "debt",
-    task: "task-1796601568-etl7n6",
-    reason:
-      "Opens a region of its own at a distance that is not its surface's, which its children read (rows that follow, a state on a hand-padded edge, a table that bleeds). No surface part states that distance; a padding class in its place would double a follower placed inside. Goes when the box is a surface (a card, a pane layout) or the parts export a region placement.",
-  },
-  {
     rule: "hover-reveal-safety/no-hand-hover-reveal",
     paths: [
       "plugins/editor/web/internal/items.tsx",

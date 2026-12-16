@@ -26,9 +26,9 @@ export function ShellOutputSection({
   if (output.status === "loading") {
     return (
       <ToolSection label="Output">
-        {/* The section pads nothing: the state opens a region on the
+        {/* The section pads nothing: the state pads to the
             notices' edge (`px-smd`). */}
-        <div className="rail-x-smd">
+        <div className="px-smd">
           <Loading />
         </div>
       </ToolSection>

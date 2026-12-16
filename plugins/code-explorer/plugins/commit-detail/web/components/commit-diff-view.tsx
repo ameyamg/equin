@@ -242,7 +242,7 @@ export function CommitDiffView({
       actions={<VisibleTotals />}
       notice={
         truncated ? (
-          <Text variant="caption" tone="muted" className="rail-follow py-xs">
+          <Text variant="caption" tone="muted" className="part-at-text py-xs">
             Showing the first {COMMIT_FILES_MAX} files.
           </Text>
         ) : undefined

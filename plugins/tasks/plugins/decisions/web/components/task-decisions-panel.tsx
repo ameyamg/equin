@@ -506,7 +506,7 @@ function ClosedDecisions({
         as="button"
         {...triggerProps}
         // A row of the panel's width (its parent is a block, not a flex row).
-        className="w-full gap-sm rail-follow py-sm text-left text-muted-foreground hover:bg-foreground/[0.03]"
+        className="w-full gap-sm part-at-text py-sm text-left text-muted-foreground hover:bg-foreground/[0.03]"
       >
         <CollapsibleChevron
           open={open}

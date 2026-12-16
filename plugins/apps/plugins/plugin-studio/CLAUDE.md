@@ -12,7 +12,6 @@ future home of the plugin marketplace.
 - Exemptions:
   - Exempts itself from:
     - `surface-parts/no-spacing-in-feature` — `plugins/compositions/plugins/release/plugins/release-logs/web/components/release-log-section.tsx`, `plugins/compositions/web/components/compositions-list.tsx`, `plugins/compositions/web/components/diff-delta.tsx`, `plugins/contributions/web/components/contributions-view.tsx`, `plugins/explorer/web/components/explorer-view.tsx`, `plugins/graph/web/components/graph-view.tsx` (debt)
-    - `rail/no-rail-in-feature` — `plugins/compositions/web/components/compositions-list.tsx` (debt)
     - `hover-reveal-safety/no-hand-hover-reveal` — `plugins/explorer/plugins/membership/web/components/membership-band.tsx`, `plugins/explorer/plugins/child-count/web/components/child-count-badge.tsx` (debt)
 - Sub-plugins:
   - **`compositions`** [10 sub-plugins] — Compositions pane: list named compositions and open a composition's detail pane, whose sections (draft, closure, release) are contributed by sub-plugins.

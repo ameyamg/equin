@@ -59,12 +59,12 @@ export function SiteCard({
 }
 
 /**
- * A padded card body: opens the card's `md` rail region (pads AND publishes
+ * A padded card body: is a region at the `md` step (it pads AND says
  * it), so a DataView dropped in is inset once, by the card.
  */
 export function SiteCardBody({ children }: { children: ReactNode }): ReactNode {
   return (
-    <Stack gap="md" className="rail-md">
+    <Stack gap="md" className="part-inset-md">
       {children}
     </Stack>
   );

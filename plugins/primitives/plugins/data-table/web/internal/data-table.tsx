@@ -88,10 +88,6 @@ import {
   partOwedStartVar,
 } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
 import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
-import {
-  railOwedEndVar,
-  railOwedStartVar,
-} from "@plugins/primitives/plugins/css/plugins/rail/web";
 import { frozenLeftVar, useColumnFit } from "./use-column-fit";
 import { usePinnedTracks } from "./use-pinned-tracks";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
@@ -447,15 +443,8 @@ const REGION_OWED: CSSProperties = {
   ...partOutEdgeEndVar.style("0px"),
   ...partOwedStartVar.style("var(--dt-owed-start)"),
   ...partOwedEndVar.style("var(--dt-owed-end)"),
-  // The same hand-back in the rail's terms, for what still reads the rail
-  // below a table (a pane root or a theme scope in a cell: `part-owed-floor`).
-  // Nothing in the table reads it; it goes with the rail (the plan's task 10).
-  ...railOwedStartVar.style("var(--rail-start)"),
-  ...railOwedEndVar.style("var(--rail-end)"),
 };
 const SOFT_GRID_RAIL: CSSProperties = {
-  ...railOwedStartVar.style("0px"),
-  ...railOwedEndVar.style("0px"),
   ...partOwedStartVar.style("0px"),
   ...partOwedEndVar.style("0px"),
 };

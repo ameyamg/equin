@@ -160,7 +160,7 @@ export function SongLibrary() {
         // library never flashes the onboarding.
         confirmedEmpty ? (
           <Stack gap="none" className="h-full">
-            <div className="rail-follow pt-md">{notices}</div>
+            <div className="part-at-text pt-md">{notices}</div>
             <Fill axis="y">
               <SonataOnboarding />
             </Fill>

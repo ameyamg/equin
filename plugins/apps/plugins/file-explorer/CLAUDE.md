@@ -6,9 +6,7 @@
 
 - Description: File explorer app.
 - Exemptions:
-  - Exempts itself from:
-    - `surface-parts/no-spacing-in-feature` — `plugins/browser/web/components/file-browser-header.tsx`, `plugins/browser/web/components/file-browser.tsx`, `plugins/browser/web/components/file-tree.tsx`, `plugins/places/web/components/places-sidebar.tsx`, `plugins/places/web/components/storage-meter.tsx` (debt)
-    - `rail/no-rail-in-feature` — `plugins/browser/web/components/file-browser.tsx` (debt)
+  - Exempts itself from: `surface-parts/no-spacing-in-feature` — `plugins/browser/web/components/file-browser-header.tsx`, `plugins/browser/web/components/file-browser.tsx`, `plugins/browser/web/components/file-tree.tsx`, `plugins/places/web/components/places-sidebar.tsx`, `plugins/places/web/components/storage-meter.tsx` (debt)
 - Sub-plugins:
   - **`attachment-preview`** — An attachment previewed as a side pane through the Files preview (every file-viewer tab, Open with default app, size and age): the attachment/:id pane, homed in Files and opened beside any surface…
   - **`browser`** [exempt] — The file explorer's browser over any file system this host serves (the computer's disk, the browser's storage; useExplorerSystem says what `~` is there and what it can do, useHomeSystem which one…

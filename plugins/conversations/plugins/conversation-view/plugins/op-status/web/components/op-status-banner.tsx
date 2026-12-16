@@ -346,7 +346,7 @@ export const opQueueRowPresentation = FieldPresentation.Register({
     phase: {
       header: false,
       // `auto`, not a fixed size: the leading track of a subgrid row also
-      // carries the row's inline padding (`rail-follow`), which a fixed track
+      // carries the row's inline padding (`part-at-text`), which a fixed track
       // would subtract from the glyph — an auto track grows to fit both.
       width: "auto",
       cell: (phase) => <PhaseIcon phase={phase} />,

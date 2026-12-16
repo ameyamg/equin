@@ -32,12 +32,4 @@ export default [
     reason:
       "Every pane is on the pane part but the add-server form (inset document). The sites index, a site's page, a server's page, Feeds and Activity are on its page layout; their files still state their page header's own inset (Inset y=lg, t=xs b=lg, t=xs b=sm): content inside the pane. The other files state insets inside a pane or a card (the replay player's bars and step list, session rows, banners, dialogs, the add-server form's buttons, key setup) or on an exhibit stage. The servers list and the replay pane are on the pane part; the rest of the app is linted.",
   },
-  {
-    rule: "rail/no-rail-in-feature",
-    paths: ["plugins/deployments/web/components/site-card.tsx"],
-    kind: "debt",
-    task: "task-1796601568-etl7n6",
-    reason:
-      "Opens a region of its own at a distance that is not its surface's, which its children read (rows that follow, a state on a hand-padded edge, a table that bleeds). No surface part states that distance; a padding class in its place would double a follower placed inside. Goes when the box is a surface (a card, a pane layout) or the parts export a region placement.",
-  },
 ] satisfies Exemptions;

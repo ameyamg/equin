@@ -37,9 +37,7 @@
     - `tasks/decisions/inbox`
     - `tasks/task-detail`
 - Exemptions:
-  - Exempts itself from:
-    - `surface-parts/no-spacing-in-feature` — `plugins/global-action-bar/web/components/global-action-bar.tsx`, `plugins/health-report/web/components/health-row.tsx`, `plugins/notifications/plugins/native/web/components/native-notifications.tsx`, `plugins/notifications/web/components/bell-button.tsx`, `plugins/notifications/web/components/notification-view.tsx`, `plugins/notifications/web/components/notifications-panel.tsx` (debt)
-    - `rail/no-rail-in-feature` — `plugins/notifications/web/components/notifications-panel.tsx` (debt)
+  - Exempts itself from: `surface-parts/no-spacing-in-feature` — `plugins/global-action-bar/web/components/global-action-bar.tsx`, `plugins/health-report/web/components/health-row.tsx`, `plugins/notifications/plugins/native/web/components/native-notifications.tsx`, `plugins/notifications/web/components/bell-button.tsx`, `plugins/notifications/web/components/notification-view.tsx`, `plugins/notifications/web/components/notifications-panel.tsx` (debt)
 - Sub-plugins:
   - **`action-bar`** — Shared cross-app action set. Defines the ActionBar.Item slot that plugins contribute their toolbar actions to, and the ActionBar.ViewOption slot for view options (surface mode, fullscreen, layout…
   - **`document-head`** — What the SPA shell must carry before the first frame, per app path: the DocumentHead.Fragment contribution a server plugin renders its head HTML through (the theme's CSS), and the merge of every…

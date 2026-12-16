@@ -20,7 +20,9 @@ const createRule = lintRuleCreator(import.meta.url);
  *     no `space-x-*` / `space-y-*`;
  *   - no placement class of the edge protocol (`part-at-text`, any
  *     `part-at-*`): a placement is how a primitive or a declared local part
- *     stands on a surface's edge, and it pads;
+ *     stands on a surface's edge, and it pads; and no `part-inset-*` (a box
+ *     that is a region at its own step: debt, written by the files that had
+ *     one before);
  *   - no `part-owed-keep` (a padded box keeping the surface's inset owed
  *     inside it: a double inset stated by hand);
  *   - no `<Inset>`, no `insetClass()`;
@@ -60,8 +62,9 @@ const MARGIN = /^-?m(?:[xytrblse]|bs|be)?-./;
 /** An arbitrary property: `[padding:4px]`, `[margin-inline:auto]`. */
 const ARBITRARY = /(?:^|:)\[(?:padding|margin)[a-z-]*:/;
 const SPACE = /^-?space-[xy]-./;
-/** A placement of the surface parts' edge protocol (`part-at-text`). */
-const PLACEMENT = /^part-at-./;
+/** A placement of the surface parts' edge protocol (`part-at-text`), or a
+ *  region at its own step (`part-inset-md`). */
+const PLACEMENT = /^part-(at|inset)-./;
 /**
  * `part-owed-keep`: a padded box saying the surface's inset is still owed
  * inside it, so a follower there pays on top of the box's padding.
@@ -82,7 +85,9 @@ function kindOf(token: string): string | null {
   if (MARGIN.test(token)) return "a margin class";
   if (SPACE.test(token)) return "a space-between class";
   if (PLACEMENT.test(token))
-    return "a placement of the edge protocol (private to primitives and local parts)";
+    return token.startsWith("part-inset-")
+      ? "a region at its own step (debt: a new box states a surface, never a part-inset-* class)"
+      : "a placement of the edge protocol (private to primitives and local parts)";
   if (OWED_KEEP.test(token))
     return "part-owed-keep (it makes a follower pay the surface's inset on top of this box's padding; put the content in a surface instead)";
   return null;

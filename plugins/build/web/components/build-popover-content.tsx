@@ -59,9 +59,9 @@ function BuildControls({
       direction="row"
       align="center"
       gap="sm"
-      // On the pane edge in the Builds pane, the chrome pad in the popover
-      // (which opens no region yet: task-1794239361-kagy27).
-      className="border-b rail-follow py-sm"
+      // On the pane edge in the Builds pane; in the popover the panel paid,
+      // so it adds nothing.
+      className="border-b part-at-text py-sm"
     >
       <Button
         variant="default"

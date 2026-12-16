@@ -813,7 +813,7 @@ function Listing({ browser }: { browser: FileBrowserReady }): ReactNode {
             onContextMenu={onContextMenu}
             onPaste={onPaste}
             className={cn(
-              "h-full rail-x-sm",
+              "h-full part-inset-x-sm",
               background.over && cn(DROP_TARGET_RING, "ring-inset"),
             )}
           >

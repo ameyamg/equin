@@ -58,14 +58,33 @@ export default [
       "Thirty-nine panes are on the pane part (20 layout fill, 19 layout flow: rollout batches 3 and 4). No pane body listed by those batches pads itself any more. What these files still state is content inside a pane: strips above a list, rows, cards, a Gantt's own geometry. The rest of Debug is linted.",
   },
   {
-    rule: "rail/no-rail-in-feature",
-    paths: [
-      "plugins/boot-profile/web/components/boot-summary.tsx",
-      "plugins/profiling/plugins/ops/web/components/gantt-message.tsx",
+    rule: "surface-parts/no-spacing-in-feature",
+    paths: ["plugins/profiling/plugins/ops/web/components/gantt-message.tsx"],
+    kind: "local-part",
+    part: "GanttMessage",
+    tried: [
+      {
+        part: "primitives/css/surface-parts",
+        lacks:
+          "Part.State and PaneMessage stand on the surface's text edge; an op Gantt is full-bleed and pads its own rows by a step of its own, the same in a card, a profiling section and a pane body, and its state must stand on that edge",
+      },
     ],
-    kind: "debt",
-    task: "task-1796601568-etl7n6",
     reason:
-      "Opens a region of its own at a distance that is not its surface's, which its children read (rows that follow, a state on a hand-padded edge, a table that bleeds). No surface part states that distance; a padding class in its place would double a follower placed inside. Goes when the box is a surface (a card, a pane layout) or the parts export a region placement.",
+      "The loading, failed and empty state of an op Gantt, on the Gantt's own text edge (the `lg` step its rows pad by), wherever the Gantt sits.",
+  },
+  {
+    rule: "surface-parts/no-spacing-in-feature",
+    paths: ["plugins/boot-profile/web/components/boot-summary.tsx"],
+    kind: "local-part",
+    part: "BootSummary",
+    tried: [
+      {
+        part: "primitives/css/surface-parts",
+        lacks:
+          "A flow pane's body with each table in a Part.Full is this shape, but the summary sits under a full-bleed Gantt in a fill pane; the pane would have to become flow with the Gantt in a Full (a pixel move, the surface-parts debt task-1795999952-4462c1)",
+      },
+    ],
+    reason:
+      "Two labelled tables under a boot Gantt, on the document inset with their rows stepping out to the pane's edge: a region at its own step (`part-inset-document`), which no part states inside a fill pane.",
   },
 ] satisfies Exemptions;

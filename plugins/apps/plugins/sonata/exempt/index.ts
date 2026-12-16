@@ -54,22 +54,6 @@ export default [
       "Not migrated to surface parts yet: 6 stylesheets declare padding or margin. The entry goes when this app is built from parts.",
   },
   {
-    rule: "rail/no-rail-in-feature",
-    paths: ["plugins/library/web/components/section-pane.tsx"],
-    kind: "debt",
-    task: "task-1796601568-etl7n6",
-    reason:
-      "Opens a region of its own at a distance that is not its surface's, which its children read (rows that follow, a state on a hand-padded edge, a table that bleeds). No surface part states that distance; a padding class in its place would double a follower placed inside. Goes when the box is a surface (a card, a pane layout) or the parts export a region placement.",
-  },
-  {
-    rule: "rail/no-rail-in-feature",
-    paths: ["plugins/library/web/components/song-library.tsx"],
-    kind: "debt",
-    task: "task-1796601568-etl7n6",
-    reason:
-      "A strip in or beside a DataView that must stand on the list's gutter (a custom toolbar, a notice, a strip above the list): DataView hands feature code a raw band, and no surface part pays for it. Goes when DataView pays for its own slots, or when a part places a strip on the text edge without changing its block padding.",
-  },
-  {
     rule: "css:no-hand-built-shape:grid",
     paths: [
       "plugins/chord-chart/web/components/chord-chart.css",

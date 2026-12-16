@@ -41,17 +41,6 @@ export default [
       "Not migrated to surface parts yet: 1 stylesheet declares padding or margin. The entry goes when this app is built from parts.",
   },
   {
-    rule: "rail/no-rail-in-feature",
-    paths: [
-      "plugins/settings/web/components/conflict-diff.tsx",
-      "plugins/settings/web/components/invalid-diff.tsx",
-    ],
-    kind: "debt",
-    task: "task-1796601568-etl7n6",
-    reason:
-      "Opens a region of its own at a distance that is not its surface's, which its children read (rows that follow, a state on a hand-padded edge, a table that bleeds). No surface part states that distance; a padding class in its place would double a follower placed inside. Goes when the box is a surface (a card, a pane layout) or the parts export a region placement.",
-  },
-  {
     rule: "css:no-hand-built-shape:grid",
     paths: ["plugins/auto-merge/web/components/auto-merge-review.css"],
     kind: "debt",

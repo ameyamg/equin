@@ -181,9 +181,9 @@ function AppGridBody() {
     <Scroll
       className={cn(
         "max-h-[18.5rem] overscroll-contain",
-        // A region on the `xs` rail (the DataView's bands follow it, owing
+        // A region at the `xs` step (the DataView's bands owe
         // nothing more); the grid section pads its own foot.
-        "rail-x-xs",
+        "part-inset-x-xs",
         insetClass({ t: "xs" }),
       )}
     >

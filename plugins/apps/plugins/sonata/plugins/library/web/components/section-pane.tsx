@@ -236,13 +236,13 @@ function SectionRail() {
   return (
     <Glass className="py-xs">
       {/* One centred column of icons. The order config's dividers are this
-          rail's group rules: short (`rail-x-none` takes the divider's inline
+          dock's group rules: short (`px-none` takes the divider's inline
           inset off, so the rule spans its own 18px) and centred, as the mockup
           draws them. */}
       <Stack
         gap="2xs"
         align="center"
-        className="rail-x-none [&>[role=separator]]:w-4.5"
+        className="[&>[role=separator]]:w-4.5 [&>[role=separator]]:px-none"
         style={railControlSize}
       >
         <Sonata.Section.Render controlSize="lg">

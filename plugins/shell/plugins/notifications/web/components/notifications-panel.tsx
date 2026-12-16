@@ -200,12 +200,12 @@ function FilterChips({
   );
 
   return (
-    // `rail-bleed`: the strip scrolls edge to edge of the popover (its chips
-    // start on the text rail), not clipped at the header's padding.
+    // `part-at-edge-pad`: the strip scrolls edge to edge of the popover (its chips
+    // start on the header's text edge), not clipped at the header's padding.
     <Scroll
       axis="x"
       hideScrollbar
-      className="rail-bleed"
+      className="part-at-edge-pad"
       data-testid="notification-chips"
     >
       {/* Compact chips: the five user categories fit the 320px popover. */}
@@ -296,7 +296,7 @@ function StateChips({
     <Scroll
       axis="x"
       hideScrollbar
-      className="rail-bleed"
+      className="part-at-edge-pad"
       data-testid="notification-states"
     >
       <ControlSizeProvider size="xs">

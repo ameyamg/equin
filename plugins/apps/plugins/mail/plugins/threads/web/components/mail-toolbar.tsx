@@ -25,7 +25,7 @@ import {
  * The list's reading column: the DataView's `measure`, so the rows are drawn
  * in it; the toolbar centres the search box on the same column through
  * `--dv-measure`. The rows' bands pay the rail inside the column
- * (`rail-follow`, the chrome pad here), so the column is the prototype's
+ * (`part-at-text`, the chrome pad here), so the column is the prototype's
  * 860px day cards plus that rail on each side — and the toolbar's row pays
  * nothing (the DataView's band paid the surface's inset around the whole
  * toolbar), so its column is the cards' own width ({@link MAIL_COLUMN}): the

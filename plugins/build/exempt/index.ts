@@ -28,15 +28,4 @@ export default [
     reason:
       "Breaks one plugin's chunk on purpose: the subject is how a stale tab handles a plugin that really fails to load (the Reload offer), which no forced read can stage.",
   },
-  {
-    rule: "rail/no-rail-in-feature",
-    paths: [
-      "plugins/deployment/web/internal/deployment-chain.tsx",
-      "web/components/build-popover-content.tsx",
-    ],
-    kind: "debt",
-    task: "task-1797255882-t7oywu",
-    reason:
-      "The build popover stands on the panel part; its controls strip and the deployment chain are also drawn in the Builds pane, where they pay the pane's edge by hand (the rail's follow class, which reads the part's owed distance: 0 in the popover). Goes with the last feature uses of the rail.",
-  },
 ] satisfies Exemptions;

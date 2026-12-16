@@ -32,7 +32,7 @@ describe("a divider turns its rule to the area's flow", () => {
     );
     const sep = getByRole("separator");
     expect(sep.getAttribute("aria-orientation")).toBeNull();
-    expect(sep.className).toContain("rail-follow");
+    expect(sep.className).toContain("part-at-text");
     expect(sep.firstElementChild!.className).toContain("border-t");
   });
 

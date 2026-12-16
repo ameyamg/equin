@@ -102,18 +102,6 @@ export default [
       "Sixteen panes are on the pane part: ten on layout fill (the conversation, all conversations, before/after, app preview, push profiling, commits graph, file tree, file peek, shell output, sub-agent report), three on layout page (the agent detail, system agent and agent side panes) and three on layout flow (the agents list, the conversation summary, the workflow node: rollout batch 4). No pane body listed by the rollout batches pads itself any more; agents/web/panes.tsx still states a view card's own p-lg. The rest is content inside a pane, a card, a popover or the transcript. The rest of the plugin is linted.",
   },
   {
-    rule: "rail/no-rail-in-feature",
-    paths: [
-      "plugins/conversation-view/plugins/jsonl-viewer/plugins/background-shells/web/components/shell-output-section.tsx",
-      "plugins/conversation-view/plugins/running-agents/web/components/running-agents-band.tsx",
-      "plugins/recover/web/components/recovery-view.tsx",
-    ],
-    kind: "debt",
-    task: "task-1796601568-etl7n6",
-    reason:
-      "Opens a region of its own at a distance that is not its surface's, which its children read (rows that follow, a state on a hand-padded edge, a table that bleeds). No surface part states that distance; a padding class in its place would double a follower placed inside. Goes when the box is a surface (a card, a pane layout) or the parts export a region placement.",
-  },
-  {
     rule: "hover-reveal-safety/no-hand-hover-reveal",
     paths: [
       "plugins/conversation-view/plugins/dependent-count/web/components/dependent-count-item-chip.tsx",

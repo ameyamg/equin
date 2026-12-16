@@ -13,7 +13,7 @@ import { useOrphanRule } from "../internal/use-orphan-rule";
 // off the host's flex direction):
 //
 // - **Vertical area** (a sidebar's footer rows): a horizontal rule on the
-//   region's rail (`rail-follow`), with a 6px gap above and below.
+//   region's text edge (`part-at-text`), with a 6px gap above and below.
 // - **Horizontal area** (a toolbar, the action bar): an upright 1px rule with
 //   the same 6px gap either side, as tall as a little over half the row's
 //   controls — derived from the ambient control height (the slot's density), so
@@ -91,7 +91,7 @@ export function DividerBox({
         ref={restRef}
         role="separator"
         hidden={orphan}
-        className="rail-follow"
+        className="part-at-text"
         style={{ paddingBlock: DIVIDER_GAP }}
       >
         {rule}

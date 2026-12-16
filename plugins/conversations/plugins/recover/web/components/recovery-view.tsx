@@ -151,14 +151,14 @@ export function RecoveryView() {
       </Stack>
 
       <Scroll axis="both" fill>
-        {/* A state in the list's place opens a region on the header's edge
+        {/* A state in the list's place pads to the header's edge
             (its hand-padded `px-lg`): nothing else around it pays an inset. */}
         {gone.status === "loading" ? (
-          <div className="rail-x-lg">
+          <div className="px-lg">
             <Loading />
           </div>
         ) : gone.status === "error" && items === undefined ? (
-          <Stack gap="sm" align="start" className="rail-x-lg py-sm">
+          <Stack gap="sm" align="start" className="px-lg py-sm">
             <Placeholder tone="error">
               Couldn't load recently closed conversations: {gone.error.message}.
             </Placeholder>
@@ -169,7 +169,7 @@ export function RecoveryView() {
             </ControlSizeProvider>
           </Stack>
         ) : items === undefined || items.length === 0 ? (
-          <div className="rail-x-lg">
+          <div className="px-lg">
             <Placeholder>No recently closed conversations.</Placeholder>
           </div>
         ) : (

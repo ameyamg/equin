@@ -76,11 +76,11 @@ export function CompositionsList(): ReactElement {
   }
 
   // The pane edge is the host's: the DataView's bands follow it on their own,
-  // and the strips above them follow it the same way (`rail-follow`) — a box
+  // and the strips above them follow it the same way (`part-at-text`) — a box
   // padding around them would make the bands pay the edge a second time.
   return (
     <Stack gap="lg" className="py-md">
-      <Stack direction="row" align="center" gap="xs" className="rail-follow">
+      <Stack direction="row" align="center" gap="xs" className="part-at-text">
         <Button variant="outline" onClick={newComposition}>
           <Icon icon={addIcon} />
           New
@@ -95,9 +95,9 @@ export function CompositionsList(): ReactElement {
       </Stack>
 
       {data.status === "loading" ? (
-        <Loading variant="text" className="rail-follow" />
+        <Loading variant="text" className="part-at-text" />
       ) : data.status === "error" ? (
-        <Stack gap="none" className="rail-follow">
+        <Stack gap="none" className="part-at-text">
           <ResourceErrorInline
             variant="block"
             subject="the composition graph"

@@ -1529,3 +1529,46 @@ Two layouts were added (`PopoverLayout`), each a stylesheet part with no rail:
 Not built in the end: the pinned-header pickers, the launcher on `snug`, row actions on `snug`, the view switcher and Sonata's instrument picker on `rows`, Sonata's colour on `flow`.
 
 Other search-plus-rows popovers, already on a layout and not touched: the tag pickers (`rows`, a rule under the field), DataView's field and chip filters (control-panel bodies, `flow`), Plugin Studio's entry editor (`flow`). The tag picker is the nearest in shape to `picker`; it differs by its rule and its 4px rows.
+
+## 2026-12-16: task 9: feature code writes no rail class; the floors and DataTable leave the rail (task-1797255882-t7oywu, first push)
+
+### Answer in short
+
+No feature file writes a `rail-*` class, and the 15 `rail/no-rail-in-feature` debt entries are gone (the two sanctioned ones, `plugins/primitives` and `plugins/ui`, leave with the rule). The floors of a pane root and of a theme scope, and DataTable's grid, no longer read or write a rail variable. No box moved. The rail's own code (plugin, utilities, mirror, lints, docs) is untouched by this push: that is task 10.
+
+### What each site became
+
+| was | sites | is |
+|---|---|---|
+| `rail-follow` | 13 (reorder divider, build popover, commit diff notice, deployment chain ×4, decisions submit bar and closed row, Sonata song library, Plugin Studio compositions ×3) | `part-at-text` (same declarations) |
+| `rail-bleed` | 2 (notifications panel chip strips) | `part-at-edge-pad` (same declarations) |
+| `rail-x-md` / `-lg` / `-smd` around a loading, empty or error text | 9 (config diffs ×2, `ChainMessage`, Gantt message, recovery view ×3, shell output) | `px-md` / `px-lg` / `px-smd`: nothing below reads a region |
+| `rail-x-none` on Sonata's section dock | 1 | `[&>[role=separator]]:px-none` on the same box |
+| a rail region around a list, a table or a row host | 6 | the `part-inset-*` family, below |
+
+### A missing shape: `part-inset-*`
+
+Six boxes pad themselves and hold something that reads the region (a DataView, a table, a row host): the conversation's running-agents band (`2xs`), the menu-bar app grid (`xs`), the file browser (`sm`), Deploy's site card (`md` on every side), the attempt pane (`sm` plus the rows' text indent) and the boot profile summary (the document pads). No surface part has their shape, so the stylesheet gains six utilities that say exactly what the rail class said, through the edge protocol only (`part-inset-x-2xs`, `-x-xs`, `-x-sm`, `part-inset-md`, `part-inset-rows-sm`, `part-inset-document`). They are debt, not vocabulary: `surface-parts/no-spacing-in-feature` refuses `part-inset-*` like `part-at-*`, every site sits under a spacing debt entry or a declared local part (two new local parts in Debug: `GanttMessage`, `BootSummary`), and each site wants a real surface.
+
+### The floors
+
+- `part-owed-floor` (a pane's root, `Part.Pane`'s box) owes its own inset: `var(--pane-inset, var(--chrome-pad-x))`. The rail arm in front (`--rail-owed-start`, `--rail-start`) is gone.
+- `:root, [data-theme-scope]` owes the chrome pad; a scope inside a surface (a floor, a part surface, an overlay panel, a control panel, a stylesheet part, a `part-inset-*` box) inherits what its surface owes.
+- DataTable's grid no longer publishes `--rail-owed-*`.
+
+Behaviour that changed by construction, with no site found: a pane root nested inside a paid region, a control panel or a table row now owes its own inset (was 0); a theme scope under a plain padder inside an unpaid body inherits 0 (was the pane inset). A census of main (114 resting states: 247 floors, 1063 scopes) found no floor or scope that read the rail arm.
+
+### Proof
+
+- `css-swap.ts`, the build under main's stylesheets (aliases for the six renamed regions): 114 resting states at desktop width, 113 same; the one "moved" is a slow-operation toast that appeared between the two reads (it also differs with nothing changed). The same 114 at phone width (390×800, touch): 114 same.
+- Popups by crawl over 17 apps: menus 75 same; popovers and dialogs 319 same; phone 52 same. Every "moved" is one of two things: Debug's profiling page (live, 3898 boxes differ with nothing changed) and Sonata's song page, where main's stylesheet does not hold the new `[&>[role=separator]]:px-none` class, so the swap cannot judge it (8 boxes, the dock's separators).
+- The website's 11 pages (`/about/…`, the demo's embedded apps included), desktop and phone width: 22 same.
+- An independent by-eye agent on the 32 screenshot pairs of the box dumps (27 desktop, 5 phone): no spacing moved.
+- Box dumps on build and main by an independent agent, for what the swap cannot see: 22 touched sites (Sonata's dock included: 54 boxes identical; phone width for the popovers and the menu-bar panel): identical apart from data.
+- `keyboard-scroll.ts` on 114 paths at 420px: the same records on build and main (81 pass on the build, 80 on main: Chord has nothing to scroll on main's data).
+- Independent review of the diff, every call site classified: identical by reading. Its one "moves" claim (Debug's exhibit viewer under the new scope floor) is not borne out: the exhibit states read 0 differences in the swap.
+- Build green. `rail:tokens-only-shrink` passes.
+
+### Not opened, not checked
+
+Neither deploy was in these states: the deployment chain's `OffChain`, `PinList`, `ChainMessage` and cut-off states; the bell's state chips; the attempt pane's "No attempts."; the Gantt's empty state; the recovery view's empty state; Sonata's empty library; a live background shell's loading output; Settings' invalid and conflict config diffs; the conversation's running-agents band (open on main only). No test asserts the new floor (the parity exhibit's `pane-in-paid` case was removed with the rail arm it tested).

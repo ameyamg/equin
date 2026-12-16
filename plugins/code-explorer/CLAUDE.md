@@ -135,7 +135,6 @@ checkout file system's (`fileUrl({ fs: "checkout", … })`).
   - Exempts itself from:
     - `boundaries/no-platform-api` — `server/internal/checkout-root.ts`, `server/internal/commit-values.ts`, `server/internal/contained-path.ts`, `server/internal/checkout-raw.ts`, `server/internal/resolve-worktree-path.ts` (debt)
     - `surface-parts/no-spacing-in-feature` — `plugins/commit-detail/web/components/commit-diff-view.tsx`, `plugins/commit-detail/web/components/commit-message.tsx`, `plugins/file-resolve/web/internal/file-disambiguation.tsx` (debt)
-    - `rail/no-rail-in-feature` — `plugins/commit-detail/web/components/commit-diff-view.tsx` (debt)
 - Sub-plugins:
   - **`code-api`** — Typed contracts for the worktree code reads: the code.* live values (file, file-diff, dir, commit-info, commit-files, push-files). A leaf library so both code-explorer (routes, handlers, explorer…
   - **`commit-detail`** — The one commit-diff pane, parameterized by worktree (commit/:worktree/:sha) rather than derived from an ancestor conversation, so any surface that can name a (worktree, sha) pair opens it. Also…

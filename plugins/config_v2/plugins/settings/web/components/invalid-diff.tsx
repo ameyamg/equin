@@ -58,7 +58,7 @@ export function InvalidDiff({
       </Text>
       <Scroll axis="both" className="max-h-96">
         {stored === defaults ? (
-          <div className="rail-x-md">
+          <div className="px-md">
             <Placeholder>No differences in the raw files.</Placeholder>
           </div>
         ) : (

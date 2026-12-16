@@ -164,7 +164,7 @@ export function SubmitBar({
         direction="row"
         gap="sm"
         align="center"
-        className="rail-follow py-sm"
+        className="part-at-text py-sm"
       >
         <Fill>
           {hint === null ? null : (

@@ -3517,6 +3517,89 @@
   --part-text-indent-start: 0px; --part-text-indent-end: 0px;
   --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
 }
+/* `part-inset-*`: A BOX INSIDE A SURFACE THAT IS A REGION AT ITS OWN STEP.
+ * Debt, one class per site: the box pads by a step that is not its surface's
+ * and says so through the edge protocol (out-edge = its pad, owed 0), so a
+ * DataView or a table inside it steps out to the box's edge and its rows pay
+ * nothing more, as inside a part region. A plain padding utility cannot say
+ * that (it resets the step-out distances: a table inside stays in the
+ * padding). Each site wants a surface instead (a `Part.Card`, a pane layout,
+ * a `Column inset`), which is a pixel move and its own decision; until then
+ * its pixels are kept here. What a `rail-<step>` class was on these boxes.
+ * Written by spacing-debt files only (the lint
+ * `surface-parts/no-spacing-in-feature` refuses `part-inset-*` like
+ * `part-at-*`); a new box never wears one.
+ *
+ *   part-inset-x-2xs      the running-agents band's folding list (a DataView)
+ *   part-inset-x-xs       the menu-bar panel's app grid (a DataView)
+ *   part-inset-x-sm       Files' folder pane (its tree table steps out)
+ *   part-inset-md         a Deploy site card's padded body (`SiteCardBody`)
+ *   part-inset-rows-sm    the attempt pane's list: `sm` on every side, and a
+ *                         row host (its empty states stand on the rows' text,
+ *                         one row pad in)
+ *   part-inset-document   Debug's boot summary: the document inset, an open
+ *                         end (its tables' last rule stays, as in a pane body)
+ */
+@utility part-inset-x-2xs {
+  /* twmerge: sg-rail-x */
+  padding-inline: var(--space-2xs) var(--space-2xs);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-2xs); --part-out-edge-end: var(--space-2xs);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+}
+@utility part-inset-x-xs {
+  /* twmerge: sg-rail-x */
+  padding-inline: var(--space-xs) var(--space-xs);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-xs); --part-out-edge-end: var(--space-xs);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+}
+@utility part-inset-x-sm {
+  /* twmerge: sg-rail-x */
+  padding-inline: var(--space-sm) var(--space-sm);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-sm); --part-out-edge-end: var(--space-sm);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+}
+@utility part-inset-md {
+  /* twmerge: sg-rail */
+  padding-block: var(--space-md);
+  padding-inline: var(--space-md) var(--space-md);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-md); --part-out-edge-end: var(--space-md);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--space-md); --part-out-block-end: var(--space-md);
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+}
+@utility part-inset-rows-sm {
+  /* twmerge: sg-rail */
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-sm) var(--space-sm);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-sm); --part-out-edge-end: var(--space-sm);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--space-sm); --part-out-block-end: var(--space-sm);
+  --part-text-indent-start: var(--pad-row-x); --part-text-indent-end: var(--pad-row-x);
+}
+@utility part-inset-document {
+  /* twmerge: sg-rail */
+  padding-block: var(--document-pad-top) var(--document-pad-bottom);
+  padding-inline: var(--document-pad-x) var(--document-pad-x);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--document-pad-x); --part-out-edge-end: var(--document-pad-x);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: open;
+  --part-out-block-start: var(--document-pad-top); --part-out-block-end: var(--document-pad-bottom);
+  --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+}
 /* `part-sidebar`: the app sidebar's region (`app-shell`). The one OWING
  * region: its painted surface, its scroller and its rows' hover fills run the
  * sidebar's full width, so the region pads nothing and says the sidebar's
@@ -3599,17 +3682,17 @@
     --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--part-strip-start); --part-out-edge-end: var(--part-strip-end); --part-owed-start: 0px; --part-owed-end: 0px; --part-text-indent-start: 0px; --part-text-indent-end: 0px;
   }
 }
-/* `part-owed-floor` publishes what a box placed here still OWES, in the surface
- * parts' terms, where no part region and no rail class says it: the rail's own
- * formula for a follower (`rail-follow`: owed → rail → the pane's edge → the
- * chrome pad), evaluated on this box. It sits wherever one of that formula's
- * floors is set: a pane root and every other box that sets `--pane-inset`, and
- * every theme-scope root (`--chrome-pad-x`, in `@layer base` below). Because
- * it IS the rail's formula, it agrees with a rail class on the same box in
- * either stylesheet order, and a theme scope inside a region that paid reads
- * 0, not its chrome pad. It goes with the rail (the plan's task 10), when the
- * pane root publishes its own inset and the app's surface is a surface. */
-@utility part-owed-floor { --part-owed-start: var(--rail-owed-start, var(--rail-start, var(--pane-inset, var(--chrome-pad-x)))); --part-owed-end: var(--rail-owed-end, var(--rail-end, var(--pane-inset, var(--chrome-pad-x)))); } /* twmerge: standalone -- two custom properties, no box property; composes with everything. */
+/* `part-owed-floor`: THE FLOOR OF A SURFACE'S ROOT. What a box placed here
+ * still OWES (`--part-owed-*`, the edge protocol) where no region has said it
+ * yet: the pane's own inset (`--pane-inset`, which the box that wears this
+ * class sets on itself or inherits from its pane), else the chrome pad. Worn
+ * by a pane root, `Part.Pane`'s box (a `fill` pane sets its floor there) and
+ * an exhibit's stage. A surface's root always answers with its own inset,
+ * whatever it is placed in: a pane nested in a region that paid still owes
+ * its inset to its own bars and body (a region inside it then says 0 again).
+ * Outside every surface the same floor is the chrome pad alone, declared at
+ * `:root` and every theme-scope root (`@layer base` below). */
+@utility part-owed-floor { --part-owed-start: var(--pane-inset, var(--chrome-pad-x)); --part-owed-end: var(--pane-inset, var(--chrome-pad-x)); } /* twmerge: standalone -- two custom properties, no box property; composes with everything. */
 /* `bleed-stop` ends a bleed region (primitives/css/scroll: a markdown table
  * in a transcript may grow past the reading column, up to the pane): a box
  * that clips or scrolls (`Clip`, `Scroll`) cannot show content drawn past its
@@ -4143,13 +4226,14 @@
        font/color bleed bug (a mismatched mask band on every DataView toolbar in
        a scoped app theme). Re-declaring here re-reads `var(--background)` inside
        each scope. Guarded by `inherited-theme-defaults-scoped`. */
-    /* What a box outside every surface still owes, in the surface parts'
-       terms (`part-owed-floor` above, the same declaration): the chrome pad,
-       or whatever the rail's formula gives here. At every theme-scope root,
-       like the colours below: on `:root` alone an app theme's own chrome pad
-       would be ignored. */
-    --part-owed-start: var(--rail-owed-start, var(--rail-start, var(--pane-inset, var(--chrome-pad-x))));
-    --part-owed-end: var(--rail-owed-end, var(--rail-end, var(--pane-inset, var(--chrome-pad-x))));
+    /* What a box outside every surface still owes (the edge protocol's
+       `--part-owed-*`): the chrome pad. At every theme-scope root, like the
+       colours below: on `:root` alone an app theme's own chrome pad would be
+       ignored. A scope root INSIDE a surface does not answer: it inherits
+       what its surface says (the rule after `[data-overlay-panel]
+       [data-theme-scope]` below). */
+    --part-owed-start: var(--chrome-pad-x);
+    --part-owed-end: var(--chrome-pad-x);
     --chrome-mask: var(--background);
     /* Transient-hover fill default = the canvas hover tone (`--muted`), which is
        what every ghost control already hovered to. Surface roles + the app-shell
@@ -4266,16 +4350,29 @@
   [data-overlay-panel] [data-theme-scope] {
     @apply surface-roles-overlay;
     }
-  /* …and it stands in that panel's region: every floating panel is a part
-     (it publishes no rail), so the scope root's floor above would read "no
-     rail" as "no surface" and owe the chrome pad. What is owed there is what
-     the panel's region says, unchanged by a theme boundary. */
+  /* A theme-scope root INSIDE A SURFACE is transparent to the edge protocol:
+     what is owed there is what the surface says, unchanged by a theme
+     boundary (the scope root's floor above is for a scope outside every
+     surface, and would re-arm the chrome pad in a region that paid). A
+     surface is: a pane root, `Part.Pane`'s box and an exhibit stage
+     (`part-owed-floor`), a part (`part-surface`), a floating panel, a control
+     panel, and each stylesheet part that opens a region. A new kind of
+     surface root adds itself here. */
+  .part-owed-floor [data-theme-scope],
+  .part-surface [data-theme-scope],
   [data-overlay-panel] [data-theme-scope],
+  .cp-panel [data-theme-scope],
   .part-column [data-theme-scope],
   .part-inspector [data-theme-scope],
   .part-detail-stack [data-theme-scope],
   .part-bare [data-theme-scope],
-  .part-sidebar [data-theme-scope] {
+  .part-sidebar [data-theme-scope],
+  .part-inset-x-2xs [data-theme-scope],
+  .part-inset-x-xs [data-theme-scope],
+  .part-inset-x-sm [data-theme-scope],
+  .part-inset-md [data-theme-scope],
+  .part-inset-rows-sm [data-theme-scope],
+  .part-inset-document [data-theme-scope] {
     --part-owed-start: inherit;
     --part-owed-end: inherit;
     }

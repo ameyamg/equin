@@ -278,12 +278,6 @@ const surfaces = isolatedExhibit({
       <Kind>
         <div className="[--pane-inset:var(--document-pad-x)] part-owed-floor">
           <Meters id="bare-pane" />
-          {/* A pane inside a region that paid owes nothing. */}
-          <div className="rail-lg">
-            <div className="[--pane-inset:var(--document-pad-x)] part-owed-floor">
-              <Meters id="pane-in-paid" />
-            </div>
-          </div>
           <div className="h-[60px]">
             <Part.Pane layout="flow">
               <Meters id="pane-flow" />
@@ -378,8 +372,6 @@ const surfaces = isolatedExhibit({
     invariants: [
       ...owing("no-surface"),
       ...owing("bare-pane", 16),
-      ...parity("pane-in-paid"),
-      at("pane-in-paid-rail-owed-start", 0, "pane-in-paid-loose"),
       ...paid("pane-flow"),
       at("pane-flow-loose", 16),
       ...owing("pane-flow-full", 16),

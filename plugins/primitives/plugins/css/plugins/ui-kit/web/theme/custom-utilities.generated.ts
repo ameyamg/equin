@@ -200,6 +200,8 @@ export const CUSTOM_UTILITY_REGISTRY = [
   { classes: ["part-popover", "part-bare", "part-capsule", "part-picker", "part-dialog", "part-column"], group: "sg-rail", excludes: ["p", "px", "py", "pt", "pr", "pb", "pl"], under: [] },
   { classes: ["part-inspector"], group: "sg-rail-x", excludes: ["px", "pr", "pl"], under: [] },
   { classes: ["part-detail-stack"], group: "sg-rail", excludes: ["p", "px", "py", "pt", "pr", "pb", "pl"], under: [] },
+  { classes: ["part-inset-x-2xs", "part-inset-x-xs", "part-inset-x-sm"], group: "sg-rail-x", excludes: ["px", "pr", "pl"], under: [] },
+  { classes: ["part-inset-md", "part-inset-rows-sm", "part-inset-document"], group: "sg-rail", excludes: ["p", "px", "py", "pt", "pr", "pb", "pl"], under: [] },
   { classes: ["part-sidebar"], standalone: true, reason: "Custom properties only, no box property; nothing to conflict with." },
   { classes: ["part-tooltip-card"], group: "sg-rail", excludes: ["p", "px", "py", "pt", "pr", "pb", "pl"], under: [] },
   { classes: ["part-at-edge-text"], extend: "px" },

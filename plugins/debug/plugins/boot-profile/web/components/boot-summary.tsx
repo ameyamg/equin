@@ -103,12 +103,12 @@ export function BootSummary({ trace }: { trace: BootTrace }): ReactElement {
     },
   ];
 
-  // The section opens a region on the pane edge (`rail-document`, the edge the
+  // The section opens a region on the pane edge (the document inset, the edge the
   // pane header stands on): its tables bleed their rows to the pane and keep
   // their text on the edge, instead of padding a box the tables' rows would
   // then pay the pane edge inside a second time.
   return (
-    <div className="rail-document">
+    <div className="part-inset-document">
       <Stack as="section" gap="lg">
         <Stack gap="sm">
           <SectionLabel>Boot milestones (request → first paint)</SectionLabel>

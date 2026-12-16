@@ -6,7 +6,7 @@ renders as a hairline rule between the items either side of it
 `ReorderAreaContext.orientation`, which the list middleware measures from the
 host's flex direction):
 
-- **In a column** — a flat rule on the region's rail (`rail-follow`), with a
+- **In a column** — a flat rule on the region's text edge (the `text` placement, `part-at-text`), with a
   6px gap above and below. It separates two runs of items (the Pages sidebar's
   tree from its New page / Trash footer).
 - **In a row** — an upright 1px rule with the same 6px gap either side, about
