@@ -21,7 +21,7 @@ import {
 import { foldRegionId, registerFold, type FoldToken } from "./fold-token";
 import { foldTiming } from "../../core";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
-import { startFold } from "./fold-clock";
+import { startFold, type FoldRun } from "./fold-clock";
 import {
   useResizeObserver,
   useResizeObserverSet,
@@ -459,6 +459,8 @@ function useFoldMotion(
   const running = useRef<{ anim: Animation; el: HTMLElement } | null>(null);
   /** The box is pinned at a tween's first frame, waiting for its start. */
   const pinned = useRef(false);
+  /** A fold-away's run, ended in the commit that unmounts its box. */
+  const endAtUnmount = useRef<FoldRun | null>(null);
   /**
    * An unfold in flight follows its content: what to do when a content box
    * changes size, and how to stop watching. Watched only while the unfold
@@ -596,17 +598,25 @@ function useFoldMotion(
       running.current = { anim, el };
       if (follow) follow.anim = anim;
       anim.onfinish = () => {
-        // In layout at its far end: a fold-away's room is the scroller's
-        // own from here (or given back, `startFold`).
-        run.end();
         unfollow();
         if (!motion.opening && peek === undefined) {
+          // The fold's layout is not over yet: the box leaves, and with it
+          // whatever its owner drops in the same commit (`onClosed`: a
+          // `PinnedFold` head un-pinning into the flow). Its run ends in that
+          // commit (`endAtUnmount`), so an owned scroller reconciles the frame
+          // that lays it out — ended here, the head's drop into the flow
+          // (Mail: 8 px) came a commit after the motion and nothing saw it.
+          // The old hold on an unowned scroller lets go here, as before.
+          run.landed();
+          endAtUnmount.current = run;
           // Stays `running`: a reopen landing before the unmount must cancel
           // this held frame, and starts from it (height 0).
           setPresent(false);
           onClosedRef.current?.();
           return;
         }
+        // In layout at its far end: the fold is over.
+        run.end();
         running.current = null;
         if (!motion.opening && peek !== undefined) {
           // Settled at a peek: clamped and clipped, as it rests closed —
@@ -681,23 +691,37 @@ function useFoldMotion(
       el.style.opacity = String(from.opacity);
       pinned.current = true;
     }
-    // A fold-away holds the scroller's end while it lands (`startFold`). A
-    // flip before the end re-runs this from the in-flight frame; an unmount
-    // drops the box with it.
+    // The fold declares its motion until it lands (`startFold`): an owned
+    // scroller keeps what the reader pressed still through it. A flip before
+    // the end re-runs this from the in-flight frame; an unmount drops the box
+    // with it.
     const run = startFold(
       el,
       {
-        closes: !motion.opening,
-        anchor: foldAnchor(el),
+        // Compensates for: rollout — only a scroller not owned yet takes the
+        // old hold (task-1797374169-4kx109, goes at plan task 11).
+        unownedHold: () => ({
+          closes: !motion.opening,
+          anchor: unownedFoldAnchor(el),
+        }),
         immediate: reduced,
       },
       (startTime) => start(reduced, startTime, from),
     );
     return () => {
       run.end();
+      if (endAtUnmount.current === run) endAtUnmount.current = null;
       unfollow();
     };
   }, [motion, peekRef, onOpenedRef, onClosedRef, overflowsRef, watch]);
+
+  // The commit that unmounts a folded-away box (and lays out what its owner
+  // dropped with it) ends its run: see `anim.onfinish`.
+  useLayoutEffect(() => {
+    if (present) return;
+    endAtUnmount.current?.end();
+    endAtUnmount.current = null;
+  }, [present]);
 
   // A peek that starts closed rests at its clamp: capped, its overflow hidden
   // (not clipped: a caret moving below the clamp scrolls the preview). Inline,
@@ -791,6 +815,10 @@ function contentSpan(boxes: readonly Element[]): number {
 }
 
 /**
+ * Compensates for: rollout (task-1797374169-4kx109) — only the old hold on a
+ * scroller the owner does not own yet asks it; it goes with that hold at plan
+ * task 11. On an owned scroller what stays still is what the reader pressed.
+ *
  * The line a fold hangs from — kept where it is on screen while a fold-away
  * lands. The trigger that controls the box (`aria-controls` naming its id),
  * wherever it sits: above the content (a section's header) or BELOW it (a
@@ -802,7 +830,7 @@ function contentSpan(boxes: readonly Element[]): number {
  * (a tree node's children, folded by the tree's own model) hangs from the
  * element before it.
  */
-function foldAnchor(box: HTMLElement): Element | null {
+function unownedFoldAnchor(box: HTMLElement): Element | null {
   const trigger = box.id
     ? box.ownerDocument.querySelector(
         `[aria-controls~="${CSS.escape(box.id)}"]`,

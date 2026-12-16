@@ -100,6 +100,56 @@ describe("installPressedWatch", () => {
     expect(f.frames.at(-1)!.scrollTop).toBeCloseTo(280);
   });
 
+  /** The row inside a pin head (`PinnedFold`'s), its top inset 12 px above it. */
+  function inPinHead(
+    layout: { scrollTop: number; rowAt: number },
+    row: HTMLElement,
+  ) {
+    const head = document.createElement("div");
+    head.setAttribute("data-pin-head", "");
+    row.replaceWith(head);
+    head.append(row);
+    head.getBoundingClientRect = () =>
+      DOMRect.fromRect({ y: layout.rowAt - 12 - layout.scrollTop, height: 52 });
+  }
+
+  it("files nothing for a pin head partly above the scroller coming down to where it pins", () => {
+    // Mail: a message's header flush with the pane's top, its head's 12 px
+    // inset above it; opened, the head pins at the top, so the header comes
+    // down 12 px, once.
+    const { row, layout } = fakeLayout();
+    layout.rowAt = layout.scrollTop;
+    inPinHead(layout, row);
+    press(row);
+    release();
+    frames(100, () => (layout.scrollTop = 288));
+    frames(1000);
+    expect(faults).toHaveLength(0);
+  });
+
+  it("files a pin head's move past how far it was above the scroller", () => {
+    const { row, layout } = fakeLayout();
+    layout.rowAt = layout.scrollTop;
+    inPinHead(layout, row);
+    press(row);
+    release();
+    // Down 200 px, still in view: more than the head's 12 px above the edge.
+    frames(100, () => (layout.scrollTop = 100));
+    frames(1000);
+    expect(faults).toHaveLength(1);
+  });
+
+  it("files the same move when the pin head was not above the scroller", () => {
+    const { row, layout } = fakeLayout();
+    layout.rowAt = layout.scrollTop + 100;
+    inPinHead(layout, row);
+    press(row);
+    release();
+    frames(100, () => (layout.scrollTop = 288));
+    frames(1000);
+    expect(faults).toHaveLength(1);
+  });
+
   it("files nothing for a move within one px", () => {
     const { row, layout } = fakeLayout();
     press(row);

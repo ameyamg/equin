@@ -225,17 +225,20 @@ export function useRowFold<T>({
     // Pin the first frame now (before paint); start the tween next frame,
     // measured there — after whatever the commit mounted has laid out.
     pinned.pin(plan(), hostEl, followFrame);
-    // Rows folding away leave the content shorter: the fold clock holds the
-    // scroller's end through it (`startFold` — `closes`), so the rows above
-    // stay where they are on screen and the rows below move up into the
-    // leavers' place — the next row lands under the pointer.
+    // The fold declares its motion until it lands (`startFold`): an owned
+    // scroller keeps what the reader pressed still through it, and holds its
+    // end so the rows below move up into the leavers' place — the next row
+    // lands under the pointer.
     const run = startFold(
       hostEl,
       {
-        closes: disclosure.hidden.length > 0,
-        // The line the hidden rows hang from, kept on screen: a table
-        // group's pinned header folding its rows away under it.
-        anchor: hangsFrom(hostEl, hiddenKeys),
+        // Compensates for: rollout — only a scroller not owned yet takes the
+        // old hold, hanging from the row the hidden ones fold under
+        // (task-1797374169-4kx109, goes at plan task 11).
+        unownedHold: () => ({
+          closes: disclosure.hidden.length > 0,
+          anchor: unownedHangsFrom(hostEl, hiddenKeys),
+        }),
       },
       (start) => {
         pinned.release();
@@ -447,12 +450,15 @@ function foldStep<T>({
 const NO_STAND_INS = (): boolean => false;
 
 /**
+ * Compensates for: rollout (task-1797374169-4kx109) — asked only by the old
+ * hold on a scroller the owner does not own yet; goes with it at plan task 11.
+ *
  * The row the first hidden run hangs from: the nearest row before it (in
  * the host's one column) that is not folding away itself — a group's
  * header, a tree node, or, for a row leaving, the row above it. Null when
  * nothing hides or the first hidden row is not drawn (a window).
  */
-function hangsFrom(
+function unownedHangsFrom(
   hostEl: HTMLElement,
   hiddenKeys: ReadonlySet<string>,
 ): Element | null {

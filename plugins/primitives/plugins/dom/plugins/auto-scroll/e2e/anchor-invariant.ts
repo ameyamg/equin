@@ -17,13 +17,13 @@
  *    list row leaving (Done).
  * Each case runs at deviceScaleFactor 2 and 1, on a fresh page.
  *
- * EXPECTED RED until the single scroll owner lands (plan task 5,
- * research/2026-12-15-global-single-scroll-owner.md). Red on main
- * 2026-12-16: opening the first message of a scrolled thread (bug 2: its
- * header steps 8 px then pins, the body's start ends under the header) and
- * Show fewer at a scroller's end (the button jumps up to 250 px for ~5
- * frames while the hold chases it). So it gates nothing yet: `run` is
- * manual. Make it `auto` once it is green.
+ * Each frame is read as PAINTED (a task queued from its animation callback,
+ * after its after-layout phase and paint), so a scroll owner's correction of
+ * a frame counts in that frame. Green at 1x and 2x since the Mail thread is
+ * owned and folds stopped compensating the scroll (plan task 5,
+ * task-1797374169-4kx109). The same sampler on that build with the owner
+ * switched off is red on mail-open-first and show-fewer (see that task's
+ * report): it still catches the bugs it was written for.
  *
  * A header pressed while partly above its scroller may come down ONCE to
  * where it pins (an opened message's header is sticky), then hold.
@@ -53,7 +53,7 @@ export const e2e = {
   writes: false,
   run: {
     manual: ["timing"],
-    why: "Samples on-screen positions every frame after real presses, and is expected red on main until the scroll owner lands (plan task 5), so it must not gate anything yet.",
+    why: "Samples on-screen positions every frame after real presses in a real browser: frame timing on a loaded host can make it flaky, so it must not gate anything unattended.",
   },
 } satisfies E2eScript;
 
@@ -77,8 +77,14 @@ interface Case {
   watch?: string;
   /** A message opened: the first line of its body must end under its header. */
   bodyIn?: string;
-  /** Fails today, and why (printed, never a pass). */
-  knownRed?: string;
+  /** Pressed (and let settle) before the scroll: the state the case starts from. */
+  before?: string[];
+  /**
+   * The press lands on this state, checked before it (else the case would
+   * pass on another scenario): the pressed element's `aria-label`, and
+   * whether its pin head (`data-pin-head`) is pinned at the scroller's top.
+   */
+  expect?: { label: string; pinned: boolean };
 }
 
 const MAIL = "mail/thread";
@@ -94,8 +100,6 @@ const CASES: Case[] = [
     scrollTo: "end",
     press: header("msg-1"),
     bodyIn: '[data-mail-message="msg-1"]',
-    knownRed:
-      "bug 2: the fold clock takes the shrink hold on a growing message",
   },
   {
     name: "mail-fold-fourth",
@@ -103,6 +107,17 @@ const CASES: Case[] = [
     scroller: "[data-mail-thread]",
     scrollTo: "end",
     press: header("msg-4"),
+  },
+  {
+    // Fold it again: the first message, opened, folded from its pinned
+    // header with its body scrolled under it.
+    name: "mail-refold-first",
+    exhibit: MAIL,
+    scroller: "[data-mail-thread]",
+    before: [header("msg-1")],
+    scrollTo: 300,
+    press: header("msg-1"),
+    expect: { label: "Fold this message", pinned: true },
   },
   {
     name: "mail-fold-third-mid",
@@ -124,8 +139,6 @@ const CASES: Case[] = [
     scroller: '[data-stage="show-fewer"]',
     scrollTo: "end",
     press: '[data-press="show-fewer"]',
-    knownRed:
-      "the content above the button shrinks; the hold corrects the clamp a frame late",
   },
   {
     name: "done-at-end",
@@ -209,7 +222,7 @@ async function wheelTo(page: Page, to: "end" | number): Promise<number> {
  */
 async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
   const point = await page.evaluate(
-    ({ press, watch, ms }) => {
+    ({ press, watch, ms, expect }) => {
       const w = window as unknown as {
         __scroller: HTMLElement;
         __samples: Sample[] | null;
@@ -217,6 +230,27 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
       const sc = w.__scroller;
       const pressed = document.querySelector<HTMLElement>(press);
       if (!pressed) throw new Error(`no ${press}`);
+      if (expect) {
+        const label = pressed.getAttribute("aria-label");
+        if (label !== expect.label)
+          throw new Error(`${press}: "${label}", not "${expect.label}"`);
+        const head = pressed.closest("[data-pin-head]");
+        const pinned =
+          head !== null &&
+          getComputedStyle(head).position === "sticky" &&
+          Math.abs(
+            head.getBoundingClientRect().top - sc.getBoundingClientRect().top,
+          ) <= 1 &&
+          // Pinned, not merely at the top in the flow: its sticky containing
+          // block starts above it (scrolled under it).
+          head.parentElement !== null &&
+          head.parentElement.getBoundingClientRect().top <
+            head.getBoundingClientRect().top - 0.5;
+        if (pinned !== expect.pinned)
+          throw new Error(
+            `${press}: its head is ${pinned ? "" : "not "}pinned at the top`,
+          );
+      }
       const watched = watch
         ? document.querySelector<HTMLElement>(watch)
         : pressed;
@@ -243,10 +277,33 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
               viewTop: sc.getBoundingClientRect().top,
             });
           take();
-          const tick = () => {
+          // Each frame is read as it was PAINTED: in a task queued from the
+          // frame's animation callback, which runs after that frame's
+          // after-layout phase (a scroll owner's reconcile, ResizeObserver
+          // deliveries), its other animation callbacks and its paint, before
+          // the next frame advances any animation. Do not move it back into
+          // the animation callback: a read there sees the frame BEFORE a
+          // correction made later in the same frame — the scroll owner's
+          // (after layout) or the old holdScrollRoom's (a later animation
+          // callback) — states never painted. Measured on show-fewer, one
+          // run, owner off (the old hold): read in rAF −254 px (2x) / −327 px
+          // (1x), painted within 0.5 px; with the owner, −370 px read in rAF.
+          // The same after-paint read is red where a bug IS painted:
+          // mail-open-first with the owner off, 40 px and the body 1050 px
+          // out of view (task-1797374169-4kx109).
+          const painted = new MessageChannel();
+          let done = false;
+          painted.port1.onmessage = () => {
             take();
-            if (performance.now() - t0 < ms) requestAnimationFrame(tick);
-            else w.__samples = samples;
+            if (done) {
+              painted.port1.close();
+              w.__samples = samples;
+            }
+          };
+          const tick = () => {
+            done = performance.now() - t0 >= ms;
+            painted.port2.postMessage(null);
+            if (!done) requestAnimationFrame(tick);
           };
           requestAnimationFrame(tick);
         },
@@ -254,7 +311,12 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
       );
       return { x: r.left + Math.min(r.width / 2, 120), y: (top + bottom) / 2 };
     },
-    { press: c.press, watch: c.watch ?? null, ms: WATCH_MS },
+    {
+      press: c.press,
+      watch: c.watch ?? null,
+      ms: WATCH_MS,
+      expect: c.expect ?? null,
+    },
   );
   await page.mouse.move(point.x, point.y);
   await page.mouse.down();
@@ -323,6 +385,19 @@ await withBrowser(async (h) => {
         timeoutMs: 60_000,
         settleMs: 1000,
       });
+      for (const sel of c.before ?? []) {
+        const at = await page.evaluate((sel) => {
+          const el = document.querySelector(sel);
+          if (!el) throw new Error(`no ${sel}`);
+          const r = el.getBoundingClientRect();
+          return {
+            x: r.left + Math.min(r.width / 2, 120),
+            y: r.top + r.height / 2,
+          };
+        }, sel);
+        await page.mouse.click(at.x, at.y);
+        await page.waitForTimeout(800);
+      }
       const range = await tagScroller(page, c.scroller);
       const at = await wheelTo(page, c.scrollTo);
       r.note(`${label}: scroll range ${fmt(range)} px, scrolled to ${fmt(at)}`);
@@ -356,9 +431,7 @@ await withBrowser(async (h) => {
           Math.abs(d) > tolerance &&
           !(pinStep && Math.abs(d - settled) <= tolerance),
       ).length;
-      const detail =
-        `moved in ${moved}/${samples.length} frames, worst ${fmt(worst)} px` +
-        (c.knownRed ? ` (known red: ${c.knownRed})` : "");
+      const detail = `moved in ${moved}/${samples.length} frames, worst ${fmt(worst)} px`;
       r.ok(
         `${label}: the pressed element stays within ${fmt(tolerance)} px for ${WATCH_MS} ms`,
         moved === 0,

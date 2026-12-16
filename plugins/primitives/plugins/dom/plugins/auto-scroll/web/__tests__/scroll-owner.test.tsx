@@ -3,7 +3,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { holdScrollRoom } from "../hold-scroll-room";
 import { keepInPlace } from "../keep-in-place";
-import { OwnedScrollRoom, ScrollOwnedError } from "../scroll-owner";
+import {
+  declareLayoutMotion,
+  OwnedScrollRoom,
+  ScrollOwnedError,
+} from "../scroll-owner";
 
 /**
  * jsdom has no layout. Each row is laid out at its `data-y` (content px),
@@ -246,15 +250,22 @@ describe("one writer: the compensators leave an owned scroller alone", () => {
     );
   });
 
-  it("holdScrollRoom only declares motion: the owner holds the end, with no marker of the hold's", () => {
+  it("holdScrollRoom throws ScrollOwnedError", () => {
+    renderRows();
+    expect(() => holdScrollRoom(scroller, { anchor: row(17) })).toThrow(
+      ScrollOwnedError,
+    );
+  });
+
+  it("a declared layout motion (the fold clock's) has the owner hold the end, with one marker", () => {
     top = 600;
     renderRows();
-    const hold = holdScrollRoom(scroller, { anchor: row(17) });
+    const motion = declareLayoutMotion(row(17));
     expect(scroller.querySelectorAll("[data-scroll-room]")).toHaveLength(1);
     // The owner's own room covers the viewport's bottom through the motion.
     expect(markerOffset()).toBe(801);
     expect(scroller.style.overflowAnchor).toBe("none");
-    hold.landed();
+    motion.end();
     expect(scroller.scrollTop).toBe(600);
   });
 });

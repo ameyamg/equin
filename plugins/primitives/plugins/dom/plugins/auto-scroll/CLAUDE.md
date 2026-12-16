@@ -55,12 +55,20 @@ scroller, Show fewer below its rows, a row leaving through row-fold).
   [--dpr 2] [--only mail-open-first] [--out "$EQUIN_SCRATCH/anchor"]
 ```
 
-A failure prints the displacement and `scrollTop` per frame. **Expected red**
-until the single scroll owner lands
-(`research/2026-12-15-global-single-scroll-owner.md`, task 5): opening the
-first message of a scrolled thread, and Show fewer at a scroller's end, move
-what was pressed. So it is declared `manual` and gates nothing; make it `auto`
-once green.
+Each frame is read **as painted**: in a task queued from the frame's
+animation callback, so after the frame's other animation callbacks, its
+after-layout phase and its paint. **Never sample in `requestAnimationFrame`**:
+that read sees the frame before a correction made later in the same frame —
+the owner's (after layout) or the old `holdScrollRoom`'s (a later animation
+callback) — states never painted. Measured on Show fewer with the owner off
+(the old hold), one run: read in rAF −254 px at 2x and −327 px at 1x, painted
+within 0.5 px; owned, −370 px read in rAF. So Show fewer, red for weeks, never
+had a painted bug. The after-paint read stays red where a bug is painted:
+opening the first message with the owner off, 40 px and the body 1050 px out
+of view (task-1797374169-4kx109). Green on all cases at 1x and 2x since Mail's
+thread is owned. A failure prints the displacement and `scrollTop` per frame.
+Declared `manual` (frame timing in a real browser), so it gates nothing by
+itself.
 
 ## The scroll owner — one writer per scroller (opt-in)
 
@@ -71,7 +79,8 @@ It replaces every compensator below once they are migrated (plan tasks
 `OwnedScrollRoom` as the scroller's first child), every `<Scroll>` under
 `OwnScrollersBelow`, or `useScrollOwner(el)` for a scroller not drawn by
 `<Scroll>`. Both opt-ins say `Compensates for: rollout` and go at task 11.
-Owned today: the two exhibits of `e2e/anchor-invariant.ts` only.
+Owned today: Mail's thread reader (`apps/mail/reader`, `<Scroll own>` — the
+two Mail bugs of 2026-12-15) and the `row-fold/scroller-folds` exhibit.
 
 **Position is state** (`start` | `end` | `anchor` with the screen top it must
 keep, read once | `offset`). **Only reader input and declared navigations
@@ -95,8 +104,8 @@ scroller-placement tracker over the current anchor's boxes (late layout
 inside an `h-full` child); `watchMutations` (child list, `style`, `hidden`,
 `inert` — our own marker and scroller-style writes ignored); and **layout
 motion, every frame while it runs**: declared (`declareLayoutMotion(box)`,
-what the fold clock calls from plan task 5; until then `holdScrollRoom` on an
-owned scroller declares its fold's motion and does nothing else), or seen
+what the fold clock — collapsible's `startFold` — calls for every fold, from
+its commit to its end; a fold says nothing else), or seen
 (`transitionrun` / `animationstart`, and every finite animation of a box-moving
 property found by `getAnimations({ subtree: true })` while the owner already
 looks each frame — an `el.animate()` fold tween fires no event). A press claim
@@ -152,9 +161,9 @@ written by the owner alone.
 `restoreScrollOffset` (top), `KeepScrollAcross`, `KeepAnchorAcross`,
 `useStickyScroll`, `useScrollAcrossReload` (so an owned `<Scroll>` keeps
 nothing across a reload until task 10 makes the reload restore the owner's
-offset mode), `scrollChainBy`. The other order too: the owner refuses to
+offset mode), `scrollChainBy`, `holdScrollRoom`. The other order too: the owner refuses to
 attach to a scroller already marked a follower or kept across a reload
-(`scrollerKeep`). `holdScrollRoom` declares motion only; `resize-anchor`
+(`scrollerKeep`). `resize-anchor`
 (below auto-scroll in the import graph) skips scrollers carrying
 `owned-mark`'s `data-scroll-owned`. Not guarded: `@tanstack/react-virtual`'s
 own size-change adjustment (task 7) — do not own a scroller with a window yet.
@@ -180,9 +189,12 @@ its offset, and everything on screen slides down by what left: a row marked
 done at the bottom of a list pulled the rows above it under the pointer, so
 the next click hit another row. `holdScrollRoom(scroller)` is called before
 the shrink reaches layout and returns `landed()`, called once the shrink is in
-layout or cancelled. Its caller is the fold clock (collapsible's `startFold`):
-every fold declares whether it `closes`, and a closing one holds its box's
-scroller — a nested box folding away (`FoldMotion` / `CollapsibleContent`: a
+layout or cancelled. On an owned scroller it throws (the owner holds the
+end). **Rollout stopgap** (`Compensates for: rollout`, task-1797374169-4kx109,
+goes at plan task 11): its only caller is the fold clock (collapsible's
+`startFold`), and only for a scroller the owner does not own yet — there a
+fold still answers whether it closes (`unownedHold`), and a closing one holds
+its box's scroller — a nested box folding away (`FoldMotion` / `CollapsibleContent`: a
 DataView date section collapsed at the end of Mail's Inbox) and a flat list's
 rows (row-fold) alike. Before, only row-fold called it, so a section collapse
 clamped (header 48 → 860 px). The document's own scroller holds nothing (the
@@ -224,7 +236,7 @@ leaver's place and an empty space is left at the end.
   scroller by however far the anchor moved, and `landed()` corrects once
   more for the last frame; scrolling up lowers the floor with it, so the
   empty space below the header is the viewport's bottom. The fold clock
-  passes it: `FoldMotion` the trigger that controls its box (`aria-controls`,
+  passes it (unowned scrollers only): `FoldMotion` the trigger that controls its box (`aria-controls`,
   above or below the content), else the element before its box, row-fold the nearest row before the first hidden one
   that stays (a table group's header, a tree node, the row above a Done).
   An anchor off screen when the hold is taken is ignored.
@@ -548,10 +560,18 @@ agent drives (plan: `research/2026-12-15-global-single-scroll-owner.md`).
   (a link pressed, the URL changing, `announceNavigation` on the scroller),
   the scroller's width or the zoom changing, a follower at its end, and a
   press on a clipped element that ends fully in view (the browser revealing
-  what it focused).
-- **Read after layout** (`afterLayout`, before paint) from a frame callback,
-  so it never forces a frame's layout early: ~17 µs of reads per watched
-  frame, for under a second after each press.
+  what it focused) — clipped counting the pin head it is in (`data-pin-head`:
+  a Mail header flush with the pane's top, its head's inset above it, comes
+  down to where the head pins, 12 px, once: a pinned head cannot sit above
+  the edge).
+- **Read as painted** (dom/after-layout's `afterPaint`: a task queued from a
+  frame callback, after the frame's rendering step), so it never forces a
+  frame's layout early (~17 µs of reads per watched frame, for under a second
+  after each press) and judges what was painted. Not in the after-layout
+  phase: that phase runs every read before any write, so a read there saw the
+  frame before the owner's correction of it — it filed a Mail header "moved
+  −57 px" that was painted still (task-1797374169-4kx109; the e2e's rAF
+  sampler had the same flaw).
 
 ## `useEdgeAutoScroll` — the gesture contract
 
@@ -592,7 +612,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
 
 ## Plugin reference
 
-- Description: The scroll-owning primitive: the one sanctioned home for driving a scroll container. The scroll owner (opt-in while the compensators below are migrated: <Scroll own> renders OwnedScrollRoom, else useScrollOwner(el)): one writer per scroller — its position is state (start / end / anchor / offset) that only reader input and declared navigations change, reconciled once per frame after layout against the anchor's wanted top (what the reader pressed does not move), its end room a first-child marker raised before the write and lowered only by reader scroll, the browser's scroll anchoring off only while it holds a claim; scrollOwnerOf(el) → reveal / actOn / locate / follow / restore, declareLayoutMotion(box) for a tween no event announces, and every compensator throws ScrollOwnedError on an owned scroller (holdScrollRoom only declares its fold's motion). Stick-to-bottom streaming (useStickyScroll + JumpToBottomButton; content stamped FOLLOW_MOTION_ATTR is followed frame by frame while it animates), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (KeepScrollAcross, or restoreScrollOffset from a caller's own snapshot), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame), and the pressed-element watch (PressedWatch: every press in a [data-scroller] watched until its motion settles, the element moving in its scroller with no reader scroll input emitted with a per-frame trace into pressedMovedSink).
+- Description: The scroll-owning primitive: the one sanctioned home for driving a scroll container. The scroll owner (opt-in while the compensators below are migrated: <Scroll own> renders OwnedScrollRoom, else useScrollOwner(el)): one writer per scroller — its position is state (start / end / anchor / offset) that only reader input and declared navigations change, reconciled once per frame after layout against the anchor's wanted top (what the reader pressed does not move), its end room a first-child marker raised before the write and lowered only by reader scroll, the browser's scroll anchoring off only while it holds a claim; scrollOwnerOf(el) → reveal / actOn / locate / follow / restore, declareLayoutMotion(box) for a tween no event announces, and every compensator throws ScrollOwnedError on an owned scroller, holdScrollRoom included (the fold clock declares its motion instead). Stick-to-bottom streaming (useStickyScroll + JumpToBottomButton; content stamped FOLLOW_MOTION_ATTR is followed frame by frame while it animates), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (KeepScrollAcross, or restoreScrollOffset from a caller's own snapshot), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom, on a scroller not owned yet — a rollout stopgap: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame), and the pressed-element watch (PressedWatch: every press in a [data-scroller] watched until its motion settles, the element moving in its scroller with no reader scroll input emitted with a per-frame trace into pressedMovedSink).
 - Web:
   - Contributes:
     - `Core.Root` → `BrowserHoldRelease`
@@ -601,6 +621,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `primitives/css/ui-kit.Button`
     - `primitives/css/ui-kit.cn`
     - `primitives/dom/after-layout.afterLayout`
+    - `primitives/dom/after-layout.afterPaint`
     - `primitives/dom/after-layout.MutationChanges`
     - `primitives/dom/after-layout.watchMutations`
     - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`

@@ -198,9 +198,10 @@ describe("CollapsibleContent fold motion", () => {
     expect(animations).toHaveLength(1);
   });
 
-  it("a fold-away holds its scroller's end (startFold), an unfold holds nothing", () => {
+  it("on a scroller not owned yet, a fold-away holds its end (startFold), an unfold holds nothing", () => {
     // Content folding away at the end of a scroller would clamp its offset:
-    // the fold clock takes auto-scroll's hold for every closing fold.
+    // until the scroll owner owns every scroller, the fold clock takes
+    // auto-scroll's old hold for a closing fold on an unowned one.
     function InScroller() {
       const [open, setOpen] = useState(false);
       return (
@@ -226,6 +227,36 @@ describe("CollapsibleContent fold motion", () => {
     // Held from the commit, before the tween starts.
     expect(marker()).not.toBeNull();
     expect(screen.getByTestId("scroller").firstElementChild).toBe(marker());
+  });
+
+  it("on an owned scroller a fold takes no hold of its own: the owner keeps the view", () => {
+    // The fold only declares its motion; the old hold would be a second
+    // writer (and throws on an owned scroller).
+    function InOwned() {
+      const [open, setOpen] = useState(true);
+      return (
+        <div
+          data-testid="scroller"
+          data-scroll-owned=""
+          style={{ overflowY: "auto" }}
+        >
+          <Collapsible open={open} onOpenChange={setOpen}>
+            <CollapsibleTrigger>Queue</CollapsibleTrigger>
+            <CollapsibleContent>rows</CollapsibleContent>
+          </Collapsible>
+        </div>
+      );
+    }
+    render(<InOwned />);
+    Object.defineProperty(screen.getByTestId("scroller"), "scrollTop", {
+      value: 200,
+    });
+    fireEvent.click(screen.getByText("Queue"));
+    expect(
+      screen.getByTestId("scroller").querySelector("[data-scroll-room]"),
+    ).toBeNull();
+    nextFrame();
+    expect(animations).toHaveLength(1);
   });
 
   it("retargets an unfold when its content changes size mid-tween", () => {

@@ -1,9 +1,11 @@
 import {
+  declareLayoutMotion,
   findScrollParent,
   holdScrollRoom,
   ScrollParentUnknownError,
   type ScrollRoomHold,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { isScrollOwned } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
 
 /**
  * The fold clock: how every fold starts its tween — a nested box's
@@ -21,15 +23,23 @@ import {
  * commit's own work (render, style, layout) — `e2e/fold-latency.ts` measures
  * it.
  *
- * **A fold that closes holds its scroller's end.** Content folding away at
- * the end of a scroller would clamp its offset and pull everything on screen
- * down (a section collapsed at the bottom of Mail's Inbox moved its header
- * 800 px away from the pointer). Every fold says whether it `closes`, and a
- * closing one takes auto-scroll's `holdScrollRoom` on the box's scroller
- * from the commit until `end()` — so no fold can shrink content without it,
- * whichever primitive draws the fold.
+ * **A fold says only that layout is moving.** From the commit until `end()`
+ * it declares its box's motion (auto-scroll's `declareLayoutMotion`), so the
+ * scroll owner of every owned scroller around it reconciles each frame of the
+ * tween (an `el.animate()` fires no event). What stays still is the owner's
+ * rule — what the reader pressed does not move — never the fold's: a fold
+ * cannot know whether it is a shrink or part of a growth (Mail: opening a
+ * message closes its header's preview line while the thread grows; a fold
+ * told it `closes` held the wrong anchor and the body unfolded out of view).
  */
 export interface FoldRun {
+  /**
+   * The tween's last frame is in layout, while its box may still be drawn
+   * (a fold-away's, until the commit that unmounts it): lets go of the old
+   * hold on an unowned scroller, as it always did at that moment. The
+   * declared motion runs on until `end()`. Idempotent.
+   */
+  landed(): void;
   /**
    * The fold is over: finished (its last frame in layout), interrupted by
    * another, or dropped with its box. Cancels a start still waiting and
@@ -40,17 +50,18 @@ export interface FoldRun {
 
 export interface StartFoldOptions {
   /**
-   * The fold leaves the content shorter (something folds away): the
-   * scroller's end is held until `end()`.
+   * What the old hold needs: whether the fold leaves the content shorter,
+   * and the line it hangs from. Used only when the box's scroller is NOT
+   * owned by the scroll owner (looked up only for a closing fold): a closing
+   * fold there takes `holdScrollRoom` until `landed()` / `end()`, exactly as
+   * before the owner. An owned scroller takes no hold.
+   *
+   * Compensates for: rollout — scrollers the owner does not own yet keep the
+   * old hold until every scroller is owned (plan task 11,
+   * task-1797374228-y9naxe); this option and the callers' answers go then
+   * (task-1797374169-4kx109).
    */
-  closes: boolean;
-  /**
-   * The line a closing fold hangs from — its trigger, a section's header —
-   * kept where it is on screen while the fold lands (`holdScrollRoom`'s
-   * `anchor`: it matters when it is pinned and its own section folds away
-   * under it). Default: none.
-   */
-  anchor?: Element | null;
+  unownedHold?: () => { closes: boolean; anchor: Element | null };
   /** Start now, in this call (reduced motion: nothing to protect from a
    *  slow commit). Default: on the next animation frame. */
   immediate?: boolean;
@@ -64,10 +75,11 @@ export interface StartFoldOptions {
  */
 export function startFold(
   box: HTMLElement,
-  { closes, anchor = null, immediate = false }: StartFoldOptions,
+  { unownedHold, immediate = false }: StartFoldOptions,
   start: (startTime: number) => void,
 ): FoldRun {
-  const room = closes ? holdEnd(box, anchor) : null;
+  const motion = declareLayoutMotion(box);
+  const room = unownedHold ? holdUnowned(box, unownedHold) : null;
   let frame: number | null = null;
   if (immediate) start(performance.now());
   else
@@ -79,17 +91,25 @@ export function startFold(
     end: () => {
       if (frame !== null) cancelAnimationFrame(frame);
       frame = null;
+      motion.end();
       room?.landed();
     },
+    landed: () => room?.landed(),
   };
 }
 
-function holdEnd(
+/** The old hold, on a scroller the owner does not own (rollout, above). */
+function holdUnowned(
   box: HTMLElement,
-  anchor: Element | null,
+  hold: NonNullable<StartFoldOptions["unownedHold"]>,
 ): ScrollRoomHold | null {
   try {
-    return holdScrollRoom(findScrollParent(box), { anchor });
+    const { closes, anchor } = hold();
+    if (!closes) return null;
+    const scroller = findScrollParent(box);
+    return isScrollOwned(scroller)
+      ? null
+      : holdScrollRoom(scroller, { anchor });
   } catch (err) {
     // No flaw: before the page's stylesheet applies nothing scrolls yet, so
     // there is no reader's view to hold.

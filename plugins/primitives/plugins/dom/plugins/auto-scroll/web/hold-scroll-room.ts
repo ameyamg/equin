@@ -1,5 +1,5 @@
 import { SCROLLER_FOLLOWS_ATTR } from "./scroller-marks";
-import { ownerOfScroller } from "./scroll-owner";
+import { assertNotOwned } from "./scroll-owner";
 
 /**
  * A scroller's end held where the viewport's bottom is, so content shrinking
@@ -93,18 +93,10 @@ export function holdScrollRoom(
   scroller: HTMLElement,
   { anchor = null }: HoldScrollRoomOptions = {},
 ): ScrollRoomHold {
-  // An owned scroller has one writer, its owner: the hold neither marks its
-  // end nor moves it, it only declares the fold's motion, so the owner looks
-  // at every frame of it (a fold tween fires no event). The owner's own room
-  // and anchor rule do what the hold did. Compensates for: rollout — the fold
-  // clock still calls the hold until it declares its motion itself (plan
-  // task 5, task-1797374169-4kx109).
-  const owner = ownerOfScroller(scroller);
-  if (owner !== undefined) {
-    const token = {};
-    owner.motionStart(token);
-    return { landed: () => owner.motionEnd(token) };
-  }
+  // An owned scroller has one writer, its owner: its own room and anchor
+  // rule do what this hold did, and the fold clock declares the fold's motion
+  // to it (`declareLayoutMotion`).
+  assertNotOwned(scroller, "holdScrollRoom");
   // A stick-to-bottom follower pins its own bottom: holding its end would
   // only push its bottom away.
   if (scroller.hasAttribute(SCROLLER_FOLLOWS_ATTR)) return NOTHING_HELD;

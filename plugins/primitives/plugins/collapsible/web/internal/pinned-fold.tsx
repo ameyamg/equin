@@ -26,16 +26,15 @@ export interface PinnedFoldProps extends Omit<FoldMotionProps, "children"> {
  * siblings in the caller's flow (no box of its own — the caller's box is the
  * head's sticky containing block).
  *
- * The head stays pinned until the fold-away has RUN (`FoldMotion.onClosed`),
- * never only while `open`. Un-pinned in the commit that starts the fold, a
- * head pinned over a long body jumped to its place in the flow — the top of
- * its body, far above the viewport — so the fold's hold found its anchor off
- * screen and let the browser's anchoring move the view through the fold
- * (Mail: folding a message from its pinned header scrolled the thread for
- * the length of the fold). Pinned through it, the head is the fold's anchor
- * (`FoldMotion` anchors on the element before its box): its section folds
- * away under it and the scroller follows it, so it lands in the flow where
- * it was pinned.
+ * Its job is layout only. The head stays pinned until the fold-away has RUN
+ * (`FoldMotion.onClosed`), never only while `open`: un-pinned in the commit
+ * that starts the fold, a head pinned over a long body jumped to its place
+ * in the flow — the top of its body, far above the viewport. It keeps
+ * nothing on screen itself: on an owned scroller what the reader pressed
+ * (this head) does not move, by the scroll owner's rule; the head is marked
+ * `PIN_HEAD_ATTR` so a press on it partly above the scroller's top lands
+ * where it is about to pin. On a scroller not owned yet, the old hold hangs
+ * from it (rollout, `startFold`'s `unownedHold`, task-1797374169-4kx109).
  */
 export function PinnedFold({
   head,

@@ -287,20 +287,37 @@ stamp taken before that work — so a tween started in the commit had already
 elapsed by first paint and the content snapped open. The commit therefore only
 pins the box at its first frame; the tween starts on the next animation frame,
 measures the natural height there, and sets its `startTime` to
-`performance.now()`. That clock is `startFold(box, { closes }, start)` (web),
-shared with `virtual-rows/row-fold`, so every fold starts the same way — and
-every fold that `closes` holds its scroller's end until its `end()`
-(auto-scroll's `holdScrollRoom`): content folding away at the end of a
-scroller leaves an empty space there instead of clamping the offset and
-pulling everything on screen down. A fold cannot be started without saying
-whether it closes, so no fold primitive can forget the hold. `FoldMotion`
-ends the run when its tween finishes (or is interrupted or unmounted), and
-passes the trigger that controls its box (`aria-controls` naming its id) —
-else, with no such trigger, the element before the box — as the `anchor`
-kept on screen: a pinned header stays put while its section folds away under
-it, and a "show fewer" BELOW its rows stays under the pointer while the rows
-above it fold (anchoring the element before the box there left a scrolled
-reader looking at empty room: the health report's "v").
+`performance.now()`. That clock is `startFold(box, { immediate }, start)`
+(web), shared with `virtual-rows/row-fold`, so every fold starts the same way.
+
+**A fold says only that layout is moving.** From the commit until its `end()`
+the clock declares the box's motion (auto-scroll's `declareLayoutMotion`), so
+the scroll owner of every owned scroller around it reconciles each frame of
+the tween — an `el.animate()` fires no event. What stays still is the owner's
+rule, **what the reader pressed does not move**, and the owner holds the
+scroller's end so content folding away there leaves room instead of clamping.
+A fold does not say whether it closes or what it hangs from: it cannot know.
+The same fold is a shrink in one composition and part of a growth in another
+— opening a Mail message closes its header's preview line (a `FoldMotion`)
+while the thread grows; told it closed, the old hold took the shrink's
+anchor and the body unfolded out of view (task-1797374169-4kx109).
+
+A fold's motion lasts as long as its layout changes: an unfold's run ends when
+it settles, a fold-away's in the commit that unmounts its box, which also
+lays out what its owner drops with it (`onClosed`). A `PinnedFold` head
+un-pins there, into the flow; ended a commit earlier (at the tween's finish),
+the owner never saw that frame and the header dropped 8 px after a Mail
+message was folded from its pinned header.
+
+**Rollout stopgap**: a scroller the owner does not own yet (every one but
+Mail's thread and the anchor-invariant exhibits, until plan task 11) keeps
+the old hold exactly as before. `startFold`'s `unownedHold` answers what it
+needs — whether the fold closes and the line it hangs from (`FoldMotion`:
+the trigger that controls its box, `aria-controls`, else the element before
+it; row-fold: the nearest staying row before the first hidden one) — and is
+asked only when the box's scroller is not owned; a closing fold then takes
+`holdScrollRoom` until `end()`. Marked `Compensates for: rollout`; it goes
+with the hold at plan task 11 (task-1797374228-y9naxe).
 
 ## A fold that peeks: `peek`
 
@@ -330,17 +347,17 @@ button the hook's trigger.
 A header that pins while its body is open (a Mail message's header, an open
 list row over its detail, an open fold row over its members) is
 `<PinnedFold head open pin>{body}</PinnedFold>` — never a hand-written
-`<Sticky active={open}>` beside a `<FoldMotion open={open}>`. The head stays
-pinned until the fold-away has RUN (`onClosed`), not only while `open`: a head
-un-pinned in the commit that starts the fold jumps to its place in the flow
-(the top of its body, often far above the viewport), the fold's hold finds
-its anchor off screen, and the browser's scroll anchoring moves the view
-through the fold — folding a Mail message from its pinned header scrolled the
-thread for the fold's length. Pinned through it, the head is the fold's
-anchor (the element before the box): the body folds away under it and the
-scroller follows it, so it lands in the flow where it was pinned. Head and
-body are siblings in the caller's box (its sticky containing block); `pin` is
-the `Sticky`'s props, without `active`.
+`<Sticky active={open}>` beside a `<FoldMotion open={open}>`. Its job is
+layout only: the head stays pinned until the fold-away has RUN (`onClosed`),
+not only while `open` — a head un-pinned in the commit that starts the fold
+jumps to its place in the flow (the top of its body, often far above the
+viewport). It keeps nothing on screen itself: on an owned scroller the head a
+reader pressed stays where it was pressed (the owner's rule; the head carries
+`data-pin-head`, so a press on it partly above the scroller's top brings it
+down once to where it pins); on a scroller not owned yet the old hold hangs
+from it (the element before the box). Head and body are siblings in the
+caller's box (its sticky containing block); `pin` is the `Sticky`'s props,
+without `active`.
 
 An unfold does not wait for its mount when the pointer rested on the trigger
 first (or focus is on it). The trigger bags (`triggerProps` /
@@ -394,6 +411,7 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `primitives/css/sticky.StickyProps`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.SingleLineProvider`
+    - `primitives/dom/auto-scroll.declareLayoutMotion`
     - `primitives/dom/auto-scroll.findScrollParent`
     - `primitives/dom/auto-scroll.holdScrollRoom`
     - `primitives/dom/auto-scroll.PIN_HEAD_ATTR`

@@ -148,6 +148,18 @@ under the header, whose second line crossfades between the message's first
 line and its addresses.
 An open message's header is pinned (`Sticky`, masked with the pane's card
 tone) while its body scrolls under it, until the next message pushes it away.
+
+**The thread's scroller is owned** (`<Scroll own>`, auto-scroll's scroll
+owner; task-1797374169-4kx109): what the reader pressed does not move. A
+header pressed to open or fold its message stays where it was pressed, the
+body unfolding under it or folding away into it; a header pressed partly
+above the pane comes down once to where it pins. No fold here says what to
+keep — opening a message also closes its header's preview line (a
+`FoldMotion`), which the old per-fold hold took for a shrink and anchored
+wrongly, so the body unfolded out of view (bug 2 of 2026-12-15). Not kept
+across a page reload while owned: the owner's offset mode is plan task 10
+(task-1797374198-sf7e7t).
+
 An HTML body that paints colours of its own (a `<style>` sheet, a colour or
 background attribute or inline style — `paintsOwnColours`,
 `server/internal/history.ts`) is framed on a white page of its own, as it was
@@ -173,7 +185,7 @@ which draws a given `ResourceResult<ReaderThread>`. The exhibit
 (`exhibits/internal/thread.tsx`) hands it a static five-message text thread,
 sized to overflow a 963 px pane by a little:
 `/debug/exhibit-stage/mail/thread`. `dom/auto-scroll/e2e/anchor-invariant.ts`
-drives it.
+drives it (its scroller owned, as in the app).
 
 ## Emoji reactions (`server/internal/reactions.ts`)
 

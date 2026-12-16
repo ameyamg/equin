@@ -1,7 +1,9 @@
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 import { listenForNavigation } from "../announce-navigation";
 import { SCROLLER_ATTR, SCROLLER_FOLLOWS_ATTR } from "../scroller-marks";
-import { afterLayout } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import { PIN_HEAD_ATTR } from "../scroll-owner";
+import { contentTopOf, pinHeadOf } from "./owner-sight";
+import { afterPaint } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import {
   listenForReaderInput,
   type ReaderInput,
@@ -171,8 +173,26 @@ function startWatch(
   let watched = 1;
   let truncated = false;
   const pressBox = pressed.getBoundingClientRect();
-  const clippedAtPress =
+  // Clipped at the press: the element itself, or the head it pins with
+  // (`PIN_HEAD_ATTR`, a `PinnedFold` head: an opened Mail message's header)
+  // starting above the scroller's content edge. Such a head comes down to
+  // where it pins, once (the scroll owner's rule): a pinned head cannot sit
+  // above that edge, so the element in it moves by however much of the head
+  // was above it — the head's own top inset when the element itself was
+  // flush with the edge (Mail: 12 px).
+  // Only that step is excused: a move past how far the head was above the
+  // edge is still judged.
+  const head = pinHeadOf(pressed, scroller, PIN_HEAD_ATTR);
+  const headAbove =
+    head === null
+      ? 0
+      : scroller.getBoundingClientRect().top +
+        scroller.clientTop +
+        contentTopOf(scroller) -
+        head.getBoundingClientRect().top;
+  const selfClipped =
     first.visualTop < 0 || first.visualTop + pressBox.height > first.height;
+  const clippedAtPress = selfClipped || headAbove > 0.5;
   const x0 = e.clientX;
   const y0 = e.clientY;
 
@@ -205,7 +225,12 @@ function startWatch(
   function judge(ended: PressedMovedFault["ended"]): void {
     stop();
     if (!movedPastThreshold(peak) || !scrollerMoved(frames)) return;
+    const withinPinStep =
+      selfClipped ||
+      (Math.abs(peak.by) <= headAbove + 1 &&
+        Math.abs(last.top - first.top) <= headAbove + 1);
     if (
+      withinPinStep &&
       wasReveal(clippedAtPress, {
         visualTop: last.visualTop,
         elementHeight: pressed.getBoundingClientRect().height,
@@ -227,9 +252,12 @@ function startWatch(
     });
   }
 
-  // Each frame is read after the browser's own layout of it, before paint
-  // (`afterLayout`): a read in the frame callback itself forced the frame's
-  // layout early (measured ~200 µs a frame where the reads alone cost 17).
+  // Each frame is read as painted (`afterPaint`, a task after the frame's
+  // rendering step): a read in the frame callback itself forced the frame's
+  // layout early (measured ~200 µs a frame where the reads alone cost 17),
+  // and one in the after-layout phase ran before that phase's writes — a
+  // scroll owner's correction — so it judged states never painted (a Mail
+  // header "moved −57 px" that was painted still, task-1797374169-4kx109).
   // The frame callback only keeps one frame coming after another.
   const read = () => {
     cancelRead = null;
@@ -273,7 +301,7 @@ function startWatch(
   const step = () => {
     frame = null;
     if (over) return;
-    cancelRead = afterLayout(read, () => [pressed, scroller]);
+    cancelRead = afterPaint(read);
   };
   frame = requestAnimationFrame(step);
 
@@ -301,7 +329,8 @@ function startWatch(
  * link pressed, the URL changing, `announceNavigation` on the scroller), the
  * scroller's width or the zoom changing, a follower at its end, and a press
  * on a clipped element that ends fully in view (the browser revealing what
- * the press focused). A popover opening moves nothing in the scroller, and
+ * the press focused, or a pin head partly above the scroller's content edge
+ * coming down to where it pins). A popover opening moves nothing in the scroller, and
  * the top is measured in it, so a scroller that moves as a whole (a popover
  * repositioning) does not count.
  */

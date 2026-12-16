@@ -368,7 +368,12 @@ function ThreadBody({
     // The thread fills the pane, so the reply box sits at its foot.
     // The thread's image files are one gallery: ← / → steps between them.
     <ImageGallery>
-      <Scroll fill data-mail-thread={thread.id}>
+      {/* Owned by auto-scroll's scroll owner: what the reader pressed (a
+          message's header) does not move while its body unfolds or folds
+          away; no fold says what to keep. It keeps nothing across a reload
+          until the owner's offset mode (plan task 10,
+          task-1797374198-sf7e7t). */}
+      <Scroll fill own data-mail-thread={thread.id}>
         <Inset x="xl" t="md" b="xl">
           <Stack gap="lg">
             {labels}
