@@ -105,7 +105,7 @@ function DecisionDetailBody(): ReactElement {
     stepper?.step(1);
   };
   return (
-    <PaneChrome pane={decisionDetailPane} layout="flow">
+    <PaneChrome pane={decisionDetailPane} layout="flow" ownScroll>
       {decision.status !== "loading" &&
       decision.status !== "error" &&
       decision.found ? (

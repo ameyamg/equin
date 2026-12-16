@@ -1,7 +1,7 @@
 import {
   findScrollParent,
-  keepInPlace,
   scrollChildIntoView,
+  scrollOwnerOf,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import type { CardRuntime } from "../kit/runtime";
 import { drawBergIn } from "./berg";
@@ -51,6 +51,10 @@ const GLIDE_MS = 420;
 const EASE = "cubic-bezier(.33,1,.68,1)";
 
 type Rect = DOMRect;
+
+/** `r` moved `by` px down the screen. */
+const lowered = (r: Rect, by: number): Rect =>
+  new DOMRect(r.x, r.y + by, r.width, r.height);
 
 const q = <T extends Element>(root: ParentNode, sel: string): T => {
   const el = root.querySelector<T>(sel);
@@ -312,13 +316,27 @@ export function mountIcebergScene({
               return [el, g] as const;
             }),
     );
-    // pin the anchor's top edge, so the piece under the cursor stays on its line and unfolds downward;
+    // pin the anchor's top edge, so the piece under the cursor stays on its line and unfolds downward:
+    // the pane's scroller is owned (`WebsiteChrome ownScroll`), and the reader acts on the anchor — never
+    // on the pressed Expand all pill, which the reflow carries wherever it lands
+    const anchorTop = anchor?.getBoundingClientRect().top;
+    if (anchor) scrollOwnerOf(scroller).actOn(anchor);
     // only the berg follows the content: the sky's fit belongs to the screen, not to what is open
-    keepInPlace(scroller, anchor ?? null, () => {
-      change();
-      redrawBerg();
-    });
-    onScroll();
+    change();
+    redrawBerg();
+    // The owner scrolls the anchor back to its top in this frame's after-layout phase, before paint, so
+    // everything lands `held` px higher than it reads now: the glides start from where each box was
+    // seen, in the scroll the owner is about to write.
+    const held =
+      anchor && anchorTop !== undefined
+        ? anchor.getBoundingClientRect().top - anchorTop
+        : 0;
+    if (held !== 0) {
+      for (const [el, r] of first) first.set(el, lowered(r, held));
+      for (const [b, r] of firstBands) firstBands.set(b, lowered(r, held));
+      for (const [el, n] of firstNames)
+        firstNames.set(el, { ...n, rect: lowered(n.rect, held) });
+    }
     if (reduced) return;
     glideUntil = performance.now() + GLIDE_MS + 50;
     const vh = window.innerHeight;

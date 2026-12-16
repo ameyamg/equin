@@ -237,6 +237,11 @@ class Owner implements ScrollOwner {
    */
   private unmoved: { from: number; px: number } | null = null;
   private prevTop = 0;
+  /**
+   * The viewport's top on screen at the last read (a reconcile or a press):
+   * how far the scroller itself moved since is the frame's `viewMoved`.
+   */
+  private viewTop: number | null = null;
   /** A scroll before this time (performance.now) is the reader's. */
   private readerUntil = -Infinity;
   private pressHeld = false;
@@ -388,6 +393,7 @@ class Owner implements ScrollOwner {
     s.removeAttribute(SCROLL_OWNED_ATTR);
     if (owners.get(s) === this) owners.delete(s);
     this.ready = false;
+    this.viewTop = null;
     this.state = initialOwnerState();
     this.pending.clear();
     this.motions.clear();
@@ -586,6 +592,7 @@ class Owner implements ScrollOwner {
     if (!this.ready) return;
     const s = this.scroller;
     const view = viewOf(s);
+    this.viewTop = view.top;
     this.intent({
       t: "act",
       now,
@@ -731,10 +738,13 @@ class Owner implements ScrollOwner {
     this.pending.clear();
     const motion = this.motions.size > 0 || layoutMotionRuns(s);
     const marker = this.marker;
+    const viewMoved = this.viewTop === null ? 0 : view.top - this.viewTop;
+    this.viewTop = view.top;
     const frame: Frame<Element> = {
       geometry: g,
       motion,
       now,
+      viewMoved,
       topOf: (el) => this.topOf(el, view),
       precedingOf: (el) => {
         const p = precedingOf(el, s, marker);

@@ -253,6 +253,14 @@ export interface Frame<A> {
   /** Declared layout motion (a fold tween) runs in this frame. */
   motion: boolean;
   now: number;
+  /**
+   * How far the scroller's viewport moved down the screen since the last
+   * frame read (content above the scroller resizing: a header growing over
+   * a list). Every top is measured from the viewport's top, so a move of the
+   * scroller itself is invisible in them: a press claim reads it to keep what
+   * the reader pressed where it is on SCREEN, under their pointer.
+   */
+  viewMoved: number;
   /** An anchor's top now, or null when it is gone (disconnected, or not drawn and not locatable). */
   topOf(ref: A): number | null;
   /**
@@ -553,10 +561,19 @@ export function reconcile<A>(s: OwnerState<A>, frame: Frame<A>): Reconciled<A> {
 
 function reconcileAnchor<A>(
   s: OwnerState<A>,
-  position: AnchorPosition<A>,
+  held: AnchorPosition<A>,
   frame: Frame<A>,
 ): Reconciled<A> {
   const g = frame.geometry;
+  // What the reader pressed stays under their pointer: while the claim
+  // lasts, the scroller itself moving down the screen (a header above it
+  // growing at the click) moves the wanted top up by as much, so the
+  // element stays where it is on screen. At rest an anchor keeps its place
+  // in the viewport, as the browser's own anchoring does.
+  const position =
+    s.press !== null && frame.viewMoved !== 0
+      ? { ...held, wantedTop: held.wantedTop - frame.viewMoved }
+      : held;
   const found = locate(position, frame);
   if (found === null) {
     // The anchor and its handover are gone: re-capture what is on screen

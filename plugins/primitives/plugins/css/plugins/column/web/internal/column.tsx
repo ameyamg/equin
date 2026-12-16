@@ -63,11 +63,22 @@ type ColumnInset =
        * the part's (`part-column`).
        */
       inset?: true;
+      /**
+       * The body scroller is owned by the scroll owner (`Scroll`'s `own`):
+       * what the reader pressed in it does not move, even when the header
+       * above it grows at the press.
+       *
+       * Compensates for: rollout — goes with `Scroll`'s `own` (plan task 11,
+       * task-1797374152-yska1m).
+       */
+      own?: boolean;
     }
   | {
       /** A plain flexible body that manages its own overflow. */
       scrollBody: false;
       inset?: undefined;
+      /** No scroller of the column's own to own. */
+      own?: undefined;
       /** No scroller of the column's own to keep: the body's own `<Scroll>` keeps itself. */
       keep?: ScrollKeep;
     };
@@ -147,6 +158,7 @@ export function Column({
   scrollBody = true,
   inset,
   keep,
+  own,
   rules = false,
   hideScrollbar = false,
   fill = false,
@@ -205,6 +217,7 @@ export function Column({
               axis="y"
               fill
               keep={keep}
+              own={own}
               hideScrollbar={hideScrollbar}
               className={regionInset}
             >

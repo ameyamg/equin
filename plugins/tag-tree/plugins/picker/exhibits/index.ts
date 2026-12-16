@@ -10,6 +10,13 @@ export default [
     load: () => import("./internal/picker"),
   }),
   appExhibit({
+    id: "tag-tree/filter-sidebar",
+    label:
+      "Tag filter sidebar (Places' shape: a header growing per pick over an owned tree)",
+    widths: [300],
+    load: () => import("./internal/filter-sidebar"),
+  }),
+  appExhibit({
     id: "tag-tree/path-chip",
     label: "Tag path chip (tagged deep, tagged, untagged)",
     widths: [480],

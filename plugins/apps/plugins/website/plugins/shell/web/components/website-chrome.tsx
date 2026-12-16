@@ -33,6 +33,7 @@ export function WebsiteChrome({
   pane,
   headerTheme,
   headerGlass,
+  ownScroll,
   pageEnd = true,
   children,
 }: {
@@ -41,6 +42,13 @@ export function WebsiteChrome({
   headerTheme?: SubTheme;
   /** Frost the header once content scrolls under it (`PaneChrome headerGlass`). */
   headerGlass?: boolean;
+  /**
+   * The page's scroller is owned by the scroll owner (`PaneChrome
+   * ownScroll`): a page that re-lays itself out around what the reader
+   * opened keeps that still with `scrollOwnerOf(el).actOn`. Compensates for:
+   * rollout — goes with `Scroll`'s `own` (plan task 11, task-1797374152-yska1m).
+   */
+  ownScroll?: boolean;
   /**
    * End the page on the site's page end (`Website.PageEnd`, the Try it band).
    * `false` only for a page whose own end already is that invitation: the
@@ -62,6 +70,7 @@ export function WebsiteChrome({
         pane={pane}
         floatingHeader
         headerGlass={headerGlass}
+        ownScroll={ownScroll}
         // The header's items are the site's pages, so what does not fit (on a
         // phone, nearly all of them) is the site's menu: a ☰, not a `⋯`.
         headerOverflow="menu"

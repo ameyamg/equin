@@ -73,7 +73,9 @@ const PIN_SLACK = 24;
 interface Case {
   name: string;
   /** Exhibit id, opened on its stage at the viewport's width. */
-  exhibit: string;
+  exhibit?: string;
+  /** Or an app path, opened as it is (no exhibit). */
+  path?: string;
   /** The element the scroller is found in (itself, or its first scrolling descendant). */
   scroller: string;
   /** Where the scroller is put before the press: its end, or this many px down. */
@@ -89,6 +91,12 @@ interface Case {
   marker?: string;
   /** The element watched: the pressed one when absent (a row staying in a leaver's place). */
   watch?: string;
+  /**
+   * The element watched, chosen as the press lands: the first `among` whose
+   * bottom is below `below` of the scroller's height (the iceberg's Expand
+   * all keeps that piece still, not the pressed pill).
+   */
+  watchFirst?: { among: string; below: number };
   /** A message opened: the first line of its body must end under its header. */
   bodyIn?: string;
   /** Pressed (and let settle) before the scroll: the state the case starts from. */
@@ -99,6 +107,8 @@ interface Case {
    * whether its pin head (`data-pin-head`) is pinned at the scroller's top.
    */
   expect?: { label: string; pinned: boolean };
+  /** The window's height for the case, when the default would not scroll. */
+  height?: number;
 }
 
 const MAIL = "mail/thread";
@@ -171,6 +181,50 @@ const CASES: Case[] = [
     watch: '[data-row-key="task-19"]',
   },
   {
+    // Places' tag sidebar, in shape: a pick grows the header above the
+    // owned tree's scroller, pushing it down the screen; the clicked row
+    // stays put (plan task 9).
+    name: "tag-sidebar-pick",
+    exhibit: "tag-tree/filter-sidebar",
+    scroller: "[data-exhibit-sidebar]",
+    scrollTo: 200,
+    press: '[data-tree-id="extra-8"]',
+  },
+  {
+    // The website's iceberg: a sea-level pill opens in place into a card;
+    // the scene acts on it, the owned pane keeps it still (plan task 9).
+    name: "iceberg-open",
+    path: "/about/foundations",
+    marker: ".iceberg-item",
+    scroller: "[data-scroller]:has(.iceberg-scene)",
+    scrollTo: 120,
+    press: ".iceberg-layer button.iceberg-item:not(.open)",
+  },
+  {
+    // Expand all: the piece kept still is the first at or below 40% of the
+    // screen (the scene's choice), never the pressed pill.
+    name: "iceberg-expand-all",
+    path: "/about/foundations",
+    marker: ".iceberg-expander",
+    scroller: "[data-scroller]:has(.iceberg-scene)",
+    scrollTo: 1500,
+    press: ".iceberg-expander",
+    watchFirst: { among: ".iceberg-item:not(.ghost)", below: 0.4 },
+  },
+  {
+    // The Decisions inbox's detail pane (owned): the Ask toggle opens the
+    // chat ABOVE itself; keepInPlace hands the toggle to the owner (plan
+    // task 9). Reads the worktree's own decisions (an OPEN one, long
+    // enough to scroll: a closed one draws no Ask), writes nothing.
+    name: "decision-ask-open",
+    path: "/agents/decisions/decision/dec-1797383258-382yi9",
+    marker: '[data-scroller].part-scroll button[aria-label^="Ask about"]',
+    scroller:
+      '[data-scroller].part-scroll:has(button[aria-label^="Ask about"])',
+    scrollTo: "end",
+    press: '[data-scroller].part-scroll button[aria-label^="Ask about"]',
+  },
+  {
     name: "image-grid-zoom",
     exhibit: "image-viewer/grid",
     marker: '[aria-label="Grid of every image"]',
@@ -220,6 +274,9 @@ async function tagScroller(page: Page, root: string): Promise<number> {
   }, root);
 }
 
+/** scrollTop after each notch of the last `wheelTo`, for a failure's note. */
+const wheeled: number[] = [];
+
 /** Scrolls with the wheel (reader input), over the scroller's centre. */
 async function wheelTo(page: Page, to: "end" | number): Promise<number> {
   const box = await page.evaluate(() => {
@@ -232,7 +289,20 @@ async function wheelTo(page: Page, to: "end" | number): Promise<number> {
   if (to === "end") {
     await page.mouse.wheel(0, 20_000);
   } else {
-    await page.mouse.wheel(0, to);
+    // In notches: one big delta over a page that redraws as it scrolls (the
+    // iceberg's berg) can be dropped whole.
+    wheeled.length = 0;
+    for (let left = to; left > 0; left -= 300) {
+      await page.mouse.wheel(0, Math.min(300, left));
+      await page.waitForTimeout(50);
+      wheeled.push(
+        await page.evaluate(
+          () =>
+            (window as unknown as { __scroller: HTMLElement }).__scroller
+              .scrollTop,
+        ),
+      );
+    }
   }
   await page.waitForTimeout(600);
   return page.evaluate(
@@ -257,7 +327,7 @@ const ZOOM_DELTA = -30;
  */
 async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
   const point = await page.evaluate(
-    ({ press, watch, ms, expect, start }) => {
+    ({ press, watch, watchFirst, ms, expect, start }) => {
       const w = window as unknown as {
         __scroller: HTMLElement;
         __samples: Sample[] | null;
@@ -286,10 +356,20 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
             `${press}: its head is ${pinned ? "" : "not "}pinned at the top`,
           );
       }
-      const watched = watch
-        ? document.querySelector<HTMLElement>(watch)
-        : pressed;
-      if (!watched) throw new Error(`no ${watch}`);
+      const mid = (() => {
+        const v = sc.getBoundingClientRect();
+        return watchFirst === null
+          ? 0
+          : v.top + sc.clientHeight * watchFirst.below;
+      })();
+      const watched = watchFirst
+        ? [...document.querySelectorAll<HTMLElement>(watchFirst.among)].find(
+            (el) => el.getBoundingClientRect().bottom > mid,
+          )
+        : watch
+          ? document.querySelector<HTMLElement>(watch)
+          : pressed;
+      if (!watched) throw new Error(`no ${watch ?? watchFirst?.among}`);
       // The press lands on the part of the element the scroller shows.
       const r = pressed.getBoundingClientRect();
       const v = sc.getBoundingClientRect();
@@ -353,6 +433,7 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
     {
       press: c.press,
       watch: c.watch ?? null,
+      watchFirst: c.watchFirst ?? null,
       ms: WATCH_MS,
       expect: c.expect ?? null,
       start: c.gesture === "zoom" ? "wheel" : "pointerdown",
@@ -436,6 +517,14 @@ async function clickSettled(page: Page, sel: string): Promise<void> {
   await page.waitForTimeout(800);
 }
 
+/** Where a case opens: its app path, else its exhibit on the stage. */
+function urlOf(c: { exhibit?: string; path?: string }): string {
+  if (c.path !== undefined) return c.path;
+  if (c.exhibit === undefined)
+    throw new Error("a case needs a path or an exhibit");
+  return `/debug/exhibit-stage/${c.exhibit}`;
+}
+
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
 
 /**
@@ -446,7 +535,8 @@ const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
  */
 interface ReloadCase {
   name: string;
-  exhibit: string;
+  exhibit?: string;
+  path?: string;
   scroller: string;
   /** The element the page is ready with. */
   marker: string;
@@ -467,6 +557,16 @@ const RELOAD_CASES: ReloadCase[] = [
     marker: header("msg-1"),
     height: 500,
     scrollTo: 300,
+  },
+  {
+    // The website's iceberg, its pane owned (plan task 9): reopens where
+    // the reader left it.
+    name: "iceberg-reload",
+    path: "/about/foundations",
+    scroller: "[data-scroller]:has(.iceberg-scene)",
+    marker: ".iceberg-item",
+    height: 963,
+    scrollTo: 1500,
   },
 ];
 
@@ -523,7 +623,11 @@ await withBrowser(async (h) => {
     const tolerance = 1 / dpr;
     for (const c of cases) {
       const label = `${c.name} @${dpr}x`;
-      await boot(page, pathUrl(`/debug/exhibit-stage/${c.exhibit}`), {
+      await page.setViewportSize({
+        ...VIEWPORT,
+        height: c.height ?? VIEWPORT.height,
+      });
+      await boot(page, pathUrl(urlOf(c)), {
         marker: c.marker ?? c.press,
         timeoutMs: 60_000,
         settleMs: 1000,
@@ -534,7 +638,10 @@ await withBrowser(async (h) => {
       r.note(`${label}: scroll range ${fmt(range)} px, scrolled to ${fmt(at)}`);
       // A scroller at 0 tests nothing: the exhibit no longer has the shape.
       if (at < 1) {
-        r.fail(`${label}: the scroller is scrolled`, `scrollTop ${fmt(at)}`);
+        r.fail(
+          `${label}: the scroller is scrolled`,
+          `scrollTop ${fmt(at)} (after each notch: ${wheeled.map(fmt).join(", ")})`,
+        );
         continue;
       }
       const { samples, body, width } = await pressAndWatch(page, c);
@@ -593,7 +700,7 @@ await withBrowser(async (h) => {
     for (const c of RELOAD_CASES) {
       if (only !== undefined && only !== c.name) continue;
       const label = `${c.name} @${dpr}x`;
-      await boot(page, pathUrl(`/debug/exhibit-stage/${c.exhibit}`), {
+      await boot(page, pathUrl(urlOf(c)), {
         marker: c.marker,
         timeoutMs: 60_000,
         settleMs: 1000,

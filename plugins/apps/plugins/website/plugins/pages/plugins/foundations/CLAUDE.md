@@ -49,7 +49,12 @@ the prototype's scripts owned theirs:
   exactly one screen of the pane's viewport, the gauge, the filter, Expand all,
   and open / close with its FLIP glide. Everything scrolls inside the PANE, so
   reads and writes go through the pane's scroll container (`findScrollParent`,
-  `keepInPlace`, `scrollChildIntoView`), never `window`.
+  `scrollChildIntoView`), never `window`. The pane's scroller is owned by the
+  scroll owner (`WebsiteChrome ownScroll`): an open, a close or Expand all
+  `actOn`s the piece to hold still (the one under the cursor; for Expand all
+  the first piece at or below 40% of the screen, never the pressed pill), and
+  the FLIP glide starts every box from where it was seen in the scroll the
+  owner writes before paint.
 - `internal/kit/` — the card runtime (`runtime.ts`), its drawing helpers
   (`draw.ts`, markup strings) and classes (`kit.css`). A card is
   `defineCard({ states, autoplay, render, mount, actions })`; its markup is

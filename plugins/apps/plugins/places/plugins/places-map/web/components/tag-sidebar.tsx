@@ -31,7 +31,6 @@ import {
   type PlaceTag,
 } from "@plugins/apps/plugins/places/plugins/places-core/core";
 import { TagPickerPanel } from "@plugins/tag-tree/plugins/picker/web";
-import { KeepAnchorAcross } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { useTagTreeActions } from "@plugins/tag-tree/plugins/engine/web";
 import {
   applySidebarState,
@@ -207,6 +206,11 @@ export function TagSidebar(props: TagSidebarProps) {
         // The column owns the inset: the header, the presets and the whole tag
         // picker below land on one `sm` rail, none of them padding itself.
         inset
+        // The header grows and shrinks with the filter (the tag box gains a
+        // row on a pick, loses it on a ×, goes on Clear): the tree's scroller
+        // is owned, so the row the reader just clicked stays where it is on
+        // screen while the header pushes the scroller down.
+        own
         className={form === "sheet" ? "w-full" : "w-72"}
         header={
           <Stack gap="sm">
@@ -267,40 +271,30 @@ export function TagSidebar(props: TagSidebarProps) {
         }
         body={
           <CollapsibleContent>
-            {/* The header grows and shrinks with the filter (the tag box gains a
-                row on a pick, loses it on a ×, goes on Clear): keep the row the
-                reader is on — the one just clicked — where it is on screen, by
-                scrolling the tree by however far the header moved it. */}
-            <KeepAnchorAcross
-              changeKey={filter}
-              anchorAttr="data-tree-id"
-              browserAnchoring
-            >
-              {/* The shared tag tree, both the filter and the editor: a click
+            {/* The shared tag tree, both the filter and the editor: a click
                 includes or drops a tag, the hover Exclude button excludes
                 it, ＋ / ⋯ / double-click / drag edit the
                 tree, and the search finds a tag or creates the typed path
                 (left unpicked: a new tag carries no place yet). */}
-              <TagPickerPanel
-                tags={tags}
-                writes={writes}
-                indicator="checkbox"
-                selected={includedTags(state)}
-                negated={state.exclude}
-                counts={counts ?? undefined}
-                defaultExpanded="roots"
-                autoFocus={false}
-                pickCreated={false}
-                // Been / Want to go are how the app finds them (the tree's
-                // `refuseDelete` refuses it too).
-                canDelete={(t) => t.role === null}
-                rowMenuExtra={(t) => <GoogleTypes types={t.googleTypes} />}
-                onPick={(id) => {
-                  if (id !== null) write(toggleTag(state, id, tags));
-                }}
-                onNegate={(id) => write(toggleExclude(state, id))}
-              />
-            </KeepAnchorAcross>
+            <TagPickerPanel
+              tags={tags}
+              writes={writes}
+              indicator="checkbox"
+              selected={includedTags(state)}
+              negated={state.exclude}
+              counts={counts ?? undefined}
+              defaultExpanded="roots"
+              autoFocus={false}
+              pickCreated={false}
+              // Been / Want to go are how the app finds them (the tree's
+              // `refuseDelete` refuses it too).
+              canDelete={(t) => t.role === null}
+              rowMenuExtra={(t) => <GoogleTypes types={t.googleTypes} />}
+              onPick={(id) => {
+                if (id !== null) write(toggleTag(state, id, tags));
+              }}
+              onNegate={(id) => write(toggleExclude(state, id))}
+            />
           </CollapsibleContent>
         }
       />

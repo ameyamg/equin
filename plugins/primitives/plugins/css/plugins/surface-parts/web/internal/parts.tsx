@@ -136,6 +136,12 @@ export interface PartPaneProps {
    * under where the pane is written, not under this file.
    */
   keep?: ScrollKeep;
+  /**
+   * The body scroller is owned by the scroll owner (`Scroll`'s `own`).
+   * Compensates for: rollout — goes with `Scroll`'s `own` (plan task 11,
+   * task-1797374152-yska1m).
+   */
+  own?: boolean;
   children: ReactNode;
 }
 
@@ -153,6 +159,7 @@ function PartPane({
   overlay,
   layout,
   keep,
+  own = false,
   children,
 }: PartPaneProps) {
   return (
@@ -175,6 +182,7 @@ function PartPane({
             axis="y"
             fill
             keep={keep}
+            own={own}
             className="part-scroll outline-none"
             {...selectScopeProps}
           >

@@ -61,6 +61,7 @@ const frame = (
     geometry: p.geometry ?? geo(),
     motion: p.motion ?? false,
     now: p.now ?? 0,
+    viewMoved: p.viewMoved ?? 0,
     topOf: (ref) => tops[ref] ?? null,
     precedingOf: p.precedingOf ?? (() => null),
     firstOnScreen: p.firstOnScreen ?? (() => null),
@@ -596,6 +597,32 @@ describe("reconcile — the press claim", () => {
     ).state;
     expect(s.press).toBeNull();
   });
+
+  test("keeps the pressed element on screen when the scroller itself moves down", () => {
+    // The click grew a header above the scroller by 30 px: the row is where
+    // it was in the viewport, so 30 px lower on screen.
+    const r = reconcile(
+      pressed(),
+      frame({ now: 50, viewMoved: 30, tops: { p: 100 } }),
+    );
+    expect(r.write).toEqual({ kind: "top", px: 530 });
+    expect(r.state.press?.disturbed).toBe(true);
+    // Its wanted top is in the moved viewport from now on: never moved back.
+    expect(anchorOf(r.state).wantedTop).toBe(70);
+    const after = reconcile(r.state, frame({ now: 60, tops: { p: 70 } }));
+    expect(after.write).toBeNull();
+    expect(after.state.press).toBeNull();
+    expect(anchorOf(after.state)).toMatchObject({ target: "p", wantedTop: 70 });
+  });
+
+  test("at rest, the scroller moving keeps its anchor in the viewport", () => {
+    const r = reconcile(
+      anchored("a", 100),
+      frame({ viewMoved: 30, tops: { a: 100 } }),
+    );
+    expect(r.write).toBeNull();
+    expect(anchorOf(r.state).wantedTop).toBe(100);
+  });
 });
 
 describe("reconcile — start, end, offset", () => {
@@ -670,6 +697,7 @@ const FRAMES: Frame<string>[] = (() => {
             }),
             motion,
             now,
+            viewMoved: 0,
             topOf: (ref) =>
               ref === "a" ? aTop : ref === "prev" ? (aTop ?? 50) - 50 : null,
             precedingOf: (ref) =>
@@ -899,6 +927,7 @@ class FakeScroller {
       geometry: this.geometry(),
       motion,
       now,
+      viewMoved: 0,
       topOf: (k) => this.topOf(k),
       precedingOf: (k) => {
         const i = this.rows.findIndex((r) => r.key === k);

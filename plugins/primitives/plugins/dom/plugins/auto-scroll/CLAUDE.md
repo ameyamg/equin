@@ -107,7 +107,14 @@ two Mail bugs of 2026-12-15), the image viewer's grid (`overlay/image-viewer`,
 tile it zooms around — plan task 6), every stick-to-bottom follower (a
 `useStickyScroll` scroller is the owner's end mode — the transcript, an agent
 thread, a live log channel, a background shell's output, Flashcards' ask
-thread; plan task 10) and the `row-fold/scroller-folds` exhibit.
+thread; plan task 10), Places' tag sidebar's tree (`Column own`: a pick
+grows the header above it), the website's Foundations page (`WebsiteChrome
+ownScroll`: the iceberg `actOn`s the piece it holds still — plan task 9), the
+Decisions inbox's detail pane (`PaneChrome ownScroll`: its Ask toggle's
+`keepInPlace` hands the toggle to the owner) and
+the `row-fold/scroller-folds` and `tag-tree/filter-sidebar` exhibits. Not the
+app sidebar: its lists are DataViews, windowed past a row count (task 7);
+`resize-anchor` still keeps them across a form change.
 
 **Position is state** (`start` | `end` | `anchor` with the screen top it must
 keep, read once | `offset`). **Only reader input and declared navigations
@@ -141,6 +148,14 @@ looks each frame — an `el.animate()` fold tween fires no event). A press claim
 also looks every frame (it ends at the first still frame after motion, or
 after 1 s).
 
+**Pressed, it stays under the pointer — on screen.** Tops are read from the
+viewport's top, so the scroller itself moving down the screen (a header above
+it growing at the click: Places' tag filter gains a row) is invisible in
+them. While a press claim lasts, each frame's `viewMoved` (how far the
+viewport's top moved since the last read) moves the wanted top up by as much,
+so the pressed element keeps its place on screen. At rest an anchor keeps its
+place in the viewport, as the browser's anchoring does.
+
 **Pressed partly above the top, it comes down once.** What the reader acted
 on while it starts above the scroller's content edge (its top border and
 padding: where a `sticky; top: 0` box pins), no taller than the viewport,
@@ -166,7 +181,10 @@ changes.
 focus-visible element on screen; else the first element on screen —
 descending from the scroller to the first child that is wholly on screen or is
 a keyed row (`data-virtual-key`, `data-row-key`), as the browser's own anchor
-selection does (a box that only starts on screen holds content that can land
+selection does — a child reaching into the viewport by its visible overflow
+counts (an `h-full` box holding a page taller than the scroller: the floating
+header pane's body; seen by its own box, nothing past the first screen was on
+screen, and a settle fell back to the top, writing 0) (a box that only starts on screen holds content that can land
 above what the reader sees: a transcript's region at the top, its older pages
 landing inside it — stopping there held nothing), skipping loaders
 (`aria-busy`: replaced by the content they stand for), the marker, `inert`
@@ -777,9 +795,9 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
   - Uses tokens:
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shape --spacing`
-  - Imported by: 37 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 36 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives` ×14
-    - `apps` ×10
+    - `apps` ×9
     - `conversations` ×6
     - `apps-core/tab-surface`
     - `layouts/miller`

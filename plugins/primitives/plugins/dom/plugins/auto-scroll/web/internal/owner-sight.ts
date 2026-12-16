@@ -99,6 +99,17 @@ function outOfFlow(el: Element): boolean {
   return p === "sticky" || p === "fixed" || p === "absolute";
 }
 
+/**
+ * Where `el`'s content ends on screen, overflow included when it shows (a
+ * clipped box shows nothing past its own box). `scrollHeight` of a box that
+ * does not scroll is its content's extent.
+ */
+function overflowBottom(el: Element, r: DOMRect): number {
+  if (el.scrollHeight <= el.clientHeight) return r.bottom;
+  if (getComputedStyle(el).overflowY !== "visible") return r.bottom;
+  return r.top + el.clientTop + el.scrollHeight;
+}
+
 /** `el`'s children, a `display: contents` child standing for its own. */
 function* boxChildren(el: Element): Generator<Element> {
   for (const child of el.children) {
@@ -127,8 +138,16 @@ export function firstOnScreen(
     for (const child of boxChildren(level)) {
       if (passedOver(child, marker)) continue;
       const r = child.getBoundingClientRect();
-      if (r.height <= 0 || r.bottom <= view.top || r.top >= view.bottom)
-        continue;
+      if (r.top >= view.bottom) continue;
+      if (r.height <= 0 || r.bottom <= view.top) {
+        // Its own box ends above the view, but its content may not: an
+        // `h-full` box holding a page taller than the scroller (a pane's
+        // body under a floating header) overflows it, visibly. Seen by its
+        // box alone, nothing past the first screen was on screen and the
+        // owner fell back to the top, writing 0.
+        const bottom = overflowBottom(child, r);
+        if (bottom <= view.top || bottom <= r.top) continue;
+      }
       if (outOfFlow(child)) continue;
       found = child;
       break;
