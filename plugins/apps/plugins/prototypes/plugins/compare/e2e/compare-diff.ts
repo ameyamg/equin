@@ -37,9 +37,8 @@
 // shell). Without it the
 // mock is photographed at its authored defaults (the run resets frame A's
 // picks first), which for a page carrying several directions is only one of
-// them. A choice is picked through frame A's own options pill, so the capture
-// shows exactly what a person would see; a color through the picks endpoint
-// that pill's color picker writes (a hex has no chip to click); a
+// them. Every pick is written through the picks endpoint frame A's options
+// pill writes, awaited, and the run waits for frame A to show it; a
 // name or value the page does not declare refuses the run instead of
 // photographing the default. (Frame A's picks are the prototype's shared
 // record; the harness reverts what the run wrote.)
@@ -78,7 +77,7 @@
 
 import { DEVICE_SIZES } from "@plugins/primitives/plugins/dom/plugins/device-sizes/core";
 import { writeFileSync } from "node:fs";
-import type { Frame, Locator, Page } from "playwright";
+import { errors, type Frame, type Locator, type Page } from "playwright";
 import {
   agentFetch,
   arg,
@@ -98,13 +97,13 @@ import {
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import {
   describeOptionValues,
-  humanizeToken,
   protoIdKind,
   pickedColor,
   picksFromQuery,
   viewportRenderSize,
   HEADLESS_PRESET,
   type OptionPicks,
+  type PicksChange,
   type PrototypeMeta,
 } from "@plugins/apps/plugins/prototypes/plugins/files/core";
 import {
@@ -117,9 +116,7 @@ import {
   dismiss,
   frameDoc,
   openCanvas,
-  openOptions,
   openSizeMenu,
-  pickValue,
   screen,
   setLayout,
 } from "@plugins/apps/plugins/prototypes/plugins/canvas/e2e";
@@ -427,103 +424,197 @@ async function settle(page: Page): Promise<void> {
 }
 
 /**
- * What each option the run names shows in frame A's document now, beside
- * what it should: a choice's `<html data-*>`, a color's computed `--<name>`
- * (as the page's `var()` reads it). A picked option wants its pick; an
- * unpicked choice wants its default (printed `(default)` in the header) — no
- * attribute reads as the default the author wrote, any other value is a pick
- * left in frame A's shared record. An unpicked color is not read: its default
- * has no single spelling to compare.
+ * What each declared option shows in frame A's document now, beside what the
+ * run wants: a choice's `<html data-*>`, a color's computed `--<name>`. A
+ * picked option wants its pick; an unpicked one its default (printed
+ * `(default)` in the header) — an absent attribute is a choice's default as
+ * the author wrote it, and any other value is a pick left in frame A's shared
+ * record. Colors compare as the page parses them (a 2d canvas's fillStyle,
+ * nothing written to the mock's DOM), so `#3B82F6`, `#3b82f6` and
+ * `rgb(59 130 246)` are one.
  */
 async function shownPicks(page: Page): Promise<
   {
     name: string;
+    /** As the page spells it; null when not set. */
     shown: string | null;
     wanted: string;
-    /** An unpicked choice: an absent attribute is its default. */
-    absentIsWanted: boolean;
+    matches: boolean;
   }[]
 > {
-  const handle = await screen(page, "A")
-    .locator("iframe:not([aria-hidden])")
-    .elementHandle();
-  const frame: Frame | null = handle ? await handle.contentFrame() : null;
-  const wanted = meta.options.flatMap((o) =>
-    o.name in picks
-      ? [
-          {
-            name: o.name,
-            color: o.kind === "color",
-            wanted: o.kind === "color" ? pickedColor(o, picks) : picks[o.name]!,
-            absentIsWanted: false,
-          },
-        ]
-      : o.kind === "choice"
-        ? [
-            {
-              name: o.name,
-              color: false,
-              wanted: o.default,
-              absentIsWanted: true,
-            },
-          ]
-        : [],
-  );
-  if (!frame) return wanted.map((w) => ({ ...w, shown: null }));
-  const shown = await frame.evaluate(
-    (rows) =>
-      rows.map((r) =>
-        r.color
-          ? getComputedStyle(document.documentElement)
-              .getPropertyValue(`--${r.name}`)
-              .trim()
-              .toLowerCase()
-          : document.documentElement.getAttribute(`data-${r.name}`),
-      ),
-    wanted,
-  );
+  const wanted = meta.options.map((o) => ({
+    name: o.name,
+    color: o.kind === "color",
+    wanted:
+      o.kind === "color" ? pickedColor(o, picks) : (picks[o.name] ?? o.default),
+    // Picked or not, a choice on its default may be spelled by no attribute.
+    absentIsWanted:
+      o.kind === "choice" && (picks[o.name] ?? o.default) === o.default,
+  }));
+  const frame = await iframeIn(screen(page, "A"));
+  if (!frame) {
+    return wanted.map((w) => ({ ...w, shown: null, matches: false }));
+  }
+  const read = await frame.evaluate((rows) => {
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) throw new Error("no 2d canvas to read colors with");
+    // A color as the page spells it once parsed; one that does not parse
+    // keeps the previous fill, so it reads differently after black and white.
+    const resolve = (c: string): string => {
+      ctx.fillStyle = "#000";
+      ctx.fillStyle = c;
+      const onBlack = String(ctx.fillStyle);
+      ctx.fillStyle = "#fff";
+      ctx.fillStyle = c;
+      return onBlack === String(ctx.fillStyle) ? onBlack : `invalid: ${c}`;
+    };
+    return rows.map((r) => {
+      if (!r.color) {
+        const shown = document.documentElement.getAttribute(`data-${r.name}`);
+        return {
+          shown,
+          matches: shown === r.wanted || (r.absentIsWanted && shown === null),
+        };
+      }
+      const shown = getComputedStyle(document.documentElement)
+        .getPropertyValue(`--${r.name}`)
+        .trim();
+      return {
+        shown: shown === "" ? null : shown,
+        matches: shown !== "" && resolve(shown) === resolve(r.wanted),
+      };
+    });
+  }, wanted);
   return wanted.map((w, i) => ({
     name: w.name,
     wanted: w.wanted,
-    absentIsWanted: w.absentIsWanted,
-    shown: shown[i] ?? null,
+    shown: read[i]?.shown ?? null,
+    matches: read[i]?.matches ?? false,
   }));
 }
 
 /**
- * Put frame A on its authored defaults, then pick each `--options` value: a
- * choice through its options pill (one radio group per option), a color
- * through the picks endpoint the pill's color picker commits to — frame A's
- * picks are the prototype's shared record, and the harness reverts what an
- * automated session wrote there.
+ * Put frame A on exactly the run's picks: reset its record, then set each
+ * `--options` value, every change through the picks endpoint the options
+ * pill writes (awaited, so each has landed before the next) — frame A's picks
+ * are the prototype's shared record, and the harness reverts what an
+ * automated session wrote there. Then wait for frame A to show them.
+ *
+ * Not through the pill: its Reset to defaults is hidden while it has nothing
+ * to reset, so a pill that had not loaded the record yet offered none, the
+ * reset was skipped, and a pick left in the record was measured under the
+ * header's "(default)"; and a chip already checked in a record not yet
+ * reset is no click at all.
  */
 async function pickOptions(page: Page): Promise<void> {
   if (meta.options.length === 0) return;
-  const popover = await openOptions(page, "A");
-  const reset = popover.getByRole("button", { name: "Reset to defaults" });
-  if ((await reset.count()) > 0) await reset.click();
+  // Frame A has heard the record once its document's URL names exactly the
+  // choices off their default (a choice reloads the frame; a default is not
+  // in the URL). Waited for after the reset too: a stale pick equal to the
+  // run's would otherwise pass at once, before the reset's reload and the
+  // pick's reload back replace the document being read.
+  const choicesOf = (want: OptionPicks): Record<string, string | null> =>
+    Object.fromEntries(
+      meta.options.flatMap((o) =>
+        o.kind === "choice"
+          ? [
+              [
+                o.name,
+                want[o.name] === o.default ? null : (want[o.name] ?? null),
+              ],
+            ]
+          : [],
+      ),
+    );
+  await putPicks({ kind: "reset" });
+  if (!(await frameAShowsChoices(page, choicesOf({})))) return;
   for (const option of meta.options) {
     const value = picks[option.name];
-    if (value === undefined || option.kind !== "choice") continue;
-    await pickValue(popover, humanizeToken(option.name), humanizeToken(value));
+    if (value !== undefined) {
+      await putPicks({ kind: "set", option: option.name, value });
+    }
   }
-  await dismiss(page);
-  for (const option of meta.options) {
-    const value = picks[option.name];
-    if (value === undefined || option.kind !== "color") continue;
-    const res = await agentFetch(
-      `/api/prototypes/${encodeURIComponent(name)}/picks`,
-      {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ kind: "set", option: option.name, value }),
+  if (!(await frameAShowsChoices(page, choicesOf(picks)))) return;
+  // Then its colors, once they parse to the run's (painted live, no reload).
+  const colors = meta.options.flatMap((o) =>
+    o.kind === "color" ? [{ name: o.name, want: pickedColor(o, picks) }] : [],
+  );
+  const frame = await iframeIn(screen(page, "A"));
+  if (colors.length === 0 || !frame) return;
+  await frame
+    .waitForFunction(
+      (rows) => {
+        const ctx = document.createElement("canvas").getContext("2d");
+        if (!ctx) throw new Error("no 2d canvas to read colors with");
+        // A color as the page spells it once parsed; one that does not parse
+        // keeps the previous fill, so it reads differently after black and white.
+        const resolve = (c: string): string => {
+          ctx.fillStyle = "#000";
+          ctx.fillStyle = c;
+          const onBlack = String(ctx.fillStyle);
+          ctx.fillStyle = "#fff";
+          ctx.fillStyle = c;
+          return onBlack === String(ctx.fillStyle) ? onBlack : `invalid: ${c}`;
+        };
+        return rows.every((r) => {
+          const shown = getComputedStyle(document.documentElement)
+            .getPropertyValue(`--${r.name}`)
+            .trim();
+          return shown !== "" && resolve(shown) === resolve(r.want);
+        });
+      },
+      colors,
+      { timeout: 10_000 },
+    )
+    .catch((err: unknown) => {
+      // Not shown in time: the picks check after the settle names what the
+      // mock shows instead.
+      if (!(err instanceof errors.TimeoutError)) throw err;
+    });
+}
+
+/** Wait for frame A's on-screen document URL to carry exactly `want`'s choices; false when it did not in time. */
+function frameAShowsChoices(
+  page: Page,
+  want: Record<string, string | null>,
+): Promise<boolean> {
+  return page
+    .waitForFunction(
+      ({ sel, want }) => {
+        const f = document
+          .querySelector(sel)
+          ?.querySelector("iframe:not([aria-hidden])");
+        if (!(f instanceof HTMLIFrameElement)) return false;
+        const q = new URL(f.src, location.href).searchParams;
+        return Object.entries(want).every(([k, v]) => q.get(k) === v);
+      },
+      { sel: canvasFrameSelector({ letter: "A" }), want },
+      { timeout: 20_000 },
+    )
+    .then(
+      () => true,
+      (err: unknown) => {
+        // The picks check after the settle names what the mock shows.
+        if (err instanceof errors.TimeoutError) return false;
+        throw err;
       },
     );
-    if (!res.ok) {
-      throw new Error(
-        `PUT picks ${option.name}=${value} → ${res.status} ${await res.text()}`,
-      );
-    }
+}
+
+/** One change to frame A's picks — the shared record, reverted after the run. */
+async function putPicks(change: PicksChange): Promise<void> {
+  const res = await agentFetch(
+    `/api/prototypes/${encodeURIComponent(name)}/picks`,
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(change),
+    },
+  );
+  if (!res.ok) {
+    throw new Error(
+      `PUT picks ${JSON.stringify(change)} → ${res.status} ${await res.text()}`,
+    );
   }
 }
 
@@ -912,11 +1003,9 @@ async function runState(
 
   // The mock must show the variant asked for — checked on the document
   // itself, since a capture of the default would diff just as happily.
-  // Unpicked choices too: frame A's shared picks can hold one the run did
-  // not ask for, and the header names its default.
-  const off = (await shownPicks(page)).filter(
-    (p) => p.shown !== p.wanted && !(p.absentIsWanted && p.shown === null),
-  );
+  // Unpicked options too, colors included: the header names their defaults.
+  const shown = await shownPicks(page);
+  const off = shown.filter((p) => !p.matches);
   if (off.length > 0) {
     r.fail(
       tag(st, "the mock shows the picked options (or the defaults)"),
@@ -924,14 +1013,17 @@ async function runState(
         .map(
           (p) =>
             `${p.name}=${String(p.shown)}, wanted ${p.wanted}${
-              p.absentIsWanted
-                ? " (its default: frame A's shared picks hold another value — pass --options to compare it)"
-                : ""
+              p.name in picks ? "" : " (its default)"
             }`,
         )
         .join("; "),
     );
     return unmeasured();
+  }
+  if (shown.length > 0) {
+    console.log(
+      `options shown: ${shown.map((p) => `${p.name}=${p.shown ?? `${p.wanted} (default)`}`).join(", ")}`,
+    );
   }
 
   // The mock must be on the scene asked for — its document's own fragment.

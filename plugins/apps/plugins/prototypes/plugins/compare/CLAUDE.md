@@ -109,12 +109,16 @@ run is a transcript tool.
 The mock is photographed at its authored defaults (frame A's picks are reset
 first) unless `--options` names the variant. The values are judged against
 the page's declarations by the same rule the server applies to a frame URL (an
-undeclared name or value refuses the run), picked through frame A's own options
-pill, and checked on the mock document's `<html data-*>` before the capture.
-An unpicked choice is checked too: a `data-*` holding another value than the
-default the header prints (a pick left in frame A's shared record) fails the
-state instead of measuring it under a variant the header does not name.
-Frame A's picks are the shared record; the harness reverts what the run wrote.
+undeclared name or value refuses the run), written through the picks endpoint
+frame A's options pill writes (the record reset first, each change awaited —
+never through the pill, whose Reset is hidden until it has loaded the record),
+and checked on the mock document's `<html data-*>` before the capture.
+Unpicked options are checked too, colors included (compared as the page
+resolves them): a value other than the default the header prints (a pick left
+in frame A's shared record) fails the state instead of measuring it under a
+variant the header does not name. A measured state prints `options shown:`,
+read off the mock's document. Frame A's picks are the shared record; the
+harness reverts what the run wrote.
 So **two runs on one mock at once disturb each other**: a second run (from any
 worktree) picking or resetting options mid-run shows this run's next state in
 its picks — `FAIL [<state>] the mock shows the picked options — theme=dark,
