@@ -28,7 +28,7 @@ export function renderRailCellFaultTask(row: ReportRow): {
     rawTitle.length > 120 ? `${rawTitle.slice(0, 117)}...` : rawTitle;
   const e = data.element;
   const lines = [
-    `**${data.cause === "no-cell" ? "An app sidebar region draws nothing in the icon rail." : "An app sidebar's icon rail drew a glyph off its axis."}** ${data.message} In the rail every glyph is a rail cell (ui-kit \`railCellProps\` / \`SidebarRailCell\`), centred by the rail itself: only cells are drawn, every box holding one stacks it, and no box in the rail has an inline inset (app.css, "THE ICON RAIL'S GEOMETRY"); this check (\`useRailAxisGuard\`) catches what the rail leaves expressible.`,
+    `**${data.cause === "no-cell" ? "An app sidebar region draws nothing in the icon rail." : "An app sidebar's icon rail drew a glyph off its axis."}** ${data.message} In the rail every glyph is a rail cell (ui-kit \`railCellProps\` / \`SidebarRailCell\`), centred by the rail itself: only cells are drawn, every box holding one stacks it, and no box in the rail has an inline inset (app.css, "THE ICON RAIL'S GEOMETRY"); this check (\`useIconRail\`) catches what the rail leaves expressible.`,
     "",
     `**Fault**`,
     `- **Cause:** \`${data.cause}\` — ${CAUSE_LINE[data.cause](data)}`,

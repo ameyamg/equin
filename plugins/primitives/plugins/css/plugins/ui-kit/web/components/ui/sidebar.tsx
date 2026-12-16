@@ -36,8 +36,7 @@ import {
 import {
   RAIL_CELL_ATTRIBUTE,
   railCellProps,
-  useRailAxisGuard,
-  useRailForms,
+  useIconRail,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/sidebar-rail-cell";
 import { onLinkFollowed } from "@plugins/primitives/plugins/link-gesture/web";
 import { useAnchorAcrossResize } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/resize-anchor/web";
@@ -426,8 +425,7 @@ function SidebarDesktop({
   // stacking them on its axis (`sidebar-rail-cell.tsx`); a check files any
   // glyph still off it.
   const [railBox, setRailBox] = React.useState<HTMLDivElement | null>(null);
-  useRailForms(railBox);
-  useRailAxisGuard(railBox, railRest);
+  useIconRail(railBox, railRest);
   // Resting as the rail, peeking or full, a region's list shows from the
   // same row: the forms lay out what lies above it differently (a section
   // heading is a hairline in the rail), so the scroll offset in pixels would

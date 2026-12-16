@@ -9,7 +9,7 @@ inline inset (`app.css`, "THE ICON RAIL'S GEOMETRY"; app-shell's CLAUDE.md,
 cells side by side cannot move it. What the rail leaves expressible — a cell
 or its holder moved by its own positioning or grid template (kept: windowed
 rows and tables place themselves that way), text written straight into a
-holder (a text node is no element) — ui-kit's `useRailAxisGuard` measures on every layout and content
+holder (a text node is no element) — ui-kit's `useIconRail` measures on every layout and content
 change of a resting rail and emits, as the ELEMENT, into `railCellFaultSink`:
 
 - `off-axis` — a rail cell whose centre is more than 0.75px off the axis;

@@ -122,7 +122,7 @@ export type AppShellSidebarNav = {
  * `railCellProps` / `SidebarRailCell`), its headings `SidebarRailRule`;
  * nothing else is drawn there (the rail draws only cells). A cell the rail
  * still cannot centre is filed as a `rail-cell-fault` report (ui-kit
- * `useRailAxisGuard`; app-shell CLAUDE.md, "The icon rail").
+ * `useIconRail`; app-shell CLAUDE.md, "The icon rail").
  */
 export type AppShellSidebarComponent = {
   title: string;

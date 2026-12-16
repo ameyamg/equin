@@ -64,7 +64,7 @@
    - ONLY CELLS ARE DRAWN (opt-in): a box that is no cell, lies in no cell
      and holds none is not drawn — a label, a count, a caption, an empty state
      or a heading beside the cells is absent without saying so. The sidebar
-     sorts its boxes (ui-kit `useRailForms`, kept on the DOM before every
+     sorts its boxes (ui-kit `useIconRail`, kept on the DOM before every
      paint): `data-rail-off` on what is not drawn, `data-rail-holds` on what
      holds a cell. CSS could only ask "holds a cell" with an unanchored
      `:has()`, which `css:no-unanchored-has` refuses for its restyle cost.
@@ -88,7 +88,7 @@
    every utility, `!` ones included, so no class can override the rail. What
    is still expressible (a cell or its holder moved by position or transform,
    a holder's grid template putting a cell in a side column, text written
-   straight into a holder) `useRailAxisGuard` files as a `rail-cell-fault`
+   straight into a holder) `useIconRail` files as a `rail-cell-fault`
    report. Full model: app-shell's CLAUDE.md, "The icon rail". */
 @layer base {
     @container nav-rail (width < 5rem) {

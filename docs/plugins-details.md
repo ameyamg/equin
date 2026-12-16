@@ -63881,11 +63881,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `Core.Root` → `InputModalityTracker`
               - `Core.Root` → `BaseUiProperties`
-            - Uses: 36 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses: 37 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `primitives/overlay/popup-open` ×5
               - `primitives/dom/gestures` ×4
+              - `primitives/dom/element-size` ×3
               - `primitives/dom/after-layout` ×2
-              - `primitives/dom/element-size` ×2
               - `primitives/dom/input-mode` ×2
               - `primitives/latest-ref` ×2
               - `primitives/link-gesture` ×2

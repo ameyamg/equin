@@ -7,15 +7,15 @@ import {
   railSpaceProps,
   regionWithoutCell,
   SidebarRailRegion,
-  useRailForms,
+  useIconRail,
 } from "../components/sidebar-rail-cell";
 
 afterEach(cleanup);
 
-/** A rail whose boxes `useRailForms` sorts, as the app sidebar's does. */
+/** A rail whose boxes `useIconRail` sorts, as the app sidebar's does. */
 function Rail({ children }: { children: React.ReactNode }) {
   const [rail, setRail] = useState<HTMLDivElement | null>(null);
-  useRailForms(rail);
+  useIconRail(rail, false);
   return (
     <div ref={setRail} data-testid="rail">
       {children}
@@ -23,7 +23,7 @@ function Rail({ children }: { children: React.ReactNode }) {
   );
 }
 
-describe("useRailForms", () => {
+describe("useIconRail", () => {
   it("a rail-only mark beside a full form: its box holds, the full form is off", () => {
     // Loading's rail form: a hidden cell (drawn by the rail's cell rule
     // alone) beside the words or skeleton.

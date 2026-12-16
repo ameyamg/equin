@@ -1,7 +1,13 @@
 import * as React from "react";
 
-import { watchMutations } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
-import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
+import {
+  afterLayout,
+  watchMutations,
+} from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import {
+  clientWidthPx,
+  useResizeObserver,
+} from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { defineReportSink } from "@plugins/primitives/plugins/report-sink/core";
 
 /**
@@ -11,7 +17,7 @@ import { defineReportSink } from "@plugins/primitives/plugins/report-sink/core";
  * content centred in it — and a box that is no cell, lies in none and holds
  * none is not drawn, so a label, a count or a caption beside the cells needs
  * no opt-out. Every box that holds a cell spans its line and stacks what it
- * holds ({@link useRailForms}), each cell centring itself, so where a cell
+ * holds ({@link useIconRail}), each cell centring itself, so where a cell
  * sits is the rail's, never the row's or the region's.
  *
  * Spread {@link railCellProps} on the element that IS the glyph's pill (a
@@ -21,7 +27,7 @@ import { defineReportSink } from "@plugins/primitives/plugins/report-sink/core";
  */
 export const RAIL_CELL_ATTRIBUTE = "data-rail-cell";
 
-/** A box holding a rail cell; kept by {@link useRailForms} alone. */
+/** A box holding a rail cell; kept by {@link useIconRail} alone. */
 const RAIL_HOLDS_ATTRIBUTE = "data-rail-holds";
 
 /** A box outside every cell, holding none: not drawn in a resting rail. */
@@ -55,7 +61,7 @@ export const railSpaceProps = { [RAIL_SPACE_ATTRIBUTE]: "" } as const;
  * The props of an element that says "this list is known to hold nothing":
  * its rows were read and there are none (a DataView's empty list). Drawn as
  * nothing in the rail like any box that is no cell — it only tells
- * {@link useRailAxisGuard} that a `cells` region showing no cell is empty,
+ * {@link useIconRail} that a `cells` region showing no cell is empty,
  * not one that forgot its rail form. Not for "not known yet" (that is a
  * spinner cell, `Loading`) nor for a failure (the error mark).
  */
@@ -107,76 +113,66 @@ export function SidebarRailRegion({
  * a cell" itself: that is an unanchored `:has()`, which
  * `css:no-unanchored-has` refuses (any insertion would restyle the rail).
  *
- * Runs on mount (in the layout effect), then once per frame with changes
- * below the rail, before paint (watchMutations: the pass is the phase's write,
- * so it walks the subtree once a frame, never per delivery —
- * report-1796472395-3arahh). What is not sorted yet is laid out, never hidden: a subtree measuring itself in its
- * own layout effects, before this pass, reads a real layout. The pass walks
- * the holders and their children only (an off box or a cell ends a branch).
- * A region declared `rail: "none"` ({@link SidebarRailRegion}) holds nothing,
+ * A read: it walks the DOM (no layout) and returns the write that puts the
+ * marks on it, or null when the DOM already carries exactly these marks — so
+ * the layout read in this phase is that of a sorted rail. The pass walks the
+ * holders and their children only (an off box or a cell ends a branch). A
+ * region declared `rail: "none"` ({@link SidebarRailRegion}) holds nothing,
  * whatever it contains, so it is off as a whole.
  */
-export function useRailForms(rail: HTMLElement | null): void {
-  React.useLayoutEffect(() => {
-    if (rail === null) return;
-    const sort = () => {
-      const holders = new Set<Element>();
-      // A space keeps the boxes around it laid out as a cell does: a
-      // windowed list's sizer whose window holds no cell yet must still
-      // measure its viewport, or it never draws the rows that would.
-      for (const cell of rail.querySelectorAll(
-        `[${RAIL_CELL_ATTRIBUTE}], [${RAIL_SPACE_ATTRIBUTE}]`,
-      )) {
-        // A cell inside a cell is its owner's: no box of the owner's interior
-        // becomes a holder.
-        const outer = cell.parentElement?.closest(`[${RAIL_CELL_ATTRIBUTE}]`);
-        if (outer && rail.contains(outer)) continue;
-        // A region with no rail form keeps none of its cells.
-        const region = cell.closest(`[${RAIL_REGION_ATTRIBUTE}="none"]`);
-        if (region && rail.contains(region)) continue;
-        for (
-          let el = cell.parentElement;
-          el !== null && el !== rail && !holders.has(el);
-          el = el.parentElement
-        )
-          holders.add(el);
-      }
-      const off = new Set<Element>();
-      const walk = (box: Element) => {
-        for (const el of box.children) {
-          if (el.hasAttribute(RAIL_CELL_ATTRIBUTE)) continue;
-          if (holders.has(el)) walk(el);
-          else if (el.hasAttribute(RAIL_SPACE_ATTRIBUTE)) continue;
-          else off.add(el);
-        }
-      };
-      walk(rail);
-      const mark = (attribute: string, set: Set<Element>) => {
-        for (const el of rail.querySelectorAll(`[${attribute}]`))
-          if (!set.has(el)) el.removeAttribute(attribute);
-        for (const el of set)
-          if (!el.hasAttribute(attribute)) el.setAttribute(attribute, "");
-      };
-      mark(RAIL_HOLDS_ATTRIBUTE, holders);
-      mark(RAIL_OFF_ATTRIBUTE, off);
-    };
-    sort();
-    // Its own two attributes are not watched: a pass never re-runs itself.
-    return watchMutations(
-      rail,
-      {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: [
-          RAIL_CELL_ATTRIBUTE,
-          RAIL_SPACE_ATTRIBUTE,
-          RAIL_REGION_ATTRIBUTE,
-        ],
-      },
-      () => sort,
+function railSortWrite(rail: HTMLElement): (() => void) | null {
+  const holders = new Set<Element>();
+  // A space keeps the boxes around it laid out as a cell does: a windowed
+  // list's sizer whose window holds no cell yet must still measure its
+  // viewport, or it never draws the rows that would.
+  for (const cell of rail.querySelectorAll(
+    `[${RAIL_CELL_ATTRIBUTE}], [${RAIL_SPACE_ATTRIBUTE}]`,
+  )) {
+    // A cell inside a cell is its owner's: no box of the owner's interior
+    // becomes a holder.
+    const outer = cell.parentElement?.closest(`[${RAIL_CELL_ATTRIBUTE}]`);
+    if (outer && rail.contains(outer)) continue;
+    // A region with no rail form keeps none of its cells.
+    const region = cell.closest(`[${RAIL_REGION_ATTRIBUTE}="none"]`);
+    if (region && rail.contains(region)) continue;
+    for (
+      let el = cell.parentElement;
+      el !== null && el !== rail && !holders.has(el);
+      el = el.parentElement
+    )
+      holders.add(el);
+  }
+  const off = new Set<Element>();
+  const walk = (box: Element) => {
+    for (const el of box.children) {
+      if (el.hasAttribute(RAIL_CELL_ATTRIBUTE)) continue;
+      if (holders.has(el)) walk(el);
+      else if (el.hasAttribute(RAIL_SPACE_ATTRIBUTE)) continue;
+      else off.add(el);
+    }
+  };
+  walk(rail);
+  // What each mark changes: the boxes that carry it and must not, then the
+  // boxes that must and do not.
+  const changes = (attribute: string, set: Set<Element>) => {
+    const drop = [...rail.querySelectorAll(`[${attribute}]`)].filter(
+      (el) => !set.has(el),
     );
-  }, [rail]);
+    const add = [...set].filter((el) => !el.hasAttribute(attribute));
+    return { attribute, drop, add };
+  };
+  const marks = [
+    changes(RAIL_HOLDS_ATTRIBUTE, holders),
+    changes(RAIL_OFF_ATTRIBUTE, off),
+  ];
+  if (marks.every((m) => m.drop.length === 0 && m.add.length === 0))
+    return null;
+  return () => {
+    for (const { attribute, drop, add } of marks) {
+      for (const el of drop) el.removeAttribute(attribute);
+      for (const el of add) el.setAttribute(attribute, "");
+    }
+  };
 }
 
 /**
@@ -213,7 +209,7 @@ export function SidebarRailRule() {
 const AXIS_TOLERANCE_PX = 0.75;
 
 /**
- * A glyph the icon rail drew wrong ({@link useRailAxisGuard}):
+ * A glyph the icon rail drew wrong ({@link useIconRail}):
  * `off-axis` — a rail cell whose centre is `offPx` off the rail's axis;
  * `outside-cell` — text written straight into a box that holds a cell (the
  * one content outside a cell the rail still draws);
@@ -276,8 +272,8 @@ function restWidthPx(doc: Document): number {
 
 /**
  * A region declared `rail: "cells"` that draws something and none of it in
- * the rail. Read from the DOM itself, never from the sort's attributes: both
- * passes read in the same frame, before the sort writes.
+ * the rail. Read from the DOM itself, never from the sort's attributes (a
+ * cell, space or empty mark is what the sort itself reads).
  *
  * Settled is not a time: the state a region shows is in the same commit as
  * the region, drawn by the primitives — not known yet is a spinner cell
@@ -336,7 +332,7 @@ function findFault(
     return null;
   const empty = regionWithoutCell(rail, filed);
   if (empty !== null) return empty;
-  const axis = box.left + rail.clientLeft + rail.clientWidth / 2;
+  const axis = box.left + rail.clientLeft + clientWidthPx(rail) / 2;
   let offAxis: RailCellFault | null = null;
   for (const el of rail.querySelectorAll(
     `[${RAIL_CELL_ATTRIBUTE}="glyph"], [${RAIL_HOLDS_ATTRIBUTE}]`,
@@ -361,55 +357,127 @@ function findFault(
   return offAxis;
 }
 
+/** What the sort's pass watches: what makes a box a cell, a space or a region. */
+const SORT_ATTRIBUTES = [
+  RAIL_CELL_ATTRIBUTE,
+  RAIL_SPACE_ATTRIBUTE,
+  RAIL_REGION_ATTRIBUTE,
+];
+
 /**
- * Whenever the rail at rest lays out or its content changes, checks that
- * every glyph cell is centred on the rail's axis, that no text is written
- * straight into a box holding a cell, and that every region declared
- * `rail: "cells"` draws one (see `regionWithoutCell`), and files the first fault it finds
- * ({@link railCellFaultSink}; one per pass, each element once). The rail draws
- * nothing but cells and every holder stacks what it holds, so a label, a
- * caption, a wrapper shrunk to a cell or two cells side by side cannot move a
- * cell (app.css, "THE ICON RAIL'S GEOMETRY").
+ * The icon rail's one pass over its boxes, on the rail's own box (the app
+ * sidebar's inner box): it SORTS them for the rail's CSS
+ * ({@link railSortWrite}) in every form, and, while the rail is at rest
+ * (`atRest`), GUARDS what it drew — every glyph cell centred on the rail's
+ * axis, no text written straight into a box holding a cell, every region
+ * declared `rail: "cells"` drawing one (see `regionWithoutCell`) — filing the
+ * first fault it finds ({@link railCellFaultSink}; one per pass, each element
+ * once). The rail draws nothing but cells and every holder stacks what it
+ * holds, so a label, a caption, a wrapper shrunk to a cell or two cells side
+ * by side cannot move a cell (app.css, "THE ICON RAIL'S GEOMETRY").
  *
- * No flaw: what is left cannot be designed away by the rail. A box's own
- * positioning (absolute offsets, transforms) and grid template are kept,
- * because windowed rows and tables place themselves that way, so a holder or
- * a cell can still be placed off the axis. And a text node is no element: no
- * selector reaches it, so text written straight into a holder is drawn (as a
- * line above or below the cell). A holder's own box (a border, a background)
- * is drawn too and is not checked.
+ * One pass, sort before guard, so the guard only ever measures a sorted rail
+ * — the layout that paints. A box mounted under a resting rail (a sidebar's
+ * footer once its data is read) is laid out unsorted for the one read that
+ * sorts it: its label still beside its cell, the cell off the axis. A guard
+ * reading in the same batch as the sort, before the sort's write, filed that
+ * never-painted layout (report-1797457749-07ku7w: Mail's account avatar
+ * "-7.5px off" a 47px rail — a 32px cell at the start of its own row). So
+ * when the sort writes, the guard runs in the phase's next pass, after the
+ * marks, and there is no guard to call on its own.
+ *
+ * Runs on mount (the sort in the layout effect), then once per frame with
+ * changes below the rail, and on the rail's resize, before paint
+ * (watchMutations: the pass walks the subtree once a frame, never per
+ * delivery — report-1796472395-3arahh). What is not sorted yet is laid out,
+ * never hidden: a subtree measuring itself in its own layout effects, before
+ * this pass, reads a real layout. Its own two marks are not watched: a pass
+ * never re-runs itself. At rest it also watches what changes what shows (a
+ * class or `hidden` flip, a section folding; new text).
+ *
+ * No flaw (the guard): what is left cannot be designed away by the rail. A
+ * box's own positioning (absolute offsets, transforms) and grid template are
+ * kept, because windowed rows and tables place themselves that way, so a
+ * holder or a cell can still be placed off the axis. And a text node is no
+ * element: no selector reaches it, so text written straight into a holder is
+ * drawn (as a line above or below the cell). A holder's own box (a border, a
+ * background) is drawn too and is not checked.
  */
-export function useRailAxisGuard(
-  rail: HTMLElement | null,
-  atRest: boolean,
-): void {
+export function useIconRail(rail: HTMLElement | null, atRest: boolean): void {
   // Each element is filed once: a rail re-checks on every change.
   const [filed] = React.useState(() => new WeakSet<Element>());
-  const check = React.useCallback(() => {
-    if (rail === null || !atRest) return;
-    const fault = findFault(rail, filed);
-    if (fault === null || filed.has(fault.element)) return;
-    filed.add(fault.element);
-    railCellFaultSink.emit(fault);
-  }, [rail, atRest, filed]);
-  useResizeObserver(() => rail, check, { deps: [rail, atRest] });
-  React.useEffect(() => {
-    if (rail === null || !atRest) return;
-    // Content and what shows it: an element added or removed, a class or
-    // `hidden` flip (a section folding), new text. Checked once per frame,
-    // after layout, where the guard's geometry reads are free.
-    return watchMutations(
+  // The pass for this rail and form, and the cancel of the one it queued.
+  const passRef = React.useRef<() => void | (() => void)>(() => undefined);
+  const cancelQueuedRef = React.useRef<() => void>(() => {});
+  React.useLayoutEffect(() => {
+    if (rail === null) return;
+    let live = true;
+    // Sorts, then guards the layout of a sorted rail. When the sort writes,
+    // the marks restyle the rail and the same phase's React commit may mount
+    // more boxes under it: the whole pass runs again in the phase's next
+    // pass (sorting what that commit mounted), never the guard alone. It
+    // settles: a second pass over an unchanged DOM writes nothing.
+    const pass = (): void | (() => void) => {
+      if (!live) return;
+      const sort = railSortWrite(rail);
+      if (sort === null) {
+        if (atRest) guard(rail);
+        return;
+      }
+      return () => {
+        sort();
+        if (atRest) {
+          cancelQueuedRef.current();
+          cancelQueuedRef.current = afterLayout(pass, () => rail);
+        }
+      };
+    };
+    const guard = (box: HTMLElement) => {
+      const fault = findFault(box, filed);
+      if (fault === null || filed.has(fault.element)) return;
+      filed.add(fault.element);
+      railCellFaultSink.emit(fault);
+    };
+    passRef.current = pass;
+    // Sorted before the first paint; guarded once laid out (the resize
+    // observer's first delivery).
+    railSortWrite(rail)?.();
+    const stop = watchMutations(
       rail,
-      {
-        childList: true,
-        subtree: true,
-        characterData: true,
-        attributes: true,
-        attributeFilter: ["class", "hidden", "data-state"],
-      },
-      () => {
-        check();
-      },
+      atRest
+        ? {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: [
+              ...SORT_ATTRIBUTES,
+              "class",
+              "hidden",
+              "data-state",
+            ],
+          }
+        : {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: SORT_ATTRIBUTES,
+          },
+      () => pass(),
     );
-  }, [rail, atRest, check]);
+    return () => {
+      live = false;
+      stop();
+      cancelQueuedRef.current();
+      passRef.current = () => undefined;
+    };
+  }, [rail, atRest, filed]);
+  // A resize moves no mark: only a resting rail's guard reads it.
+  useResizeObserver(
+    () => rail,
+    () => (atRest ? passRef.current() : undefined),
+    {
+      deps: [rail, atRest],
+    },
+  );
 }

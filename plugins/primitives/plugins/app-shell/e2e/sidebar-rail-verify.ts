@@ -2,7 +2,7 @@
 // app with a sidebar (default Mail):
 //   A. 1400px — the full panel, no rail.
 //   B. 700px — a rail one glyph wide; the content starts right after it.
-//   G. at rest no glyph is off the rail's axis (ui-kit's useRailAxisGuard
+//   G. at rest no glyph is off the rail's axis (ui-kit's useIconRail
 //      filed no rail-cell-fault report), and every sidebar row is the same
 //      element as in the full panel, in the same order (one tree: the rail is
 //      never a second copy).
@@ -157,7 +157,7 @@ async function rowOffset(page: Page, key: string): Promise<number | null> {
   }, key);
 }
 
-/** The rail guard's reports (ui-kit `useRailAxisGuard`, reports/rail-cell-fault). */
+/** The rail guard's reports (ui-kit `useIconRail`, reports/rail-cell-fault). */
 const RAIL_FAULT = "rail-cell-fault";
 
 async function containerBox(page: Page) {

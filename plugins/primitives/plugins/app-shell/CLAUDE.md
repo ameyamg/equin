@@ -75,7 +75,7 @@ keeps its drawer.
   two cells side by side, cannot move it. A holder keeps its
   own `display`, so one hidden on purpose (a full-form piece beside its
   `hidden rail:contents` rail look, a folded section kept mounted) stays
-  hidden. The sidebar sorts its boxes on the DOM (ui-kit `useRailForms`, at mount and then once per frame through
+  hidden. The sidebar sorts its boxes on the DOM (ui-kit `useIconRail`, at mount and then once per frame through
   `watchMutations`, before paint: `data-rail-holds` / `data-rail-off`), because CSS could only ask
   "holds a cell" with an unanchored `:has()`, which `css:no-unanchored-has`
   refuses for its restyle cost. A box laid out but never drawn spreads
@@ -93,7 +93,7 @@ keeps its drawer.
   a `Placeholder` saying "Loading…") is not drawn at rest — and, in a
   region declared `rail: "cells"` with nothing else to draw, is filed as a
   `no-cell` fault (below).
-- **What is still expressible**, `useRailAxisGuard` measures on every layout
+- **What is still expressible**, `useIconRail` measures on every layout
   and content change of a resting rail and files as a `rail-cell-fault`
   report (`reports/rail-cell-fault`): a cell or a holder placed by its own
   positioning or grid template (absolute offsets, a transform, a second grid
@@ -101,7 +101,9 @@ keeps its drawer.
   text written straight into a holder (a text node is no element, so CSS
   cannot hide it), and a region declared `rail: "cells"` that draws
   something but holds no cell, rule, space or known-empty list (`no-cell`,
-  below).
+  below). Sort and guard are one pass, sort first: the guard only measures
+  a rail whose marks are written (a box mounted under a resting rail is laid
+  out unsorted for one read, which never paints).
   - Cells come from the primitives: `SidebarMenuButton`, `Row size="nav"`,
     `TreeRowChrome` (tree, list and tag-picker rows), data-table outline rows,
     the app launcher. `rail="none"` (Row, TreeRowChrome) makes a full-sidebar
@@ -136,14 +138,14 @@ error to forget), and only says which, never how:
 
 - `rail: "cells"` — its tree, of which the rail draws the cells (below).
   Every region today is one.
-- `rail: "none"` — nothing at rest, cells included (ui-kit `useRailForms`
+- `rail: "none"` — nothing at rest, cells included (ui-kit `useIconRail`
   takes the whole region off); the peek draws it in full. For a region with
   no place to go or state to show in one glyph.
 
 A region declared `"cells"` that, in a resting rail, draws something but
 holds no rail cell, rule, space (`railSpaceProps`) or known-empty list
 (`railEmptyProps`) is filed as a `rail-cell-fault` report, cause `no-cell`
-(`useRailAxisGuard`, the element being the region's first, its title in the
+(`useIconRail`, the element being the region's first, its title in the
 report). "Settled" is no timer: each state a region shows is in the same
 commit as the region, drawn by a primitive in the rail — not known yet is
 `Loading`'s spinner cell, a failure the error mark, rows not read yet a
@@ -210,7 +212,7 @@ the sidebar widens.
 does not adapt it needs nothing: the label is no cell, so the rail does not
 draw it. Its one declaration is `rail`; what is still expressible (text
 straight in a box that holds a cell, a box that positions a cell off the
-axis, a `cells` region with no cell) `useRailAxisGuard` (above) files as a
+axis, a `cells` region with no cell) `useIconRail` (above) files as a
 `rail-cell-fault` report, whatever spelling the region used.
 
 Examples:
