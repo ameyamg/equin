@@ -53,6 +53,7 @@ export function useFoldMembers(
 ): FoldMembers {
   const [seen, setSeen] = useState({ members, query, open });
   const [leavers, setLeavers] = useState<readonly FoldingRow<Entry>[]>([]);
+  let nextLeavers = leavers;
   if (seen.members !== members || seen.query !== query || seen.open !== open) {
     setSeen({ members, query, open });
     const present = new Set(members.map(entryKey));
@@ -75,23 +76,34 @@ export function useFoldMembers(
           ) ?? [])
         : [];
     const next = open && !seen.open ? [] : [...still, ...left];
-    if (next.length !== leavers.length || left.length > 0) setLeavers(next);
+    if (next.length !== leavers.length || left.length > 0) nextLeavers = next;
   }
+  // A leaver the list draws again elsewhere (a member that left the group in
+  // one commit and turned up as its own row in the next) stops folding here:
+  // drawn twice, it was two focus stops of one key (report-1797369717-ocsq8d).
+  for (const row of nextLeavers)
+    if (listedElsewhere.has(row.key))
+      nextLeavers = withoutLeaver(nextLeavers, row.key);
+  if (nextLeavers !== leavers) setLeavers(nextLeavers);
   const leavingKeys = new Set(leavers.map((row) => row.key));
   return {
     drawn: placeLeavers(members, leavers),
     leaving: (key) => leavingKeys.has(key),
-    gone: (key) =>
-      setLeavers((rows) => {
-        const done = rows.find((row) => row.key === key);
-        if (done === undefined) return rows;
-        return rows
-          .filter((row) => row !== done)
-          .map((row) =>
-            row.after === key ? { ...row, after: done.after } : row,
-          );
-      }),
+    gone: (key) => setLeavers((rows) => withoutLeaver(rows, key)),
   };
+}
+
+/** `rows` without the leaver `key`; a leaver drawn after it is drawn after
+ *  its anchor instead. */
+function withoutLeaver(
+  rows: readonly FoldingRow<Entry>[],
+  key: string,
+): readonly FoldingRow<Entry>[] {
+  const done = rows.find((row) => row.key === key);
+  if (done === undefined) return rows;
+  return rows
+    .filter((row) => row !== done)
+    .map((row) => (row.after === key ? { ...row, after: done.after } : row));
 }
 
 /** `members` with each leaver drawn after its anchor (a member or another

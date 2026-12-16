@@ -397,6 +397,27 @@ describe("useRowFold", () => {
       expect(frames.size).toBe(0);
     });
 
+    it("a row folding out stops drawing the commit it is listed elsewhere", () => {
+      // The two reads of a move landing a commit apart: the row leaves here
+      // first (it folds out), then turns up in another section — drawn
+      // there, it must not still be drawn here (report-1797369717-ocsq8d).
+      const { rerender } = render(
+        <List items={["a", "b", "c"]} openKeys={undefined} query="q" />,
+      );
+      rerender(<List items={["a", "c"]} openKeys={undefined} query="q" />);
+      expect(drawn()).toEqual(["a", "b", "c"]);
+      expect(row("b")!.hasAttribute("inert")).toBe(true);
+      rerender(
+        <List
+          items={["a", "c"]}
+          openKeys={undefined}
+          query="q"
+          listedElsewhere={new Set(["b"])}
+        />,
+      );
+      expect(drawn()).toEqual(["a", "c"]);
+    });
+
     it("without a query, a row leaving lands as is", () => {
       const { rerender } = render(
         <List items={["a", "b", "c"]} openKeys={new Set()} />,

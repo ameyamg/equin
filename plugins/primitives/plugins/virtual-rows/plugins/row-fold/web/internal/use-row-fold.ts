@@ -46,7 +46,9 @@ export interface UseRowFoldOptions<T> {
   /**
    * Keys the owner still lists somewhere else (another section of the same
    * view): a row moving there is not leaving, so it does not fold out of
-   * this list. Default: none.
+   * this list — and a row already folding out stops drawing here the commit
+   * it is listed there (the two reads of a move can land a commit apart).
+   * Default: none.
    */
   listedElsewhere?: ReadonlySet<string>;
 }
@@ -136,6 +138,7 @@ export function useRowFold<T>({
     awaited: NOTHING_AWAITED,
   });
   const [disclosure, setDisclosure] = useState<RowDisclosure<T> | null>(null);
+  let next = disclosure;
   if (
     seen.items !== items ||
     seen.openKeys !== openKeys ||
@@ -155,8 +158,22 @@ export function useRowFold<T>({
       isStandIn,
     });
     setSeen({ items, openKeys, query, awaited: step.awaited });
-    if (step.disclosure !== null) setDisclosure(step.disclosure);
+    if (step.disclosure !== null) next = step.disclosure;
   }
+  // A row folding out that the owner lists again in another of its lists (a
+  // move whose two halves landed a commit apart: it left here first) leaves
+  // the fold at once — drawn there, it is not drawn here too: two copies
+  // were two focus stops of one key (report-1797369717-ocsq8d). The fold
+  // re-plans over the rows it still hides.
+  if (next !== null && listedElsewhere !== undefined) {
+    const hidden = next.hidden.filter((row) => !listedElsewhere.has(row.key));
+    if (hidden.length !== next.hidden.length)
+      next =
+        hidden.length === 0 && next.revealed.size === 0
+          ? null
+          : { ...next, hidden };
+  }
+  if (next !== disclosure) setDisclosure(next);
 
   const drawn = useMemo(
     () =>
