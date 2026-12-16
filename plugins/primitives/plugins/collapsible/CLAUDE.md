@@ -396,6 +396,7 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `primitives/css/ui-kit.SingleLineProvider`
     - `primitives/dom/auto-scroll.findScrollParent`
     - `primitives/dom/auto-scroll.holdScrollRoom`
+    - `primitives/dom/auto-scroll.PIN_HEAD_ATTR`
     - `primitives/dom/auto-scroll.ScrollParentUnknownError`
     - `primitives/dom/auto-scroll.ScrollRoomHold`
     - `primitives/dom/element-size.useResizeObserver`

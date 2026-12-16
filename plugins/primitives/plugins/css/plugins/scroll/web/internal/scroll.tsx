@@ -4,6 +4,7 @@ import {
   SidewaysScrollProvider,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import {
+  OwnedScrollRoom,
   SCROLLER_ATTR,
   useKeptScroll,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
@@ -11,7 +12,14 @@ import type { Transient } from "@plugins/primitives/plugins/kept-state/core";
 import { isPhysicalTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import type { ScrollSite } from "../../core";
 import { useInPopupSurface } from "@plugins/primitives/plugins/overlay/plugins/popup-open/web";
-import { useMemo, type Ref, type RefCallback } from "react";
+import {
+  createContext,
+  useContext,
+  useMemo,
+  type ReactNode,
+  type Ref,
+  type RefCallback,
+} from "react";
 import type React from "react";
 import "./scroll.css";
 
@@ -189,6 +197,36 @@ export interface ScrollProps extends React.HTMLAttributes<HTMLElement> {
    * an editor: the next key is typed there). Default true.
    */
   pressFocus?: boolean;
+  /**
+   * `y` / `both`: the scroll owner owns this scroller (auto-scroll's
+   * `OwnedScrollRoom`, its first child): one writer of its offset, what the
+   * reader pressed does not move. Default: what `OwnScrollersBelow` says,
+   * else false. An owned scroller keeps nothing across a reload yet (the
+   * reload restore becomes the owner's offset mode in plan task 10).
+   *
+   * Compensates for: rollout — every scroller is owned once the old
+   * compensators are gone (plan task 11); this prop goes then
+   * (task-1797374152-yska1m).
+   */
+  own?: boolean;
+}
+
+const OwnScrollers = createContext(false);
+
+/**
+ * Every `<Scroll>` below is owned unless it says `own={false}` — for a
+ * surface whose scrollers are drawn by code that must not change while the
+ * owner is opt-in (an exhibit trying the owner on a real reader).
+ *
+ * Compensates for: rollout — goes with `own` (plan task 11,
+ * task-1797374152-yska1m).
+ */
+export function OwnScrollersBelow({
+  children,
+}: {
+  children: ReactNode;
+}): ReactNode {
+  return <OwnScrollers.Provider value={true}>{children}</OwnScrollers.Provider>;
 }
 
 /** Marks a `tabindex` this primitive wrote for a press, to take it back. */
@@ -303,20 +341,32 @@ export function Scroll({
   bleed = false,
   keep,
   pressFocus = true,
+  own,
   className,
   children,
   ...rest
 }: ScrollProps) {
   const bleeds = bleed && axis === "x";
-  const { name, instances, transientReason } = keptName(
-    keep,
-    axis,
-    useInPopupSurface(),
-  );
-  const kept = useKeptScroll(name, instances);
+  const ownBelow = useContext(OwnScrollers);
+  if (own === true && axis === "x")
+    throw new Error(
+      '<Scroll own axis="x">: the scroll owner owns a vertical offset only',
+    );
+  // Under OwnScrollersBelow, a sideways scroller (a wide table) stays unowned.
+  const owned = (own ?? ownBelow) && axis !== "x";
+  const kept = keptName(keep, axis, useInPopupSurface());
+  const { name, instances, transientReason } = owned
+    ? {
+        name: undefined,
+        instances: "one" as const,
+        transientReason:
+          "owned by the scroll owner: its reload restore becomes the owner's offset mode (plan task 10)",
+      }
+    : kept;
+  const keptRef = useKeptScroll(name, instances);
   // Stable across renders: a new callback ref would detach and re-attach the
   // scroller on every render.
-  const scrollRef = useMemo(() => bothRefs(kept, ref), [kept, ref]);
+  const scrollRef = useMemo(() => bothRefs(keptRef, ref), [keptRef, ref]);
   // Takes the focus on a press, and stays the browser's own Tab stop at rest:
   // see `pressFocusHandlers`. A caller that states a `tabIndex` decides for
   // itself (and draws or hides its own outline).
@@ -355,6 +405,8 @@ export function Scroll({
       {...rest}
       {...press}
     >
+      {/* The owner's room marker must be the scroller's first child. */}
+      {owned ? <OwnedScrollRoom /> : null}
       {axis === "y" ? (
         <SidewaysScrollProvider value={true}>{children}</SidewaysScrollProvider>
       ) : bleeds ? (

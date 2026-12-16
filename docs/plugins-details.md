@@ -61835,6 +61835,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit.SingleLineProvider`
           - `primitives/dom/auto-scroll.findScrollParent`
           - `primitives/dom/auto-scroll.holdScrollRoom`
+          - `primitives/dom/auto-scroll.PIN_HEAD_ATTR`
           - `primitives/dom/auto-scroll.ScrollParentUnknownError`
           - `primitives/dom/auto-scroll.ScrollRoomHold`
           - `primitives/dom/element-size.useResizeObserver`
@@ -63246,11 +63247,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `defineScriptVar`
               - `defineScriptVarFamily`
-        - **`scroll`** — Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role.
+        - **`scroll`** — Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role. <Scroll own> (or every Scroll under OwnScrollersBelow) is owned by auto-scroll's scroll owner — opt-in while the owner rolls out.
           - Web:
             - Uses:
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.SidewaysScrollProvider`
+              - `primitives/dom/auto-scroll.OwnedScrollRoom`
               - `primitives/dom/auto-scroll.SCROLLER_ATTR`
               - `primitives/dom/auto-scroll.useKeptScroll`
               - `primitives/dom/input-mode.isPhysicalTouch`
@@ -63261,6 +63263,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ScrollProps`
               - `SidewaysMark`
             - Exports (values):
+              - `OwnScrollersBelow`
               - `Scroll`
               - `scrollClasses`
               - `useScrollsSideways`
@@ -65961,7 +65964,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `AudioContextError`
               - `openAudioContext`
-        - **`auto-scroll`** — The scroll-owning primitive: the one sanctioned home for driving a scroll container. Stick-to-bottom streaming (useStickyScroll + JumpToBottomButton; content stamped FOLLOW_MOTION_ATTR is followed frame by frame while it animates), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (KeepScrollAcross, or restoreScrollOffset from a caller's own snapshot), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame), and the pressed-element watch (PressedWatch: every press in a [data-scroller] watched until its motion settles, the element moving in its scroller with no reader scroll input emitted with a per-frame trace into pressedMovedSink).
+        - **`auto-scroll`** — The scroll-owning primitive: the one sanctioned home for driving a scroll container. The scroll owner (opt-in while the compensators below are migrated: <Scroll own> renders OwnedScrollRoom, else useScrollOwner(el)): one writer per scroller — its position is state (start / end / anchor / offset) that only reader input and declared navigations change, reconciled once per frame after layout against the anchor's wanted top (what the reader pressed does not move), its end room a first-child marker raised before the write and lowered only by reader scroll, the browser's scroll anchoring off only while it holds a claim; scrollOwnerOf(el) → reveal / actOn / locate / follow / restore, declareLayoutMotion(box) for a tween no event announces, and every compensator throws ScrollOwnedError on an owned scroller (holdScrollRoom only declares its fold's motion). Stick-to-bottom streaming (useStickyScroll + JumpToBottomButton; content stamped FOLLOW_MOTION_ATTR is followed frame by frame while it animates), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (KeepScrollAcross, or restoreScrollOffset from a caller's own snapshot), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame), and the pressed-element watch (PressedWatch: every press in a [data-scroller] watched until its motion settles, the element moving in its scroller with no reader scroll input emitted with a per-frame trace into pressedMovedSink).
           - Web:
             - Contributes:
               - `Core.Root` → `BrowserHoldRelease`
@@ -65970,12 +65973,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.Button`
               - `primitives/css/ui-kit.cn`
               - `primitives/dom/after-layout.afterLayout`
+              - `primitives/dom/after-layout.MutationChanges`
               - `primitives/dom/after-layout.watchMutations`
               - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
               - `primitives/dom/auto-scroll/reader-input.READER_SETTLE_MS`
               - `primitives/dom/auto-scroll/reader-input.ReaderInput`
               - `primitives/dom/box-presence.generatesBox`
               - `primitives/dom/element-size.useResizeObserver`
+              - `primitives/dom/element-size.useScrollerPlacement`
               - `primitives/dom/in-view.useInView`
               - `primitives/dom/page-styles.pageStylesApplied`
               - `primitives/dom/web-storage.defineStore`
@@ -65989,6 +65994,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `EdgeAutoScroll`
               - `EdgeScrollSurface`
               - `FindScrollParentOptions`
+              - `FollowHandle`
               - `GlideScrollOptions`
               - `HoldScrollRoomOptions`
               - `JumpToBottomButtonProps`
@@ -65996,12 +66002,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `KeepAnchorAcrossProps`
               - `KeepScrollAcrossProps`
               - `KeptInstances`
+              - `LayoutMotion`
               - `PressedMovedFault`
               - `PressFrame`
               - `PressMove`
               - `ScrollAlign`
               - `ScrollChildIntoViewOptions`
               - `ScrollerKeep`
+              - `ScrollOwner`
               - `ScrollRoomHold`
               - `ScrollToBottomOptions`
               - `StickyScrollHandle`
@@ -66010,7 +66018,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `UseStickyScrollOptions`
             - Exports (values):
               - `announceNavigation`
+              - `assertNotOwned`
               - `cloneWithScroll`
+              - `declareLayoutMotion`
               - `findScrollParent`
               - `glideScroll`
               - `holdScrollRoom`
@@ -66020,12 +66030,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `keepInPlaceAfter`
               - `KeepScrollAcross`
               - `KeepScrollScope`
+              - `OwnedScrollRoom`
+              - `PIN_HEAD_ATTR`
               - `pressedMovedSink`
               - `restoreScrollOffset`
               - `scrollChainBy`
               - `scrollChildIntoView`
               - `SCROLLER_ATTR`
               - `scrollerKeep`
+              - `ScrollOwnedError`
+              - `scrollOwnerOf`
               - `ScrollParentUnknownError`
               - `ScrollRevival`
               - `scrollToBottom`
@@ -66033,6 +66047,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useEdgeAutoScroll`
               - `useKeptScroll`
               - `useScrollAcrossReload`
+              - `useScrollOwner`
               - `useStickyScroll`
           - Cross-plugin:
             - Uses tokens:
@@ -66062,6 +66077,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/dom/auto-scroll`
               - Core:
                 - Exports (values): `FOLLOW_MOTION_ATTR`
+            - **`owned-mark`** — SCROLL_OWNED_ATTR / isScrollOwned(el): the mark the scroll owner (auto-scroll's useScrollOwner, <Scroll own>) puts on the scroller it owns, so a compensator that cannot import auto-scroll (resize-anchor, imported by ui-kit) leaves an owned scroller to its owner. A leaf with no imports.
+              - Cross-plugin:
+                - Imported by:
+                  - `primitives/dom/auto-scroll`
+                  - `primitives/dom/auto-scroll/resize-anchor`
+              - Core:
+                - Exports (values):
+                  - `isScrollOwned`
+                  - `SCROLL_OWNED_ATTR`
             - **`reader-input`** — The one definition of "the reader acted on this scroller": listenForReaderInput(scope, onInput) reports a gesture (wheel, touchstart, touchmove), a press (pointerdown — the scrollbar's target is the scroller itself) and its release, a scroll key not typed into an editable (focus in scope or on the body), find (⌘F / Ctrl+F, page-wide) and, beside them, an edit (a key or beforeinput on an editable inside the scope — the reader working there, not a scroll, which only a pending reload restore acts on); READER_SETTLE_MS is how long after input a scroll is still the reader's. A leaf with no imports, so auto-scroll and its resize-anchor child (imported by ui-kit) share it without the cycle auto-scroll → ui-kit.
               - Cross-plugin:
                 - Imported by:

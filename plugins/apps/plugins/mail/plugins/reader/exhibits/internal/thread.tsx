@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { ReaderMessage, ReaderThread } from "../../core";
 import { readyResource } from "@plugins/network/plugins/live/plugins/live-state/web";
+import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { ThreadReaderFrame } from "../../web/components/thread-reader";
 
 /**
@@ -10,12 +11,17 @@ import { ThreadReaderFrame } from "../../web/components/thread-reader";
  * last a short reply (open, no fold). At 963 px tall the open messages
  * overflow the pane by a little, the shape of the thread the scroll bugs of
  * 2026-12-15 were recorded on (task-1797360286-y5s26r). Drives
- * `dom/auto-scroll/e2e/anchor-invariant.ts`.
+ * `dom/auto-scroll/e2e/anchor-invariant.ts`. Its scrollers are owned by the
+ * scroll owner (`OwnScrollersBelow`).
  */
 export default function MailThreadExhibit(): ReactNode {
   return (
     <div className="h-dvh">
-      <ThreadReaderFrame threadId={THREAD.id} read={readyResource(THREAD)} />
+      {/* The thread's scroller is owned by auto-scroll's scroll owner here,
+          and only here, while the owner rolls out (plan task 4). */}
+      <OwnScrollersBelow>
+        <ThreadReaderFrame threadId={THREAD.id} read={readyResource(THREAD)} />
+      </OwnScrollersBelow>
     </div>
   );
 }

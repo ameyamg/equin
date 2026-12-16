@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { assertNotOwned } from "./scroll-owner";
 import { z } from "zod";
 import {
   defineStore,
@@ -117,6 +118,7 @@ export function useScrollAcrossReload(
 
   useLayoutEffect(() => {
     if (!el || key === undefined) return;
+    assertNotOwned(el, "useScrollAcrossReload");
     if (instances === "many" && !aloneRef.current) return;
     // `one`: throws when another live scroller keeps under this key (see
     // claimKeptKey). `many`: kept only while no other live scroller carries

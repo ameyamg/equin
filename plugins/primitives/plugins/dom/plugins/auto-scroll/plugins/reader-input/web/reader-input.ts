@@ -78,33 +78,34 @@ function classifyKey(
 
 /**
  * Calls `onInput` for every reader input on `scope` (an element — a scroller,
- * or a box of scrollers — or the whole document). Listeners observe only, in
- * the capture phase so a handler stopping propagation cannot hide input, and
- * prevent nothing. Returns the unlisten.
+ * or a box of scrollers — or the whole document), with the event that was it
+ * (the scroll owner reads a press's target: what the reader acted on).
+ * Listeners observe only, in the capture phase so a handler stopping
+ * propagation cannot hide input, and prevent nothing. Returns the unlisten.
  */
 export function listenForReaderInput(
   scope: Element | Document,
-  onInput: (input: ReaderInput) => void,
+  onInput: (input: ReaderInput, event: Event) => void,
 ): () => void {
   let pressed = false;
-  const onGesture = () => onInput("gesture");
-  const onPress = () => {
+  const onGesture = (e: Event) => onInput("gesture", e);
+  const onPress = (e: Event) => {
     pressed = true;
-    onInput("press");
+    onInput("press", e);
   };
-  const onRelease = () => {
+  const onRelease = (e: Event) => {
     if (!pressed) return;
     pressed = false;
-    onInput("release");
+    onInput("release", e);
   };
   const onKeyDown = (e: KeyboardEvent) => {
     const input = classifyKey(scope, e);
-    if (input !== null) onInput(input);
+    if (input !== null) onInput(input, e);
   };
   // An edit no key announces (a paste from the menu, dictation, a drop):
   // fires before the content changes, inside the scope only.
   const onBeforeInput = (e: Event) => {
-    if (isEditable(e.target)) onInput("edit");
+    if (isEditable(e.target)) onInput("edit", e);
   };
   const capture = { capture: true, passive: true } as const;
   for (const type of GESTURES) scope.addEventListener(type, onGesture, capture);

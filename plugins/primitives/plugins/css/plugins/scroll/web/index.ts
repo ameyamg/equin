@@ -1,6 +1,7 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 
 export {
+  OwnScrollersBelow,
   Scroll,
   scrollClasses,
   type ScrollProps,
@@ -12,6 +13,6 @@ export type { SidewaysMark } from "./internal/use-scrolls-sideways";
 
 export default {
   description:
-    "Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role.",
+    "Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role. <Scroll own> (or every Scroll under OwnScrollersBelow) is owned by auto-scroll's scroll owner — opt-in while the owner rolls out.",
   contributions: [],
 } satisfies PluginDefinition;

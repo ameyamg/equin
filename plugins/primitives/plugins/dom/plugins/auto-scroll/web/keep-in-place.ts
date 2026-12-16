@@ -1,3 +1,5 @@
+import { assertNotOwned } from "./scroll-owner";
+
 /**
  * Run `change` — anything that re-lays-out `scroller`'s content (tiles resized,
  * rows re-wrapped) — and keep `anchor` where it was on screen: `scroller` is
@@ -14,6 +16,7 @@ export function keepInPlace(
   anchor: Element | null,
   change: () => void,
 ): void {
+  assertNotOwned(scroller, "keepInPlace");
   const before = anchor?.getBoundingClientRect().top;
   change();
   if (!anchor || before === undefined || !anchor.isConnected) return;
@@ -31,6 +34,7 @@ export function keepInPlace(
  * layout effect), so no frame shows the jump.
  */
 export function keepInPlaceAfter(scroller: HTMLElement, moved: number): void {
+  assertNotOwned(scroller, "keepInPlaceAfter");
   if (moved === 0) return;
   if (
     scroller === document.scrollingElement ||

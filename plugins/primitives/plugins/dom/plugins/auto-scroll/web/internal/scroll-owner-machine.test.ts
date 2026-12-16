@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  afterWrite,
   chooseAnchor,
   END_SLACK_PX,
   followModeOf,
@@ -45,6 +46,8 @@ const sight = (p: Partial<Sight<string>> = {}): Sight<string> => ({
   focusVisible: null,
   opener: null,
   firstOnScreen: cand("first", 10),
+  contentTop: 0,
+  pinHead: null,
   ...p,
 });
 
@@ -140,6 +143,63 @@ describe("step — act", () => {
       disturbed: false,
     });
     expect(holdsClaim(s)).toBe(true);
+  });
+
+  test("pressed partly above the top: wanted at the top, the heir kept beside it", () => {
+    const s = step(initialOwnerState<string>(), {
+      t: "act",
+      sight: sight({ pressed: cand("header", -30, ["prev", -90]) }),
+      now: 0,
+    });
+    expect(s.position).toEqual({
+      kind: "anchor",
+      target: "header",
+      wantedTop: 0,
+      handover: { ref: "prev", offset: -60 },
+    });
+  });
+
+  test("the edge is the content edge: under a top padding, where a sticky header pins", () => {
+    for (const [top, wanted] of [
+      [-30, 12],
+      [5, 12],
+      [12, 12],
+      [40, 40],
+    ] as const) {
+      const s = step(initialOwnerState<string>(), {
+        t: "act",
+        sight: sight({ pressed: cand("header", top), contentTop: 12 }),
+        now: 0,
+      });
+      expect(anchorOf(s).wantedTop).toBe(wanted);
+    }
+  });
+
+  test("pressed inside a pin head: the head is revealed whole, the press keeps its place in it", () => {
+    const s = step(initialOwnerState<string>(), {
+      t: "act",
+      sight: sight({
+        pressed: cand("row", -28),
+        pinHead: { ref: "head", top: -40, bottom: 12 },
+      }),
+      now: 0,
+    });
+    expect(anchorOf(s).wantedTop).toBe(12);
+  });
+
+  test("pressed taller than the viewport, or wholly on screen: kept where it is", () => {
+    const tall: Candidate<string> = {
+      el: { ref: "card", top: -30, bottom: 900 },
+      before: null,
+    };
+    for (const pressed of [tall, cand("row", 0), cand("row", 300)]) {
+      const s = step(initialOwnerState<string>(), {
+        t: "act",
+        sight: sight({ pressed }),
+        now: 0,
+      });
+      expect(anchorOf(s).wantedTop).toBe(pressed.el.top);
+    }
   });
 
   test("an act with nothing acted on re-captures without a claim", () => {
@@ -513,6 +573,22 @@ describe("reconcile — the press claim", () => {
     expect(s.position).toMatchObject({ target: "top-row", wantedTop: 4 });
   });
 
+  test("capped mid-motion, the pressed element stays the anchor for that frame's write", () => {
+    const r = reconcile(
+      pressed(),
+      frame({
+        now: PRESS_CLAIM_CAP_MS,
+        motion: true,
+        tops: { p: 130 },
+        firstOnScreen: () => cand("top-row", 4),
+      }),
+    );
+    expect(r.state.press).toBeNull();
+    expect(r.write).toEqual({ kind: "top", px: 530 });
+    // The tops on screen were read before the write: no re-capture from them.
+    expect(r.state.position).toMatchObject({ target: "p", wantedTop: 100 });
+  });
+
   test("is capped", () => {
     const s = reconcile(
       pressed(),
@@ -616,6 +692,7 @@ const INTENTS: Intent<string>[] = [
   { t: "follow", threshold: 50 },
   { t: "unfollow", sight: sight() },
   { t: "restore", position: { kind: "offset", px: 10 } },
+  { t: "edit", sight: sight() },
 ];
 
 const STARTS: S[] = [
@@ -889,7 +966,7 @@ describe("a browser at 2x, box at 43.25, height 858.84", () => {
     expect(s.press).toBeNull();
   });
 
-  test("opening the first message of a scrolled thread: its header stays", () => {
+  test("opening the first message of a scrolled thread: its header, pressed partly above the top, comes down to it once and stays", () => {
     const b = new FakeScroller([
       { key: "title", h: 40.25 },
       { key: "h0", h: 48.5 },
@@ -899,19 +976,21 @@ describe("a browser at 2x, box at 43.25, height 858.84", () => {
     ]);
     b.set(62);
     const press = cand("h0", b.topOf("h0")!);
+    expect(press.el.top).toBeLessThan(0);
     let s = step(initialOwnerState<string>(), {
       t: "act",
       sight: sight({ pressed: press, geometry: b.geometry() }),
       now: 0,
     });
+    // The press frame: no layout yet, the header comes down to the top.
+    s = b.apply(s, true, 0);
+    expect(Math.abs(b.topOf("h0")!)).toBeLessThanOrEqual(0.25 + 1e-9);
     for (let i = 1; i <= 10; i++) {
       b.row("preview0").h = 20 * (1 - i / 10);
       b.row("b0").h = 600.3 * (i / 10);
       b.layout();
       s = b.apply(s, true, i * 8);
-      expect(Math.abs(b.topOf("h0")! - press.el.top)).toBeLessThanOrEqual(
-        0.25 + 1e-9,
-      );
+      expect(Math.abs(b.topOf("h0")!)).toBeLessThanOrEqual(0.25 + 1e-9);
     }
     // The body starts under the header.
     expect(b.topOf("b0")! - b.topOf("h0")!).toBeCloseTo(48.5);
@@ -1054,5 +1133,122 @@ describe("follower — `useStickyScroll`'s rules as end mode", () => {
     const s = step(follower(T), { t: "unfollow", sight: sight() });
     expect(s.follow).toBeNull();
     expect(anchorOf(s).target).toBe("first");
+  });
+});
+
+describe("step — edit ends only a held offset", () => {
+  test("an offset restore is let go, anchored on what is on screen", () => {
+    const s = step(initialOwnerState<string>(), {
+      t: "restore",
+      position: { kind: "offset", px: 900 },
+    });
+    const next = step(s, { t: "edit", sight: sight() });
+    expect(anchorOf(next).target).toBe("first");
+  });
+  test("an anchor, the end and a drive are kept", () => {
+    const a = anchored("a", 100);
+    expect(step(a, { t: "edit", sight: sight() })).toBe(a);
+    const f = follower();
+    expect(step(f, { t: "edit", sight: sight() })).toBe(f);
+  });
+});
+
+describe("afterWrite — a correction is never repeated", () => {
+  const seen = (
+    before: number,
+    applied: number,
+    topBefore: number,
+    topAfter: number | null,
+  ) => ({
+    before,
+    applied,
+    topBefore,
+    topAfter,
+    geometry: geo({ devicePixelRatio: 2 }),
+  });
+  test("an anchor that followed the write: nothing changes", () => {
+    const s = anchored("a", 100);
+    const r = afterWrite(s, seen(480, 20, 120, 100.2));
+    expect(r.rewrite).toBeNull();
+    expect(r.state).toBe(s);
+  });
+  test("a pinned anchor that did not follow: the content goes where it went, the anchor is kept where it is", () => {
+    // Pressed at -10, it pinned down to 0; the write (+10) moved only the content.
+    const s = anchored("a", -10);
+    const r = afterWrite(s, seen(300, 10, 0, 0));
+    expect(r.rewrite).toBe(290);
+    expect(anchorOf(r.state).wantedTop).toBe(0);
+    // The next frame sees the anchor at its wanted top: no write.
+    const again = reconcile(r.state, frame({ tops: { a: 0 } }));
+    expect(again.write).toBeNull();
+  });
+  test("a write that went most of the way: kept, the anchor rebased", () => {
+    const s = anchored("a", 100);
+    const r = afterWrite(s, seen(460, 40, 140, 110));
+    expect(r.rewrite).toBeNull();
+    expect(anchorOf(r.state).wantedTop).toBe(110);
+  });
+  test("an anchor gone after the write, or a write under half a device pixel: nothing", () => {
+    const s = anchored("a", 100);
+    expect(afterWrite(s, seen(470, 30, 130, null)).state).toBe(s);
+    expect(afterWrite(s, seen(500, 0.2, 100.2, 100.2)).state).toBe(s);
+  });
+});
+
+describe("reconcile — layout motion holds the viewport's bottom", () => {
+  test("while motion runs the room covers the viewport's bottom, though the content reaches past it", () => {
+    const s = anchored("a", 100);
+    const r = reconcile(
+      s,
+      frame({
+        motion: true,
+        geometry: geo({ scrollTop: 500 }),
+        tops: { a: 100 },
+      }),
+    );
+    expect(r.write).toBeNull();
+    expect(r.state.room).toBe(1301);
+    // The next motion frame keeps it, whatever the content.
+    const next = reconcile(
+      r.state,
+      frame({
+        motion: true,
+        geometry: geo({ scrollTop: 500 }),
+        tops: { a: 100 },
+      }),
+    );
+    expect(next.state.room).toBe(1301);
+    // After the motion, content past it releases it.
+    const after = reconcile(
+      next.state,
+      frame({ geometry: geo({ scrollTop: 500 }), tops: { a: 100 } }),
+    );
+    expect(after.state.room).toBeNull();
+  });
+  test("at the top nothing is held", () => {
+    const s = anchored("a", 100);
+    const r = reconcile(
+      s,
+      frame({
+        motion: true,
+        geometry: geo({ scrollTop: 0 }),
+        tops: { a: 100 },
+      }),
+    );
+    expect(r.state.room).toBeNull();
+  });
+});
+
+describe("reconcile — an anchor at rest at the very end raises no room", () => {
+  test("no write, no room: the browser's anchoring stays on", () => {
+    // At the end of 3000 px: the anchor is where it is wanted.
+    const s = anchored("a", 100);
+    const r = reconcile(
+      s,
+      frame({ geometry: geo({ scrollTop: 2200 }), tops: { a: 100 } }),
+    );
+    expect(r.write).toBeNull();
+    expect(r.state.room).toBeNull();
+    expect(holdsClaim(r.state)).toBe(false);
   });
 });

@@ -1,0 +1,260 @@
+import { act, Activity } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { holdScrollRoom } from "../hold-scroll-room";
+import { keepInPlace } from "../keep-in-place";
+import { OwnedScrollRoom, ScrollOwnedError } from "../scroll-owner";
+
+/**
+ * jsdom has no layout. Each row is laid out at its `data-y` (content px),
+ * 40 px tall unless `data-h` says otherwise; one carrying `data-pinned` is
+ * stuck at that screen top whatever the offset (a sticky header). The
+ * viewport is 0–200 px on screen. The marker's place in the flow is the
+ * content's top: its bottom is its `top` offset, in content coordinates. The
+ * scroll height is the further of the content's end and the marker's, and the
+ * offset clamps as a browser clamps it.
+ */
+const VIEW = 200;
+const realRect = HTMLElement.prototype.getBoundingClientRect;
+let scroller: HTMLDivElement;
+let root: Root;
+let top = 0;
+let content = 0;
+/** Offsets the scroller takes: exact, or snapped to whole CSS px as Chrome snaps some. */
+let snap = (v: number) => v;
+let writes = 0;
+
+function markerOffset(): number {
+  const m = scroller.querySelector<HTMLElement>("[data-scroll-room]");
+  return m === null ? 0 : parseFloat(m.style.top) || 0;
+}
+
+beforeEach(() => {
+  scroller = document.createElement("div");
+  top = 0;
+  content = 800;
+  snap = (v) => v;
+  writes = 0;
+  const height = () => Math.max(VIEW, content, markerOffset());
+  const clamp = () => Math.min(top, Math.max(0, height() - VIEW));
+  Object.defineProperties(scroller, {
+    scrollTop: {
+      get: clamp,
+      set: (v: number) => {
+        writes++;
+        top = Math.max(0, snap(v));
+      },
+    },
+    scrollHeight: { get: height },
+    clientHeight: { get: () => VIEW },
+    offsetHeight: { get: () => VIEW },
+    clientTop: { get: () => 0 },
+  });
+  document.body.append(scroller);
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    if (this === scroller) return DOMRect.fromRect({ y: 0, height: VIEW });
+    if (this.dataset.scrollRoom !== undefined)
+      return DOMRect.fromRect({ y: markerOffset() - 1 - clamp(), height: 1 });
+    const h = Number(this.dataset.h ?? 40);
+    if (this.dataset.pinned !== undefined)
+      return DOMRect.fromRect({ y: Number(this.dataset.pinned), height: h });
+    const y = this.dataset.y;
+    if (y === undefined) return realRect.call(this);
+    return DOMRect.fromRect({ y: Number(y) - clamp(), height: h });
+  };
+  root = createRoot(scroller);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  HTMLElement.prototype.getBoundingClientRect = realRect;
+  document.body.replaceChildren();
+});
+
+const ROWS = Array.from({ length: 20 }, (_, i) => i);
+
+function renderRows(extra?: React.ReactNode): void {
+  act(() =>
+    root.render(
+      <>
+        <OwnedScrollRoom />
+        {extra}
+        {ROWS.map((i) => (
+          <div key={i} data-row={i} data-y={i * 40} />
+        ))}
+      </>,
+    ),
+  );
+}
+
+function row(i: number): HTMLElement {
+  return scroller.querySelector<HTMLElement>(`[data-row="${i}"]`)!;
+}
+
+function press(el: Element): void {
+  el.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  window.dispatchEvent(new Event("pointerup"));
+}
+
+/** Rows below `from` move down by `by` (content grew above them), as a mutation. */
+async function growAbove(from: number, by: number): Promise<void> {
+  for (const i of ROWS)
+    if (i >= from) row(i).dataset.y = String(Number(row(i).dataset.y) + by);
+  content += by;
+  row(from - 1).style.height = `${40 + by}px`;
+  // The mutation observer delivers in a microtask; the reconcile runs at once
+  // (jsdom has no frame to wait for).
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+
+describe("the scroll owner", () => {
+  it("marks its scroller and renders the room marker as its first child", () => {
+    renderRows();
+    expect(scroller.hasAttribute("data-scroll-owned")).toBe(true);
+    expect(scroller.firstElementChild?.hasAttribute("data-scroll-room")).toBe(
+      true,
+    );
+    act(() => root.unmount());
+    expect(scroller.hasAttribute("data-scroll-owned")).toBe(false);
+    root = createRoot(scroller);
+  });
+
+  it("keeps a pressed row where it is when content grows above it", async () => {
+    top = 300;
+    renderRows();
+    press(row(10)); // on screen at 100
+    expect(scroller.style.overflowAnchor).toBe("none");
+    await growAbove(5, 50);
+    expect(scroller.scrollTop).toBe(350);
+    expect(row(10).getBoundingClientRect().top).toBe(100);
+  });
+
+  it("hidden and shown again (<Activity>), the same owner starts fresh and still keeps the press", async () => {
+    top = 300;
+    const draw = (mode: "visible" | "hidden") =>
+      act(() =>
+        root.render(
+          <Activity mode={mode}>
+            <OwnedScrollRoom />
+            {ROWS.map((i) => (
+              <div key={i} data-row={i} data-y={i * 40} />
+            ))}
+          </Activity>,
+        ),
+      );
+    draw("visible");
+    // Hidden mid-press: the claim and the held press must not survive it.
+    press(row(10));
+    row(10).dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    draw("hidden");
+    expect(scroller.hasAttribute("data-scroll-owned")).toBe(false);
+    expect(scroller.style.overflowAnchor).toBe("");
+    draw("visible");
+    expect(scroller.hasAttribute("data-scroll-owned")).toBe(true);
+    press(row(10));
+    expect(scroller.style.overflowAnchor).toBe("none");
+    await growAbove(5, 50);
+    expect(scroller.scrollTop).toBe(350);
+  });
+
+  it("the scroll the browser makes for typing (the caret kept in view) is the reader's: not undone", async () => {
+    top = 300;
+    // No press: the anchor is the first row on screen, read at attach.
+    renderRows(<input data-y="320" data-field="" />);
+    const field = scroller.querySelector<HTMLInputElement>("[data-field]")!;
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "a", bubbles: true }),
+    );
+    // The browser scrolls the caret into view.
+    scroller.scrollTop = 340;
+    scroller.dispatchEvent(new Event("scroll"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(340);
+  });
+
+  it("a write the scroller snaps back is not repeated: a correction that cannot move stops", async () => {
+    const dpr = window.devicePixelRatio;
+    window.devicePixelRatio = 2;
+    try {
+      snap = Math.round;
+      top = 300;
+      renderRows();
+      press(row(10));
+      await growAbove(5, 50.3); // wants 350.3: 350 is the nearest offset
+      expect(scroller.scrollTop).toBe(350);
+      const after = writes;
+      // More looks with nothing changed: no write asks for 350.3 again.
+      for (let i = 0; i < 3; i++) {
+        row(2).style.height = `${41 + i}px`;
+        await act(async () => {
+          await Promise.resolve();
+        });
+      }
+      expect(writes).toBe(after);
+    } finally {
+      window.devicePixelRatio = dpr;
+    }
+  });
+
+  it("raises the end room before the write: content shrinking at the end does not move the pressed row", async () => {
+    top = 600; // at the end: 800 - 200
+    renderRows();
+    press(row(17)); // on screen at 80
+    // Rows 18 and 19 fold away: the content ends at 720 and the offset
+    // would clamp to 520.
+    content = 720;
+    row(18).style.height = "0px";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(600);
+    expect(row(17).getBoundingClientRect().top).toBe(80);
+    expect(markerOffset()).toBeGreaterThanOrEqual(800);
+  });
+
+  it("moves the content where a pinned anchor went, once", async () => {
+    top = 300;
+    renderRows(<div data-header="" data-pinned="10" />);
+    const header = scroller.querySelector<HTMLElement>("[data-header]")!;
+    press(header);
+    // It pins up to the top: a move no offset can undo.
+    header.dataset.pinned = "0";
+    header.style.height = "41px";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    // The content came down with it: the header is in the flow where it pinned.
+    expect(scroller.scrollTop).toBe(310);
+    // The next change writes nothing for it.
+    header.style.height = "42px";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(310);
+  });
+});
+
+describe("one writer: the compensators leave an owned scroller alone", () => {
+  it("keepInPlace throws ScrollOwnedError", () => {
+    renderRows();
+    expect(() => keepInPlace(scroller, row(3), () => {})).toThrow(
+      ScrollOwnedError,
+    );
+  });
+
+  it("holdScrollRoom only declares motion: the owner holds the end, with no marker of the hold's", () => {
+    top = 600;
+    renderRows();
+    const hold = holdScrollRoom(scroller, { anchor: row(17) });
+    expect(scroller.querySelectorAll("[data-scroll-room]")).toHaveLength(1);
+    // The owner's own room covers the viewport's bottom through the motion.
+    expect(markerOffset()).toBe(801);
+    expect(scroller.style.overflowAnchor).toBe("none");
+    hold.landed();
+    expect(scroller.scrollTop).toBe(600);
+  });
+});

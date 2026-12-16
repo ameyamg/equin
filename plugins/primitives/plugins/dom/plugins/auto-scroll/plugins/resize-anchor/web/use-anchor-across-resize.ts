@@ -3,6 +3,7 @@ import {
   listenForReaderInput,
   READER_SETTLE_MS,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
+import { isScrollOwned } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
 import { watchMutations } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import {
   layoutWidthPx,
@@ -152,6 +153,9 @@ export function useAnchorAcrossResize(
           s.anchors.delete(scroller);
           continue;
         }
+        // An owned scroller keeps its anchor across a width change itself
+        // (its owner observes the scroller's size): one writer per scroller.
+        if (isScrollOwned(scroller)) continue;
         const rect = anchor.el.getBoundingClientRect();
         const moved =
           rect.height === 0

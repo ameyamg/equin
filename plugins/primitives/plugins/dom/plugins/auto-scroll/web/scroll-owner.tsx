@@ -1,0 +1,888 @@
+/**
+ * The scroll owner: ONE writer per scroller
+ * (`research/2026-12-15-global-single-scroll-owner.md`, "End state").
+ *
+ * Per scroller, the position is state (`internal/scroll-owner-machine.ts`:
+ * start | end | anchor | offset). Reader input and declared navigations are
+ * the only things that change it (`step`); everything else only QUEUES a
+ * reconcile, which runs once per frame in the after-layout phase (before
+ * paint), measures the anchor and writes the offset at most once, against
+ * the anchor's wanted top (`reconcile`). The end room — a marker that is the
+ * scroller's first child — is raised in that same pass, before the write,
+ * and lowered only by reader scroll input. The browser's scroll anchoring is
+ * on at rest and switched off by the owner alone, only while it holds a
+ * claim (plan phase 1).
+ *
+ * OPT-IN while the old compensators are migrated (plan tasks 5–11):
+ * `<Scroll own>` (css/scroll) or `useScrollOwner(el)`. While a scroller is
+ * owned no compensator may also write it: `assertNotOwned` throws in each,
+ * `holdScrollRoom` (called by every closing fold) only declares the fold's
+ * motion to the owner, and resize-anchor skips it (`owned-mark`).
+ */
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import {
+  afterLayout,
+  watchMutations,
+  type MutationChanges,
+} from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import {
+  useResizeObserver,
+  useScrollerPlacement,
+} from "@plugins/primitives/plugins/dom/plugins/element-size/web";
+import {
+  listenForReaderInput,
+  READER_SETTLE_MS,
+  type ReaderInput,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
+import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
+import { SCROLL_OWNED_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
+import { listenForNavigation } from "./announce-navigation";
+import { scrollerKeep } from "./scroller-marks";
+import {
+  scrollChildIntoView,
+  type ScrollChildIntoViewOptions,
+} from "./scroll-child-into-view";
+import {
+  afterWrite,
+  anchorAt,
+  halfDevicePx,
+  holdsClaim,
+  initialOwnerState,
+  reconcile,
+  step,
+  type Frame,
+  type Geometry,
+  type Intent,
+  type OwnerState,
+  type RestSight,
+  type ScrollWrite,
+} from "./internal/scroll-owner-machine";
+import {
+  candidate,
+  contentTopOf,
+  pinHeadOf,
+  firstOnScreen,
+  focusVisibleIn,
+  keyOf,
+  layoutMotionRuns,
+  precedingOf,
+  seen,
+  viewOf,
+  type View,
+} from "./internal/owner-sight";
+
+// ── API ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Marks a head that pins to its scroller's top once its fold opens
+ * (collapsible's `PinnedFold`), pinned or not yet: a press inside it while
+ * it starts above the scroller's content edge reveals the head whole there,
+ * where it will pin, in one step.
+ */
+export const PIN_HEAD_ATTR = "data-pin-head";
+
+/**
+ * What a feature may ask of a scroller's owner. Nothing here takes a delta,
+ * an anchor to keep or a snapshot: a compensation has no spelling.
+ */
+export interface ScrollOwner {
+  /** A navigation the reader asked for: bring `target` into view. */
+  reveal(target: HTMLElement, options?: ScrollChildIntoViewOptions): void;
+  /**
+   * The reader acts on `el` by a gesture that is no press (⌘-wheel zoom, a
+   * zoom key): it is kept where it is on screen through what follows.
+   */
+  actOn(el: Element): void;
+  /**
+   * A windowed region places an anchor it does not draw: `at(key)` is the
+   * row's offset in the scroller's content (px), or null. Keys are read from
+   * `attr` on the anchor. Returns the unregister.
+   */
+  locate(
+    region: Element,
+    attr: string,
+    at: (key: string) => number | null,
+  ): () => void;
+  /** End mode: the scroller follows its end until the reader leaves it. */
+  follow(options?: { threshold?: number }): FollowHandle;
+  /**
+   * Offset mode: `px` is held as content arrives, until reader input (an
+   * edit inside included). Returns the release.
+   */
+  restore(px: number): () => void;
+}
+
+export interface FollowHandle {
+  /** The reader asked for the end (a jump-to-bottom button). */
+  jump(): void;
+  /** Stop following; a follower at its end is anchored on what shows. */
+  stop(): void;
+}
+
+/** Declared layout motion: ended once the motion is over. Idempotent. */
+export interface LayoutMotion {
+  end(): void;
+}
+
+/** A compensator was asked to write a scroller the scroll owner owns. */
+export class ScrollOwnedError extends Error {
+  constructor(by: string) {
+    super(
+      `${by} on a scroller the scroll owner owns: the owner is its one writer (plan task 4, task-1797374152-yska1m). Drop the compensation — the owner keeps what the reader acted on — or leave the scroller unowned until this caller is migrated.`,
+    );
+    this.name = "ScrollOwnedError";
+  }
+}
+
+const owners = new WeakMap<Element, Owner>();
+
+/** The owner of the nearest owned scroller at or above `el`; throws without one. */
+export function scrollOwnerOf(el: Element): ScrollOwner {
+  for (let n: Element | null = el; n; n = n.parentElement) {
+    const owner = owners.get(n);
+    if (owner) return owner;
+  }
+  throw new Error("scrollOwnerOf: no owned scroller at or above this element");
+}
+
+/**
+ * Throws when `scroller` is owned. Every compensator not migrated yet calls
+ * it before it writes. Compensates for: rollout — the compensators still
+ * exist beside the owner until plan task 11 deletes them
+ * (task-1797374152-yska1m).
+ */
+export function assertNotOwned(scroller: Element, by: string): void {
+  if (owners.has(scroller)) throw new ScrollOwnedError(by);
+}
+
+/** The owner of `scroller` itself, or undefined (internal to auto-scroll). */
+export function ownerOfScroller(scroller: Element): Owner | undefined {
+  return owners.get(scroller);
+}
+
+/**
+ * Layout motion `box` runs from now until `end()` — a fold's tween, made by
+ * `el.animate()`, fires no event and no mutation. Every owned scroller around
+ * `box` reconciles once per frame meanwhile, so what the reader acted on
+ * stays still through every frame of it. No owned scroller around: nothing.
+ * The fold clock calls it (plan task 5).
+ */
+export function declareLayoutMotion(box: Element): LayoutMotion {
+  const token = {};
+  const held: Owner[] = [];
+  for (let n = box.parentElement; n; n = n.parentElement) {
+    const owner = owners.get(n);
+    if (owner) {
+      owner.motionStart(token);
+      held.push(owner);
+    }
+  }
+  return {
+    end: () => {
+      for (const owner of held.splice(0)) owner.motionEnd(token);
+    },
+  };
+}
+
+// ── The owner ───────────────────────────────────────────────────────────────
+
+interface Locator {
+  region: Element;
+  attr: string;
+  at: (key: string) => number | null;
+}
+
+const noop = (): void => {};
+
+class Owner implements ScrollOwner {
+  private state: OwnerState<Element> = initialOwnerState();
+  /** The first read (the position the scroller has) is done. */
+  private ready = false;
+  private queued = false;
+  private cancelQueued: () => void = noop;
+  /** The next frame's reconcile, while motion or a press claim runs. */
+  private frame: number | null = null;
+  private readonly motions = new Set<object>();
+  /** The offset our last write left (read back): its scroll event is ours. */
+  private lastWritten: number | null = null;
+  /**
+   * A write the browser snapped back to where it started (a scroller whose
+   * offsets are whole CSS px, asked for a fraction): not asked again until
+   * the offset or the target changes — a correction that cannot move the
+   * anchor stops instead of repeating every reconcile.
+   */
+  private unmoved: { from: number; px: number } | null = null;
+  private prevTop = 0;
+  /** A scroll before this time (performance.now) is the reader's. */
+  private readerUntil = -Infinity;
+  private pressHeld = false;
+  private settleTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Intents decided at the next read (they need a rest sight), in arrival order. */
+  private readonly pending = new Set<"settle" | "unfollow" | "edit">();
+  /** Bumped at detach: a read queued before it writes nothing after it. */
+  private epoch = 0;
+  /** The scroller's own inline `overflow-anchor` while we hold it at none. */
+  private anchoring: string | null = null;
+  /** The marker's `top` now, px from its place in the flow. */
+  private markerOffset = 0;
+  private readonly locators = new Set<Locator>();
+  /** An anchor's offset inside its keyed row, at its last measurement. */
+  private readonly inRow = new WeakMap<Element, number>();
+  private stops: (() => void)[] = [];
+  private anchorShown: Element | null = null;
+  /** The wiring's placement region follows the anchor. */
+  private onAnchor: ((el: Element | null) => void) | null = null;
+  /** The room marker: rendered by `<Scroll own>`, else made at attach. */
+  readonly marker: HTMLElement;
+  private readonly madeMarker: boolean;
+
+  constructor(
+    readonly scroller: HTMLElement,
+    marker: HTMLElement | null,
+  ) {
+    this.madeMarker = marker === null;
+    this.marker = marker ?? makeMarker(scroller.ownerDocument);
+  }
+
+  /** Follow the anchor element (the placement tracker's region). */
+  watchAnchor(onAnchor: (el: Element | null) => void): () => void {
+    this.onAnchor = onAnchor;
+    return () => {
+      if (this.onAnchor === onAnchor) this.onAnchor = null;
+    };
+  }
+
+  // ── Lifetime ──
+
+  attach(): void {
+    const s = this.scroller;
+    if (owners.has(s))
+      throw new Error("scroll owner: this scroller already has an owner");
+    if (
+      s === s.ownerDocument.documentElement ||
+      s === s.ownerDocument.body ||
+      s === s.ownerDocument.scrollingElement
+    )
+      throw new Error(
+        "scroll owner: the document's own scroller cannot be owned (its room marker would be a child of <html>); every app pane scrolls inside the page",
+      );
+    // A writer that attached before the owner (a follower, a reload keep)
+    // checked for an owner then, and found none: refused here instead.
+    const keep = scrollerKeep(s);
+    if (keep.kind === "kept" || keep.kind === "follows")
+      throw new Error(
+        `scroll owner: this scroller is already ${keep.kind === "kept" ? "kept across a reload" : "a stick-to-bottom follower"} — one writer per scroller (the follower and the reload restore become the owner's modes in plan task 10)`,
+      );
+    if (this.madeMarker) s.prepend(this.marker);
+    else if (s.firstElementChild !== this.marker)
+      throw new Error(
+        "scroll owner: the room marker must be its scroller's first child (its offset is from its place in the flow)",
+      );
+    owners.set(s, this);
+    s.setAttribute(SCROLL_OWNED_ATTR, "");
+    this.prevTop = s.scrollTop;
+    const onScroll = () => this.onScroll();
+    const onKey = (e: KeyboardEvent) => this.onActivationKey(e);
+    const onMotion = () => this.loop();
+    s.addEventListener("scroll", onScroll, { passive: true });
+    s.addEventListener("keydown", onKey, { capture: true });
+    // CSS transitions and animations announce themselves; el.animate does
+    // not (declareLayoutMotion).
+    s.addEventListener("transitionrun", onMotion);
+    s.addEventListener("animationstart", onMotion);
+    this.stops.push(
+      () => s.removeEventListener("scroll", onScroll),
+      () => s.removeEventListener("keydown", onKey, { capture: true }),
+      () => s.removeEventListener("transitionrun", onMotion),
+      () => s.removeEventListener("animationstart", onMotion),
+      listenForReaderInput(s, (input, e) => this.onInput(input, e)),
+      listenForNavigation(s, () => {
+        this.intent({ t: "navigate" });
+        this.scheduleSettle();
+      }),
+      watchMutations(
+        s,
+        {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["style", "hidden", "inert"],
+        },
+        (changes) => {
+          if (!this.ownChanges(changes)) this.queue();
+        },
+      ),
+      afterLayout(
+        () => this.init(),
+        () => s,
+      ),
+    );
+  }
+
+  /**
+   * Undoes attach and forgets everything it learned: the same owner attaches
+   * again (an `<Activity>` hidden and shown, StrictMode) and starts fresh from
+   * the position the scroller has then.
+   */
+  detach(): void {
+    for (const stop of this.stops.splice(0)) stop();
+    this.epoch++;
+    this.cancelQueued();
+    this.cancelQueued = noop;
+    this.queued = false;
+    if (this.frame !== null) cancelAnimationFrame(this.frame);
+    this.frame = null;
+    if (this.settleTimer !== null) clearTimeout(this.settleTimer);
+    this.settleTimer = null;
+    const s = this.scroller;
+    if (this.anchoring !== null) s.style.overflowAnchor = this.anchoring;
+    this.anchoring = null;
+    this.marker.style.top = "";
+    this.markerOffset = 0;
+    if (this.madeMarker) this.marker.remove();
+    s.removeAttribute(SCROLL_OWNED_ATTR);
+    if (owners.get(s) === this) owners.delete(s);
+    this.ready = false;
+    this.state = initialOwnerState();
+    this.pending.clear();
+    this.motions.clear();
+    this.pressHeld = false;
+    this.readerUntil = -Infinity;
+    this.lastWritten = null;
+    this.unmoved = null;
+  }
+
+  /** The first read: take the position the scroller already has. */
+  private init(): () => void {
+    const s = this.scroller;
+    const style = getComputedStyle(s);
+    // No flaw: a grid scroller would give the marker a cell of its own.
+    if (style.display.endsWith("grid"))
+      throw new Error(
+        "scroll owner: a grid scroller cannot be owned (its room marker would take a cell)",
+      );
+    // A column's row gap sits between the marker and the content; a row
+    // flex puts the marker beside it, where no gap is vertical. Read once:
+    // a scroller's gap does not change while it lives.
+    const gap =
+      style.display.endsWith("flex") &&
+      style.flexDirection.startsWith("column") &&
+      style.rowGap !== "normal" // `normal` is no gap in a flex box
+        ? parseFloat(style.rowGap)
+        : 0;
+    if (generatesBox(s)) {
+      const view = viewOf(s);
+      const g = this.geometry(view);
+      if (g.scrollTop > halfDevicePx(g)) {
+        const first = candidate(
+          firstOnScreen(s, this.marker, view),
+          s,
+          this.marker,
+          view,
+        );
+        if (first)
+          this.state = step(this.state, {
+            t: "restore",
+            position: anchorAt(first),
+          });
+      }
+    }
+    this.ready = true;
+    const epoch = this.epoch;
+    return () => {
+      if (epoch !== this.epoch) return;
+      // In a flex scroller the marker's bottom margin takes back the gap.
+      this.marker.style.marginBottom = gap === 0 ? "" : `${-gap}px`;
+    };
+  }
+
+  /** Mutations that are only our own writes (the marker, the scroller's style). */
+  private ownChanges(changes: MutationChanges): boolean {
+    if (changes === "overflow") return false;
+    return changes.every(
+      (r) =>
+        r.target === this.marker ||
+        (r.target === this.scroller && r.type === "attributes"),
+    );
+  }
+
+  // ── Triggers: they only queue ──
+
+  /** Queue one reconcile in this frame's after-layout phase. */
+  queue(): void {
+    if (!this.ready || this.queued) return;
+    this.queued = true;
+    this.cancelQueued = afterLayout(
+      () => {
+        this.queued = false;
+        return this.reconcileRead();
+      },
+      () => this.scroller,
+    );
+  }
+
+  /** Reconcile at the next frame too (motion, a press claim). */
+  private loop(): void {
+    if (this.frame !== null || !this.ready) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = null;
+      this.queue();
+    });
+  }
+
+  motionStart(token: object): void {
+    this.motions.add(token);
+    this.queue();
+    this.loop();
+  }
+
+  motionEnd(token: object): void {
+    if (!this.motions.delete(token)) return;
+    // Its last frame is laid out by the next phase: reconcile once more.
+    this.queue();
+  }
+
+  // ── Reader input and navigation: the only intents ──
+
+  private onInput(input: ReaderInput, e: Event): void {
+    const now = performance.now();
+    switch (input) {
+      case "edit":
+        this.pending.add("edit");
+        // Not a scroll — but the scroll the browser makes for it (the caret
+        // kept in view as they type) is theirs, not one to undo.
+        this.arm(now);
+        this.queue();
+        return;
+      case "find":
+        this.intent({ t: "find" });
+        this.arm(now);
+        return;
+      case "release":
+        this.pressHeld = false;
+        this.scheduleSettle();
+        return;
+      case "press": {
+        this.pressHeld = true;
+        this.arm(now);
+        const t = e.target;
+        const el =
+          t instanceof Element ? t : t instanceof Node ? t.parentElement : null;
+        // A press on the scroller itself is its scrollbar: no element acted on.
+        if (
+          el !== null &&
+          el !== this.scroller &&
+          el !== this.marker &&
+          this.scroller.contains(el)
+        )
+          this.act(el, now);
+        return;
+      }
+      case "gesture":
+      case "key":
+        this.arm(now);
+        return;
+    }
+  }
+
+  /** Enter / Space on a control inside: the reader acts on it. */
+  private onActivationKey(e: KeyboardEvent): void {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const t = e.target;
+    if (!(t instanceof HTMLElement) || t === this.scroller) return;
+    if (t.isContentEditable || t.matches("input, textarea, select")) return;
+    this.act(t, performance.now());
+  }
+
+  private act(el: Element, now: number): void {
+    if (!this.ready) return;
+    const s = this.scroller;
+    const view = viewOf(s);
+    this.intent({
+      t: "act",
+      now,
+      sight: {
+        geometry: this.geometry(view),
+        pressed: candidate(el, s, this.marker, view),
+        // The pressed element always wins: the rest of the chain is not read.
+        focusVisible: null,
+        opener: null,
+        firstOnScreen: null,
+        contentTop: contentTopOf(s),
+        pinHead: ((head) => (head === null ? null : seen(head, view)))(
+          pinHeadOf(el, s, PIN_HEAD_ATTR),
+        ),
+      },
+    });
+  }
+
+  private arm(now: number): void {
+    this.readerUntil = now + READER_SETTLE_MS;
+    this.scheduleSettle();
+  }
+
+  /** The drive settles after READER_SETTLE_MS with no input or scroll. */
+  private scheduleSettle(): void {
+    if (this.settleTimer !== null) clearTimeout(this.settleTimer);
+    this.settleTimer = setTimeout(() => {
+      this.settleTimer = null;
+      if (this.pressHeld) return; // the release schedules it again
+      if (this.state.drive === null) return;
+      this.pending.add("settle");
+      this.queue();
+    }, READER_SETTLE_MS);
+  }
+
+  private onScroll(): void {
+    const s = this.scroller;
+    const top = s.scrollTop;
+    const now = performance.now();
+    const half = 0.5 / (window.devicePixelRatio || 1);
+    const ours =
+      this.lastWritten !== null && Math.abs(top - this.lastWritten) <= half;
+    const prev = this.prevTop;
+    this.prevTop = top;
+    if (ours) return;
+    // During a drive every scroll we did not write is the reader's (a
+    // navigation's own scroll events, momentum after the input).
+    if (this.pressHeld || now < this.readerUntil || this.state.drive !== null) {
+      this.lastWritten = null;
+      this.intent({
+        t: "reader-scroll",
+        geometry: this.geometry(viewOf(s)),
+        movedDown: top > prev,
+      });
+      this.readerUntil = now + READER_SETTLE_MS;
+      this.scheduleSettle();
+      return;
+    }
+    // A scroll no reader input explains (a clamp, the browser's anchoring,
+    // an unannounced focus()): no signal, only a look.
+    this.queue();
+  }
+
+  private intent(intent: Intent<Element>): void {
+    this.state = step(this.state, intent);
+    this.syncAnchoring();
+    this.queue();
+    if (this.state.press !== null) this.loop();
+  }
+
+  // ── The reconcile ──
+
+  private geometry(view: View): Geometry {
+    const s = this.scroller;
+    return {
+      scrollTop: s.scrollTop,
+      viewportHeight: view.bottom - view.top,
+      scrollHeight: s.scrollHeight,
+      devicePixelRatio: window.devicePixelRatio || 1,
+    };
+  }
+
+  private restSight(view: View, geometry: Geometry): RestSight<Element> {
+    const s = this.scroller;
+    return {
+      geometry,
+      focusVisible: candidate(focusVisibleIn(s), s, this.marker, view),
+      firstOnScreen: candidate(
+        firstOnScreen(s, this.marker, view),
+        s,
+        this.marker,
+        view,
+      ),
+    };
+  }
+
+  /** An anchor's top now: drawn, its keyed twin, or located; null when gone. */
+  private topOf(el: Element, view: View): number | null {
+    if (el.isConnected) {
+      if (!generatesBox(el)) return null;
+      const top = el.getBoundingClientRect().top - view.top;
+      // Where it sits in its keyed row: a re-created twin is found by the
+      // row's key, and must be measured where the element was, not at the
+      // row's top.
+      const key = keyOf(el);
+      if (key !== null && key.row !== el)
+        this.inRow.set(
+          el,
+          top - (key.row.getBoundingClientRect().top - view.top),
+        );
+      return top;
+    }
+    const key = keyOf(el);
+    if (key === null) return null;
+    const inRow = key.row === el ? 0 : this.inRow.get(el);
+    // Never measured inside its row: where it was is unknown — gone (its
+    // heir takes over), never the row's top.
+    if (inRow === undefined) return null;
+    const twin = this.scroller.querySelector(
+      `[${key.attr}="${CSS.escape(key.key)}"]`,
+    );
+    if (twin !== null && generatesBox(twin))
+      return twin.getBoundingClientRect().top - view.top + inRow;
+    for (const l of this.locators) {
+      if (l.attr !== key.attr || !l.region.isConnected) continue;
+      const offset = l.at(key.key);
+      if (offset !== null) return offset - this.scroller.scrollTop + inRow;
+    }
+    return null;
+  }
+
+  private reconcileRead(): (() => void) | undefined {
+    const s = this.scroller;
+    // No box (a hidden tab): nothing to measure, nothing to keep.
+    if (!generatesBox(s)) return undefined;
+    const view = viewOf(s);
+    const g = this.geometry(view);
+    const now = performance.now();
+    for (const t of [...this.pending])
+      this.state = step(this.state, { t, sight: this.restSight(view, g) });
+    this.pending.clear();
+    const motion = this.motions.size > 0 || layoutMotionRuns(s);
+    const marker = this.marker;
+    const frame: Frame<Element> = {
+      geometry: g,
+      motion,
+      now,
+      topOf: (el) => this.topOf(el, view),
+      precedingOf: (el) => {
+        const p = precedingOf(el, s, marker);
+        return p === null ? null : seen(p, view);
+      },
+      firstOnScreen: () =>
+        candidate(firstOnScreen(s, marker, view), s, marker, view),
+    };
+    const { state, write } = reconcile(this.state, frame);
+    this.state = state;
+    const position = state.position;
+    const anchorTop =
+      write?.kind === "top" && position.kind === "anchor"
+        ? this.topOf(position.target, view)
+        : null;
+    // Where the marker's bottom sits with no offset (content coordinates).
+    const natural =
+      marker.getBoundingClientRect().bottom -
+      view.top +
+      g.scrollTop -
+      this.markerOffset;
+    const again = state.press !== null || motion;
+    const epoch = this.epoch;
+    return () => {
+      // Detached between the read and the write (a commit in this phase).
+      if (epoch !== this.epoch) return;
+      // The room first, so the write is never clamped by an end not raised.
+      this.showRoom(this.state.room, natural);
+      if (write !== null) this.write(write, anchorTop, g);
+      this.syncAnchoring();
+      this.noticeAnchor();
+      if (again) this.loop();
+    };
+  }
+
+  private showRoom(room: number | null, natural: number): void {
+    const offset = room === null ? 0 : room - natural;
+    if (Math.abs(offset - this.markerOffset) < 0.001) return;
+    this.markerOffset = offset;
+    this.marker.style.top = offset === 0 ? "" : `${offset}px`;
+  }
+
+  private write(
+    write: ScrollWrite,
+    anchorTop: number | null,
+    g: Geometry,
+  ): void {
+    const s = this.scroller;
+    const before = s.scrollTop;
+    const px = write.kind === "top" ? write.px : s.scrollHeight;
+    if (this.unmoved?.from === before && this.unmoved.px === px) return;
+    s.scrollTop = px;
+    const after = s.scrollTop;
+    this.lastWritten = after;
+    this.unmoved = after === before ? { from: before, px } : null;
+    const position = this.state.position;
+    if (anchorTop === null || position.kind !== "anchor") return;
+    // A correction is never repeated: the anchor must have followed it.
+    const checked = afterWrite(this.state, {
+      before,
+      applied: after - before,
+      topBefore: anchorTop,
+      topAfter: this.topOf(position.target, viewOf(s)),
+      geometry: { ...g, scrollTop: after },
+    });
+    this.state = checked.state;
+    if (checked.rewrite !== null) {
+      s.scrollTop = checked.rewrite;
+      this.lastWritten = s.scrollTop;
+    }
+  }
+
+  /** Phase 1: the browser's anchoring is off only while the owner holds a claim. */
+  private syncAnchoring(): void {
+    const s = this.scroller;
+    const claim = holdsClaim(this.state);
+    if (claim && this.anchoring === null) {
+      this.anchoring = s.style.overflowAnchor;
+      s.style.overflowAnchor = "none";
+    } else if (!claim && this.anchoring !== null) {
+      s.style.overflowAnchor = this.anchoring;
+      this.anchoring = null;
+    }
+  }
+
+  private noticeAnchor(): void {
+    const p = this.state.position;
+    const el = p.kind === "anchor" ? p.target : null;
+    if (el === this.anchorShown) return;
+    this.anchorShown = el;
+    this.onAnchor?.(el);
+  }
+
+  // ── ScrollOwner ──
+
+  reveal(target: HTMLElement, options?: ScrollChildIntoViewOptions): void {
+    // scrollChildIntoView announces the navigation (the drive).
+    scrollChildIntoView(this.scroller, target, options);
+  }
+
+  actOn(el: Element): void {
+    if (!this.scroller.contains(el) || el === this.scroller)
+      throw new Error("scroll owner: actOn an element outside its scroller");
+    this.act(el, performance.now());
+  }
+
+  locate(
+    region: Element,
+    attr: string,
+    at: (key: string) => number | null,
+  ): () => void {
+    const l: Locator = { region, attr, at };
+    this.locators.add(l);
+    return () => {
+      this.locators.delete(l);
+    };
+  }
+
+  follow({ threshold = 0 }: { threshold?: number } = {}): FollowHandle {
+    this.intent({ t: "follow", threshold });
+    return {
+      jump: () => this.intent({ t: "jump" }),
+      stop: () => {
+        this.pending.add("unfollow");
+        this.queue();
+      },
+    };
+  }
+
+  restore(px: number): () => void {
+    this.intent({ t: "restore", position: { kind: "offset", px } });
+    return () => {
+      // Ends a held offset as an edit would: anchored on what shows.
+      this.pending.add("edit");
+      this.queue();
+    };
+  }
+}
+
+// ── React ───────────────────────────────────────────────────────────────────
+
+/**
+ * The end room's marker: 1px tall, pulled up by its own height (no room in
+ * the flow), positioned so its bottom can sit on the room
+ * (`auto-scroll/CLAUDE.md`, "A marker holds the end, not an amount": three
+ * other designs failed). The owner moves it; nothing else does.
+ */
+const MARKER_STYLE: CSSProperties = {
+  position: "relative",
+  height: "1px",
+  marginTop: "-1px",
+  visibility: "hidden",
+  pointerEvents: "none",
+  overflowAnchor: "none",
+};
+
+function makeMarker(doc: Document): HTMLElement {
+  const m = doc.createElement("div");
+  m.setAttribute("aria-hidden", "true");
+  m.dataset.scrollRoom = "";
+  Object.assign(m.style, MARKER_STYLE);
+  return m;
+}
+
+/** Own `owner`'s scroller while mounted, with its size and place triggers. */
+function useOwner(owner: Owner | null): void {
+  useLayoutEffect(() => {
+    if (owner === null) return;
+    owner.attach();
+    return () => owner.detach();
+  }, [owner]);
+  const region = useRef<Element | null>(null);
+  const [anchor, setAnchor] = useState<Element | null>(null);
+  useLayoutEffect(() => {
+    if (owner === null) return;
+    return owner.watchAnchor((el) => {
+      region.current = el;
+      setAnchor(el);
+    });
+  }, [owner]);
+  // The scroller and its direct children: viewport and width changes,
+  // content growing. Answered before paint (in the delivery's phase).
+  useResizeObserver(
+    () =>
+      owner === null
+        ? null
+        : [
+            owner.scroller,
+            ...[...owner.scroller.children].filter((c) => c !== owner.marker),
+          ],
+    () => owner?.queue(),
+    { beforePaint: true, deps: [owner] },
+  );
+  // Late layout inside a full-height child (no direct child resizes): every
+  // box deciding where the anchor sits, through the scroller's shared
+  // placement tracker.
+  useScrollerPlacement(
+    region,
+    owner?.scroller ?? null,
+    () => owner?.queue(),
+    anchor,
+  );
+}
+
+/**
+ * An owned `<Scroll>`'s first child: the end room's marker, and the owner of
+ * its parent scroller for as long as it is mounted. Rendered by css/scroll
+ * (`<Scroll own>`); anything else uses `useScrollOwner`.
+ */
+export function OwnedScrollRoom(): ReactNode {
+  const [marker, setMarker] = useState<HTMLDivElement | null>(null);
+  const owner = useMemo(() => {
+    const scroller = marker?.parentElement;
+    return marker && scroller ? new Owner(scroller, marker) : null;
+  }, [marker]);
+  useOwner(owner);
+  return (
+    <div
+      ref={setMarker}
+      aria-hidden="true"
+      data-scroll-room=""
+      style={MARKER_STYLE}
+    />
+  );
+}
+
+/**
+ * Own `el` (a scroller not drawn by `<Scroll>`): its room marker is prepended
+ * as its first child while it is owned.
+ */
+export function useScrollOwner(el: HTMLElement | null): void {
+  const owner = useMemo(() => (el === null ? null : new Owner(el, null)), [el]);
+  useOwner(owner);
+}

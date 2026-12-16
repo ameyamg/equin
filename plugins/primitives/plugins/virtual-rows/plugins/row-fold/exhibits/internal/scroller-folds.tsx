@@ -28,7 +28,7 @@ import { RowFoldColumn } from "../../web";
  *    takes it out of the list, so it folds out as a departure.
  *
  * Each column is `[data-stage="<name>"]`; its scroller is the `<Scroll>`
- * inside it. Drives `dom/auto-scroll/e2e/anchor-invariant.ts`.
+ * inside it, owned by auto-scroll's scroll owner (`<Scroll own>`). Drives `dom/auto-scroll/e2e/anchor-invariant.ts`.
  */
 export default function ScrollerFoldsExhibit(): ReactNode {
   return (
@@ -69,7 +69,8 @@ function Column({
       <Text variant="label" className="px-md pt-sm font-semibold">
         {title}
       </Text>
-      <Scroll fill>
+      {/* Owned by the scroll owner (opt-in while it rolls out, plan task 4). */}
+      <Scroll fill own>
         <Stack gap="none" className="px-md pb-md">
           {children}
         </Stack>

@@ -1,3 +1,5 @@
+import { assertNotOwned } from "./scroll-owner";
+
 /**
  * Scroll nested scrollers by `delta` px on the block axis, innermost first:
  * each takes what its own range allows and hands the rest outward. For
@@ -18,6 +20,9 @@ export function scrollChainBy(
     const next = Math.min(max, Math.max(0, el.scrollTop + remaining));
     const step = next - el.scrollTop;
     if (step === 0) continue;
+    // Compensates for: rollout — a windowed list's own offset writes and the
+    // scroll owner must be one writer (plan task 7, task-1797374184-p7ye8m).
+    assertNotOwned(el, "scrollChainBy");
     el.scrollBy({ top: step, behavior });
     remaining -= step;
   }

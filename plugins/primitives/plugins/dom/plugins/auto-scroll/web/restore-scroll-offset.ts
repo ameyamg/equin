@@ -1,3 +1,5 @@
+import { assertNotOwned } from "./scroll-owner";
+
 /**
  * Put `scroller` back at an offset read before a commit that may have clamped
  * it: a commit that removes content before inserting what keeps the scroll
@@ -12,6 +14,7 @@ export function restoreScrollOffset(
   scroller: HTMLElement,
   offset: { top?: number; left?: number },
 ): void {
+  if (offset.top !== undefined) assertNotOwned(scroller, "restoreScrollOffset");
   if (offset.top !== undefined && scroller.scrollTop !== offset.top) {
     scroller.scrollTop = offset.top;
   }

@@ -1,4 +1,5 @@
 import { LEGACY_IDS } from "@plugins/framework/plugins/product-name/core";
+import { assertNotOwned } from "./scroll-owner";
 import {
   createElement,
   useCallback,
@@ -284,6 +285,7 @@ export function useStickyScroll(
     // Waits for the sentinel to attach (one commit), then runs exactly once.
     if (restoredRef.current || !sentinelEl) return;
     const el = scrollRef.current;
+    if (el) assertNotOwned(el, "useStickyScroll");
     const sentinel = sentinelEl;
     // Fail loudly: a forgotten or misplaced sentinel would otherwise present as
     // "this surface just never follows", which is invisible in a consumer with

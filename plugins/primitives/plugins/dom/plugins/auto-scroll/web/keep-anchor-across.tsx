@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { assertNotOwned } from "./scroll-owner";
 import { pageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
 import { findScrollParent } from "./internal/find-scroll-parent";
 import { findViewAnchor, type ViewAnchor } from "./internal/view-anchor";
@@ -140,6 +141,7 @@ export class KeepAnchorAcross extends Component<
     // before the stylesheet applies nothing has a box: no reader position to keep
     if (!pageStylesApplied()) return null;
     const scroller = findScrollParent(container);
+    assertNotOwned(scroller, "KeepAnchorAcross");
     const repin = bottomPinOf(scroller);
     if (repin !== undefined) return { kind: "bottom", repin };
     const viewTop =

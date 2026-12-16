@@ -1,0 +1,259 @@
+/**
+ * What the scroll owner reads off the DOM for its machine
+ * (`scroll-owner-machine.ts`): the resolution chain's candidates, an anchor's
+ * top and heir, and whether layout motion runs. Reads only: every function
+ * here is called in the after-layout phase (or an input handler, where
+ * layout is clean), never writes.
+ *
+ * Tops are in CSS px from the top of the scroller's viewport (its padding box
+ * top), fractional, as the machine wants them.
+ */
+import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
+import type { Candidate, Seen } from "./scroll-owner-machine";
+
+/**
+ * Content keys: a row's identity across a re-render that replaces its
+ * element (virtual-rows' `data-virtual-key`, a list row's `data-row-key`).
+ * An anchor inside a keyed row hands over to the previous KEYED row, never to
+ * a sibling inside the leaving row.
+ */
+export const KEY_ATTRS = ["data-virtual-key", "data-row-key"] as const;
+const KEYED = KEY_ATTRS.map((a) => `[${a}]`).join(",");
+
+/** Where the scroller's viewport is on screen (its padding box). */
+export interface View {
+  top: number;
+  bottom: number;
+}
+
+export function viewOf(scroller: HTMLElement): View {
+  const r = scroller.getBoundingClientRect();
+  const top = r.top + scroller.clientTop;
+  return { top, bottom: top + viewportHeightOf(scroller, r) };
+}
+
+/**
+ * The viewport's height, fractional: the box's height less its borders and a
+ * horizontal scrollbar. `clientHeight` alone is rounded to a whole px, which
+ * on a fractional box made the old hold's floor creep (plan, bug 1).
+ */
+export function viewportHeightOf(
+  scroller: HTMLElement,
+  rect: DOMRect = scroller.getBoundingClientRect(),
+): number {
+  // The borders and a scrollbar only: whole px by nature; the box's own
+  // height comes from its rect.
+  const chrome = scroller.offsetHeight - scroller.clientHeight;
+  return Math.max(0, rect.height - chrome);
+}
+
+/**
+ * The scroller's content edge below its padding box's top (where `viewOf`
+ * measures from): its top padding — where a `position: sticky; top: 0`
+ * descendant pins.
+ */
+export function contentTopOf(scroller: HTMLElement): number {
+  // A computed padding is always resolved to px.
+  return parseFloat(getComputedStyle(scroller).paddingTop);
+}
+
+/** The pin head (`PIN_HEAD_ATTR`) holding `el` inside `scroller`, if any. */
+export function pinHeadOf(
+  el: Element,
+  scroller: HTMLElement,
+  attr: string,
+): Element | null {
+  const head = el.closest(`[${attr}]`);
+  return head !== null && head !== scroller && scroller.contains(head)
+    ? head
+    : null;
+}
+
+/** An element as the machine sees it, now. */
+export function seen(el: Element, view: View): Seen<Element> {
+  const r = el.getBoundingClientRect();
+  return { ref: el, top: r.top - view.top, bottom: r.bottom - view.top };
+}
+
+/** Not an anchor: no box of its own in the flow, or leaving. */
+function passedOver(el: Element, marker: Element | null): boolean {
+  if (el === marker) return true;
+  if (el.closest("[inert]") !== null) return true;
+  if (el.getAttribute("aria-hidden") === "true") return true;
+  return false;
+}
+
+/**
+ * Pinned or out of the flow: its screen place says nothing about where the
+ * content is (a stuck header stays while everything under it moves).
+ */
+function outOfFlow(el: Element): boolean {
+  const p = getComputedStyle(el).position;
+  return p === "sticky" || p === "fixed" || p === "absolute";
+}
+
+/** `el`'s children, a `display: contents` child standing for its own. */
+function* boxChildren(el: Element): Generator<Element> {
+  for (const child of el.children) {
+    if (getComputedStyle(child).display === "contents")
+      yield* boxChildren(child);
+    else yield child;
+  }
+}
+
+/**
+ * The first element on screen (rule 5): descending from the scroller, the
+ * first child at each level that reaches into the viewport, until one starts
+ * on screen or is a keyed row (a row is the unit a reader keeps their place
+ * by). Skips the room marker, inert and aria-hidden boxes (a window's probe
+ * and spacers, a leaving row) and boxes out of the flow (a pinned header).
+ */
+export function firstOnScreen(
+  scroller: HTMLElement,
+  marker: Element | null,
+  view: View,
+): Element | null {
+  let level: Element = scroller;
+  let best: Element | null = null;
+  for (let depth = 0; depth < 64; depth++) {
+    let found: Element | null = null;
+    for (const child of boxChildren(level)) {
+      if (passedOver(child, marker)) continue;
+      const r = child.getBoundingClientRect();
+      if (r.height <= 0 || r.bottom <= view.top || r.top >= view.bottom)
+        continue;
+      if (outOfFlow(child)) continue;
+      found = child;
+      break;
+    }
+    if (found === null) break;
+    best = found;
+    if (found.matches(KEYED)) break;
+    if (found.getBoundingClientRect().top >= view.top - 0.5) break;
+    level = found;
+  }
+  return best;
+}
+
+/**
+ * The anchor's heir: the nearest preceding element that stays. Inside a keyed
+ * row it is the previous keyed row (a Done row leaving hands over to the row
+ * above it, not to the label beside its button); otherwise the nearest
+ * preceding sibling with a box, at the anchor's level or any level above it.
+ */
+export function precedingOf(
+  el: Element,
+  scroller: HTMLElement,
+  marker: Element | null,
+): Element | null {
+  const row = el.closest(KEYED);
+  const keyed = row !== null && scroller.contains(row);
+  let node: Element | null = keyed ? row : el;
+  while (node !== null && node !== scroller) {
+    for (
+      let sib = node.previousElementSibling;
+      sib !== null;
+      sib = sib.previousElementSibling
+    ) {
+      if (passedOver(sib, marker)) continue;
+      const found = keyed ? lastKeyedIn(sib) : sib;
+      if (found === null || !generatesBox(found)) continue;
+      return found;
+    }
+    node = node.parentElement;
+  }
+  return null;
+}
+
+function lastKeyedIn(el: Element): Element | null {
+  if (el.matches(KEYED)) return el;
+  const all = el.querySelectorAll(KEYED);
+  for (let i = all.length - 1; i >= 0; i--) {
+    const k = all[i]!;
+    if (k.closest("[inert]") === null) return k;
+  }
+  return null;
+}
+
+/** A candidate: the element, and its heir. */
+export function candidate(
+  el: Element | null,
+  scroller: HTMLElement,
+  marker: Element | null,
+  view: View,
+): Candidate<Element> | null {
+  if (el === null) return null;
+  const before = precedingOf(el, scroller, marker);
+  return { el: seen(el, view), before: before ? seen(before, view) : null };
+}
+
+/** The element holding keyboard focus, if it shows its focus and is inside. */
+export function focusVisibleIn(scroller: HTMLElement): Element | null {
+  const active = scroller.ownerDocument.activeElement;
+  if (active === null || active === scroller || !scroller.contains(active))
+    return null;
+  return active.matches(":focus-visible") ? active : null;
+}
+
+/** The keyed row a (possibly detached) element was drawn in, and its key. */
+export function keyOf(
+  el: Element,
+): { attr: string; key: string; row: Element } | null {
+  for (const attr of KEY_ATTRS) {
+    const row = el.closest(`[${attr}]`);
+    const key = row?.getAttribute(attr);
+    if (row && key != null) return { attr, key, row };
+  }
+  return null;
+}
+
+// ── Layout motion ───────────────────────────────────────────────────────────
+
+/** Properties whose tween moves boxes (keyframe names, camelCase). */
+const MOVING = new Set([
+  "height",
+  "maxHeight",
+  "minHeight",
+  "blockSize",
+  "maxBlockSize",
+  "margin",
+  "marginTop",
+  "marginBottom",
+  "padding",
+  "paddingTop",
+  "paddingBottom",
+  "top",
+  "bottom",
+  "inset",
+  "transform",
+  "translate",
+  "gridTemplateRows",
+]);
+
+const camel = (prop: string) =>
+  prop.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+
+/**
+ * A finite animation or transition that moves boxes runs inside `scroller`
+ * (a fold's height tween, row-fold's transforms and margins). An infinite one
+ * (a spinner's rotation) is no layout motion. `el.animate()` fires no event,
+ * which is why motion is also declared (`declareLayoutMotion`); this sees
+ * whatever runs while the owner already looks every frame.
+ */
+export function layoutMotionRuns(scroller: HTMLElement): boolean {
+  if (typeof scroller.getAnimations !== "function") return false;
+  for (const anim of scroller.getAnimations({ subtree: true })) {
+    if (anim.playState !== "running") continue;
+    const effect = anim.effect;
+    if (effect === null) continue;
+    if (effect.getComputedTiming().iterations === Infinity) continue;
+    if (typeof CSSTransition !== "undefined" && anim instanceof CSSTransition) {
+      if (MOVING.has(camel(anim.transitionProperty))) return true;
+      continue;
+    }
+    if (!(effect instanceof KeyframeEffect)) continue;
+    for (const frame of effect.getKeyframes())
+      for (const key of Object.keys(frame)) if (MOVING.has(key)) return true;
+  }
+  return false;
+}

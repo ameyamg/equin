@@ -2,8 +2,8 @@
  * The scroll owner's state machine, as pure functions: one position owner per
  * scroller (`research/2026-12-15-global-single-scroll-owner.md`, "End state").
  *
- * NOT WIRED YET (plan task 4 builds the owner on it). No DOM, no React: the
- * wiring measures, this decides. Mirrors `sticky-scroll-machine.ts`, which it
+ * Wired by `../scroll-owner.ts` (plan task 4), on scrollers that opt in. No
+ * DOM, no React: the wiring measures, this decides. Mirrors `sticky-scroll-machine.ts`, which it
  * will replace (plan task 10: the follower becomes this machine's end mode).
  *
  * Two entry points, split on purpose:
@@ -177,6 +177,16 @@ export interface Sight<A> {
   opener: Candidate<A> | null;
   /** The first element on screen, by content key, skipping placeholders. */
   firstOnScreen: Candidate<A> | null;
+  /**
+   * The scroller's content edge below its top (its top border and padding):
+   * where an element with `position: sticky; top: 0` pins.
+   */
+  contentTop: number;
+  /**
+   * The head the pressed element pins with once its fold opens (collapsible's
+   * `PinnedFold`, marked `PIN_HEAD_ATTR`): revealed whole, at the content edge.
+   */
+  pinHead: Seen<A> | null;
 }
 
 /**
@@ -184,7 +194,10 @@ export interface Sight<A> {
  * press to rank first, so a stale pointer-down (a scrollbar drag) cannot
  * become the anchor.
  */
-export type RestSight<A> = Omit<Sight<A>, "pressed" | "opener">;
+export type RestSight<A> = Omit<
+  Sight<A>,
+  "pressed" | "opener" | "contentTop" | "pinHead"
+>;
 
 /** Reader input and declared navigations: the only things that change intent. */
 export type Intent<A> =
@@ -218,7 +231,14 @@ export type Intent<A> =
   /** The scroller starts following its end. */
   | { t: "follow"; threshold: number }
   /** It stops; a follower at its end is anchored on what is on screen. */
-  | { t: "unfollow"; sight: RestSight<A> };
+  | { t: "unfollow"; sight: RestSight<A> }
+  /**
+   * The reader works in an editable inside the scroller (reader-input's
+   * `edit`). Not a scroll: it only ends a held offset (a pending reload
+   * restore would pull a typing reader back to the saved offset on every
+   * change), anchored on what is on screen. Anything else is kept.
+   */
+  | { t: "edit"; sight: RestSight<A> };
 
 /** One after-layout pass, measured. Not intent. */
 export interface Frame<A> {
@@ -270,7 +290,9 @@ export type AnchorChoice<A> = {
  * portal pressed in; the first element on screen. Null: nothing to anchor on
  * (an empty scroller).
  */
-export function chooseAnchor<A>(sight: Sight<A>): AnchorChoice<A> | null {
+export function chooseAnchor<A>(
+  sight: Omit<Sight<A>, "contentTop" | "pinHead">,
+): AnchorChoice<A> | null {
   if (sight.pressed) return { by: "pressed", candidate: sight.pressed };
   const focus = sight.focusVisible;
   if (focus && onScreen(focus.el, sight.geometry))
@@ -296,6 +318,29 @@ export function anchorAt<A>(candidate: Candidate<A>): AnchorPosition<A> {
   };
 }
 
+/**
+ * What the reader acted on while partly above the scroller's content edge
+ * (where a `sticky; top: 0` box pins) comes down once, at the press, before
+ * the layout the press starts: the box it pins with (`pinHead`: an opened
+ * message's header, pinned by `PinnedFold`) or else itself, at that edge. A
+ * head that pins once opened otherwise reaches its pinned place in steps —
+ * stuck as far as its still-short section lets it, then the rest as the
+ * section grows — and every step read as the anchor moving. A box taller
+ * than the viewport keeps its top: nothing to reveal.
+ */
+function revealClipped<A>(
+  at: AnchorPosition<A>,
+  c: Candidate<A>,
+  sight: Sight<A>,
+): AnchorPosition<A> {
+  const box = sight.pinHead ?? c.el;
+  const edge = sight.contentTop;
+  const clipped = box.top < edge && box.bottom > 0;
+  if (!clipped || box.bottom - box.top > sight.geometry.viewportHeight - edge)
+    return at;
+  return { ...at, wantedTop: c.el.top + (edge - box.top) };
+}
+
 // ── Intent ──────────────────────────────────────────────────────────────────
 
 /**
@@ -312,9 +357,12 @@ export function step<A>(s: OwnerState<A>, intent: Intent<A>): OwnerState<A> {
       const choice = chooseAnchor(intent.sight);
       if (choice === null) return s;
       const acted = choice.by !== "first-on-screen";
+      const at = anchorAt(choice.candidate);
       return {
         ...s,
-        position: anchorAt(choice.candidate),
+        position: acted
+          ? revealClipped(at, choice.candidate, intent.sight)
+          : at,
         drive: null,
         press: acted
           ? { until: intent.now + PRESS_CLAIM_CAP_MS, disturbed: false }
@@ -388,6 +436,10 @@ export function step<A>(s: OwnerState<A>, intent: Intent<A>): OwnerState<A> {
         ? { ...next, drive: null, ...capture(intent.sight, null) }
         : next;
     }
+    case "edit":
+      return s.position.kind === "offset" && s.drive === null
+        ? { ...s, ...capture(intent.sight, null) }
+        : s;
   }
 }
 
@@ -506,11 +558,16 @@ function reconcileAnchor<A>(
   const moved = found.top - found.position.wantedTop;
   const desired = Math.max(0, g.scrollTop + moved);
   const press = pressAfter(s.press, frame, Math.abs(moved) > halfDevicePx(g));
+  const writes = Math.abs(desired - g.scrollTop) > halfDevicePx(g);
   // A press anchor lasts as long as its claim; then rule 5, the first
   // element on screen. The claim ends on a frame where nothing moved, so
-  // re-capturing writes nothing.
+  // re-capturing writes nothing — but at its cap it can end mid-motion: the
+  // tops on screen were read before this frame's write, so the pressed
+  // element stays the anchor (without its claim) until the next settle.
   const first =
-    s.press !== null && press === null ? frame.firstOnScreen() : null;
+    s.press !== null && press === null && !writes
+      ? frame.firstOnScreen()
+      : null;
   return {
     state: {
       ...s,
@@ -518,10 +575,11 @@ function reconcileAnchor<A>(
         ? anchorAt(first)
         : withHeir(found.position, found.top, frame),
       press,
-      room: raiseRoom(keepRoom(s.room, g, desired), desired, g),
+      room: frame.motion
+        ? holdRoomThroughMotion(s.room, desired, g)
+        : raiseRoom(keepRoom(s.room, g, desired), desired, g),
     },
-    write:
-      Math.abs(desired - g.scrollTop) > halfDevicePx(g) ? top(desired) : null,
+    write: writes ? top(desired) : null,
   };
 }
 
@@ -598,6 +656,10 @@ function raiseRoom(
   g: Geometry,
 ): number | null {
   if (desired <= 0) return room;
+  // The offset is already there (no write): the scroller holds it as it is.
+  // Raising here would leave a pixel of room, and the browser's anchoring
+  // off, at the end of every scroller the reader rests at.
+  if (Math.abs(desired - g.scrollTop) <= halfDevicePx(g)) return room;
   const needed = desired + g.viewportHeight;
   // `scrollHeight` is rounded: the content's real end can be up to a pixel
   // short of it.
@@ -605,9 +667,98 @@ function raiseRoom(
   return Math.max(room ?? 0, roomFor(needed, g));
 }
 
+/**
+ * While layout motion runs (a fold's tween), content may shrink in the NEXT
+ * frame's layout, before any reconcile can see it: the offset would clamp
+ * for a frame and everything on screen jump. So the room covers the
+ * viewport's bottom (or what the anchor needs, if further) for as long as the
+ * motion runs, whether or not the content reaches past it — never released
+ * meanwhile (the content still reaches past it until the shrink lands). Not
+ * at the top: an offset of 0 cannot clamp. After the motion, the usual rules:
+ * released once the content reaches past it, lowered by the reader.
+ */
+function holdRoomThroughMotion(
+  room: number | null,
+  desired: number,
+  g: Geometry,
+): number | null {
+  const offset = Math.max(desired, g.scrollTop);
+  if (offset <= 0) return room;
+  return Math.max(room ?? 0, roomFor(offset + g.viewportHeight, g));
+}
+
 /** A room bottom covering `bottom`: snapped up to a device pixel, plus one. */
 function roomFor(bottom: number, g: Geometry): number {
   return snapUp(bottom, g.devicePixelRatio) + 1;
+}
+
+// ── After a write ───────────────────────────────────────────────────────────
+
+/** What the wiring reads right after applying a reconcile's `top` write. */
+export interface WriteSeen {
+  /** The offset before the write. */
+  before: number;
+  /** How far the offset actually moved (after − before; clamps included). */
+  applied: number;
+  /** The anchor's top in the frame the write was decided on. */
+  topBefore: number;
+  /** The anchor's top right after the write, or null when it is gone. */
+  topAfter: number | null;
+  geometry: Geometry;
+}
+
+export interface WriteChecked<A> {
+  state: OwnerState<A>;
+  /**
+   * Write the offset once more, to this: the content goes where the pinned
+   * anchor went. Null: the write stands.
+   */
+  rewrite: number | null;
+}
+
+/**
+ * A correction is never repeated. A write moves the content by `applied`; an
+ * anchor in the flow moves with it, back onto its wanted top. One that does
+ * not follow — pinned (a sticky header that is stuck: scrolling moves
+ * everything but it), or fixed — would be "corrected" again by the same
+ * amount at every frame, sliding the content under it forever. So:
+ *
+ * - it followed (within half a device pixel): nothing to do;
+ * - it followed less than half of the write: it is pinned, and its move was
+ *   its pin engaging (a header pressed partly above its scroller, opened,
+ *   pins down to the scroller's top). No offset brings it back, so the
+ *   content goes where it went instead: the offset moves the other way by
+ *   the same amount, and the anchor lands in the flow where it is pinned —
+ *   the body it opened starts under it, not behind it;
+ * - it followed most of it but not all (a clamp, a pin releasing mid-way):
+ *   keep the write, and keep the anchor where it now is.
+ *
+ * Either way the wanted top becomes what the write could reach, so the next
+ * frame writes only for a NEW move. Not part of {@link reconcile}: whether
+ * the anchor follows the offset is only known once the offset moved.
+ */
+export function afterWrite<A>(
+  s: OwnerState<A>,
+  seen: WriteSeen,
+): WriteChecked<A> {
+  const half = halfDevicePx(seen.geometry);
+  if (
+    s.position.kind !== "anchor" ||
+    seen.topAfter === null ||
+    Math.abs(seen.applied) <= half
+  )
+    return { state: s, rewrite: null };
+  const followed = seen.topBefore - seen.topAfter;
+  if (Math.abs(followed - seen.applied) <= half)
+    return { state: s, rewrite: null };
+  const pinned = Math.abs(followed) < Math.abs(seen.applied) / 2;
+  return {
+    state: {
+      ...s,
+      position: { ...s.position, wantedTop: seen.topAfter },
+    },
+    rewrite: pinned ? Math.max(0, seen.before - seen.applied) : null,
+  };
 }
 
 // ── Readings ────────────────────────────────────────────────────────────────

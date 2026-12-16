@@ -3,6 +3,7 @@ import {
   Sticky,
   type StickyProps,
 } from "@plugins/primitives/plugins/css/plugins/sticky/web";
+import { PIN_HEAD_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { FoldMotion, type FoldMotionProps } from "./collapsible";
 
 export interface PinnedFoldProps extends Omit<FoldMotionProps, "children"> {
@@ -49,7 +50,10 @@ export function PinnedFold({
   if (open && !pinned) setPinned(true);
   return (
     <>
-      <Sticky {...pin} active={pinned}>
+      {/* Marked pinned or not: a press on a folded head partly above the
+          scroller's top reveals it where it is about to pin, in one step
+          (auto-scroll's scroll owner). */}
+      <Sticky {...pin} active={pinned} {...{ [PIN_HEAD_ATTR]: "" }}>
         {head}
       </Sticky>
       <FoldMotion
