@@ -21,3 +21,11 @@ export {
   checkPassHungMessage,
 } from "./internal/hung";
 export type { CheckPassHungPayload } from "./internal/hung";
+export {
+  CHECK_PASS_LINGERED_KIND,
+  CheckPassLingeredPayloadSchema,
+  LINGER_BOUND_MS,
+  checkPassLingeredFingerprint,
+  checkPassLingeredMessage,
+} from "./internal/lingered";
+export type { CheckPassLingeredPayload } from "./internal/lingered";

@@ -1,13 +1,17 @@
 import { ReportKind, type ReportRow } from "@plugins/reports/server";
 import {
   CHECK_PASS_HUNG_KIND,
+  CHECK_PASS_LINGERED_KIND,
   CHECK_THREAD_STALL_KIND,
   CheckPassHungPayloadSchema,
+  CheckPassLingeredPayloadSchema,
   CheckThreadStallPayloadSchema,
   checkPassHungFingerprint,
+  checkPassLingeredFingerprint,
   checkThreadStallFingerprint,
 } from "../../core";
 import { renderCheckPassHungTask } from "./hung-render";
+import { renderCheckPassLingeredTask } from "./lingered-render";
 import { renderCheckThreadStallTask } from "./render";
 
 // Re-alert the bell at most once per 6 h per row. A slow check is a chronic
@@ -50,4 +54,27 @@ export const checkPassHungKind = ReportKind({
   },
   renderTask: (row: ReportRow) =>
     renderCheckPassHungTask(row, CheckPassHungPayloadSchema.parse(row.data)),
+});
+
+/**
+ * The `check-pass-lingered` report kind — a pass that delivered its verdict
+ * and then did not exit, ended by the check command's exit bound. An error:
+ * the build or push waiting on it would otherwise have waited forever
+ * (2026-12-16: 2 h), and the handle behind it is a leak to find.
+ */
+export const checkPassLingeredKind = ReportKind({
+  kind: CHECK_PASS_LINGERED_KIND,
+  schema: CheckPassLingeredPayloadSchema,
+  fingerprint: checkPassLingeredFingerprint,
+  meta: {
+    tag: "[check-lingered]",
+    notif: "A check pass did not exit after its verdict",
+    variant: "error",
+    category: "error",
+  },
+  renderTask: (row: ReportRow) =>
+    renderCheckPassLingeredTask(
+      row,
+      CheckPassLingeredPayloadSchema.parse(row.data),
+    ),
 });

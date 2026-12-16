@@ -2001,6 +2001,7 @@
   {"list":"reports.kind-view","plugin":"reports.caret-flight","fact":{"component":{"$code":true},"match":"caret-flight"}},
   {"list":"reports.kind-view","plugin":"reports.check-thread-stall","fact":{"component":{"$code":true},"match":"check-thread-stall"}},
   {"list":"reports.kind-view","plugin":"reports.check-thread-stall","fact":{"component":{"$code":true},"match":"check-pass-hung"}},
+  {"list":"reports.kind-view","plugin":"reports.check-thread-stall","fact":{"component":{"$code":true},"match":"check-pass-lingered"}},
   {"list":"reports.kind-view","plugin":"reports.collab-hydration","fact":{"component":{"$code":true},"match":"collab-hydration"}},
   {"list":"reports.kind-view","plugin":"reports.crash","fact":{"component":{"$code":true},"match":"crash"}},
   {"list":"reports.kind-view","plugin":"reports.host-check","fact":{"component":{"$code":true},"match":"host-check"}},

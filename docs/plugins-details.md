@@ -40852,6 +40852,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `framework/cli/op-runtime.DirectOpFlight`
               - `framework/cli/op-runtime.withDirectOp`
+              - `framework/tooling/checks.armCheckExitBound`
+              - `framework/tooling/checks.CheckExitBound`
               - `framework/tooling/checks.openGrepIndexStore`
               - `plugin-meta/plugin-records.describeVerification`
               - `plugin-meta/plugin-records.openRecordStore`
@@ -42274,8 +42276,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `repo-walk-safety/no-adhoc-repo-listing` — `core/tree-hash.ts` (sanctioned)
               - `blocking-fs/sync-named` — `core/cache.ts`, `core/content-hash.ts`, `core/progress-log.ts`, `core/scripts/fix-shared-to-relative.ts`, `core/thread-attribution.ts`, `core/transcript.ts`, `core/tree-hash.ts` (sanctioned)
           - Cli:
-            - Exports (types): `GrepIndexPruneResult`
+            - Exports (types):
+              - `CheckExitBound`
+              - `GrepIndexPruneResult`
             - Exports (values):
+              - `armCheckExitBound`
               - `openGrepIndexStore`
               - `pruneGrepIndex`
           - Test helpers:
@@ -73101,15 +73106,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `caretFlightFingerprint`
           - `CaretFlightPayloadSchema`
-    - **`check-thread-stall`** — Check-thread-stall and check-pass-hung report kinds' Debug → Reports summary views: one line naming how long the check thread stalled, its top owner and what it was mostly doing — or, for a hung pass, how long its thread held its core, what was in flight, and that it was killed. Both are filed by the check runner through the report outbox — no collector here. Check-thread-stall report kind: validates the check runner's thread-stall payloads (trigger stall = one stall whose code held the thread ≥ 2 s — held, not merely late: a starved thread files nothing —, fingerprinted by its top owner; trigger total = a run whose stalls add up to ≥ 20 s held, one row), filed through the report outbox, and renders a task naming the owner, its stacks, the held-vs-starved split and the run's transcript. Warning, re-arms every 6 h. Also the check-pass-hung kind: a pass whose main thread held its core 5 min without yielding, killed by its own watchdog thread — one row, an error, its task naming the checks in flight and the main thread's native stack.
+    - **`check-thread-stall`** — Check-thread-stall and check-pass-hung report kinds' Debug → Reports summary views: one line naming how long the check thread stalled, its top owner and what it was mostly doing — or, for a hung pass, how long its thread held its core, what was in flight, and that it was killed — or, for a pass that did not exit after its verdict, the handles still alive. All are filed by the check runner through the report outbox — no collector here. Check-thread-stall report kind: validates the check runner's thread-stall payloads (trigger stall = one stall whose code held the thread ≥ 2 s — held, not merely late: a starved thread files nothing —, fingerprinted by its top owner; trigger total = a run whose stalls add up to ≥ 20 s held, one row), filed through the report outbox, and renders a task naming the owner, its stacks, the held-vs-starved split and the run's transcript. Warning, re-arms every 6 h. Also the check-pass-hung kind: a pass whose main thread held its core 5 min without yielding, killed by its own watchdog thread — one row, an error, its task naming the checks in flight and the main thread's native stack. And the check-pass-lingered kind: a pass that did not exit within a minute of its verdict, ended by the check command's exit bound — one row, an error, its task naming the handle-like objects still alive and the callbacks of the live timers.
       - Web:
         - Contributes:
           - `Reports.KindView` → `CheckThreadStallSummary`
           - `Reports.KindView` → `CheckPassHungSummary`
+          - `Reports.KindView` → `CheckPassLingeredSummary`
         - Uses: `reports.Reports`
       - Server:
         - Contributes:
           - `report-kind` "check-pass-hung"
+          - `report-kind` "check-pass-lingered"
           - `report-kind` "check-thread-stall"
         - Uses:
           - `reports.ReportKind`
@@ -73119,20 +73126,26 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Core:
         - Exports (types):
           - `CheckPassHungPayload`
+          - `CheckPassLingeredPayload`
           - `CheckThreadStallOwner`
           - `CheckThreadStallPayload`
         - Exports (values):
           - `CHECK_PASS_HUNG_KIND`
+          - `CHECK_PASS_LINGERED_KIND`
           - `CHECK_THREAD_STALL_KIND`
           - `checkPassHungFingerprint`
           - `checkPassHungMessage`
           - `CheckPassHungPayloadSchema`
+          - `checkPassLingeredFingerprint`
+          - `checkPassLingeredMessage`
+          - `CheckPassLingeredPayloadSchema`
           - `checkThreadStallFingerprint`
           - `checkThreadStallMessage`
           - `CheckThreadStallPayloadSchema`
           - `dominantKind`
           - `formatSeconds`
           - `HANG_HELD_MS`
+          - `LINGER_BOUND_MS`
           - `NO_SAMPLES_OWNER`
           - `STALL_REPORT_MS`
           - `TOTAL_REPORT_MS`

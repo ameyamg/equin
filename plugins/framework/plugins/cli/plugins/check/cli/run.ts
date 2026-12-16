@@ -16,7 +16,11 @@ import {
   getWorktreeRoot,
   signalExitCode,
 } from "@plugins/infra/plugins/spawn/core";
-import { openGrepIndexStore } from "@plugins/framework/plugins/tooling/plugins/checks/cli";
+import {
+  armCheckExitBound,
+  openGrepIndexStore,
+  type CheckExitBound,
+} from "@plugins/framework/plugins/tooling/plugins/checks/cli";
 import { installRecordStore } from "@plugins/plugin-meta/plugins/plugin-records/core";
 import {
   describeVerification,
@@ -252,6 +256,8 @@ function checkFlight(
   treeHash: string | null,
   /** The adopted failure's kill signal (`JoinedRun.killedBy`), for the exit code. */
   onKilled: (signal: string | null) => void,
+  /** This joiner's run, for the exit bound: its own op id, the leader's transcript. */
+  onJoined: (run: CheckExitBound) => void,
 ): DirectOpFlight<"check"> | undefined {
   if (treeHash === null) return undefined;
   return {
@@ -265,6 +271,7 @@ function checkFlight(
       // The leader's transcript is complete: its `done —` trailer is written
       // before the run returns, and the verdict is published after that.
       const transcript = worktreeArtifacts.checkLog(ctx.slug, leader.id);
+      onJoined({ runId: ctx.opId, worktree: ctx.slug, transcript });
       const ago = Math.max(
         0,
         Math.round((wallNow("human-time") - leader.startedAt) / 1000),
@@ -448,6 +455,9 @@ const run: CliAction<
   // actually looking at; a top-level check mints its own inside the primitive.
   // Set by the run below when its failure is only killed processes.
   let killedBy: string | null = null;
+  // This process's run, once it leads one or joins another's: what the exit
+  // bound below names.
+  const led: { run: CheckExitBound | null } = { run: null };
   const outcome = await withDirectOp(
     "check",
     {
@@ -457,9 +467,18 @@ const run: CliAction<
       // so a reporting run never joins one.
       flight:
         treeHash && !fileReports
-          ? checkFlight(checks, scope, alwaysRun, treeHash.value, (signal) => {
-              killedBy = signal;
-            })
+          ? checkFlight(
+              checks,
+              scope,
+              alwaysRun,
+              treeHash.value,
+              (signal) => {
+                killedBy = signal;
+              },
+              (run) => {
+                led.run = run;
+              },
+            )
           : undefined,
     },
     async (grant, ctx) => {
@@ -469,6 +488,11 @@ const run: CliAction<
       // rather than passed in, so the path this prints and the path the runner
       // writes are the same expression.
       const checkLogPath = worktreeArtifacts.checkLog(ctx.slug, ctx.opId);
+      led.run = {
+        runId: ctx.opId,
+        worktree: ctx.slug,
+        transcript: checkLogPath,
+      };
       // The shared plugin records, as the build reads them: a pass computes
       // only the facets, evaluated barrels and file scans no checkout has made
       // yet. Safe because a record's key is the hash of every input its value
@@ -579,6 +603,11 @@ const run: CliAction<
   );
   if (outcome !== "success")
     process.exit(killedBy !== null ? signalExitCode(killedBy) : 1);
+  // The verdict is delivered and the process ends when its event loop drains.
+  // Bounded, so a handle the pass never released cannot hold a build or a
+  // push waiting on this process for hours (2026-12-16: 2 h): past the bound
+  // it names what is still alive, files a report, and exits 0.
+  if (led.run !== null) armCheckExitBound(led.run);
 };
 
 export default run;
