@@ -171,8 +171,9 @@ on a build by surface-parts' `e2e/keyboard-scroll.ts`.
 - **`own`** — `y` / `both`: auto-scroll's scroll owner owns the scroller
   (`OwnedScrollRoom` rendered as its first child): one writer of its
   offset, what the reader pressed does not move. Default: true under
-  `OwnScrollersBelow`, else false. An owned scroller keeps nothing across a
-  reload yet. Opt-in while the owner rolls out (`Compensates for: rollout`,
+  `OwnScrollersBelow`, else false. Kept across a reload like any
+  `<Scroll>`: the keep hands the saved offset to the owner (its offset
+  mode). Opt-in while the owner rolls out (`Compensates for: rollout`,
   plan task 11 drops it); see auto-scroll's CLAUDE.md, "The scroll owner".
 - **`as`** — host element. Default `div`. **`className`** composes last.
 

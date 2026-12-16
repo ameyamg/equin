@@ -19,7 +19,10 @@
  *    images, its tile size changed by a ⌘-wheel over a tile — a gesture that
  *    is no press: the tile under the pointer (`actOn`) must not move
  *    (plan task 6, task-1797374178-wrtolm).
- * Each case runs at deviceScaleFactor 2 and 1, on a fresh page.
+ * Each case runs at deviceScaleFactor 2 and 1, on a fresh page. One more
+ * case, `mail-reload`, is not a press: the owned thread scrolled, then the
+ * page reloaded, must reopen at the saved offset and hold it (the reload
+ * keep hands it to the owner's offset mode).
  *
  * Each frame is read as PAINTED (a task queued from its animation callback,
  * after its after-layout phase and paint), so a scroll owner's correction of
@@ -418,14 +421,98 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
   };
 }
 
+/** Clicks `sel` with the mouse and lets what it starts settle. */
+async function clickSettled(page: Page, sel: string): Promise<void> {
+  const at = await page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) throw new Error(`no ${sel}`);
+    const r = el.getBoundingClientRect();
+    return {
+      x: r.left + Math.min(r.width / 2, 120),
+      y: r.top + r.height / 2,
+    };
+  }, sel);
+  await page.mouse.click(at.x, at.y);
+  await page.waitForTimeout(800);
+}
+
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
+
+/**
+ * A reload reopens an owned scroller where the reader left it, and holds it
+ * there (the reload keep hands the saved offset to the owner's offset mode):
+ * every painted frame from the first one that shows the thread until 1 s
+ * later is at the saved offset. Then the reader's wheel still moves it.
+ */
+interface ReloadCase {
+  name: string;
+  exhibit: string;
+  scroller: string;
+  /** The element the page is ready with. */
+  marker: string;
+  /**
+   * The window's height for the case: short enough that the thread scrolls
+   * as it opens (folds are not kept across a reload, so the reload opens
+   * the thread as it first draws).
+   */
+  height: number;
+  scrollTo: number;
+}
+
+const RELOAD_CASES: ReloadCase[] = [
+  {
+    name: "mail-reload",
+    exhibit: MAIL,
+    scroller: "[data-mail-thread]",
+    marker: header("msg-1"),
+    height: 500,
+    scrollTo: 300,
+  },
+];
+
+/** scrollTop of every painted frame for `ms`, from the first one with a scroller. */
+async function paintedOffsets(
+  page: Page,
+  scroller: string,
+  ms: number,
+): Promise<number[]> {
+  return page.evaluate(
+    ({ scroller, ms }) =>
+      new Promise<number[]>((resolve) => {
+        const tops: number[] = [];
+        const t0 = performance.now();
+        const painted = new MessageChannel();
+        painted.port1.onmessage = () => {
+          const base = document.querySelector<HTMLElement>(scroller);
+          const sc =
+            base === null
+              ? null
+              : /(auto|scroll)/.test(getComputedStyle(base).overflowY)
+                ? base
+                : [...base.querySelectorAll<HTMLElement>("*")].find((el) =>
+                    /(auto|scroll)/.test(getComputedStyle(el).overflowY),
+                  );
+          if (sc) tops.push(sc.scrollTop);
+          if (performance.now() - t0 >= ms) {
+            painted.port1.close();
+            resolve(tops);
+          } else requestAnimationFrame(tick);
+        };
+        // Read as painted (see pressAndWatch): a task queued from the frame.
+        const tick = () => painted.port2.postMessage(null);
+        requestAnimationFrame(tick);
+      }),
+    { scroller, ms },
+  );
+}
 
 const r = report("auto-scroll — a pressed element does not move");
 const dprs = arg("dpr") === undefined ? [2, 1] : [Number(arg("dpr"))];
 const only = arg("only");
 const out = arg("out");
 const cases = only === undefined ? CASES : CASES.filter((c) => c.name === only);
-if (cases.length === 0) throw new Error(`no case named "${only}"`);
+if (cases.length === 0 && !RELOAD_CASES.some((c) => c.name === only))
+  throw new Error(`no case named "${only}"`);
 
 await withBrowser(async (h) => {
   for (const dpr of dprs) {
@@ -441,19 +528,7 @@ await withBrowser(async (h) => {
         timeoutMs: 60_000,
         settleMs: 1000,
       });
-      for (const sel of c.before ?? []) {
-        const at = await page.evaluate((sel) => {
-          const el = document.querySelector(sel);
-          if (!el) throw new Error(`no ${sel}`);
-          const r = el.getBoundingClientRect();
-          return {
-            x: r.left + Math.min(r.width / 2, 120),
-            y: r.top + r.height / 2,
-          };
-        }, sel);
-        await page.mouse.click(at.x, at.y);
-        await page.waitForTimeout(800);
-      }
+      for (const sel of c.before ?? []) await clickSettled(page, sel);
       const range = await tagScroller(page, c.scroller);
       const at = await wheelTo(page, c.scrollTo);
       r.note(`${label}: scroll range ${fmt(range)} px, scrolled to ${fmt(at)}`);
@@ -514,6 +589,50 @@ await withBrowser(async (h) => {
           `first line at ${fmt(body.lineTop)}, header bottom ${fmt(body.headerBottom)}, pane bottom ${fmt(body.viewportBottom)}`,
         );
       }
+    }
+    for (const c of RELOAD_CASES) {
+      if (only !== undefined && only !== c.name) continue;
+      const label = `${c.name} @${dpr}x`;
+      await boot(page, pathUrl(`/debug/exhibit-stage/${c.exhibit}`), {
+        marker: c.marker,
+        timeoutMs: 60_000,
+        settleMs: 1000,
+      });
+      await page.setViewportSize({ ...VIEWPORT, height: c.height });
+      await tagScroller(page, c.scroller);
+      const saved = await wheelTo(page, c.scrollTo);
+      if (saved < 1) {
+        r.fail(`${label}: the scroller is scrolled`, `scrollTop ${fmt(saved)}`);
+        continue;
+      }
+      // Past the keep's save debounce; a reload saves on pagehide anyway.
+      await page.waitForTimeout(400);
+      await page.reload();
+      await page.waitForSelector(c.marker, { timeout: 60_000 });
+      const tops = await paintedOffsets(page, c.scroller, 1000);
+      const off = tops.filter((t) => Math.abs(t - saved) > tolerance);
+      r.ok(
+        `${label}: reopens at its saved offset (${fmt(saved)} px) and holds it for 1 s`,
+        tops.length > 0 && Math.abs(tops.at(-1)! - saved) <= tolerance,
+        `${off.length}/${tops.length} painted frames elsewhere; last ${fmt(tops.at(-1) ?? NaN)}`,
+      );
+      if (off.length > 0)
+        r.note(`  scrollTop per frame: ${tops.map(fmt).join(", ")}`);
+      // The reader takes over: their wheel moves it, and nothing pulls it back.
+      await tagScroller(page, c.scroller);
+      await page.mouse.wheel(0, -150);
+      await page.waitForTimeout(800);
+      const after = await page.evaluate(
+        () =>
+          (window as unknown as { __scroller: HTMLElement }).__scroller
+            .scrollTop,
+      );
+      r.ok(
+        `${label}: the reader's wheel moves it afterwards`,
+        after < saved - 1,
+        `scrollTop ${fmt(after)}`,
+      );
+      await page.setViewportSize(VIEWPORT);
     }
     await page.close();
   }

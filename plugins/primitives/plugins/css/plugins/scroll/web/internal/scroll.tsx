@@ -201,8 +201,8 @@ export interface ScrollProps extends React.HTMLAttributes<HTMLElement> {
    * `y` / `both`: the scroll owner owns this scroller (auto-scroll's
    * `OwnedScrollRoom`, its first child): one writer of its offset, what the
    * reader pressed does not move. Default: what `OwnScrollersBelow` says,
-   * else false. An owned scroller keeps nothing across a reload yet (the
-   * reload restore becomes the owner's offset mode in plan task 10).
+   * else false. Kept across a reload like any `<Scroll>`: the keep hands the
+   * saved offset to the owner (its offset mode).
    *
    * Compensates for: rollout — every scroller is owned once the old
    * compensators are gone (plan task 11); this prop goes then
@@ -354,15 +354,13 @@ export function Scroll({
     );
   // Under OwnScrollersBelow, a sideways scroller (a wide table) stays unowned.
   const owned = (own ?? ownBelow) && axis !== "x";
-  const kept = keptName(keep, axis, useInPopupSurface());
-  const { name, instances, transientReason } = owned
-    ? {
-        name: undefined,
-        instances: "one" as const,
-        transientReason:
-          "owned by the scroll owner: its reload restore becomes the owner's offset mode (plan task 10)",
-      }
-    : kept;
+  // Owned or not, kept the same way: on an owned scroller the keep hands
+  // the saved offset to the owner (its offset mode).
+  const { name, instances, transientReason } = keptName(
+    keep,
+    axis,
+    useInPopupSurface(),
+  );
   const keptRef = useKeptScroll(name, instances);
   // Stable across renders: a new callback ref would detach and re-attach the
   // scroller on every render.

@@ -44,7 +44,7 @@ import {
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 import { SCROLL_OWNED_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
 import { listenForNavigation } from "./announce-navigation";
-import { scrollerKeep } from "./scroller-marks";
+import { keptUnowned, scrollerKeep } from "./scroller-marks";
 import {
   scrollChildIntoView,
   type ScrollChildIntoViewOptions,
@@ -114,9 +114,11 @@ export interface ScrollOwner {
   follow(options?: { threshold?: number }): FollowHandle;
   /**
    * Offset mode: `px` is held as content arrives, until reader input (an
-   * edit inside included). Returns the release.
+   * edit inside included). `onEnd` runs once when the hold ends by itself
+   * (the reader took over: a press, their scroll, an edit, a navigation) —
+   * never for the release. Returns the release.
    */
-  restore(px: number): () => void;
+  restore(px: number, options?: { onEnd?: () => void }): () => void;
 }
 
 export interface FollowHandle {
@@ -236,6 +238,8 @@ class Owner implements ScrollOwner {
   /** An anchor's offset inside its keyed row, at its last measurement. */
   private readonly inRow = new WeakMap<Element, number>();
   private stops: (() => void)[] = [];
+  /** A held offset's `onEnd`, until it ends or is released. */
+  private restoreEnd: (() => void) | null = null;
   private anchorShown: Element | null = null;
   /** The wiring's placement region follows the anchor. */
   private onAnchor: ((el: Element | null) => void) | null = null;
@@ -273,12 +277,13 @@ class Owner implements ScrollOwner {
       throw new Error(
         "scroll owner: the document's own scroller cannot be owned (its room marker would be a child of <html>); every app pane scrolls inside the page",
       );
-    // A writer that attached before the owner (a follower, a reload keep)
-    // checked for an owner then, and found none: refused here instead.
-    const keep = scrollerKeep(s);
-    if (keep.kind === "kept" || keep.kind === "follows")
+    // A writer that attached before the owner (a follower, a reload keep
+    // writing on its own) checked for an owner then, and found none: refused
+    // here instead. A reload keep that attached AFTER the owner hands its
+    // offset to the owner (`restore`) and writes nothing itself.
+    if (keptUnowned(s) || scrollerKeep(s).kind === "follows")
       throw new Error(
-        `scroll owner: this scroller is already ${keep.kind === "kept" ? "kept across a reload" : "a stick-to-bottom follower"} — one writer per scroller (the follower and the reload restore become the owner's modes in plan task 10)`,
+        `scroll owner: this scroller is already ${keptUnowned(s) ? "kept across a reload by a keep writing on its own" : "a stick-to-bottom follower"} — one writer per scroller (the follower becomes the owner's end mode in plan task 10)`,
       );
     if (this.madeMarker) s.prepend(this.marker);
     else if (s.firstElementChild !== this.marker)
@@ -332,6 +337,11 @@ class Owner implements ScrollOwner {
    * the position the scroller has then.
    */
   detach(): void {
+    // A hold this owner can no longer carry out ends here: its keep must
+    // not wait for a reader it will never hear about.
+    const end = this.restoreEnd;
+    this.restoreEnd = null;
+    end?.();
     for (const stop of this.stops.splice(0)) stop();
     this.epoch++;
     this.cancelQueued();
@@ -357,6 +367,7 @@ class Owner implements ScrollOwner {
     this.readerUntil = -Infinity;
     this.lastWritten = null;
     this.unmoved = null;
+    this.restoreEnd = null;
   }
 
   /** The first read: take the position the scroller already has. */
@@ -377,7 +388,9 @@ class Owner implements ScrollOwner {
       style.rowGap !== "normal" // `normal` is no gap in a flex box
         ? parseFloat(style.rowGap)
         : 0;
-    if (generatesBox(s)) {
+    // A restore asked before this first read (the reload keep attaches in
+    // the same commit) stands: the position the scroller has is not it.
+    if (generatesBox(s) && this.state.position.kind === "start") {
       const view = viewOf(s);
       const g = this.geometry(view);
       if (g.scrollTop > halfDevicePx(g)) {
@@ -398,6 +411,9 @@ class Owner implements ScrollOwner {
     const epoch = this.epoch;
     return () => {
       if (epoch !== this.epoch) return;
+      // What was asked before the first read (a restore) is carried out.
+      this.syncAnchoring();
+      this.queue();
       // In a flex scroller the marker's bottom margin takes back the gap.
       this.marker.style.marginBottom = gap === 0 ? "" : `${-gap}px`;
     };
@@ -570,6 +586,7 @@ class Owner implements ScrollOwner {
 
   private intent(intent: Intent<Element>): void {
     this.state = step(this.state, intent);
+    this.noticeRestoreEnd();
     this.syncAnchoring();
     this.queue();
     if (this.state.press !== null) this.loop();
@@ -662,6 +679,7 @@ class Owner implements ScrollOwner {
     };
     const { state, write } = reconcile(this.state, frame);
     this.state = state;
+    this.noticeRestoreEnd();
     const position = state.position;
     const anchorTop =
       write?.kind === "top" && position.kind === "anchor"
@@ -737,6 +755,16 @@ class Owner implements ScrollOwner {
     }
   }
 
+  /** A held offset the reader took over (or a navigation ended) is told so, once. */
+  private noticeRestoreEnd(): void {
+    const end = this.restoreEnd;
+    if (end === null) return;
+    if (this.state.position.kind === "offset" && this.state.drive === null)
+      return;
+    this.restoreEnd = null;
+    end();
+  }
+
   private noticeAnchor(): void {
     const p = this.state.position;
     const el = p.kind === "anchor" ? p.target : null;
@@ -781,9 +809,18 @@ class Owner implements ScrollOwner {
     };
   }
 
-  restore(px: number): () => void {
+  restore(px: number, { onEnd }: { onEnd?: () => void } = {}): () => void {
+    this.restoreEnd = null;
+    // An earlier hold's release queued an edit to end it at the next read:
+    // it must not end this one.
+    this.pending.delete("edit");
     this.intent({ t: "restore", position: { kind: "offset", px } });
+    // Its own identity: the release of an older hold must not end this one.
+    const token = () => onEnd?.();
+    this.restoreEnd = token;
     return () => {
+      if (this.restoreEnd !== token) return;
+      this.restoreEnd = null;
       // Ends a held offset as an edit would: anchored on what shows.
       this.pending.add("edit");
       this.queue();

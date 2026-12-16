@@ -274,3 +274,33 @@ export function claimSharedKey(
     },
   };
 }
+
+/**
+ * Scrollers whose reload keep writes the offset itself — it attached with no
+ * scroll owner there — each with how many such keeps hold it. The owner
+ * refuses to attach to one (one writer per scroller); a keep that finds an
+ * owner hands its offset to it instead and is not counted here.
+ *
+ * Compensates for: rollout — a keep writes on its own only on a scroller
+ * the owner does not own yet (plan task 11 owns every scroller,
+ * task-1797374198-sf7e7t).
+ */
+const unownedKeeps = new WeakMap<HTMLElement, number>();
+
+/** `el`'s reload keep writes its offset itself; returns the release. */
+export function markKeptUnowned(el: HTMLElement): () => void {
+  unownedKeeps.set(el, (unownedKeeps.get(el) ?? 0) + 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const n = (unownedKeeps.get(el) ?? 1) - 1;
+    if (n <= 0) unownedKeeps.delete(el);
+    else unownedKeeps.set(el, n);
+  };
+}
+
+/** Whether a reload keep writes `el`'s offset itself ({@link markKeptUnowned}). */
+export function keptUnowned(el: HTMLElement): boolean {
+  return unownedKeeps.has(el);
+}

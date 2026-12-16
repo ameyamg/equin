@@ -7,6 +7,7 @@ import {
   declareLayoutMotion,
   OwnedScrollRoom,
   ScrollOwnedError,
+  scrollOwnerOf,
 } from "../scroll-owner";
 
 /**
@@ -239,6 +240,92 @@ describe("the scroll owner", () => {
       await Promise.resolve();
     });
     expect(scroller.scrollTop).toBe(310);
+  });
+});
+
+describe("offset mode: a reload restore held by the owner", () => {
+  it("holds the offset as content arrives, until the reader presses — then says so, once", async () => {
+    content = 400; // the offset can reach 200 only
+    renderRows();
+    let ended = 0;
+    const release = scrollOwnerOf(row(0)).restore(500, {
+      onEnd: () => ended++,
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(200);
+    expect(scroller.style.overflowAnchor).toBe("none");
+    // Content arrives: the offset is reached, then held.
+    content = 1000;
+    row(19).style.height = "41px";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(500);
+    expect(ended).toBe(0);
+    press(row(13)); // on screen at 20
+    expect(ended).toBe(1);
+    // The pressed row is kept now, not the offset.
+    await growAbove(5, 50);
+    expect(scroller.scrollTop).toBe(550);
+    expect(row(13).getBoundingClientRect().top).toBe(20);
+    release(); // after the end: nothing
+    expect(ended).toBe(1);
+  });
+
+  it("released before the reader acts, it ends without onEnd and writes nothing more", async () => {
+    content = 400;
+    renderRows();
+    let ended = 0;
+    const release = scrollOwnerOf(row(0)).restore(300, {
+      onEnd: () => ended++,
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(200);
+    release();
+    content = 1000;
+    row(19).style.height = "41px";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(200);
+    expect(ended).toBe(0);
+  });
+});
+
+describe("offset mode: holds that follow one another", () => {
+  it("a new hold is not ended by the release of the one before it", async () => {
+    content = 400;
+    renderRows();
+    const owner = scrollOwnerOf(row(0));
+    const first = owner.restore(100);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    // Released and replaced in one go (the keep's key changed).
+    first();
+    let ended = 0;
+    owner.restore(150, { onEnd: () => ended++ });
+    content = 1000;
+    row(19).style.height = "41px";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(150);
+    expect(ended).toBe(0);
+  });
+
+  it("the owner going away ends its hold, once", () => {
+    content = 400;
+    renderRows();
+    let ended = 0;
+    scrollOwnerOf(row(0)).restore(100, { onEnd: () => ended++ });
+    act(() => root.unmount());
+    expect(ended).toBe(1);
+    root = createRoot(scroller);
   });
 });
 

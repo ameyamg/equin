@@ -51,6 +51,9 @@ message must leave the start of its body under its header. It runs at
 scroller, Show fewer below its rows, a row leaving through row-fold) and
 `image-viewer/grid` (a gesture that is no press: Control + wheel over a tile
 resizes the grid's tiles, and that tile must not move — `actOn`).
+`mail-reload` scrolls the thread (in a 500 px tall window, so it scrolls
+folded), reloads, and requires every painted frame for 1 s after the thread
+shows to be at the saved offset, then the reader's wheel to move it.
 
 ```bash
 ./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/anchor-invariant.ts \
@@ -71,6 +74,21 @@ of view (task-1797374169-4kx109). Green on all cases at 1x and 2x since Mail's
 thread is owned. A failure prints the displacement and `scrollTop` per frame.
 Declared `manual` (frame timing in a real browser), so it gates nothing by
 itself.
+
+## The follower, in a real layout (`e2e/follower.ts`)
+
+On css/scroll's `scroll/follower` exhibit (rows streaming in at the end, the
+last one growing), every check read on painted frames at 2x and 1x:
+following while it streams (every frame at the end), a press on a row
+changing nothing (following or parked), the wheel up parking it (offset and
+first row still for 1 s of streaming, the jump button shown), jump to
+bottom following again, a parked reader reloaded reopening parked at the
+saved offset (held as the stream re-grows the content), a following one
+reopening following. Declared `manual`, like the anchor invariant.
+
+```bash
+./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/follower.ts [--dpr 2]
+```
 
 ## The scroll owner — one writer per scroller (opt-in)
 
@@ -164,11 +182,11 @@ written by the owner alone.
 **One writer, loudly.** On an owned scroller every compensator throws
 `ScrollOwnedError` (`assertNotOwned`): `keepInPlace(After)`,
 `restoreScrollOffset` (top), `KeepScrollAcross`, `KeepAnchorAcross`,
-`useStickyScroll`, `useScrollAcrossReload` (so an owned `<Scroll>` keeps
-nothing across a reload until task 10 makes the reload restore the owner's
-offset mode), `scrollChainBy`, `holdScrollRoom`. The other order too: the owner refuses to
-attach to a scroller already marked a follower or kept across a reload
-(`scrollerKeep`). `resize-anchor`
+`useStickyScroll`, `scrollChainBy`, `holdScrollRoom`. The reload keep does
+not throw: it hands its saved offset to the owner (`restore`, below). The
+other order too: the owner refuses to attach to a scroller already marked a
+follower, or whose reload keep attached first and writes on its own
+(`keptUnowned`). `resize-anchor`
 (below auto-scroll in the import graph) skips scrollers carrying
 `owned-mark`'s `data-scroll-owned`. Not guarded: `@tanstack/react-virtual`'s
 own size-change adjustment (task 7) — do not own a scroller with a window yet.
@@ -176,8 +194,11 @@ own size-change adjustment (task 7) — do not own a scroller with a window yet.
 **API**: `scrollOwnerOf(el)` (the nearest owned scroller at or above; throws
 without one) → `reveal(target, o)` (a navigation), `actOn(el)`,
 `locate(region, attr, at)`, `follow({ threshold })` → `{ jump, stop }` (end
-mode; the follower's sentinel and button are task 10), `restore(px)` → release
-(offset mode). No function takes a delta, an anchor to keep or a snapshot.
+mode; the follower's sentinel and button are task 10), `restore(px, { onEnd })`
+→ release (offset mode: `px` held as content arrives, the browser's
+anchoring off, until the reader acts — a press, their scroll, an edit, a
+navigation — when `onEnd` runs once; the release ends it as an edit would,
+anchored on what shows). No function takes a delta, an anchor to keep or a snapshot.
 
 **Cost**, per owned scroller: one `ResizeObserver` observation per direct
 child (element-size's shared hook), one subtree mutation observer, a
@@ -512,6 +533,20 @@ offset stamps `data-scroll-kept` while it is attached (this hook, and a
 persisting `useStickyScroll`), and a follower stamps `data-scroll-follows`.
 The dev loss detector's scroll watch (`kept-state/loss-detector`) reads them
 to file a pane's main scroller the user scrolled that nothing keeps.
+
+**On an owned scroller the owner writes, the keep only saves.** The keep
+reads its entry as above and hands the offset to the owner's offset mode
+(`scrollOwnerOf(el).restore(px, { onEnd })`): the owner holds it as content
+arrives, with the browser's anchoring off, and says when the reader took
+over (`onEnd`), when the keep starts saving again. No mutation observer, no
+`overflow-anchor` write and no reader-input listener of the keep's own: one
+judge of "the reader took over". The owner attaches first (`OwnedScrollRoom`
+is inside the scroller: its layout effect runs before `<Scroll>`'s), and a
+restore asked before its first read stands. Mail's thread (`<Scroll own>`)
+kept nothing across a reload from e146f4b832 until this
+(`e2e/anchor-invariant.ts`, `mail-reload`). Unlike the unowned keep, a
+scroll key or a wheel that moves nothing does not end the hold: only what
+changes the owner's position does.
 
 **Only across documents.** Each entry is stamped with the document that wrote
 it: an entry from THIS document is an in-app revisit, which opens at the top the
