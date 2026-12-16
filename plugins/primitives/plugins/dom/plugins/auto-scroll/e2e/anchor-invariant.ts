@@ -31,9 +31,12 @@
  * page reloaded, must reopen at the saved offset and hold it (the reload
  * keep hands it to the owner's offset mode).
  *
- * Each frame is read as PAINTED (a task queued from its animation callback,
- * after its after-layout phase and paint), so a scroll owner's correction of
- * a frame counts in that frame. Green at 1x and 2x since the Mail thread is
+ * Each frame is read as PAINTED, through after-layout's painted-frame watch
+ * (`installPaintedFramesOnPage`: measured in its rendering step after the
+ * step's last ResizeObserver callback, handed over after the paint), so a
+ * scroll owner's correction of a frame counts in that frame and nothing a
+ * later task lays out does. The baseline is the last frame painted before
+ * the press. Green at 1x and 2x since the Mail thread is
  * owned and folds stopped compensating the scroll (plan task 5,
  * task-1797374169-4kx109). The same sampler on that build with the owner
  * switched off is red on mail-open-first and show-fewer (see that task's
@@ -60,6 +63,10 @@ import {
   withBrowser,
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
+import {
+  installPaintedFramesOnPage,
+  type PaintedFramesWindow,
+} from "@plugins/primitives/plugins/dom/plugins/after-layout/e2e";
 
 export const e2e = {
   kind: "test",
@@ -355,7 +362,8 @@ const CASES: Case[] = [
 ];
 
 interface Sample {
-  /** ms since the pointerdown. */
+  /** ms since the pointerdown (the baseline: the last frame painted
+   *  before it, so ≤ 0). */
   t: number;
   /** The watched element's top, CSS px; null once it left the document. */
   top: number | null;
@@ -464,6 +472,7 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
       const w = window as unknown as {
         __scroller: HTMLElement;
         __samples: Sample[] | null;
+        __painted: boolean;
       };
       const sc = w.__scroller;
       const view = sc.getBoundingClientRect();
@@ -519,79 +528,82 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
       const bottom = Math.min(r.bottom, v.bottom);
       if (bottom - top < 4) throw new Error(`${press} is not on screen`);
       w.__samples = null;
+      w.__painted = false;
       const samples: Sample[] = [];
+      // The tallest stretch of the viewport, inside the rows' region, that
+      // no windowed row covers.
+      const gapNow = (): number => {
+        if (windowed === null) return 0;
+        const v = sc.getBoundingClientRect();
+        const holder = sc.querySelector("[data-virtual-key]")?.parentElement;
+        const region = holder?.getBoundingClientRect();
+        if (!holder || !region) return v.height;
+        const lo = Math.max(v.top, region.top);
+        const hi = Math.min(v.bottom, region.bottom);
+        // Every box drawn among the rows covers: a windowed table's rows
+        // are the grid's children beside its group headers (no key).
+        const spans = [...holder.children]
+          .map((r) => r.getBoundingClientRect())
+          .filter((r) => r.height > 0)
+          .map((r) => [r.top, r.bottom] as const)
+          .sort((a, b) => a[0] - b[0]);
+        let at = lo;
+        let gap = 0;
+        for (const [t, b] of spans) {
+          if (b <= at) continue;
+          if (t > at) gap = Math.max(gap, Math.min(t, hi) - at);
+          at = Math.max(at, b);
+          if (at >= hi) break;
+        }
+        return Math.max(gap, hi - at);
+      };
+      // Every frame is read as PAINTED, through after-layout's painted-frame
+      // watch (the app's own, injected by installPaintedFramesOnPage):
+      // measured inside its rendering step after the step's last
+      // ResizeObserver callback — a scroll owner's correction included —
+      // and handed over after the paint. Not in the animation callback (a
+      // correction later in the frame is not in yet), not in a task after
+      // the paint (a React commit can run first and lay out what is never
+      // painted, task-1797414826-1vu7pb). Measured on show-fewer, owner off
+      // (the old hold): read in rAF −254 px (2x) / −327 px (1x), painted
+      // within 0.5 px. A painted bug stays red: mail-open-first with the
+      // owner off, 40 px (task-1797374169-4kx109).
+      // The baseline is the last frame painted BEFORE the press: what the
+      // reader saw when they pressed. Watched from now, so it exists.
+      let pressedAt: number | null = null;
+      let before: (Sample & { at: number }) | null = null;
+      const measure = () => ({
+        at: performance.now(),
+        t: 0,
+        top: watched.isConnected ? watched.getBoundingClientRect().top : null,
+        scrollTop: sc.scrollTop,
+        viewTop: sc.getBoundingClientRect().top,
+        gap: gapNow(),
+      });
+      const stop = (
+        window as unknown as PaintedFramesWindow
+      ).__equinPaintedFrames.watch(measure, (f) => {
+        if (pressedAt === null || f.at < pressedAt) {
+          before = f;
+          w.__painted = true;
+          return;
+        }
+        const t = (at: number) => Math.round(at - pressedAt!);
+        if (samples.length === 0) {
+          if (before === null)
+            throw new Error("no frame painted before the press");
+          samples.push({ ...before, t: t(before.at) });
+        }
+        samples.push({ ...f, t: t(f.at) });
+        if (f.at - pressedAt >= ms) {
+          stop();
+          w.__samples = samples;
+        }
+      });
       addEventListener(
         start,
         () => {
-          const t0 = performance.now();
-          // The tallest stretch of the viewport, inside the rows' region,
-          // that no windowed row covers.
-          const gapNow = (): number => {
-            if (windowed === null) return 0;
-            const v = sc.getBoundingClientRect();
-            const holder =
-              sc.querySelector("[data-virtual-key]")?.parentElement;
-            const region = holder?.getBoundingClientRect();
-            if (!holder || !region) return v.height;
-            const lo = Math.max(v.top, region.top);
-            const hi = Math.min(v.bottom, region.bottom);
-            // Every box drawn among the rows covers: a windowed table's rows
-            // are the grid's children beside its group headers (no key).
-            const spans = [...holder.children]
-              .map((r) => r.getBoundingClientRect())
-              .filter((r) => r.height > 0)
-              .map((r) => [r.top, r.bottom] as const)
-              .sort((a, b) => a[0] - b[0]);
-            let at = lo;
-            let gap = 0;
-            for (const [t, b] of spans) {
-              if (b <= at) continue;
-              if (t > at) gap = Math.max(gap, Math.min(t, hi) - at);
-              at = Math.max(at, b);
-              if (at >= hi) break;
-            }
-            return Math.max(gap, hi - at);
-          };
-          const take = () =>
-            samples.push({
-              t: Math.round(performance.now() - t0),
-              top: watched.isConnected
-                ? watched.getBoundingClientRect().top
-                : null,
-              scrollTop: sc.scrollTop,
-              viewTop: sc.getBoundingClientRect().top,
-              gap: gapNow(),
-            });
-          take();
-          // Each frame is read as it was PAINTED: in a task queued from the
-          // frame's animation callback, which runs after that frame's
-          // after-layout phase (a scroll owner's reconcile, ResizeObserver
-          // deliveries), its other animation callbacks and its paint, before
-          // the next frame advances any animation. Do not move it back into
-          // the animation callback: a read there sees the frame BEFORE a
-          // correction made later in the same frame — the scroll owner's
-          // (after layout) or the old holdScrollRoom's (a later animation
-          // callback) — states never painted. Measured on show-fewer, one
-          // run, owner off (the old hold): read in rAF −254 px (2x) / −327 px
-          // (1x), painted within 0.5 px; with the owner, −370 px read in rAF.
-          // The same after-paint read is red where a bug IS painted:
-          // mail-open-first with the owner off, 40 px and the body 1050 px
-          // out of view (task-1797374169-4kx109).
-          const painted = new MessageChannel();
-          let done = false;
-          painted.port1.onmessage = () => {
-            take();
-            if (done) {
-              painted.port1.close();
-              w.__samples = samples;
-            }
-          };
-          const tick = () => {
-            done = performance.now() - t0 >= ms;
-            painted.port2.postMessage(null);
-            if (!done) requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
+          pressedAt = performance.now();
         },
         { capture: true, once: true },
       );
@@ -610,6 +622,13 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
       start: c.gesture === "zoom" ? "wheel" : "pointerdown",
       windowed: c.windowed ?? null,
     },
+  );
+  // The press only once a frame was painted since the watch started: the
+  // baseline is the last one before it.
+  await page.waitForFunction(
+    () => (window as unknown as { __painted: boolean }).__painted,
+    null,
+    { timeout: 5000 },
   );
   await page.mouse.move(point.x, point.y);
   if (c.gesture === "zoom") {
@@ -775,26 +794,28 @@ async function paintedOffsets(
       new Promise<number[]>((resolve) => {
         const tops: number[] = [];
         const t0 = performance.now();
-        const painted = new MessageChannel();
-        painted.port1.onmessage = () => {
+        const find = (): HTMLElement | null => {
           const base = document.querySelector<HTMLElement>(scroller);
-          const sc =
-            base === null
-              ? null
-              : /(auto|scroll)/.test(getComputedStyle(base).overflowY)
-                ? base
-                : [...base.querySelectorAll<HTMLElement>("*")].find((el) =>
-                    /(auto|scroll)/.test(getComputedStyle(el).overflowY),
-                  );
-          if (sc) tops.push(sc.scrollTop);
-          if (performance.now() - t0 >= ms) {
-            painted.port1.close();
-            resolve(tops);
-          } else requestAnimationFrame(tick);
+          if (base === null) return null;
+          return /(auto|scroll)/.test(getComputedStyle(base).overflowY)
+            ? base
+            : ([...base.querySelectorAll<HTMLElement>("*")].find((el) =>
+                /(auto|scroll)/.test(getComputedStyle(el).overflowY),
+              ) ?? null);
         };
-        // Read as painted (see pressAndWatch): a task queued from the frame.
-        const tick = () => painted.port2.postMessage(null);
-        requestAnimationFrame(tick);
+        // Read as painted (see pressAndWatch): after-layout's watch.
+        const stop = (
+          window as unknown as PaintedFramesWindow
+        ).__equinPaintedFrames.watch(
+          () => ({ at: performance.now(), top: find()?.scrollTop ?? null }),
+          (f) => {
+            if (f.top !== null) tops.push(f.top);
+            if (f.at - t0 >= ms) {
+              stop();
+              resolve(tops);
+            }
+          },
+        );
       }),
     { scroller, ms },
   );
@@ -878,6 +899,7 @@ await withBrowser(async (h) => {
       viewport: VIEWPORT,
       deviceScaleFactor: dpr,
     });
+    await installPaintedFramesOnPage(page);
     const tolerance = 1 / dpr;
     for (const c of cases) {
       const label = `${c.name} @${dpr}x`;

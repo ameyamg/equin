@@ -3,18 +3,15 @@
  * exhibits: rows stream in at the end while the last row grows — in bursts
  * (`scroll/follower`, a step every 80 ms) and on every animation frame
  * (`scroll/follower-frames`).
- * Each step is checked on PAINTED frames (a task queued from the frame's
- * animation callback — see `anchor-invariant.ts`: a read inside the
- * animation callback sees states never painted). That task is not always
- * the first after the paint: React's commit (a scheduler task) or the
- * stream's timer can run before it, and the read then forces a layout of
- * content never painted — 25 px "short" for one frame, the owner's
- * correction still to come in the next step (traced, task-1797403812-hux9fg).
- * So each frame is also read at the end of its rendering step (a
- * ResizeObserver delivery after the app's own, so the owner's write is in;
- * observing the scroller's children too, so a later delivery round of the
- * same step that resizes content reads again), and that read stands when
- * the DOM changed after it.
+ * Each step is checked on PAINTED frames, through after-layout's
+ * painted-frame watch (`installPaintedFramesOnPage`): measured inside the
+ * frame's rendering step after its last ResizeObserver callback, the owner's
+ * write included, and handed over after the paint. A read in a task queued
+ * from the animation callback (what this script did first) is not always the
+ * first task after the paint: React's commit or the stream's timer can run
+ * before it, and the read then forces a layout of content never painted —
+ * 25 px "short" for one frame (traced, task-1797403812-hux9fg; the primitive
+ * fixed, task-1797414826-1vu7pb).
  *
  *  1. following: every painted frame for 1 s is at the end;
  *  2. a press on a row while following changes nothing: still at the end;
@@ -38,6 +35,10 @@ import {
   withBrowser,
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
+import {
+  installPaintedFramesOnPage,
+  type PaintedFramesWindow,
+} from "@plugins/primitives/plugins/dom/plugins/after-layout/e2e";
 
 export const e2e = {
   kind: "test",
@@ -59,12 +60,7 @@ interface Frame {
   distance: number;
   /** The watched row's top on screen, or null (none watched, or gone). */
   rowTop: number | null;
-  /** Read at the end of its rendering step (see the header), not after paint. */
-  atStep: boolean;
 }
-
-/** How many frames were read from their rendering step (see the header). */
-let readAtStep = 0;
 
 /** Every painted frame for `ms`, watching `rowKey`'s top when given. */
 async function painted(
@@ -72,86 +68,39 @@ async function painted(
   ms: number,
   rowKey: string | null = null,
 ): Promise<Frame[]> {
-  return page
-    .evaluate(
-      ({ sel, ms, rowKey }) =>
-        new Promise<{ frames: Frame[]; atStep: number }>((resolve) => {
-          const frames: Frame[] = [];
-          let atStep = 0;
-          const t0 = performance.now();
-          const read = (): Frame | null => {
-            const sc = document.querySelector<HTMLElement>(sel);
-            if (!sc) return null;
-            const row =
-              rowKey === null
-                ? null
-                : sc.querySelector(`[data-row-key="${rowKey}"]`);
-            return {
+  return page.evaluate(
+    ({ sel, ms, rowKey }) =>
+      new Promise<Frame[]>((resolve) => {
+        const frames: Frame[] = [];
+        const t0 = performance.now();
+        const measure = () => {
+          const sc = document.querySelector<HTMLElement>(sel);
+          if (!sc) return { at: performance.now(), frame: null };
+          const row =
+            rowKey === null
+              ? null
+              : sc.querySelector(`[data-row-key="${rowKey}"]`);
+          return {
+            at: performance.now(),
+            frame: {
               scrollTop: sc.scrollTop,
               distance: sc.scrollHeight - sc.scrollTop - sc.clientHeight,
               rowTop: row ? row.getBoundingClientRect().top : null,
-              atStep: false,
-            };
+            },
           };
-          // The step's read: the browser's own ResizeObserver (the app wraps
-          // the global one, and observing through it would arm the app's
-          // after-layout phase every frame), created after every app
-          // observer so its callback runs after theirs in the delivery.
-          const proto: unknown = Object.getPrototypeOf(ResizeObserver);
-          const Native =
-            typeof proto === "function" &&
-            (proto as { prototype?: unknown }).prototype instanceof Object &&
-            "observe" in (proto as typeof ResizeObserver).prototype
-              ? (proto as typeof ResizeObserver)
-              : ResizeObserver;
-          const root = document.documentElement;
-          let step: Frame | null = null;
-          let changed = false;
-          const ro = new Native(() => {
-            step = read();
-            changed = false;
-          });
-          // Any DOM change after the step's read: what the message task
-          // would read was not painted.
-          const mo = new MutationObserver(() => {
-            changed = true;
-          });
-          mo.observe(document, {
-            subtree: true,
-            childList: true,
-            attributes: true,
-            characterData: true,
-          });
-          const channel = new MessageChannel();
-          channel.port1.onmessage = () => {
-            const late = changed && step !== null;
-            const frame = late && step ? { ...step, atStep: true } : read();
-            if (late) atStep++;
-            if (frame) frames.push(frame);
-            if (performance.now() - t0 >= ms) {
-              channel.port1.close();
-              ro.disconnect();
-              mo.disconnect();
-              resolve({ frames, atStep });
-            } else requestAnimationFrame(tick);
-          };
-          const tick = () => {
-            // Observed afresh: delivered in this frame's rendering step.
-            step = null;
-            ro.disconnect();
-            ro.observe(root);
-            const sc = document.querySelector<HTMLElement>(sel);
-            if (sc) for (const child of sc.children) ro.observe(child);
-            channel.port2.postMessage(null);
-          };
-          requestAnimationFrame(tick);
-        }),
-      { sel: SCROLLER, ms, rowKey },
-    )
-    .then(({ frames, atStep }) => {
-      readAtStep += atStep;
-      return frames;
-    });
+        };
+        const stop = (
+          window as unknown as PaintedFramesWindow
+        ).__equinPaintedFrames.watch(measure, ({ at, frame }) => {
+          if (frame) frames.push(frame);
+          if (at - t0 >= ms) {
+            stop();
+            resolve(frames);
+          }
+        });
+      }),
+    { sel: SCROLLER, ms, rowKey },
+  );
 }
 
 /** The first row whose top is on screen. */
@@ -178,11 +127,6 @@ async function centre(
 }
 
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
-/** How many of a check's frames were read at their rendering step. */
-const stepReads = (frames: Frame[]) => {
-  const n = frames.filter((f) => f.atStep).length;
-  return n === 0 ? "" : ` (${n} read at their rendering step)`;
-};
 const atEnd = (f: Frame, tol: number) => f.distance <= 1 + tol;
 
 const r = report("auto-scroll — the stick-to-bottom follower");
@@ -200,6 +144,7 @@ await withBrowser(async (h) => {
         viewport: VIEWPORT,
         deviceScaleFactor: dpr,
       });
+      await installPaintedFramesOnPage(page);
       const at = (s: string) => `${s} @${dpr}x, ${pace}`;
       const open = () =>
         boot(page, pathUrl(`/debug/exhibit-stage/${exhibit}`), {
@@ -213,7 +158,7 @@ await withBrowser(async (h) => {
         r.ok(
           at(label),
           frames.length > 0 && off.length === 0,
-          `${off.length}/${frames.length} painted frames short of the end${off.length ? `; distances ${off.map((f) => fmt(f.distance)).join(", ")}` : ""}${stepReads(frames)}`,
+          `${off.length}/${frames.length} painted frames short of the end${off.length ? `; distances ${off.map((f) => fmt(f.distance)).join(", ")}` : ""}`,
         );
       };
       const parkedStill = async (label: string) => {
@@ -229,7 +174,7 @@ await withBrowser(async (h) => {
         r.ok(
           at(label),
           moved.length === 0 && !atEnd(frames.at(-1)!, tol),
-          `${moved.length}/${frames.length} frames moved; ${key} at ${fmt(base.rowTop ?? NaN)}, scrollTop ${fmt(base.scrollTop)}, end ${fmt(frames.at(-1)!.distance)} px below${stepReads(frames)}`,
+          `${moved.length}/${frames.length} frames moved; ${key} at ${fmt(base.rowTop ?? NaN)}, scrollTop ${fmt(base.scrollTop)}, end ${fmt(frames.at(-1)!.distance)} px below`,
         );
         r.ok(
           at(`${label}: the jump button shows`),
@@ -312,7 +257,4 @@ await withBrowser(async (h) => {
     }
 });
 
-console.log(
-  `${readAtStep} frames read at their rendering step (the DOM changed between the paint and the after-paint read)`,
-);
 await r.finish();

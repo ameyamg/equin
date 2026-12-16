@@ -1,4 +1,7 @@
 import { flushSync } from "react-dom";
+// Evaluated first: the painted-frame watch wraps the browser's ResizeObserver
+// before the delivery watch below wraps it again.
+import "./painted-frames";
 
 /**
  * A layout read: runs once the frame is styled and laid out. It may set React

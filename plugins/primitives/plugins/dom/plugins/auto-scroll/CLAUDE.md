@@ -66,15 +66,19 @@ shows to be at the saved offset, then the reader's wheel to move it.
   [--dpr 2] [--only mail-open-first] [--out "$EQUIN_SCRATCH/anchor"]
 ```
 
-Each frame is read **as painted**: in a task queued from the frame's
-animation callback, so after the frame's other animation callbacks, its
-after-layout phase and its paint. **Never sample in `requestAnimationFrame`**:
-that read sees the frame before a correction made later in the same frame —
+Each frame is read **as painted**, through after-layout's painted-frame watch
+(`installPaintedFramesOnPage`, then `__equinPaintedFrames.watch` in the page):
+measured inside its rendering step after the step's last `ResizeObserver`
+callback, handed over after the paint. The baseline is the last frame painted
+before the press. **Never sample in `requestAnimationFrame`**: that read sees
+the frame before a correction made later in the same frame —
 the owner's (after layout) or the old `holdScrollRoom`'s (a later animation
 callback) — states never painted. Measured on Show fewer with the owner off
 (the old hold), one run: read in rAF −254 px at 2x and −327 px at 1x, painted
 within 0.5 px; owned, −370 px read in rAF. So Show fewer, red for weeks, never
-had a painted bug. The after-paint read stays red where a bug is painted:
+had a painted bug. Nor in a task posted from the frame (the read before
+2026-12-16): a React commit or a timer can run first, and the read lays out
+what is never painted (task-1797414826-1vu7pb). The painted read stays red where a bug is painted:
 opening the first message with the owner off, 40 px and the body 1050 px out
 of view (task-1797374169-4kx109). Green on all cases at 1x and 2x since Mail's
 thread is owned. A failure prints the displacement and `scrollTop` per frame.
@@ -96,11 +100,11 @@ reopening following. Declared `manual`, like the anchor invariant. The
 press step failed 2–3 runs in 4 at 2x (frames 12–37 px short, the browser's
 clamp read as the reader leaving) until a scroll landing at the end stopped
 starting a drive ("Modes") and a click on content stopped counting as
-scrolling input ("Reader input"; task-1797403812-hux9fg). Each frame is also
-read at the end of its rendering step, and that read stands when the DOM
-changed between the paint and the after-paint read: a task can run there
-(React's commit, the stream's timer), and the read then lays out content
-never painted — one frame 25 px "short", traced (the script's header).
+scrolling input ("Reader input"; task-1797403812-hux9fg). Frames are read
+through after-layout's painted-frame watch, as above: a read in a task after
+the paint once laid out content a React commit or the stream's timer had
+changed since — single frames 25 px "short", never painted
+(task-1797414826-1vu7pb).
 
 ```bash
 ./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/follower.ts [--dpr 2]
@@ -777,14 +781,21 @@ agent drives (plan: `research/2026-12-15-global-single-scroll-owner.md`).
   a Mail header flush with the pane's top, its head's inset above it, comes
   down to where the head pins, 12 px, once: a pinned head cannot sit above
   the edge).
-- **Read as painted** (dom/after-layout's `afterPaint`: a task queued from a
-  frame callback, after the frame's rendering step), so it never forces a
-  frame's layout early (~17 µs of reads per watched frame, for under a second
-  after each press) and judges what was painted. Not in the after-layout
-  phase: that phase runs every read before any write, so a read there saw the
-  frame before the owner's correction of it — it filed a Mail header "moved
-  −57 px" that was painted still (task-1797374169-4kx109; the e2e's rAF
-  sampler had the same flaw).
+- **Read as painted** (dom/after-layout's `watchPaintedFrames`): every layout
+  read — the frame, the element's height, the setup checks (clipped, the pin
+  head above the edge, a follower at its end, the offset root) — is a
+  `measure`, taken inside the frame's rendering step after its last
+  `ResizeObserver` callback (the owner's correction in), and judged in a
+  task after the paint. So nothing it judges is a layout never painted: not
+  the after-layout phase's (reads before writes: a Mail header "moved −57 px"
+  that was painted still, task-1797374169-4kx109), not a task's after the
+  paint (a React commit can run first, task-1797414826-1vu7pb), and not the
+  press's own — the pointerdown is a task like any other, so the **baseline
+  is the first frame painted after the press**. A move made before that
+  frame (a pointerdown handler's, or a click whose down and up land in one
+  frame — synthetic input) is not judged. Cost per watched frame: one
+  measure per `ResizeObserver` callback of the step (see after-layout's
+  *Painted frames*), for under a second after each press.
 
 ## `useEdgeAutoScroll` — the gesture contract
 

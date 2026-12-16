@@ -3,7 +3,7 @@ import { listenForNavigation } from "../announce-navigation";
 import { SCROLLER_ATTR, SCROLLER_FOLLOWS_ATTR } from "../scroller-marks";
 import { PIN_HEAD_ATTR } from "../scroll-owner";
 import { contentTopOf, pinHeadOf } from "./owner-sight";
-import { afterPaint } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import { watchPaintedFrames } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import {
   DRAG_PX,
   listenForReaderInput,
@@ -30,16 +30,17 @@ export interface PressedMovedFault {
   scroller: HTMLElement;
   /** The element pressed (the press target, or its nearest HTML ancestor). */
   pressed: HTMLElement;
-  /** Every frame that differed from the one before, from the press on
-   *  (bounded by {@link MAX_FRAMES}). */
+  /** Every frame that differed from the one before, from the first one
+   *  painted after the press on (bounded by {@link MAX_FRAMES}). */
   frames: PressFrame[];
   /** The frames watched in all, recorded or not. */
   framesWatched: number;
   /** Frames past {@link MAX_FRAMES} that changed and were not recorded. */
   truncated: boolean;
-  /** The furthest the element got from where the press found it. */
+  /** The furthest the element got from where the first frame painted
+   *  after the press showed it. */
   peak: PressMove;
-  /** Where it ended, relative to where the press found it. */
+  /** Where it ended, relative to that first frame. */
   finalBy: number;
   devicePixelRatio: number;
   /** ms after the press the pointer came up (null: still down). */
@@ -131,6 +132,36 @@ function sample(
   };
 }
 
+/** What a press needs of its first painted frame to be watched at all. */
+interface PressSetup {
+  /** A follower at its end: it follows content arriving, as it should. */
+  followingAtEnd: boolean;
+  /** The pressed element's offsets and the content's come from different
+   *  roots (a `position: fixed` ancestor inside the scroller). */
+  otherRoot: boolean;
+  width: number;
+  dpr: number;
+  /** How far the pin head holding the element started above the
+   *  scroller's content edge (0: none, or not above). */
+  headAbove: number;
+  /** The element itself was clipped by the scroller. */
+  selfClipped: boolean;
+}
+
+/** One painted frame of a watched press, as `measure` read it in the step. */
+type Seen =
+  /** The press is no longer judged (see `measure`). */
+  | { kind: "over" }
+  | {
+      kind: "frame";
+      frame: PressFrame;
+      elementHeight: number;
+      width: number;
+      dpr: number;
+      /** Read in the first frame only. */
+      setup: PressSetup | null;
+    };
+
 function startWatch(
   e: PointerEvent,
   emit: (fault: PressedMovedFault) => void,
@@ -146,58 +177,96 @@ function startWatch(
   const scroller: HTMLElement = found;
   // A link asks for a navigation: whatever it moves, it moves on purpose.
   if (pressed.closest("a[href]")) return null;
-  // A follower at its end follows it: content arriving moves what is on
-  // screen up, as it should.
-  if (
-    scroller.hasAttribute(SCROLLER_FOLLOWS_ATTR) &&
-    scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 2
-  )
-    return null;
   const ref = contentRef(scroller);
   if (ref === null) return null;
-  // Offsets from different roots (a `position: fixed` ancestor inside the
-  // scroller: its offsets are the viewport's) say nothing about the scroller.
-  if (offsetRoot(pressed) !== offsetRoot(ref)) return null;
 
+  // Every layout read is a painted frame's (`watchPaintedFrames`): measured
+  // in the frame's rendering step after its last ResizeObserver callback —
+  // the after-layout phase's writes, a scroll owner's correction, included —
+  // and judged after the paint. A read anywhere else can see a layout never
+  // painted: in the frame callback (before the phase's writes), in the
+  // phase (reads run before writes: a Mail header "moved −57 px" that was
+  // painted still, task-1797374169-4kx109), in a task after the paint (a
+  // React commit can run first, task-1797414826-1vu7pb) — or at the press
+  // itself, a task like any other. So the baseline is the first frame
+  // painted after the press, and nothing here reads layout outside
+  // `measure`.
   const t0 = performance.now();
   const href = location.href;
-  const width = scroller.getBoundingClientRect().width;
-  const dpr = devicePixelRatio;
-  const first = sample(scroller, pressed, t0, ref);
-  const frames: PressFrame[] = [first];
-  let last = first;
+  const x0 = e.clientX;
+  const y0 = e.clientY;
+  let setup: PressSetup | null = null;
+  let first: PressFrame | null = null;
+  let last: PressFrame | null = null;
+  const frames: PressFrame[] = [];
   let peak: PressMove = { by: 0, at: 0 };
   let lastChange = 0;
   let releasedAt: number | null = null;
-  let watched = 1;
+  let watched = 0;
   let truncated = false;
-  const pressBox = pressed.getBoundingClientRect();
-  // Clipped at the press: the element itself, or the head it pins with
-  // (`PIN_HEAD_ATTR`, a `PinnedFold` head: an opened Mail message's header)
-  // starting above the scroller's content edge. Such a head comes down to
-  // where it pins, once (the scroll owner's rule): a pinned head cannot sit
-  // above that edge, so the element in it moves by however much of the head
-  // was above it — the head's own top inset when the element itself was
-  // flush with the edge (Mail: 12 px).
-  // Only that step is excused: a move past how far the head was above the
-  // edge is still judged.
-  const head = pinHeadOf(pressed, scroller, PIN_HEAD_ATTR);
-  const headAbove =
-    head === null
-      ? 0
-      : scroller.getBoundingClientRect().top +
-        scroller.clientTop +
-        contentTopOf(scroller) -
-        head.getBoundingClientRect().top;
-  const selfClipped =
-    first.visualTop < 0 || first.visualTop + pressBox.height > first.height;
-  const clippedAtPress = selfClipped || headAbove > 0.5;
-  const x0 = e.clientX;
-  const y0 = e.clientY;
+  let elementHeight = 0;
 
-  let frame: number | null = null;
-  let cancelRead: (() => void) | null = null;
+  const measure = (): Seen => {
+    // The pressed element left (a Done row, a closed popover's item), or
+    // went inert under a modal: its move is its leaving. The content was
+    // swapped wholesale (its first child replaced): the element is no
+    // longer measured from the same place.
+    if (
+      !pressed.isConnected ||
+      !scroller.isConnected ||
+      !generatesBox(pressed) ||
+      pressed.closest("[inert]") ||
+      contentRef(scroller) !== ref
+    )
+      return { kind: "over" };
+    const frame = sample(scroller, pressed, t0, ref);
+    const pressBox = pressed.getBoundingClientRect();
+    const width = scroller.getBoundingClientRect().width;
+    return {
+      kind: "frame",
+      frame,
+      elementHeight: pressBox.height,
+      width,
+      dpr: devicePixelRatio,
+      setup: setup === null ? readSetup(frame, pressBox.height, width) : null,
+    };
+  };
+  const readSetup = (
+    frame: PressFrame,
+    height: number,
+    width: number,
+  ): PressSetup => {
+    // Clipped at the press: the element itself, or the head it pins with
+    // (`PIN_HEAD_ATTR`, a `PinnedFold` head: an opened Mail message's
+    // header) starting above the scroller's content edge. Such a head comes
+    // down to where it pins, once (the scroll owner's rule): a pinned head
+    // cannot sit above that edge, so the element in it moves by however
+    // much of the head was above it — the head's own top inset when the
+    // element itself was flush with the edge (Mail: 12 px).
+    // Only that step is excused: a move past how far the head was above the
+    // edge is still judged.
+    const head = pinHeadOf(pressed, scroller, PIN_HEAD_ATTR);
+    return {
+      followingAtEnd:
+        scroller.hasAttribute(SCROLLER_FOLLOWS_ATTR) &&
+        frame.scrollHeight - frame.scrollTop - frame.clientHeight <= 2,
+      otherRoot: offsetRoot(pressed) !== offsetRoot(ref),
+      width,
+      dpr: devicePixelRatio,
+      headAbove:
+        head === null
+          ? 0
+          : scroller.getBoundingClientRect().top +
+            scroller.clientTop +
+            contentTopOf(scroller) -
+            head.getBoundingClientRect().top,
+      selfClipped:
+        frame.visualTop < 0 || frame.visualTop + height > frame.height,
+    };
+  };
+
   let over = false;
+  let stopFrames = (): void => undefined;
   const unlistenNav = listenForNavigation(scroller, () => stop());
   const onMove = (m: PointerEvent) => {
     if (releasedAt !== null || !m.isPrimary) return;
@@ -212,8 +281,7 @@ function startWatch(
   function stop(): void {
     if (over) return;
     over = true;
-    if (frame !== null) cancelAnimationFrame(frame);
-    cancelRead?.();
+    stopFrames();
     unlistenNav();
     removeEventListener("pointermove", onMove, opts);
     removeEventListener("dragstart", onStop, opts);
@@ -221,19 +289,25 @@ function startWatch(
     done();
   }
 
-  function judge(ended: PressedMovedFault["ended"]): void {
+  function judge(
+    ended: PressedMovedFault["ended"],
+    s: PressSetup,
+    start: PressFrame,
+    end: PressFrame,
+  ): void {
     stop();
     if (!movedPastThreshold(peak) || !scrollerMoved(frames)) return;
     const withinPinStep =
-      selfClipped ||
-      (Math.abs(peak.by) <= headAbove + 1 &&
-        Math.abs(last.top - first.top) <= headAbove + 1);
+      s.selfClipped ||
+      (Math.abs(peak.by) <= s.headAbove + 1 &&
+        Math.abs(end.top - start.top) <= s.headAbove + 1);
+    const clippedAtPress = s.selfClipped || s.headAbove > 0.5;
     if (
       withinPinStep &&
       wasReveal(clippedAtPress, {
-        visualTop: last.visualTop,
-        elementHeight: pressed.getBoundingClientRect().height,
-        viewHeight: last.height,
+        visualTop: end.visualTop,
+        elementHeight,
+        viewHeight: end.height,
       })
     )
       return;
@@ -244,65 +318,52 @@ function startWatch(
       framesWatched: watched,
       truncated,
       peak,
-      finalBy: round(last.top - first.top),
-      devicePixelRatio: dpr,
+      finalBy: round(end.top - start.top),
+      devicePixelRatio: s.dpr,
       releasedAt,
       ended,
     });
   }
 
-  // Each frame is read as painted (`afterPaint`, a task after the frame's
-  // rendering step): a read in the frame callback itself forced the frame's
-  // layout early (measured ~200 µs a frame where the reads alone cost 17),
-  // and one in the after-layout phase ran before that phase's writes — a
-  // scroll owner's correction — so it judged states never painted (a Mail
-  // header "moved −57 px" that was painted still, task-1797374169-4kx109).
-  // The frame callback only keeps one frame coming after another.
-  const read = () => {
-    cancelRead = null;
+  const onFrame = (seen: Seen): void => {
     if (over) return;
-    // The pressed element left (a Done row, a closed popover's item), or
-    // went inert under a modal: its move is its leaving.
-    if (
-      !pressed.isConnected ||
-      !scroller.isConnected ||
-      !generatesBox(pressed) ||
-      pressed.closest("[inert]")
-    )
-      return stop();
+    if (seen.kind === "over") return stop();
+    if (seen.setup !== null) {
+      setup = seen.setup;
+      // Offsets from different roots say nothing about the scroller.
+      if (setup.followingAtEnd || setup.otherRoot) return stop();
+    }
+    const s = setup;
+    if (s === null) throw new Error("PressedWatch: a frame before its setup");
     // A navigation, a resize or a zoom moves content for reasons of its own.
     if (
       location.href !== href ||
-      Math.abs(scroller.getBoundingClientRect().width - width) >= 0.5 ||
-      devicePixelRatio !== dpr
+      Math.abs(seen.width - s.width) >= 0.5 ||
+      seen.dpr !== s.dpr
     )
       return stop();
-    // The content was swapped wholesale (its first child replaced): the
-    // element is no longer measured from the same place.
-    if (contentRef(scroller) !== ref) return stop();
     watched++;
-    const now = sample(scroller, pressed, t0, ref);
-    if (!sameFrame(now, last)) {
+    elementHeight = seen.elementHeight;
+    const now = seen.frame;
+    if (first === null || last === null) {
+      first = now;
+      last = now;
+      frames.push(now);
+    } else if (!sameFrame(now, last)) {
       lastChange = now.t;
       peak = peakMove(first, peak, now);
       if (frames.length < MAX_FRAMES) frames.push(now);
       else truncated = true;
       last = now;
     }
-    if (now.t >= MAX_MS) return judge("capped");
+    if (now.t >= MAX_MS) return judge("capped", s, first, last);
     if (
       releasedAt !== null &&
       now.t - Math.max(lastChange, releasedAt) >= SETTLE_MS
     )
-      return judge("settled");
-    frame = requestAnimationFrame(step);
+      return judge("settled", s, first, last);
   };
-  const step = () => {
-    frame = null;
-    if (over) return;
-    cancelRead = afterPaint(read);
-  };
-  frame = requestAnimationFrame(step);
+  stopFrames = watchPaintedFrames(measure, onFrame);
 
   return {
     held: () => releasedAt === null,

@@ -44,7 +44,12 @@ function fakeLayout() {
   return { scroller, row, layout };
 }
 
+/** A press, then the first frame painted after it: the watch's baseline. */
 function press(target: Element) {
+  pressOnly(target);
+  vi.advanceTimersByTime(16);
+}
+function pressOnly(target: Element) {
   target.dispatchEvent(
     new PointerEvent("pointerdown", {
       bubbles: true,
@@ -112,6 +117,19 @@ describe("installPressedWatch", () => {
     head.getBoundingClientRect = () =>
       DOMRect.fromRect({ y: layout.rowAt - 12 - layout.scrollTop, height: 52 });
   }
+
+  it("files nothing from a layout the press found but no frame painted", () => {
+    // A commit lays the offset out 57 px off; the scroll owner corrects it
+    // in the next frame's after-layout phase, before that frame paints. A
+    // press in between finds the uncorrected layout — never on screen.
+    const { row, layout } = fakeLayout();
+    layout.scrollTop = 357;
+    pressOnly(row);
+    layout.scrollTop = 300;
+    release();
+    frames(1000);
+    expect(faults).toHaveLength(0);
+  });
 
   it("files nothing for a pin head partly above the scroller coming down to where it pins", () => {
     // Mail: a message's header flush with the pane's top, its head's 12 px

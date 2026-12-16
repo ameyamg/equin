@@ -29,7 +29,7 @@ import {
 } from "react";
 import {
   afterLayout,
-  afterPaint,
+  watchPaintedFrames,
   watchMutations,
   type MutationChanges,
 } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
@@ -971,10 +971,12 @@ class Owner implements ScrollOwner {
         after: state.position,
       };
       this.endedClaim = ended;
-      requestAnimationFrame(() =>
-        afterPaint(() => {
+      const stop = watchPaintedFrames(
+        () => undefined,
+        () => {
+          stop();
           if (this.endedClaim === ended) this.endedClaim = null;
-        }),
+        },
       );
     }
     this.state = state;

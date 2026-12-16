@@ -41,6 +41,10 @@ import {
   withBrowser,
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
+import {
+  installPaintedFramesOnPage,
+  type PaintedFramesWindow,
+} from "@plugins/primitives/plugins/dom/plugins/after-layout/e2e";
 
 export const e2e = {
   kind: "test",
@@ -142,29 +146,36 @@ async function pastEnd(page: Page): Promise<{ px: number; why: string }> {
   }
   await page.waitForTimeout(LAND_MS);
   await page.evaluate(() => {
-    const w = window as unknown as {
+    const w = window as unknown as PaintedFramesWindow & {
       __sc: HTMLElement;
       __past: number;
-      __on: boolean;
+      __why?: string;
+      __stop: () => void;
+      __frames: number;
     };
     const sc = w.__sc;
     const end = sc.scrollHeight - sc.clientHeight;
     w.__past = 0;
-    w.__on = true;
-    const tick = () => {
-      const past = Math.max(
-        sc.scrollTop - end,
-        sc.scrollHeight - sc.clientHeight - end,
-      );
-      if (past > w.__past) {
-        w.__past = past;
-        const room = sc.querySelector<HTMLElement>("[data-scroll-room]");
-        (w as unknown as { __why: string }).__why =
-          `top ${sc.scrollTop - end}, height ${sc.scrollHeight - sc.clientHeight - end}, room top ${room?.style.top ?? "none"}`;
-      }
-      if (w.__on) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    w.__frames = 0;
+    // Every painted frame (after-layout's painted-frame watch): measured in
+    // its rendering step after the owner's write, handed over after paint.
+    w.__stop = w.__equinPaintedFrames.watch(
+      () => ({
+        top: sc.scrollTop,
+        height: sc.scrollHeight - sc.clientHeight,
+        roomTop:
+          sc.querySelector<HTMLElement>("[data-scroll-room]")?.style.top ??
+          "none",
+      }),
+      (f) => {
+        w.__frames++;
+        const past = Math.max(f.top - end, f.height - end);
+        if (past > w.__past) {
+          w.__past = past;
+          w.__why = `top ${f.top - end}, height ${f.height - end}, room top ${f.roomTop}`;
+        }
+      },
+    );
   });
   for (let i = 0; i < 6; i++) {
     await page.mouse.wheel(0, NOTCH);
@@ -174,10 +185,13 @@ async function pastEnd(page: Page): Promise<{ px: number; why: string }> {
   return page.evaluate(() => {
     const w = window as unknown as {
       __past: number;
-      __on: boolean;
+      __stop: () => void;
       __why?: string;
+      __frames: number;
     };
-    w.__on = false;
+    w.__stop();
+    // No frame handed over would pass with nothing judged.
+    if (w.__frames === 0) throw new Error("pastEnd: no painted frame watched");
     return { px: Math.round(w.__past), why: w.__why ?? "" };
   });
 }
@@ -221,7 +235,12 @@ async function up(page: Page): Promise<string[]> {
   return off;
 }
 
-async function run(label: string, newPage: () => Promise<Page>) {
+async function run(label: string, openPage: () => Promise<Page>) {
+  const newPage = async () => {
+    const page = await openPage();
+    await installPaintedFramesOnPage(page);
+    return page;
+  };
   const results: Record<string, Record<Stage, number>> = {
     down: {} as never,
     stream: {} as never,
