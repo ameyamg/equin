@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import {
+  createReaderWindow,
   listenForReaderInput,
-  READER_SETTLE_MS,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 import { isScrollOwned } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
 import { watchMutations } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
@@ -25,8 +25,6 @@ interface State {
    *  scroll event that offset fires (its own write, or the browser clamping
    *  the offset as the content shrank) is not the reader's. */
   settled: Map<HTMLElement, number>;
-  /** When the reader last acted in `box` (`reader-input`'s rule). */
-  inputAt: number;
   /** A press in `box` is held: everything it scrolls is the reader's. */
   pressed: boolean;
 }
@@ -67,7 +65,6 @@ export function useAnchorAcrossResize(
     width: -1,
     anchors: new Map(),
     settled: new Map(),
-    inputAt: -Infinity,
     pressed: false,
   });
 
@@ -76,22 +73,24 @@ export function useAnchorAcrossResize(
     const s = state.current;
     s.anchors.clear();
     s.settled.clear();
-    // A scroll within READER_SETTLE_MS of input, or under a held press, is
-    // the reader's even while the width is still moving (the sidebar's width
-    // transition).
+    // A scroll inside the reader window (`reader-input`'s rule: from input
+    // until a rendering update READER_SETTLE_MS later), or under a held
+    // press, is the reader's even while the width is still moving (the
+    // sidebar's width transition). Armed by input only, never by a scroll:
+    // this hook's own writes during a width change would keep it open.
+    const reader = createReaderWindow();
     const stopInput = listenForReaderInput(box, (input) => {
       if (input === "edit") return; // not a scroll
       s.pressed = input === "press" || (s.pressed && input !== "release");
-      s.inputAt = performance.now();
+      reader.arm();
     });
     const onScroll = (event: Event): void => {
       const scroller = event.target;
       if (!(scroller instanceof HTMLElement) || !box.contains(scroller)) return;
       const settled = s.settled.get(scroller);
       s.settled.delete(scroller);
-      const reader =
-        s.pressed || performance.now() - s.inputAt < READER_SETTLE_MS;
-      if (!reader) {
+      const readers = s.pressed || reader.open;
+      if (!readers) {
         if (settled === scroller.scrollTop) return;
         // Not at the width the anchors were taken at: the change is being
         // delivered, and the anchor from before it is the one to keep.
@@ -134,6 +133,7 @@ export function useAnchorAcrossResize(
     return () => {
       stopWatching();
       stopInput();
+      reader.reset();
       box.removeEventListener("scroll", onScroll, options);
     };
   }, [box, anchorAttr]);

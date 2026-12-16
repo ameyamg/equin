@@ -129,8 +129,10 @@ keep, read once | `offset` | `held`). **Only reader input and declared navigatio
 change it** (`step`): a press (what was pressed is the anchor, a press
 claim), `actOn(el)`, Enter / Space on a control, a reader scroll and its
 settle, `announceNavigation` (a drive), find, an edit (ends an offset
-restore only). A scroll event is the reader's under a held press, within
-`READER_SETTLE_MS` of input or of their last scroll, or during a drive;
+restore only). A scroll event is the reader's under a held press, inside
+the reader window (`createReaderWindow`, "Reader input" below: from input or
+their last scroll until a rendering update `READER_SETTLE_MS` later), or
+during a drive;
 **ours** when it lands where our last write left the offset (read back).
 Anything else only queues a look. An edit arms that window too, without
 being a scroll: the browser's scroll keeping the caret in view is the
@@ -425,9 +427,28 @@ rule, from the 2026-10-23 rebuttal table:
 
 `gesture`, `press`, `key` and `find` are "the reader scrolled"; `edit` is
 reported beside them so keys are classified in one place. Input moves nothing by itself: a click with no scroll after it changes
-nothing. A scroll is the reader's under a held press or within
-`READER_SETTLE_MS` (150) of input; the follower also extends that window on
-each of the reader's scrolls (momentum). Listeners observe in the capture
+nothing. A scroll is the reader's under a held press or inside the **reader
+window** (`createReaderWindow`): open from the input, re-armed by each of the
+reader's scrolls in the owner (momentum; not in `useAnchorAcrossResize`, whose
+own writes would keep it open), and closed only by a rendering update that runs
+once `READER_SETTLE_MS` (150) has passed — a timer, then an animation frame.
+A frame boundary, never a wall clock between an input and its own scroll
+event: the browser delivers that event at the next rendering update, however
+late it comes. In Playwright's WebKit on a loaded host the wheel was handled
+with `scrollTop` already moved and its scroll event came 300–410 ms later
+(frames at ~2.5 fps); read by the 150 ms clock it was nobody's, and the
+owner undid every notch (30 notches down left an owned list at 0;
+task-1797374219-g6rkgs). The update's scroll steps run before its frame
+callbacks, so the event that update delivers still finds the window open. A
+scroll key's scroll comes the same way; a scrollbar drag is a held press,
+its last scroll arming the window for the event that follows the release
+(the release and an announced navigation only schedule the settle,
+`settle()`, opening nothing). The owner,
+the follower (its mode) and `useAnchorAcrossResize` judge by it; the
+unowned reload restore and `PressedWatch` stop at the input itself (no
+window) and `BrowserHoldRelease` acts at the input. `e2e/wheel-delivery.ts`
+drives it in Chromium and WebKit, a 400 ms task after each wheel making
+the late update deterministic. Listeners observe in the capture
 phase and prevent nothing. Programmatic navigation is not input — the
 sanctioned funnels announce it (`announceNavigation`). It is a child plugin
 with no imports so `resize-anchor` (imported by ui-kit) can use it without the
@@ -768,8 +789,8 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `primitives/dom/after-layout.afterPaint`
     - `primitives/dom/after-layout.MutationChanges`
     - `primitives/dom/after-layout.watchMutations`
+    - `primitives/dom/auto-scroll/reader-input.createReaderWindow`
     - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
-    - `primitives/dom/auto-scroll/reader-input.READER_SETTLE_MS`
     - `primitives/dom/auto-scroll/reader-input.ReaderInput`
     - `primitives/dom/box-presence.generatesBox`
     - `primitives/dom/element-size.useResizeObserver`

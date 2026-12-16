@@ -38,8 +38,8 @@ import {
   useScrollerPlacement,
 } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import {
+  createReaderWindow,
   listenForReaderInput,
-  READER_SETTLE_MS,
   type ReaderInput,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
@@ -326,8 +326,13 @@ class Owner implements ScrollOwner {
    * how far the scroller itself moved since is the frame's `viewMoved`.
    */
   private viewTop: number | null = null;
-  /** A scroll before this time (performance.now) is the reader's. */
-  private readerUntil = -Infinity;
+  /**
+   * Whether a scroll now is the reader's (reader-input's window: open from
+   * their input or scroll until READER_SETTLE_MS has passed and a rendering
+   * update after it ran — never closed before the frame that delivers the
+   * input's own scroll event). Its close settles a drive.
+   */
+  private readonly reader = createReaderWindow(() => this.onReaderClosed());
   private pressHeld = false;
   /** A press claim a reconcile ended, until the next frame is painted. */
   private endedClaim: {
@@ -336,7 +341,6 @@ class Owner implements ScrollOwner {
     /** The position the ending gave: revived only while it still stands. */
     after: OwnerState<Element>["position"];
   } | null = null;
-  private settleTimer: ReturnType<typeof setTimeout> | null = null;
   /** Intents decided at the next read (they need a rest sight), in arrival order. */
   private readonly pending = new Set<"settle" | "unfollow" | "edit">();
   /** Bumped at detach: a read queued before it writes nothing after it. */
@@ -435,7 +439,7 @@ class Owner implements ScrollOwner {
       listenForReaderInput(s, (input, e) => this.onInput(input, e)),
       listenForNavigation(s, () => {
         this.intent({ t: "navigate" });
-        this.scheduleSettle();
+        this.reader.settle();
       }),
       watchMutations(
         s,
@@ -475,8 +479,6 @@ class Owner implements ScrollOwner {
     this.queued = false;
     if (this.frame !== null) cancelAnimationFrame(this.frame);
     this.frame = null;
-    if (this.settleTimer !== null) clearTimeout(this.settleTimer);
-    this.settleTimer = null;
     const s = this.scroller;
     if (this.anchoring !== null) s.style.overflowAnchor = this.anchoring;
     this.anchoring = null;
@@ -495,7 +497,7 @@ class Owner implements ScrollOwner {
     this.pending.clear();
     this.motions.clear();
     this.pressHeld = false;
-    this.readerUntil = -Infinity;
+    this.reader.reset();
     this.lastWritten = null;
     this.unmoved = null;
     this.restoreEnd = null;
@@ -610,20 +612,20 @@ class Owner implements ScrollOwner {
         // kept in view as they type) is theirs, not one to undo. Except at
         // the end of a follower: typing never leaves the end (the old
         // follower ignored edits).
-        if (this.state.position.kind !== "end") this.arm(now);
+        if (this.state.position.kind !== "end") this.arm();
         this.queue();
         return;
       case "find":
         this.intent({ t: "find" });
-        this.arm(now);
+        this.arm();
         return;
       case "release":
         this.pressHeld = false;
-        this.scheduleSettle();
+        this.reader.settle();
         return;
       case "press": {
         this.pressHeld = true;
-        this.arm(now);
+        this.arm();
         const t = e.target;
         const el =
           t instanceof Element ? t : t instanceof Node ? t.parentElement : null;
@@ -639,7 +641,7 @@ class Owner implements ScrollOwner {
       }
       case "gesture":
       case "key":
-        this.arm(now);
+        this.arm();
         return;
     }
   }
@@ -661,7 +663,7 @@ class Owner implements ScrollOwner {
    */
   private onFocusIn(): void {
     if (this.state.position.kind === "end") return;
-    this.arm(performance.now());
+    this.arm();
   }
 
   /**
@@ -709,27 +711,21 @@ class Owner implements ScrollOwner {
     });
   }
 
-  private arm(now: number): void {
-    this.readerUntil = now + READER_SETTLE_MS;
-    this.scheduleSettle();
+  private arm(): void {
+    this.reader.arm();
   }
 
-  /** The drive settles after READER_SETTLE_MS with no input or scroll. */
-  private scheduleSettle(): void {
-    if (this.settleTimer !== null) clearTimeout(this.settleTimer);
-    this.settleTimer = setTimeout(() => {
-      this.settleTimer = null;
-      if (this.pressHeld) return; // the release schedules it again
-      if (this.state.drive === null) return;
-      this.pending.add("settle");
-      this.queue();
-    }, READER_SETTLE_MS);
+  /** The reader's window closed: a drive settles (no input, no scroll). */
+  private onReaderClosed(): void {
+    if (this.pressHeld) return; // the release arms it again
+    if (this.state.drive === null) return;
+    this.pending.add("settle");
+    this.queue();
   }
 
   private onScroll(): void {
     const s = this.scroller;
     const top = s.scrollTop;
-    const now = performance.now();
     const half = 0.5 / (window.devicePixelRatio || 1);
     const ours =
       this.lastWritten !== null && Math.abs(top - this.lastWritten) <= half;
@@ -738,15 +734,14 @@ class Owner implements ScrollOwner {
     if (ours) return;
     // During a drive every scroll we did not write is the reader's (a
     // navigation's own scroll events, momentum after the input).
-    if (this.pressHeld || now < this.readerUntil || this.state.drive !== null) {
+    if (this.pressHeld || this.reader.open || this.state.drive !== null) {
       this.lastWritten = null;
       this.intent({
         t: "reader-scroll",
         geometry: this.geometry(viewOf(s)),
         movedDown: top > prev,
       });
-      this.readerUntil = now + READER_SETTLE_MS;
-      this.scheduleSettle();
+      this.reader.arm();
       return;
     }
     // A scroll no reader input explains (a clamp, the browser's anchoring,

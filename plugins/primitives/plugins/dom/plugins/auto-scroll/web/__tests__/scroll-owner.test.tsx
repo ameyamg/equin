@@ -1,6 +1,6 @@
 import { act, Activity } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdScrollRoom } from "../hold-scroll-room";
 import { keepInPlace } from "../keep-in-place";
 import {
@@ -413,6 +413,78 @@ describe("end mode: the stick-to-bottom follower (plan task 10)", () => {
     first.stop();
     expect(() => owner.follow()).not.toThrow();
   });
+});
+
+describe("a reader scroll whose event comes late (WebKit: at the next rendering update)", () => {
+  // Measured in Playwright's WebKit: the wheel is handled with scrollTop
+  // already moved, and its scroll event comes at the next rendering update,
+  // 300–400 ms later. Judged by wall clock (150 ms) the owner read it as
+  // nobody's and undid every notch (task-1797374219-g6rkgs).
+  // The clock is faked too, so the wall-clock rule this replaced sees the
+  // 400 ms pass (and fails the first assertion).
+  let frames = new Map<number, FrameRequestCallback>();
+  let nextFrame = 1;
+  const realRaf = window.requestAnimationFrame;
+  const realCaf = window.cancelAnimationFrame;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    frames = new Map();
+    window.requestAnimationFrame = (cb) => {
+      frames.set(nextFrame, cb);
+      return nextFrame++;
+    };
+    window.cancelAnimationFrame = (id) => {
+      frames.delete(id);
+    };
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    window.requestAnimationFrame = realRaf;
+    window.cancelAnimationFrame = realCaf;
+  });
+
+  /** The update's scroll steps (the scroll event), then its frame callbacks. */
+  async function renderingUpdate(scrolled: boolean): Promise<void> {
+    if (scrolled) scroller.dispatchEvent(new Event("scroll"));
+    const due = [...frames.values()];
+    frames = new Map();
+    for (const cb of due) cb(performance.now());
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+
+  for (const [input, fire] of [
+    [
+      "a wheel notch",
+      () => scroller.dispatchEvent(new Event("wheel", { bubbles: true })),
+    ],
+    [
+      "a scroll key",
+      () =>
+        document.body.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "PageDown", bubbles: true }),
+        ),
+    ],
+  ] as const)
+    it(`${input} then a 400 ms frame: its scroll is the reader's, kept`, async () => {
+      top = 100;
+      renderRows();
+      await act(async () => {
+        await Promise.resolve();
+      });
+      fire();
+      scroller.scrollTop = 300;
+      vi.advanceTimersByTime(400);
+      await renderingUpdate(true);
+      expect(scroller.scrollTop).toBe(300);
+      // A later scroll nothing explains is still undone.
+      vi.advanceTimersByTime(400);
+      await renderingUpdate(false);
+      scroller.scrollTop = 500;
+      await renderingUpdate(true);
+      expect(scroller.scrollTop).toBe(300);
+    });
 });
 
 describe("the browser's own scrolls the reader asked for", () => {

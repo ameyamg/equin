@@ -136,6 +136,24 @@ is the rule `useStickyScroll` reached in
 `research/2026-10-23-global-sticky-scroll-input-driven-intent.md`, made
 general.
 
+**2026-12-16: the window ends at a frame boundary, not on a clock.** "A
+scroll within 150 ms of input is the reader's" assumed a scroll event comes
+within 150 ms of the input that caused it. WebKit delivers it at the next
+rendering update, however late: in Playwright's WebKit on a loaded host the
+wheel was handled with `scrollTop` already moved and its scroll event came
+300–410 ms later, so the owner undid every notch (30 notches down left an
+owned list at 0). Chromium dispatches wheel input aligned to its frames and
+never showed it, even with a 400 ms task after each wheel. Now a scroll
+event is the reader's when reader input (or their scroll) happened since the
+last rendering update that ran once `READER_SETTLE_MS` had passed:
+reader-input's `createReaderWindow`, shared by the owner (its follower mode
+included) and `useAnchorAcrossResize`. `PressedWatch` and the unowned reload
+restore stop at the input itself and needed nothing. Pinned by
+`reader-window.test.ts` and the owner's 400 ms-frame cases (red on the old
+rule), and in a browser by `auto-scroll/e2e/wheel-delivery.ts`. With a
+400 ms task after each wheel there, WebKit's owned list stayed at 0 against
+500 unowned.
+
 ### 6. Browser anchoring has one switch
 
 Changed from my first proposal after review. The browser's anchoring is the
