@@ -1,5 +1,4 @@
 import { LEGACY_IDS } from "@plugins/framework/plugins/product-name/core";
-import { assertNotOwned } from "./scroll-owner";
 import {
   createElement,
   useCallback,
@@ -17,33 +16,16 @@ import {
 } from "@plugins/primitives/plugins/dom/plugins/web-storage/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { useInView } from "@plugins/primitives/plugins/dom/plugins/in-view/web";
-import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { BottomSentinel } from "./internal/bottom-sentinel";
-import { scrollChildIntoView } from "./scroll-child-into-view";
-import { FOLLOW_MOTION_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/follow-motion/core";
 import { findViewAnchor } from "./internal/view-anchor";
-import { claimBottomPin, releaseBottomPin } from "./internal/bottom-pin";
-import { listenForNavigation } from "./announce-navigation";
+import { markFollows, markKept, followerMoved } from "./scroller-marks";
+import { ownerOfScroller, type FollowHandle } from "./scroll-owner";
 import {
-  listenForReaderInput,
-  READER_SETTLE_MS,
-  type ReaderInput,
-} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
-import {
-  followerMoved,
-  joinReloadRestore,
-  markFollows,
-  markKept,
-} from "./scroller-marks";
-import {
-  distanceToBottom,
   resolveRestore,
   sentinelObserverOptions,
-  step,
   type PersistedMode,
-  type ScrollMode,
-  type StickySignal,
-} from "./internal/sticky-scroll-machine";
+} from "./internal/sticky-persist";
+import type { FollowMode } from "./internal/scroll-owner-machine";
 
 /** Opt-in restoration of the reading position across reloads and remounts. */
 export interface StickyScrollPersist {
@@ -66,7 +48,6 @@ export interface StickyScrollPersist {
    * nothing else is on screen — content pinned with `position: sticky` (a
    * transcript's turn header) stays on screen through its whole section, so
    * saving it would restore to the section's start, not the row being read.
-   * Same meaning as `KeepAnchorAcross`'s `weakAttr`.
    */
   weakAttr?: string;
 }
@@ -85,7 +66,7 @@ export interface UseStickyScrollOptions {
 }
 
 export interface StickyScrollHandle {
-  /** Attach to the scrolling viewport (`overflow: auto`). */
+  /** Attach to the scrolling viewport: a `<Scroll own>` (the scroll owner's). */
   scrollRef: React.RefObject<HTMLDivElement | null>;
   /**
    * Render as the **last child** of that viewport. Misplacing it throws at
@@ -132,27 +113,19 @@ const positionStore = defineStore<PersistedMode>({
 const PERSIST_DEBOUNCE_MS = 150;
 
 /**
- * Stick-to-bottom streaming, as an *intent* the user sets rather than a state
- * the hook infers.
+ * Stick-to-bottom streaming: the scroll owner's END mode
+ * (`scrollOwnerOf(el).follow()`), on a `<Scroll own>`.
  *
- * You are following until YOU scroll away — reader input (`reader-input`:
- * wheel, touch, a pointer down in the scroller, a scroll key, find) or a navigation you asked for
- * (`announceNavigation`, called by every sanctioned scroll funnel) — and your
- * scroll settles away from the bottom. Stopping within the threshold on the
- * way down, or coming back to it, follows again; any scroll up parks. Everything else — content settling,
- * reflow, images loading, new messages arriving, the browser clamping or
- * anchoring, a compensation keeping a row in place — only ever *carries out*
- * that standing intent: a scroll no reader input explains is put back at the
- * bottom.
- *
- * That inversion is what fixes the three defects the previous design had:
- * position was written before late layout settled, "am I at the bottom?" was
- * cached and only refreshed by scroll events (so it stayed wrong once content
- * grew), and consumers had to remember to call `scrollIfPinned()` from an effect
- * keyed on content length.
- *
- * See `internal/sticky-scroll-machine.ts` for the policy and the argument for
- * why this cannot reproduce the reflow bug that removed the old `ResizeObserver`.
+ * You are following until YOU scroll away — reader input or a navigation you
+ * asked for, settling away from the bottom; the owner decides that
+ * (`internal/scroll-owner-machine.ts`, its `follow` / `reader-scroll` /
+ * `settle` rules). Everything else — content settling, reflow, new messages,
+ * the browser clamping or anchoring, a `focus()` — only carries out that
+ * standing intent: the owner's reconcile writes the end while following, and
+ * keeps the row on screen (an anchor) while parked. This hook is wiring: the
+ * bottom sentinel (one more trigger for the owner's reconcile), the
+ * following flag, `followKey`, the persisted reading position and the
+ * scroller's follower marks.
  */
 export function useStickyScroll(
   opts: UseStickyScrollOptions = {},
@@ -161,39 +134,23 @@ export function useStickyScroll(
   const positions = useStore(positionStore);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
-
-  // The sentinel node lands in *state*, not a ref, via a callback ref. Two
-  // reasons, and the second is the real one:
-  //  - the effects that need it (the observer, the mount restore) can simply
-  //    depend on it, instead of reading a ref and hoping about ordering;
-  //  - `react-hooks/refs` rightly refuses to let anything ref-shaped be passed
-  //    to a component during render, and a state setter is not ref-shaped.
-  // The one extra render happens during commit, before paint, so nothing flashes.
+  // The sentinel node lands in state (a callback ref): the effects that need
+  // it depend on it, and `react-hooks/refs` refuses a ref-shaped value
+  // passed to a component during render.
   const [sentinelEl, setSentinelEl] = useState<HTMLDivElement | null>(null);
 
-  // `mode` is the source of truth and lives in a ref: it is written from a
-  // scroll listener and an IntersectionObserver, neither of which should cost a
-  // render. Only the boolean projection is state, and only flips when following
-  // actually changes — so scrolling around while parked re-renders nothing.
-  const modeRef = useRef<ScrollMode>({ kind: "following" });
   const [isFollowing, setIsFollowing] = useState(true);
-
-  // What we last wrote, read back after the write so clamping is accounted for.
-  // Any scroll landing anywhere else is, by definition, not ours.
-  const lastWrittenTopRef = useRef<number | null>(null);
+  /** The owner's follow mode now (a ref: read by the marks and persist). */
+  const modeRef = useRef<FollowMode>("following");
+  const handleRef = useRef<FollowHandle | null>(null);
 
   const persistRef = useLatestRef(persist);
   const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const writeToBottom = useCallback((el: HTMLDivElement) => {
-    el.scrollTop = el.scrollHeight;
-    lastWrittenTopRef.current = el.scrollTop;
-  }, []);
-
   const persistNow = useCallback(() => {
     const cfg = persistRef.current;
     if (!cfg) return;
-    if (modeRef.current.kind === "following") {
+    if (modeRef.current === "following") {
       positions.write(cfg.key, { kind: "following" });
       return;
     }
@@ -215,165 +172,95 @@ export function useStickyScroll(
   const schedulePersist = useCallback(() => {
     if (!persistRef.current) return;
     if (persistTimerRef.current !== null) clearTimeout(persistTimerRef.current);
-    // Trailing-edge debounce, not a poll: scrolling emits events at input
-    // frequency and each one would otherwise be a localStorage write.
+    // Trailing-edge debounce: a mode change can come at scroll frequency.
     persistTimerRef.current = setTimeout(() => {
       persistTimerRef.current = null;
       persistNow();
     }, PERSIST_DEBOUNCE_MS);
   }, [persistNow]);
 
-  /**
-   * Hand the position to whoever owns it.
-   *
-   * While following we own it, and the browser's scroll anchoring must stand
-   * down: as rows above grow (shiki, images), anchoring holds the *reading*
-   * position, which silently walks the surface away from the bottom and strands
-   * the follow loop hundreds of px short. While parked the browser owns it, and
-   * `auto` is exactly what keeps the user's row still through the same reflow —
-   * for free, with no JS.
-   *
-   * The previous design had this toggle and was right to; its bug was that
-   * "pinned" was a stale guess, so it disabled anchoring for readers too.
-   *
-   * The same toggle claims the bottom pin, which stands this plugin's own
-   * anchoring (`KeepAnchorAcross`) down the same way — see `bottom-pin.ts`.
-   */
-  const applyAnchoring = useCallback(
-    (following: boolean) => {
-      const el = scrollRef.current;
-      if (!el) return;
-      el.style.overflowAnchor = following ? "none" : "auto";
-      if (following) claimBottomPin(el, () => writeToBottom(el));
-      else releaseBottomPin(el);
-    },
-    [writeToBottom],
-  );
-
-  const applyMode = useCallback(
-    (next: ScrollMode) => {
-      const wasFollowing = modeRef.current.kind === "following";
-      const moved = modeRef.current.kind !== next.kind;
-      modeRef.current = next;
-      const nowFollowing = next.kind === "following";
-      if (wasFollowing !== nowFollowing) {
-        setIsFollowing(nowFollowing);
-        applyAnchoring(nowFollowing);
-      }
-      // The scroller's reload keep saves an offset only while parked.
-      if (moved && scrollRef.current) followerMoved(scrollRef.current);
-      schedulePersist();
-    },
-    [schedulePersist, applyAnchoring],
-  );
-
-  /** Feed the machine one signal and carry out what it says. */
-  const dispatch = useCallback(
-    (signal: StickySignal) => {
-      const el = scrollRef.current;
-      if (!el) return;
-      const { mode, action } = step(modeRef.current, signal, threshold);
-      if (mode.kind !== modeRef.current.kind) applyMode(mode);
-      if (action === "scroll-to-bottom") writeToBottom(el);
-    },
-    [applyMode, threshold, writeToBottom],
-  );
-
-  // ---- mount: assert placement, then restore -------------------------------
+  // ---- mount: assert placement, follow, restore ---------------------------
+  const thresholdRef = useLatestRef(threshold);
+  const schedulePersistRef = useLatestRef(schedulePersist);
+  /** The persisted position is put back once per mount, not per effect run. */
   const restoredRef = useRef(false);
   useLayoutEffect(() => {
-    // Waits for the sentinel to attach (one commit), then runs exactly once.
-    if (restoredRef.current || !sentinelEl) return;
+    if (!sentinelEl) return;
     const el = scrollRef.current;
-    if (el) assertNotOwned(el, "useStickyScroll");
-    const sentinel = sentinelEl;
-    // Fail loudly: a forgotten or misplaced sentinel would otherwise present as
-    // "this surface just never follows", which is invisible in a consumer with
-    // no jump-to-bottom affordance.
-    if (!el) {
+    // Fail loudly: a forgotten or misplaced sentinel would otherwise present
+    // as "this surface just never follows".
+    if (!el)
       throw new Error(
         "useStickyScroll: scrollRef must be attached to the scroll container. " +
           "Render {bottomSentinel} as the last child of that same element.",
       );
-    }
-    restoredRef.current = true;
-    if (sentinel.parentElement !== el || sentinel !== el.lastElementChild) {
+    if (sentinelEl.parentElement !== el || sentinelEl !== el.lastElementChild)
       throw new Error(
         "useStickyScroll: bottomSentinel must be the LAST child of the scroll " +
           "container. Anything rendered after it would sit below the bottom marker, " +
           "so the surface would stop following short of the true end.",
       );
-    }
+    // The owner is attached by now: its marker is inside the scroller, and a
+    // child's layout effect runs before this one.
+    const owner = ownerOfScroller(el);
+    if (owner === undefined)
+      throw new Error(
+        "useStickyScroll: the scroller must be owned by the scroll owner — render it as `<Scroll own>` (the follower is the owner's end mode).",
+      );
+    const onMode = (mode: FollowMode) => {
+      const moved = modeRef.current !== mode;
+      modeRef.current = mode;
+      setIsFollowing(mode === "following");
+      // The scroller's reload keep saves an offset only while parked.
+      if (moved) followerMoved(el);
+      schedulePersistRef.current();
+    };
+    // Starts at the end — or parked, joining a reload restore the
+    // scroller's keep holds (a follower that does not persist leaves the
+    // reader's place across a reload to the keep). Run again (the scroller
+    // hidden and shown, StrictMode), a parked follower stays where it is.
+    const handle = owner.follow({
+      threshold: thresholdRef.current,
+      onMode,
+      at:
+        restoredRef.current && modeRef.current !== "following" ? "here" : "end",
+    });
+    handleRef.current = handle;
 
     const cfg = persistRef.current;
-    const read = cfg ? positions.read(cfg.key) : null;
-    const saved = read?.kind === "value" ? read.value : null;
-    const outcome = resolveRestore(saved, (key) =>
-      cfg
-        ? el.querySelector<HTMLElement>(
-            `[${cfg.anchorAttr}="${CSS.escape(key)}"]`,
-          )
-        : null,
-    );
-
-    if (outcome.kind === "anchored") {
-      modeRef.current = { kind: "anchored" };
-      setIsFollowing(false);
-      applyAnchoring(false);
-      if (outcome.offset === undefined) {
-        scrollChildIntoView(el, outcome.el, { block: "start" });
+    if (cfg && !restoredRef.current) {
+      // A persisting follower keeps the row being read itself.
+      const read = positions.read(cfg.key);
+      const saved = read.kind === "value" ? read.value : null;
+      const outcome = resolveRestore(saved, (key) =>
+        el.querySelector<HTMLElement>(
+          `[${cfg.anchorAttr}="${CSS.escape(key)}"]`,
+        ),
+      );
+      if (outcome.kind === "anchored") {
+        // The row's top back where it was on screen (pinned headers
+        // included): the owner holds it there as content settles above.
+        owner.restoreRow(outcome.el, outcome.offset ?? 0);
       } else {
-        // Put the row's top back exactly where it was on screen, so the view
-        // (pinned headers included) is the one the reader left.
-        const viewTop = el.getBoundingClientRect().top;
-        el.scrollTop +=
-          outcome.el.getBoundingClientRect().top - viewTop - outcome.offset;
+        // The row this named is gone (filter set changed, transcript
+        // compacted, a key-scheme change): drop the stale record so it
+        // cannot keep failing, and follow.
+        if (outcome.kind === "missing") positions.remove(cfg.key);
+        handle.jump();
       }
-      lastWrittenTopRef.current = el.scrollTop;
-      return;
     }
-    // Not persisting, the reader's place across a reload is the scroller's
-    // reload keep's (`<Scroll>` keeps by default): when it is putting back an
-    // offset saved while this was parked, start parked there instead of at
-    // the bottom. The keep writes the offset as content arrives; it ends when
-    // the reader takes over, and follows again if the keep gives it up.
-    if (!cfg && joinReloadRestore(el, () => dispatch({ t: "jump" }))) {
-      modeRef.current = { kind: "anchored" };
-      setIsFollowing(false);
-      // The browser's scroll anchoring is left to the keep: it stands it down
-      // while restoring and gives it back (`auto`, a parked reader's) after.
-      lastWrittenTopRef.current = null;
-      return;
-    }
-    if (outcome.kind === "missing" && cfg) {
-      // The row this named is gone (filter set changed, transcript compacted, a
-      // key-scheme change). Drop the stale record so it cannot keep failing, and
-      // fall back to the bottom.
-      positions.remove(cfg.key);
-    }
-    modeRef.current = { kind: "following" };
-    setIsFollowing(true);
-    applyAnchoring(true);
-    writeToBottom(el);
-    // Restore runs once per mount, guarded by restoredRef rather than by an
-    // empty dep array. The pane remounts per conversation (PaneResolveGuard
-    // keys on the route params), which is what makes a `resetKey` option
-    // unnecessary.
-  }, [
-    sentinelEl,
-    writeToBottom,
-    persistRef,
-    applyAnchoring,
-    positions,
-    dispatch,
-  ]);
+    restoredRef.current = true;
+    return () => {
+      handle.stop();
+      if (handleRef.current === handle) handleRef.current = null;
+    };
+    // Once per sentinel (a mount): the pane remounts per conversation.
+  }, [sentinelEl, positions, persistRef, thresholdRef, schedulePersistRef]);
 
   // ---- marks: a follower, kept when it persists ---------------------------
-  // What the dev loss detector reads (`scroller-marks.ts`): a follower at its
-  // bottom opens there after a reload anyway; a persisting one keeps the row
-  // being read. The scroller's reload keep reads the follower mark too: it
-  // stands down for a persisting follower, and keeps a parked reader's offset
-  // for one that does not.
+  // What the dev loss detector reads, and the scroller's reload keep: it
+  // stands down for a persisting follower, and keeps a parked reader's
+  // offset for one that does not.
   const persistKey = persist?.key;
   useEffect(() => {
     const el = scrollRef.current;
@@ -381,8 +268,8 @@ export function useStickyScroll(
     const unfollow = markFollows(el, {
       persists: persistKey !== undefined,
       stance: () => {
-        const kind = modeRef.current.kind;
-        return kind === "anchored" ? "parked" : kind;
+        const mode = modeRef.current;
+        return mode === "anchored" ? "parked" : mode;
       },
     });
     const unkeep =
@@ -393,206 +280,37 @@ export function useStickyScroll(
     };
   }, [sentinelEl, persistKey]);
 
-  // ---- the sensor ----------------------------------------------------------
-  // The getter carries the "no scroll container, no sensor" guard the effect used
-  // to spell out. Without it a missing container would resolve to a null root,
-  // and the observer would silently measure against the viewport instead.
+  // ---- the sentinel: one more look for the owner --------------------------
+  // The bottom leaving its margin is content the owner's other triggers may
+  // not have seen grow; it only queues a reconcile, which writes the end
+  // while following and nothing otherwise (sign-asymmetric: a taller reflow
+  // can only make the bottom LESS visible, and it decides nothing).
   useInView(
     () => (scrollRef.current && sentinelEl ? sentinelEl : null),
-    (entry) => {
-      // The follow loop: while following, anything that moves the content end
-      // off screen (a new message, an image loading, shiki resolving, a
-      // reflow) pulls us back down. Otherwise inert by construction — see
-      // followAction.
-      if (scrollRef.current)
-        dispatch({ t: "sentinel", visible: entry.isIntersecting });
+    () => {
+      const el = scrollRef.current;
+      if (el) ownerOfScroller(el)?.queue();
     },
     {
       root: scrollRef,
       ...sentinelObserverOptions(threshold),
-      deps: [sentinelEl, threshold, dispatch],
+      deps: [sentinelEl, threshold],
     },
   );
-
-  // ---- content resized while following: re-pin before paint ---------------
-  // The sentinel observer reports after a frame is painted, so content that
-  // grows between the mount restore and the first paint — rows a later commit
-  // fills in, a card's footer resolving — was drawn short of the bottom and
-  // snapped down a frame later (measured: ~500px on every transcript open).
-  // A ResizeObserver reports BEFORE paint. It only carries out the standing
-  // intent: while following it re-writes the bottom, and it never changes the
-  // mode, so a reader who is not following is never moved by it — the
-  // sign-blindness that retired the old size observer cannot reach them.
-  useResizeObserver(
-    () => {
-      const el = scrollRef.current;
-      return el && sentinelEl ? Array.from(el.children) : null;
-    },
-    () => {
-      const el = scrollRef.current;
-      if (el && modeRef.current.kind === "following") writeToBottom(el);
-    },
-    { debounce: false, deps: [sentinelEl, writeToBottom] },
-  );
-
-  // ---- content in motion: follow it frame by frame -------------------------
-  // The sentinel observer only fires once the content end has left its margin,
-  // so content that GROWS over an animation would be caught up in steps. While
-  // an element stamped FOLLOW_MOTION_ATTR animates, a following surface writes
-  // the bottom on every frame instead. Event-driven: the frame loop exists
-  // only between a stamped motion's start and its end.
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el || !sentinelEl) return;
-    const moving = new Set<Element>();
-    let frame = 0;
-    const tick = () => {
-      // A row unmounted mid-animation never sends its end event.
-      for (const target of moving)
-        if (!target.isConnected) moving.delete(target);
-      if (moving.size === 0) {
-        frame = 0;
-        return;
-      }
-      if (modeRef.current.kind === "following") writeToBottom(el);
-      frame = requestAnimationFrame(tick);
-    };
-    const onStart = (e: Event) => {
-      const target = e.target;
-      if (
-        !(target instanceof Element) ||
-        !target.hasAttribute(FOLLOW_MOTION_ATTR)
-      )
-        return;
-      moving.add(target);
-      if (frame === 0) frame = requestAnimationFrame(tick);
-    };
-    const onEnd = (e: Event) => {
-      if (e.target instanceof Element) moving.delete(e.target);
-    };
-    const starts = ["animationstart", "transitionrun"] as const;
-    const ends = [
-      "animationend",
-      "animationcancel",
-      "transitionend",
-      "transitioncancel",
-    ] as const;
-    for (const type of starts) el.addEventListener(type, onStart);
-    for (const type of ends) el.addEventListener(type, onEnd);
-    return () => {
-      for (const type of starts) el.removeEventListener(type, onStart);
-      for (const type of ends) el.removeEventListener(type, onEnd);
-      if (frame !== 0) cancelAnimationFrame(frame);
-    };
-  }, [sentinelEl, writeToBottom]);
-
-  // ---- intent: reader input arms, the reader's scroll settles -------------
-  // Only an ARMED scroll — one that lands within READER_SETTLE_MS of reader input or
-  // an announced navigation — is the reader's; while driving, every scroll is.
-  // Any other scroll is nobody's request and the machine puts a follower back
-  // at the bottom. Settling (no input, no scroll for READER_SETTLE_MS, the pointer
-  // up) ends the window and lets the machine decide where the reader stopped.
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el || !sentinelEl) return;
-    let armed = false;
-    let pointerDown = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let previousTop = el.scrollTop;
-    // How far the bottom was at the reader's last scroll: what settle judges.
-    let readerDistance = distanceToBottom(el);
-    let readerMovedDown = false;
-
-    const settle = () => {
-      timer = null;
-      armed = false;
-      dispatch({
-        t: "settle",
-        distance: readerDistance,
-        movedDown: readerMovedDown,
-      });
-    };
-    const restartSettle = () => {
-      if (timer !== null) clearTimeout(timer);
-      timer = pointerDown ? null : setTimeout(settle, READER_SETTLE_MS);
-    };
-    const arm = () => {
-      armed = true;
-      restartSettle();
-    };
-
-    const onScroll = () => {
-      const top = el.scrollTop;
-      const movedDown = top > previousTop;
-      previousTop = top;
-      const ours = top === lastWrittenTopRef.current;
-      const distance = distanceToBottom(el);
-      const reader = !ours && (armed || modeRef.current.kind === "driving");
-      if (reader) {
-        readerDistance = distance;
-        readerMovedDown = movedDown;
-        restartSettle();
-      }
-      dispatch({ t: "scroll", ours, armed, movedDown, distance });
-    };
-    const onReaderInput = (input: ReaderInput) => {
-      switch (input) {
-        case "find":
-          dispatch({ t: "find" });
-          return;
-        case "press":
-          pointerDown = true;
-          arm();
-          return;
-        case "release":
-          pointerDown = false;
-          if (armed) restartSettle();
-          return;
-        case "gesture":
-        case "key":
-          arm();
-          return;
-        case "edit":
-          // Typing keeps its caret in view without leaving the bottom.
-          return;
-      }
-    };
-
-    // An announced navigation hands the offset to the reader at once, not at
-    // its first scroll event: the size observer runs before that event, and
-    // a write of the bottom from it would cancel or undo the navigation. One
-    // that moves nothing settles where it is — at the bottom, following again.
-    const onNavigate = () => {
-      readerDistance = distanceToBottom(el);
-      readerMovedDown = false;
-      dispatch({ t: "navigate" });
-      arm();
-    };
-
-    const unlisten = listenForNavigation(el, onNavigate);
-    const unlistenInput = listenForReaderInput(el, onReaderInput);
-    el.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      unlisten();
-      unlistenInput();
-      el.removeEventListener("scroll", onScroll);
-      if (timer !== null) clearTimeout(timer);
-    };
-  }, [sentinelEl, dispatch]);
 
   // ---- explicit re-assertions ---------------------------------------------
-  const followKeyFirstRunRef = useRef(true);
+  // Compared with the value last seen, never a first-run flag: an effect
+  // run again with the same key (an <Activity> shown again, StrictMode)
+  // is no act of the user's, and must not jump a parked reader.
+  const followKeySeenRef = useRef(followKey);
   useEffect(() => {
-    if (followKeyFirstRunRef.current) {
-      followKeyFirstRunRef.current = false;
-      return;
-    }
-    dispatch({ t: "follow-key" });
-  }, [followKey, dispatch]);
+    if (Object.is(followKeySeenRef.current, followKey)) return;
+    followKeySeenRef.current = followKey;
+    handleRef.current?.jump();
+  }, [followKey]);
 
-  // Instant, deliberately: own writes are told apart from the reader's by the
-  // offset they leave, and a smooth scroll's intermediate offsets match none.
-  const jumpToBottom = useCallback(() => dispatch({ t: "jump" }), [dispatch]);
+  // Instant: the owner writes the end in its next reconcile.
+  const jumpToBottom = useCallback(() => handleRef.current?.jump(), []);
 
   // ---- flush on unmount ----------------------------------------------------
   useEffect(() => {

@@ -10,7 +10,6 @@ import {
 } from "react";
 import {
   JumpToBottomButton,
-  KeepAnchorAcross,
   scrollToTop,
   useStickyScroll,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
@@ -49,9 +48,6 @@ import {
  * landing mounts them all in one commit (~1.1 ms a row measured, 2026-12-02).
  */
 const OPENING_GAP_ROWS = 300;
-
-/** The anchor's change key while seeking: constant, so nothing is anchored. */
-const SEEKING = Symbol("seeking");
 
 /** The prompt of the turn a window opens inside, which lies before it. */
 interface OpeningPrompt {
@@ -509,8 +505,8 @@ function TranscriptViewInner({
   );
 
   // Seeking: go to the top, where the sentinel loads older pages — and back to
-  // it after each page lands, since the browser's own scroll anchoring (the
-  // parked reader's, `useStickyScroll`) holds the old first row in place.
+  // it after each page lands, since the scroller's owner holds the old first
+  // row in place (a follower's top is a row, never the start).
   useEffect(() => {
     if (seeking) scrollToTop(scrollRoot.current);
   }, [seeking, events.length]);
@@ -525,6 +521,7 @@ function TranscriptViewInner({
           word wraps rather than overflowing. */}
       <Scroll
         bleed
+        own
         ref={attachScroll}
         data-pane-scroll
         className={`h-full transition-opacity ${dimmed ? "opacity-50" : ""}`}
@@ -535,22 +532,11 @@ function TranscriptViewInner({
             the scroller, so an `empty` that grows (`growClass()`) can centre
             itself in the pane rather than sit on its first line. */}
         <div ref={topSentinel} />
-        {/* Older events land ABOVE the reader: the anchor keeps the row they
-            are looking at where it is, keyed by the first loaded row. A row in
-            a pinned prompt is a last resort — it does not move when content is
-            inserted above it. With no rows the region fills the pane, so an
-            `empty` that grows can centre. */}
-        <KeepAnchorAcross
-          changeKey={seeking ? SEEKING : (ids?.[0] ?? events.length)}
-          anchorAttr="data-event-key"
-          weakAttr="data-pinned-header"
-          // Real rows, no windowing: the rows are ~10–20% of an open's main-thread cost (e2e/open-split.ts, 2026-11-18).
-          // The browser's anchoring is what holds a parked reader — and a restored position — still while
-          // images and highlighting settle above them. While following,
-          // `useStickyScroll` turns it off on the scroller itself.
-          browserAnchoring
-          fill={visibleEvents.length === 0}
-        >
+        {/* Older events land ABOVE the reader: the scroller's owner keeps
+            the row they are looking at where it is (its anchor at rest, the
+            first row on screen; a follower's top included). With no rows the
+            region fills the pane, so an `empty` that grows can centre. */}
+        <div className={visibleEvents.length === 0 ? "h-full" : undefined}>
           <Stack
             gap="sm"
             className="mx-auto min-h-full max-w-reading break-words p-sm pb-2xl"
@@ -570,7 +556,7 @@ function TranscriptViewInner({
             )}
             {children}
           </Stack>
-        </KeepAnchorAcross>
+        </div>
         {/* Must stay the last child: it marks the true end of the content. */}
         {bottomSentinel}
       </Scroll>

@@ -328,6 +328,7 @@ export function LogEntryList({
   return (
     <Scroll
       axis="y"
+      own
       fill={fill}
       ref={scrollRef}
       // `cn` (tailwind-merge) last, so a consumer's `max-h-*` really replaces

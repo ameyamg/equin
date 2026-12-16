@@ -91,12 +91,13 @@ name). So forgetting to keep a scroller cannot be written; opting out is
 
 - Only the vertical offset is kept, so an `axis="x"` scroller keeps nothing
   by default.
-- A stick-to-bottom follower (`useStickyScroll`) on the scroller: one that
-  persists keeps the reader's row itself and the keep stands down; one that
-  does not is kept by this keep — a parked reader's offset is saved, and a
-  reload opens the follower parked there; a reader at the bottom saves nothing
-  and still follows after the reload (auto-scroll's CLAUDE.md, "A follower
-  decides who keeps its scroller").
+- A stick-to-bottom follower (`useStickyScroll`, which needs `own`: it is
+  the scroll owner's end mode) on the scroller: one that persists keeps the
+  reader's row itself and the keep stands down; one that does not is kept by
+  this keep — a parked reader's offset is saved, and a reload opens the
+  follower parked there; a reader at the bottom saves nothing and still
+  follows after the reload (auto-scroll's CLAUDE.md, "A follower decides who
+  keeps its scroller").
 - A spread after the stamp (`{...props}`) carrying `keep` overrides it, as a
   written one would.
 - Tests run no build pass: there an unset `keep` keeps nothing; a test writes
@@ -171,7 +172,8 @@ on a build by surface-parts' `e2e/keyboard-scroll.ts`.
 - **`own`** — `y` / `both`: auto-scroll's scroll owner owns the scroller
   (`OwnedScrollRoom` rendered as its first child): one writer of its
   offset, what the reader pressed does not move. Default: true under
-  `OwnScrollersBelow`, else false. Kept across a reload like any
+  `OwnScrollersBelow`, else false. Required by `useStickyScroll` (the
+  follower is the owner's end mode). Kept across a reload like any
   `<Scroll>`: the keep hands the saved offset to the owner (its offset
   mode). Opt-in while the owner rolls out (`Compensates for: rollout`,
   plan task 11 drops it); see auto-scroll's CLAUDE.md, "The scroll owner".

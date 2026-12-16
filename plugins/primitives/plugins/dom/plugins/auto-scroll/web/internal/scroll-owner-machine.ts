@@ -3,8 +3,9 @@
  * scroller (`research/2026-12-15-global-single-scroll-owner.md`, "End state").
  *
  * Wired by `../scroll-owner.ts` (plan task 4), on scrollers that opt in. No
- * DOM, no React: the wiring measures, this decides. Mirrors `sticky-scroll-machine.ts`, which it
- * will replace (plan task 10: the follower becomes this machine's end mode).
+ * DOM, no React: the wiring measures, this decides. The stick-to-bottom
+ * follower (`useStickyScroll`) is its end mode, and the reload restore its
+ * offset mode (plan task 10).
  *
  * Two entry points, split on purpose:
  *
@@ -228,8 +229,14 @@ export type Intent<A> =
   | { t: "jump" }
   /** Put back a saved position (reload restore, a persisted parked row). */
   | { t: "restore"; position: RestoredPosition<A> }
-  /** The scroller starts following its end. */
-  | { t: "follow"; threshold: number }
+  /**
+   * The scroller starts following its end: at the end (`at: "end"`), unless
+   * a reload restore holds an offset — the reader left it parked there: it
+   * joins that restore, parked, and follows again once the reader asks for
+   * the end. `at: "here"` keeps the position the owner has (a follower that
+   * was parked, mounted again after its scroller was hidden).
+   */
+  | { t: "follow"; threshold: number; at: "end" | "here" }
   /** It stops; a follower at its end is anchored on what is on screen. */
   | { t: "unfollow"; sight: RestSight<A> }
   /**
@@ -398,7 +405,11 @@ export function step<A>(s: OwnerState<A>, intent: Intent<A>): OwnerState<A> {
       if (drive === null) return s;
       if (s.follow && drive.why !== "find" && endsFollowing(drive, s.follow))
         return toEnd(s);
-      return { ...s, drive: null, ...capture(intent.sight, s.room) };
+      return {
+        ...s,
+        drive: null,
+        ...capture(intent.sight, s.room, s.follow !== null),
+      };
     }
     case "navigate":
     case "find":
@@ -425,20 +436,21 @@ export function step<A>(s: OwnerState<A>, intent: Intent<A>): OwnerState<A> {
         press: null,
         room: null,
       };
-    case "follow":
-      return toEnd({
-        ...s,
-        follow: { threshold: Math.max(0, intent.threshold) },
-      });
+    case "follow": {
+      const follow = { threshold: Math.max(0, intent.threshold) };
+      return intent.at === "here" || s.position.kind === "offset"
+        ? { ...s, follow }
+        : toEnd({ ...s, follow });
+    }
     case "unfollow": {
       const next = { ...s, follow: null };
       return s.position.kind === "end"
-        ? { ...next, drive: null, ...capture(intent.sight, null) }
+        ? { ...next, drive: null, ...capture(intent.sight, null, false) }
         : next;
     }
     case "edit":
       return s.position.kind === "offset" && s.drive === null
-        ? { ...s, ...capture(intent.sight, null) }
+        ? { ...s, ...capture(intent.sight, null, s.follow !== null) }
         : s;
   }
 }
@@ -467,14 +479,20 @@ function endsFollowing(drive: Drive, follow: { threshold: number }): boolean {
   );
 }
 
-/** The position a settled reader leaves: the start at the top, else the chain's anchor. */
+/**
+ * The position a settled reader leaves: the start at the top, else the
+ * chain's anchor. A follower's top is no start: its content only grows at the
+ * end, and what arrives above is history paged in (a transcript's older
+ * events) — the row the reader is on stays, as anywhere else.
+ */
 function capture<A>(
   rest: RestSight<A>,
   room: number | null,
+  follower: boolean,
 ): Pick<OwnerState<A>, "position" | "room"> {
   const g = rest.geometry;
   const choice =
-    g.scrollTop <= halfDevicePx(g)
+    !follower && g.scrollTop <= halfDevicePx(g)
       ? null
       : chooseAnchor({ ...rest, pressed: null, opener: null });
   if (choice === null) return { position: { kind: "start" }, room: null };
@@ -779,9 +797,9 @@ export function holdsClaim<A>(s: OwnerState<A>): boolean {
 }
 
 /** The follower's three modes, as `useStickyScroll` names them. */
-export function followModeOf<A>(
-  s: OwnerState<A>,
-): "following" | "driving" | "anchored" {
+export type FollowMode = "following" | "driving" | "anchored";
+
+export function followModeOf<A>(s: OwnerState<A>): FollowMode {
   if (s.drive !== null) return "driving";
   return s.position.kind === "end" ? "following" : "anchored";
 }

@@ -1,12 +1,10 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 import { Sticky } from "@plugins/primitives/plugins/css/plugins/sticky/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import {
   announceNavigation,
-  findScrollParent,
-  keepInPlace,
+  scrollOwnerOf,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { useInView } from "@plugins/primitives/plugins/dom/plugins/in-view/web";
 import { revealElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
@@ -60,17 +58,15 @@ export function TurnSection({
   //
   // The expand is the reader's own action, so it is announced: a transcript
   // following its bottom hands the offset over rather than writing the bottom
-  // back over it. Collapsing re-pins it, and needs nothing.
+  // back over it. The reader acts on the prompt: the transcript's scroll
+  // owner keeps it where it is through the expand. Collapsing needs nothing.
   const setExpandedInPlace = useCallback((next: boolean) => {
     const el = ref.current;
-    if (!next || el === null) {
-      setExpanded(next);
-      return;
+    if (next && el !== null) {
+      announceNavigation(el);
+      scrollOwnerOf(el).actOn(el);
     }
-    announceNavigation(el);
-    keepInPlace(findScrollParent(el), el, () =>
-      flushSync(() => setExpanded(true)),
-    );
+    setExpanded(next);
   }, []);
 
   const expand = useMemo(

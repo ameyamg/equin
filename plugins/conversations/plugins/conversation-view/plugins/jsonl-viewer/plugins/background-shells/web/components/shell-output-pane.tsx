@@ -263,7 +263,7 @@ function OutputTail({
   const text = terminalText(tail);
   return (
     <div className={cn("relative min-h-0", growClass())}>
-      <Scroll axis="y" fill ref={scrollRef} className="h-full px-md py-sm">
+      <Scroll axis="y" own fill ref={scrollRef} className="h-full px-md py-sm">
         {truncated && <Muted>Showing the last 64 KB.</Muted>}
         {text.trim() === "" ? (
           <Muted>

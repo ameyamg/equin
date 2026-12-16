@@ -5,8 +5,9 @@
 `jsonlEvents` (`core/protocol.ts`) is a key-range-paged `liveValue` (query
 `{ id }`): rows `{ id, seq, event }`, newest first, 50 per page (sized to fill the viewport: every loaded event is a mounted row). A
 conversation opens on its latest events; `TranscriptView` loads older pages as
-the reader scrolls to the top (`older`, a top sentinel) and keeps the reader in
-place (`KeepAnchorAcross`). A change ships a keyed delta — an appended line is
+the reader scrolls to the top (`older`, a top sentinel); the reader stays in
+place because the transcript's scroller is owned (auto-scroll's scroll owner:
+a follower settled at the top anchors on its first row). A change ships a keyed delta — an appended line is
 one row, a tool result landing an upsert of its call — never the array. Read it
 through `useTranscriptWindow(conversationId)` (events oldest first, row ids, the
 window's `firstSeq`, the paging handles); `jsonlEvents.meta` answers what only
@@ -181,10 +182,10 @@ back.
   - Contributes:
     - `JsonlRowActions.Item` "timestamp" → `TimestampAction`
     - `JsonlRowActions.Item` "raw-json" → `RawJsonAction`
-  - Uses: 61 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 59 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/live-state` ×11
-    - `primitives/dom/auto-scroll` ×7
     - `conversations/conversation-view/pending-turn` ×6
+    - `primitives/dom/auto-scroll` ×5
     - `conversations/conversation-view/jsonl-viewer/row-actions` ×4
     - `conversations/conversation-view/jsonl-viewer/collapsible-card` ×2
     - `primitives/css/working-dots` ×2

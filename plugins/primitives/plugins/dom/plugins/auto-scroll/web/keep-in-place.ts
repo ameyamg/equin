@@ -1,4 +1,4 @@
-import { assertNotOwned } from "./scroll-owner";
+import { assertNotOwned, ownerOfScroller } from "./scroll-owner";
 
 /**
  * Run `change` — anything that re-lays-out `scroller`'s content (tiles resized,
@@ -10,13 +10,26 @@ import { assertNotOwned } from "./scroll-owner";
  * Synchronous on purpose: the anchor is measured before `change`, and again
  * after (forcing one layout), and the scroll lands before the next paint, so
  * no frame shows the jump.
+ *
+ * On a scroller the scroll owner owns, the owner keeps it: the reader acts on
+ * `anchor` (`actOn`), and nothing here writes. Compensates for: rollout — a
+ * call site that may sit in an owned scroller or not (the decision card's
+ * toggles: in a transcript, which is owned since the follower is the owner's
+ * end mode, and in the Decisions inbox, which is not yet); gone with
+ * keepInPlace at plan task 11 (task-1797374198-sf7e7t).
  */
 export function keepInPlace(
   scroller: HTMLElement,
   anchor: Element | null,
   change: () => void,
 ): void {
-  assertNotOwned(scroller, "keepInPlace");
+  const owner = ownerOfScroller(scroller);
+  if (owner !== undefined) {
+    if (anchor !== null && scroller.contains(anchor) && anchor !== scroller)
+      owner.actOn(anchor);
+    change();
+    return;
+  }
   const before = anchor?.getBoundingClientRect().top;
   change();
   if (!anchor || before === undefined || !anchor.isConnected) return;

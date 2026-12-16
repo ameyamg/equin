@@ -44,7 +44,7 @@ import {
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 import { SCROLL_OWNED_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
 import { listenForNavigation } from "./announce-navigation";
-import { keptUnowned, scrollerKeep } from "./scroller-marks";
+import { keptUnowned } from "./scroller-marks";
 import {
   scrollChildIntoView,
   type ScrollChildIntoViewOptions,
@@ -52,11 +52,13 @@ import {
 import {
   afterWrite,
   anchorAt,
+  followModeOf,
   halfDevicePx,
   holdsClaim,
   initialOwnerState,
   reconcile,
   step,
+  type FollowMode,
   type Frame,
   type Geometry,
   type Intent,
@@ -110,8 +112,13 @@ export interface ScrollOwner {
     attr: string,
     at: (key: string) => number | null,
   ): () => void;
-  /** End mode: the scroller follows its end until the reader leaves it. */
-  follow(options?: { threshold?: number }): FollowHandle;
+  /**
+   * End mode: the scroller follows its end until the reader leaves it
+   * (`useStickyScroll` is this, wired). `onMode` hears the follower's mode
+   * now and at every change. `at: "here"` keeps the position the owner has
+   * instead of going to the end (a parked follower mounted again).
+   */
+  follow(options?: FollowOptions): FollowHandle;
   /**
    * Offset mode: `px` is held as content arrives, until reader input (an
    * edit inside included). `onEnd` runs once when the hold ends by itself
@@ -119,6 +126,14 @@ export interface ScrollOwner {
    * never for the release. Returns the release.
    */
   restore(px: number, options?: { onEnd?: () => void }): () => void;
+}
+
+export interface FollowOptions {
+  /** Distance from the end (px) a reader stopping on the way down still follows. */
+  threshold?: number;
+  /** Told the follower's mode now, then at every change. */
+  onMode?: (mode: FollowMode) => void;
+  at?: "end" | "here";
 }
 
 export interface FollowHandle {
@@ -240,6 +255,9 @@ class Owner implements ScrollOwner {
   private stops: (() => void)[] = [];
   /** A held offset's `onEnd`, until it ends or is released. */
   private restoreEnd: (() => void) | null = null;
+  /** The follower's mode listener, and the mode it was last told. */
+  private onMode: ((mode: FollowMode) => void) | null = null;
+  private modeShown: FollowMode | null = null;
   private anchorShown: Element | null = null;
   /** The wiring's placement region follows the anchor. */
   private onAnchor: ((el: Element | null) => void) | null = null;
@@ -267,6 +285,8 @@ class Owner implements ScrollOwner {
 
   attach(): void {
     const s = this.scroller;
+    // A follower's stop() asked after an earlier detach must not carry over.
+    this.pending.clear();
     if (owners.has(s))
       throw new Error("scroll owner: this scroller already has an owner");
     if (
@@ -277,13 +297,14 @@ class Owner implements ScrollOwner {
       throw new Error(
         "scroll owner: the document's own scroller cannot be owned (its room marker would be a child of <html>); every app pane scrolls inside the page",
       );
-    // A writer that attached before the owner (a follower, a reload keep
-    // writing on its own) checked for an owner then, and found none: refused
-    // here instead. A reload keep that attached AFTER the owner hands its
-    // offset to the owner (`restore`) and writes nothing itself.
-    if (keptUnowned(s) || scrollerKeep(s).kind === "follows")
+    // A reload keep that attached before the owner checked for an owner
+    // then, found none, and writes on its own: refused here instead. One
+    // that attached AFTER the owner hands its offset to the owner
+    // (`restore`) and writes nothing itself. A follower is the owner's end
+    // mode (`follow`): it cannot be a writer of its own.
+    if (keptUnowned(s))
       throw new Error(
-        `scroll owner: this scroller is already ${keptUnowned(s) ? "kept across a reload by a keep writing on its own" : "a stick-to-bottom follower"} — one writer per scroller (the follower becomes the owner's end mode in plan task 10)`,
+        "scroll owner: this scroller is already kept across a reload by a keep writing on its own — one writer per scroller",
       );
     if (this.madeMarker) s.prepend(this.marker);
     else if (s.firstElementChild !== this.marker)
@@ -302,7 +323,14 @@ class Owner implements ScrollOwner {
     // not (declareLayoutMotion).
     s.addEventListener("transitionrun", onMotion);
     s.addEventListener("animationstart", onMotion);
+    const onFocus = () => this.onFocusIn();
+    s.addEventListener("focusin", onFocus);
+    const win = s.ownerDocument.defaultView;
+    const onHash = () => this.onHashChange();
+    win?.addEventListener("hashchange", onHash);
     this.stops.push(
+      () => s.removeEventListener("focusin", onFocus),
+      () => win?.removeEventListener("hashchange", onHash),
       () => s.removeEventListener("scroll", onScroll),
       () => s.removeEventListener("keydown", onKey, { capture: true }),
       () => s.removeEventListener("transitionrun", onMotion),
@@ -368,6 +396,8 @@ class Owner implements ScrollOwner {
     this.lastWritten = null;
     this.unmoved = null;
     this.restoreEnd = null;
+    this.onMode = null;
+    this.modeShown = null;
   }
 
   /** The first read: take the position the scroller already has. */
@@ -473,8 +503,10 @@ class Owner implements ScrollOwner {
       case "edit":
         this.pending.add("edit");
         // Not a scroll — but the scroll the browser makes for it (the caret
-        // kept in view as they type) is theirs, not one to undo.
-        this.arm(now);
+        // kept in view as they type) is theirs, not one to undo. Except at
+        // the end of a follower: typing never leaves the end (the old
+        // follower ignored edits).
+        if (this.state.position.kind !== "end") this.arm(now);
         this.queue();
         return;
       case "find":
@@ -515,6 +547,39 @@ class Owner implements ScrollOwner {
     if (!(t instanceof HTMLElement) || t === this.scroller) return;
     if (t.isContentEditable || t.matches("input, textarea, select")) return;
     this.act(t, performance.now());
+  }
+
+  /**
+   * The focus moved inside (Tab, a `focus()`): the browser scrolls the
+   * focused element into view, and that scroll is the reader's — never
+   * undone, except at the end of a follower, where nothing but reader
+   * scroll input leaves the end.
+   */
+  private onFocusIn(): void {
+    if (this.state.position.kind === "end") return;
+    this.arm(performance.now());
+  }
+
+  /**
+   * A fragment navigation (`#id`) to an element inside: a navigation the
+   * reader asked for. The browser's own jump may already have been read
+   * as nobody's (its scroll event can land before `hashchange`), so it is
+   * made again, announced.
+   */
+  private onHashChange(): void {
+    const doc = this.scroller.ownerDocument;
+    const hash = doc.defaultView?.location.hash ?? "";
+    if (hash.length < 2) return;
+    let id: string;
+    try {
+      id = decodeURIComponent(hash.slice(1));
+    } catch (err) {
+      if (err instanceof URIError) return; // not an id: nothing to reveal
+      throw err;
+    }
+    const target = doc.getElementById(id);
+    if (target === null || !this.scroller.contains(target)) return;
+    this.reveal(target, { block: "start" });
   }
 
   private act(el: Element, now: number): void {
@@ -587,6 +652,7 @@ class Owner implements ScrollOwner {
   private intent(intent: Intent<Element>): void {
     this.state = step(this.state, intent);
     this.noticeRestoreEnd();
+    this.noticeMode();
     this.syncAnchoring();
     this.queue();
     if (this.state.press !== null) this.loop();
@@ -680,6 +746,7 @@ class Owner implements ScrollOwner {
     const { state, write } = reconcile(this.state, frame);
     this.state = state;
     this.noticeRestoreEnd();
+    this.noticeMode();
     const position = state.position;
     const anchorTop =
       write?.kind === "top" && position.kind === "anchor"
@@ -765,6 +832,15 @@ class Owner implements ScrollOwner {
     end();
   }
 
+  /** The follower is told its mode when it changes. */
+  private noticeMode(): void {
+    if (this.onMode === null || this.state.follow === null) return;
+    const mode = followModeOf(this.state);
+    if (mode === this.modeShown) return;
+    this.modeShown = mode;
+    this.onMode(mode);
+  }
+
   private noticeAnchor(): void {
     const p = this.state.position;
     const el = p.kind === "anchor" ? p.target : null;
@@ -798,15 +874,54 @@ class Owner implements ScrollOwner {
     };
   }
 
-  follow({ threshold = 0 }: { threshold?: number } = {}): FollowHandle {
-    this.intent({ t: "follow", threshold });
+  follow({
+    threshold = 0,
+    onMode,
+    at = "end",
+  }: FollowOptions = {}): FollowHandle {
+    if (this.state.follow !== null) {
+      // A follower stopped and started again in one commit (an effect run
+      // again): its stop is not carried out yet.
+      if (!this.pending.has("unfollow"))
+        throw new Error("scroll owner: this scroller already has a follower");
+      this.pending.delete("unfollow");
+    }
+    this.onMode = onMode ?? null;
+    this.modeShown = null;
+    this.intent({ t: "follow", threshold, at });
+    const live = () => this.onMode === (onMode ?? null) && this.state.follow;
     return {
-      jump: () => this.intent({ t: "jump" }),
+      jump: () => {
+        if (live()) this.intent({ t: "jump" });
+      },
       stop: () => {
+        if (!live()) return;
+        this.onMode = null;
+        this.modeShown = null;
         this.pending.add("unfollow");
         this.queue();
       },
     };
+  }
+
+  /**
+   * A persisted reading position put back (`useStickyScroll({ persist })`):
+   * `el`'s top held `offset` px below the scroller's top as content settles
+   * around it — the reader's row, not an offset. Internal to auto-scroll.
+   */
+  restoreRow(el: HTMLElement, offset: number): void {
+    const s = this.scroller;
+    const view = viewOf(s);
+    const c = candidate(el, s, this.marker, view);
+    if (c === null) return;
+    const at = anchorAt(c);
+    this.intent({
+      t: "restore",
+      position: {
+        ...at,
+        wantedTop: offset + s.getBoundingClientRect().top - view.top,
+      },
+    });
   }
 
   restore(px: number, { onEnd }: { onEnd?: () => void } = {}): () => void {
@@ -821,7 +936,9 @@ class Owner implements ScrollOwner {
     return () => {
       if (this.restoreEnd !== token) return;
       this.restoreEnd = null;
-      // Ends a held offset as an edit would: anchored on what shows.
+      // Ends a held offset as an edit would: anchored on what shows (a
+      // follower parked on it stays parked there; the keep's effect runs
+      // again on a key change too, and the reader asked for no end).
       this.pending.add("edit");
       this.queue();
     };

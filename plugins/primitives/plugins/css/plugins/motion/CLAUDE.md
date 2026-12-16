@@ -126,8 +126,9 @@ component may carry the transition itself (`SheetContent`).
     as one, whatever the content's delays.
 - Nothing in it scrolls, focuses or reads the scroller: the camera is the
   viewer's.
-- While entering it carries `FOLLOW_MOTION_ATTR` (`dom/auto-scroll/follow-motion`), so a
-  stick-to-bottom surface glides with the opening.
+- A stick-to-bottom surface glides with the opening: its scroll owner follows
+  every frame of the slot's `grid-template-rows` animation (auto-scroll's
+  layout motion), with nothing stamped on the row.
 - Never under reduced motion.
 ## `useFlowMotion`
 

@@ -75,11 +75,18 @@ export function seen(el: Element, view: View): Seen<Element> {
   return { ref: el, top: r.top - view.top, bottom: r.bottom - view.top };
 }
 
-/** Not an anchor: no box of its own in the flow, or leaving. */
+/**
+ * Not an anchor: no box of its own in the flow, leaving, or a loader — an
+ * `aria-busy` box (every `primitives/loading` variant) stands in for content
+ * still to come and is replaced by it, so nobody keeps their place by it (a
+ * transcript's older-pages loader at the top: anchored on it, the page that
+ * replaced it handed over to the empty sentinel above and nothing held).
+ */
 function passedOver(el: Element, marker: Element | null): boolean {
   if (el === marker) return true;
   if (el.closest("[inert]") !== null) return true;
   if (el.getAttribute("aria-hidden") === "true") return true;
+  if (el.getAttribute("aria-busy") === "true") return true;
   return false;
 }
 
@@ -103,9 +110,9 @@ function* boxChildren(el: Element): Generator<Element> {
 
 /**
  * The first element on screen (rule 5): descending from the scroller, the
- * first child at each level that reaches into the viewport, until one starts
- * on screen or is a keyed row (a row is the unit a reader keeps their place
- * by). Skips the room marker, inert and aria-hidden boxes (a window's probe
+ * first child at each level that reaches into the viewport, until one is
+ * wholly on screen or is a keyed row (a row is the unit a reader keeps their
+ * place by). Skips the room marker, inert and aria-hidden boxes (a window's probe
  * and spacers, a leaving row) and boxes out of the flow (a pinned header).
  */
 export function firstOnScreen(
@@ -129,7 +136,13 @@ export function firstOnScreen(
     if (found === null) break;
     best = found;
     if (found.matches(KEYED)) break;
-    if (found.getBoundingClientRect().top >= view.top - 0.5) break;
+    // Fully on screen: it moves with whatever lands above it. Only partly
+    // (it starts above the view, or reaches past its bottom): descend, as the
+    // browser's own anchor selection does — a box that starts on screen but
+    // holds the content (a list's region at the top of its scroller) never
+    // moves when rows land inside it, above the one the reader looks at.
+    const r = found.getBoundingClientRect();
+    if (r.top >= view.top - 0.5 && r.bottom <= view.bottom + 0.5) break;
     level = found;
   }
   return best;

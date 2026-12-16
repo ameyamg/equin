@@ -137,49 +137,6 @@ export function watchFollower(
 }
 
 /**
- * Scrollers whose reload keep is putting a saved offset back now, each with
- * who must hear if the keep gives the restore up without the reader having
- * taken over ({@link joinReloadRestore}).
- */
-const restoring = new Map<HTMLElement, Set<() => void>>();
-
-/**
- * The reload keep starts putting `el`'s saved offset back. Returns the end:
- * `abandoned` when the keep stood down without the reader taking over (the
- * offset will not be put back after all).
- */
-export function beginReloadRestore(
-  el: HTMLElement,
-): (abandoned: boolean) => void {
-  const abandons = new Set<() => void>();
-  restoring.set(el, abandons);
-  return (abandoned) => {
-    if (restoring.get(el) !== abandons) return;
-    restoring.delete(el);
-    if (abandoned) for (const abandon of abandons) abandon();
-  };
-}
-
-/**
- * Whether `el`'s reload keep is putting back an offset saved before this
- * reload — the place a follower that does not persist was parked at. When it
- * is, the follower starts parked instead of pinning the bottom, and
- * `onAbandon` runs if the keep gives the restore up (the follower then
- * follows). The keep attaches in the scroller's layout effect, which runs
- * before the follower's mount restore: the scroller is the follower's
- * descendant, and both wait on a node set in the same commit.
- */
-export function joinReloadRestore(
-  el: HTMLElement,
-  onAbandon: () => void,
-): boolean {
-  const abandons = restoring.get(el);
-  if (abandons === undefined) return false;
-  abandons.add(onAbandon);
-  return true;
-}
-
-/**
  * The element holding each kept key now. Two live scrollers sharing a key
  * would overwrite each other's saved offset, and the reload would put one
  * scroller's offset into the other: a loud failure, at the second's attach.

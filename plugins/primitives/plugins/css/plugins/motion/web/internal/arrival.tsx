@@ -6,7 +6,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { FOLLOW_MOTION_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/follow-motion/core";
 import { prefersReducedMotion } from "./reduced-motion";
 import { arrivalDelayMs } from "./arrival-timing";
 import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
@@ -67,9 +66,9 @@ const LARGE_PX = 160;
  * of jumping by its height) while it enters. Every other row is drawn at rest.
  *
  * The wrapper is always rendered, so the entry ending never changes the tree
- * (which would remount the row). Reduced motion draws every row at rest. While
- * entering, the wrapper carries `FOLLOW_MOTION_ATTR`, so a stick-to-bottom
- * surface glides with the opening instead of catching up in steps. Nothing
+ * (which would remount the row). Reduced motion draws every row at rest. A
+ * stick-to-bottom surface glides with the opening (its scroll owner follows
+ * every frame of a `grid-template-rows` animation). Nothing
  * here scrolls, focuses or measures the scroller: the camera is the viewer's.
  */
 export function Arrival({ arrived, children }: ArrivalProps) {
@@ -138,7 +137,6 @@ export function Arrival({ arrived, children }: ArrivalProps) {
       ref={ref}
       className={className}
       style={style}
-      {...(active ? { [FOLLOW_MOTION_ATTR]: "" } : {})}
       onAnimationEnd={active ? onAnimationEnd : undefined}
     >
       {children}

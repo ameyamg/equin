@@ -348,6 +348,7 @@ function Thread({
   return (
     <>
       <Scroll
+        own
         className="fc-ask-thread"
         ref={(el) => {
           scrollRef.current = el as HTMLDivElement | null;

@@ -368,7 +368,7 @@ export function AgentThreadView<D extends ThreadResultDef>(
           // thread folds, the turns' region: a `FoldMotion` always rendered,
           // so a fold and an unfold both move.
           <ThreadBodyBox fold={folds ? collapsible.partProps("body") : null}>
-            <Scroll axis="y" ref={attachScroll} className="h-full">
+            <Scroll axis="y" own ref={attachScroll} className="h-full">
               <Stack gap="lg" className="min-h-full p-md">
                 {turns.length === 0 && trailing == null ? (
                   <Center className={growClass()}>

@@ -329,12 +329,152 @@ describe("offset mode: holds that follow one another", () => {
   });
 });
 
-describe("one writer: the compensators leave an owned scroller alone", () => {
-  it("keepInPlace throws ScrollOwnedError", () => {
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 200));
+  });
+
+/** The reader's wheel moves the scroller to `to`. */
+async function wheelTo(to: number): Promise<void> {
+  scroller.dispatchEvent(new Event("wheel", { bubbles: true }));
+  scroller.scrollTop = to;
+  scroller.dispatchEvent(new Event("scroll"));
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+
+describe("end mode: the stick-to-bottom follower (plan task 10)", () => {
+  it("follows growing content, a press changes nothing, the reader's scroll up parks, jump follows again", async () => {
     renderRows();
-    expect(() => keepInPlace(scroller, row(3), () => {})).toThrow(
-      ScrollOwnedError,
-    );
+    const modes: string[] = [];
+    const handle = scrollOwnerOf(row(0)).follow({
+      threshold: 50,
+      onMode: (m) => modes.push(m),
+    });
+    expect(modes).toEqual(["following"]);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(600);
+    content = 900;
+    row(19).style.height = "140px";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(700);
+    press(row(18));
+    await settle();
+    expect(modes).toEqual(["following"]);
+    await wheelTo(400);
+    expect(modes.at(-1)).toBe("driving");
+    await settle();
+    expect(modes.at(-1)).toBe("anchored");
+    // Content arriving at the end no longer moves a parked reader.
+    content = 1000;
+    row(19).style.height = "240px";
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(400);
+    act(() => handle.jump());
+    expect(modes.at(-1)).toBe("following");
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(800);
+  });
+
+  it("joins a held reload restore, parked; the keep giving it up leaves it parked", async () => {
+    renderRows();
+    const owner = scrollOwnerOf(row(0));
+    const release = owner.restore(300);
+    const modes: string[] = [];
+    owner.follow({ onMode: (m) => modes.push(m) });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(modes).toEqual(["anchored"]);
+    expect(scroller.scrollTop).toBe(300);
+    act(() => release());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    // No reader asked for the end: it stays parked where it shows.
+    expect(modes).toEqual(["anchored"]);
+    expect(scroller.scrollTop).toBe(300);
+  });
+
+  it("a second follower on one scroller is a bug, loudly; a stopped one may follow again", () => {
+    renderRows();
+    const owner = scrollOwnerOf(row(0));
+    const first = owner.follow();
+    expect(() => owner.follow()).toThrow(/already has a follower/);
+    first.stop();
+    expect(() => owner.follow()).not.toThrow();
+  });
+});
+
+describe("the browser's own scrolls the reader asked for", () => {
+  it("a focus moving inside (Tab, focus()) arms: the scroll it makes is the reader's", async () => {
+    top = 300;
+    renderRows(<button data-y="700" data-field="" />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const field = scroller.querySelector<HTMLElement>("[data-field]")!;
+    field.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    scroller.scrollTop = 560;
+    scroller.dispatchEvent(new Event("scroll"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(560);
+  });
+
+  it("a scroll nothing explains is still undone", async () => {
+    top = 300;
+    renderRows();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    scroller.scrollTop = 560;
+    scroller.dispatchEvent(new Event("scroll"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(300);
+  });
+
+  it("a fragment navigation to an element inside brings it to the top, announced", async () => {
+    renderRows();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    // jsdom scrolls nothing: the funnel's scrollTo writes the offset.
+    scroller.scrollTo = ((to: ScrollToOptions) => {
+      scroller.scrollTop = to.top ?? scroller.scrollTop;
+    }) as typeof scroller.scrollTo;
+    row(10).id = "r10";
+    // jsdom fires `hashchange` for it in a task.
+    window.location.hash = "#r10";
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(row(10).getBoundingClientRect().top).toBe(0);
+    window.location.hash = "";
+  });
+});
+
+describe("one writer: the compensators leave an owned scroller alone", () => {
+  it("keepInPlace hands its anchor to the owner (an act) and writes nothing itself", async () => {
+    top = 300;
+    renderRows();
+    const before = writes;
+    keepInPlace(scroller, row(10), () => {});
+    expect(writes).toBe(before);
+    await growAbove(5, 50);
+    expect(row(10).getBoundingClientRect().top).toBe(100);
   });
 
   it("holdScrollRoom throws ScrollOwnedError", () => {

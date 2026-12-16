@@ -11,7 +11,6 @@ import { useScrollRevival } from "./scroll-revival";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 import { watchMutations } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import {
-  beginReloadRestore,
   claimKeptKey,
   claimSharedKey,
   markKept,
@@ -79,13 +78,15 @@ function setAnchoring(scroller: HTMLElement, value: string): void {
  * arrives, the browser's anchoring off, until the reader takes over) and only
  * saves. The owner attaches first (it is rendered inside the scroller).
  *
- * On a stick-to-bottom follower's scroller (`useStickyScroll`) the follower
- * decides. One that persists keeps the reader's place itself: this keep stands
- * down for good. One that does not leaves the reload to this keep, which saves
- * the offset only while the follower is parked (following, it saves nothing:
- * the reload opens at the bottom, following) — so after a reload the follower
- * starts parked where the reader left it (`joinReloadRestore`), and the
- * restore ends as soon as the follower follows again.
+ * On a stick-to-bottom follower's scroller (`useStickyScroll`, always owned:
+ * it is the owner's end mode) the follower decides. One that persists keeps
+ * the reader's place itself: this keep stands down for good. One that does
+ * not leaves the reload to this keep, which saves the offset only while the
+ * follower is parked (following, it saves nothing: the reload opens at the
+ * bottom, following) — so after a reload the follower joins the owner's held
+ * offset and starts parked where the reader left it, until the reader asks
+ * for the end. If this keep gives the hold up, the follower stays parked on
+ * the row that shows.
  */
 export function useScrollAcrossReload(
   key: string | undefined,
@@ -207,22 +208,15 @@ export function useScrollAcrossReload(
             apply();
           });
     const anchoring = el.style.overflowAnchor;
-    // Tells a follower on this scroller it starts parked at the saved offset.
-    const endRestore = target === null ? null : beginReloadRestore(el);
-    // Why the restore ends: the reader took over, the follower on this
-    // scroller follows again, or this keep gave it up (standing down).
-    const stopRestoring = (
-      why: "reader" | "follows" | "abandoned" = "reader",
-    ) => {
+    // The restore ends: the reader took over, the follower on this scroller
+    // follows again, or this keep gave it up (standing down). Owned, the
+    // release hands it back to the owner (anchored on what shows).
+    const stopRestoring = () => {
       if (target === null) return;
       target = null;
       stopArrivals();
       if (owner !== null) releaseOwned();
-      // A follower following owns the scroller's anchoring (it stands it
-      // down while it pins the bottom): giving the old value back would undo
-      // it. An owner holds its own.
-      else if (why !== "follows") setAnchoring(el, anchoring);
-      endRestore?.(why === "abandoned");
+      else setAnchoring(el, anchoring);
     };
     // Reader input ends it (a press, a gesture, a scroll key, find, an edit): what
     // they do with the scroller from then on is theirs.
@@ -289,7 +283,7 @@ export function useScrollAcrossReload(
     const standDown = () => {
       if (saveTimer !== null) clearTimeout(saveTimer);
       saveTimer = null;
-      stopRestoring("abandoned");
+      stopRestoring();
       detach();
       store.remove(key);
     };
@@ -305,7 +299,7 @@ export function useScrollAcrossReload(
       follower = f;
       // Following again (the reader sent a turn, jumped, scrolled to the
       // end): the offset being put back is no longer theirs.
-      if (f.stance() === "following") stopRestoring("follows");
+      if (f.stance() === "following") stopRestoring();
       flush();
     });
     return () => {

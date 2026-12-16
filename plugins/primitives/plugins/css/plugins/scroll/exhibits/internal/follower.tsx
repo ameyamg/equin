@@ -64,6 +64,7 @@ export default function FollowerExhibit(): ReactNode {
       </Line>
       <Scroll
         fill
+        own
         ref={attach}
         data-follower=""
         className="rounded-md border border-border"

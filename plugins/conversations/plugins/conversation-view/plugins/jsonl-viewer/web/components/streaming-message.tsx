@@ -1,6 +1,5 @@
 import { useRef, type ReactNode } from "react";
 import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
-import { FOLLOW_MOTION_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/follow-motion/core";
 import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
@@ -69,8 +68,8 @@ const easedHeight = defineScriptVar({ name: "--eased-height", reach: "self" });
 
 /**
  * Eases to its content's height as it grows — so the transcript glides rather
- * than stepping a line at a time. Stamped `FOLLOW_MOTION_ATTR`, so a
- * transcript following the bottom follows the easing frame by frame.
+ * than stepping a line at a time. A transcript following the bottom follows
+ * the easing frame by frame (its scroll owner follows any height transition).
  *
  * The measured height is written as `--eased-height`, which the stylesheet
  * applies only together with the transition (never under reduced motion):
@@ -92,11 +91,7 @@ function EasedHeight({ children }: { children: ReactNode }) {
     { debounce: false },
   );
   return (
-    <div
-      ref={frame}
-      className="streaming-message-frame"
-      {...{ [FOLLOW_MOTION_ATTR]: "" }}
-    >
+    <div ref={frame} className="streaming-message-frame">
       <div ref={content}>{children}</div>
     </div>
   );

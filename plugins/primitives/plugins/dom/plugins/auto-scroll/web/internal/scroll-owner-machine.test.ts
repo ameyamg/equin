@@ -78,7 +78,7 @@ const anchored = (
 });
 
 const follower = (threshold = 50): S =>
-  step(initialOwnerState<string>(), { t: "follow", threshold });
+  step(initialOwnerState<string>(), { t: "follow", threshold, at: "end" });
 
 const anchorOf = (s: S): AnchorPosition<string> => {
   if (s.position.kind !== "anchor")
@@ -689,7 +689,7 @@ const INTENTS: Intent<string>[] = [
   { t: "navigate" },
   { t: "find" },
   { t: "jump" },
-  { t: "follow", threshold: 50 },
+  { t: "follow", threshold: 50, at: "end" },
   { t: "unfollow", sight: sight() },
   { t: "restore", position: { kind: "offset", px: 10 } },
   { t: "edit", sight: sight() },
@@ -1133,6 +1133,210 @@ describe("follower — `useStickyScroll`'s rules as end mode", () => {
     const s = step(follower(T), { t: "unfollow", sight: sight() });
     expect(s.follow).toBeNull();
     expect(anchorOf(s).target).toBe("first");
+  });
+});
+
+describe("follower — ported from `sticky-scroll-machine.test.ts` (plan task 10)", () => {
+  // The old machine's modes are `followModeOf`; its `scroll-to-bottom`
+  // action is a reconcile's `end` write; its `scroll` signal with
+  // `armed: false` has no intent at all (the wiring only queues a look), so
+  // it is a frame here. Every rule below is the old test's, case for case.
+  const T = 50;
+  const H = 3000;
+  const V = 800;
+  const at = (distance: number, p: Partial<Geometry> = {}) =>
+    geo({
+      scrollTop: H - V - distance,
+      scrollHeight: H,
+      viewportHeight: V,
+      ...p,
+    });
+  const scrolled = (s: S, distance: number, movedDown: boolean): S =>
+    step(s, { t: "reader-scroll", geometry: at(distance), movedDown });
+  const settled = (s: S) => step(s, { t: "settle", sight: sight() });
+  const following = follower(T);
+  const driving = scrolled(following, 400, false);
+  const parked = settled(driving);
+
+  test("the three starting modes are what they say", () => {
+    expect(followModeOf(following)).toBe("following");
+    expect(followModeOf(driving)).toBe("driving");
+    expect(followModeOf(parked)).toBe("anchored");
+  });
+
+  test("jump resumes following from every mode, and the next frame writes the end", () => {
+    for (const s of [following, driving, parked]) {
+      const j = step(s, { t: "jump" });
+      expect(followModeOf(j)).toBe("following");
+      expect(reconcile(j, frame({ geometry: at(700) })).write).toEqual({
+        kind: "end",
+      });
+    }
+  });
+
+  test("an armed scroll up from the end drives, and nothing is written", () => {
+    // Even inside the margin: a smooth navigation leaving the end starts
+    // within it, and a write would cancel it.
+    const d = scrolled(following, 10, false);
+    expect(followModeOf(d)).toBe("driving");
+    for (const g of [at(10), at(0), at(700)])
+      expect(reconcile(d, frame({ geometry: g })).write).toBeNull();
+  });
+
+  test("settling inside the margin on the way down follows; beyond it parks", () => {
+    const down = (distance: number) =>
+      settled(scrolled(parked, distance, true));
+    expect(followModeOf(down(30))).toBe("following");
+    expect(followModeOf(down(400))).toBe("anchored");
+  });
+
+  test("a short scroll up parks, even inside the margin; up into the very end follows", () => {
+    // One wheel notch up from the end stops ~40px away: the reader left.
+    expect(followModeOf(settled(scrolled(following, 40, false)))).toBe(
+      "anchored",
+    );
+    expect(followModeOf(settled(scrolled(following, 0, false)))).toBe(
+      "following",
+    );
+  });
+
+  test("an armed scroll arriving at the end resumes at once", () => {
+    expect(followModeOf(scrolled(parked, 20, true))).toBe("following");
+  });
+
+  test("an armed scroll down that stops short drives, then parks", () => {
+    const d = scrolled(parked, 300, true);
+    expect(followModeOf(d)).toBe("driving");
+    expect(followModeOf(settled(d))).toBe("anchored");
+  });
+
+  test("while driving every scroll is the reader's: it stays a drive", () => {
+    expect(followModeOf(scrolled(driving, 500, false))).toBe("driving");
+    expect(followModeOf(scrolled(driving, 500, true))).toBe("driving");
+  });
+
+  test("an announced navigation hands a follower to the reader at once", () => {
+    // Before its first scroll event: a frame in between must not write the
+    // end over it (a pinned prompt expanding in place, 2026-11-19).
+    const nav = step(following, { t: "navigate" });
+    expect(followModeOf(nav)).toBe("driving");
+    expect(reconcile(nav, frame({ geometry: at(700) })).write).toBeNull();
+    // One that moved nothing settles at the end: following again.
+    expect(followModeOf(settled(nav))).toBe("following");
+  });
+
+  test("CHANGED: a navigation from a parked reader drives too, and settles back to parked", () => {
+    // The old machine left `driving` / `anchored` as they were. The owner
+    // drives from any position, so nothing it holds (an anchor's
+    // correction) is written over the navigation's scroll.
+    const nav = step(parked, { t: "navigate" });
+    expect(followModeOf(nav)).toBe("driving");
+    expect(followModeOf(settled(nav))).toBe("anchored");
+    expect(followModeOf(step(driving, { t: "navigate" }))).toBe("driving");
+  });
+
+  test("find parks, and a reader scroll after it cannot resume following before the settle", () => {
+    const f = step(following, { t: "find" });
+    expect(followModeOf(f)).toBe("driving");
+    // CHANGED: the old machine parked at once; here the drive is find's
+    // until it settles — and arriving at the end mid-find does not follow.
+    expect(followModeOf(scrolled(f, 0, true))).toBe("driving");
+    expect(followModeOf(settled(scrolled(f, 0, true)))).toBe("anchored");
+  });
+
+  test("a scroll nobody asked for is put back at the end", () => {
+    // The clamp as a card collapses, the browser's anchoring, a focus():
+    // no intent, only a frame — and the frame writes the end.
+    expect(reconcile(following, frame({ geometry: at(240) })).write).toEqual({
+      kind: "end",
+    });
+    expect(reconcile(following, frame({ geometry: at(0) })).write).toBeNull();
+  });
+
+  test("no sequence of non-reader signals ever leaves following", () => {
+    const g = [at(0), at(30), at(700), at(0, { scrollHeight: 900 })];
+    const alphabet: ((s: S) => S)[] = [
+      ...g.map((geometry) => (s: S) => reconcile(s, frame({ geometry })).state),
+      ...g.map(
+        (geometry) => (s: S) =>
+          reconcile(s, frame({ geometry, motion: true })).state,
+      ),
+      // A settle with no drive in flight (the timer after a click).
+      (s) => step(s, { t: "settle", sight: sight() }),
+      // Typing in an editable: not a scroll.
+      (s) => step(s, { t: "edit", sight: sight() }),
+    ];
+    const walk = (s: S, depth: number) => {
+      expect(followModeOf(s)).toBe("following");
+      if (depth > 0) for (const next of alphabet) walk(next(s), depth - 1);
+    };
+    walk(following, 4);
+  });
+
+  test("a click without a scroll changes nothing while following", () => {
+    const clicked = step(following, {
+      t: "act",
+      sight: sight({ pressed: cand("card", 300) }),
+      now: 0,
+    });
+    expect(clicked).toBe(following);
+  });
+
+  test("no observation writes while not following (2026-05-25)", () => {
+    // The file-pane bug: content reflows taller, the end leaves the
+    // viewport. A size-based hook read that as new content and scrolled.
+    // Driving: nothing at all. Parked: never the end — only what keeps the
+    // row the reader is on where it is.
+    for (const f of FRAMES) {
+      expect(reconcile(driving, f).write).toBeNull();
+      const w = reconcile(parked, f).write;
+      expect(w === null || w.kind === "top").toBe(true);
+    }
+  });
+
+  test("a parked reader stays parked through any frames", () => {
+    const go = (s: S, d: number) => {
+      expect(followModeOf(s)).toBe("anchored");
+      if (d > 0) for (const f of FRAMES) go(reconcile(s, f).state, d - 1);
+    };
+    go(parked, 2);
+  });
+
+  test("following joins a held reload restore, parked, until the reader asks for the end", () => {
+    const held = step(initialOwnerState<string>(), {
+      t: "restore",
+      position: { kind: "offset", px: 700 },
+    });
+    const f = step(held, { t: "follow", threshold: T, at: "end" });
+    expect(f.position).toEqual({ kind: "offset", px: 700 });
+    expect(followModeOf(f)).toBe("anchored");
+    expect(followModeOf(step(f, { t: "jump" }))).toBe("following");
+  });
+
+  test("following `here` keeps the position the owner has", () => {
+    const a = anchored("a", 100);
+    const f = step(a, { t: "follow", threshold: T, at: "here" });
+    expect(f.position).toBe(a.position);
+    expect(f.follow).toEqual({ threshold: T });
+  });
+
+  test("a follower's reader settled at the top keeps the row, never the start", () => {
+    // Its older history is paged in above: the start would show it.
+    const top = step(scrolled(following, H - V, false), {
+      t: "settle",
+      sight: sight({ geometry: at(H - V) }),
+    });
+    expect(anchorOf(top).target).toBe("first");
+    // Not a follower: the start.
+    const plain = step(
+      step(anchored("a", 100), {
+        t: "reader-scroll",
+        geometry: at(H - V),
+        movedDown: false,
+      }),
+      { t: "settle", sight: sight({ geometry: at(H - V) }) },
+    );
+    expect(plain.position).toEqual({ kind: "start" });
   });
 });
 

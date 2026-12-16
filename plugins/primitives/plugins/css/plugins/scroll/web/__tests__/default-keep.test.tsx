@@ -171,6 +171,7 @@ describe("Scroll's default keep", () => {
       });
       return (
         <Scroll
+          own
           keep={site("a.tsx#P#0")}
           ref={(el) => {
             scrollRef.current = el as HTMLDivElement | null;
@@ -198,6 +199,7 @@ describe("Scroll's default keep", () => {
       });
       return (
         <Scroll
+          own
           keep={site("a.tsx#P#1")}
           ref={(el) => {
             scrollRef.current = el as HTMLDivElement | null;
@@ -246,6 +248,7 @@ describe("Scroll's default keep", () => {
       handle = { isFollowing, jumpToBottom };
       return (
         <Scroll
+          own
           keep={site("a.tsx#F#0")}
           ref={(el) => {
             sized(el);
