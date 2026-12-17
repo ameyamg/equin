@@ -21,7 +21,10 @@ The global UI kit — one cohesive design-system unit. It owns:
   `use-mobile` hook, which is deleted — keep it so when re-adding the sidebar.
   `ScrollArea` is hand-authored now: one native scroller, owned by the scroll
   owner (base-ui's custom thumb wrote its viewport's offset from outside it,
-  which the owner put back).
+  which the owner put back). Its scrollbar is the theme's native one (the
+  scrollbar token group's colour, as on every `<Scroll>`), and it is a Tab
+  stop while it overflows, as base-ui's viewport was: Safari never makes a
+  scroller one by itself (`e2e/scroll-area-keyboard.ts`, Chromium + WebKit).
 - **Every scroller ui-kit draws is owned by the scroll owner**
   (`primitives/dom/auto-scroll`'s `useScrollOwner`, called inside the
   component, so no caller can leave one unowned): the overlay panel's body,

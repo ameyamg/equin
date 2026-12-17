@@ -295,7 +295,12 @@ imports nothing of ui-kit and ui-kit calls `useScrollOwner` on its own
 scrollers — inside the component, so no caller can leave one unowned, and
 no seam the app root must provide. `SidebarContent` had no caller (the app
 sidebar's lists are `<Scroll>`s the app shell draws) and is deleted;
-`ScrollArea` is one native scroller now. The Select's list is the one
+`ScrollArea` is one native scroller now, in the theme's native scrollbar
+(base-ui drew an always-shown 7 px thumb in `--border`; the theme styles the
+native bar's colour only, on purpose), and a Tab stop while it overflows, as
+base-ui's viewport was (WebKit never makes a scroller one by itself; ui-kit's
+`e2e/scroll-area-keyboard.ts`: Tab reaches it without moving it, PageDown /
+arrows / Home scroll it and the owner keeps each scroll). The Select's list is the one
 exception, above. They are not `<Scroll>`s: css/scroll
 still imports ui-kit (`cn`, `SidewaysScrollProvider`), and none of them
 keeps a reload offset (a popup reopens at its top; the sidebar's lists keep
