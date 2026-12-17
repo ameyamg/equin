@@ -321,8 +321,18 @@ their own). `e2e/anchor-invariant.ts`' `popover-show-fewer` (ui-kit's
   shrinking together every frame; Chromium, 2x, medians of 5, a loaded host
   at ~19 fps): mount +9 % (noise level); 5 s of churn script 578 vs 478 ms,
   task 1176 vs 878 ms (about +3 ms a frame); 60 wheel notches script 54 vs
-  29 ms, task 210 vs 109 ms (about +1.7 ms a notch). Not split yet: the
-  churn and wheel overheads are what to split before the heavy areas flip.
+  29 ms, task 210 vs 109 ms (about +1.7 ms a notch). **Split
+  (task-1797538714-m5ls95):** the churn figure was totals over 5 s, whose
+  frame count varies with the host (76–120); per frame painted, churn is
+  owned ≈ unowned within one stage's own spread (±20 %). The wheel cost was
+  real: the browser checking one observation per direct child at every
+  rendering update (~0.2 ms each at 2000 rows — what still grows with
+  drawn rows), and the placement tracker walking and observing every row
+  above the anchor at each settle (fixed: it covers only the anchor's
+  direct child). A follower's own write each frame was read at its scroll
+  event, forcing a second layout of the whole column (0.33 ms a frame at
+  1500 rows; fixed: read after layout). Numbers in auto-scroll's
+  CLAUDE.md, "What the owner costs".
 - **A regression found by stage 1's e2e**: `decision-ask-open` at 1x red on
   main (the toggle 68 px down, every run): the chat's editor autofocuses in
   the toggle's commit, the owner read the browser's focus scroll as the

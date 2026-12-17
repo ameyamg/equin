@@ -76,6 +76,7 @@ import {
   type WindowRow,
 } from "./internal/scroll-owner-machine";
 import {
+  boxChildrenOf,
   candidate,
   contentTopOf,
   pinHeadOf,
@@ -329,6 +330,10 @@ class Owner implements ScrollOwner {
    * anchor stops instead of repeating every reconcile.
    */
   private unmoved: { from: number; px: number } | null = null;
+  /**
+   * The offset when last read (a reader's scroll event, a reconcile, a
+   * write): what a reader scroll moved from.
+   */
   private prevTop = 0;
   /**
    * The viewport's top on screen at the last read (a reconcile or a press):
@@ -385,6 +390,8 @@ class Owner implements ScrollOwner {
   private anchorShown: Element | null = null;
   /** The wiring's placement region follows the anchor. */
   private onAnchor: ((el: Element | null) => void) | null = null;
+  /** The wiring re-resolves the observed children (`watchFilledContents`). */
+  private onFilledContents: (() => void) | null = null;
   /** The room marker: rendered by `<Scroll own>`, else made at attach. */
   readonly marker: HTMLElement;
   private readonly madeMarker: boolean;
@@ -398,6 +405,20 @@ class Owner implements ScrollOwner {
   }
 
   /** Follow the anchor element (the placement tracker's region). */
+  /**
+   * A `display: contents` child of the scroller (or one nested in such a
+   * child) gained children while it had none: what the per-child
+   * observation stands for it by (its children) changed, and no watch saw
+   * it — the observation watches the child lists of its observed elements'
+   * parents, and an empty one has no observed child.
+   */
+  watchFilledContents(onFilled: () => void): () => void {
+    this.onFilledContents = onFilled;
+    return () => {
+      if (this.onFilledContents === onFilled) this.onFilledContents = null;
+    };
+  }
+
   watchAnchor(onAnchor: (el: Element | null) => void): () => void {
     this.onAnchor = onAnchor;
     return () => {
@@ -482,7 +503,9 @@ class Owner implements ScrollOwner {
           attributeFilter: ["style", "hidden", "inert"],
         },
         (changes) => {
-          if (!this.ownChanges(changes)) this.queue();
+          if (this.ownChanges(changes)) return;
+          if (filledContents(s, changes)) this.onFilledContents?.();
+          this.queue();
         },
       ),
       afterLayout(
@@ -784,6 +807,27 @@ class Owner implements ScrollOwner {
 
   private onScroll(): void {
     const s = this.scroller;
+    // During a drive every scroll we did not write is the reader's (a
+    // navigation's own scroll events, momentum after the input). So is one
+    // made while a frame inside holds the pointer or the focus: the wheel
+    // or key behind it went to the frame's document, never to this one.
+    // With none of these, the scroll is ours or nobody's (a clamp, the
+    // browser's anchoring, an unannounced focus()): either way only a look,
+    // and nothing is read here. The offset is read by the reconcile, after
+    // layout: read at the event, it laid out the content the frame's
+    // commit had changed, which the frame laid out again — a follower's own
+    // write each frame of a stream paid two layouts of its whole column
+    // (0.33 ms of 0.76 per frame with 1500 rows, `e2e/owner-profile.ts
+    // --stage transcript --trace 1`).
+    if (
+      !this.pressScrolls &&
+      !this.reader.open &&
+      this.state.drive === null &&
+      !inputUnheardIn(s)
+    ) {
+      this.queue();
+      return;
+    }
     const top = s.scrollTop;
     const half = 0.5 / (window.devicePixelRatio || 1);
     const ours =
@@ -791,36 +835,21 @@ class Owner implements ScrollOwner {
     const prev = this.prevTop;
     this.prevTop = top;
     if (ours) return;
-    // During a drive every scroll we did not write is the reader's (a
-    // navigation's own scroll events, momentum after the input). So is one
-    // made while a frame inside holds the pointer or the focus: the wheel
-    // or key behind it went to the frame's document, never to this one.
-    if (
-      this.pressScrolls ||
-      this.reader.open ||
-      this.state.drive !== null ||
-      inputUnheardIn(s)
-    ) {
-      const scrolled: Intent<Element> = {
-        t: "reader-scroll",
-        geometry: this.geometry(viewOf(s)),
-        movedDown: top > prev,
-      };
-      // A scroll that leaves nothing (following, it landed at the end: the
-      // browser's clamp) is no reader scroll: it must not keep their window
-      // open for the next scroll nobody made. Only a look.
-      if (step(this.state, scrolled) === this.state) {
-        this.queue();
-        return;
-      }
-      this.lastWritten = null;
-      this.intent(scrolled);
-      this.reader.arm();
+    const scrolled: Intent<Element> = {
+      t: "reader-scroll",
+      geometry: this.geometry(viewOf(s)),
+      movedDown: top > prev,
+    };
+    // A scroll that leaves nothing (following, it landed at the end: the
+    // browser's clamp) is no reader scroll: it must not keep their window
+    // open for the next scroll nobody made. Only a look.
+    if (step(this.state, scrolled) === this.state) {
+      this.queue();
       return;
     }
-    // A scroll no reader input explains (a clamp, the browser's anchoring,
-    // an unannounced focus()): no signal, only a look.
-    this.queue();
+    this.lastWritten = null;
+    this.intent(scrolled);
+    this.reader.arm();
   }
 
   private intent(intent: Intent<Element>): void {
@@ -946,6 +975,7 @@ class Owner implements ScrollOwner {
     if (!generatesBox(s)) return undefined;
     const view = viewOf(s);
     const g = this.geometry(view);
+    this.prevTop = g.scrollTop;
     const now = performance.now();
     // A bounce draws the content displaced, its layout unmoved: nothing to
     // keep, and nothing read now is where the layout has it. What is queued
@@ -1061,6 +1091,7 @@ class Owner implements ScrollOwner {
     s.scrollTop = px;
     const after = s.scrollTop;
     this.lastWritten = after;
+    this.prevTop = after;
     this.unmoved = after === before ? { from: before, px } : null;
     if (after !== before) this.tellRegions();
     const position = this.state.position;
@@ -1077,6 +1108,7 @@ class Owner implements ScrollOwner {
     if (checked.rewrite !== null) {
       s.scrollTop = checked.rewrite;
       this.lastWritten = s.scrollTop;
+      this.prevTop = this.lastWritten;
       this.tellRegions();
     }
   }
@@ -1291,36 +1323,105 @@ function useOwner(owner: Owner | null): void {
     return () => owner.detach();
   }, [owner]);
   const region = useRef<Element | null>(null);
-  const [anchor, setAnchor] = useState<Element | null>(null);
+  const [anchor, setAnchor] = useState<{
+    el: Element;
+    /** The scroller's direct child holding it. */
+    child: Element;
+  } | null>(null);
   useLayoutEffect(() => {
     if (owner === null) return;
     return owner.watchAnchor((el) => {
       region.current = el;
-      setAnchor(el);
+      const child = el === null ? null : childOf(owner.scroller, el);
+      setAnchor(el === null || child === null ? null : { el, child });
     });
   }, [owner]);
+  // A `display: contents` child filled from empty: its children are
+  // observed from now on (the observation is re-resolved).
+  const [filled, setFilled] = useState(0);
+  useLayoutEffect(() => {
+    if (owner === null) return;
+    return owner.watchFilledContents(() => setFilled((n) => n + 1));
+  }, [owner]);
   // The scroller and its direct children: viewport and width changes,
-  // content growing. Answered before paint (in the delivery's phase).
+  // content growing. Answered before paint (in the delivery's phase). A
+  // `display: contents` child draws no box (its observation never fires):
+  // its children stand for it. The room marker never resizes (it moves by
+  // `top`); observed, so the scroller's own child list is always watched
+  // (a scroller holding only `contents` children would otherwise never see
+  // a box child arrive). One observation per child — what the owner costs
+  // per rendering update grows with them (the browser checks every live
+  // observation at each one: about 0.2 ms for 2000 rows, `e2e/owner-cost.ts`).
   useResizeObserver(
     () =>
       owner === null
         ? null
-        : [
-            owner.scroller,
-            ...[...owner.scroller.children].filter((c) => c !== owner.marker),
-          ],
+        : [owner.scroller, ...boxChildrenOf(owner.scroller)],
     () => owner?.queue(),
-    { beforePaint: true, deps: [owner] },
+    { beforePaint: true, deps: [owner, filled] },
   );
   // Late layout inside a full-height child (no direct child resizes): every
-  // box deciding where the anchor sits, through the scroller's shared
-  // placement tracker.
+  // box deciding where the anchor sits INSIDE the direct child holding it.
+  // The direct children are the observation above; tracked from the
+  // scroller, every anchor change walked every row above the anchor again
+  // (a computed style and an observation each), once per reader settle —
+  // 0.22 ms of script per wheel notch with 2000 rows (`e2e/owner-profile.ts`),
+  // each row then observed twice.
   useScrollerPlacement(
     region,
-    owner?.scroller ?? null,
+    anchor === null || anchor.child === anchor.el ? null : anchor.child,
     () => owner?.queue(),
-    anchor,
+    anchor?.el ?? null,
   );
+}
+
+/**
+ * A `display: contents` element standing in the scroller's direct children
+ * (itself one, or inside one) gained children while it had none: every
+ * element child it has now was just added. Read in the after-layout phase
+ * (a mutation watch's run), where the computed style is free.
+ */
+function filledContents(scroller: Element, changes: MutationChanges): boolean {
+  // Past the watch's record cap nothing says what changed: re-resolved. A
+  // long list filling an empty `contents` child arrives one record per row,
+  // so a big fill is exactly what overflows; rare, one re-observe is cheap.
+  if (changes === "overflow") return true;
+  // Per target, across records: React inserts children one record each.
+  const added = new Map<Element, number>();
+  for (const r of changes) {
+    if (r.type !== "childList" || r.addedNodes.length === 0) continue;
+    const t = r.target;
+    if (!(t instanceof Element)) continue;
+    let n = added.get(t) ?? 0;
+    for (const a of r.addedNodes)
+      if (a instanceof Element && a.parentNode === t) n++;
+    added.set(t, n);
+  }
+  for (const [t, n] of added)
+    if (n > 0 && n === t.childElementCount && standsInChildren(scroller, t))
+      return true;
+  return false;
+}
+
+/** `el` is a `display: contents` child of `scroller`, or in a chain of them. */
+function standsInChildren(scroller: Element, el: Element): boolean {
+  for (
+    let n: Element | null = el;
+    n !== null && n !== scroller;
+    n = n.parentElement
+  )
+    if (getComputedStyle(n).display !== "contents") return false;
+  return el !== scroller && scroller.contains(el);
+}
+
+/**
+ * The direct child of `scroller` holding `el` (`el` itself when it is one),
+ * or null when `el` is not inside it (a detached anchor).
+ */
+function childOf(scroller: Element, el: Element): Element | null {
+  for (let n: Element | null = el; n !== null; n = n.parentElement)
+    if (n.parentElement === scroller) return n;
+  return null;
 }
 
 /**

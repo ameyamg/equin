@@ -33,6 +33,13 @@ export default [
     load: () => import("./internal/owner-cost"),
   }),
   appExhibit({
+    id: "scroll/owner-cost-transcript",
+    label:
+      "A transcript-sized follower (1500 rows in one column, a step streamed every frame): what the scroll owner costs while it follows",
+    widths: [900],
+    load: () => import("./internal/owner-cost-transcript"),
+  }),
+  appExhibit({
     id: "scroll/owner-cost-unowned",
     label: "The same heavy scroller, not owned: the cost baseline",
     widths: [900],

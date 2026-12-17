@@ -33,14 +33,24 @@ export default function FollowerExhibit(): ReactNode {
   return <FollowerStream pace="bursts" />;
 }
 
-export function FollowerStream({ pace }: { pace: FollowerPace }): ReactNode {
-  const [rows, setRows] = useState(INITIAL_ROWS);
+export function FollowerStream({
+  pace,
+  initialRows = INITIAL_ROWS,
+  maxRows = MAX_ROWS,
+}: {
+  pace: FollowerPace;
+  /** Rows drawn before the stream starts. */
+  initialRows?: number;
+  /** The stream stops here. */
+  maxRows?: number;
+}): ReactNode {
+  const [rows, setRows] = useState(initialRows);
   const [words, setWords] = useState(1);
   // The stream: a timer or a frame callback standing in for a server's
   // pushes (an exhibit has no server). A row lands every 6 steps; the last
   // row grows on the others.
   useEffect(() => {
-    if (rows >= MAX_ROWS) return;
+    if (rows >= maxRows) return;
     const step = () => {
       if (words >= 6) {
         setRows((n) => n + 1);
@@ -53,7 +63,7 @@ export function FollowerStream({ pace }: { pace: FollowerPace }): ReactNode {
     }
     const timer = setTimeout(step, STEP_MS);
     return () => clearTimeout(timer);
-  }, [rows, words, pace]);
+  }, [rows, words, pace, maxRows]);
 
   const { scrollRef, bottomSentinel, isFollowing, jumpToBottom } =
     useStickyScroll();

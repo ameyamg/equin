@@ -12,7 +12,9 @@
  *            below them, checked: unowned, the browser's anchoring keeps the
  *            rows on screen; owned, the owner's reconcile does);
  *  - wheel:  WHEEL_STEPS wheel notches down, LAND_MS to land.
- * Runs alternate owned / unowned RUNS times each; the medians are printed.
+ * Runs alternate owned / unowned RUNS times each; the medians are printed,
+ * churn per frame painted (how many frames 5 s paints varies with the
+ * host's load, run to run) and wheel per notch.
  * A measurement, not a test: it asserts nothing but that both ran.
  *
  *   ./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/owner-cost.ts \
@@ -84,6 +86,10 @@ async function metrics(cdp: CDPSession): Promise<Sample> {
 
 function delta(a: Sample, b: Sample): Sample {
   return Object.fromEntries(METRICS.map((m) => [m, b[m] - a[m]])) as Sample;
+}
+
+function scaled(s: Sample, by: number): Sample {
+  return Object.fromEntries(METRICS.map((m) => [m, s[m] / by])) as Sample;
 }
 
 async function runOnce(
@@ -158,6 +164,7 @@ async function runOnce(
   );
   if (below > 0)
     throw new Error(`${stage}: the churning rows reached the viewport`);
+  if (!(ticks > 0)) throw new Error(`${stage}: the churn painted no frame`);
 
   const w0 = await metrics(cdp);
   for (let i = 0; i < WHEEL_STEPS; i++) {
@@ -169,8 +176,8 @@ async function runOnce(
   await cdp.detach();
   return {
     mount: delta(t0, t1),
-    churn: delta(c0, c1),
-    wheel: delta(w0, w1),
+    churn: scaled(delta(c0, c1), ticks),
+    wheel: scaled(delta(w0, w1), WHEEL_STEPS),
   };
 }
 
@@ -194,20 +201,27 @@ await withBrowser(async (h) => {
         viewport: VIEWPORT,
         deviceScaleFactor: dpr,
       });
-      samples[stage].push(await runOnce(page, stage));
+      const sample = await runOnce(page, stage);
+      samples[stage].push(sample);
+      console.log(
+        `  ${stage} run ${run + 1}: task mount ${sample.mount.TaskDuration.toFixed(0)} ms, churn ${sample.churn.TaskDuration.toFixed(2)} ms/frame, wheel ${sample.wheel.TaskDuration.toFixed(2)} ms/notch`,
+      );
       await page.close();
     }
   }
 });
 
-console.log(`\nmedians of ${RUNS} runs, ms @${dpr}x (owned / unowned, Δ%)`);
+console.log(
+  `\nmedians of ${RUNS} runs @${dpr}x, owned / unowned (Δ%): mount ms, churn ms per frame, wheel ms per notch`,
+);
 for (const phase of PHASES) {
   const cells = METRICS.map((m) => {
     const o = median(samples.owned.map((s) => s[phase][m]));
     const u = median(samples.unowned.map((s) => s[phase][m]));
-    if (u === 0) return `${m.replace("Duration", "")} ${o.toFixed(0)} / 0`;
+    const d = phase === "mount" ? 0 : 2;
+    if (u === 0) return `${m.replace("Duration", "")} ${o.toFixed(d)} / 0`;
     const pct = ((o - u) / u) * 100;
-    return `${m.replace("Duration", "")} ${o.toFixed(0)} / ${u.toFixed(0)} (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)`;
+    return `${m.replace("Duration", "")} ${o.toFixed(d)} / ${u.toFixed(d)} (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)`;
   });
   console.log(`${phase.padEnd(6)} ${cells.join("  ")}`);
 }

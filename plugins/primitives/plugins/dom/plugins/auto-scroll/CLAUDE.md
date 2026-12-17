@@ -115,19 +115,44 @@ changed since — single frames 25 px "short", never painted
 ./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/follower.ts [--dpr 2]
 ```
 
-## What the owner costs (`e2e/owner-cost.ts`)
+## What the owner costs (`e2e/owner-cost.ts`, `e2e/owner-profile.ts`)
 
 css/scroll's `scroll/owner-cost` (owned) and `scroll/owner-cost-unowned`:
 one `<Scroll>` of 2000 drawn rows, the first 60 changing their child list
-and height together every frame while the script churns. Its windowed twin
-is virtual-rows' `e2e/owned-scroll-cost.ts`. Read from CDP's
+every frame while the script churns. Its windowed twin is virtual-rows'
+`e2e/owned-scroll-cost.ts`. `owner-cost.ts` reads CDP's
 `Performance.getMetrics` (script, layout, style, task) over mount, 5 s of
-churn above a reader parked below the churning rows (checked), and 60 wheel notches, owned and
-unowned alternating; prints the medians. A measurement, not a test
-(`manual`). Numbers of 2026-12-17 in the plan's task 11 section.
+churn above a reader parked below the churning rows (checked) — per frame
+the churn painted — and 60 wheel notches — per notch — owned and unowned
+alternating; prints each run and the medians. **Totals over a fixed time
+are not a cost**: how many frames 5 s paints varies with the host's load
+(76–120 here), and so does a frame (one stage's churn frames 6.9–10.2 ms in
+one run of 7). The "+3 ms a frame" first reported (2026-12-17, stage 1) was
+that: per frame, churn is owned ≈ unowned within that spread.
+
+`owner-profile.ts` says where: a CPU profile split by script artifact
+(each artifact's inclusive time — its code and the native reads it makes),
+or (`--trace 1`) the renderer's own events, and layout by where it ran
+(forced inside a script call, or the rendering step). `--stage transcript`
+runs `scroll/owner-cost-transcript`: a follower with 1500 rows of history
+in one column, a step streamed every frame. 2026-12-17, 2x, a loaded host:
+
+- **Wheel** (60 notches, 2000 direct children): the browser's own
+  `NotifyResizeObservers` ~0.6 ms a notch (~0.2 ms per rendering update:
+  every live observation is checked at each one, one per direct child);
+  script +0.35 → +0.08 ms a notch since the placement tracker stopped
+  walking and observing every row above the anchor at each settle; task
+  +1.1 → +0.5 ms a notch.
+- **Transcript, following**: two layouts per frame (0.33 ms forced in the
+  owner's scroll listener, reading the offset of its own write, + 0.43 ms
+  in the rendering step) → one (0.70 ms, ~0.07 ms left in other script).
+  The owner's own code is under 0.2 ms a frame; the page's React work is
+  ~5.5 ms.
 
 ```bash
-./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/owner-cost.ts [--runs 5] [--dpr 2]
+./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/owner-cost.ts [--runs 7] [--dpr 2]
+./equin run plugins/primitives/plugins/dom/plugins/auto-scroll/e2e/owner-profile.ts \
+  [--stage cost|transcript] [--unowned 1] [--wheel 1] [--trace 1]
 ```
 
 ## The scroll owner — one writer per scroller (opt-in)
@@ -197,10 +222,19 @@ navigation (`useStickyScroll`'s section, "The browser's own scrolls").
 **One reconcile, one moment.** Every trigger only queues; the reconcile runs
 once per frame in the after-layout phase (`afterLayout`, before paint),
 measures the anchor and writes at most once, against the wanted top. The
-triggers: reader scroll; a `ResizeObserver` (through element-size,
-`beforePaint`) on the scroller and its direct children; the shared
-scroller-placement tracker over the current anchor's boxes (late layout
-inside an `h-full` child); `watchMutations` (child list, `style`, `hidden`,
+triggers: any scroll event (one no reader signal explains is read by the
+reconcile, never at the event: reading `scrollTop` there laid out what the
+frame's commit had changed, and the frame laid it out again — a follower's
+own write each frame of a stream paid two layouts of its whole column); a
+`ResizeObserver` (through element-size, `beforePaint`) on the scroller and
+its direct children (a `display: contents` child's children standing for
+it, re-resolved when such a child is filled from empty; the room marker is
+observed too, so a scroller holding only `contents` children still watches
+its own child list); a scroller-placement tracker over the boxes deciding where the anchor
+sits INSIDE the direct child holding it (late layout inside an `h-full`
+child — the direct children themselves are the observation before; tracked
+from the scroller, every anchor change walked and observed again every row
+above it); `watchMutations` (child list, `style`, `hidden`,
 `inert` — our own marker and scroller-style writes ignored); and **layout
 motion, every frame while it runs**: declared (`declareLayoutMotion(box)`,
 what the fold clock — collapsible's `startFold` — calls for every fold, from
@@ -354,11 +388,18 @@ parked on it stays parked). No function takes a delta, an anchor to keep or a sn
 
 **Cost**, per owned scroller: one `ResizeObserver` observation per direct
 child (element-size's shared hook), one subtree mutation observer, a
-placement-tracker region (shared per scroller), the reader-input listeners
-and a scroll listener. At rest a reconcile is a handful of rect reads; each
-frame of motion or of a press claim adds a `getAnimations({ subtree: true })`.
-The first-on-screen walk reads one rect per row above the viewport at its
-level (only at a settle, a lost anchor or a claim's end).
+placement-tracker region over the boxes inside the anchor's direct child,
+the reader-input listeners and a scroll listener. A reconcile is a handful
+of rect reads and a `getAnimations({ subtree: true })`, after layout. The
+first-on-screen walk reads one rect per row above the viewport at its level
+(only at a settle, a lost anchor or a claim's end). What grows with the
+content is the observation per direct child: the browser checks every live
+observation at each rendering update, ~0.1 µs each — about 0.2 ms per update
+for 2000 rows drawn as the scroller's own children (`scroll/owner-cost`);
+rows drawn inside one column (a transcript, the follower exhibits) are one
+observation while it follows — parked, the placement tracker observes the
+rows above the anchor in that column (no tracker for an anchor that is a
+direct child itself). Measured in "What the owner costs" above.
 
 ## `holdScrollRoom` — content shrinking at the end must not move the reader
 

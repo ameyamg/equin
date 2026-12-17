@@ -101,6 +101,14 @@ function overflowBottom(el: Element, r: DOMRect): number {
   return r.top + el.clientTop + el.scrollHeight;
 }
 
+/**
+ * `el`'s children that draw a box, a `display: contents` child standing for
+ * its own — what a resize of `el`'s content is seen on.
+ */
+export function boxChildrenOf(el: Element): Element[] {
+  return [...boxChildren(el)];
+}
+
 /** `el`'s children, a `display: contents` child standing for its own. */
 function* boxChildren(el: Element): Generator<Element> {
   for (const child of el.children) {

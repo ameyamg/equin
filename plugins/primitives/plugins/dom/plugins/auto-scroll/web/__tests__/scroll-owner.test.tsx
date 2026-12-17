@@ -195,14 +195,19 @@ describe("the scroll owner", () => {
       press(row(10));
       await growAbove(5, 50.3); // wants 350.3: 350 is the nearest offset
       expect(scroller.scrollTop).toBe(350);
-      const after = writes;
-      // More looks with nothing changed: no write asks for 350.3 again.
-      for (let i = 0; i < 3; i++) {
+      const look = async (i: number) => {
         row(2).style.height = `${41 + i}px`;
         await act(async () => {
           await Promise.resolve();
         });
-      }
+      };
+      // The first write moved the offset (300 → 350), so the next look asks
+      // for 350.3 once more, and sees it snap back.
+      await look(0);
+      expect(scroller.scrollTop).toBe(350);
+      const after = writes;
+      // More looks with nothing changed: no write asks for 350.3 again.
+      for (let i = 1; i < 4; i++) await look(i);
       expect(writes).toBe(after);
     } finally {
       window.devicePixelRatio = dpr;
