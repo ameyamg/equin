@@ -177,7 +177,6 @@ function RoleDetailBody({
             placeholder="What belongs here"
             value={role.description}
             keep={{ field: LEGACY_KEEP_FIELDS.description, subject: role.id }}
-            disabled={!role.listed}
             onSave={(description) => save({ description })}
           />
         </SettingRow>

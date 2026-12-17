@@ -30,7 +30,6 @@ export function InlineTextField({
   keep,
   label,
   placeholder,
-  disabled,
   variant = "body",
   autoFocus,
   multiline,
@@ -40,7 +39,6 @@ export function InlineTextField({
   keep: FieldKeep;
   label: string;
   placeholder: string;
-  disabled?: boolean;
   variant?: "body" | "title";
   autoFocus?: boolean;
   multiline?: boolean;
@@ -54,7 +52,6 @@ export function InlineTextField({
       keep={field.keep}
       aria-label={label}
       rows={1}
-      disabled={disabled}
       autoFocus={autoFocus}
       onChange={(e) => {
         // One line: a pasted line break becomes a space.
@@ -73,7 +70,6 @@ export function InlineTextField({
       className={cn(
         "field-sizing-content w-full resize-none rounded-md bg-transparent outline-none placeholder:text-muted-foreground focus:ring-0",
         variant === "title" ? "text-title" : "text-body",
-        disabled && "cursor-default",
       )}
     />
   );
