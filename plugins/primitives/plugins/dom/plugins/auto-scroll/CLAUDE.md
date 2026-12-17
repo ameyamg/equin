@@ -776,8 +776,8 @@ there it is a no-op. Repro: `e2e/fragment-hold.ts`.
 
 Mounted once at `Core.Root`: every primary press inside a `[data-scroller]`
 is watched frame by frame until the motion it started settles (quiet for
-600 ms after the release, capped at 4 s). When the pressed element's layout
-top in its scroller moved by more than 1 px with no scroll input from the
+600 ms after the release, capped at 4 s). When the pressed element's top
+in its scroller moved by more than 1 px with no scroll input from the
 reader, a `PressedMovedFault` — the scroller, the element and a per-frame
 trace (its top, `scrollTop`, `scrollHeight`, `clientHeight`, the drawn height,
 a `[data-scroll-room]` marker, the inline `overflow-anchor`) — goes into
@@ -785,10 +785,16 @@ a `[data-scroll-room]` marker, the inline `overflow-anchor`) — goes into
 because this class of bug showed in the user's Chrome and in no browser an
 agent drives (plan: `research/2026-12-15-global-single-scroll-owner.md`).
 
-- **The top is the layout top** (`offsetTop` sums less `scrollTop`): a
-  pressed card's `:active` scale or a tween drawn as a transform moves
-  nothing. Measured inside the scroller, so the scroller moving as a whole (a
-  popover repositioning) does not count.
+- **A move is what two readings agree on** (`agreedMove`): the layout top
+  (`offsetTop` sums less `scrollTop`) moves with no transform — a pressed
+  card's `:active` scale, a tween — but each `offsetTop` is a rounded whole
+  px; the drawn top (`getBoundingClientRect`) is exact but moves with
+  transforms. The smaller of the two when they go the same way, else 0. The
+  layout top alone filed Mail's Inbox at 2x five times in 30 s: it stepped
+  ±1.5 px while the drawn row stayed within 0.45 px — the owner following
+  fractional growth in device-pixel steps (report-1797534888-70r005).
+  Measured inside the scroller, so the scroller moving as a whole (a popover
+  repositioning) does not count.
 - **Only the scroller's moves**: a press is judged only when the scroller's
   offset changed while it was watched (a scroll writer, a clamp, the
   browser's anchoring). Content reflowing above the element with the offset

@@ -10,6 +10,7 @@ import {
   type ReaderInput,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 import {
+  agreedMove,
   movedPastThreshold,
   peakMove,
   scrollerMoved,
@@ -307,7 +308,7 @@ function startWatch(
     const withinPinStep =
       s.selfClipped ||
       (Math.abs(peak.by) <= s.headAbove + 1 &&
-        Math.abs(end.top - start.top) <= s.headAbove + 1);
+        Math.abs(agreedMove(start, end)) <= s.headAbove + 1);
     const clippedAtPress = s.selfClipped || s.headAbove > 0.5;
     if (
       withinPinStep &&
@@ -325,7 +326,7 @@ function startWatch(
       framesWatched: watched,
       truncated,
       peak,
-      finalBy: round(end.top - start.top),
+      finalBy: round(agreedMove(start, end)),
       devicePixelRatio: s.dpr,
       releasedAt,
       ended,

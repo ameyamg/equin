@@ -8,7 +8,7 @@ import { ScrollAnchorMovedKindView } from "./components/scroll-anchor-moved-kind
 
 export default {
   description:
-    "Scroll-anchor-moved collector: drains auto-scroll's pressedMovedSink into a report whenever the element the reader pressed in a scroller moved, with no scroll input from them, before the motion the press started settled — naming the scroller and the pressed element (lineage, source line, owner) and carrying the per-frame trace — once per place per page, plus the Debug → Reports summary view.",
+    "Scroll-anchor-moved collector: drains auto-scroll's pressedMovedSink into a report whenever the element the reader pressed in a scroller moved, with no scroll input from them, before the motion the press started settled — naming the scroller and the pressed element (lineage, source line, owner) and carrying the per-frame trace — once per scroller per page, plus the Debug → Reports summary view.",
   contributions: [
     ReportSinks.Collector({
       from: "primitives.dom.auto-scroll",

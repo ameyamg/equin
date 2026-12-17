@@ -15,12 +15,13 @@ auto-scroll's `PressedWatch` (mounted at `Core.Root`) watches every press in a
 plugin drains it (a `ReportSinks.Collector` keyed by
 `primitives.dom.auto-scroll`), reads the scroller and the pressed element
 through ui-context's `collectMeta` while they are live, and files
-`report({ kind: "scroll-anchor-moved", … })` once per place per page.
+`report({ kind: "scroll-anchor-moved", … })` once per scroller per page.
 auto-scroll never imports `reports`.
 
-Fingerprint: the scroller's owner + the pressed element's owner (each falling
-back to its source line, lineage, description) — where it happened, never the
-amounts.
+Fingerprint: the scroller's owner (falling back to its source line, lineage,
+description) — the scroller whose offset moved is the defect, whatever was
+pressed in it. Never the pressed element (its owner is the JSX line of the
+part pressed: one report per row, 5 in 30 s of Mail use), never the amounts.
 
 What the watch does not judge, and why, is on `installPressedWatch`
 (`auto-scroll/web/internal/pressed-watch.ts`).
@@ -29,7 +30,7 @@ What the watch does not judge, and why, is on `installPressedWatch`
 
 ## Plugin reference
 
-- Description: Scroll-anchor-moved collector: drains auto-scroll's pressedMovedSink into a report whenever the element the reader pressed in a scroller moved, with no scroll input from them, before the motion the press started settled — naming the scroller and the pressed element (lineage, source line, owner) and carrying the per-frame trace — once per place per page, plus the Debug → Reports summary view. Scroll-anchor-moved report kind: validates auto-scroll's pressed-element faults (the element the reader pressed in a scroller moved, with no scroll input from them, before the motion the press started settled), fingerprints by the scroller's owner + the pressed element's owner, and renders a task with the per-frame trace (the element's top, scrollTop, scrollHeight, clientHeight, the drawn height, a scroll-room marker, the inline overflow-anchor). Re-arms every 6h.
+- Description: Scroll-anchor-moved collector: drains auto-scroll's pressedMovedSink into a report whenever the element the reader pressed in a scroller moved, with no scroll input from them, before the motion the press started settled — naming the scroller and the pressed element (lineage, source line, owner) and carrying the per-frame trace — once per scroller per page, plus the Debug → Reports summary view. Scroll-anchor-moved report kind: validates auto-scroll's pressed-element faults (the element the reader pressed in a scroller moved, with no scroll input from them, before the motion the press started settled), fingerprints by the scroller's owner alone (one report per scroller, whatever was pressed in it), and renders a task with the per-frame trace (the element's top, scrollTop, scrollHeight, clientHeight, the drawn height, a scroll-room marker, the inline overflow-anchor). Re-arms every 6h.
 - Web:
   - Contributes:
     - `ReportSinks.Collector` "primitives.dom.auto-scroll"

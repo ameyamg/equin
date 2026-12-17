@@ -19,9 +19,9 @@ function infoOf(el: Element): ElementInfo {
   };
 }
 
-// One filing per (scroller, pressed element) place per page: every press on
-// the same bug repeats it, and the server already counts occurrences by
-// fingerprint (the same pair).
+// One filing per scroller per page: every press on the same bug repeats it,
+// and the server already counts occurrences by fingerprint (the scroller's
+// place, `scrollAnchorMovedFingerprint`).
 const filed = new Set<string>();
 
 // The handler of auto-scroll's `pressedMovedSink`, drained through a
@@ -32,10 +32,7 @@ const filed = new Set<string>();
 export function collectScrollAnchorMoved(f: PressedMovedFault): void {
   const scroller = infoOf(f.scroller);
   const pressed = infoOf(f.pressed);
-  const key = [
-    scrollAnchorMovedPlace(scroller),
-    scrollAnchorMovedPlace(pressed),
-  ].join("\0");
+  const key = scrollAnchorMovedPlace(scroller);
   if (filed.has(key)) return;
   filed.add(key);
   const room = f.frames.some((fr) => fr.room);

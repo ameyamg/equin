@@ -168,6 +168,71 @@ describe("installPressedWatch", () => {
     expect(faults).toHaveLength(1);
   });
 
+  /**
+   * The row two offset levels deep (a positioned list, then the row in it),
+   * each `offsetTop` rounded to a whole px as Blink does: the list sits at
+   * `listAt` in the content, the row `rowAt - listAt` into the list.
+   */
+  function twoRoundedLevels(
+    row: HTMLElement,
+    layout: { rowAt: number },
+    listAt: () => number,
+  ) {
+    const list = document.createElement("div");
+    row.replaceWith(list);
+    list.append(row);
+    Object.defineProperty(list, "offsetTop", {
+      get: () => Math.round(listAt()),
+    });
+    Object.defineProperty(list, "offsetParent", { get: () => document.body });
+    Object.defineProperty(row, "offsetTop", {
+      configurable: true,
+      get: () => Math.round(layout.rowAt - listAt()),
+    });
+    Object.defineProperty(row, "offsetParent", {
+      configurable: true,
+      get: () => list,
+    });
+  }
+
+  it("files nothing from offsetTop rounding while the drawn element holds still", () => {
+    // Mail's Inbox at 2x (report-1797534888-70r005): content grows above
+    // the pressed row by fractions of a px while the owner follows it in
+    // device-pixel (0.5 px) steps. Drawn, the row stays within half a
+    // device pixel; its offsetTops, each rounded, step up to 2 px.
+    // Rows grow above the list (it moves 0.13 px a frame) and inside it
+    // above the row (0.23 px): the drawn row stays within 0.24 px, its
+    // offsetTop sum less scrollTop steps 2 px.
+    const { row, layout } = fakeLayout();
+    let i = 0;
+    twoRoundedLevels(row, layout, () => 100.36 + i * 0.13);
+    const place = () => {
+      layout.rowAt = 100.36 + 400.43 + i * 0.36;
+      layout.scrollTop = Math.round(i * 0.36 * 2) / 2;
+    };
+    place();
+    press(row);
+    release();
+    frames(1500, () => {
+      if (i >= 40) return;
+      i++;
+      place();
+    });
+    expect(faults).toHaveLength(0);
+  });
+
+  it("still files a real move read through rounded offsetTops", () => {
+    const { row, layout } = fakeLayout();
+    twoRoundedLevels(row, layout, () => 100.45);
+    layout.rowAt = 500.4;
+    press(row);
+    release();
+    frames(100, () => (layout.scrollTop = 220.5));
+    frames(1000);
+    expect(faults).toHaveLength(1);
+    expect(faults[0]!.peak.by).toBeCloseTo(79.5);
+  });
+
   it("files nothing for a move within one px", () => {
     const { row, layout } = fakeLayout();
     press(row);

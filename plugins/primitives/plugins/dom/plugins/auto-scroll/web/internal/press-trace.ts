@@ -2,14 +2,15 @@
  * One frame of a watched press: where the pressed element is in its
  * scroller, and the scroller's own state that explains it.
  *
- * `top` is the element's LAYOUT top in the scroller's viewport (offsetTop
- * sums, less `scrollTop`), so a transform on it or an ancestor — a pressed
- * card's `:active` scale, a tween drawn as a translate — moves nothing:
- * what is judged is the scroller moving its content. Constant offsets
- * (borders, the offset parents' edges) are left in, since only its CHANGE
- * across frames is read. `visualTop` is the drawn top
- * (`getBoundingClientRect`, relative to the scroller's box), for the reader
- * of a report.
+ * The element's place is read twice, and each reading is wrong in its own
+ * way. `top` is its LAYOUT top in the scroller's viewport (offsetTop sums,
+ * less `scrollTop`): no transform counts (a pressed card's `:active` scale,
+ * a tween drawn as a translate), but every `offsetTop` is rounded to a
+ * whole px, so a sub-pixel change anywhere above it reads as a whole-px
+ * step. `visualTop` is the DRAWN top (`getBoundingClientRect`, relative to
+ * the scroller's box): exact, but a transform moves it. A move is what both
+ * agree on ({@link agreedMove}). Constant offsets (borders, the offset
+ * parents' edges) are left in, since only the CHANGE across frames is read.
  */
 export interface PressFrame {
   /** ms since the press. */
@@ -29,13 +30,33 @@ export interface PressFrame {
 }
 
 /**
- * How far the pressed element may move, in CSS px, before it counts. A
- * layout top is summed from integer `offsetTop`s, so a sub-pixel change in
- * the content above it can read as one whole pixel; one CSS px is still at
- * least one device pixel at every ratio, and the moves this catches are
- * tens to hundreds of px.
+ * How far the pressed element may move, in CSS px, before it counts: one
+ * CSS px is at least one device pixel at every ratio, and the moves this
+ * catches are tens to hundreds of px. A scroller whose offset steps by
+ * device pixels (0.5 px at 2x) while content grows above the element by
+ * fractions holds it only to within half a device pixel: that residue stays
+ * under the threshold.
  */
 export const PRESS_MOVE_THRESHOLD_PX = 1;
+
+/**
+ * How far the element moved from `from` to `to`, as far as both readings
+ * agree: the smaller of the layout and the drawn move when they go the same
+ * way, else 0. A rounding step in the layout top moves nothing drawn, and a
+ * transform moves nothing laid out, so neither alone is a move; a scroller
+ * moving its content moves both by the same amount. Measured on Mail's
+ * Inbox at 2x (report-1797534888-70r005): the layout top read 119 → 117.5
+ * → 118.5 while the drawn top stayed within 118.4–118.85.
+ */
+export function agreedMove(
+  from: Pick<PressFrame, "top" | "visualTop">,
+  to: Pick<PressFrame, "top" | "visualTop">,
+): number {
+  const layout = to.top - from.top;
+  const drawn = to.visualTop - from.visualTop;
+  if (Math.sign(layout) !== Math.sign(drawn)) return 0;
+  return Math.sign(layout) * Math.min(Math.abs(layout), Math.abs(drawn));
+}
 
 /** The frame furthest from where the press found the element, and by how
  *  much (signed: positive = moved down). */
@@ -50,7 +71,7 @@ export function peakMove(
   peak: PressMove,
   frame: PressFrame,
 ): PressMove {
-  const by = frame.top - first.top;
+  const by = agreedMove(first, frame);
   return Math.abs(by) > Math.abs(peak.by) ? { by, at: frame.t } : peak;
 }
 

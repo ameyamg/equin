@@ -76,18 +76,20 @@ export function scrollAnchorMovedPlace(
   );
 }
 
-// Fingerprint = sha256(scroller's owner, pressed element's owner), first 16
-// hex. Where it happened is the defect; how far it moved (the amounts, the
-// frame rate, the ratio) varies from one press to the next.
+// Fingerprint = sha256(the scroller's place), first 16 hex. A fault is
+// judged only when the scroller's offset moved (auto-scroll's
+// `scrollerMoved`): the defect is that scroller's writer, whatever was
+// pressed. The pressed element is no part of it — its owner names the JSX
+// line of the part pressed, so every row and every part of a row (Mail's
+// Inbox: BundleRow :137 and :138, ParcelRow :163 and :167, TripRow) split
+// one defect into a report each (report-1797534869-il31a2 and four more in
+// 30 s). How far it moved varies from one press to the next too.
 export async function scrollAnchorMovedFingerprint(
   data: ScrollAnchorMovedPayload,
 ): Promise<string> {
-  return sha256Hex(
-    [
-      scrollAnchorMovedPlace(data.scroller),
-      scrollAnchorMovedPlace(data.pressed),
-    ].join("\0"),
-  ).then((h) => h.slice(0, 16));
+  return sha256Hex(scrollAnchorMovedPlace(data.scroller)).then((h) =>
+    h.slice(0, 16),
+  );
 }
 
 async function sha256Hex(input: string): Promise<string> {
