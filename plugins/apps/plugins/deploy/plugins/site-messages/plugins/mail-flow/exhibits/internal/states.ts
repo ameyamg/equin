@@ -135,6 +135,7 @@ const spamEarlier = canary({
 const ACCOUNT_OK: MailAccountStatus = {
   kind: "account",
   address: ACCOUNT,
+  providerId: "gmail",
   connection: "connected",
   changeSignal: {
     push: { kind: "live", since: min(600) },

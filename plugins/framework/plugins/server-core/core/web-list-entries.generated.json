@@ -331,7 +331,7 @@
   {"list":"apps.mail.health.hop","plugin":"apps.deploy.site-messages.mail-flow","fact":{"Callout":{"$code":true},"hop":"gmail","name":"Gmail","useHop":{"$code":true}}},
   {"list":"apps.mail.health.hop","plugin":"apps.mail.cache","fact":{"Callout":{"$code":true},"hop":"mailapp","name":"Mail app","useHop":{"$code":true}}},
   {"list":"apps.mail.health.lead","plugin":"apps.deploy.site-messages.mail-flow","fact":{"Line":{"$code":true},"id":"site-mail-check"}},
-  {"list":"apps.mail.provider.connect","plugin":"apps.mail.providers.gmail","fact":{"component":{"$code":true},"id":"gmail","label":"Gmail"}},
+  {"list":"apps.mail.provider.connect","plugin":"apps.mail.providers.gmail","fact":{"component":{"$code":true},"id":"gmail","label":"Gmail","threadUrl":{"$code":true}}},
   {"list":"apps.mail.provider.connect","plugin":"apps.mail.providers.local","fact":{"component":{"$code":true},"id":"local","label":"This device"}},
   {"list":"apps.mail.reader.mail-attachment.actions","plugin":"apps.mail.reader","fact":{"component":{"$code":true},"id":"renderer-tabs"}},
   {"list":"apps.mail.reader.mail-attachment.actions","plugin":"primitives.pane","fact":{"cell":"yield","component":{"$code":true},"id":"title"}},

@@ -10708,7 +10708,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `setMailPin`
           - Cross-plugin:
             - Imported by: `apps/mail/threads`
-        - **`provider`** — Mail providers, web half: the MailProviderUi.Connect slot — each provider kind's connect surface, drawn in place of a mail list or thread its account cannot answer (not connected) — MailProviderConnect renders the registered ones (several: each, one under the other). Registers the mail thread id kind (thread-<provider id>). Registers mail providers: MailProviders.Provider(definition) — a provider kind's id, capabilities, its pure compileQuery and open(accountId), which answers the account's one provider in this process, and the Postgres tables its own I/O reads (reads, required: the cache declares them as its loaders' reads) — and mailProviderById, the one lookup the cache uses by the id an account names.
+        - **`provider`** — Mail providers, web half: the MailProviderUi.Connect slot — each provider kind's connect surface, drawn in place of a mail list or thread its account cannot answer (not connected) — MailProviderConnect renders the registered ones (several: each, one under the other). Its contribution may name where a thread opens in the provider's own web app (threadUrl), read by useThreadWebUrl. Registers the mail thread id kind (thread-<provider id>). Registers mail providers: MailProviders.Provider(definition) — a provider kind's id, capabilities, its pure compileQuery and open(accountId), which answers the account's one provider in this process, and the Postgres tables its own I/O reads (reads, required: the cache declares them as its loaders' reads) — and mailProviderById, the one lookup the cache uses by the id an account names.
           - Web:
             - Slots: `MailProviderUi.Connect`
             - Slot contributors:
@@ -10723,6 +10723,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `MailProviderConnect`
               - `MailProviderUi`
+              - `useThreadWebUrl`
           - Server:
             - Contributes: `ids.kind` "thread"
             - Uses: `ids.IdKinds`
@@ -10854,7 +10855,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Types: `FakeAttachment`, `FakeCall`, `FakeMailProvider`, `FakeMailProviderOptions`, `FakeMessageInput`
         - **`providers`** — Umbrella for the Mail app's providers — each a MailProvider behind the provider-neutral contract (mail/provider): Gmail first; IMAP, JMAP and Outlook later.
           - Plugins:
-            - **`gmail`** — The Gmail provider's browser half: its connect surface for Mail (the shared Gmail access state and the control that fixes it, in place), and Gmail instant updates in Settings → Accounts (under Google): grant the Pub/Sub scope, turn on the Pub/Sub API in the OAuth client's project, then Enable — which creates the topic, Gmail's publisher grant, this backend's subscription and the watch — and, once on, whether it delivers and Turn off. Registers the Gmail mail provider: MailProvider over integrations/gmail/api, one client and quota pacer per account, Gmail's q compiled from the contract's filter — and its push: Gmail publishing mailbox changes to a Pub/Sub topic in the user's own Google Cloud project (POST /api/mail/gmail/push/enable: topic, Gmail's publisher grant, this backend's pull subscription, users.watch; /disable), held pulls on this backend's subscription signalling the cache's sync step, the daily mail.gmail-watch-renew job on main, and mail.gmail-push (setup and consumer state).
+            - **`gmail`** — The Gmail provider's browser half: its connect surface for Mail and where a thread opens in Gmail (Open in Gmail) (the shared Gmail access state and the control that fixes it, in place), and Gmail instant updates in Settings → Accounts (under Google): grant the Pub/Sub scope, turn on the Pub/Sub API in the OAuth client's project, then Enable — which creates the topic, Gmail's publisher grant, this backend's subscription and the watch — and, once on, whether it delivers and Turn off. Registers the Gmail mail provider: MailProvider over integrations/gmail/api, one client and quota pacer per account, Gmail's q compiled from the contract's filter — and its push: Gmail publishing mailbox changes to a Pub/Sub topic in the user's own Google Cloud project (POST /api/mail/gmail/push/enable: topic, Gmail's publisher grant, this backend's pull subscription, users.watch; /disable), held pulls on this backend's subscription signalling the cache's sync step, the daily mail.gmail-watch-renew job on main, and mail.gmail-push (setup and consumer state).
               - Web:
                 - Contributes:
                   - `MailProviderUi.Connect` "gmail" → `GmailConnect`
@@ -10908,6 +10909,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `POST /api/mail/gmail/push/disable`
               - Core:
                 - Uses:
+                  - `apps/mail/provider.ThreadId`
+                  - `apps/mail/provider.threadIdKind`
                   - `infra/endpoints.defineEndpoint`
                   - `network/live.liveValue`
                   - `packages/unreachable.UnreachableFailureSchema`
@@ -10920,6 +10923,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `GCP_PROJECT_ID`
                   - `gmailPushStatus`
                   - `GmailPushStatusSchema`
+                  - `gmailThreadOf`
+                  - `gmailThreadUrl`
+                  - `threadOfGmail`
               - Cross-plugin:
                 - Uses tokens:
                   - `ui/tokens/color-palette --destructive`
@@ -11638,7 +11644,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailShell.Provider` → `MailViewsScope`
               - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
               - `MailSources` "Mail" → `ThreadsSource`
-            - Uses: 92 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
+            - Uses: 94 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
               - `primitives/data-view` ×19
               - `primitives/css/ui-kit` ×11
               - `primitives/pane` ×6
@@ -11647,6 +11653,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/facts` ×3
               - `config_v2` ×3
               - `primitives/data-view/list` ×3
+              - `apps/mail/provider` ×2
               - `apps/mail/reader` ×2
               - `infra/endpoints` ×2
               - `network/live` ×2
@@ -11657,7 +11664,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tag-tree/picker` ×2
               - `apps/mail/avatars.SenderAvatar`
               - `apps/mail/cache.MailProviderChoice`
-              - `apps/mail/provider.MailProviderConnect`
               - `apps/mail/shell.MailShell`
               - `fields/date/format.useDateFormatter`
               - `network/live/optimistic-mutation.writeRows`
@@ -11671,6 +11677,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/text.Text`
               - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/icon-button.IconButton`
+              - `primitives/link-gesture/new-tab.NewTabMenuItem`
               - `primitives/loading.Loading`
               - `primitives/multi-select.useMultiSelect`
               - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
@@ -68305,8 +68312,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `NewTabLink`
               - `NewTabMenuItem`
           - Cross-plugin:
-            - Imported by: 31 plugins — full list in [`plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md)
-              - `apps` ×18
+            - Imported by: 32 plugins — full list in [`plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md)
+              - `apps` ×19
               - `conversations` ×3
               - `primitives` ×3
               - `page` ×2

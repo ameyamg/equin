@@ -13,7 +13,7 @@ import {
   messageId,
   threadVersion,
 } from "@plugins/apps/plugins/mail/plugins/provider/core";
-import { threadOfGmail } from "./thread-id";
+import { threadOfGmail } from "../../core";
 import { HISTORY_PAGES_PER_CALL, createGmailMailProvider } from "./provider";
 
 // Gmail answers in Google's wire shape (int64s as strings, batch multipart with

@@ -6,16 +6,18 @@ import { GmailConnect } from "./components/gmail-connect";
 import { GmailPushSetup } from "./internal/push-setup";
 import { useGmailPushIntegrationStatus } from "./internal/use-push-status";
 import { usePushSetUp } from "./internal/use-push-set-up";
+import { gmailThreadUrl } from "../core";
 import { PUBSUB_SCOPES } from "@plugins/integrations/plugins/google-pubsub/core";
 
 export default {
   description:
-    "The Gmail provider's browser half: its connect surface for Mail (the shared Gmail access state and the control that fixes it, in place), and Gmail instant updates in Settings → Accounts (under Google): grant the Pub/Sub scope, turn on the Pub/Sub API in the OAuth client's project, then Enable — which creates the topic, Gmail's publisher grant, this backend's subscription and the watch — and, once on, whether it delivers and Turn off.",
+    "The Gmail provider's browser half: its connect surface for Mail and where a thread opens in Gmail (Open in Gmail) (the shared Gmail access state and the control that fixes it, in place), and Gmail instant updates in Settings → Accounts (under Google): grant the Pub/Sub scope, turn on the Pub/Sub API in the OAuth client's project, then Enable — which creates the topic, Gmail's publisher grant, this backend's subscription and the watch — and, once on, whether it delivers and Turn off.",
   contributions: [
     MailProviderUi.Connect({
       id: "gmail",
       label: "Gmail",
       component: GmailConnect,
+      threadUrl: gmailThreadUrl,
     }),
     // Pub/Sub, while instant updates are set up: the account pane offers the
     // grant and the health report's Accounts row names it when it is missing.

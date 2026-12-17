@@ -291,7 +291,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `MailShell.Provider` → `MailViewsScope`
     - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
     - `MailSources` "Mail" → `ThreadsSource`
-  - Uses: 92 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 94 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×19
     - `primitives/css/ui-kit` ×11
     - `primitives/pane` ×6
@@ -300,6 +300,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `apps/mail/facts` ×3
     - `config_v2` ×3
     - `primitives/data-view/list` ×3
+    - `apps/mail/provider` ×2
     - `apps/mail/reader` ×2
     - `infra/endpoints` ×2
     - `network/live` ×2
@@ -310,7 +311,6 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `tag-tree/picker` ×2
     - `apps/mail/avatars.SenderAvatar`
     - `apps/mail/cache.MailProviderChoice`
-    - `apps/mail/provider.MailProviderConnect`
     - `apps/mail/shell.MailShell`
     - `fields/date/format.useDateFormatter`
     - `network/live/optimistic-mutation.writeRows`
@@ -324,6 +324,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `primitives/css/text.Text`
     - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/icon-button.IconButton`
+    - `primitives/link-gesture/new-tab.NewTabMenuItem`
     - `primitives/loading.Loading`
     - `primitives/multi-select.useMultiSelect`
     - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`

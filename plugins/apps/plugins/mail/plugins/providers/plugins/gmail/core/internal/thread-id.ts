@@ -20,3 +20,12 @@ export function gmailThreadOf(id: ThreadId): string {
   }
   return id.slice(PREFIX.length);
 }
+
+/**
+ * The thread in Gmail's own web app, in the account `address` names
+ * (`authuser`, so a browser signed in to several Google accounts opens the
+ * right one). `#all/<id>` opens the thread whichever label it is under.
+ */
+export function gmailThreadUrl(id: ThreadId, address: string): string {
+  return `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(address)}#all/${gmailThreadOf(id)}`;
+}

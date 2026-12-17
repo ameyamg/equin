@@ -31,7 +31,7 @@ import {
   type OutgoingMessage,
 } from "@plugins/apps/plugins/mail/plugins/provider/core";
 import { mimePartBytes } from "@plugins/packages/plugins/mime/core";
-import { gmailThreadOf, threadOfGmail } from "./thread-id";
+import { gmailThreadOf, threadOfGmail } from "../../core";
 import { withCut } from "./compile-query";
 import {
   contentOfMessage,

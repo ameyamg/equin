@@ -183,7 +183,7 @@ The cache and e2e tests run on it, never on Gmail.
 
 ## Plugin reference
 
-- Description: Mail providers, web half: the MailProviderUi.Connect slot — each provider kind's connect surface, drawn in place of a mail list or thread its account cannot answer (not connected) — MailProviderConnect renders the registered ones (several: each, one under the other). Registers the mail thread id kind (thread-<provider id>). Registers mail providers: MailProviders.Provider(definition) — a provider kind's id, capabilities, its pure compileQuery and open(accountId), which answers the account's one provider in this process, and the Postgres tables its own I/O reads (reads, required: the cache declares them as its loaders' reads) — and mailProviderById, the one lookup the cache uses by the id an account names.
+- Description: Mail providers, web half: the MailProviderUi.Connect slot — each provider kind's connect surface, drawn in place of a mail list or thread its account cannot answer (not connected) — MailProviderConnect renders the registered ones (several: each, one under the other). Its contribution may name where a thread opens in the provider's own web app (threadUrl), read by useThreadWebUrl. Registers the mail thread id kind (thread-<provider id>). Registers mail providers: MailProviders.Provider(definition) — a provider kind's id, capabilities, its pure compileQuery and open(accountId), which answers the account's one provider in this process, and the Postgres tables its own I/O reads (reads, required: the cache declares them as its loaders' reads) — and mailProviderById, the one lookup the cache uses by the id an account names.
 - Web:
   - Slots: `MailProviderUi.Connect`
   - Slot contributors:
@@ -198,6 +198,7 @@ The cache and e2e tests run on it, never on Gmail.
   - Exports (values):
     - `MailProviderConnect`
     - `MailProviderUi`
+    - `useThreadWebUrl`
 - Server:
   - Contributes: `ids.kind` "thread"
   - Uses: `ids.IdKinds`

@@ -7,7 +7,7 @@ import {
   type ThreadId,
 } from "@plugins/apps/plugins/mail/plugins/provider/core";
 import { FLAG_LABELS, mailboxesOfLabels } from "./labels";
-import { threadOfGmail } from "./thread-id";
+import { threadOfGmail } from "../../core";
 
 /** The label whose change makes a message a draft or not: never a relabel (the summary's date and draft facts move with it). */
 const DRAFT_LABEL = "DRAFT";

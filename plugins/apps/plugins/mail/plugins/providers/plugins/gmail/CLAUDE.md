@@ -255,7 +255,7 @@ what moved). Design §5, task 8.
 
 ## Plugin reference
 
-- Description: The Gmail provider's browser half: its connect surface for Mail (the shared Gmail access state and the control that fixes it, in place), and Gmail instant updates in Settings → Accounts (under Google): grant the Pub/Sub scope, turn on the Pub/Sub API in the OAuth client's project, then Enable — which creates the topic, Gmail's publisher grant, this backend's subscription and the watch — and, once on, whether it delivers and Turn off. Registers the Gmail mail provider: MailProvider over integrations/gmail/api, one client and quota pacer per account, Gmail's q compiled from the contract's filter — and its push: Gmail publishing mailbox changes to a Pub/Sub topic in the user's own Google Cloud project (POST /api/mail/gmail/push/enable: topic, Gmail's publisher grant, this backend's pull subscription, users.watch; /disable), held pulls on this backend's subscription signalling the cache's sync step, the daily mail.gmail-watch-renew job on main, and mail.gmail-push (setup and consumer state).
+- Description: The Gmail provider's browser half: its connect surface for Mail and where a thread opens in Gmail (Open in Gmail) (the shared Gmail access state and the control that fixes it, in place), and Gmail instant updates in Settings → Accounts (under Google): grant the Pub/Sub scope, turn on the Pub/Sub API in the OAuth client's project, then Enable — which creates the topic, Gmail's publisher grant, this backend's subscription and the watch — and, once on, whether it delivers and Turn off. Registers the Gmail mail provider: MailProvider over integrations/gmail/api, one client and quota pacer per account, Gmail's q compiled from the contract's filter — and its push: Gmail publishing mailbox changes to a Pub/Sub topic in the user's own Google Cloud project (POST /api/mail/gmail/push/enable: topic, Gmail's publisher grant, this backend's pull subscription, users.watch; /disable), held pulls on this backend's subscription signalling the cache's sync step, the daily mail.gmail-watch-renew job on main, and mail.gmail-push (setup and consumer state).
 - Web:
   - Contributes:
     - `MailProviderUi.Connect` "gmail" → `GmailConnect`
@@ -309,6 +309,8 @@ what moved). Design §5, task 8.
     - `POST /api/mail/gmail/push/disable`
 - Core:
   - Uses:
+    - `apps/mail/provider.ThreadId`
+    - `apps/mail/provider.threadIdKind`
     - `infra/endpoints.defineEndpoint`
     - `network/live.liveValue`
     - `packages/unreachable.UnreachableFailureSchema`
@@ -321,6 +323,9 @@ what moved). Design §5, task 8.
     - `GCP_PROJECT_ID`
     - `gmailPushStatus`
     - `GmailPushStatusSchema`
+    - `gmailThreadOf`
+    - `gmailThreadUrl`
+    - `threadOfGmail`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --destructive`

@@ -4619,6 +4619,7 @@ export function createMailCache(deps: MailCacheDeps) {
     return {
       kind: "account",
       address: row.address,
+      providerId: definition.id,
       connection: f?.kind === "offline" ? "offline" : "connected",
       changeSignal: deps.changeSignal(definition),
       mailboxColors:

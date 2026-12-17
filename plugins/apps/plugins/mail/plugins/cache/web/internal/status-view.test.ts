@@ -18,6 +18,7 @@ const account = (
 ): MailAccountStatus => ({
   kind: "account",
   address: "me@example.com",
+  providerId: "gmail",
   connection: "connected",
   changeSignal: {
     push: { kind: "none" },

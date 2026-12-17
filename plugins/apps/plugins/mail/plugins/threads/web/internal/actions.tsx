@@ -24,6 +24,7 @@ import {
   applyMailFoldOp,
   applyMailOp,
   applyMailThreadOp,
+  mailAccountStatus,
   mailInboxView,
   type MailOpApplied,
   inMailTrash,
@@ -33,6 +34,14 @@ import {
   type MailThreadOp,
   type MailThreadRow,
 } from "@plugins/apps/plugins/mail/plugins/cache/core";
+import { useLive } from "@plugins/network/plugins/live/web";
+import { NewTabMenuItem } from "@plugins/primitives/plugins/link-gesture/plugins/new-tab/web";
+import { useThreadWebUrl } from "@plugins/apps/plugins/mail/plugins/provider/web";
+import {
+  threadIdKind,
+  type ThreadId,
+} from "@plugins/apps/plugins/mail/plugins/provider/core";
+import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { resortMailThread } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import { useMailLabelSource } from "./label-source";
 import type { DoneAllTarget } from "./done-all";
@@ -305,6 +314,42 @@ export function SectionDoneAll({
   );
 }
 
+/**
+ * "Open in Gmail": the thread in its provider's own web app, in a new browser
+ * tab — absent while the account status is not known yet or not connected,
+ * and for a provider with no web app (the local demo mailbox); a failed
+ * status read is the health report's Email row to say. Drawn inside the ⋯
+ * menu, so the status is read only while the menu is open.
+ */
+function OpenInProviderItem({ thread }: { thread: string }): ReactNode {
+  return foldResource(useLive(mailAccountStatus), {
+    loading: () => null,
+    error: () => null,
+    ready: (status) =>
+      status.kind === "account" ? (
+        <OpenInProviderLink
+          providerId={status.providerId}
+          address={status.address}
+          thread={threadIdKind.parse(thread)}
+        />
+      ) : null,
+  });
+}
+
+function OpenInProviderLink({
+  providerId,
+  address,
+  thread,
+}: {
+  providerId: string;
+  address: string;
+  thread: ThreadId;
+}): ReactNode {
+  const web = useThreadWebUrl(providerId, thread, address);
+  if (web === null) return null;
+  return <NewTabMenuItem href={web.url}>Open in {web.label}</NewTabMenuItem>;
+}
+
 /** The icon of a thread's primary action. */
 function primaryIcon(op: ReturnType<typeof primaryMailAction>) {
   if (op.label === "Restore") return restoreIcon;
@@ -317,7 +362,7 @@ function primaryIcon(op: ReturnType<typeof primaryMailAction>) {
  * A thread's own actions, as the row's hover cluster and the reader's bar
  * draw them: Lock / Unlock (the Inbox), Label, ⋯ — Mark as read / unread (the
  * reader), Pin / Unpin (the Inbox), Sort again (a sorted or failed thread),
- * Delete (not in the trash) — and the
+ * Open in Gmail (the provider's web app, when it has one), Delete (not in the trash) — and the
  * primary action — Done in the inbox, Restore in the trash, Not spam in
  * spam, Move to Inbox elsewhere: an icon on a row, a labelled button ending
  * the reader's bar (the prototype's). A locked thread's Done is off.
@@ -397,6 +442,7 @@ export function ThreadActions({
               Sort again
             </DropdownMenuItem>
           ) : null}
+          <OpenInProviderItem thread={row.id} />
           {inMailTrash(row.mailboxes) ? null : (
             <>
               <DropdownMenuSeparator />

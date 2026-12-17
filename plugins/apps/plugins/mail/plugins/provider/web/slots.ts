@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { defineSlot } from "@plugins/framework/plugins/web-sdk/core";
+import type { ThreadId } from "../core";
 
 /**
  * What a mail provider draws in the browser. A provider kind contributes its
@@ -16,6 +17,12 @@ export interface MailProviderConnectContribution {
    * Settings. `message` is the server's own sentence for the refusal.
    */
   component: ComponentType<{ message: string }>;
+  /**
+   * The thread in the provider's own web app, opened in the account
+   * `address` names — the reader's "Open in <label>". Absent: the provider
+   * has no web app (the local demo mailbox).
+   */
+  threadUrl?: (thread: ThreadId, address: string) => string;
 }
 
 export const MailProviderUi = {

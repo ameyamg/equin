@@ -7,3 +7,8 @@ export {
   type GmailPushSetupResult,
   type GmailPushStatus,
 } from "./internal/push";
+export {
+  gmailThreadOf,
+  gmailThreadUrl,
+  threadOfGmail,
+} from "./internal/thread-id";

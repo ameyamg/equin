@@ -59,6 +59,8 @@ export const MailAccountStatusSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("account"),
     address: z.string(),
+    /** The account's provider (`MailProviderDefinition.id`): what its web app is, for "Open in Gmail". */
+    providerId: z.string(),
     connection: z.enum(["connected", "offline"]),
     changeSignal: MailChangeSignalSchema,
     /**

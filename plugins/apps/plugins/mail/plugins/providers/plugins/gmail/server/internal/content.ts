@@ -17,7 +17,7 @@ import {
   listPostAddress,
   parseReactionPart,
 } from "@plugins/apps/plugins/mail/plugins/provider/core";
-import { threadOfGmail } from "./thread-id";
+import { threadOfGmail } from "../../core";
 import {
   decodeEncodedWords,
   decoderFor,
