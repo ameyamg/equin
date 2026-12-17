@@ -37,6 +37,7 @@ import {
   LEGACY_KEEP_FIELDS,
   LEGACY_PROMPT_NAMESPACES,
   supervisorPromptConfig,
+  publishBackgroundSupervisorListing,
   updateBackgroundSupervisor,
   type BackgroundSupervisor,
   type UpdateBackgroundSupervisorBody,
@@ -112,6 +113,13 @@ function useSaveRole(roleId: string) {
     fetchEndpoint(updateBackgroundSupervisor, { id: roleId }, { body });
 }
 
+/** The name or description edit is done: running agents get the listing again. */
+function usePublishListing(roleId: string) {
+  const fetchEndpoint = useFetchEndpoint();
+  return () =>
+    fetchEndpoint(publishBackgroundSupervisorListing, { id: roleId });
+}
+
 function RoleDetailBody({
   role,
   justCreated,
@@ -122,6 +130,7 @@ function RoleDetailBody({
   linkToShared: () => LinkTarget;
 }): ReactElement {
   const save = useSaveRole(role.id);
+  const publishListing = usePublishListing(role.id);
   const backlog = useRoleBacklog(role.id);
   const sessions = useRoleSessions(role.id);
   const sessionRows = sessions.status === "ready" ? sessions.data : NO_TASKS;
@@ -140,6 +149,7 @@ function RoleDetailBody({
             keep={{ field: LEGACY_KEEP_FIELDS.name, subject: role.id }}
             autoFocus={justCreated}
             onSave={(v) => (v.trim() === "" ? undefined : save({ name: v }))}
+            onCommit={publishListing}
           />
         </Fill>
       </Stack>
@@ -178,6 +188,7 @@ function RoleDetailBody({
             value={role.description}
             keep={{ field: LEGACY_KEEP_FIELDS.description, subject: role.id }}
             onSave={(description) => save({ description })}
+            onCommit={publishListing}
           />
         </SettingRow>
         <SettingRow label="Sessions land in">

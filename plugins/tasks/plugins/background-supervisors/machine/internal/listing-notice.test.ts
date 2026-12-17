@@ -1,9 +1,12 @@
-// The listing notice is sent once per settled edit, not once per keystroke.
+// Listing notices close together fold into one run.
 //
 // The incident (2026-11-25): typing a role's description ("" → "B" → "Bu")
 // saved on every keystroke, each save emitted `supervisorRoles.listingChanged`,
-// and every running supervisor got one event turn per save. The job is now
-// settled on one key, so a burst folds into ONE row, due once edits stop.
+// and every running supervisor got one event turn per save. A name or
+// description write no longer emits at all (its committed edit does, through
+// publish-listing — 2026-12-17, conv-1797528355-9ejgpv), and the job is still
+// settled on one key, so commits close together (a name, then a description)
+// fold into ONE row.
 //
 // The suite queues the REAL job (its own dedup spec) on the in-process queue
 // over an in-memory row store; the row runner is a stand-in that records each
@@ -35,7 +38,7 @@ afterEach(async () => {
   for (const stop of stops.splice(0)) await stop();
 });
 
-test("three quick listing changes give one notice, due once the edits settle", async () => {
+test("three quick listing changes give one notice, due once they settle", async () => {
   const ran: unknown[] = [];
   const queue = createInProcessQueue({
     store: memoryRowStore(),
@@ -48,7 +51,7 @@ test("three quick listing changes give one notice, due once the edits settle", a
   stops.push(() => queue.stop());
 
   await withHostServices([JobQueue.provide(queue)], async () => {
-    // Three saves of one description, as the editor sends them while typing.
+    // Three commits close together.
     const ids: string[] = [];
     for (const roleId of ["role-a", "role-a", "role-a"]) {
       const { jobId } = await onListingChangedJob.enqueue(
@@ -63,7 +66,7 @@ test("three quick listing changes give one notice, due once the edits settle", a
     const pending = await queue.rows(ids);
     expect(pending).toHaveLength(1);
     const [row] = pending;
-    expect(row!.runAt!.getTime()).toBeGreaterThanOrEqual(lastEdit + 4_000);
+    expect(row!.runAt!.getTime()).toBeGreaterThanOrEqual(lastEdit + 900);
 
     // Time passes: the row runs, once.
     await settleJobQueue();

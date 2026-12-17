@@ -64,6 +64,16 @@ export const updateBackgroundSupervisor = defineEndpoint({
 });
 
 /**
+ * The edit of a role's name or description is done (the field was left):
+ * running agents are sent the Background supervisors section again. Name and
+ * description writes autosave while typed and announce nothing themselves —
+ * only a committed edit reaches the agents, never a draft.
+ */
+export const publishBackgroundSupervisorListing = defineEndpoint({
+  route: "POST /api/background-supervisors/:id/publish-listing",
+});
+
+/**
  * Delete a role. Refused (409) while it has a live session (end it first) or
  * a backlog (route it to another role first). Otherwise what it owned is
  * released, never deleted: its ended sessions' roots state the interactive

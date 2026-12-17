@@ -156,17 +156,21 @@ events child's `supervisor-events.*` ids, jobs and routes. A transcript's old
   name the same `repo` project, or neither is a `repo`) — an agent in an
   external repository never sees equin's roles, nor an equin agent theirs. Rendered at each spawn, so a running agent would keep the list
   it started with (2026-11: long-lived supervisor sessions never saw roles
-  listed after they started and ran that work themselves): a write that
-  changes what it lists (`listingChanged`: a listed role created, deleted,
-  renamed or re-described; a role listed or unlisted) emits
-  `backgroundSupervisorsListingChanged` on its transaction, and the
-  desktop's `supervisor-roles.listing-notice` job (`machine/`) re-sends the section to every live
-  agent it speaks to, through the mandate change notice's path
-  (change-notice's `sendSectionNotice`). The job is settled on one key for
-  the whole listing (5 s quiet, 60 s ceiling): a description is saved per
-  keystroke, so a notice per event woke every running agent once per
-  keystroke; now a burst is one notice, rendered from the roles as they are
-  when it runs. An unknown role id is answered with
+  listed after they started and ran that work themselves): a listed role
+  created or deleted, or a role listed or unlisted, emits
+  `backgroundSupervisorsListingChanged` on its transaction; a name or
+  description edit emits it only once COMMITTED — the pane's field calls
+  `POST …/:id/publish-listing` when it is left (blur or unmount) after a
+  save, never on the autosaves while typing. The desktop's
+  `supervisor-roles.listing-notice` job (`machine/`) re-sends the section to
+  every live agent it speaks to, through the mandate change notice's path
+  (change-notice's `sendSectionNotice`, only to agents whose rendered section
+  changed). History: notices first fired per keystroke (2026-11-25), then per
+  pause longer than a 5 s settle window — five notices for one description,
+  one cut mid-sentence (2026-12-17); a timer cannot tell thinking from done.
+  The job is still settled on one key (1 s), so a name and a description
+  commit fold into one notice, rendered from the roles as they are when it
+  runs. An unknown role id is answered with
   the listed roles as they are now (`add_task`, `edit_task`'s hand-off,
   `route_task` — `unknownRoleMessage`). `supervisor-prompt` section: for the conversation at the ROOT of
   a mandate that is a kind of `supervisor` (`mandateIsKindOf` over the
@@ -200,7 +204,7 @@ events child's `supervisor-events.*` ids, jobs and routes. A transcript's old
 
 ## Plugin reference
 
-- Description: Background supervisors, web half: registers the srole id kind, the shared supervisor prompt config (Settings → Config) and the exposed `supervisor` field of every task list, its options the live roles by name. Background supervisors, data half: the background_supervisors table (name, Haiku-picked icon with a person's override, listed, description, prompt, the queue section its sessions land in — contributed as Queue.LaunchSection, and its workspace, given to its session roots and backlog filings) served whole as background-supervisors.all with its create / edit / delete endpoints; the per-task owner (tasks_ext_supervisor, a background supervisor's id, exposed as the `supervisor` field — labelled Background supervisor — of every task list, routed by PUT /api/tasks/:taskId/supervisor); filing into a background supervisor's backlog (fileToBacklog — a root task it owns, never armed) and handing an existing task to one (handOffToBacklog — the same end state); the background-supervisor mandate (the supervisor preset plus the background supervisor powers on the root) and its ownership claim (a background supervisor owns its backlog and session trees, so its session manages them); the system-prompt sections listing the listed background supervisors to agents that may file into a backlog (a write that changes the listing emits the listing-changed event; the desktop half re-sends the section to running agents), and the shared supervisor prompt (a config) for every supervisor root.
+- Description: Background supervisors, web half: registers the srole id kind, the shared supervisor prompt config (Settings → Config) and the exposed `supervisor` field of every task list, its options the live roles by name. Background supervisors, data half: the background_supervisors table (name, Haiku-picked icon with a person's override, listed, description, prompt, the queue section its sessions land in — contributed as Queue.LaunchSection, and its workspace, given to its session roots and backlog filings) served whole as background-supervisors.all with its create / edit / delete endpoints; the per-task owner (tasks_ext_supervisor, a background supervisor's id, exposed as the `supervisor` field — labelled Background supervisor — of every task list, routed by PUT /api/tasks/:taskId/supervisor); filing into a background supervisor's backlog (fileToBacklog — a root task it owns, never armed) and handing an existing task to one (handOffToBacklog — the same end state); the background-supervisor mandate (the supervisor preset plus the background supervisor powers on the root) and its ownership claim (a background supervisor owns its backlog and session trees, so its session manages them); the system-prompt sections listing the listed background supervisors to agents that may file into a backlog (creating, deleting, listing or unlisting a role emits the listing-changed event, a name or description edit only once committed — POST …/publish-listing, never per autosave; the desktop half re-sends the section to running agents), and the shared supervisor prompt (a config) for every supervisor root.
 - Web:
   - Contributes:
     - `IdKinds.Kind` "srole"
@@ -301,6 +305,7 @@ events child's `supervisor-events.*` ids, jobs and routes. A transcript's old
     - `POST /api/background-supervisors`
     - `PATCH /api/background-supervisors/:id`
     - `DELETE /api/background-supervisors/:id`
+    - `POST /api/background-supervisors/:id/publish-listing`
     - `PUT /api/tasks/:taskId/supervisor`
 - Machine:
   - Uses:
@@ -362,6 +367,7 @@ events child's `supervisor-events.*` ids, jobs and routes. A transcript's old
     - `LEGACY_MANDATE_ID`
     - `LEGACY_PROMPT_NAMESPACES`
     - `LEGACY_TRIGGER_EVENT_NAMES`
+    - `publishBackgroundSupervisorListing`
     - `roleBacklogWhere`
     - `roleSessionsWhere`
     - `roleSharesProject`

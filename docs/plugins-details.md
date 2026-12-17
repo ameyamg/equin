@@ -67917,7 +67917,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `seekPredicate`
     - **`latest-ref`** — Latest-value ref idiom as a primitive: useLatestRef(value) mirrors the latest value into a ref written in render (read only in callbacks/effects), useEventCallback(fn) is the stable-identity callback built on it, and useLatestStore(value) / useLatestSelector(store, select) hand a per-render value down to many memoized readers, each re-rendering only when its own selected answer changes. The single sanctioned home + exemption for the idiom, so react-hooks/refs can be enforced at error.
       - Cross-plugin:
-        - Imported by: 108 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
+        - Imported by: 109 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
           - `primitives` ×45
           - `apps` ×27
           - `page` ×6
@@ -67929,6 +67929,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network` ×2
           - `reports` ×2
           - `shell` ×2
+          - `tasks` ×2
           - `build/serve-composition`
           - `companions/browser-extension`
           - `fields/media/config`
@@ -67939,7 +67940,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `reorder`
           - `screenshot`
           - `search/find-in-surface`
-          - `tasks/background-supervisors/spend`
           - `ui/icons/sprites`
       - Exemptions:
         - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/latest-ref.ts` (debt)
@@ -76679,7 +76679,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/deps/updates`
           - `tasks/background-supervisors/spend`
           - `upstream`
-    - **`background-supervisors`** — Background supervisors, web half: registers the srole id kind, the shared supervisor prompt config (Settings → Config) and the exposed `supervisor` field of every task list, its options the live roles by name. Background supervisors, data half: the background_supervisors table (name, Haiku-picked icon with a person's override, listed, description, prompt, the queue section its sessions land in — contributed as Queue.LaunchSection, and its workspace, given to its session roots and backlog filings) served whole as background-supervisors.all with its create / edit / delete endpoints; the per-task owner (tasks_ext_supervisor, a background supervisor's id, exposed as the `supervisor` field — labelled Background supervisor — of every task list, routed by PUT /api/tasks/:taskId/supervisor); filing into a background supervisor's backlog (fileToBacklog — a root task it owns, never armed) and handing an existing task to one (handOffToBacklog — the same end state); the background-supervisor mandate (the supervisor preset plus the background supervisor powers on the root) and its ownership claim (a background supervisor owns its backlog and session trees, so its session manages them); the system-prompt sections listing the listed background supervisors to agents that may file into a backlog (a write that changes the listing emits the listing-changed event; the desktop half re-sends the section to running agents), and the shared supervisor prompt (a config) for every supervisor root.
+    - **`background-supervisors`** — Background supervisors, web half: registers the srole id kind, the shared supervisor prompt config (Settings → Config) and the exposed `supervisor` field of every task list, its options the live roles by name. Background supervisors, data half: the background_supervisors table (name, Haiku-picked icon with a person's override, listed, description, prompt, the queue section its sessions land in — contributed as Queue.LaunchSection, and its workspace, given to its session roots and backlog filings) served whole as background-supervisors.all with its create / edit / delete endpoints; the per-task owner (tasks_ext_supervisor, a background supervisor's id, exposed as the `supervisor` field — labelled Background supervisor — of every task list, routed by PUT /api/tasks/:taskId/supervisor); filing into a background supervisor's backlog (fileToBacklog — a root task it owns, never armed) and handing an existing task to one (handOffToBacklog — the same end state); the background-supervisor mandate (the supervisor preset plus the background supervisor powers on the root) and its ownership claim (a background supervisor owns its backlog and session trees, so its session manages them); the system-prompt sections listing the listed background supervisors to agents that may file into a backlog (creating, deleting, listing or unlisting a role emits the listing-changed event, a name or description edit only once committed — POST …/publish-listing, never per autosave; the desktop half re-sends the section to running agents), and the shared supervisor prompt (a config) for every supervisor root.
       - Web:
         - Contributes:
           - `IdKinds.Kind` "srole"
@@ -76780,6 +76780,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `POST /api/background-supervisors`
           - `PATCH /api/background-supervisors/:id`
           - `DELETE /api/background-supervisors/:id`
+          - `POST /api/background-supervisors/:id/publish-listing`
           - `PUT /api/tasks/:taskId/supervisor`
       - Machine:
         - Uses:
@@ -76841,6 +76842,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `LEGACY_MANDATE_ID`
           - `LEGACY_PROMPT_NAMESPACES`
           - `LEGACY_TRIGGER_EVENT_NAMES`
+          - `publishBackgroundSupervisorListing`
           - `roleBacklogWhere`
           - `roleSessionsWhere`
           - `roleSharesProject`
@@ -77051,7 +77053,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `adhoc-actions` "open" → `OpenAdhocAction`
               - `backlog-actions` "adopt" → `AdoptAction`
               - `backlog-actions` "drop" → `DropAction`
-            - Uses: 79 symbols — full list in [`plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md`](../plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md)
+            - Uses: 80 symbols — full list in [`plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md`](../plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md)
               - `primitives/css/ui-kit` ×9
               - `network/live/live-state` ×5
               - `primitives/data-view` ×5
@@ -77088,6 +77090,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/yield.yieldClass`
               - `primitives/icon-button.IconButton`
               - `primitives/icon-picker.IconPicker`
+              - `primitives/latest-ref.useLatestRef`
               - `primitives/loading.Loading`
               - `primitives/markdown.Markdown`
               - `primitives/relative-time.formatRelativeTime`

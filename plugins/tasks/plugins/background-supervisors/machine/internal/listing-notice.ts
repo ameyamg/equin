@@ -16,22 +16,26 @@ const LEAD =
  * backlog), or spoke to at its spawn, is sent it again through the same path
  * as a mandate change (`sendSectionNotice`).
  *
- * Settled on one key for the whole listing: a role's description is saved as
- * it is typed, and each save emits a listing change, so a notice per event
- * would wake every running agent once per keystroke ("", "B", "Bu", …). The
- * burst folds into one run once edits stop for `quietMs` (the jobs queue's
- * settle window), and that run renders the section from the roles as they
- * are THEN — the event carries no text — so only the settled listing goes out.
+ * The event marks a decision, never a draft: a role's name and description
+ * autosave as they are typed, and announce the change only once the edit is
+ * committed (the field left — `publishBackgroundSupervisorListing`). A quiet
+ * window cannot stand in for that: every pause longer than it sent a
+ * half-typed description to every running agent (conv-1797528355-9ejgpv: five
+ * notices for one description, one cut mid-sentence).
+ *
+ * Still settled on one key for the whole listing, so a name commit followed
+ * by a description commit folds into one run; that run renders the section
+ * from the roles as they are THEN — the event carries no text.
  */
 export const onListingChangedJob = defineJob({
   name: LEGACY_LISTING_NOTICE_JOB_NAME,
   description:
-    "When the listed background supervisors change (a listed one created, deleted, renamed or re-described; one listed or unlisted), sends each live agent whose mandate may file into a backlog the Background supervisors system-prompt section, rendered again, as an informational turn — once the edits have settled (no change for 5 s), never per keystroke.",
+    "When the listed background supervisors change (a listed one created or deleted, its name or description edit committed; one listed or unlisted), sends each live agent whose mandate may file into a backlog the Background supervisors system-prompt section, rendered again, as an informational turn — never for a draft still being typed.",
   hold: "instant",
   input: z.object({}),
   dedup: {
     key: () => "listing",
-    settle: { quietMs: 5_000, maxWaitMs: 60_000 },
+    settle: { quietMs: 1_000, maxWaitMs: 10_000 },
   },
   event: z.object({ roleId: z.string() }).passthrough(),
   run: async () => {

@@ -1,8 +1,9 @@
-import { useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import {
   useEditableField,
   type UseEditableFieldOptions,
 } from "@plugins/primitives/plugins/editable-field/web";
+import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { TextEditor } from "@plugins/primitives/plugins/text-editor/web";
 import { Markdown } from "@plugins/primitives/plugins/markdown/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
@@ -18,8 +19,40 @@ import {
 type FieldKeep = UseEditableFieldOptions<string>["keep"];
 
 /**
+ * Wraps `onSave` so the field knows a save landed since the edit was last
+ * committed, and returns `commit`: run when the edit ends (blur, unmount),
+ * it flushes the pending save, then calls `onCommit` if anything was saved.
+ * An autosave is a draft; the commit is what the record's readers act on.
+ */
+function useCommitOnLeave(
+  onSave: (next: string) => void | Promise<void>,
+  onCommit: (() => void | Promise<void>) | null,
+): {
+  onSave: (next: string) => Promise<void>;
+  commit: (flush: () => Promise<void>) => Promise<void>;
+} {
+  const owed = useRef(false);
+  const onCommitRef = useLatestRef(onCommit);
+  return {
+    onSave: async (next) => {
+      await onSave(next);
+      owed.current = true;
+    },
+    commit: async (flush) => {
+      await flush();
+      const run = onCommitRef.current;
+      if (!owed.current || run === null) return;
+      owed.current = false;
+      await run();
+    },
+  };
+}
+
+/**
  * A plain-text value edited in place: a field that reads as text at rest and
  * wraps a long value.
+ * `onCommit` runs once an edit that saved something ends (the field is left,
+ * or unmounted while being edited) — `null` when nothing acts on a commit.
  * `variant="title"` for a heading (the role's name). `multiline` keeps the
  * line breaks typed (Enter adds one, Escape ends the edit); otherwise the
  * value is one line and Enter ends the edit.
@@ -33,9 +66,11 @@ export function InlineTextField({
   variant = "body",
   autoFocus,
   multiline,
+  onCommit,
 }: {
   value: string;
   onSave: (next: string) => void | Promise<void>;
+  onCommit: (() => void | Promise<void>) | null;
   keep: FieldKeep;
   label: string;
   placeholder: string;
@@ -43,7 +78,20 @@ export function InlineTextField({
   autoFocus?: boolean;
   multiline?: boolean;
 }): ReactElement {
-  const field = useEditableField({ value, onSave, label, keep });
+  const committing = useCommitOnLeave(onSave, onCommit);
+  const field = useEditableField({
+    value,
+    onSave: committing.onSave,
+    label,
+    keep,
+  });
+  // Unmounted mid-edit (the pane closed while the field had focus): no blur
+  // comes, so the edit is committed here.
+  const leave = useLatestRef({ commit: committing.commit, flush: field.flush });
+  useEffect(
+    () => () => void leave.current.commit(leave.current.flush),
+    [leave],
+  );
   // A textarea sized by its content (`field-sizing: content`), so a long
   // value wraps instead of scrolling out of sight.
   return (
@@ -59,7 +107,10 @@ export function InlineTextField({
           field.onChange(e.target.value.replace(/\n/g, " "));
       }}
       onFocus={field.onFocus}
-      onBlur={field.onBlur}
+      onBlur={() => {
+        field.onBlur();
+        void committing.commit(field.flush);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Escape" || (e.key === "Enter" && !multiline)) {
           e.preventDefault();

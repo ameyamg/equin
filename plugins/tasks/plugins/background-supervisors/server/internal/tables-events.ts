@@ -49,8 +49,9 @@ export interface BackgroundSupervisorsListingChangedPayload {
 
 /**
  * What the Background supervisors system-prompt section lists changed: a listed
- * role was created, deleted, renamed or re-described, or a role was listed or
- * unlisted (`listingChanged`). The section is rendered at each spawn of an
+ * role was created or deleted, a role was listed or unlisted, or an edit of a
+ * listed role's name or description was committed (`publish-listing` — never
+ * an autosave of text still being typed). The section is rendered at each spawn of an
  * agent's process, so the running ones are sent it again
  * (`listing-notice.ts`).
  */

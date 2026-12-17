@@ -33,6 +33,7 @@ export {
   createBackgroundSupervisor,
   CreateBackgroundSupervisorBodySchema,
   deleteBackgroundSupervisor,
+  publishBackgroundSupervisorListing,
   setTaskSupervisor,
   SetTaskSupervisorBodySchema,
   updateBackgroundSupervisor,

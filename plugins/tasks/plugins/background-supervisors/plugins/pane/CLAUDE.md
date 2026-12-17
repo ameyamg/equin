@@ -28,7 +28,9 @@ project was removed from Settings).
 ## Writes
 
 Role settings `PATCH /api/background-supervisors/:id` (inline, autosaved by
-`useEditableField`); the shared prompt through `useSetConfig`; Launch
+`useEditableField`); leaving the name or description field after a save
+commits it (`POST …/:id/publish-listing`, `InlineTextField`'s required
+`onCommit`), which is what tells running agents — never an autosave; the shared prompt through `useSetConfig`; Launch
 `POST …/:id/sessions`; Adopt `POST …/:id/backlog/:taskId/adopt` (into the
 live session, launching one when none is live — `plugins/sessions`); Drop
 the task patch; re-route `PUT /api/tasks/:taskId/supervisor`.
@@ -64,7 +66,7 @@ the task patch; re-route `PUT /api/tasks/:taskId/supervisor`.
     - `adhoc-actions` "open" → `OpenAdhocAction`
     - `backlog-actions` "adopt" → `AdoptAction`
     - `backlog-actions` "drop" → `DropAction`
-  - Uses: 79 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 80 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×9
     - `network/live/live-state` ×5
     - `primitives/data-view` ×5
@@ -101,6 +103,7 @@ the task patch; re-route `PUT /api/tasks/:taskId/supervisor`.
     - `primitives/css/yield.yieldClass`
     - `primitives/icon-button.IconButton`
     - `primitives/icon-picker.IconPicker`
+    - `primitives/latest-ref.useLatestRef`
     - `primitives/loading.Loading`
     - `primitives/markdown.Markdown`
     - `primitives/relative-time.formatRelativeTime`

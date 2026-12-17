@@ -6,6 +6,7 @@ import type { ConversationSectionId } from "@plugins/conversations/plugins/conve
 import {
   createBackgroundSupervisor,
   deleteBackgroundSupervisor,
+  publishBackgroundSupervisorListing,
   setTaskSupervisor,
   updateBackgroundSupervisor,
 } from "../../core";
@@ -14,7 +15,6 @@ import {
   backgroundSupervisorIconStale,
   backgroundSupervisorsListingChanged,
 } from "./tables-events";
-import { listingChanged } from "./listing-changed";
 import {
   createRole,
   deleteRoleReleasing,
@@ -94,17 +94,29 @@ export const handleUpdateBackgroundSupervisor = implement(
         .where(eq(_backgroundSupervisors.id, role.id));
       if (repick)
         await backgroundSupervisorIconStale.emit({ roleId: role.id }, { tx });
-      const after = {
-        listed: body.listed ?? role.listed,
-        name: body.name ?? role.name,
-        description: body.description ?? role.description,
-      };
-      if (listingChanged(role, after))
+      // Only listing or unlisting is a listing change here. A name or
+      // description write is an autosave of text still being typed: its
+      // change is announced once the edit is committed
+      // (`publishBackgroundSupervisorListing`), so agents never get a draft.
+      if (body.listed !== undefined && body.listed !== role.listed)
         await backgroundSupervisorsListingChanged.emit(
           { roleId: role.id },
           { tx },
         );
     });
+  },
+);
+
+export const handlePublishBackgroundSupervisorListing = implement(
+  publishBackgroundSupervisorListing,
+  async ({ params }) => {
+    const role = await getBackgroundSupervisor(params.id);
+    if (!role)
+      throw new HttpError(404, `No background supervisor "${params.id}".`);
+    // An unlisted role is in no agent's section; the job sends only to agents
+    // whose rendered section changed, so a commit that changed nothing is quiet.
+    if (role.listed)
+      await backgroundSupervisorsListingChanged.emit({ roleId: role.id });
   },
 );
 
@@ -116,7 +128,7 @@ export const handleDeleteBackgroundSupervisor = implement(
       throw new HttpError(404, `No background supervisor "${params.id}".`);
     const refusal = await db.transaction(async (tx) => {
       const refused = await deleteRoleReleasing(role.id, tx);
-      if (refused === null && listingChanged(role, null))
+      if (refused === null && role.listed)
         await backgroundSupervisorsListingChanged.emit(
           { roleId: role.id },
           { tx },
