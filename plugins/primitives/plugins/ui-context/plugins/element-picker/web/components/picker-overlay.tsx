@@ -58,6 +58,26 @@ interface Described {
  */
 const FRAMES_INERT = `:is(iframe, frame, object, embed):not([${PICKABLE_FRAME_ATTR}]) { pointer-events: none !important; }`;
 
+/**
+ * Swallows the `click` that follows a pick's `pointerup`, which the browser
+ * dispatches after the overlay (and its listeners) are gone. An element that
+ * gets no click (a disabled control) leaves nothing to swallow, so the next
+ * press ends the watch: a click always follows its own press.
+ */
+function swallowTrailingClick(): void {
+  const swallow = (e: MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    stop();
+  };
+  const stop = () => {
+    window.removeEventListener("click", swallow, true);
+    window.removeEventListener("pointerdown", stop, true);
+  };
+  window.addEventListener("click", swallow, true);
+  window.addEventListener("pointerdown", stop, true);
+}
+
 function describe(el: Element): Described {
   const meta = collectMeta(el);
   return { el, label: uiContextLabel(meta), pluginId: meta.pluginId };
@@ -176,28 +196,47 @@ export function PickerOverlay({
       refresh();
     };
 
-    // Swallow the press itself (capture phase, before it reaches the document).
-    // Picking is often launched from inside an open popover; without this the
-    // press on the underlying app element reads as an outside-press and dismisses
-    // the popover (and moves focus out of it) before the chip is injected.
-    // preventDefault also keeps focus on the popover so no focus-out dismissal
-    // fires. The actual pick happens on the subsequent `click`.
-    const onDown = (e: MouseEvent) => {
+    // A pick is a press the picker swallowed, completed on its `pointerup` —
+    // never on `click`. A disabled form control (an unlisted role's
+    // description textarea) gets pointer events but no `click` at all, so a
+    // picker waiting for one sat armed while the press did nothing.
+    //
+    // The press is swallowed in the capture phase, before it reaches the
+    // document. Picking is often launched from inside an open popover; without
+    // this the press on the underlying app element reads as an outside-press and
+    // dismisses the popover (and moves focus out of it) before the chip is
+    // injected. preventDefault also keeps focus where it is (no focus-out
+    // dismissal, no field entering edit mode).
+    let pressed = false;
+    const onDown = (e: PointerEvent) => {
+      pressed = false;
       if (isModHeld(e)) return;
-      const el = resolveTarget(e.clientX, e.clientY);
-      if (!el) return;
+      if (!resolveTarget(e.clientX, e.clientY)) return;
+      pressed = true;
       e.preventDefault();
       e.stopPropagation();
     };
 
-    const onClick = (e: MouseEvent) => {
-      if (isModHeld(e)) return;
-      const el = resolveTarget(e.clientX, e.clientY);
-      if (!el) return;
+    const onUp = (e: PointerEvent) => {
+      if (!pressed) return;
+      pressed = false;
       e.preventDefault();
       e.stopPropagation();
+      const el = resolveTarget(e.clientX, e.clientY);
+      if (!el) return;
+      // The press's `click` (when the element gets one) comes after the
+      // overlay is gone: it must not reach the app as a real click.
+      swallowTrailingClick();
       // Read the element before anything re-renders around it.
       onPick(collectMeta(el));
+    };
+
+    // A click while armed is either the tail of a press handled above or a
+    // `mod` pass-through; the former never reaches the app.
+    const onClick = (e: MouseEvent) => {
+      if (isModHeld(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -217,6 +256,7 @@ export function PickerOverlay({
 
     window.addEventListener("mousemove", onMove, true);
     window.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("pointerup", onUp, true);
     window.addEventListener("click", onClick, true);
     // eslint-disable-next-line shortcuts/no-window-key-listener -- pick mode is page-wide by design (it overlays every surface) and listens only while picking; Escape cancels it.
     window.addEventListener("keydown", onKey, true);
@@ -231,6 +271,7 @@ export function PickerOverlay({
       );
       window.removeEventListener("mousemove", onMove, true);
       window.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("pointerup", onUp, true);
       window.removeEventListener("click", onClick, true);
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("keyup", onKey, true);

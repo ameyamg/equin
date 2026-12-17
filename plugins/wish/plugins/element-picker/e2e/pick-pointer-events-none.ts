@@ -5,7 +5,7 @@
 // sits inside the action bar, and any `pointer-events:none` on it (or on its
 // icon glyph) makes `document.elementFromPoint` return the bar's wrapper `div`
 // instead. That is the regression this guards: the overlay's highlight label
-// must name `improve.element-picker · button`, not `shell.global-action-bar · div`.
+// must name the button (`wish.element-picker`), not `shell.global-action-bar · div`.
 //
 // Usage: bun plugins/wish/plugins/element-picker/e2e/pick-pointer-events-none.ts [--url <deploy>] [--headed]
 import {
@@ -83,12 +83,12 @@ await withBrowser(async (h) => {
   r.note(`overlay label: ${JSON.stringify(label)}`);
   r.ok(
     "resolves the button, not its wrapper",
-    label.includes("· button"),
+    label.toLowerCase().includes("· button"),
     `label=${JSON.stringify(label)}`,
   );
   r.ok(
     "attributes the pick to element-picker",
-    label.includes("improve.element-picker"),
+    label.includes("wish.element-picker"),
     `label=${JSON.stringify(label)}`,
   );
   r.ok("pick produced a ui-context chip", chips > 0, `chips=${chips}`);

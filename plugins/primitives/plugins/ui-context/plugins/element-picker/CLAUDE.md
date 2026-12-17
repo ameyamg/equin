@@ -31,10 +31,14 @@ mid-pick — a host that hid itself for the pick is never left hidden.
 
 - **Overlay.** `picker-overlay.tsx` is a `fixed inset-0 z-max` portal with
   `pointer-events:none` so `document.elementFromPoint` returns the real
-  underlying element. Window capture-phase `mousemove`/`pointerdown`/`click`/
-  `keydown` track the hovered element, select on click, and cancel on Esc.
-  `pointerdown` is swallowed (`preventDefault` + `stopPropagation`) so a pick
-  launched from inside an open popover is not read as an outside press.
+  underlying element. Window capture-phase `mousemove`/`pointerdown`/
+  `pointerup`/`click`/`keydown` track the hovered element, select on the
+  press's `pointerup`, and cancel on Esc. `pointerdown` is swallowed
+  (`preventDefault` + `stopPropagation`) so a pick launched from inside an open
+  popover is not read as an outside press. The pick is never on `click`: a
+  disabled form control gets pointer events but no `click`, so a picker waiting
+  for one did nothing there. The press's trailing `click` (dispatched after the
+  overlay is gone) is swallowed once, until the next press.
 - **Frames are inert while picking.** A frame's document (a mail body, a
   prototype, an embed) receives the pointer over its box, so the window
   listeners never heard a click there — the click went into the frame, took
