@@ -2376,7 +2376,7 @@ mint a dangling one.
     - `Editor.TurnInto` ×2
     - `Editor.BlockMenuItem` ← `page.open-as-page`
   - Contributes: `IdKinds.Kind` "block"
-  - Uses: 112 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 113 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/live-state` ×6
     - `primitives/text-editor/caret-trigger` ×5
     - `primitives/undo-redo` ×5
@@ -2392,11 +2392,11 @@ mint a dangling one.
     - `primitives/css/control-panel` ×3
     - `primitives/css/coords` ×3
     - `primitives/css/spacing` ×3
+    - `primitives/dom/auto-scroll` ×3
     - `primitives/multi-select` ×3
     - `primitives/text-editor/caret-motion` ×3
     - `reorder` ×3
     - `primitives/css/motion` ×2
-    - `primitives/dom/auto-scroll` ×2
     - `primitives/dom/element-size` ×2
     - `primitives/dom/in-view` ×2
     - `primitives/dom/scroll-reveal` ×2

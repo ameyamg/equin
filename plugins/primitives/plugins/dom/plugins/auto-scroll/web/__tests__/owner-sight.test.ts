@@ -90,6 +90,29 @@ describe("actedBox", () => {
     scroller.append(wrap);
     expect(actedBox(row, scroller)).toBe(row);
   });
+
+  it("is the control a press landed in, not the glyph drawn inside it", () => {
+    // A fold chevron: the press lands on its <svg>, which turns as the fold
+    // runs, its box growing and shrinking. The button is what was pressed.
+    const scroller = box(0, 700);
+    const button = document.createElement("button");
+    const glyph = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    button.append(glyph);
+    scroller.append(button);
+    expect(actedBox(glyph, scroller)).toBe(button);
+  });
+
+  it("lifts a control inside a nested scroller to that scroller", () => {
+    const scroller = box(0, 700);
+    const inner = nestedScroller(box(0, 300));
+    const button = document.createElement("button");
+    const glyph = document.createElement("span");
+    button.append(glyph);
+    inner.append(button);
+    scroller.append(inner);
+    document.body.append(scroller);
+    expect(actedBox(glyph, scroller)).toBe(inner);
+  });
 });
 
 describe("layoutMotionRuns", () => {

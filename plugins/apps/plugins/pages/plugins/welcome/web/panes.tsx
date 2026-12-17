@@ -26,7 +26,7 @@ function PagesRoot(): ReactElement {
   // A page pane: the centred column and its insets are the Pages theme's page
   // values.
   return (
-    <PaneChrome pane={pagesRootPane} layout="page">
+    <PaneChrome pane={pagesRootPane} layout="page" ownScroll>
       <Stack gap="2xl">
         <Text as="p" variant="body" tone="muted">
           Create a page or jump back into a recent one.

@@ -169,7 +169,7 @@ function TaskPicker({
             }
           }}
         />
-        <Scroll className="max-h-64">
+        <Scroll className="max-h-64" own>
           {matchResource(tasks, {
             loading: () => <Loading variant="rows" />,
             ready: () =>

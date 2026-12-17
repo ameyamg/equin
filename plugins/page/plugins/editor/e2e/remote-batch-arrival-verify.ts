@@ -326,13 +326,18 @@ await withBrowser(async (h) => {
   const ids = await Promise.all(lines.map((_, i) => blockIdOf(blocks.nth(i))));
   // The viewer: caret in an early line, the page scrolled a little.
   await blocks.nth(2).click();
-  await page.evaluate(() => {
+  // With the wheel, over the scroller: the page pane is owned (task 11
+  // stage 2b) and puts back a `scrollTop` write that is nobody's.
+  const scrollerBox = await page.evaluate(() => {
     const list = document.querySelector('[aria-label="Page blocks"]')!;
     let s: HTMLElement | null = list.parentElement;
     while (s && !/(auto|scroll)/.test(getComputedStyle(s).overflowY))
       s = s.parentElement;
-    s!.scrollTop = 80;
+    const r = s!.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
+  await page.mouse.move(scrollerBox.x, scrollerBox.y);
+  await page.mouse.wheel(0, 80);
   await page.waitForTimeout(500);
 
   // ---- One push: three to-dos with their places, an empty line, a map --------

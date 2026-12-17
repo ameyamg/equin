@@ -473,7 +473,7 @@ function PrototypePicker({
             }
           }}
         />
-        <Scroll className="max-h-64">
+        <Scroll className="max-h-64" own>
           {matchResource(prototypes, {
             loading: () => <Loading variant="rows" />,
             ready: () =>

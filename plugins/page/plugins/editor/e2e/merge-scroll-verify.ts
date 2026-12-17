@@ -19,6 +19,7 @@ import {
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import { blockTexts, openBlankPage } from "./support/blank-page";
 import { typeLines } from "./support/type-lines";
+import { wheelIntoView } from "./support/wheel-into-view";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
 
 export const e2e = {
@@ -51,7 +52,7 @@ await withBrowser(async (h) => {
     .filter({ hasText: LONG.slice(0, 30) })
     .first();
   // Put the long paragraph in the middle of the viewport (scrolled page).
-  await longEditable.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await wheelIntoView(longEditable);
   await page.waitForTimeout(500);
 
   const probe = () =>

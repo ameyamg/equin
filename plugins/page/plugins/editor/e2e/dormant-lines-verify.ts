@@ -27,6 +27,7 @@ import {
   openBlankPage,
 } from "./support/blank-page";
 import { typeLines } from "./support/type-lines";
+import { wheelIntoView } from "./support/wheel-into-view";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
 
 export const e2e = {
@@ -47,10 +48,12 @@ async function pointBefore(
   index: number,
   offset: number,
 ): Promise<{ x: number; y: number }> {
+  // With the wheel: the page pane is owned (task 11 stage 2b) and puts back
+  // a scripted `scrollIntoView`.
+  await wheelIntoView(page.locator(BLOCK_TEXT_SELECTOR).nth(index));
   return page.evaluate(
     ({ index, offset, selector }) => {
       const root = document.querySelectorAll(selector)[index]!;
-      root.scrollIntoView({ block: "center" });
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       const text = walker.nextNode() as Text;
       const range = document.createRange();

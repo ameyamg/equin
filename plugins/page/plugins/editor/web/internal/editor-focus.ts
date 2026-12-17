@@ -1,4 +1,5 @@
 import type { LexicalEditor } from "lexical";
+import { announceNavigation } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 
 /**
@@ -30,6 +31,13 @@ export const SKIP_SCROLL_TAG = "skip-scroll-into-view";
  * reconcile's job: a scroll-wanted landing keeps `editor.focus()` (selection
  * restore + an untagged reconcile, whose reveal also needs the root to be the
  * active element); a no-scroll landing tags its update {@link SKIP_SCROLL_TAG}.
+ *
+ * A scroll-wanted landing is a navigation the editor asked for, so it is
+ * announced (`announceNavigation`) before Lexical's reveal: on an owned
+ * scroller (the Pages panes) a landing made from a press — a block menu's
+ * pick, a link that opens a page at a block — would otherwise be read as
+ * nobody's scroll and put back. A landing from a key needs nothing (the key is
+ * the reader's `edit`), and announcing it changes nothing.
  */
 export function focusEditor(
   editor: LexicalEditor,
@@ -37,5 +45,7 @@ export function focusEditor(
   defaultSelection?: "rootStart" | "rootEnd",
 ): void {
   focusElement(editor.getRootElement(), { reveal: false });
-  if (scroll) editor.focus(undefined, { defaultSelection });
+  if (!scroll) return;
+  announceNavigation(editor.getRootElement());
+  editor.focus(undefined, { defaultSelection });
 }

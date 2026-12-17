@@ -21,6 +21,7 @@ export type {
   OpenBlankPageOptions,
 } from "./support/blank-page";
 export { typeLines } from "./support/type-lines";
+export { wheelIntoView } from "./support/wheel-into-view";
 export type { TypedLine, TypeLinesOptions } from "./support/type-lines";
 export {
   blockSelectionDriver,

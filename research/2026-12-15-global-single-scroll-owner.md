@@ -376,8 +376,7 @@ inside it to it).
 
 ### Left for later stages
 
-- **2b** Pages editor: page detail (page-tree panes), backlinks, the
-  task-decisions block, pages trash.
+- **2b** Pages editor: done (next section).
 - **2c** Debug panes, config_v2, Settings, auth, google-maps usage, theme
   customizer and pickers, backup, deps, events-test, build panes and
   popover, projects pr / shell.
@@ -391,6 +390,63 @@ inside it to it).
   reader's row through the owner (`sidebar-rail-verify` H).
 - Unowned DataView hosts not in a stage list: Places' search results panel
   (`search-results-panel.tsx`) and page-overlay :220.
+
+## Task 11, stage 2b: the Pages editor (2026-12-17)
+
+### Owned in 2b
+
+| Area | Hosts |
+|---|---|
+| Pages panes | page-tree's `pageDetailPane`, `blockDetailPane` (through `PageSurface`), `pagesTreePane` and their pending / missing / failed bodies: `PaneChrome ownScroll`; backlinks is a DataView inside the page pane |
+| Welcome | the bare `/pages` landing (`PaneChrome ownScroll`) |
+| Inside a page | the task-decisions block, page-link picker, tag picker, place search, prototype picker (`<Scroll own>` each, max-height lists) |
+| Trash | Pages trash dialog's list (`<Scroll own>`) |
+
+No compensator ran under these hosts (`holdScrollRoom`, `keepInPlace(After)`,
+`restoreScrollOffset`: none), so nothing had to go first. No opt-out.
+
+The editor's own scroll writes, each classified:
+
+- **Caret reveal while typing** (Lexical's `scrollIntoViewIfNeeded` after a
+  keystroke, the browser keeping the caret in view): the `edit` input, so the
+  reader's. Enter at the end of a long page follows the caret down.
+- **A landing that asks for a scroll** (`focusEditor(…, { scroll: true })`,
+  editor-focus's one focus call): now `announceNavigation` before
+  `editor.focus()` — a navigation, not a compensation. Landings without
+  `scroll` focus with `preventScroll` as before.
+- **`scrollIntoView` / `focus()` callers**: scroll-reveal's `focusElement` /
+  `revealElement` already announce; the outline rail and find-in-surface go
+  through them.
+- **Drag-reorder autoscroll** (dnd-kit) and drag-select (`useEdgeAutoScroll`):
+  a held press that dragged (`pressCanScroll`), so the reader's.
+- **⌘F**: the `find` input; find-in-surface's reveal announces.
+- **Block folds**: the fold clock declares its motion; the chevron is a press.
+
+Owner fix: a press landing on a glyph inside a control (the fold chevron's
+`<svg>`, turned 90° by a 150 ms transform transition) was the anchor; its
+box grows and shrinks as it turns, and the owner moved the page 2–3 px for a
+few painted frames (`editor-fold`, `editor-fold-end` red at 1x and 2x).
+`actedBox` now lifts a press to the control it landed in (button, link,
+`role=button`, summary, label, form fields), then to the outermost nested
+scroller as before. Machine test red without it.
+
+E2E: `pages/long-page` exhibit (a memory-mode editor, 12 sections of prose
+and toggles, a find bar) with anchor-invariant cases `editor-unfold`,
+`editor-fold`, `editor-fold-end`, `editor-reload`, and page-tree's
+`e2e/owned-editor-scroll.ts` (typing mid-page keeps the line still, typing
+and Enter at the end follow the caret, a block dragged past the bottom edge
+autoscrolls, ⌘F lands on its match), painted frames at 2x and 1x. Editor
+scripts that set `scrollTop` on the page pane now wheel (`wheelIntoView`).
+
+Cost (page-tree `e2e/typing-cost.ts`, `pages/long-page-cost` owned vs
+`-unowned`, a ~700-block memory page parked at 15 000 px, 40 keys then 8
+Enters, keydown to painted frame, 2x, host load 12–15, 2026-12-18): keys
+even in every run (medians 98–122 owned vs 102–118 ms unowned). Enter
+medians over four runs of 5 (3 for one): 295/202, 212/145, 177/212, 188/190 ms
+(owned/unowned). The sign flips between runs, so the difference is within
+the host's noise. Profiled (`--profile`, the Enters): self time is React's
+commit and the editor's rows on both sides, no owner function among the top
+25, script per run 2270 vs 2297 ms. Not separable from noise on this host.
 
 ## Risks
 

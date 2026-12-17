@@ -123,12 +123,12 @@ await withBrowser(async (h) => {
       };
     }, index);
 
-  // The marquee rectangle. `.border-primary/40` is unique to it on this surface
+  // The marquee rectangle. `.border-primary/25` is unique to it on this surface
   // (the only other use in the repo is a conversation option row) — read off the
   // render in `block-editor.tsx`, not guessed.
   const marqueeTop = () =>
     page.evaluate(() => {
-      const el = document.querySelector<HTMLElement>(".border-primary\\/40");
+      const el = document.querySelector<HTMLElement>(".border-primary\\/25");
       return el === null ? null : el.getBoundingClientRect().top;
     });
 
@@ -169,20 +169,19 @@ await withBrowser(async (h) => {
   /**
    * Park the scroller at an offset and report where it actually landed.
    *
-   * A direct `scrollTop` write, not a synthetic wheel: `page.mouse.wheel` was
-   * measured to move this surface not at all, and a fixture step that silently
-   * does nothing is worse than one that is obviously not a user gesture. Nothing
-   * here is under test — this only puts the surface where the next gesture starts.
-   * (`no-adhoc-scroll-write` does not apply to `e2e/`, which drives the deployed
-   * app rather than composing it.)
+   * With the wheel, over the scroller: the page pane is owned by the scroll
+   * owner (task 11 stage 2b), which puts back a `scrollTop` write that is
+   * nobody's — a script moves it as a reader does. (A wheel once "moved this
+   * surface not at all": it was not over the scroller.) Nothing here is under
+   * test — this only puts the surface where the next gesture starts.
    *
-   * Passing a huge number is also how the TRUE maximum scroll is discovered: the
-   * browser clamps the write, and reading back gives the real bound.
-   * `scrollHeight - clientHeight` is only an estimate of it — measured 1473 on a
-   * surface that in fact clamps at 1462.
+   * Passing a huge number is also how the TRUE maximum scroll is discovered:
+   * the wheel clamps at it, and reading back gives the real bound.
+   * `scrollHeight - clientHeight` is only an estimate of it — measured 1473 on
+   * a surface that in fact clamps at 1462.
    */
-  const parkScroll = async (top: number): Promise<number> =>
-    page.evaluate((target) => {
+  const parkScroll = async (top: number): Promise<number> => {
+    const box = await page.evaluate(() => {
       let n: HTMLElement | null =
         document.querySelector("[data-block-id]")?.parentElement ?? null;
       while (n) {
@@ -191,13 +190,38 @@ await withBrowser(async (h) => {
           (o === "auto" || o === "scroll") &&
           n.scrollHeight > n.clientHeight
         ) {
-          n.scrollTop = target;
-          return n.scrollTop;
+          n.setAttribute("data-e2e-park", "");
+          const r = n.getBoundingClientRect();
+          return {
+            x: r.left + r.width / 2,
+            y: r.top + r.height / 2,
+            at: n.scrollTop,
+          };
         }
         n = n.parentElement;
       }
       throw new Error("no scroller to park");
-    }, top);
+    });
+    await page.mouse.move(box.x, box.y);
+    const want = Math.min(top, 1e6) - box.at;
+    const readPark = () =>
+      page.evaluate(
+        () => document.querySelector<HTMLElement>("[data-e2e-park]")!.scrollTop,
+      );
+    // Stops once a step moves nothing: the clamp, for a target past the end.
+    let last = box.at;
+    for (let left = Math.abs(want); left > 0; left -= 2000) {
+      await page.mouse.wheel(0, Math.sign(want) * Math.min(2000, left));
+      await page.waitForTimeout(30);
+      const now = await readPark();
+      if (now === last) break;
+      last = now;
+    }
+    await page.waitForTimeout(400);
+    return page.evaluate(
+      () => document.querySelector<HTMLElement>("[data-e2e-park]")!.scrollTop,
+    );
+  };
 
   const BOTTOM = 1e9;
 

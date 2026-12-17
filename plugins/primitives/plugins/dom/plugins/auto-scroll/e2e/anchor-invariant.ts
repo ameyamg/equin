@@ -28,6 +28,10 @@
  *    drawn: the first row on screen must move by exactly each wheel step;
  *  - `ui-kit/popover-scroller` (ui-kit): a popover's own panel as the
  *    scroller, Show fewer at its end dropping the rows above it.
+ *  - `pages/long-page` (apps/pages/page-tree): the Pages editor on a long
+ *    page in memory, in an owned scroller — a toggle opened and closed
+ *    mid-page by its chevron, and one closed at the page's end (task 11
+ *    stage 2b, task-1797538734-sz12w0); `editor-reload` reopens it.
  * Each case runs at deviceScaleFactor 2 and 1, on a fresh page. One more
  * case, `mail-reload`, is not a press: the owned thread scrolled, then the
  * page reloaded, must reopen at the saved offset and hold it (the reload
@@ -132,6 +136,12 @@ interface Case {
    */
   windowed?: { below: number };
   /**
+   * `press` names several elements: the first one wholly on screen, at
+   * least this far under the scroller's top, is pressed — as for
+   * `windowed`, with no band check (rows drawn whole: the page editor).
+   */
+  onScreen?: { below: number };
+  /**
    * No press: the reader wheels UP this many steps of `delta` px through
    * rows the window has not drawn. The first row on screen (`watch`, the
    * first match under the top) must move down by exactly each step: a row
@@ -144,6 +154,9 @@ const MAIL = "mail/thread";
 const STAGE = "row-fold/scroller-folds";
 const WINDOW = "virtual-rows/owned-window";
 const DV = "data-view/owned-list";
+const PAGE = "pages/long-page";
+/** A block's fold chevron in the page editor (the row's gutter control). */
+const PAGE_CHEVRON = "[data-page-scroller] button.block-gutter-control";
 const dvRow = (stage: string, key: string) =>
   `[data-stage="${stage}"] [data-row-key="${key}"]`;
 const header = (id: string) =>
@@ -254,6 +267,41 @@ const CASES: Case[] = [
     scroller: "[data-decision-scroller]",
     scrollTo: "end",
     press: '[data-decision-scroller] button[aria-label^="Ask about"]',
+  },
+  {
+    // The Pages editor (the page pane is owned): a closed toggle opened
+    // mid-page, its lines growing below the pressed chevron. Fixture page in
+    // memory (`pages/long-page`), no writes.
+    name: "editor-unfold",
+    exhibit: PAGE,
+    marker: PAGE_CHEVRON,
+    scroller: "[data-page-scroller]",
+    scrollTo: 1000,
+    press: `${PAGE_CHEVRON}[aria-label="Expand"]`,
+    onScreen: { below: 120 },
+  },
+  {
+    // An open toggle closed mid-page: its lines fold away below the chevron.
+    name: "editor-fold",
+    exhibit: PAGE,
+    marker: PAGE_CHEVRON,
+    scroller: "[data-page-scroller]",
+    scrollTo: 1000,
+    press: `${PAGE_CHEVRON}[aria-label="Collapse"]`,
+    onScreen: { below: 120 },
+  },
+  {
+    // At the end of the page, the first open toggle on screen closed (the
+    // page's last toggle is closed, so it is the one before it, a section
+    // above the end): the content shrinks at the end, where an unowned
+    // scroller would clamp and slide the chevron down.
+    name: "editor-fold-end",
+    exhibit: PAGE,
+    marker: PAGE_CHEVRON,
+    scroller: "[data-page-scroller]",
+    scrollTo: "end",
+    press: `${PAGE_CHEVRON}[aria-label="Collapse"]`,
+    onScreen: { below: 0 },
   },
   {
     // ui-kit's own scroller: a popover's panel (OverlayPanel, always owned).
@@ -481,7 +529,7 @@ const ZOOM_DELTA = -30;
  */
 async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
   const point = await page.evaluate(
-    ({ press, watch, watchFirst, ms, expect, start, windowed }) => {
+    ({ press, watch, watchFirst, ms, expect, start, windowed, onScreen }) => {
       const w = window as unknown as {
         __scroller: HTMLElement;
         __samples: Sample[] | null;
@@ -489,14 +537,13 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
       };
       const sc = w.__scroller;
       const view = sc.getBoundingClientRect();
+      const pick = windowed ?? onScreen;
       const pressed =
-        windowed === null
+        pick === null
           ? document.querySelector<HTMLElement>(press)
           : ([...sc.querySelectorAll<HTMLElement>(press)].find((el) => {
               const r = el.getBoundingClientRect();
-              return (
-                r.top >= view.top + windowed.below && r.bottom <= view.bottom
-              );
+              return r.top >= view.top + pick.below && r.bottom <= view.bottom;
             }) ?? null);
       if (!pressed) throw new Error(`no ${press} on screen`);
       if (expect) {
@@ -634,6 +681,7 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
       expect: c.expect ?? null,
       start: c.gesture === "zoom" ? "wheel" : "pointerdown",
       windowed: c.windowed ?? null,
+      onScreen: c.onScreen ?? null,
     },
   );
   // The press only once a frame was painted since the watch started: the
@@ -771,6 +819,16 @@ const RELOAD_CASES: ReloadCase[] = [
     marker: ".iceberg-item",
     height: 963,
     scrollTo: 1500,
+  },
+  {
+    // The Pages editor's pane (owned, stage 2b): a long page reopens where
+    // the reader left it. Fixture page in memory, drawn the same each load.
+    name: "editor-reload",
+    exhibit: PAGE,
+    scroller: "[data-page-scroller]",
+    marker: PAGE_CHEVRON,
+    height: 963,
+    scrollTo: 2400,
   },
 ];
 

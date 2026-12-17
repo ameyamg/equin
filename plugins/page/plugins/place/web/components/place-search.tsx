@@ -166,7 +166,7 @@ export function PlaceSearch({ provider, session, onPick }: PlaceSearchProps) {
       <Presence>
         {searching && suggestions !== null && hasResults ? (
           <Surface key="results" level="overlay">
-            <Scroll axis="y" className="max-h-64">
+            <Scroll axis="y" className="max-h-64" own>
               <Inset pad="2xs">
                 <div id={listId} role="listbox" aria-label="Place results">
                   {/* eslint-disable-next-line data-view/no-adhoc-row-list -- transient typeahead chrome: provider predictions that exist only while this dropdown is open and are discarded on selection, not a collection of domain records */}

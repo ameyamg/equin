@@ -130,14 +130,35 @@ function scrollsVertically(el: Element): boolean {
 }
 
 /**
- * What `scroller`'s owner keeps when the reader acts on `el`: `el`, or the
- * outermost scroller between them — the box that holds it. An element inside
- * a nested scroller moves with that scroller's offset, which the outer
- * owner neither sees as reader input nor may undo.
+ * What a press lands in when it lands on a control: the control is what the
+ * reader acted on, never a glyph drawn inside it.
+ */
+const CONTROL =
+  'button, a[href], [role="button"], [role="link"], summary, label, input, select, textarea';
+
+/**
+ * What `scroller`'s owner keeps when the reader acts on `el`: the control
+ * the press landed in (or `el`), or the outermost scroller between it and
+ * the owner's scroller — the box that holds it.
+ *
+ * - **The control, not its glyph.** A press lands on the innermost element
+ *   under the pointer: a fold chevron's `<svg>`, which turns as the fold
+ *   runs (`rotate`, 150 ms). A turning square's box grows and shrinks, and
+ *   the owner kept that box: the page moved 2–3 px under the chevron for the
+ *   rotation's frames, then back (`e2e/anchor-invariant.ts`'
+ *   `editor-fold`, the Pages editor, task-1797538734-sz12w0). What the
+ *   reader pressed is the control; how it draws itself is its own.
+ * - **A nested scroller is one box.** An element inside one moves with that
+ *   scroller's offset, which the outer owner neither sees as reader input
+ *   nor may undo.
  */
 export function actedBox(el: Element, scroller: Element): Element {
-  let box = el;
-  for (let n = el.parentElement; n && n !== scroller; n = n.parentElement)
+  const control = el.closest(CONTROL);
+  let box =
+    control !== null && scroller.contains(control) && control !== scroller
+      ? control
+      : el;
+  for (let n = box.parentElement; n && n !== scroller; n = n.parentElement)
     if (scrollsVertically(n)) box = n;
   return box;
 }
