@@ -71,7 +71,7 @@ export const APPS: readonly CatalogEntry[] = [
     icon: symbol("chat-bubble"),
     summary: "Agents working through a task tree",
     description:
-      "Nested tasks, each worked on by an agent in its own copy of the code. equin's version of Cursor.",
+      "An agent manager, with nested tasks, isolated worktrees and supervisor agents.",
   },
   {
     id: "prototypes",
@@ -81,8 +81,7 @@ export const APPS: readonly CatalogEntry[] = [
     category: "harness",
     icon: symbol("dashboard-customize"),
     summary: "Mockups beside the real app",
-    description:
-      "Mockups beside the real app they mock, with versions and variants. equin's version of Claude Design.",
+    description: "Design mockups and compare them with the real app.",
   },
   {
     id: "deploy",
@@ -102,7 +101,7 @@ export const APPS: readonly CatalogEntry[] = [
     icon: symbol("description"),
     summary: "Notion-like editor and agentic wiki",
     description:
-      "A Notion-like editor and agentic wiki: blocks, databases, backlinks, and agents writing beside you.",
+      "A Notion-like editor and agentic wiki, with custom blocks, backlinks and databases.",
   },
   {
     id: "mail",
@@ -112,8 +111,7 @@ export const APPS: readonly CatalogEntry[] = [
     category: "office",
     icon: symbol("mail"),
     summary: "Your inbox as views you build",
-    description:
-      "Your mail as views you build: every mailbox and label is a filter you can copy and edit.",
+    description: "An email app, with bundles inspired by Google Inbox.",
   },
   {
     id: "maps",
@@ -123,8 +121,7 @@ export const APPS: readonly CatalogEntry[] = [
     category: "office",
     icon: symbol("location-on"),
     summary: "Every place you love, on one map",
-    description:
-      "The places you want to go and have been, on one map, sorted by a tree of tags.",
+    description: "A map of your saved places, sorted by a tree of tags.",
   },
   {
     id: "events",
@@ -133,8 +130,7 @@ export const APPS: readonly CatalogEntry[] = [
     name: "Events",
     category: "office",
     icon: symbol("event"),
-    description:
-      "Social events from many sources, in one place, on a map and a calendar.",
+    description: "Social events from many sources, on a map and a calendar.",
   },
   {
     id: "images",
@@ -144,8 +140,7 @@ export const APPS: readonly CatalogEntry[] = [
     category: "office",
     icon: symbol("imagesmode"),
     summary: "Make pictures, compare models",
-    description:
-      "Make pictures with the image models you connect, compare them side by side, and keep every one your agents make too.",
+    description: "Make images with AI and compare models.",
   },
   {
     id: "sonata",
@@ -156,7 +151,7 @@ export const APPS: readonly CatalogEntry[] = [
     icon: symbol("piano"),
     summary: "Learn piano from any song",
     description:
-      "Learn piano from any song: a piano roll, chords broken down, and practice that adapts to you.",
+      "A piano app that teaches you any song, with chords broken down.",
   },
   {
     id: "chord",
@@ -167,7 +162,7 @@ export const APPS: readonly CatalogEntry[] = [
     icon: symbol("queue-music"),
     summary: "Name the chords of real songs",
     description:
-      "An ear trainer that plays loops of real songs and asks you to name each chord.",
+      "An ear trainer that asks you to name the chords of real songs.",
   },
   {
     id: "flashcards",
@@ -177,8 +172,7 @@ export const APPS: readonly CatalogEntry[] = [
     category: "leisure",
     icon: symbol("style"),
     summary: "Learn anything, a card at a time",
-    description:
-      "A calm flashcard app: a missed card comes back a few cards later, a known one rests until you are about to forget it.",
+    description: "Flashcards with spaced repetition.",
   },
   {
     id: "party",
@@ -187,8 +181,7 @@ export const APPS: readonly CatalogEntry[] = [
     name: "Tap Tap Party",
     category: "leisure",
     icon: symbol("celebration"),
-    description:
-      "A keyboard toy for a small child: every key answers with its own animation and sound.",
+    description: "A keyboard toy for small children.",
   },
   {
     id: "browser",
@@ -197,8 +190,7 @@ export const APPS: readonly CatalogEntry[] = [
     name: "Browser",
     category: "tools",
     icon: symbol("public"),
-    description:
-      "A minimal web browser, so a page can sit next to the app that uses it.",
+    description: "A simple web browser inside equin.",
   },
   {
     id: "files",
@@ -208,8 +200,7 @@ export const APPS: readonly CatalogEntry[] = [
     category: "tools",
     icon: symbol("folder"),
     summary: "Your files and every agent's",
-    description:
-      "Browse and preview files on your machine and in every agent's workspace.",
+    description: "A file explorer that previews any kind of file.",
   },
   {
     id: "desktop",
@@ -218,7 +209,7 @@ export const APPS: readonly CatalogEntry[] = [
     name: "Desktop",
     category: "surfaces",
     icon: symbol("desktop-windows"),
-    description: "Use equin as a desktop, with every app in its own window.",
+    description: "A desktop mode, with every app in its own window.",
   },
   {
     id: "isle",
@@ -228,7 +219,7 @@ export const APPS: readonly CatalogEntry[] = [
     category: "surfaces",
     icon: symbol("sailing"),
     description:
-      "An RPG-style workspace where you walk around to open your apps.",
+      "An RPG-style home screen, where you walk around to open your apps.",
   },
   {
     id: "studio",
@@ -237,8 +228,7 @@ export const APPS: readonly CatalogEntry[] = [
     name: "Studio",
     category: "harness",
     icon: symbol("extension"),
-    description:
-      "Every plugin of equin, its graph and what it contributes, open to inspect.",
+    description: "A plugin inspector, with the graph of every plugin in equin.",
   },
   {
     id: "finance",
@@ -248,6 +238,7 @@ export const APPS: readonly CatalogEntry[] = [
     category: "next",
     icon: symbol("account-balance"),
     soon: true,
-    description: "Every account in one place: a personal finance aggregator.",
+    description:
+      "A personal finance aggregator, with all your accounts in one place.",
   },
 ];
