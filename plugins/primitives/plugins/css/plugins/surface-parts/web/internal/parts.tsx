@@ -173,17 +173,15 @@ function PartPane({
       >
         <Bars edge="top" bars={toolbar} />
         <div className="part-body">
-          {/* The scroller is focusable (and the body's Ctrl+A scope): a click
-              on plain content focuses the nearest focusable ancestor, and the
-              keyboard scrolls the scroller that holds the focus. Focus on a
-              box AROUND the scroller scrolls nothing (PageDown, Space, the
-              arrows were dead in every pane on the part). */}
+          {/* The body's Ctrl+A scope, holding no focus: a click on plain
+              content leaves the focus on the page, and the browser scrolls
+              the scroller under the last click by keyboard (select-scope). */}
           <Scroll
             axis="y"
             fill
             keep={keep}
             own={own}
-            className="part-scroll outline-none"
+            className="part-scroll"
             {...selectScopeProps}
           >
             <div className="part-region">{children}</div>
@@ -343,17 +341,10 @@ function PartPanel({
         {skin === "popover" ? (
           <FadingBody keep={keep}>{body}</FadingBody>
         ) : (
-          // Focusable by a click, not by Tab, as a pane's body is: the
-          // keyboard scrolls the scroller that holds the focus, and the
-          // panel's host (a focusable surface AROUND it) is not one. Ctrl+A
-          // stays the host's.
-          <Scroll
-            axis="both"
-            fill
-            keep={keep}
-            className="part-scroll outline-none"
-            tabIndex={-1}
-          >
+          // Ctrl+A stays the host's. A press on its content gives it the
+          // focus only while a focusable box around it would take it instead
+          // (a popup: scroll's "A press under a focusable box").
+          <Scroll axis="both" fill keep={keep} className="part-scroll">
             {body}
           </Scroll>
         )}
@@ -394,13 +385,11 @@ function FadingBody({
       onScroll={onFadeScroll}
       data-fade-top={moreAbove ? "" : undefined}
       data-fade-bottom={moreBelow ? "" : undefined}
-      // Focusable by a click, not by Tab: a press on the body's own ground
-      // must leave the focus on the box that scrolls, or the arrow keys,
-      // PageDown, Home and End scroll nothing (the focus would land on the
-      // popup around it, which does not scroll). The popup's old body was
-      // the popup itself, which base-ui makes focusable.
-      tabIndex={-1}
-      className="part-scroll scroll-edge-fade outline-none"
+      // The popup around it is focusable (base-ui), so a press on the body's
+      // own ground gives the body the focus (scroll's "A press under a
+      // focusable box"), or the arrow keys, PageDown, Home and End would
+      // scroll nothing.
+      className="part-scroll scroll-edge-fade"
     >
       {children}
     </Scroll>

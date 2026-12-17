@@ -107,31 +107,43 @@ Before (2026-11-26), keeping was opt-in by name, and each forgotten scroller
 was found by the dev loss detector after it lost the reader's place (7
 scrollers, 13 losses in two days).
 
-## A scroller that scrolls vertically takes the focus on a press
+## The keyboard scrolls the scroller last clicked
 
-A `Scroll` of `axis="y"` or `"both"` is focusable while it is pressed, and
-only then: a press writes `tabindex="-1"` (and `data-press-focus`, which hides
-the outline) on it before the browser picks what the press focuses; the
-attributes go when the scroller loses the focus, or when the press focused
-something else (a control inside, a scroller of its own inside, nothing).
 The browser scrolls by keyboard (PageDown, the arrows, Space, Home, End) from
 the box that holds the focus upward, never down into a scroller inside it;
-and a click on plain content focuses the nearest focusable ancestor. Every
-pane body and every raised surface is a focusable box (a Ctrl+A scope), so a
-scroller that could not take the focus itself was dead to the keyboard after
-a click on its content: Sonata's library, a `Column`'s body inside a `fill`
-pane, on the old pane body and on the part alike (2026-12-08). A scroller
-that cannot scroll further hands the key to the scroller around it. Checked
-on a build by surface-parts' `e2e/keyboard-scroll.ts`.
+a click on plain content focuses the nearest focusable box around it, and
+with none, leaves the focus on the page — the browser then scrolls the
+scroller under the last click (measured in Chrome, 2026-12-17: vertical,
+sideways and raw scrollers alike). So the rule is **no focusable box around
+content that only needs to be read**: select scopes are marks, not focusable
+boxes (select-scope), and so are `Surface`, `Card` (unless interactive) and
+the surface parts' bodies.
+
+Until 2026-12-17 every pane body and raised surface was a focusable Ctrl+A
+scope (`tabIndex={-1}`), and each scroller under one was dead to the keyboard
+after a click (Sonata's library, Debug profiling: patched by making vertical
+`Scroll`s focusable, 1343579095 / 1efab66159), sideways and raw scrollers
+stayed dead, and a press on a list's scrollbar moved the focus off the search
+input beside it (task-1796749420-9n0qni).
+
+### A press under a focusable box
+
+A box we cannot make unfocusable stays: base-ui focuses its popups, an editor
+is editable. Under one, a `Scroll` of `axis="y"` or `"both"` takes the focus
+on a press on its content, and only then: the press writes `tabindex="-1"`
+(and `data-press-focus`, which hides the outline) on it before the browser
+picks what the press focuses; the attributes go when the scroller loses the
+focus, or when the press focused something else (a control inside, a
+scroller of its own inside, nothing). With no focusable box around, it writes
+nothing (`focusableAround`).
 
 - **At rest it has no `tabindex`**, so the browser's own rule holds: Chrome
   makes a scroller with no focusable child a Tab stop (with its focus ring),
   the only way a keyboard reaches a box of text that scrolls (a tool's
-  output, a prompt with a max height). The first version rendered
-  `tabIndex={-1}` and took that Tab stop away (1343579095; measured on three
-  such boxes, Debug's CLI call detail and a transcript's tool output).
+  output, a prompt with a max height). A rendered `tabIndex={-1}` took that
+  Tab stop away (1343579095).
 - **A caller that states a `tabIndex` decides** (a list that is a Tab stop,
-  `tabIndex={0}`, with its own focus ring; the pane part's body, `-1`).
+  `tabIndex={0}`, with its own focus ring).
 - **`pressFocus={false}`** for a scroller whose press must leave the focus
   where it is (the editable pasted block inside the prompt editor; the
   read-only one in a sent message takes the focus).
@@ -142,18 +154,22 @@ on a build by surface-parts' `e2e/keyboard-scroll.ts`.
   listener for that press). A finger focuses after its pointerup, so a touch
   press keeps the attribute until its tap focuses, it is cancelled (a scroll)
   or the next press starts.
-- **A press on the scrollbar** focuses the scroller too. Before this rule it
-  focused the nearest focusable box around (a popover's panel, the pane), so
-  an input beside the list lost the typing either way (measured on the tag
-  picker and a filter's value picker, 2026-12-08).
-- **Not covered**: `axis="x"` (a table, a wide line: the focus stays with the
-  host around it, a page's block or an editor), and a scroller written
-  without `Scroll`. The arrows do not scroll those after a click under a
-  focusable box, as before.
-- This compensates for the scopes holding the focus (select-scope;
-  task-1796741653-dpltl0). With
-  scopes that need no focus, a click on plain content would leave no focused
-  box and the browser would scroll the box under the click, whatever wrote it.
+- **Not covered**: `axis="x"` and raw scrollers under a focusable box (a
+  table in a popup): the arrows do not scroll those after a click there.
+
+### A press on a scrollbar never moves the focus
+
+`ScrollbarPressKeepsFocus` (mounted once per page) `preventDefault`s the
+`mousedown` of a press that lands on a scrollbar (`pressOnScrollbar`: on a box whose overflow scrolls, outside
+the element's client area, inside its borders) while something is focused.
+The browser runs a scrollbar press through the focus rule of any press — the
+nearest focusable box around takes the focus — so with a search input
+focused, dragging the list's thumb beside it (the tag picker, a filter's value
+picker: the popup took it) left the typing going nowhere. The drag and the
+track's paging stay the browser's (measured in Chrome). Every scroller, raw
+ones included. An overlay scrollbar (macOS's default) takes no room: a press
+on it lands on the content under it and cannot be told apart; not measured
+whether Chrome moves the focus then.
 
 ## Props
 
@@ -167,8 +183,8 @@ on a build by surface-parts' `e2e/keyboard-scroll.ts`.
   A name (`keep="pane"`) keeps it under that name — unique in its scope, two
   live scrollers under one throw. `transient("<why>")` says its offset is
   throwaway by design. Outside a scope nothing is kept.
-- **`pressFocus`** — `y` / `both`: a press gives the scroller the focus
-  (above). Default true.
+- **`pressFocus`** — `y` / `both`: a press under a focusable box gives the
+  scroller the focus (above). Default true.
 - **`own`** — `y` / `both`: auto-scroll's scroll owner owns the scroller
   (`OwnedScrollRoom` rendered as its first child): one writer of its
   offset, what the reader pressed does not move. Default: true under
@@ -183,8 +199,9 @@ on a build by surface-parts' `e2e/keyboard-scroll.ts`.
 
 ## Plugin reference
 
-- Description: Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role. <Scroll own> (or every Scroll under OwnScrollersBelow) is owned by auto-scroll's scroll owner — opt-in while the owner rolls out.
+- Description: Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role. <Scroll own> (or every Scroll under OwnScrollersBelow) is owned by auto-scroll's scroll owner — opt-in while the owner rolls out. A press on a scrollbar never moves the focus (ScrollbarPressKeepsFocus, once per page: an input beside a list keeps the typing through a thumb drag), and a vertical Scroll takes the focus on a press only while a focusable box around it (a popup) would take it instead.
 - Web:
+  - Contributes: `Core.Root` → `ScrollbarPressKeepsFocus`
   - Uses:
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.SidewaysScrollProvider`

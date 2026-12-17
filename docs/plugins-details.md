@@ -42889,9 +42889,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 235 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+            - Imported by: 236 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
               - `apps` ×73
-              - `primitives` ×36
+              - `primitives` ×37
               - `conversations` ×27
               - `page` ×26
               - `debug` ×11
@@ -42966,9 +42966,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `waitForNotBusy`
                   - `waitForScreenReady`
               - Cross-plugin:
-                - Imported by: 79 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
+                - Imported by: 80 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
                   - `apps` ×27
-                  - `primitives` ×13
+                  - `primitives` ×14
                   - `conversations` ×11
                   - `page` ×8
                   - `tasks` ×7
@@ -43810,8 +43810,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots:
           - `Core.Root`
           - `Core.Boot`
-        - Slot contributors: 56 contributors — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
-          - `Core.Root` ×54
+        - Slot contributors: 57 contributors — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
+          - `Core.Root` ×55
           - `Core.Boot` ×2
       - Core:
         - Uses:
@@ -43904,8 +43904,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenPageCanFetch`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 132 plugins — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
-          - `primitives` ×30
+        - Imported by: 133 plugins — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
+          - `primitives` ×31
           - `apps` ×24
           - `ui` ×11
           - `reports` ×9
@@ -63227,8 +63227,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `defineScriptVar`
               - `defineScriptVarFamily`
-        - **`scroll`** — Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role. <Scroll own> (or every Scroll under OwnScrollersBelow) is owned by auto-scroll's scroll owner — opt-in while the owner rolls out.
+        - **`scroll`** — Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role. <Scroll own> (or every Scroll under OwnScrollersBelow) is owned by auto-scroll's scroll owner — opt-in while the owner rolls out. A press on a scrollbar never moves the focus (ScrollbarPressKeepsFocus, once per page: an input beside a list keeps the typing through a thumb drag), and a vertical Scroll takes the focus on a press only while a focusable box around it (a popup) would take it instead.
           - Web:
+            - Contributes: `Core.Root` → `ScrollbarPressKeepsFocus`
             - Uses:
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.SidewaysScrollProvider`
@@ -63546,7 +63547,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.SidewaysScrollProvider`
               - `primitives/css/ui-kit.SURFACE_LEVELS`
               - `primitives/css/ui-kit.SurfaceLevel`
-              - `primitives/select-scope.scopeSelectAllKeyDown`
               - `primitives/select-scope.selectScopeProps`
             - Exports (types): `SurfaceProps`
             - Exports (values): `Surface`
@@ -70849,7 +70849,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth`
           - `debug/mcp-tools`
           - `primitives/detail-sections`
-    - **`select-scope`** — Scoped Ctrl+A (Select All) for content containers. Wrap content in <ContentScope>, or spread selectScopeProps onto any focusable root to make it the scope, to prevent page-wide selection when focus is inside it.
+    - **`select-scope`** — Scoped Ctrl+A (Select All) for content containers. Wrap content in <ContentScope>, or spread selectScopeProps (a data-select-scope mark, never a tabIndex) onto any root to make it the scope: the page's one Ctrl/Cmd+A shortcut selects only the innermost scope around where the user is — the focused element, or the element last pressed when the focus is on the body — so a scope never holds the focus.
+      - Web:
+        - Contributes: `Shortcuts.Shortcut` "select-scope.select-all (mod+a)"
+        - Uses: `primitives/shortcuts.defineShortcut`
+        - Exports (values):
+          - `ContentScope`
+          - `SELECT_SCOPE_ATTR`
+          - `selectScopeProps`
       - Cross-plugin:
         - Imported by:
           - `conversations/conversation-view/jsonl-viewer/assistant-text`
@@ -70865,11 +70872,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/pane`
           - `primitives/syntax-highlight`
           - `shell/toast`
-      - Web:
-        - Exports (values):
-          - `ContentScope`
-          - `scopeSelectAllKeyDown`
-          - `selectScopeProps`
     - **`setup-steps`** — Guided setup-flow primitive: <Steps> ordered container auto-numbering <Step> items (upcoming/active/done states, dimmed-and-inert future steps, check-on-done, connecting rail), plus StepLink (open-external), StepDone (success line), StepNote (muted hint) and StepCommand (copyable command row) affordances, and StepActions/StepAction/StepKey (a numbered click-path in full-contrast body text, with the exact UI labels emphasised).
       - Web:
         - Uses:
@@ -70933,11 +70935,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Shortcuts.Shortcut` ← `apps.desktop.switcher`
           - `Shortcuts.Shortcut` ← `apps.desktop.windows`
           - `Shortcuts.Shortcut` ← `hints`
+          - `Shortcuts.Shortcut` ← `primitives.select-scope`
         - Contributes: `Core.Root` → `ShortcutManager`
         - Uses:
           - `primitives/latest-ref.useLatestRef`
           - `primitives/scope/surface-id.useSurfaceTabId`
         - Exports (types):
+          - `Keystroke`
           - `ShortcutDescriptor`
           - `ShortcutRegion`
           - `SurfaceSignal`
@@ -70957,9 +70961,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSurfaceShortcuts`
           - `useSurfaceSignal`
       - Cross-plugin:
-        - Imported by: 44 plugins — full list in [`plugins/primitives/plugins/shortcuts/REFERENCE.md`](../plugins/primitives/plugins/shortcuts/REFERENCE.md)
+        - Imported by: 45 plugins — full list in [`plugins/primitives/plugins/shortcuts/REFERENCE.md`](../plugins/primitives/plugins/shortcuts/REFERENCE.md)
           - `apps` ×21
-          - `primitives` ×12
+          - `primitives` ×13
           - `tasks` ×4
           - `apps-core` ×2
           - `companions/browser-extension`

@@ -427,7 +427,7 @@ one):
     `::-webkit-scrollbar`). The native transient scrollbar during a gesture is the
     other half of the signal; an always-on visible scrollbar was rejected.
   - **Pseudo-elements, never a wrapper div** (same percentage-chain reason as the
-    Ctrl+A handler below), both cancelled by ONE shared **`margin-top`** so each
+    Ctrl+A mark below), both cancelled by ONE shared **`margin-top`** so each
     hangs *backwards* off its anchor point: the strip overlays the first/last row
     instead of eating 5rem of panel, and `scrollHeight` — the thing `useScrollFade`
     measures — is what it would be with no fade at all. The **direction** is
@@ -462,13 +462,12 @@ one):
     `[role=listbox]` the scroller, so the panel reads `scrollHeight ===
     clientHeight` and keeps only its own scroll arrows. The measurement's 1px slack
     is what holds that against fractional percentage sizing — don't drop it.
-- **Ctrl+A scopes to the panel — via the root's own `onKeyDown`, never a
+- **Ctrl+A scopes to the panel — via the select-scope mark on the root, never a
   `<ContentScope>` wrapper.** With `alignItemWithTrigger` (SelectContent's
   default) base-ui's `SelectPopup` writes `height: 100%` on the popup and
   `max-height: 100%` on the list; an intervening auto-height div makes those
   percentages resolve against nothing and Select's scrolling silently dies. No
-  `tabIndex` either — base-ui stamps one on every popup and focus is already
-  inside, so the keydown reaches the root by bubbling.
+  `tabIndex` of ours — base-ui stamps one on every popup.
 
 - **Positioning vars stop at the panel box.** The positioner's
   `--available-*` / `--anchor-*` / `--transform-origin` (base-ui's, or

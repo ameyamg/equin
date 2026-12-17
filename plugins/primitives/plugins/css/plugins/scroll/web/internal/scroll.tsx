@@ -21,6 +21,7 @@ import {
   type RefCallback,
 } from "react";
 import type React from "react";
+import { pressOnScrollbar } from "./scrollbar-press";
 import "./scroll.css";
 
 /**
@@ -192,9 +193,10 @@ export interface ScrollProps extends React.HTMLAttributes<HTMLElement> {
   keep?: ScrollKeep;
   /**
    * `y` / `both`: a press on plain content inside gives this scroller the
-   * focus, so the keyboard scrolls it (see `pressFocusHandlers`). `false` for
-   * a scroller whose press must leave the focus where it is (a block inside
-   * an editor: the next key is typed there). Default true.
+   * focus while a focusable box around it (a popup, an editor) would take it
+   * instead, so the keyboard scrolls it (see `pressFocusHandlers`). `false`
+   * for a scroller whose press must leave the focus where it is (a block
+   * inside an editor: the next key is typed there). Default true.
    */
   pressFocus?: boolean;
   /**
@@ -252,20 +254,40 @@ type PressFocusHandlers = Pick<
 >;
 
 /**
- * A scroller that scrolls vertically is focusable WHILE PRESSED, and only
- * then: a press writes `tabindex="-1"` on it before the browser picks what the
- * press focuses, and the attribute goes when the scroller loses the focus or
- * the press focused something else.
+ * Whether a box around `el` would take the focus a press on `el`'s content
+ * gives: one with a `tabindex` (a popup — base-ui stamps one on each — or an
+ * interactive card), a natively focusable one (a link, a button) or an
+ * editable one.
+ */
+function focusableAround(el: HTMLElement): boolean {
+  for (let box = el.parentElement; box !== null; box = box.parentElement) {
+    if (box.hasAttribute("tabindex") || box.tabIndex >= 0) return true;
+    if (box.isContentEditable) return true;
+  }
+  return false;
+}
+
+/**
+ * A scroller that scrolls vertically is focusable WHILE PRESSED under a
+ * focusable box, and only then: a press on its content writes
+ * `tabindex="-1"` on it before the browser picks what the press focuses, and
+ * the attribute goes when the scroller loses the focus or the press focused
+ * something else.
  *
- * Why focusable on a press: a click on plain content focuses the nearest
- * focusable ancestor, and the keyboard (PageDown, the arrows, Space, Home,
- * End) scrolls from the box that holds the focus UPWARD, never down into a
- * scroller inside it.
- * Compensates for: every pane body and raised surface is a focusable box (a
- * Ctrl+A scope, select-scope's `tabIndex={-1}`), so a vertical scroller inside
- * one that could not take the focus itself was dead to the keyboard after a
- * click (Sonata's library: a Column's body in a `fill` pane). Goes once the
- * scopes no longer need the focus (task-1796741653-dpltl0).
+ * Why: a click on plain content focuses the nearest focusable box around it,
+ * and the keyboard (PageDown, the arrows, Space, Home, End) scrolls from the
+ * box that holds the focus UPWARD, never down into a scroller inside it. With
+ * NO focusable box around (a pane: select scopes hold no focus), the click
+ * leaves the focus on the page and the browser scrolls the scroller under the
+ * last click by itself — so nothing is written there. Under one (a popup,
+ * which base-ui makes focusable; an editor), the scroller must take the focus
+ * or the keyboard scrolls nothing.
+ * Compensates for: base-ui focusing its popups — the box around is not ours
+ * to make unfocusable (task-1796749420-9n0qni).
+ *
+ * A press on the scroller's own scrollbar takes nothing: it keeps the focus
+ * where it is (`ScrollbarPressKeepsFocus`), so a search input beside the list
+ * keeps the typing.
  *
  * Why not a rendered `tabIndex={-1}`: Chrome makes a scroller with no
  * focusable child a Tab stop of its own, the only way a keyboard reaches a
@@ -288,6 +310,8 @@ function pressFocusHandlers(theirs: PressFocusHandlers): PressFocusHandlers {
       theirs.onPointerDownCapture?.(e);
       const el = e.currentTarget;
       if (el.hasAttribute("tabindex")) return;
+      if (!focusableAround(el)) return;
+      if (e.target === el && pressOnScrollbar(el, e)) return;
       el.setAttribute(PRESS_FOCUS_ATTR, "");
       el.setAttribute("tabindex", "-1");
       // The press may focus nothing (a handler prevented it, or it became a

@@ -134,8 +134,8 @@ export interface ThemeProps extends Passthrough {
  * screenshot.
  *
  * Deliberately NOT built on `<Surface>`, though it reads the same frozen
- * bundles: `<Surface>` bakes in `tabIndex={-1}` and a Ctrl+A select-scope, which
- * are right for a contained card and wrong for every pane, rail and tab strip.
+ * bundles: `<Surface>` bakes in a Ctrl+A select-scope mark, which is
+ * right for a contained card and wrong for every pane, rail and tab strip.
  * Same stance ui-kit's own `OverlayPanel` takes.
  *
  * A **sub-theme** boundary (`subThemeScope(…)`) forwards its token as

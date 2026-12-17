@@ -11,7 +11,7 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/popover-width";
 import { SingleLineProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/single-line";
 import { SidewaysScrollProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/sideways-scroll";
-import { scopeSelectAllKeyDown } from "@plugins/primitives/plugins/select-scope/web";
+import { selectScopeProps } from "@plugins/primitives/plugins/select-scope/web";
 import { OverlayBoundary } from "@plugins/primitives/plugins/overlay/plugins/overlay-boundary/web";
 import { PopupSurface } from "@plugins/primitives/plugins/overlay/plugins/popup-open/web";
 import { ActionFormShield } from "@plugins/primitives/plugins/action-presentation/plugins/action-form/web";
@@ -74,12 +74,11 @@ export function closestOverlayPanel(el: Element): HTMLElement | null {
  *    once scrolled — measured by {@link useScrollFade} and never merely assumed.
  *    Additive only: no scrollbar chrome is touched, so the native transient
  *    scrollbar still appears during a gesture.
- *  - **Ctrl+A scopes to the panel.** Bound on the root rather than through a
- *    `<ContentScope>` wrapper: an intervening auto-height div would break the
- *    `height: 100%` / `max-height: 100%` percentage chain base-ui's `SelectPopup`
- *    installs for `alignItemWithTrigger`. No `tabIndex` either — base-ui already
- *    stamps one on every popup, and focus is inside the panel already, so the
- *    keydown reaches the root by bubbling.
+ *  - **Ctrl+A scopes to the panel.** The select-scope mark on the root rather
+ *    than a `<ContentScope>` wrapper: an intervening auto-height div would break
+ *    the `height: 100%` / `max-height: 100%` percentage chain base-ui's
+ *    `SelectPopup` installs for `alignItemWithTrigger`. No `tabIndex` — base-ui
+ *    stamps its own on every popup.
  */
 interface OverlayPanelBaseProps extends Passthrough<HTMLDivElement> {
   /** Closed width role; default size-to-content. */
@@ -140,8 +139,6 @@ interface OverlayPanelBaseProps extends Passthrough<HTMLDivElement> {
   /** Landing spot for a consumer override — always the LAST `cn()` argument. */
   className?: string;
   children?: React.ReactNode;
-  /** Composed with the baked-in select-scope handler (consumer runs first). */
-  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   /** Composed with the baked-in scroll-edge-fade measurement (consumer runs first). */
   onScroll?: React.UIEventHandler<HTMLDivElement>;
 }
@@ -216,7 +213,6 @@ export function OverlayPanel({
   className,
   children,
   ref,
-  onKeyDown,
   onScroll,
   ...rest
 }: OverlayPanelProps) {
@@ -244,14 +240,6 @@ export function OverlayPanel({
     },
     [measureRef, ref, scroll],
   );
-  // Consumer first, then the scope — and the merged handler applied AFTER
-  // `{...rest}` so nothing in the popup's merged props can clobber it. Safe in
-  // either order: the scope handler only acts on Ctrl/Cmd+"a", which nothing in
-  // the base-ui stack reads (typeahead bails on modifiers, dismiss reads Escape).
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    onKeyDown?.(e);
-    scopeSelectAllKeyDown(e);
-  };
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     onScroll?.(e);
     measureScroll();
@@ -267,8 +255,8 @@ export function OverlayPanel({
   return (
     <div
       ref={panelRef}
+      {...selectScopeProps}
       {...rest}
-      onKeyDown={handleKeyDown}
       onScroll={handleScroll}
       // Presence-only: the CSS gates each gradient on its attribute existing, so
       // an absent attribute is "no content that way", never "unknown".

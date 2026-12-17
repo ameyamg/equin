@@ -2,15 +2,17 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { Scroll } from "../index";
 
-// A SCROLLER THAT SCROLLS VERTICALLY TAKES THE FOCUS ON A PRESS, AND IS LEFT
-// TO THE BROWSER AT REST.
+// A SCROLLER THAT SCROLLS VERTICALLY TAKES THE FOCUS ON A PRESS UNDER A
+// FOCUSABLE BOX, AND IS LEFT TO THE BROWSER AT REST AND ELSEWHERE.
 //
 // A click on plain content focuses the nearest focusable ancestor, and the
 // keyboard scrolls from the focused box upward: a scroller under a focusable
-// box (a pane body, a raised surface) that is not focusable itself is dead to
-// PageDown and the arrows. At rest it carries no `tabindex`: Chrome makes a
-// scroller with no focusable child a Tab stop, which a rendered -1 removed.
-// jsdom has no click focus: these pin the attribute the browser acts on.
+// box (a popup) that is not focusable itself is dead to PageDown and the
+// arrows. With no focusable box around, the browser scrolls the scroller under
+// the last click by itself, so nothing is written. At rest it carries no
+// `tabindex`: Chrome makes a scroller with no focusable child a Tab stop,
+// which a rendered -1 removed. jsdom has no click focus: these pin the
+// attribute the browser acts on.
 
 afterEach(() => cleanup());
 
@@ -105,6 +107,20 @@ describe("Scroll's press focus", () => {
     expect(scroller.hasAttribute("tabindex")).toBe(false);
     fireEvent.pointerDown(scroller);
     fireEvent.pointerCancel(scroller);
+    expect(scroller.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("takes nothing with no focusable box around it", () => {
+    const view = render(
+      <div>
+        <Scroll data-probe="">
+          <p>content</p>
+        </Scroll>
+      </div>,
+    );
+    const scroller = view.container.querySelector<HTMLElement>("[data-probe]");
+    if (scroller === null) throw new Error("no scroller rendered");
+    fireEvent.pointerDown(scroller.querySelector("p")!);
     expect(scroller.hasAttribute("tabindex")).toBe(false);
   });
 

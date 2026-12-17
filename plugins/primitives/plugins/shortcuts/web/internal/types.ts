@@ -8,19 +8,38 @@ export type ParsedCombo = {
   key: string;
 };
 
+/** The keystroke that fired a shortcut, and where the user was (`when`'s `place`). */
+export interface Keystroke {
+  event: KeyboardEvent;
+  place: Node | null;
+}
+
 export type ShortcutDescriptor = {
   id: string;
   keys: string;
   label: string;
   group?: string;
-  handler: () => void;
+  /**
+   * Runs the shortcut. Given the keystroke that matched it and the place the
+   * key landed (see `when`) when a key fired it; given nothing when something
+   * else runs it (the desktop launcher lists registered shortcuts as
+   * commands). Most handlers ignore it.
+   */
+  handler: (key?: Keystroke) => void;
   /**
    * Eligibility gate, evaluated on the keystroke that matched. The event is
    * passed so a shortcut can decide from WHERE the key landed (`event.target`)
    * — e.g. undo yielding to a text field that keeps its own history. Most
    * guards ignore it and read their own state.
+   *
+   * `place` is where the user is in the page at the keystroke: the key's
+   * target — or, when that target is a container around the last press, the
+   * pressed element. A click on content that takes no focus leaves the focus
+   * on the body (or on a box around it that took the focus, a page block's
+   * caret host): the pressed element says where in it the user is. The same
+   * place decides a `region` (below).
    */
-  when?: (event: KeyboardEvent) => boolean;
+  when?: (event: KeyboardEvent, place: Node | null) => boolean;
   /**
    * Which handler wins when several eligible shortcuts match ONE keystroke
    * (`Escape` while a tour and edit mode are both live): the highest

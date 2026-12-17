@@ -4,10 +4,7 @@ import {
   SURFACE_LEVELS,
   type SurfaceLevel,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import {
-  selectScopeProps,
-  scopeSelectAllKeyDown,
-} from "@plugins/primitives/plugins/select-scope/web";
+import { selectScopeProps } from "@plugins/primitives/plugins/select-scope/web";
 import type { Passthrough } from "@plugins/primitives/plugins/passthrough/core";
 import { useSizeMotion } from "@plugins/primitives/plugins/css/plugins/motion/web";
 import { useCallback, useRef } from "react";
@@ -32,10 +29,6 @@ export interface SurfaceProps extends Passthrough {
    * an inline-by-default tag like "a" still paints as a proper box.
    */
   as?: React.ElementType;
-  /** Composed with the baked-in select-scope handler (consumer runs first). */
-  onKeyDown?: React.KeyboardEventHandler<HTMLElement>;
-  /** Overrides the scope's default `-1` (e.g. `0` for keyboard-focusable surfaces). */
-  tabIndex?: number;
   className?: string;
   children?: React.ReactNode;
   /**
@@ -65,13 +58,11 @@ const BOX_CLASS = {
  * consistently instead of each call site freezing its own ad-hoc recipe.
  *
  * Like `<Card>` (which is now a thin `<Surface level="raised">` wrapper), the
- * Ctrl+A **select-scope** is baked into the ROOT element: the surface becomes the
- * scope, so a click into it + Ctrl+A selects only its subtree. The scope handler
- * is GUARANTEED to run even when the consumer passes its own `onKeyDown` — we
- * compose consumer-first, then the scope handler, and apply the merged handler
- * AFTER `{...rest}` so nothing can clobber it. (Consumer-first is safe: an
- * activation handler preventDefaults on Enter/Space, while the scope handler only
- * acts on Ctrl/Cmd+"a", so they never interfere.)
+ * Ctrl+A **select-scope** mark is baked into the ROOT element: the surface is the
+ * scope, so a click into it + Ctrl+A selects only its subtree. The mark adds no
+ * focus: a surface is focusable only when its caller says so (`tabIndex`), so a
+ * click on its content leaves the keyboard to the scroller under the click
+ * (select-scope).
  */
 export function Surface({
   level,
@@ -79,8 +70,6 @@ export function Surface({
   className,
   children,
   ref,
-  onKeyDown,
-  tabIndex,
   motion = true,
   ...rest
 }: SurfaceProps) {
@@ -111,16 +100,11 @@ export function Surface({
     [ref],
   );
   useSizeMotion(node, moves);
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-    onKeyDown?.(e);
-    scopeSelectAllKeyDown(e);
-  };
   return (
     <Comp
       ref={rootRef}
-      tabIndex={tabIndex ?? selectScopeProps.tabIndex}
+      {...selectScopeProps}
       {...rest}
-      onKeyDown={handleKeyDown}
       // The box class FIRST, so a consumer's own display class (`flex` / `grid`
       // / `hidden`) still wins through tailwind-merge. A surface is a CONTAINED
       // BOX, and `as` must not silently change what kind of box it is — two tags

@@ -29,6 +29,10 @@ shortcut. Before matching, it yields the key to whoever already owns it:
   drafts (`internal/region.ts`). The region is decided before `when` runs:
   the owner's `when` saying no (an empty Submit) fires nothing, never its
   twin elsewhere.
+  The same place is handed to every `when` (`(event, place)`) and, with the
+  event, to `handler` (`{ event, place }`, absent when a command list runs it):
+  select-scope's Ctrl/Cmd+A selects in the scope around it, so a scope
+  needs no focus.
 
 - **Precedence** — among the eligible shortcuts matching one keystroke, the
   highest `precedence` fires alone. A shortcut that must yield to every other
@@ -99,11 +103,13 @@ has no other reactive read. Design: `research/2026-11-05-global-ambient-signals-
     - `Shortcuts.Shortcut` ← `apps.desktop.switcher`
     - `Shortcuts.Shortcut` ← `apps.desktop.windows`
     - `Shortcuts.Shortcut` ← `hints`
+    - `Shortcuts.Shortcut` ← `primitives.select-scope`
   - Contributes: `Core.Root` → `ShortcutManager`
   - Uses:
     - `primitives/latest-ref.useLatestRef`
     - `primitives/scope/surface-id.useSurfaceTabId`
   - Exports (types):
+    - `Keystroke`
     - `ShortcutDescriptor`
     - `ShortcutRegion`
     - `SurfaceSignal`
@@ -123,9 +129,9 @@ has no other reactive read. Design: `research/2026-11-05-global-ambient-signals-
     - `useSurfaceShortcuts`
     - `useSurfaceSignal`
 - Cross-plugin:
-  - Imported by: 44 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 45 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×21
-    - `primitives` ×12
+    - `primitives` ×13
     - `tasks` ×4
     - `apps-core` ×2
     - `companions/browser-extension`

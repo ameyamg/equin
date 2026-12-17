@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
-import type { ShortcutDescriptor } from "./types";
+import type { Keystroke, ShortcutDescriptor } from "./types";
 import { registerShortcuts } from "./dynamic-registry";
 
 type CallerDescriptor = Omit<ShortcutDescriptor, "surfaceId">;
@@ -71,11 +71,12 @@ export function useRegisteredShortcuts(
       ...(surfaceId === undefined ? {} : { surfaceId }),
       // The region's root is a ref: read at the keystroke, never captured.
       ...(d.region === undefined ? {} : { region: d.region }),
-      handler: () => current(i).handler(),
+      handler: (key?: Keystroke) => current(i).handler(key),
       ...(d.when === undefined
         ? {}
         : {
-            when: (event: KeyboardEvent) => current(i).when?.(event) ?? true,
+            when: (event: KeyboardEvent, place: Node | null) =>
+              current(i).when?.(event, place) ?? true,
           }),
     }));
     // `key` is the trigger (it spells `descriptors`' shape and `surfaceId`);

@@ -94,6 +94,8 @@ export function ShortcutManager() {
           continue;
         eligible.push(shortcut);
       }
+      // Where the user is: the key's target, or the press inside it.
+      const place = focusPlace(e.target, pressedAt);
       // Several instances binding one key on one surface: the one whose
       // region holds the key (focus, else pointer) — never a guess.
       const regioned = eligible.filter((s) => s.region !== undefined);
@@ -103,7 +105,7 @@ export function ShortcutManager() {
           : [
               ...eligible.filter((s) => s.region === undefined),
               ...regionWinners(regioned, {
-                focus: focusPlace(e.target, pressedAt),
+                focus: place,
                 pointer: pointerAt,
               }),
             ];
@@ -113,7 +115,7 @@ export function ShortcutManager() {
         // `when` runs on the region's owner only: a region that holds the key
         // but has nothing to do with it (an empty Submit) never hands it to
         // another region's twin.
-        if (shortcut.when && !shortcut.when(e)) continue;
+        if (shortcut.when && !shortcut.when(e, place)) continue;
         const precedence = shortcut.precedence ?? 0;
         if (precedence > winnerPrecedence) {
           winner = shortcut;
@@ -123,7 +125,7 @@ export function ShortcutManager() {
 
       if (winner) {
         e.preventDefault();
-        winner.handler();
+        winner.handler({ event: e, place });
       }
     }
 

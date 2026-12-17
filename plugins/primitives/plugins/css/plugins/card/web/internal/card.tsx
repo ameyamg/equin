@@ -39,9 +39,8 @@ export interface CardProps extends Passthrough {
   interactive?: boolean;
   /** Persistent selection emphasis (border-primary). */
   selected?: boolean;
-  /** Composed with Surface's baked-in select-scope handler; see below. */
   onKeyDown?: React.KeyboardEventHandler<HTMLElement>;
-  /** Overrides the scope's default `-1` (e.g. `0` for keyboard-focusable cards). */
+  /** Overrides the default: `0` for an interactive card, else not focusable. */
   tabIndex?: number;
   /** Optional control density for everything inside the card; omitted = inherit ambient (no change). */
   controlSize?: ControlSize;
@@ -50,16 +49,14 @@ export interface CardProps extends Passthrough {
 }
 
 /**
- * Card chrome primitive. Renders a `raised` Surface: the select-scope is baked
- * into the ROOT element (no nested wrapper) by Surface, so a click into the card
- * + Ctrl+A selects only the card's subtree. `ref` forwards to the root DOM
+ * Card chrome primitive. Renders a `raised` Surface: the select-scope mark is
+ * baked into the ROOT element (no nested wrapper) by Surface, so a click into the
+ * card + Ctrl+A selects only the card's subtree. `ref` forwards to the root DOM
  * element (needed for DnD consumers).
  *
- * `onKeyDown` is forwarded to Surface, which composes it with the scope handler
- * (consumer-first, then scope, applied after the rest spread) so an interactive
- * card's Enter/Space activation and the Ctrl+A scope never interfere. Interactive
- * cards default to `tabIndex=0` (stay in keyboard tab order); static cards fall
- * through to Surface's `-1` (click-focusable only). A consumer `tabIndex` wins.
+ * Interactive cards default to `tabIndex=0` (stay in keyboard tab order); static
+ * cards are not focusable (a click on one leaves the keyboard to the scroller
+ * under it). A consumer `tabIndex` wins.
  */
 export function Card({
   as: Comp = "div",

@@ -4,9 +4,10 @@
 // (reported only: a screen may bind it), ArrowDown and Home, and reads the offset of the scroller under that point
 // after each; then presses Ctrl+A and reads where the selection is. Read-only.
 //
-// A pane on the part keeps its scroller under a focusable box only if that box
-// is the scroller itself: focus on a box AROUND a scroller scrolls nothing
-// (every pane on `layout` lost its keyboard scrolling that way, 2026-12-07).
+// Focus on a box AROUND a scroller scrolls nothing (every pane on `layout` lost
+// its keyboard scrolling that way, 2026-12-07). Since select scopes hold no
+// focus (2026-12-17), a click on plain content leaves the focus on the page,
+// and the browser scrolls the scroller under the click.
 //
 // Usage:
 //   ./equin run plugins/primitives/plugins/css/plugins/surface-parts/e2e/keyboard-scroll.ts \
@@ -166,6 +167,7 @@ await withBrowser(async (h) => {
         };
       const node = sel.getRangeAt(0).commonAncestorContainer;
       const active = document.activeElement;
+      const onPage = active === null || active === document.body;
       // The Ctrl+A scope of a pane on the part is the part's scroller. A
       // scroller the content brings (a Column's body in a `fill` pane)
       // stands inside it, with what the content pins around it (a footer):
@@ -180,8 +182,9 @@ await withBrowser(async (h) => {
               : part !== null && part !== scroller && part.contains(node)
                 ? ("pane-body" as const)
                 : ("outside" as const),
-        focus:
-          active === scroller
+        focus: onPage
+          ? ("page" as const)
+          : active === scroller
             ? ("on" as const)
             : scroller.contains(active)
               ? ("inside" as const)
@@ -212,6 +215,7 @@ await withBrowser(async (h) => {
       none: "no focus read",
       on: "on the scroller",
       inside: "inside the scroller",
+      page: "on the page (the browser scrolls the box last clicked)",
       around: "AROUND the scroller",
     };
     const selectionText = `${WHERE[selection.where]}, ${selection.chars} chars; focus ${FOCUS[selection.focus]}`;
