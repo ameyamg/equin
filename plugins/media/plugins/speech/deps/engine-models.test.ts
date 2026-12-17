@@ -4,6 +4,7 @@ import {
   speechEngineDeps,
   SPEECH_PYTHON_DEP_ID,
 } from "../core/engines";
+import { SPEECH_VOICES, voiceEngine } from "../core/voices";
 import { speechModelDeps, speechPythonDep } from ".";
 
 describe("speech engines' dependencies", () => {
@@ -22,5 +23,20 @@ describe("speech engines' dependencies", () => {
         engine.model,
       ]);
     }
+  });
+});
+
+describe("speech voices", () => {
+  it("every voice's file is one its engine's model dependency downloads", () => {
+    for (const voice of SPEECH_VOICES) {
+      const engine = voiceEngine(voice);
+      const dep = speechModelDeps.find((d) => d.id === engine.model);
+      expect(dep?.source.files.map((f) => f.name)).toContain(voice.engineVoice);
+    }
+  });
+
+  it("voice ids are unique", () => {
+    const ids = SPEECH_VOICES.map((v) => v.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

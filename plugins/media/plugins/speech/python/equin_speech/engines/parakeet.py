@@ -46,6 +46,7 @@ BLANK_MARGIN = 6
 #: reach the encoder.
 SETTLE_PAD_SAMPLES = 16_000 // 2
 MODEL_FILES = ("config.json", "model.safetensors")
+CAPABILITY = "transcribe"
 
 
 class Model:

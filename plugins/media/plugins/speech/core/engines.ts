@@ -6,33 +6,79 @@
  * implements it as `equin_speech.engines.<id>`; `deps/` declares the
  * dependencies with these ids.
  */
-export interface SpeechEngine {
+interface EngineFields {
   readonly id: string;
   readonly label: string;
-  /** What a session with it does — the `open` message's `capability`. */
-  readonly capability: "transcribe";
   /** The infra/deps id of its model files (a `download` dependency). */
   readonly model: string;
-  /** What opting in downloads, once per machine. */
+  /** What opting in downloads, once per machine (the Python env included). */
   readonly sizeHint: string;
 }
 
+/** Audio in, text out: a `transcribe` session. */
+export interface TranscribeEngine extends EngineFields {
+  readonly capability: "transcribe";
+}
+
+/**
+ * Text in, audio out: a `speak` session, opened for one of its voices
+ * (`core/voices.ts`), never for the engine itself.
+ */
+export interface SpeakEngine extends EngineFields {
+  readonly capability: "speak";
+  /**
+   * The rate of the audio it makes (mono s16le on the wire). Known before
+   * the session opens, so the page can build its playback context at that
+   * rate inside the user's gesture; the host's `ready` must agree.
+   */
+  readonly sampleRate: number;
+}
+
+export type SpeechEngine = TranscribeEngine | SpeakEngine;
+
+/** What a session with an engine does — the `open` message's `capability`. */
+export type SpeechCapability = SpeechEngine["capability"];
+
 export const SPEECH_PYTHON_DEP_ID = "speech-python";
 export const PARAKEET_MODEL_DEP_ID = "speech-parakeet-v3";
+export const PHONON_EN_MODEL_DEP_ID = "speech-phonon-31m-en";
 
 export const PARAKEET_ENGINE = {
   id: "parakeet",
   label: "Parakeet TDT v3 (on-device)",
   capability: "transcribe",
   model: PARAKEET_MODEL_DEP_ID,
-  sizeHint: "≈2.8 GB",
-} as const satisfies SpeechEngine;
+  sizeHint: "≈3 GB",
+} as const satisfies TranscribeEngine;
 
-export const SPEECH_ENGINES: readonly SpeechEngine[] = [PARAKEET_ENGINE];
+export const PHONON_EN_ENGINE = {
+  id: "phonon",
+  label: "Phonon 31M English (on-device)",
+  capability: "speak",
+  model: PHONON_EN_MODEL_DEP_ID,
+  sizeHint: "≈580 MB",
+  sampleRate: 24_000,
+} as const satisfies SpeakEngine;
+
+export const SPEECH_ENGINES: readonly SpeechEngine[] = [
+  PARAKEET_ENGINE,
+  PHONON_EN_ENGINE,
+];
 
 export function speechEngine(id: string): SpeechEngine {
   const engine = SPEECH_ENGINES.find((e) => e.id === id);
   if (!engine) throw new Error(`[speech] no engine "${id}"`);
+  return engine;
+}
+
+/** The engine `id`, which must speak (a voice's engine). */
+export function speakEngine(id: string): SpeakEngine {
+  const engine = speechEngine(id);
+  if (engine.capability !== "speak") {
+    throw new Error(
+      `[speech] engine "${id}" does ${engine.capability}, not speak`,
+    );
+  }
   return engine;
 }
 

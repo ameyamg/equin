@@ -1,12 +1,16 @@
 """The speech host: one WebSocket per session over a Unix socket, speaking
-`core/protocol.ts` (SPEECH_PROTOCOL 2).
+`core/protocol.ts` (SPEECH_PROTOCOL 3).
 
     python -m equin_speech.server --socket <path> [--idle-exit-s 600]
 
 Serves every engine in `engines.ENGINES`: a session's `open` names the engine
 and the folder its model is installed in, and the engine is loaded by the
 first session naming that folder — so an engine installed after the host
-started is served without a restart.
+started is served without a restart. A session's `capability` picks its loop:
+`transcribe` (audio in, text out) or `speak` (sentences in, audio out).
+
+Runs at the interactive scheduling tier (`priority.py`): someone is waiting
+on every frame.
 
 Prints `equin-speech: listening` to stderr once the socket accepts
 connections; every other line on stderr is a diagnostic. Exits 0 once no
@@ -22,6 +26,7 @@ import signal
 import sys
 import traceback
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -35,9 +40,10 @@ import numpy as np
 from websockets.asyncio.server import ServerConnection, unix_serve
 from websockets.exceptions import ConnectionClosed
 
+from . import priority
 from .engines import ENGINES, Update
 
-PROTOCOL = 2
+PROTOCOL = 3
 SAMPLE_RATE = 16_000
 #: Audio gathered before a step runs: at most one partial per this much.
 STEP_SAMPLES = SAMPLE_RATE * 3 // 10
@@ -63,7 +69,9 @@ class EngineSlot:
         self._module = module
         self.model_dir = model_dir
         self._executor = ThreadPoolExecutor(
-            max_workers=1, thread_name_prefix=f"engine-{engine_id}"
+            max_workers=1,
+            thread_name_prefix=f"engine-{engine_id}",
+            initializer=priority.boost_thread,
         )
         self._load_lock = asyncio.Lock()
         self._model: Any = None
@@ -92,6 +100,41 @@ class EngineSlot:
 SETTLE = object()
 FINISH = object()
 CLOSED = object()
+
+
+@dataclass(frozen=True)
+class Say:
+    """One sentence to speak, and the stop generation it was asked in."""
+
+    id: str
+    text: str
+    generation: int
+
+
+@dataclass(frozen=True)
+class Stop:
+    """A `stop`: every `say` before it is dropped; answered by `stopped`."""
+
+
+class SpeakControl:
+    """A speak session's stop generation, bumped by the reader the moment a
+    `stop` lands — not when the processor reaches it in the queue — so the
+    sentence being generated is cut at its next frame and the sentences
+    queued behind it are skipped."""
+
+    def __init__(self) -> None:
+        self.generation = 0
+
+    def stopped(self, say: Say) -> bool:
+        return say.generation < self.generation
+
+
+@dataclass(frozen=True)
+class Opened:
+    capability: str
+    slot: "EngineSlot"
+    #: speak: the engine's name for the session's voice.
+    engine_voice: str | None
 
 
 class Host:
@@ -128,7 +171,7 @@ class Host:
 
     async def _session(self, ws: ServerConnection) -> None:
         try:
-            slot = self._open_session(await ws.recv())
+            opened = self._open_session(await ws.recv())
         except SessionError as err:
             log(f"session refused: {err}")
             await self._fail(ws, str(err))
@@ -137,9 +180,15 @@ class Host:
             return
 
         queue: asyncio.Queue[Any] = asyncio.Queue()
-        reader = asyncio.create_task(self._read(ws, queue))
+        if opened.capability == "speak":
+            control = SpeakControl()
+            reader = asyncio.create_task(self._read_speak(ws, queue, control))
+            loop = self._speak(ws, opened, queue, control)
+        else:
+            reader = asyncio.create_task(self._read(ws, queue))
+            loop = self._process(ws, opened.slot, queue)
         try:
-            await self._process(ws, slot, queue)
+            await loop
         except ConnectionClosed:
             log("session: the client went away")
         except SessionError as err:
@@ -151,7 +200,7 @@ class Host:
         finally:
             reader.cancel()
 
-    def _open_session(self, first: str | bytes) -> EngineSlot:
+    def _open_session(self, first: str | bytes) -> Opened:
         if not isinstance(first, str):
             raise SessionError("the first message must be `open`, got audio")
         try:
@@ -164,14 +213,24 @@ class Host:
             raise SessionError(
                 f"protocol {msg.get('protocol')!r} is not this host's ({PROTOCOL})"
             )
-        if msg.get("capability") != "transcribe":
-            raise SessionError(f"unknown capability {msg.get('capability')!r}")
+        capability = msg.get("capability")
+        if capability not in ("transcribe", "speak"):
+            raise SessionError(f"unknown capability {capability!r}")
         engine_id = msg.get("engine")
         module = ENGINES.get(engine_id) if isinstance(engine_id, str) else None
         if module is None:
             raise SessionError(
                 f"no engine {engine_id!r} (known: {', '.join(ENGINES)})"
             )
+        if module.CAPABILITY != capability:
+            raise SessionError(
+                f"engine {engine_id!r} does {module.CAPABILITY}, not {capability}"
+            )
+        engine_voice = msg.get("engineVoice") if capability == "speak" else None
+        if capability == "speak" and (
+            not isinstance(engine_voice, str) or not engine_voice
+        ):
+            raise SessionError("a speak `open` names no `engineVoice`")
         model_dir = msg.get("modelDir")
         if not isinstance(model_dir, str) or not model_dir:
             raise SessionError("`open` names no `modelDir`")
@@ -179,7 +238,7 @@ class Host:
         if slot is None or slot.model_dir != Path(model_dir):
             slot = EngineSlot(engine_id, module, Path(model_dir))
             self._engines[engine_id] = slot
-        return slot
+        return Opened(capability, slot, engine_voice)
 
     async def _read(self, ws: ServerConnection, queue: asyncio.Queue[Any]) -> None:
         """Hands every client message to the processor as soon as it lands,
@@ -261,6 +320,107 @@ class Host:
             if pending_bytes >= STEP_SAMPLES * 2:
                 await feed()
 
+    async def _read_speak(
+        self,
+        ws: ServerConnection,
+        queue: asyncio.Queue[Any],
+        control: SpeakControl,
+    ) -> None:
+        """A speak session's messages, in order. A `stop` takes effect here,
+        at once (`control`); the processor answers it when it reaches it."""
+        try:
+            async for message in ws:
+                msg: Any = None
+                if isinstance(message, str):
+                    try:
+                        msg = json.loads(message)
+                    except json.JSONDecodeError:
+                        pass
+                t = msg.get("t") if isinstance(msg, dict) else None
+                if t == "say":
+                    say_id, text = msg.get("id"), msg.get("text")
+                    if not isinstance(say_id, str) or not say_id:
+                        queue.put_nowait(SessionError("a `say` names no `id`"))
+                        return
+                    if not isinstance(text, str) or not text.strip():
+                        queue.put_nowait(SessionError(f"`say` {say_id!r} has no text"))
+                        return
+                    queue.put_nowait(Say(say_id, text, control.generation))
+                elif t == "stop":
+                    control.generation += 1
+                    queue.put_nowait(Stop())
+                elif t == "finish":
+                    queue.put_nowait(FINISH)
+                    return
+                else:
+                    queue.put_nowait(
+                        SessionError(f"unexpected message {str(message)[:200]}")
+                    )
+                    return
+        except ConnectionClosed:
+            pass
+        queue.put_nowait(CLOSED)
+
+    async def _speak(
+        self,
+        ws: ServerConnection,
+        opened: Opened,
+        queue: asyncio.Queue[Any],
+        control: SpeakControl,
+    ) -> None:
+        """Speaks each `say` in turn: `started`, its audio frame by frame
+        (binary s16le at the model's rate), `spoken`. A `stop` cuts the
+        sentence being generated at its next frame (no `spoken` for it) and
+        drops the ones queued before it; `stopped` answers it."""
+        slot = opened.slot
+        if not slot.loaded:
+            await self._send(ws, {"t": "warming"})
+        model = await slot.model()
+        try:
+            voice = await slot.run(model.voice, opened.engine_voice)
+        except ValueError as err:
+            raise SessionError(str(err)) from err
+        await self._send(ws, {"t": "ready", "sampleRate": model.sample_rate})
+        while True:
+            item = await queue.get()
+            if isinstance(item, Say):
+                if control.stopped(item):
+                    continue
+                await self._say(ws, slot, model, voice, item, control)
+            elif isinstance(item, Stop):
+                await self._send(ws, {"t": "stopped"})
+            elif item is FINISH:
+                await self._send(ws, {"t": "done"})
+                return
+            elif item is CLOSED:
+                log("speak session: closed before `finish`")
+                return
+            elif isinstance(item, SessionError):
+                raise item
+
+    async def _say(
+        self,
+        ws: ServerConnection,
+        slot: EngineSlot,
+        model: Any,
+        voice: Any,
+        say: Say,
+        control: SpeakControl,
+    ) -> None:
+        await self._send(ws, {"t": "started", "id": say.id})
+        frames = await slot.run(model.speak, voice, say.text)
+        try:
+            while not control.stopped(say):
+                frame = await slot.run(next, frames, None)
+                if frame is None:
+                    await self._send(ws, {"t": "spoken", "id": say.id})
+                    return
+                pcm = np.clip(frame, -1.0, 1.0) * 32767.0
+                await ws.send(pcm.astype("<i2").tobytes())
+        finally:
+            # On the engine's thread, like every other call on the model.
+            await slot.run(frames.close)
+
     async def _emit(self, ws: ServerConnection, update: Update, partial: str) -> str:
         if update.final:
             await self._send(ws, {"t": "final", "text": update.final})
@@ -284,6 +444,10 @@ async def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--socket", required=True, type=Path)
     parser.add_argument("--idle-exit-s", type=float, default=600.0)
     args = parser.parse_args(argv)
+    log(
+        f"scheduling: process {priority.leave_darwin_background()}, "
+        f"loop thread {priority.boost_thread()}"
+    )
     host = Host(args.idle_exit_s)
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):

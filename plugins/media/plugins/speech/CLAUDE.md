@@ -1,75 +1,173 @@
 # speech
 
-The local speech host: on-device speech-to-text (Parakeet TDT v3 on MLX first),
-built to grow into the conversation mode (end-of-turn detection, voice output).
-Plan: `research/2026-12-10-primitives-local-voice-input-v2.md`.
+The local speech host: on-device speech-to-text (Parakeet TDT v3) and
+text-to-speech (Phonon 31M English), both on MLX — the plumbing of the
+conversation voice mode. Plans: `research/2026-12-10-primitives-local-voice-input-v2.md`
+(the host), `research/2026-12-17-conversations-voice-mode.md` (voice mode;
+this plugin is its stages 1–2).
 
 ## Opt-in, and what it costs
 
 Nothing here costs an install that never opts in:
 
-- **Dependencies** (`deps/`): `speech-python` (a uv env: mlx, parakeet-mlx,
-  websockets) and `speech-parakeet-v3` (the sha256-pinned model files) are
-  infra/deps declarations — installed only by `useSpeechSetup().install()`,
-  which the user's Set up press calls. That install marks both **kept**
-  (infra/deps): an upgrade that moves either one (a `uv.lock` bump, a new
-  `uv`) is installed by main on its next boot instead of asking the user to
-  set up again, and `useSpeechSetup` reads a kept dependency's `absent` as
-  `update` (the button says Update, sized by what is missing). An old
-  identity is swept after 14 days unused.
+- **Dependencies** (`deps/`): `speech-python` (a uv env, ≈470 MB: mlx,
+  parakeet-mlx, mlx-audio, websockets) and one sha256-pinned model download
+  per engine (`speech-parakeet-v3` 2.5 GB, `speech-phonon-31m-en` 103 MB) are
+  infra/deps declarations — installed only by `useSpeechSetup(engine).install()`,
+  which the user's Set up press calls. That install marks them **kept**
+  (infra/deps): an upgrade that moves one (a `uv.lock` bump, a new `uv`) is
+  installed by main on its next boot instead of asking the user to set up
+  again, and `useSpeechSetup` reads a kept dependency's `absent` as `update`
+  (the button says Update, sized by what is missing). An old identity is
+  swept after 14 days unused. A dictation-only user carries mlx-audio's
+  ≈170 MB in the env, never in memory: an engine imports its packages in its
+  `load`.
 - **Process** (`machine/`): `speech.host` (`defineDaemon`, on-demand) is a
-  child of the backend, spawned by a session's first `open` once both deps
-  are ready. It exits on its own 10 min after its last session
-  (`--idle-exit-s`), and with its backend. The relay never installs: a missing
-  dependency answers `error { kind: "needs-setup" }`.
-- **Page** (`web/`): `useSpeechSession` loads nothing and opens no socket
-  before `start()`; its consumer (`prompt-editor/voice-input`) lazy-loads it.
+  child of the backend, spawned by a session's first `open` once the engine's
+  deps are ready. It exits on its own 10 min after its last session
+  (`--idle-exit-s`), and with its backend. One host per **env**: its socket
+  (`services/speech-host/<namespace>-<env key>.sock`) and daemon instance are
+  keyed by the `speech-python` folder, so when the env moves (a voice set up
+  after dictating, an upgrade) the next session starts a host on the new env
+  and the old one finishes its sessions and idles out. The relay never
+  installs: a missing dependency answers `error { kind: "needs-setup" }`.
+- **Page** (`web/`): `useSpeechSession` / `useSpeakSession` load nothing and
+  open no socket before `start()`; `prompt-editor/voice-input` lazy-loads the
+  first.
+
+## Scheduling tier
+
+The host runs at the tier of a GUI app's interactive work (`python/equin_speech/priority.py`):
+it leaves darwinbg, and its loop thread and every engine thread run at
+`QOS_CLASS_USER_INTERACTIVE` — someone waits on every frame it makes. This is
+the cause-level answer to the stage-0 stalls (load 45–61: 6 s to first audio,
+RTF up to 23): the GPU work per step is milliseconds, the threads waited for a
+CPU behind builds and agents at the same default QoS. Measured 2026-12-17 on
+the M5 Pro (18 cores) with CPU burners at default QoS, Phonon, same sentences:
+
+| Load average | Default QoS (before) | User-interactive (now) |
+|---|---|---|
+| 2 (idle) | RTF 0.14, first audio 20 ms | RTF 0.04, 6 ms |
+| 12–25 (36 burners) | RTF 1.08–1.17 (slower than real time), 150–230 ms | RTF 0.04–0.06, 2–23 ms |
+| 50–57 (72 burners) | — | RTF 0.09–0.31 |
+
+(Default QoS also lands the threads on efficiency cores when idle.) The
+player's stall handling below is the bound around what remains.
 
 ## The wire
 
-`core/protocol.ts` (`SPEECH_PROTOCOL` 2), spoken end to end — page ⇄ relay
+`core/protocol.ts` (`SPEECH_PROTOCOL` 3), spoken end to end — page ⇄ relay
 (`machine/internal/relay.ts`) ⇄ host (`python/equin_speech/server.py`,
-WebSocket over a Unix socket in `services/speech-host/<namespace>.sock`):
+WebSocket over the host's Unix socket). The first client message is `open`
+(`SpeechOpen`); its `capability` decides the rest.
 
-- client: `open { protocol, capability: "transcribe", engine }`, then binary
-  16 kHz mono s16le PCM frames, `settle` any number of times, then `finish`.
-- host: `warming` / `ready`, `partial { text }` (replaced by the next),
-  `final { text }` (appended, never revised), `settled` (answers each
-  `settle`, in order, once its finals are sent; the stream stays open),
-  `done` (answers `finish`), `error { kind, message }`.
+- **transcribe** — client: `open { protocol, capability: "transcribe",
+  engine }`, then binary 16 kHz mono s16le PCM frames, `settle` any number of
+  times, then `finish`. Host: `warming` / `ready`, `partial { text }`
+  (replaced by the next), `final { text }` (appended, never revised),
+  `settled` (answers each `settle`, in order, once its finals are sent; the
+  stream stays open), `done` (answers `finish`), `error { kind, message }`.
+  **`settle`** is for a caller that decides a pause ends a turn: everything
+  heard so far becomes `final` at once (the engine's ~2 s draft decoded
+  against silence) instead of after 2 s more audio or `finish`.
+  `useSpeechSession().settle()` resolves on its `settled`.
+- **speak** — client: `open { protocol, capability: "speak", voice }` (a
+  voice, never an engine), then `say { id, text }` (one sentence each,
+  queued), `stop`, `finish`. Host: `warming`, `ready { sampleRate }`,
+  `started { id }`, then binary mono s16le frames at `sampleRate` (≈80 ms
+  each) that belong to that sentence, `spoken { id }`; `stopped` (answers each
+  `stop`), `done` (answers `finish`, once everything said was spoken),
+  `error`. **`stop`** takes effect when it lands, not when the host's queue
+  reaches it: the sentence being generated is cut at its next frame (no
+  `spoken` for it), every `say` sent before the stop is dropped, and says
+  sent after it are spoken right away. Nothing said before a stop makes
+  another `started`, frame or `spoken` after its `stopped`.
 - The relay passes everything through but `open`: it sends the host
-  `SpeechHostOpen` — the same plus `modelDir`, the engine's installed model
-  folder. It speaks only `error`: no host to reach, or the host's socket
-  closed with a code other than 1000 (the host died mid-session).
+  `SpeechHostOpen` — the same plus `modelDir` (the engine's installed model
+  folder) and, for speak, `engine` and `engineVoice` (the voice's engine and
+  its name for it). It speaks only `error`: no host to reach, an unknown
+  engine or voice, or the host's socket closed with a code other than 1000
+  (the host died mid-session).
 - **One-shot.** The page's socket is `useOneShotWebSocket`
   (`primitives/networking`): a close before `done` / `error` is an error,
   never a reconnect into a new, empty session. The page closes the socket
   itself on `done` and `error`.
-- **`settle`** is for a caller that decides a pause ends a turn: everything
-  heard so far becomes `final` at once (the engine's ~2 s draft decoded
-  against silence) instead of after 2 s more audio or `finish`.
-  `useSpeechSession().settle()` resolves on its `settled`.
 
 Bump `SPEECH_PROTOCOL` on any change; the host refuses another.
 
-## Engines
+## Engines and voices
 
-A closed list, plain data in `core/engines.ts`: id, `capability` (the `open`
-it serves), `model` (its model files' infra/deps id), size. Every engine runs
-in the one Python env (`speech-python`); `speechEngineDeps(engine)` is what
-setting it up installs. The host takes no engine list: it loads an engine on
-the first session naming it (by id and `modelDir`; a new folder for an id —
-an upgraded model — replaces it), so an engine installed while the host runs
-is served at once. Adding one: its model dep in `deps/` (`speechModelDeps`),
-its entry in `SPEECH_ENGINES`, its module in `equin_speech.engines` (`load`,
-`Model.open_stream`, `Stream.feed` / `settle` / `finish`). A new capability adds
-its `open` variant, its message kinds and its own session loop in
-`server.py`.
+Engines are a closed list, plain data in `core/engines.ts`: id, `capability`
+(the `open` it serves), `model` (its model files' infra/deps id), size, and
+for a speak engine its output `sampleRate` (the page builds its playback
+context at that rate inside the user's gesture, before the host answers;
+`ready` must agree). Every engine runs in the one Python env;
+`speechEngineDeps(engine)` is what setting it up installs. The host takes no
+engine list: it loads an engine on the first session naming it (by id and
+`modelDir`; a new folder for an id — an upgraded model — replaces it), so an
+engine installed while the host runs is served at once.
 
-Check the host by hand: `python -m equin_speech.selftest --socket <sock>
---model-dir <dir> --wav <16 kHz mono .wav> --settle-at 4` (from `python/`,
-against the `speech-python` env) — fails unless each `settle` is answered by
-`settled` with no partial left and the finals are non-empty.
+Voices are a closed list too (`core/voices.ts`, `SPEECH_VOICES`): id, label,
+engine, `language` (BCP 47 primary subtag), `gender` (for languages that mark
+it), `engineVoice` (for Phonon: a voice FILE in the model folder — a bare name
+makes mlx-audio fetch from the hub). `speechVoice(id)`, `speechVoicesFor(language)`,
+`voiceEngine(voice)`. Setup is per engine: `useSpeechSetup(voice.engine)`.
+Today: `phonon-en-default` (male voice, measured pitch 110–122 Hz).
+
+Adding a voice of an existing engine: its file in the engine's model
+dependency, its entry in `SPEECH_VOICES` (`deps/engine-models.test.ts` checks
+the file is downloaded). Adding an engine: its model dep in `deps/`
+(`speechModelDeps`), its entry in `SPEECH_ENGINES`, its module in
+`equin_speech.engines` — `CAPABILITY`, `load(model_dir)`, and per capability
+`Model.open_stream` / `Stream.feed` / `settle` / `finish` (transcribe) or
+`Model.sample_rate` / `voice(engine_voice)` / `speak(voice, text)` → one frame
+per `next()` (speak; build any per-utterance state fresh — Phonon's reused
+voice state conditions each sentence on the last). A new capability adds its
+`open` variant, its message kinds and its own session loop in `server.py`.
+
+## Saying text: `speakableSentences`
+
+`core/speakable.ts` turns (streamed) markdown into what a voice says, one
+sentence per `say`: code blocks, tables, rules, images and URLs left out,
+markup characters stripped (a tag's text is kept), split at `.` `!` `?` +
+whitespace (not after an abbreviation or at an ellipsis), the first sentence
+cut after its first clause of ≥ 4 words so the voice starts early;
+punctuation kept (it sets the voice's rhythm). With `closed: false` only
+sentences that can no longer change are returned — the result for any prefix
+is a prefix of the whole's (tested at every cut point), so a caller keeps a
+count of what it said.
+
+## Playback: `useSpeakSession`
+
+`useSpeakSession({ voice, onStarted?, onPlayed? })` → `{ state, start, say,
+stop, end }`. `start()` in the user's gesture; `say(text)` → id, allowed from
+`start()` on (queued until the socket opens); `stop()` → `{ cut: { id, text,
+playedMs } | null, dropped }` (what was heard, synchronously) and the session
+stays open; `end()` says the rest, then goes idle. State: `idle` · `starting`
+· `warming` · `ready` / `ending` `{ now: { id, text, playedMs, durationMs |
+null } | null, waiting, stalled }` · `error`.
+
+The player (`web/internal/pcm-player.ts`) schedules each frame on the audio
+clock right behind the one before (no worklet, no timer), leaves 250 ms
+between sentences (Phonon does not reliably pause at a full stop; an
+ellipsis or a dash it does), starts a sentence once 160 ms is buffered,
+and on running dry mid-sentence waits for twice as much before playing on.
+`stalled` turns true after 300 ms dry with a sentence still owed.
+
+## Checking the host by hand
+
+From `python/`, against the `speech-python` env:
+
+- `python -m equin_speech.selftest --socket <sock> --model-dir <dir> --wav
+  <16 kHz mono .wav> --settle-at 4` — fails unless each `settle` is answered
+  by `settled` with no partial left and the finals are non-empty.
+- `python -m equin_speech.speak_selftest --socket <sock> --model-dir <phonon
+  dir> [--out <dir>] [--transcribe-model-dir <parakeet dir> --wav <wav>]` —
+  three sentences in a row (first audio, RTF, load average printed), a stop
+  mid-generation (no `spoken` for it, the queued sentence never starts, the
+  next starts right after `stopped`), and with `--wav` a dictation beside it.
+- In the app: Debug → Exhibits → `speech/speak` says a markdown text, all at
+  once or streamed, with Stop and the first sentence's latency.
 
 Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
 `unsupported`.
@@ -78,7 +176,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
 
 ## Plugin reference
 
-- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. Nothing loads or connects before start().
+- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start().
 - Web:
   - Uses:
     - `infra/endpoints.useEndpointMutation`
@@ -89,10 +187,15 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `primitives/latest-ref.useLatestRef`
     - `primitives/networking.useOneShotWebSocket`
   - Exports (types):
+    - `SpeakingNow`
+    - `SpeakSessionState`
+    - `SpeakStopped`
     - `SpeechSessionState`
     - `SpeechSetup`
+    - `SpokenSentence`
   - Exports (values):
     - `SpeechSettleAbandonedError`
+    - `useSpeakSession`
     - `useSpeechSession`
     - `useSpeechSetup`
 - Deps:
@@ -109,25 +212,44 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
   - Exempts itself from: `no-raw-websocket` — `machine/internal/relay.ts` (sanctioned)
 - Core:
   - Exports (types):
-    - `SpeechClientMessage`
+    - `SpeakClientMessage`
+    - `SpeakEngine`
+    - `SpeakHostMessage`
+    - `SpeechCapability`
     - `SpeechEngine`
     - `SpeechErrorKind`
-    - `SpeechHostMessage`
     - `SpeechHostOpen`
+    - `SpeechOpen`
+    - `SpeechVoice`
+    - `TranscribeClientMessage`
+    - `TranscribeEngine`
+    - `TranscribeHostMessage`
   - Exports (values):
     - `PARAKEET_ENGINE`
     - `PARAKEET_MODEL_DEP_ID`
+    - `PHONON_EN_DEFAULT_VOICE`
+    - `PHONON_EN_ENGINE`
+    - `PHONON_EN_MODEL_DEP_ID`
+    - `speakableSentences`
+    - `SpeakClientMessageSchema`
+    - `speakEngine`
+    - `SpeakHostMessageSchema`
     - `SPEECH_ENGINES`
     - `SPEECH_PROTOCOL`
     - `SPEECH_PYTHON_DEP_ID`
     - `SPEECH_SAMPLE_RATE`
+    - `SPEECH_VOICES`
     - `SPEECH_WS_PATH`
-    - `SpeechClientMessageSchema`
     - `speechEngine`
     - `speechEngineDeps`
     - `SpeechErrorKindSchema`
-    - `SpeechHostMessageSchema`
     - `SpeechHostOpenSchema`
+    - `SpeechOpenSchema`
+    - `speechVoice`
+    - `speechVoicesFor`
+    - `TranscribeClientMessageSchema`
+    - `TranscribeHostMessageSchema`
+    - `voiceEngine`
 - Machine:
   - Register: `defineDaemon('speech.host')`
 

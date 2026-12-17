@@ -1,6 +1,6 @@
 # The speech host (media/speech): a WebSocket server on a Unix socket that
-# streams 16 kHz PCM through an on-device engine (Parakeet TDT v3 on MLX) and
-# answers partial / final text. Installed on opt-in as the `speech-python`
+# runs on-device engines on MLX — 16 kHz PCM to text (Parakeet TDT v3,
+# parakeet-mlx) and text to speech (Phonon 31M, mlx-audio). Installed on opt-in as the `speech-python`
 # dependency (infra/deps); its models are separate dependencies, loaded from
 # their local directory only.
 [project]
@@ -9,6 +9,7 @@ version = "0.0.0"
 requires-python = ">=3.15"
 dependencies = [
   "mlx",
+  "mlx-audio",
   "numpy",
   "parakeet-mlx",
   "websockets",

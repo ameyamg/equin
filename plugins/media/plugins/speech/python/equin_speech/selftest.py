@@ -56,7 +56,7 @@ async def run(
             json.dumps(
                 {
                     "t": "open",
-                    "protocol": 2,
+                    "protocol": 3,
                     "capability": "transcribe",
                     "engine": engine,
                     "modelDir": str(model_dir),

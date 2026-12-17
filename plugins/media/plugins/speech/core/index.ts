@@ -1,25 +1,49 @@
-// The speech host's web-safe contract: the session wire and the engine list.
+// The speech host's web-safe contract: the session wire, the engine and voice
+// catalogues, and the text a voice can say.
 export {
   SPEECH_PROTOCOL,
   SPEECH_SAMPLE_RATE,
   SPEECH_WS_PATH,
-  SpeechClientMessageSchema,
+  SpeakClientMessageSchema,
+  SpeakHostMessageSchema,
   SpeechErrorKindSchema,
-  SpeechHostMessageSchema,
   SpeechHostOpenSchema,
+  SpeechOpenSchema,
+  TranscribeClientMessageSchema,
+  TranscribeHostMessageSchema,
 } from "./protocol";
 export type {
-  SpeechClientMessage,
+  SpeakClientMessage,
+  SpeakHostMessage,
   SpeechErrorKind,
-  SpeechHostMessage,
   SpeechHostOpen,
+  SpeechOpen,
+  TranscribeClientMessage,
+  TranscribeHostMessage,
 } from "./protocol";
 export {
   PARAKEET_ENGINE,
   PARAKEET_MODEL_DEP_ID,
+  PHONON_EN_ENGINE,
+  PHONON_EN_MODEL_DEP_ID,
   SPEECH_ENGINES,
   SPEECH_PYTHON_DEP_ID,
+  speakEngine,
   speechEngine,
   speechEngineDeps,
 } from "./engines";
-export type { SpeechEngine } from "./engines";
+export type {
+  SpeakEngine,
+  SpeechCapability,
+  SpeechEngine,
+  TranscribeEngine,
+} from "./engines";
+export {
+  PHONON_EN_DEFAULT_VOICE,
+  SPEECH_VOICES,
+  speechVoice,
+  speechVoicesFor,
+  voiceEngine,
+} from "./voices";
+export type { SpeechVoice } from "./voices";
+export { speakableSentences } from "./speakable";

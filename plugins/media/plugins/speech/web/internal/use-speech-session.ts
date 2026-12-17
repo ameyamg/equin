@@ -9,9 +9,10 @@ import {
   SPEECH_PROTOCOL,
   SPEECH_SAMPLE_RATE,
   SPEECH_WS_PATH,
-  SpeechHostMessageSchema,
-  type SpeechClientMessage,
+  TranscribeHostMessageSchema,
   type SpeechErrorKind,
+  type SpeechOpen,
+  type TranscribeClientMessage,
 } from "../../core";
 import { CAPTURE_PROCESSOR, captureWorkletUrl } from "./capture-worklet";
 import { PcmEncoder } from "./pcm";
@@ -127,7 +128,7 @@ export function useSpeechSession(opts: {
       );
     },
     onOpen(socket) {
-      const open: SpeechClientMessage = {
+      const open: SpeechOpen = {
         t: "open",
         protocol: SPEECH_PROTOCOL,
         capability: "transcribe",
@@ -139,7 +140,7 @@ export function useSpeechSession(opts: {
       if (typeof ev.data !== "string") {
         throw new Error("useSpeechSession: the host sent a binary message");
       }
-      const msg = SpeechHostMessageSchema.parse(JSON.parse(ev.data));
+      const msg = TranscribeHostMessageSchema.parse(JSON.parse(ev.data));
       switch (msg.t) {
         case "warming":
           setState((s) => (s.kind === "starting" ? { kind: "warming" } : s));
@@ -262,7 +263,7 @@ export function useSpeechSession(opts: {
       return;
     }
     // While warming, what was said is buffered by the host: still settle it.
-    const finish: SpeechClientMessage = { t: "finish" };
+    const finish: TranscribeClientMessage = { t: "finish" };
     ws.current?.send(JSON.stringify(finish));
     setState((s) =>
       s.kind === "listening" || s.kind === "warming"
@@ -283,7 +284,7 @@ export function useSpeechSession(opts: {
     const socket = ws.current;
     if (!socket)
       throw new Error("useSpeechSession: an active session has no socket");
-    const message: SpeechClientMessage = { t: "settle" };
+    const message: TranscribeClientMessage = { t: "settle" };
     socket.send(JSON.stringify(message));
     return new Promise((resolve, reject) => {
       settlesRef.current.push({ resolve, reject });

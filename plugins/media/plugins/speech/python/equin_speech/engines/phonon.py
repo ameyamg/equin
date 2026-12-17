@@ -1,0 +1,58 @@
+"""Phonon 31M (Gradium, Apache 2.0) through mlx-audio's `pocket_tts`: text to
+24 kHz speech, one 80 ms frame per step.
+
+Loaded from its model folder only (the `speech-phonon-31m-en` download): the
+host runs with HF_HUB_OFFLINE, and a voice is always a FILE in that folder —
+mlx-audio resolves a bare voice name through `hf_hub_download`.
+"""
+
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+CAPABILITY = "speak"
+#: The voice every Phonon model folder ships with (used to warm the model).
+DEFAULT_VOICE_FILE = "default-voice.safetensors"
+
+
+class Model:
+    def __init__(self, tts: Any, model_dir: Path) -> None:
+        self._tts = tts
+        self._model_dir = model_dir
+        self.sample_rate: int = int(tts.sample_rate)
+
+    def voice(self, engine_voice: str) -> Path:
+        """The voice's file in the model folder; refused when it is missing
+        (a name mlx-audio does not find as a file is fetched from the hub)."""
+        path = (self._model_dir / engine_voice).resolve()
+        if path.parent != self._model_dir.resolve() or not path.is_file():
+            raise ValueError(f"no voice file {engine_voice!r} in {self._model_dir}")
+        return path
+
+    def speak(self, voice: Path, text: str) -> Iterator[np.ndarray]:
+        """Float32 mono frames of `text` said in `voice`, generated one per
+        `next()` — the caller may drop the iterator between any two frames.
+        The voice state is built fresh for every utterance: one reused across
+        utterances conditions each on the previous one (stage 0: a 6-word
+        line drifted from 1.3 s to 8 s)."""
+        import mlx.core as mx
+
+        state = self._tts.get_state_for_audio_prompt(str(voice))
+        for chunk in self._tts.generate_audio_stream(
+            model_state=state, text_to_generate=text
+        ):
+            mx.eval(chunk)
+            yield np.asarray(chunk, dtype=np.float32)
+
+
+def load(model_dir: Path) -> Model:
+    from mlx_audio.tts.utils import load as load_tts
+
+    model = Model(load_tts(str(model_dir)), model_dir)
+    # Compile the kernels now, so the first sentence starts as fast as every
+    # later one.
+    for _ in model.speak(model.voice(DEFAULT_VOICE_FILE), "Ready."):
+        pass
+    return model

@@ -53456,7 +53456,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
           - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
           - `css:no-hand-built-shape:hover-reveal` — `web/internal/media-player.css` (debt)
-    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. Nothing loads or connects before start().
+    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start().
       - Web:
         - Uses:
           - `infra/endpoints.useEndpointMutation`
@@ -53467,10 +53467,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/latest-ref.useLatestRef`
           - `primitives/networking.useOneShotWebSocket`
         - Exports (types):
+          - `SpeakingNow`
+          - `SpeakSessionState`
+          - `SpeakStopped`
           - `SpeechSessionState`
           - `SpeechSetup`
+          - `SpokenSentence`
         - Exports (values):
           - `SpeechSettleAbandonedError`
+          - `useSpeakSession`
           - `useSpeechSession`
           - `useSpeechSetup`
       - Deps:
@@ -53487,25 +53492,44 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from: `no-raw-websocket` — `machine/internal/relay.ts` (sanctioned)
       - Core:
         - Exports (types):
-          - `SpeechClientMessage`
+          - `SpeakClientMessage`
+          - `SpeakEngine`
+          - `SpeakHostMessage`
+          - `SpeechCapability`
           - `SpeechEngine`
           - `SpeechErrorKind`
-          - `SpeechHostMessage`
           - `SpeechHostOpen`
+          - `SpeechOpen`
+          - `SpeechVoice`
+          - `TranscribeClientMessage`
+          - `TranscribeEngine`
+          - `TranscribeHostMessage`
         - Exports (values):
           - `PARAKEET_ENGINE`
           - `PARAKEET_MODEL_DEP_ID`
+          - `PHONON_EN_DEFAULT_VOICE`
+          - `PHONON_EN_ENGINE`
+          - `PHONON_EN_MODEL_DEP_ID`
+          - `speakableSentences`
+          - `SpeakClientMessageSchema`
+          - `speakEngine`
+          - `SpeakHostMessageSchema`
           - `SPEECH_ENGINES`
           - `SPEECH_PROTOCOL`
           - `SPEECH_PYTHON_DEP_ID`
           - `SPEECH_SAMPLE_RATE`
+          - `SPEECH_VOICES`
           - `SPEECH_WS_PATH`
-          - `SpeechClientMessageSchema`
           - `speechEngine`
           - `speechEngineDeps`
           - `SpeechErrorKindSchema`
-          - `SpeechHostMessageSchema`
           - `SpeechHostOpenSchema`
+          - `SpeechOpenSchema`
+          - `speechVoice`
+          - `speechVoicesFor`
+          - `TranscribeClientMessageSchema`
+          - `TranscribeHostMessageSchema`
+          - `voiceEngine`
       - Machine:
         - Register: `defineDaemon('speech.host')`
 

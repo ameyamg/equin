@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { arch, platform } from "node:process";
 import { readyNow } from "@plugins/infra/plugins/deps/deps";
@@ -22,9 +23,14 @@ import { speechModelDeps, speechPythonDep } from "../../deps";
  * `needs-setup`, which the page turns into its Set up affordance (the user's
  * opt-in).
  *
- * One host per backend, a child of it: it dies with the backend, and exits on
- * its own 10 minutes after its last session (`--idle-exit-s`), returning the
- * model's memory. The next session starts it again.
+ * One host per backend and Python env, a child of the backend: it dies with
+ * the backend, and exits on its own 10 minutes after its last session
+ * (`--idle-exit-s`), returning the model's memory. The next session starts it
+ * again. A host runs the env it was started with: when the env moves (an
+ * engine set up that adds packages, an upgrade), the next session starts a
+ * new host on the new env — its own socket and daemon instance — and the old
+ * one finishes its sessions and idles out, so no session is cut and none runs
+ * on an env that lacks its engine's packages.
  */
 
 /** The host must say it listens within this, or the start failed. */
@@ -56,16 +62,23 @@ export class SpeechUnavailableError extends Error {
   }
 }
 
-export function speechSocketPath(): string {
-  return speechHostDir.file(`${runtimeNamespace()}.sock`);
+/** A short, path-safe name for the env a host runs (its installed folder). */
+function envKey(pythonDir: string): string {
+  return createHash("sha256").update(pythonDir).digest("hex").slice(0, 12);
 }
 
 interface Host {
+  /** The `speech-python` folder it runs. */
+  pythonDir: string;
+  socketPath: string;
   instance: SupervisedDaemonInstance;
   listening: Promise<void>;
 }
 
+/** The host new sessions go to: the one on the current env. */
 let host: Host | null = null;
+/** Hosts on an env that moved, finishing their sessions until they idle out. */
+const retiring = new Set<Host>();
 
 /**
  * Ready a session on `engine`: this backend's host listening (started when
@@ -74,7 +87,7 @@ let host: Host | null = null;
  */
 export async function prepareSpeechSession(
   engine: SpeechEngine,
-): Promise<{ modelDir: string }> {
+): Promise<{ modelDir: string; socketPath: string }> {
   if (platform !== "darwin" || arch !== "arm64") {
     throw new SpeechUnavailableError(
       "unsupported",
@@ -96,12 +109,23 @@ export async function prepareSpeechSession(
     );
   }
   await speechHostDir.ensure();
-  host ??= startHost(join(python.ready.dir, "bin", "python"));
-  await host.listening;
-  return { modelDir: model.ready.dir };
+  const pythonDir = python.ready.dir;
+  if (host && host.pythonDir !== pythonDir) {
+    console.error(
+      `[speech] the speech env moved (${host.pythonDir} → ${pythonDir}): new sessions go to a host on it; the old one idles out`,
+    );
+    retiring.add(host);
+    host = null;
+  }
+  host ??= startHost(pythonDir);
+  const current = host;
+  await current.listening;
+  return { modelDir: model.ready.dir, socketPath: current.socketPath };
 }
 
-function startHost(pythonBin: string): Host {
+function startHost(pythonDir: string): Host {
+  const key = envKey(pythonDir);
+  const socketPath = speechHostDir.file(`${runtimeNamespace()}-${key}.sock`);
   const projectDir = join(REPO_ROOT, PROJECT);
   let markListening = (): void => {};
   let markFailed = (_err: Error): void => {};
@@ -111,12 +135,13 @@ function startHost(pythonBin: string): Host {
   });
   const stderrTail: string[] = [];
   const instance = speechHostDaemon.spawnProcess({
+    instance: key,
     argv: [
-      pythonBin,
+      join(pythonDir, "bin", "python"),
       "-m",
       "equin_speech.server",
       "--socket",
-      speechSocketPath(),
+      socketPath,
       "--idle-exit-s",
       String(IDLE_EXIT_S),
     ],
@@ -143,6 +168,7 @@ function startHost(pythonBin: string): Host {
       if (t.state !== "exited" && t.state !== "stopped") return;
       // An idle exit, a crash or a stop: the next session starts a new one.
       if (host?.instance === instance) host = null;
+      for (const h of retiring) if (h.instance === instance) retiring.delete(h);
       markFailed(
         new SpeechUnavailableError(
           "failed",
@@ -162,12 +188,13 @@ function startHost(pythonBin: string): Host {
     void instance.stop();
   });
   void listening.then(cancel, cancel);
-  return { instance, listening };
+  return { pythonDir, socketPath, instance, listening };
 }
 
-/** Stop this backend's host (backend shutdown). */
+/** Stop this backend's hosts (backend shutdown). */
 export async function stopSpeechHost(): Promise<void> {
-  const h = host;
+  const all = [...(host ? [host] : []), ...retiring];
   host = null;
-  await h?.instance.stop();
+  retiring.clear();
+  await Promise.all(all.map((h) => h.instance.stop()));
 }

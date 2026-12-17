@@ -5,16 +5,16 @@ import type {
 } from "@plugins/framework/plugins/server-core/core";
 import {
   SPEECH_WS_PATH,
-  SpeechClientMessageSchema,
+  SpeechOpenSchema,
   speechEngine,
-  type SpeechHostMessage,
+  speechVoice,
+  voiceEngine,
+  type SpeechEngine,
+  type SpeechOpen,
+  type TranscribeHostMessage,
   type SpeechHostOpen,
 } from "../../core";
-import {
-  prepareSpeechSession,
-  speechSocketPath,
-  SpeechUnavailableError,
-} from "./host";
+import { prepareSpeechSession, SpeechUnavailableError } from "./host";
 
 /**
  * The backend's relay for one speech session: the page's socket (through the
@@ -22,7 +22,8 @@ import {
  * Messages pass through untouched — JSON stays text, PCM stays binary — so
  * the wire (`core/protocol.ts`) is spoken end to end. The relay reads only
  * the first message (`open`), which it sends the host as `SpeechHostOpen`
- * with the engine's model folder; it speaks only `error`: when there is no
+ * with the engine's model folder (and for `speak`, the voice's engine and its
+ * name for the voice); it speaks only `error`: when there is no
  * host to reach, or the host's socket ends the session without a clean close
  * (the host died mid-session). It then closes the page's socket, which the
  * page reads as the session's end — never a cue to reconnect.
@@ -44,7 +45,8 @@ interface Relay {
 const relays = new WeakMap<Client, Relay>();
 
 function sendError(ws: Client, err: unknown): void {
-  const event: SpeechHostMessage =
+  // The error message is the same on both capabilities' wires.
+  const event: TranscribeHostMessage =
     err instanceof SpeechUnavailableError
       ? { t: "error", kind: err.kind, message: err.message }
       : {
@@ -65,10 +67,8 @@ function fail(ws: Client, relay: Relay, err: unknown): void {
   ws.close(1000, "speech unavailable");
 }
 
-function connect(ws: Client, relay: Relay): void {
-  const host = new WebSocket(
-    `ws+unix://${speechSocketPath()}:${SPEECH_WS_PATH}`,
-  );
+function connect(ws: Client, relay: Relay, socketPath: string): void {
+  const host = new WebSocket(`ws+unix://${socketPath}:${SPEECH_WS_PATH}`);
   host.binaryType = "arraybuffer";
   relay.host = host;
   host.onopen = () => {
@@ -103,34 +103,53 @@ function connect(ws: Client, relay: Relay): void {
   };
 }
 
+/** The engine a page's `open` runs on, and the host's `open` once its folder is known. */
+function resolveOpen(open: SpeechOpen): {
+  engine: SpeechEngine;
+  hostOpen: (modelDir: string) => SpeechHostOpen;
+} {
+  if (open.capability === "speak") {
+    const voice = speechVoice(open.voice);
+    const engine = voiceEngine(voice);
+    return {
+      engine,
+      hostOpen: (modelDir) => ({
+        ...open,
+        engine: engine.id,
+        engineVoice: voice.engineVoice,
+        modelDir,
+      }),
+    };
+  }
+  const engine = speechEngine(open.engine);
+  if (engine.capability !== open.capability) {
+    throw new Error(
+      `engine "${engine.id}" does ${engine.capability}, not ${open.capability}`,
+    );
+  }
+  return { engine, hostOpen: (modelDir) => ({ ...open, modelDir }) };
+}
+
 /**
- * The first message names the engine: ready the host for it, then send the
- * host its `open` with the engine's model folder.
+ * The first message names the engine (or the voice, whose engine it is):
+ * ready the host for it, then send the host its `open` with the engine's
+ * model folder.
  */
 function start(ws: Client, relay: Relay, first: string): void {
   relay.started = true;
-  let open: Omit<SpeechHostOpen, "modelDir">;
-  let engine: ReturnType<typeof speechEngine>;
+  let resolved: ReturnType<typeof resolveOpen>;
   try {
-    const msg = SpeechClientMessageSchema.parse(JSON.parse(first));
-    if (msg.t !== "open") throw new Error(`expected open, got ${msg.t}`);
-    engine = speechEngine(msg.engine);
-    if (engine.capability !== msg.capability) {
-      throw new Error(
-        `engine "${engine.id}" does ${engine.capability}, not ${msg.capability}`,
-      );
-    }
-    open = msg;
+    resolved = resolveOpen(SpeechOpenSchema.parse(JSON.parse(first)));
   } catch (err) {
     fail(ws, relay, err);
     return;
   }
-  prepareSpeechSession(engine).then(
-    ({ modelDir }) => {
+  prepareSpeechSession(resolved.engine).then(
+    ({ modelDir, socketPath }) => {
       if (relay.closed) return;
-      const hostOpen: SpeechHostOpen = { ...open, modelDir };
+      const hostOpen = resolved.hostOpen(modelDir);
       relay.pending[0] = JSON.stringify(hostOpen);
-      connect(ws, relay);
+      connect(ws, relay, socketPath);
     },
     (err: unknown) => fail(ws, relay, err),
   );
