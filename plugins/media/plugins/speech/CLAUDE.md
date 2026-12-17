@@ -27,24 +27,49 @@ Nothing here costs an install that never opts in:
 
 ## The wire
 
-`core/protocol.ts`, spoken end to end — page ⇄ relay (`machine/internal/relay.ts`,
-pass-through) ⇄ host (`python/equin_speech/server.py`, WebSocket over a Unix
-socket in `services/speech-host/<namespace>.sock`):
+`core/protocol.ts` (`SPEECH_PROTOCOL` 2), spoken end to end — page ⇄ relay
+(`machine/internal/relay.ts`) ⇄ host (`python/equin_speech/server.py`,
+WebSocket over a Unix socket in `services/speech-host/<namespace>.sock`):
 
 - client: `open { protocol, capability: "transcribe", engine }`, then binary
-  16 kHz mono s16le PCM frames, then `finish`.
+  16 kHz mono s16le PCM frames, `settle` any number of times, then `finish`.
 - host: `warming` / `ready`, `partial { text }` (replaced by the next),
-  `final { text }` (appended, never revised), `done`, `error { kind, message }`.
+  `final { text }` (appended, never revised), `settled` (answers each
+  `settle`, in order, once its finals are sent; the stream stays open),
+  `done` (answers `finish`), `error { kind, message }`.
+- The relay passes everything through but `open`: it sends the host
+  `SpeechHostOpen` — the same plus `modelDir`, the engine's installed model
+  folder. It speaks only `error`: no host to reach, or the host's socket
+  closed with a code other than 1000 (the host died mid-session).
+- **One-shot.** The page's socket is `useOneShotWebSocket`
+  (`primitives/networking`): a close before `done` / `error` is an error,
+  never a reconnect into a new, empty session. The page closes the socket
+  itself on `done` and `error`.
+- **`settle`** is for a caller that decides a pause ends a turn: everything
+  heard so far becomes `final` at once (the engine's ~2 s draft decoded
+  against silence) instead of after 2 s more audio or `finish`.
+  `useSpeechSession().settle()` resolves on its `settled`.
 
-Step 2 adds capabilities and message kinds; it never changes these. Bump
-`SPEECH_PROTOCOL` on any change.
+Bump `SPEECH_PROTOCOL` on any change; the host refuses another.
 
 ## Engines
 
-A closed list, plain data in `core/engines.ts` (id, deps, size); the Python
-side implements `equin_speech.engines.<id>`. Adding one: its model dep in
-`deps/`, its entry in `SPEECH_ENGINES`, its module, and its launch argument in
-`machine/internal/host.ts`.
+A closed list, plain data in `core/engines.ts`: id, `capability` (the `open`
+it serves), `model` (its model files' infra/deps id), size. Every engine runs
+in the one Python env (`speech-python`); `speechEngineDeps(engine)` is what
+setting it up installs. The host takes no engine list: it loads an engine on
+the first session naming it (by id and `modelDir`; a new folder for an id —
+an upgraded model — replaces it), so an engine installed while the host runs
+is served at once. Adding one: its model dep in `deps/` (`speechModelDeps`),
+its entry in `SPEECH_ENGINES`, its module in `equin_speech.engines` (`load`,
+`Model.open_stream`, `Stream.feed` / `settle` / `finish`). A new capability adds
+its `open` variant, its message kinds and its own session loop in
+`server.py`.
+
+Check the host by hand: `python -m equin_speech.selftest --socket <sock>
+--model-dir <dir> --wav <16 kHz mono .wav> --settle-at 4` (from `python/`,
+against the `speech-python` env) — fails unless each `settle` is answered by
+`settled` with no partial left and the finals are non-empty.
 
 Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
 `unsupported`.
@@ -53,7 +78,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
 
 ## Plugin reference
 
-- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session socket, settled text goes to onFinal, stop() waits for the last words. Nothing loads or connects before start().
+- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. Nothing loads or connects before start().
 - Web:
   - Uses:
     - `infra/endpoints.useEndpointMutation`
@@ -62,11 +87,12 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `primitives/dom/audio-context.openAudioContext`
     - `primitives/dom/audio-context.OwnedAudioContext`
     - `primitives/latest-ref.useLatestRef`
-    - `primitives/networking.useReconnectingWebSocket`
+    - `primitives/networking.useOneShotWebSocket`
   - Exports (types):
     - `SpeechSessionState`
     - `SpeechSetup`
   - Exports (values):
+    - `SpeechSettleAbandonedError`
     - `useSpeechSession`
     - `useSpeechSetup`
 - Deps:
@@ -75,8 +101,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `infra/deps/download.download`
     - `infra/deps/python.pythonEnv`
   - Exports (values):
-    - `PARAKEET_MODEL_CONFIG_FILE`
-    - `parakeetModelDep`
+    - `speechModelDeps`
     - `speechPythonDep`
 - Cross-plugin:
   - Imported by: `primitives/prompt-editor/voice-input`
@@ -88,6 +113,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `SpeechEngine`
     - `SpeechErrorKind`
     - `SpeechHostMessage`
+    - `SpeechHostOpen`
   - Exports (values):
     - `PARAKEET_ENGINE`
     - `PARAKEET_MODEL_DEP_ID`
@@ -98,8 +124,10 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `SPEECH_WS_PATH`
     - `SpeechClientMessageSchema`
     - `speechEngine`
+    - `speechEngineDeps`
     - `SpeechErrorKindSchema`
     - `SpeechHostMessageSchema`
+    - `SpeechHostOpenSchema`
 - Machine:
   - Register: `defineDaemon('speech.host')`
 

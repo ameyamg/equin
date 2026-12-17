@@ -1,7 +1,6 @@
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { arch, platform } from "node:process";
 import { readyNow } from "@plugins/infra/plugins/deps/deps";
-import { downloadedFile } from "@plugins/infra/plugins/deps/plugins/download/deps";
 import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
 import { runtimeNamespace } from "@plugins/infra/plugins/runtime-identity/core";
 import {
@@ -9,20 +8,19 @@ import {
   type SupervisedDaemonInstance,
 } from "@plugins/infra/plugins/spawn/plugins/daemon/server";
 import { armAwakeDeadline } from "@plugins/packages/plugins/deadline/core";
-import { speechEngine, type SpeechErrorKind } from "../../core";
+import type { SpeechEngine, SpeechErrorKind } from "../../core";
 import { speechHostDir } from "../../data-dirs";
-import {
-  parakeetModelDep,
-  PARAKEET_MODEL_CONFIG_FILE,
-  speechPythonDep,
-} from "../../deps";
+import { speechModelDeps, speechPythonDep } from "../../deps";
 
 /**
  * The backend's half of the speech host: start this backend's Python host
  * (`python/equin_speech/server.py`) on a session's first open, once the
- * engine's dependencies are installed. Nothing starts at boot, and nothing
- * here installs: a missing dependency is `needs-setup`, which the page turns
- * into its Set up affordance (the user's opt-in).
+ * engine's dependencies are installed, and name the engine's model folder for
+ * the session's `open`. The host is engine-agnostic: it loads an engine on
+ * the first session naming it, so nothing here knows any engine. Nothing
+ * starts at boot, and nothing here installs: a missing dependency is
+ * `needs-setup`, which the page turns into its Set up affordance (the user's
+ * opt-in).
  *
  * One host per backend, a child of it: it dies with the backend, and exits on
  * its own 10 minutes after its last session (`--idle-exit-s`), returning the
@@ -40,7 +38,7 @@ const PROJECT = "plugins/media/plugins/speech/python";
 export const speechHostDaemon = defineDaemon({
   name: "speech.host",
   description:
-    "The local speech host: a Python/MLX process that turns microphone audio into text on this machine (Parakeet TDT v3). Started by the first voice-input session once the user set it up; exits 10 min after its last session.",
+    "The local speech host: a Python/MLX process running the on-device speech engines (Parakeet TDT v3: microphone audio to text), each loaded by the first session that names it. Started by the first speech session once the user set it up; exits 10 min after its last session.",
   startedBy: "on-demand",
   where: "every-worktree",
   restart: { kind: "never" },
@@ -69,23 +67,28 @@ interface Host {
 
 let host: Host | null = null;
 
-/** This backend's host, listening — started when there is none. */
-export async function ensureSpeechHost(engineId: string): Promise<void> {
+/**
+ * Ready a session on `engine`: this backend's host listening (started when
+ * there is none) and the folder the engine's model is installed in, which
+ * the session's `open` hands the host.
+ */
+export async function prepareSpeechSession(
+  engine: SpeechEngine,
+): Promise<{ modelDir: string }> {
   if (platform !== "darwin" || arch !== "arm64") {
     throw new SpeechUnavailableError(
       "unsupported",
       "On-device speech runs on macOS with Apple Silicon only.",
     );
   }
-  const engine = speechEngine(engineId);
-  if (engine.id !== "parakeet") {
-    throw new SpeechUnavailableError(
-      "failed",
-      `The speech host has no launcher for engine "${engine.id}".`,
+  const modelDep = speechModelDeps.find((d) => d.id === engine.model);
+  if (!modelDep) {
+    throw new Error(
+      `[speech] engine "${engine.id}" names model dependency "${engine.model}", which deps/ does not declare`,
     );
   }
   const python = await readyNow(speechPythonDep);
-  const model = await readyNow(parakeetModelDep);
+  const model = await readyNow(modelDep);
   if (python.kind !== "ready" || model.kind !== "ready") {
     throw new SpeechUnavailableError(
       "needs-setup",
@@ -93,14 +96,12 @@ export async function ensureSpeechHost(engineId: string): Promise<void> {
     );
   }
   await speechHostDir.ensure();
-  host ??= startHost(
-    join(python.ready.dir, "bin", "python"),
-    dirname(downloadedFile(model.ready, PARAKEET_MODEL_CONFIG_FILE)),
-  );
+  host ??= startHost(join(python.ready.dir, "bin", "python"));
   await host.listening;
+  return { modelDir: model.ready.dir };
 }
 
-function startHost(pythonBin: string, parakeetDir: string): Host {
+function startHost(pythonBin: string): Host {
   const projectDir = join(REPO_ROOT, PROJECT);
   let markListening = (): void => {};
   let markFailed = (_err: Error): void => {};
@@ -116,8 +117,6 @@ function startHost(pythonBin: string, parakeetDir: string): Host {
       "equin_speech.server",
       "--socket",
       speechSocketPath(),
-      "--engine",
-      `parakeet=${parakeetDir}`,
       "--idle-exit-s",
       String(IDLE_EXIT_S),
     ],

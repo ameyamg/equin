@@ -1,8 +1,12 @@
 """The speech host: one WebSocket per session over a Unix socket, speaking
-`core/protocol.ts` (SPEECH_PROTOCOL 1).
+`core/protocol.ts` (SPEECH_PROTOCOL 2).
 
-    python -m equin_speech.server --socket <path> --engine parakeet=<model_dir>
-        [--engine <id>=<dir> ...] [--idle-exit-s 600]
+    python -m equin_speech.server --socket <path> [--idle-exit-s 600]
+
+Serves every engine in `engines.ENGINES`: a session's `open` names the engine
+and the folder its model is installed in, and the engine is loaded by the
+first session naming that folder — so an engine installed after the host
+started is served without a restart.
 
 Prints `equin-speech: listening` to stderr once the socket accepts
 connections; every other line on stderr is a diagnostic. Exits 0 once no
@@ -33,7 +37,7 @@ from websockets.exceptions import ConnectionClosed
 
 from .engines import ENGINES, Update
 
-PROTOCOL = 1
+PROTOCOL = 2
 SAMPLE_RATE = 16_000
 #: Audio gathered before a step runs: at most one partial per this much.
 STEP_SAMPLES = SAMPLE_RATE * 3 // 10
@@ -57,7 +61,7 @@ class EngineSlot:
     def __init__(self, engine_id: str, module: ModuleType, model_dir: Path) -> None:
         self.engine_id = engine_id
         self._module = module
-        self._model_dir = model_dir
+        self.model_dir = model_dir
         self._executor = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix=f"engine-{engine_id}"
         )
@@ -76,22 +80,26 @@ class EngineSlot:
     async def model(self) -> Any:
         async with self._load_lock:
             if self._model is None:
-                log(f"loading {self.engine_id} from {self._model_dir}")
+                log(f"loading {self.engine_id} from {self.model_dir}")
                 t0 = asyncio.get_running_loop().time()
-                self._model = await self.run(self._module.load, self._model_dir)
+                self._model = await self.run(self._module.load, self.model_dir)
                 elapsed = asyncio.get_running_loop().time() - t0
                 log(f"loaded {self.engine_id} in {elapsed:.1f}s")
             return self._model
 
 
 # Sentinels the reader hands the processor.
+SETTLE = object()
 FINISH = object()
 CLOSED = object()
 
 
 class Host:
-    def __init__(self, engines: dict[str, EngineSlot], idle_exit_s: float) -> None:
-        self._engines = engines
+    def __init__(self, idle_exit_s: float) -> None:
+        #: The loaded engine per id. A session naming another model folder
+        #: for an id (its model was upgraded) replaces the slot; sessions
+        #: still on the old one keep it alive until they end.
+        self._engines: dict[str, EngineSlot] = {}
         self._idle_exit_s = idle_exit_s
         self._open = 0
         self._idle_timer: asyncio.TimerHandle | None = None
@@ -159,12 +167,18 @@ class Host:
         if msg.get("capability") != "transcribe":
             raise SessionError(f"unknown capability {msg.get('capability')!r}")
         engine_id = msg.get("engine")
-        slot = self._engines.get(engine_id) if isinstance(engine_id, str) else None
-        if slot is None:
+        module = ENGINES.get(engine_id) if isinstance(engine_id, str) else None
+        if module is None:
             raise SessionError(
-                f"engine {engine_id!r} is not served here "
-                f"(served: {', '.join(self._engines) or 'none'})"
+                f"no engine {engine_id!r} (known: {', '.join(ENGINES)})"
             )
+        model_dir = msg.get("modelDir")
+        if not isinstance(model_dir, str) or not model_dir:
+            raise SessionError("`open` names no `modelDir`")
+        slot = self._engines.get(engine_id)
+        if slot is None or slot.model_dir != Path(model_dir):
+            slot = EngineSlot(engine_id, module, Path(model_dir))
+            self._engines[engine_id] = slot
         return slot
 
     async def _read(self, ws: ServerConnection, queue: asyncio.Queue[Any]) -> None:
@@ -187,6 +201,9 @@ class Host:
                     msg = json.loads(message)
                 except json.JSONDecodeError:
                     msg = None
+                if isinstance(msg, dict) and msg.get("t") == "settle":
+                    queue.put_nowait(SETTLE)
+                    continue
                 if isinstance(msg, dict) and msg.get("t") == "finish":
                     queue.put_nowait(FINISH)
                     return
@@ -208,14 +225,31 @@ class Host:
         pending: list[bytes] = []
         pending_bytes = 0
         partial = ""
+
+        async def feed() -> None:
+            nonlocal pending_bytes, partial
+            if not pending_bytes:
+                return
+            audio = b"".join(pending)
+            pending.clear()
+            pending_bytes = 0
+            pcm = np.frombuffer(audio, dtype="<i2").astype(np.float32) / 32768.0
+            partial = await self._emit(ws, await slot.run(stream.feed, pcm), partial)
+
         while True:
             items = [await queue.get()]
             while not queue.empty():
                 items.append(queue.get_nowait())
-            finish = False
+            # In order: audio sent after a `settle` is not part of it.
             for item in items:
-                if item is FINISH:
-                    finish = True
+                if item is SETTLE or item is FINISH:
+                    await feed()
+                    last = stream.finish if item is FINISH else stream.settle
+                    partial = await self._emit(ws, await slot.run(last), partial)
+                    if item is FINISH:
+                        await self._send(ws, {"t": "done"})
+                        return
+                    await self._send(ws, {"t": "settled"})
                 elif item is CLOSED:
                     log("session: closed before `finish`")
                     return
@@ -224,17 +258,8 @@ class Host:
                 else:
                     pending.append(item)
                     pending_bytes += len(item)
-
-            if pending_bytes >= STEP_SAMPLES * 2 or (finish and pending_bytes):
-                audio = b"".join(pending)
-                pending.clear()
-                pending_bytes = 0
-                pcm = np.frombuffer(audio, dtype="<i2").astype(np.float32) / 32768.0
-                partial = await self._emit(ws, await slot.run(stream.feed, pcm), partial)
-            if finish:
-                await self._emit(ws, await slot.run(stream.finish), partial)
-                await self._send(ws, {"t": "done"})
-                return
+            if pending_bytes >= STEP_SAMPLES * 2:
+                await feed()
 
     async def _emit(self, ws: ServerConnection, update: Update, partial: str) -> str:
         if update.final:
@@ -254,31 +279,12 @@ class Host:
             pass
 
 
-def parse_engine(spec: str) -> tuple[str, Path]:
-    engine_id, sep, model_dir = spec.partition("=")
-    if not sep or not engine_id or not model_dir:
-        raise argparse.ArgumentTypeError(f"--engine wants <id>=<dir>, got {spec!r}")
-    if engine_id not in ENGINES:
-        raise argparse.ArgumentTypeError(
-            f"no engine {engine_id!r} (known: {', '.join(ENGINES)})"
-        )
-    return engine_id, Path(model_dir)
-
-
 async def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="equin_speech.server")
     parser.add_argument("--socket", required=True, type=Path)
-    parser.add_argument("--engine", action="append", type=parse_engine, default=[])
     parser.add_argument("--idle-exit-s", type=float, default=600.0)
     args = parser.parse_args(argv)
-    if not args.engine:
-        parser.error("at least one --engine <id>=<dir> is required")
-
-    engines = {
-        engine_id: EngineSlot(engine_id, ENGINES[engine_id], model_dir)
-        for engine_id, model_dir in args.engine
-    }
-    host = Host(engines, args.idle_exit_s)
+    host = Host(args.idle_exit_s)
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(sig, host.stopped.set)

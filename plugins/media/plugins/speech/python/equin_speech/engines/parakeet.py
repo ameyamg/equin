@@ -10,7 +10,7 @@ attention: the window is LEFT_CONTEXT settled frames plus everything not yet
 settled. Its frames older than RIGHT_CONTEXT from the window's end are
 decoded once, from the decoder state the previous step stopped at, and
 settled (a `final`); the newest RIGHT_CONTEXT frames are decoded as the draft
-(the `partial`). Encoding a 12 s window takes ≈ 45 ms on an M-series GPU.
+(the `partial`) until more audio or a `settle` settles them. Encoding a 12 s window takes ≈ 45 ms on an M-series GPU.
 
 Not parakeet-mlx's StreamingParakeet: at the small steps live dictation takes
 (300 ms) its transcript falls apart (measured: most words of a 24 s clip
@@ -42,8 +42,9 @@ LEFT_CONTEXT = 125
 RIGHT_CONTEXT = 25
 #: Encoder frames before the next word the decoder resumes at.
 BLANK_MARGIN = 6
-#: Silence appended on finish so the last frames reach the encoder.
-FINISH_PAD_SAMPLES = 16_000 // 2
+#: Silence a settle or finish decodes the draft against, so the last frames
+#: reach the encoder.
+SETTLE_PAD_SAMPLES = 16_000 // 2
 MODEL_FILES = ("config.json", "model.safetensors")
 
 
@@ -72,22 +73,22 @@ class _LogMel:
         self._window = np.pad(window, (0, self._n_fft - args.win_length))
         self._filterbank = np.array(args._filterbanks, dtype=np.float32)
         self._mag_power = args.mag_power
-        self._last = 0.0
+        self.last = 0.0
         # The STFT is centred: the first window starts n_fft / 2 before the
         # first sample.
-        self._buf = np.zeros(self._n_fft // 2, dtype=np.float32)
+        self.buf = np.zeros(self._n_fft // 2, dtype=np.float32)
 
     def push(self, audio: np.ndarray) -> np.ndarray:
         """The (frames, features) log-mel the new audio completes."""
         if self._preemph is not None and len(audio):
-            prev = np.concatenate(([self._last], audio[:-1])).astype(np.float32)
-            self._last = float(audio[-1])
+            prev = np.concatenate(([self.last], audio[:-1])).astype(np.float32)
+            self.last = float(audio[-1])
             audio = audio - self._preemph * prev
-        self._buf = np.concatenate((self._buf, audio.astype(np.float32)))
-        if len(self._buf) < self._n_fft:
+        self.buf = np.concatenate((self.buf, audio.astype(np.float32)))
+        if len(self.buf) < self._n_fft:
             return np.zeros((0, len(self._filterbank)), dtype=np.float32)
-        n = (len(self._buf) - self._n_fft) // self._hop + 1
-        frames = np.lib.stride_tricks.sliding_window_view(self._buf, self._n_fft)[
+        n = (len(self.buf) - self._n_fft) // self._hop + 1
+        frames = np.lib.stride_tricks.sliding_window_view(self.buf, self._n_fft)[
             : n * self._hop : self._hop
         ]
         spec = np.fft.rfft(frames * self._window, axis=-1)
@@ -96,7 +97,7 @@ class _LogMel:
         if self._mag_power != 1.0:
             mag = mag**self._mag_power
         mel = np.log(mag @ self._filterbank.T + 1e-5)
-        self._buf = self._buf[n * self._hop :]
+        self.buf = self.buf[n * self._hop :]
         return mel.astype(np.float32)
 
 
@@ -181,6 +182,8 @@ class Stream:
         #: The encoder frame the decoder resumes at: everything before it is
         #: settled.
         self._settled = 0
+        #: The encoder frame just after the last settled token.
+        self._after_last = 0
         self._last_token: int | None = None
         self._hidden: Any = None
         self._finalized: list[str] = []
@@ -193,10 +196,61 @@ class Stream:
         return self._take(final_draft=False)
 
     def finish(self) -> "Update":
-        self._step(np.zeros(FINISH_PAD_SAMPLES, dtype=np.float32), final=True)
+        """The end of the stream: the draft decoded against
+        SETTLE_PAD_SAMPLES of silence, settled whole — the tokens the pad
+        guesses (the closing ".") included, as nothing follows."""
+        self._step(np.zeros(SETTLE_PAD_SAMPLES, dtype=np.float32), final=True)
         return self._take(final_draft=True)
 
-    def _step(self, pcm: np.ndarray, *, final: bool) -> None:
+    def settle(self) -> "Update":
+        """Everything heard so far, final, while the stream goes on: the
+        draft is decoded against SETTLE_PAD_SAMPLES of silence and settled
+        whole — every token emitted in the real audio; a token emitted over
+        the pad is a guess from silence (the "." a pause after "tree," reads
+        as, the end of a word cut in two) and is dropped. The silence is
+        heard by that decode only, so what follows continues the real audio:
+
+        - the stream's audio is restored to before the pad;
+        - the decoder resumes from the last real token: resumed after a
+          pad-made ".", it heard the rest of the sentence as nothing until
+          the next one began (measured), and a kept guess was decoded again
+          from the real audio ("o." then "ld oak");
+        - it resumes BLANK_MARGIN frames before the real audio's end (never
+          before that token): the next word may start right there, and
+          resuming at its onset drops it.
+
+        A settle mid-word leaves the rest of that word to the audio after it."""
+        mel = (self._mel.last, self._mel.buf)
+        frames, start = self._frames, self._start
+        before = (self._last_token, self._hidden, self._after_last)
+        real_end = (start + len(frames)) // self._sub
+        first, settled = self._step(
+            np.zeros(SETTLE_PAD_SAMPLES, dtype=np.float32), final=True
+        )
+        self._mel.last, self._mel.buf = mel
+        self._frames, self._start = frames, start
+        real = [t for t in settled if first + t.frame < real_end]
+        guessed = len(settled) - len(real)
+        if guessed:
+            del self._finalized[-guessed:]
+        if real:
+            last = real[-1]
+            self._last_token, self._hidden = last.token, last.hidden
+            self._after_last = first + min(last.after, last.frame + 1)
+        else:
+            self._last_token, self._hidden, self._after_last = before
+        self._settled = min(
+            max(self._after_last, real_end - BLANK_MARGIN), real_end
+        )
+        self._trim()
+        return self._take(final_draft=True)
+
+    def _step(
+        self, pcm: np.ndarray, *, final: bool
+    ) -> tuple[int, list[_Token]]:
+        """Encode the window with `pcm` added and settle what it can: the
+        window's first encoder frame and the tokens settled (their frames
+        relative to it)."""
         import mlx.core as mx
 
         mel = self._mel.push(pcm)
@@ -204,7 +258,7 @@ class Stream:
         sub = self._sub
         usable = len(self._frames) // sub * sub
         if usable == 0:
-            return
+            return self._start // sub, []
         window = self._frames[:usable]
         # Normalized per window, as the model normalizes a whole utterance.
         window = (window - window.mean(axis=0)) / (window.std(axis=0) + 1e-5)
@@ -238,6 +292,7 @@ class Stream:
             self._last_token = settled[-1].token
             self._hidden = settled[-1].hidden
             resume = min(settled[-1].after, settled[-1].frame + 1)
+            self._after_last = first + resume
         else:
             resume = self._settled - first
         self._finalized.extend(t.text for t in settled)
@@ -248,7 +303,12 @@ class Stream:
         upcoming = tokens[n].frame if n < len(tokens) else end - first
         self._settled = first + max(resume, min(upcoming, limit) - BLANK_MARGIN)
 
-        start = max(0, self._settled - LEFT_CONTEXT) * sub
+        self._trim()
+        return first, settled
+
+    def _trim(self) -> None:
+        """Drop the frames older than LEFT_CONTEXT before the settle point."""
+        start = max(0, self._settled - LEFT_CONTEXT) * self._sub
         self._frames = self._frames[start - self._start :]
         self._start = start
 

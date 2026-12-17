@@ -6,11 +6,13 @@ export {
   SpeechClientMessageSchema,
   SpeechErrorKindSchema,
   SpeechHostMessageSchema,
+  SpeechHostOpenSchema,
 } from "./protocol";
 export type {
   SpeechClientMessage,
   SpeechErrorKind,
   SpeechHostMessage,
+  SpeechHostOpen,
 } from "./protocol";
 export {
   PARAKEET_ENGINE,
@@ -18,5 +20,6 @@ export {
   SPEECH_ENGINES,
   SPEECH_PYTHON_DEP_ID,
   speechEngine,
+  speechEngineDeps,
 } from "./engines";
 export type { SpeechEngine } from "./engines";

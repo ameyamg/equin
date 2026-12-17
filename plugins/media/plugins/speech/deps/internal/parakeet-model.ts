@@ -6,8 +6,8 @@ import { PARAKEET_MODEL_DEP_ID } from "../../core";
 const REPO =
   "https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3/resolve/ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15";
 
-/** The file whose directory the host loads the model from. */
-export const PARAKEET_MODEL_CONFIG_FILE = "config.json";
+/** The model's config, beside its weights. */
+const MODEL_CONFIG_FILE = "config.json";
 
 /**
  * Parakeet TDT 0.6B v3's weights, sha256-pinned: the host loads them from
@@ -22,7 +22,7 @@ export const parakeetModelDep = defineDep({
   source: download({
     files: [
       {
-        name: PARAKEET_MODEL_CONFIG_FILE,
+        name: MODEL_CONFIG_FILE,
         url: `${REPO}/config.json`,
         sha256:
           "f320f1292511f34ec47f513755fe20fd01dbfc09a925d42730e66059a6e1ef4c",

@@ -6,7 +6,7 @@ import {
   installDepEndpoint,
   type DepRow,
 } from "@plugins/infra/plugins/deps/core";
-import { speechEngine, type SpeechEngine } from "../../core";
+import { speechEngine, speechEngineDeps } from "../../core";
 
 /** Whether an engine can run on this machine, read from its dependencies. */
 export type SpeechSetup =
@@ -27,7 +27,7 @@ export type SpeechSetup =
 
 export function combine(
   rows: readonly DepRow[],
-  engine: Pick<SpeechEngine, "deps" | "sizeHint">,
+  engine: { deps: readonly string[]; sizeHint: string },
 ): SpeechSetup {
   const deps = engine.deps.map((id) => {
     const row = rows.find((r) => r.id === id);
@@ -67,6 +67,7 @@ export function useSpeechSetup(engineId: string): {
   install: () => void;
 } {
   const engine = speechEngine(engineId);
+  const deps = speechEngineDeps(engine);
   const result = useLive(depsStates);
   const mutation = useEndpointMutation(installDepEndpoint);
   const setup = foldResource(result, {
@@ -76,7 +77,8 @@ export function useSpeechSetup(engineId: string): {
       kind: "failed",
       message: err instanceof Error ? err.message : String(err),
     }),
-    ready: (rows): SpeechSetup => combine(rows, engine),
+    ready: (rows): SpeechSetup =>
+      combine(rows, { deps, sizeHint: engine.sizeHint }),
   });
   const rows = foldResource(result, {
     loading: () => null,
@@ -90,7 +92,7 @@ export function useSpeechSetup(engineId: string): {
     // each one kept, so a later move of any of them (the model's included)
     // is installed for the user instead of asking them to set up again. One
     // already installed at its identity is a no-op install.
-    for (const id of engine.deps) {
+    for (const id of deps) {
       const row = rows.find((r) => r.id === id);
       if (row?.state.kind !== "installing") mutation.mutate({ body: { id } });
     }

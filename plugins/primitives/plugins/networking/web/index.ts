@@ -6,6 +6,12 @@ export type {
   ReconnectingWsHandle,
   ReconnectingWsData,
 } from "./use-reconnecting-ws";
+export { useOneShotWebSocket } from "./use-one-shot-ws";
+export type {
+  OneShotWsHandle,
+  OneShotWsLost,
+  OneShotWsOptions,
+} from "./use-one-shot-ws";
 export { SharedWebSocket } from "./shared-websocket";
 export type {
   SharedWebSocketHooks,

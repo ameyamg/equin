@@ -200,6 +200,15 @@ the same URL. `fetchWithRetry` takes the transport's `fetch` as an option.
   (`LiveLogChannel` says "not available"). There is no exported `wsUrl`: a
   socket URL built from `window.location` would reach the page's server from
   inside a scope.
+- **A session socket is one-shot (`useOneShotWebSocket`).** A reconnect is
+  right for a feed the server can serve again from nothing; it is wrong for a
+  socket that carries one server-side session (a speech session's audio):
+  reconnecting replays `onOpen` and silently starts a new, empty session.
+  `useOneShotWebSocket({ path, enabled, onMessage, onLost })` opens one
+  socket per `enabled` run and reports any close the caller did not ask for
+  through the required `onLost` — never reopening. A protocol with a last
+  message (`done`) calls `close()` on it, so the server's own close after it
+  is not a loss.
 - **`transportScoped(make)` / `useTransportScoped(scoped)`** — one value per
   transport (a `WeakMap`), for a module that needs one store / cache / client
   per server it talks to: the endpoints fetcher, live-state's pipeline, the
@@ -269,6 +278,9 @@ built on them — see
     - `MakeSharedWorker`
     - `MessagePortLike`
     - `NetDiagEvent`
+    - `OneShotWsHandle`
+    - `OneShotWsLost`
+    - `OneShotWsOptions`
     - `PageLifecycleLike`
     - `ReconnectingWsData`
     - `ReconnectingWsHandle`
@@ -302,6 +314,7 @@ built on them — see
     - `subscribeWsStatus`
     - `TransportProvider`
     - `transportScoped`
+    - `useOneShotWebSocket`
     - `useReconnectingWebSocket`
     - `useTransport`
     - `useTransportScoped`
@@ -325,7 +338,7 @@ built on them — see
   - Exempts itself from:
     - `no-raw-websocket` — `web/shared-ws.worker.ts` (sanctioned)
     - `endpoints/no-raw-web-fetch` — `web` (sanctioned)
-    - `networking/no-request-guard-capability` — `web/use-reconnecting-ws.ts`, `web/shared-websocket.ts` (sanctioned)
+    - `networking/no-request-guard-capability` — `web/use-reconnecting-ws.ts`, `web/use-one-shot-ws.ts`, `web/shared-websocket.ts` (sanctioned)
     - `dom-access-safety/no-module-scope-dom` — `web/shared-ws.worker.ts` (sanctioned)
     - `web-locks/no-raw-navigator-locks` — `web/shared-ws.worker.ts` (sanctioned)
   - Exempted by:

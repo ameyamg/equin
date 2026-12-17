@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
-import { useReconnectingWebSocket } from "@plugins/primitives/plugins/networking/web";
+import { useOneShotWebSocket } from "@plugins/primitives/plugins/networking/web";
 import {
   openAudioContext,
   type OwnedAudioContext,
@@ -62,11 +62,24 @@ function micMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+/** A `settle()` waiting for its `settled`. */
+interface PendingSettle {
+  resolve: () => void;
+  reject: (err: Error) => void;
+}
+
+/** Thrown to a `settle()` whose session ended before it settled. */
+export class SpeechSettleAbandonedError extends Error {}
+
 /**
  * One speech-to-text session against the local speech host: `start()` opens
  * the microphone and the session, every settled piece of text is handed to
  * `onFinal`, `stop()` closes the microphone and waits for the last words.
- * Nothing is loaded or connected until `start()`.
+ * `settle()` makes everything said so far final while the session goes on:
+ * it resolves once those finals were handed to `onFinal` (rejects with
+ * `SpeechSettleAbandonedError` if the session ends first). Nothing is loaded
+ * or connected until `start()`. The session is one-shot: a socket lost
+ * before `done` is an error, never a silent new session.
  */
 export function useSpeechSession(opts: {
   engine: string;
@@ -74,6 +87,7 @@ export function useSpeechSession(opts: {
 }): {
   state: SpeechSessionState;
   start: () => void;
+  settle: () => Promise<void>;
   stop: () => void;
 } {
   const [state, setState] = useState<SpeechSessionState>({ kind: "idle" });
@@ -82,11 +96,36 @@ export function useSpeechSession(opts: {
   // Bumped by every start/stop: a microphone granted after its session ended
   // is released at once.
   const generationRef = useRef(0);
+  const settlesRef = useRef<PendingSettle[]>([]);
 
-  const ws = useReconnectingWebSocket({
+  function abandonSettles(why: string): void {
+    for (const s of settlesRef.current.splice(0)) {
+      s.reject(new SpeechSettleAbandonedError(why));
+    }
+  }
+
+  /** The session is over on an error: the microphone off, the socket shut. */
+  function failSession(error: SpeechErrorKind, message: string): void {
+    generationRef.current++;
+    release(captureRef.current);
+    captureRef.current = null;
+    ws.current?.close();
+    abandonSettles(message);
+    setState({ kind: "error", error, message });
+  }
+
+  const ws = useOneShotWebSocket({
     path: SPEECH_WS_PATH,
     binaryType: "arraybuffer",
     enabled: ACTIVE.has(state.kind),
+    onLost(lost) {
+      failSession(
+        "failed",
+        lost.opened
+          ? `The speech session ended unexpectedly (close ${lost.code}${lost.reason ? `: ${lost.reason}` : ""}); what was said since the last words shown is lost.`
+          : `The speech service could not be reached (close ${lost.code}).`,
+      );
+    },
     onOpen(socket) {
       const open: SpeechClientMessage = {
         t: "open",
@@ -127,14 +166,23 @@ export function useSpeechSession(opts: {
               : s,
           );
           break;
+        case "settled": {
+          const settle = settlesRef.current.shift();
+          if (!settle) {
+            throw new Error("useSpeechSession: `settled` with no settle asked");
+          }
+          settle.resolve();
+          break;
+        }
         case "done":
+          // The session's last message: the host's close after it is not a
+          // loss.
+          ws.current?.close();
+          abandonSettles("The session finished before it settled.");
           setState({ kind: "idle" });
           break;
         case "error":
-          generationRef.current++;
-          release(captureRef.current);
-          captureRef.current = null;
-          setState({ kind: "error", error: msg.kind, message: msg.message });
+          failSession(msg.kind, msg.message);
           break;
       }
     },
@@ -145,6 +193,7 @@ export function useSpeechSession(opts: {
       generationRef.current++;
       release(captureRef.current);
       captureRef.current = null;
+      abandonSettles("The session was unmounted.");
     },
     [],
   );
@@ -208,6 +257,7 @@ export function useSpeechSession(opts: {
     captureRef.current = null;
     if (state.kind === "starting") {
       // No audio was sent yet: drop the session.
+      abandonSettles("The session was stopped before it started.");
       setState({ kind: "idle" });
       return;
     }
@@ -224,5 +274,21 @@ export function useSpeechSession(opts: {
     );
   }
 
-  return { state, start, stop };
+  function settle(): Promise<void> {
+    if (!ACTIVE.has(state.kind) || state.kind === "finishing") {
+      return Promise.reject(
+        new SpeechSettleAbandonedError(`No session to settle (${state.kind}).`),
+      );
+    }
+    const socket = ws.current;
+    if (!socket)
+      throw new Error("useSpeechSession: an active session has no socket");
+    const message: SpeechClientMessage = { t: "settle" };
+    socket.send(JSON.stringify(message));
+    return new Promise((resolve, reject) => {
+      settlesRef.current.push({ resolve, reject });
+    });
+  }
+
+  return { state, start, settle, stop };
 }

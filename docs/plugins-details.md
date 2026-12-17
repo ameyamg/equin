@@ -53456,7 +53456,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
           - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
           - `css:no-hand-built-shape:hover-reveal` — `web/internal/media-player.css` (debt)
-    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session socket, settled text goes to onFinal, stop() waits for the last words. Nothing loads or connects before start().
+    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. Nothing loads or connects before start().
       - Web:
         - Uses:
           - `infra/endpoints.useEndpointMutation`
@@ -53465,11 +53465,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/audio-context.openAudioContext`
           - `primitives/dom/audio-context.OwnedAudioContext`
           - `primitives/latest-ref.useLatestRef`
-          - `primitives/networking.useReconnectingWebSocket`
+          - `primitives/networking.useOneShotWebSocket`
         - Exports (types):
           - `SpeechSessionState`
           - `SpeechSetup`
         - Exports (values):
+          - `SpeechSettleAbandonedError`
           - `useSpeechSession`
           - `useSpeechSetup`
       - Deps:
@@ -53478,8 +53479,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/deps/download.download`
           - `infra/deps/python.pythonEnv`
         - Exports (values):
-          - `PARAKEET_MODEL_CONFIG_FILE`
-          - `parakeetModelDep`
+          - `speechModelDeps`
           - `speechPythonDep`
       - Cross-plugin:
         - Imported by: `primitives/prompt-editor/voice-input`
@@ -53491,6 +53491,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SpeechEngine`
           - `SpeechErrorKind`
           - `SpeechHostMessage`
+          - `SpeechHostOpen`
         - Exports (values):
           - `PARAKEET_ENGINE`
           - `PARAKEET_MODEL_DEP_ID`
@@ -53501,8 +53502,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SPEECH_WS_PATH`
           - `SpeechClientMessageSchema`
           - `speechEngine`
+          - `speechEngineDeps`
           - `SpeechErrorKindSchema`
           - `SpeechHostMessageSchema`
+          - `SpeechHostOpenSchema`
       - Machine:
         - Register: `defineDaemon('speech.host')`
 
@@ -68848,6 +68851,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `MakeSharedWorker`
           - `MessagePortLike`
           - `NetDiagEvent`
+          - `OneShotWsHandle`
+          - `OneShotWsLost`
+          - `OneShotWsOptions`
           - `PageLifecycleLike`
           - `ReconnectingWsData`
           - `ReconnectingWsHandle`
@@ -68881,6 +68887,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `subscribeWsStatus`
           - `TransportProvider`
           - `transportScoped`
+          - `useOneShotWebSocket`
           - `useReconnectingWebSocket`
           - `useTransport`
           - `useTransportScoped`
@@ -68904,7 +68911,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from:
           - `no-raw-websocket` — `web/shared-ws.worker.ts` (sanctioned)
           - `endpoints/no-raw-web-fetch` — `web` (sanctioned)
-          - `networking/no-request-guard-capability` — `web/use-reconnecting-ws.ts`, `web/shared-websocket.ts` (sanctioned)
+          - `networking/no-request-guard-capability` — `web/use-reconnecting-ws.ts`, `web/use-one-shot-ws.ts`, `web/shared-websocket.ts` (sanctioned)
           - `dom-access-safety/no-module-scope-dom` — `web/shared-ws.worker.ts` (sanctioned)
           - `web-locks/no-raw-navigator-locks` — `web/shared-ws.worker.ts` (sanctioned)
         - Exempted by:
