@@ -14,7 +14,6 @@ import {
 import { ThemeSelectionsCollector } from "./theme-selections";
 import { ColorSchemePublisher } from "./components/color-scheme-publisher";
 import { ThemeEngine } from "./slots";
-import { defaultTheme } from "./default-theme";
 import { useThemeOptions } from "./internal/theme-options";
 
 export { ThemeEngine, useThemes } from "./slots";
@@ -69,7 +68,6 @@ export default {
       field: themeSelectionConfig.fields.theme,
       useOptions: useThemeOptions,
     }),
-    ThemeEngine.Theme(defaultTheme),
   ],
   slots: ThemeEngine,
 } satisfies PluginDefinition;

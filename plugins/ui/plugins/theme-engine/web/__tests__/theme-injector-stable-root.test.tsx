@@ -100,7 +100,7 @@ import { AppScopeThemes, ThemeInjector } from "../components/theme-injector";
 
 const group = defineTokenGroup("palette", {
   primary: { default: "blue" },
-  background: { default: "white" },
+  background: { default: "white", darkDefault: "white" },
 });
 palette.group = group;
 

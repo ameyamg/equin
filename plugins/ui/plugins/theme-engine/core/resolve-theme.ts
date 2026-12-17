@@ -1,5 +1,10 @@
 import type { TokenGroupSpec, TokenGroupFragment } from "./define-token-group";
-import { mergeGroupValues, type GroupLayer } from "./merge-group-values";
+import { applyContrastFloors, type ContrastMiss } from "./contrast-floors";
+import {
+  mergeGroupValues,
+  type GroupLayer,
+  type MergedGroupValues,
+} from "./merge-group-values";
 import {
   NEUTRAL_COLOR_ADJUSTMENT,
   type ColorAdjustment,
@@ -37,6 +42,11 @@ export type SkippedThemeValue =
 export interface ThemeResolution {
   theme: ResolvedTheme;
   skipped: SkippedThemeValue[];
+  /**
+   * The floored tokens that still miss their contrast floor (`contrastFloor`):
+   * set below it by the theme, or not liftable. Painted as they are.
+   */
+  belowFloor: ContrastMiss[];
 }
 
 /**
@@ -45,7 +55,9 @@ export interface ThemeResolution {
  * Every registered group starts at its schema defaults; then the `extends`
  * chain is applied root → leaf, so the leaf wins. Only non-empty values count
  * (`mergeGroupValues`), so an empty string never blanks an inherited token.
- * `colorAdjust` is the leaf's if set, else the nearest ancestor's, else neutral.
+ * Every token's `contrastFloor` is then enforced on the merged values
+ * (`applyContrastFloors`). `colorAdjust` is the leaf's if set, else the
+ * nearest ancestor's, else neutral.
  *
  * Throws on an unknown `id`, a missing `extends` target, or an `extends` cycle.
  * The saved-themes endpoints refuse to write any of those, so a throw here is a
@@ -89,16 +101,17 @@ export function resolveTheme(
     }
   }
 
-  const values: Record<string, GroupValues> = {};
+  const merged: Record<string, MergedGroupValues> = {};
   for (const group of groups) {
-    values[group.id] = mergeGroupValues(group.schema, layers.get(group.id)!);
+    merged[group.id] = mergeGroupValues(group.schema, layers.get(group.id)!);
   }
+  const { values, misses: belowFloor } = applyContrastFloors(groups, merged);
 
   const colorAdjust =
     chain.findLast((theme) => theme.colorAdjust !== undefined)?.colorAdjust ??
     NEUTRAL_COLOR_ADJUSTMENT;
 
-  return { theme: { groups: values, colorAdjust }, skipped };
+  return { theme: { groups: values, colorAdjust }, skipped, belowFloor };
 }
 
 /** `id` and its ancestors, root first. */

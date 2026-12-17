@@ -139,21 +139,19 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
   //
   // The primary colour used AS TEXT on a surface (a link, a checked menu
   // mark), apart from `primary`, which is a FILL first (every primary button,
-  // read with `primaryForeground` on it). One value cannot serve both on a dark
-  // surface: a fill dark enough for a near-white label at 4.5:1 is too dark to
-  // read at 4.5:1 against the surface. Light: the fill, which reads on a light
-  // surface. Dark: the default primary (L 0.44) reads at 2.3:1 on the card, so
-  // while a theme keeps it, its text form is the same hue lifted to L 0.70
-  // (6.8:1 on the card, 7.5:1 on the background, 5.7:1 on muted); a theme that
-  // sets its own primary is followed (`var(--primary)`) and lifts this itself
-  // when its primary is deep. (The status colours split the other way — they
-  // are text first, their fills are the `*Solid` tokens below.)
+  // read with `primaryForeground` on it). One value cannot serve both: a fill
+  // dark enough for a near-white label at 4.5:1 is too dark to read at 4.5:1
+  // on a dark surface, and a pale fill too light on a light one. So it
+  // follows the fill (`var(--primary)`) under a text contrast floor against
+  // the surfaces text sits on: wherever the fill does not read there, in
+  // either scheme, the resolved value is the fill's hue moved in lightness by
+  // the least amount that does (the default theme's dark L 0.44 primary reads
+  // as a lifted blue). A theme that sets it itself keeps its value.
   primaryText: {
     default: "var(--primary)",
-    darkDefault: "var(--primary)",
-    tunedDarkDefault: {
-      value: "oklch(0.7 0.11 240)",
-      forDefaultOf: "primary",
+    contrastFloor: {
+      role: "text",
+      against: ["--background", "--card", "--popover"],
     },
     label: "Primary as text",
   },
@@ -252,6 +250,7 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
   // one (the phone action button's sheets dim the page to 60%).
   scrim: {
     default: "oklch(0 0 0 / 0.1)",
+    darkDefault: "oklch(0 0 0 / 0.1)",
     label: "Modal backdrop",
   },
   // The backdrop under a phone's bottom sheet (a popover, menu, select or
@@ -261,6 +260,7 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
   // Default = the 60% black of the phone action button's sheets.
   sheetScrim: {
     default: "oklch(0 0 0 / 0.6)",
+    darkDefault: "oklch(0 0 0 / 0.6)",
     label: "Phone sheet backdrop",
   },
   // A slider's knob (`css/slider`), the halo ring drawn round it and the
@@ -476,7 +476,9 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
     label: "Find match (current)",
   },
   findMatchActiveForeground: {
+    // Dark ink on the amber match in both schemes.
     default: "oklch(0.2 0.03 75)",
+    darkDefault: "oklch(0.2 0.03 75)",
     label: "Find match (current) text",
   },
 });

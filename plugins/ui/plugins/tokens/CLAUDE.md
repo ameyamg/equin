@@ -5,9 +5,12 @@ scale, density, shape, shadows, fonts, and so on. Each group is two plugins:
 
 - **The group itself** (`<group>/`) declares its variables and registers them.
   `defineTokenGroup(id, schema)` in the group's `core/` lists every token with
-  its `default`, plus a `darkDefault` wherever the dark look differs (and a
-  `tunedDarkDefault` where the dark default only suits the group's own default
-  of another token — see theme-engine's "How a theme resolves"). These
+  its `default`, plus a `darkDefault` wherever the dark look differs. A token
+  whose default is a literal colour must declare its dark value
+  (`darkDefault`, the same value written again when it truly is the same) or
+  a `contrastFloor` (a colour drawn on a surface: text 4.5:1, a mark 3:1,
+  against the surface vars it sits on) — a type error, and a throw for a
+  spelling the type cannot read. See theme-engine's "Contrast floors". These
   defaults ARE the Default theme: a theme that says nothing about a group
   paints exactly these values. The same descriptor's typed
   `.fragment({ light, dark })` is how a code theme writes values for the group
@@ -64,7 +67,7 @@ a look no token reaches is a token to add.
   - **`chart`** [1 sub-plugin] — Chart color token group: the chart-1…5 ramp. Its customizer section is the `customizer` child.
   - **`chord-palette`** [1 sub-plugin] — Chord colour token group: --chord-1…7 (one colour per Roman numeral's number, I … VII, ♭VII sharing VII's) and --chord-outside (a chord with no key). Its customizer section is the `customizer` child.
   - **`color-adjust`** — Customizer section for a theme's color adjustment — the hue / saturation / lightness shift applied to every color it paints — with "Fill from…" shortcuts.
-  - **`color-palette`** [1 sub-plugin] — Color palette token group (surfaces, text, accents, status colors). Its customizer section is the `customizer` child.
+  - **`color-palette`** [1 sub-plugin] — Color palette token group (surfaces, text, accents, status colors), and the Default theme (the schema defaults, with its own dark accent text). Its customizer section is the `customizer` child.
   - **`color-ref`** — ColorTokenRef: a typed reference to a declared palette colour token (its CSS var, drawn as var(<ref>)) — a GENERATED string-literal union of every var the palette token groups declare, in a…
   - **`data-view`** [1 sub-plugin] — DataView token group (each part's type pick — rung, emphasis, family — plus the inks and metrics of the toolbar pills, view chips, gallery card and cover, group headers and the soft table; every…
   - **`density`** [1 sub-plugin] — Density token group (padding intents, control heights, the spacing ramp). Its customizer section is the `customizer` child.

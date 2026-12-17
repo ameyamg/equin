@@ -80,7 +80,8 @@ committed `theme.jsonc` does it in git (the website's: `{ "theme": "equin" }`).
 ## Where themes come from
 
 - **Code themes**: `defineTheme(…)`, contributed through `ThemeEngine.Theme`.
-  Default (names no group) is contributed here; the website contributes `equin`.
+  Default (the schema defaults, plus its own dark `primaryText`) is contributed
+  by `tokens/color-palette`, so its fragment is typed; the website contributes `equin`.
 - **Theme sources** (`ThemeEngine.ThemeSource`; theme-engine names none):
   - `resident`: themes that can be painted now. `saved-themes` is the only one:
     tweakcn imports and custom themes, hydrated before the first paint.
@@ -110,12 +111,47 @@ mentions keeps its schema defaults — never another scope's choice — so a
 partial theme is safe. A cycle or a missing `extends` target throws; the write
 path refuses both, so a throw is a bug.
 
-A token may declare `tunedDarkDefault: { value, forDefaultOf }`: a dark default
-tuned for the group's own dark default of another token, painted only while
-that token resolves to its default (else its `darkDefault`). The color
-palette's `primaryText` uses it: the default primary is too deep to read as
-text on the dark surface, so the default theme lifts it, while any theme that
-sets its own primary is followed (`var(--primary)`).
+The theme's contrast floors are then enforced (below).
+
+## Contrast floors: a colour drawn on a surface reads in every scheme
+
+A colour that sits ON a surface (text, a chart's mark) cannot share one value
+across schemes and stay readable, and a `var()` of a fill (`primaryText:
+var(--primary)`, the button colour) reads on whatever surface the theme
+paints, or not. So a token may declare `contrastFloor: { role, against }`
+(`defineTokenGroup`): `text` 4.5:1 or `mark` 3:1 (WCAG 2), against the CSS
+vars of the surfaces it is drawn on (`--background`, `--card`, `--popover`;
+any group's). `resolveTheme` enforces it on the merged values, per scheme
+(`applyContrastFloors`; the colour arithmetic is `core/color.ts`, so the
+server's first frame and the browser agree):
+
+- **A value the theme did not set** (the schema default, or a `var()` of a
+  token the theme did set) that misses: the group's unset floored tokens first
+  take the schema's set for the OTHER scheme when that one misses on fewer —
+  a theme painting dark surfaces in its light scheme wears the dark ramp, all
+  of it, so a ramp is never squeezed onto one lightness. What still misses is
+  moved in lightness, hue kept, by the least amount that reads on all its
+  surfaces, written as `oklch(…)`. A value that already reads is painted as
+  written (`var(--primary)` stays a `var()`).
+- **A value the theme set itself** is kept as written; under its floor it is
+  a miss.
+- Misses are `belowFloor` on the resolution: set below, unreachable, or
+  unmeasurable (`currentColor`, a translucent surface). For a CODE theme they
+  fail the `theme-engine:contrast-floors` check, which resolves every
+  contributed theme and fixed theme over every contributed token group; a
+  theme kept under its floor for now is a `debt` exemption in its plugin's
+  `exempt/index.ts`. A stored theme's are the user's choice.
+
+**A literal colour declares its dark value.** A field whose `default` is a
+literal colour needs a `darkDefault` (the same value written again when it
+truly is the same: a scrim, ink on a photo) or a `contrastFloor` (which
+derives the dark value from the default): a type error for the literal
+spellings (`#…`, `oklch(…`, `rgb…`, …), a throw in `defineTokenGroup` for any
+other colour `parseColor` reads. `transparent` and a `var()` / mix of tokens
+are already per scheme.
+
+Not covered: a sub-theme's values are painted as written (no resolution, no
+surfaces), and a theme's color adjustment is applied after the floors.
 
 **A code theme carries its groups.** The groups a scope paints and resolves
 over are its registered ones (`ThemeEngine.TokenGroup`) plus every group a
@@ -382,7 +418,6 @@ the `""` entry.
     - `ConfigV2.WebRegister` "color-mode"
     - `ConfigV2.WebRegister` "theme"
     - `DynamicEnum.Options` "Theme"
-    - `ThemeEngine.Theme` "Default"
   - Uses:
     - `apps-core.useApps`
     - `apps-core/theme-scope.RootThemeScopeState`
@@ -467,6 +502,8 @@ the `""` entry.
     - `AppColorModeOverride`
     - `ColorAdjustment`
     - `ConfiguredColorMode`
+    - `ContrastFloor`
+    - `ContrastMiss`
     - `FixedTheme`
     - `GroupValues`
     - `ResolvedTheme`
@@ -488,10 +525,12 @@ the `""` entry.
     - `TokenVarOf`
   - Exports (values):
     - `appColorModeConfig`
+    - `applyContrastFloors`
     - `assertUniqueFixedThemes`
     - `both`
     - `CANVAS_STYLE_ID`
     - `ColorAdjustmentSchema`
+    - `CONTRAST_FLOOR_RATIO`
     - `DEFAULT_THEME_ID`
     - `defineFixedTheme`
     - `defineSubTheme`
@@ -534,6 +573,11 @@ the `""` entry.
     - `reports/theme-resolution`
 - Exemptions:
   - Exempts itself from: `check-thread-safety/no-blocking-check-work` — `check/index.ts` (debt)
+- Test helpers:
+  - Core: `@plugins/ui/plugins/theme-engine/core/testing`
+    - `deltaEOk` — How far apart two colours look: Euclidean distance in Oklab (ΔE OK; ~0.02 is a just-noticeable step).
+    - `parseColor` — Parse a CSS colour value; `undefined` when it is not a colour this module reads.
+    - Types: `Rgba`
 - Sub-plugins:
   - **`quick-theme`** — Quick-switch theme popover on the global action bar: contributed quick sections (the theme picker, the light/dark switch), every component variant picker, and a hand-off to the full customizer pane…
   - **`saved-themes`** [exempt] — Saved themes (tweakcn imports and custom themes) as a resident theme source read live (saved-themes.list, hydrated before first paint), plus useEditTheme — the one place theme edits land, copying a…

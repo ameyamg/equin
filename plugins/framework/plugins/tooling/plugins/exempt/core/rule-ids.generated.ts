@@ -250,6 +250,7 @@ export type ExemptableRuleId =
   | "text/no-adhoc-typography"
   | "text/no-clip-without-nowrap"
   | "theme-boundary/no-adhoc-theme-scope"
+  | "theme-engine:contrast-floors"
   | "timed-fs/no-untimed-fs-read"
   | "timed-fs/no-untimed-glob-scan"
   | "timer/no-unlisted-timer"

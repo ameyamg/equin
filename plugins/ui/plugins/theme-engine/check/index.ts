@@ -7,6 +7,12 @@ import {
   codegenPassOver,
 } from "@plugins/framework/plugins/tooling/plugins/codegen/core";
 import {
+  asFsPath,
+  asPluginId,
+} from "@plugins/framework/plugins/plugin-id/core";
+import type { FixedTheme, Theme, TokenGroupContribution } from "../core";
+import { describeMiss, themeFloorMisses } from "./internal/contrast-floors";
+import {
   SUB_THEME_CALL,
   readSubThemeId,
   uncontributedSubThemes,
@@ -21,11 +27,15 @@ import {
 // Generic: it reads the slot's contributions, never naming a contributor.
 
 const SUB_THEME_SLOT = "ui.theme-engine.sub-theme";
+const THEME_SLOT = "ui.theme-engine.theme";
+const FIXED_THEME_SLOT = "ui.theme-engine.fixed-theme";
+const TOKEN_GROUP_SLOT = "ui.theme-engine.token-group";
+const THEME_ENGINE_PLUGIN = "ui.theme-engine";
 
 const isTestFile = (path: string) =>
   /\.test\.tsx?$/.test(path) || path.includes("/__tests__/");
 
-const check: Check = {
+const subThemesContributed: Check = {
   id: "theme-engine:sub-themes-contributed",
   description:
     "every `defineSubTheme` is contributed through `ThemeEngine.SubTheme`, so the region wearing it is painted",
@@ -82,4 +92,58 @@ const check: Check = {
   },
 };
 
-export default check;
+// Every code theme's colours drawn on a surface read there: a token's
+// `contrastFloor` is enforced where the theme resolves, but a value the theme
+// sets itself is kept as written — so a code theme that sets one under its
+// floor would ship it unreadable in that scheme, silently. Generic: it
+// resolves every contributed theme over every contributed token group, never
+// naming one.
+const CONTRAST_FLOORS = "theme-engine:contrast-floors";
+
+const contrastFloors: Check = {
+  id: CONTRAST_FLOORS,
+  description:
+    "every code theme's colours drawn on a surface (a token's `contrastFloor`) read on its surfaces in each scheme it paints",
+  outOfScope: ["research"],
+  exemptable: {
+    [CONTRAST_FLOORS]:
+      "the plugin's code theme paints a token under its contrast floor (unreadable text or chart marks in a scheme) — tracked as debt until its values are changed",
+  },
+  async run(ctx) {
+    const pass = codegenPassOver(await ctx.repo());
+    const { groups, themes, fixedThemes } = await collectWebSlotContributions(
+      pass,
+      {
+        groups: TOKEN_GROUP_SLOT,
+        themes: THEME_SLOT,
+        fixedThemes: FIXED_THEME_SLOT,
+      },
+    );
+    const specs = groups.map(
+      ({ contribution }) =>
+        (contribution as unknown as TokenGroupContribution).descriptor,
+    );
+    const contributed = [...themes, ...fixedThemes].map(
+      ({ plugin, contribution }) => ({
+        plugin,
+        theme: contribution as unknown as Theme | FixedTheme,
+      }),
+    );
+    const misses = themeFloorMisses(contributed, specs, THEME_ENGINE_PLUGIN);
+    const exempt = await ctx.exempt(CONTRAST_FLOORS);
+    const reported = misses.filter(
+      (m) =>
+        !exempt.skips(`plugins/${asFsPath(asPluginId(m.plugin))}/web/index.ts`),
+    );
+    if (reported.length === 0) return { ok: true };
+    return {
+      ok: false,
+      message: `${reported.length} code-theme colour(s) under their contrast floor:\n    ${reported
+        .map((m) => `${describeMiss(m)} (${m.plugin})`)
+        .join("\n    ")}`,
+      hint: "Change the value in the theme so it reads on its surfaces (text 4.5:1, a mark 3:1), or leave it out so the resolver derives one that does. See plugins/ui/plugins/theme-engine/CLAUDE.md, Contrast floors.",
+    };
+  },
+};
+
+export default [subThemesContributed, contrastFloors];

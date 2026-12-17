@@ -4,9 +4,11 @@
 
 ## Plugin reference
 
-- Description: Color palette token group (surfaces, text, accents, status colors). Its customizer section is the `customizer` child.
+- Description: Color palette token group (surfaces, text, accents, status colors), and the Default theme (the schema defaults, with its own dark accent text). Its customizer section is the `customizer` child.
 - Web:
-  - Contributes: `ThemeEngine.TokenGroup` "Color Palette"
+  - Contributes:
+    - `ThemeEngine.TokenGroup` "Color Palette"
+    - `ThemeEngine.Theme` "Default"
   - Uses: `ui/theme-engine.ThemeEngine`
 - Core:
   - Uses: `ui/theme-engine.defineTokenGroup`

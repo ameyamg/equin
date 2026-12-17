@@ -40,6 +40,10 @@ export {
 } from "./fixed-theme";
 export type { FixedTheme } from "./fixed-theme";
 export { mergeGroupValues } from "./merge-group-values";
+export { applyContrastFloors } from "./contrast-floors";
+export type { ContrastMiss } from "./contrast-floors";
+export { CONTRAST_FLOOR_RATIO } from "./define-token-group";
+export type { ContrastFloor } from "./define-token-group";
 export { paintedTokenGroups } from "./painted-token-groups";
 export { resolveTheme } from "./resolve-theme";
 export type {

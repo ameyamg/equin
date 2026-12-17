@@ -19,7 +19,7 @@ const SYSTEM_SCRIPT = script(
 
 const palette = defineTokenGroup("palette", {
   primary: { default: "blue" },
-  background: { default: "white" },
+  background: { default: "white", darkDefault: "white" },
 });
 const defaultTheme = defineTheme({
   id: DEFAULT_THEME_ID,

@@ -9,19 +9,23 @@ import { defineTokenGroup } from "@plugins/ui/plugins/theme-engine/core";
  *
  * The most common chords sit on the most distant hues — I orange, IV sage,
  * V blue, vi violet — then ii gold, iii rose, vii teal; a chord with no key is a
- * neutral grey. No `darkDefault`: the chord box deepens the colour toward black for
- * its tile on either ground (`music/chord-box`), so the hue itself does not
- * change with the page.
+ * neutral grey. The same value in dark (declared, `darkDefault`): the chord box
+ * deepens the colour toward black for its tile on either ground
+ * (`music/chord-box`), so the hue itself does not change with the page.
  */
 export const chordPaletteGroup = defineTokenGroup("chord-palette", {
-  "chord-1": { default: "#EC8A3A", label: "I" },
-  "chord-2": { default: "#E2B23A", label: "II" },
-  "chord-3": { default: "#DE6A9A", label: "III" },
-  "chord-4": { default: "#7FB685", label: "IV" },
-  "chord-5": { default: "#3AA4D0", label: "V" },
-  "chord-6": { default: "#9C6FE6", label: "VI" },
-  "chord-7": { default: "#2FB5A8", label: "VII" },
-  "chord-outside": { default: "#8C8A85", label: "No key" },
+  "chord-1": { default: "#EC8A3A", darkDefault: "#EC8A3A", label: "I" },
+  "chord-2": { default: "#E2B23A", darkDefault: "#E2B23A", label: "II" },
+  "chord-3": { default: "#DE6A9A", darkDefault: "#DE6A9A", label: "III" },
+  "chord-4": { default: "#7FB685", darkDefault: "#7FB685", label: "IV" },
+  "chord-5": { default: "#3AA4D0", darkDefault: "#3AA4D0", label: "V" },
+  "chord-6": { default: "#9C6FE6", darkDefault: "#9C6FE6", label: "VI" },
+  "chord-7": { default: "#2FB5A8", darkDefault: "#2FB5A8", label: "VII" },
+  "chord-outside": {
+    default: "#8C8A85",
+    darkDefault: "#8C8A85",
+    label: "No key",
+  },
 });
 
 export type ChordPaletteValues = {

@@ -11,13 +11,42 @@ import { defineTokenGroup } from "@plugins/ui/plugins/theme-engine/core";
  * because the breakdown's parts sit side by side in one thin bar, where the
  * general series colours (tuned for chart lines) are too far apart in
  * lightness.
+ *
+ * One value per part in both schemes: each reads as a mark (3:1) on the light
+ * and the dark card alike, and the floor below keeps it so on a theme's own
+ * surfaces (`contrastFloor`, derived per scheme).
  */
+const SPEND_FLOOR = {
+  role: "mark",
+  against: ["--card", "--background"],
+} as const;
+
 export const spendPaletteGroup = defineTokenGroup("spend-palette", {
-  "spend-1": { default: "oklch(0.58 0.11 245)", label: "Part 1" },
-  "spend-2": { default: "oklch(0.665 0.11 80)", label: "Part 2" },
-  "spend-3": { default: "oklch(0.55 0.10 165)", label: "Part 3" },
-  "spend-4": { default: "oklch(0.66 0.11 305)", label: "Part 4" },
-  "spend-5": { default: "oklch(0.56 0.13 30)", label: "Part 5" },
+  "spend-1": {
+    default: "oklch(0.58 0.11 245)",
+    contrastFloor: SPEND_FLOOR,
+    label: "Part 1",
+  },
+  "spend-2": {
+    default: "oklch(0.665 0.11 80)",
+    contrastFloor: SPEND_FLOOR,
+    label: "Part 2",
+  },
+  "spend-3": {
+    default: "oklch(0.55 0.10 165)",
+    contrastFloor: SPEND_FLOOR,
+    label: "Part 3",
+  },
+  "spend-4": {
+    default: "oklch(0.66 0.11 305)",
+    contrastFloor: SPEND_FLOOR,
+    label: "Part 4",
+  },
+  "spend-5": {
+    default: "oklch(0.56 0.13 30)",
+    contrastFloor: SPEND_FLOOR,
+    label: "Part 5",
+  },
   "spend-rest": {
     default: "oklch(0.78 0.012 250)",
     darkDefault: "oklch(0.42 0.014 250)",

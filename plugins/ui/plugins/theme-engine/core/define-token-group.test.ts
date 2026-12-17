@@ -34,3 +34,31 @@ describe("TokenVarOf", () => {
     expect(missing as string).toBe("--gap-y");
   });
 });
+
+describe("defineTokenGroup — a literal colour declares its dark value", () => {
+  it("refuses a literal colour with neither a darkDefault nor a contrastFloor", () => {
+    expect(() =>
+      // @ts-expect-error — a literal colour must say what it is in dark.
+      defineTokenGroup("no-dark", { ink: { default: "oklch(0.5 0.1 240)" } }),
+    ).toThrow(/literal colour oklch\(0.5 0.1 240\) in both schemes/);
+    // A spelling the type does not read (a named colour) is caught at runtime.
+    expect(() =>
+      defineTokenGroup("no-dark-named", { ink: { default: "white" } }),
+    ).toThrow(/in both schemes/);
+  });
+
+  it("accepts a darkDefault, a contrastFloor, a var() and transparent", () => {
+    const g = defineTokenGroup("dark-ok", {
+      a: { default: "#123456", darkDefault: "#abcdef" },
+      b: {
+        default: "oklch(0.5 0.1 240)",
+        contrastFloor: { role: "mark", against: ["--card"] },
+      },
+      c: { default: "var(--primary)" },
+      d: { default: "transparent" },
+      e: { default: "color-mix(in oklab, var(--x) 10%, transparent)" },
+      f: { default: "4px" },
+    });
+    expect(Object.keys(g.vars)).toHaveLength(6);
+  });
+});

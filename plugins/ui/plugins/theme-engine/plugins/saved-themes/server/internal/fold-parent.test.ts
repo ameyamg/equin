@@ -10,7 +10,7 @@ import { foldParentInto } from "./fold-parent";
 
 const palette = defineTokenGroup("palette", {
   primary: { default: "blue" },
-  background: { default: "white" },
+  background: { default: "white", darkDefault: "white" },
 });
 const shape = defineTokenGroup("shape", { radius: { default: "0.5rem" } });
 const groups = [palette, shape];

@@ -344,9 +344,15 @@ export const dataViewGroup = defineTokenGroup("data-view", {
   cardExcerptRule: { default: "var(--border)", label: "Card excerpt rule" },
   // A poster card's caption, written on its cover over the scrim: the title's
   // ink and the subtitle's.
-  cardOnCoverInk: { default: "#ffffff", label: "Card caption ink" },
+  cardOnCoverInk: {
+    default: "#ffffff",
+    // On the cover's scrim, not the page: the same in both schemes.
+    darkDefault: "#ffffff",
+    label: "Card caption ink",
+  },
   cardOnCoverSubtleInk: {
     default: "rgb(255 255 255 / 0.86)",
+    darkDefault: "rgb(255 255 255 / 0.86)",
     label: "Card caption subtitle ink",
   },
   cardTokenIconInk: {

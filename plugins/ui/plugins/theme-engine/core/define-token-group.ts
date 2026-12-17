@@ -1,4 +1,5 @@
 import { tokenVarName } from "@plugins/ui/plugins/theme-engine/plugins/token-var-name/core";
+import { parseColor } from "./color";
 export interface TokenGroupField {
   /**
    * The token's value when no theme says otherwise — in light mode, and in dark
@@ -19,19 +20,20 @@ export interface TokenGroupField {
    */
   darkDefault?: string;
   /**
-   * A dark default tuned for the group's OWN dark default of another token
-   * (`forDefaultOf`): painted only while that token is still at its dark
-   * default. Once a theme sets that token, this one falls back to
-   * `darkDefault` (which reads it), so a value tuned for the default palette
-   * never answers a theme's own colour. A theme that sets this token itself
-   * always wins.
+   * The contrast this token, a colour drawn ON a surface (text, a chart's
+   * mark), must keep against each surface it is drawn on — a CSS var each
+   * (`--card`, `--background`), read from the same resolved theme, in every
+   * scheme. `text` is 4.5:1, `mark` 3:1 (WCAG 2's text and non-text floors).
    *
-   * The color palette's `primaryText` is the case: the default primary is a
-   * fill too deep to read as text or a chart line on the dark surface, so its
-   * text form is a lifted tint of it, while a theme's own primary is followed
-   * as before (`var(--primary)`).
+   * Applied where the theme resolves (`applyContrastFloors`): a value the
+   * theme did NOT set for that scheme — the schema default, or a `var()` of a
+   * token the theme did set (`primaryText: var(--primary)`, a button fill) —
+   * is moved in lightness, hue kept, by the least amount that reads; a value
+   * the theme set itself is kept as written and reported when it misses.
+   * With a floor, `darkDefault` may be left out: the dark value is then the
+   * default floored against the dark surfaces.
    */
-  tunedDarkDefault?: { value: string; forDefaultOf: string };
+  contrastFloor?: ContrastFloor;
   /**
    * The token's least value on a touch device (input-mode's `touch`: a
    * finger, or Touch mode on), in both modes. Every theme's value is raised to
@@ -59,6 +61,42 @@ export interface TokenGroupField {
 }
 
 export type TokenGroupSchema = Record<string, TokenGroupField>;
+
+/** WCAG 2's floors: 4.5:1 for text, 3:1 for a mark or line (non-text). */
+export const CONTRAST_FLOOR_RATIO = { text: 4.5, mark: 3 } as const;
+
+export interface ContrastFloor {
+  role: keyof typeof CONTRAST_FLOOR_RATIO;
+  /** The surfaces it is drawn on, as CSS vars of any group (`--card`). */
+  against: readonly `--${string}`[];
+}
+
+// A default written as a literal colour (not a `var()` of another token, which
+// is already per scheme). `color-mix(…)` is left to the runtime check, which
+// tells a mix of tokens from a mix of literals.
+type LiteralColor =
+  | `#${string}`
+  | `oklch(${string}`
+  | `oklab(${string}`
+  | `rgb${string}`
+  | `hsl${string}`
+  | `lab(${string}`
+  | `lch(${string}`;
+
+/**
+ * A field whose default is a literal colour must say what it is in dark: a
+ * `darkDefault`, or a `contrastFloor` to derive it. Otherwise the light colour
+ * would be painted on the dark surface too, silently.
+ */
+type DarkValueDeclared<T extends TokenGroupSchema> = {
+  [K in keyof T]: T[K] extends { default: LiteralColor }
+    ? T[K] extends { darkDefault: string } | { contrastFloor: ContrastFloor }
+      ? unknown
+      : {
+          darkDefault: "a literal colour declares its dark value (darkDefault), or a contrastFloor to derive it";
+        }
+    : unknown;
+};
 
 /**
  * The value type of one token: the declared `values` union for an enumerated
@@ -160,24 +198,28 @@ export function definedTokenGroup(id: string): TokenGroupSpec | undefined {
   return definedGroups.get(id);
 }
 
-export function defineTokenGroup<T extends TokenGroupSchema>(
+// A literal colour that shows (`transparent` is the same nothing in both schemes).
+function isOpaqueOrTintedLiteral(value: string): boolean {
+  const color = parseColor(value);
+  return color !== undefined && color.a > 0;
+}
+
+export function defineTokenGroup<const T extends TokenGroupSchema>(
   id: string,
-  schema: T,
+  schema: T & DarkValueDeclared<T>,
 ): TokenGroupDescriptor<T> {
   const vars = {} as Record<string, string>;
   for (const [key, field] of Object.entries(schema)) {
     vars[key] = tokenVarName(key);
-    const tuned = field.tunedDarkDefault;
-    if (tuned !== undefined && !(tuned.forDefaultOf in schema)) {
+    // Compensates for: the type above reads a literal's spelling; a colour it
+    // does not recognise (a named colour, a mix of literals) is caught here.
+    if (
+      field.darkDefault === undefined &&
+      field.contrastFloor === undefined &&
+      isOpaqueOrTintedLiteral(field.default)
+    ) {
       throw new Error(
-        `defineTokenGroup("${id}"): token "${key}" tunes its dark default for "${tuned.forDefaultOf}", which the group does not declare`,
-      );
-    }
-    // No flaw: a tuned default reads another token's FINAL value, so a chain
-    // of them would depend on the order the merge visits them in.
-    if (tuned !== undefined && schema[tuned.forDefaultOf]?.tunedDarkDefault) {
-      throw new Error(
-        `defineTokenGroup("${id}"): token "${key}" tunes its dark default for "${tuned.forDefaultOf}", which is itself tuned for another token`,
+        `defineTokenGroup("${id}"): token "${key}" is the literal colour ${field.default} in both schemes — declare its dark value (darkDefault), or a contrastFloor to derive it`,
       );
     }
   }

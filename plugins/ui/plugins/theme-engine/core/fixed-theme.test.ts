@@ -6,7 +6,7 @@ import { defineFixedTheme, extendFixedTheme } from "./fixed-theme";
 const type = defineTokenGroup("type", { body: { default: "14px" } });
 const palette = defineTokenGroup("palette", {
   primary: { default: "blue" },
-  ground: { default: "white" },
+  ground: { default: "white", darkDefault: "white" },
 });
 const shape = defineTokenGroup("shape", { radius: { default: "4px" } });
 

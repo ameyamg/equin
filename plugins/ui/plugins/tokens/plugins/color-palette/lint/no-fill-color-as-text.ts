@@ -9,9 +9,10 @@ const createRule = lintRuleCreator(import.meta.url);
  * `primary-foreground` label on top). Used as text on a surface it needs the
  * palette's text twin, `primary-text`: on a dark surface no single value is
  * both dark enough for a near-white label at 4.5:1 and light enough to read at
- * 4.5:1 against the surface, so a theme with a deep primary sets the twin
- * lighter. A bare `text-primary` would paint the fill colour as text and go
- * unreadable under such a theme. (Status colours split the other way: they are
+ * 4.5:1 against the surface, so the twin carries a text contrast floor and
+ * the theme resolver lifts it wherever the fill does not read. A bare
+ * `text-primary` would paint the fill colour as text and go unreadable under
+ * such a theme. (Status colours split the other way: they are
  * text first, and their fills are the `*-solid` tokens.)
  *
  * Flags the bare text-colour utility (any variant prefix, any opacity
@@ -36,7 +37,7 @@ export default function buildRule({
       schema: [],
       messages: {
         fillAsText:
-          "`{{token}}` paints the primary fill colour as text. Use `text-primary-text` (the palette's primaryText token), which a theme can lift for readability on its surface while `primary` stays the button fill.",
+          "`{{token}}` paints the primary fill colour as text. Use `text-primary-text` (the palette's primaryText token), floored to read on its surface in every scheme while `primary` stays the button fill.",
       },
     },
     defaultOptions: [],

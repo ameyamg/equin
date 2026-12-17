@@ -1,6 +1,6 @@
 import { it, expect } from "bun:test";
 
-import { mergeGroupValues, type GroupLayer } from "./merge-group-values";
+import { mergeGroupValues } from "./merge-group-values";
 import type { TokenGroupSchema } from "./define-token-group";
 
 const schema: TokenGroupSchema = {
@@ -79,53 +79,12 @@ it("a complete preset is unchanged (defaults are no-ops)", () => {
   expect(result.dark).toEqual(complete.dark);
 });
 
-const tuned: TokenGroupSchema = {
-  primary: { default: "blue", darkDefault: "deep-blue" },
-  primaryText: {
-    default: "var(--primary)",
-    darkDefault: "var(--primary)",
-    tunedDarkDefault: { value: "light-blue", forDefaultOf: "primary" },
-  },
-};
-
-it("paints a tuned dark default only while the token it is tuned for is at its default", () => {
-  const at = (...layers: GroupLayer[]) =>
-    mergeGroupValues(tuned, layers).dark.primaryText;
-
-  const base = mergeGroupValues(tuned, []);
-  expect(base.dark.primaryText).toBe("light-blue");
-  expect(base.light.primaryText).toBe("var(--primary)");
-
-  // A theme that recolours primary: its text form follows it again.
-  expect(at({ dark: { primary: "red" } })).toBe("var(--primary)");
-  // A light-only primary leaves the dark half's tuned default alone.
-  expect(at({ light: { primary: "red" } })).toBe("light-blue");
-  // Primary put back to its default by a later layer: the tint is back.
-  expect(
-    at({ dark: { primary: "red" } }, { dark: { primary: "deep-blue" } }),
-  ).toBe("light-blue");
-});
-
-it("a layer that sets the tuned token itself wins, whatever later layers do", () => {
-  const at = (...layers: GroupLayer[]) =>
-    mergeGroupValues(tuned, layers).dark.primaryText;
-
-  // Set to the tuned value under a recoloured primary, then extended.
-  expect(
-    at(
-      { dark: { primary: "red", primaryText: "light-blue" } },
-      { dark: { background: "x" } },
-    ),
-  ).toBe("light-blue");
-  // Set to its fallback under the default primary, then extended.
-  expect(
-    at(
-      { dark: { primaryText: "var(--primary)" } },
-      { dark: { primary: "deep-blue" } },
-    ),
-  ).toBe("var(--primary)");
-  // The order of the layers that leave it alone never matters.
-  expect(at({ dark: { primary: "red" } }, {})).toBe(
-    at({}, { dark: { primary: "red" } }),
-  );
+it("names the tokens a layer set, per mode", () => {
+  const result = mergeGroupValues(schema, [
+    { light: { fontSizeBody: "0.9rem" }, dark: { fontSizeTitle: "" } },
+    { dark: { fontSizeCaption: "0.7rem" } },
+  ]);
+  expect([...result.set.light]).toEqual(["fontSizeBody"]);
+  // An empty value sets nothing.
+  expect([...result.set.dark]).toEqual(["fontSizeCaption"]);
 });
