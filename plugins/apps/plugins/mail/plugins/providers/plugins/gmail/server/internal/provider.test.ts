@@ -320,8 +320,10 @@ describe("Gmail provider: reads", () => {
     expect(q.get("maxResults")).toBe("50");
   });
 
-  test("getThreadContent: bodies in their charset, attachments by id or inline, a large body fetched", async () => {
-    const latin1 = Uint8Array.from([0x43, 0x61, 0x66, 0xe9]); // "Café" in ISO-8859-1
+  test("getThreadContent: bodies as the UTF-8 Gmail transcodes them to, attachments by id or inline, a large body fetched", async () => {
+    // Gmail's `full` format gives a text part's bytes transcoded to UTF-8,
+    // its Content-Type still declaring the charset it was sent in.
+    const cafe = new TextEncoder().encode("Café");
     const full = {
       id: "00000000000000c1",
       historyId: "77",
@@ -359,7 +361,7 @@ describe("Gmail provider: reads", () => {
                         value: "text/plain; charset=ISO-8859-1",
                       },
                     ],
-                    body: { size: 4, data: encodeBase64Url(latin1) },
+                    body: { size: 5, data: encodeBase64Url(cafe) },
                   },
                   {
                     partId: "0.1",
@@ -410,7 +412,10 @@ describe("Gmail provider: reads", () => {
       if (r.path === `${ME}/messages/c1/attachments/BIGHTML`)
         return json(200, {
           size: 9,
-          data: encodeBase64Url(new TextEncoder().encode("<b>hi</b>")),
+          // Not UTF-8 (Gmail did not transcode it), in a charset no decoder knows.
+          data: encodeBase64Url(
+            Uint8Array.from([...new TextEncoder().encode("<b>hi"), 0xe9]),
+          ),
         });
       if (r.path === `${ME}/messages/c1`) return json(200, full.messages[0]);
     });
@@ -421,7 +426,7 @@ describe("Gmail provider: reads", () => {
     const m = r.content.messages[0]!;
     expect(m.text).toEqual({ content: "Café", unknownCharset: null });
     expect(m.html).toEqual({
-      content: "<b>hi</b>",
+      content: "<b>hi\ufffd",
       unknownCharset: "x-unknown",
     });
     expect(m.to.map((p) => p.address)).toEqual(["bo@x.test", "cy@x.test"]);

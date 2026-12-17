@@ -16,12 +16,14 @@ import {
  * what the contract added since (2: each message's `Sender` header and its
  * DKIM signing domains — the reader's "via <domain>"; 3: the list it came
  * through, `List-Post` — a reply's Reply to list; 4: the emoji reaction a
- * message is, its part no longer listed as a file), so it does not answer
+ * message is, its part no longer listed as a file; 5: Gmail bodies read as
+ * the UTF-8 Gmail transcodes them to, no longer decoded again in the part's
+ * declared charset — a Latin-1 mail's accents stored garbled before), so it does not answer
  * an open: the thread is fetched again then (`storedContentCurrent`), as for a
  * reply landed since. Its missing fields load as none meanwhile (an
  * enricher may still read it: no enricher needs them).
  */
-export const CONTENT_SCHEMA = 4;
+export const CONTENT_SCHEMA = 5;
 
 const ParticipantSchema = z.object({
   name: z.string().nullable(),

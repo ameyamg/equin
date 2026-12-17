@@ -53,7 +53,9 @@ Registered as `MailProviders.Provider` (id `gmail`). Only this plugin imports
 - **Content.** `threads.get` full gives:
   - the body: every text/plain and every text/html part not marked
     `attachment`, in order, joined (Apple Mail splits a body around inline
-    images), each decoded in its declared charset. A large part behind an
+    images), each read as UTF-8 — Gmail transcodes every text part to UTF-8,
+    its Content-Type still naming the charset it was sent in (bytes that are
+    not UTF-8 fall back to that charset). A large part behind an
     attachment id is fetched;
   - attachments: every other part with bytes (a PDF, an inline `cid:` image,
     a `text/calendar` invite). A forwarded `message/rfc822` is one attachment,

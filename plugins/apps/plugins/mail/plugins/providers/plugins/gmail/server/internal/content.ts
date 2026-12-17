@@ -130,11 +130,27 @@ async function partBytes(
   return new Uint8Array();
 }
 
-/** A text part's bytes in its declared charset (Gmail has already undone the transfer encoding). */
+const UTF8 = new TextDecoder("utf-8", { fatal: true });
+
+/**
+ * A text part's bytes as Gmail's `full` format gives them: already
+ * transcoded to UTF-8, whatever charset the part's Content-Type still
+ * declares (and with the transfer encoding undone). Measured on a live
+ * account: every iso-8859-1 / windows-1252 part with accents read back as
+ * UTF-8 bytes, equal to the raw form decoded in its declared charset —
+ * decoding them again in that charset turned "nièces" into "niÃ¨ces".
+ * Bytes that are not UTF-8 were not transcoded (never seen): they are read
+ * in the declared charset, or named as unknown when no decoder knows it.
+ */
 export function decodeText(
   bytes: Uint8Array,
   contentType: string | null,
 ): MessageBody {
+  try {
+    return { content: UTF8.decode(bytes), unknownCharset: null };
+  } catch (err) {
+    if (!(err instanceof TypeError)) throw err;
+  }
   const charset = param(contentType, "charset") ?? "utf-8";
   const decoder = decoderFor(charset);
   if (decoder) return { content: decoder.decode(bytes), unknownCharset: null };
