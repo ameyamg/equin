@@ -82085,7 +82085,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Core:
             - Uses: `ui/theme-engine.defineTokenGroup`
             - Exports (types): `ColorPaletteTokenValues`
-            - Exports (values): `colorPaletteGroup`
+            - Exports (values):
+              - `colorPaletteGroup`
+              - `DEFAULT_DARK_PRIMARY_TEXT`
           - Cross-plugin:
             - Tokens used by: 618 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×153
@@ -82127,8 +82129,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `runs`
               - `tag-tree/picker`
               - `wish`
-            - Imported by: 24 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×17
+            - Imported by: 26 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×19
               - `apps-core` ×2
               - `ui` ×2
               - `companions/panel`

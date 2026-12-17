@@ -1,5 +1,9 @@
 import { both, defineTheme } from "@plugins/ui/plugins/theme-engine/core";
 import { fontFamilyGroup } from "@plugins/ui/plugins/tokens/plugins/font-family/core";
+import {
+  colorPaletteGroup,
+  DEFAULT_DARK_PRIMARY_TEXT,
+} from "@plugins/ui/plugins/tokens/plugins/color-palette/core";
 
 /**
  * Nunito for the HUD and the signposts, Fraunces for map names and titles
@@ -17,6 +21,12 @@ const fontFamily = fontFamilyGroup.fragment(
   }),
 );
 
+/** Default's palette, its bright dark links included (when the app is switched to dark). */
+const colorPalette = colorPaletteGroup.fragment({
+  light: {},
+  dark: { primaryText: DEFAULT_DARK_PRIMARY_TEXT },
+});
+
 /**
  * Isle's own theme. Light only — the island is painted in daylight colours
  * and tints itself for dusk and night, so the chrome around it stays light —
@@ -25,5 +35,5 @@ const fontFamily = fontFamilyGroup.fragment(
 export const isleTheme = defineTheme({
   id: "isle",
   label: "Isle",
-  fragments: [fontFamily],
+  fragments: [colorPalette, fontFamily],
 });

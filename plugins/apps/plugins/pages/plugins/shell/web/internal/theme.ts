@@ -1,6 +1,9 @@
 import { surfacePartsGroup } from "@plugins/ui/plugins/tokens/plugins/surface-parts/core";
 import { both, defineTheme } from "@plugins/ui/plugins/theme-engine/core";
-import { colorPaletteGroup } from "@plugins/ui/plugins/tokens/plugins/color-palette/core";
+import {
+  colorPaletteGroup,
+  DEFAULT_DARK_PRIMARY_TEXT,
+} from "@plugins/ui/plugins/tokens/plugins/color-palette/core";
 import { sidebarPaletteGroup } from "@plugins/ui/plugins/tokens/plugins/sidebar-palette/core";
 import { sidebarMetricsGroup } from "@plugins/ui/plugins/tokens/plugins/sidebar-metrics/core";
 import { densityGroup } from "@plugins/ui/plugins/tokens/plugins/density/core";
@@ -59,6 +62,8 @@ const colorPalette = colorPaletteGroup.fragment({
     toolbarForeground: INK.fg3,
     border: INK.line,
     popoverBorder: INK.lineStrong,
+    // Links keep Default's bright accent text (Ink keeps Default's accent fill).
+    primaryText: DEFAULT_DARK_PRIMARY_TEXT,
   },
 });
 
