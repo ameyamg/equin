@@ -24,9 +24,8 @@ import {
   DATA_VIEW_HEADER_OFFSET_VAR,
   visibleSections,
   sectionsHoldingRow,
-  listedEntryKeys,
+  listedEntries,
   dataPart,
-  type DataViewRowEntry,
   type DataViewSection,
   type GroupEditConfig,
 } from "@plugins/primitives/plugins/data-view/core";
@@ -182,16 +181,18 @@ export function GroupedSections({
   // Every section, those folding away included — read before
   // `visibleSections`, so collapsing a parent (its sub-sections no longer
   // drawn) is never a departure.
+  // A section folding away draws only the rows that left with it: a row
+  // the sections list now (it moved to another section, or beneath another
+  // row) lands there alone (`listedEntries`, core).
+  const listed = useMemo(() => listedEntries(sections), [sections]);
   const fold = useRowFold({
     items: sections,
     getKey: sectionKey,
     openKeys: undefined,
     query,
+    unlisted: listed.heldSection,
   });
-  const drawn = useMemo(
-    () => withoutRowsListedElsewhere(fold.items, sections),
-    [fold.items, sections],
-  );
+  const drawn = fold.items;
   const holdingSelection = sectionsHoldingRow(sections, selectedRowId);
   // Under a manual order that moves rows across sections, every header is
   // also an "into this section" drop target (an element-type choice per
@@ -268,51 +269,6 @@ export function GroupedSections({
 }
 
 const sectionKey = (section: DataViewSection<unknown>): string => section.key!;
-
-/**
- * The sections to draw, a section folding away holding only the rows that
- * left with it. A row that moved to another section (a conversation, alone
- * in Working, turning Waiting: Working leaves in the same change) is not
- * leaving the view — it lands in its new section as it is, as a row moving
- * between sections does in the rows' own fold (`listedEntryKeys`). Held
- * whole, the leaving section drew it a second time: one row in two places,
- * two focus stops of one key (report-1797369717-ocsq8d).
- */
-function withoutRowsListedElsewhere(
-  drawn: readonly DataViewSection<unknown>[],
-  sections: readonly DataViewSection<unknown>[],
-): readonly DataViewSection<unknown>[] {
-  if (drawn === sections) return drawn;
-  const current = new Set(sections.map(sectionKey));
-  if (drawn.every((section) => current.has(section.key!))) return drawn;
-  const listed = listedEntryKeys(sections);
-  // Same entries back when nothing under them was listed elsewhere.
-  const prune = (
-    entries: readonly DataViewRowEntry<unknown>[],
-  ): readonly DataViewRowEntry<unknown>[] => {
-    let changed = false;
-    const out: DataViewRowEntry<unknown>[] = [];
-    for (const entry of entries) {
-      if (listed.has(entry.key)) {
-        changed = true;
-        continue;
-      }
-      const children = entry.children && prune(entry.children);
-      if (children !== entry.children) {
-        changed = true;
-        out.push({ ...entry, children });
-      } else out.push(entry);
-    }
-    return changed ? out : entries;
-  };
-  return drawn.map((section) => {
-    if (current.has(section.key!)) return section;
-    const entries = prune(section.entries);
-    return entries === section.entries
-      ? section
-      : { ...section, entries: [...entries] };
-  });
-}
 
 /** The `groupGap` token as the margin above a non-first group's header. */
 const GROUP_GAP_STYLE: CSSProperties = { marginTop: "var(--group-gap)" };

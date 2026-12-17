@@ -105,6 +105,16 @@ A whole section leaving is the same change one level up: data-view's
 `GroupedSections` runs `useRowFold` over its sections, header and body box
 both carrying the section's `rowProps` (one run).
 
+**A held row never draws what the owner lists now (`unlisted`).** A row
+folding out is a snapshot; the owner may list it again (a move whose two
+reads land a commit apart) or list part of what it draws nested (a parent's
+attached rows, now beneath another row). `unlisted(item)` says what of it may
+still be drawn — `null`: the row itself is listed (not a departure; one
+already folding stops at once), else the item with what is listed taken out —
+re-read on every render. One row in two places is two focus stops of one key
+(report-1797369717-ocsq8d). data-view hands every fold its one listing
+(`listedEntries(...).held`, core).
+
 ## Presence and motion
 
 - **Hidden rows stay drawn** (`withFoldingRows`): put back after the surviving

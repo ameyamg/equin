@@ -4,6 +4,7 @@ import {
   type FoldingRow,
 } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/core";
 import type { DataViewRowEntry } from "@plugins/primitives/plugins/data-view/web";
+import type { ListedEntries } from "@plugins/primitives/plugins/data-view/core";
 
 type Entry = DataViewRowEntry<unknown>;
 
@@ -31,7 +32,7 @@ export interface FoldMembers {
  * the members it lost must fold here. A departure is read as `useRowFold`
  * reads one (`detectDeparture`): only while `query` (what the rows are a
  * window of) holds, and never for a member the list still draws elsewhere
- * (`listedElsewhere`: a row of its own, another open group's member). A
+ * (`listed`: a row of its own, another group's member, an attached row). A
  * group closing keeps its leavers folding inside its own fold-away; one
  * opening starts with none.
  *
@@ -44,11 +45,13 @@ export function useFoldMembers(
   {
     open,
     query,
-    listedElsewhere,
+    listed,
   }: {
     open: boolean;
     query: string;
-    listedElsewhere: ReadonlySet<string>;
+    /** What the list draws now: a leaver is drawn only through
+     *  `listed.held`. */
+    listed: ListedEntries;
   },
 ): FoldMembers {
   const [seen, setSeen] = useState({ members, query, open });
@@ -71,19 +74,24 @@ export function useFoldMembers(
             prevItems: prevDrawn,
             nextItems: members,
             getKey: entryKey,
-          })?.hidden.filter(
-            (row) => !leavingNow.has(row.key) && !listedElsewhere.has(row.key),
-          ) ?? [])
+          })?.hidden.filter((row) => !leavingNow.has(row.key)) ?? [])
         : [];
     const next = open && !seen.open ? [] : [...still, ...left];
     if (next.length !== leavers.length || left.length > 0) nextLeavers = next;
   }
   // A leaver the list draws again elsewhere (a member that left the group in
-  // one commit and turned up as its own row in the next) stops folding here:
-  // drawn twice, it was two focus stops of one key (report-1797369717-ocsq8d).
-  for (const row of nextLeavers)
-    if (listedElsewhere.has(row.key))
-      nextLeavers = withoutLeaver(nextLeavers, row.key);
+  // one commit and turned up as its own row in the next) stops folding here,
+  // and one still folding draws only what the list does not draw now
+  // (`listed.held`): drawn twice, it was two focus stops of one key
+  // (report-1797369717-ocsq8d).
+  for (const row of nextLeavers) {
+    const item = listed.held(row.item);
+    if (item === row.item) continue;
+    nextLeavers =
+      item === null
+        ? withoutLeaver(nextLeavers, row.key)
+        : nextLeavers.map((r) => (r.key === row.key ? { ...r, item } : r));
+  }
   if (nextLeavers !== leavers) setLeavers(nextLeavers);
   const leavingKeys = new Set(leavers.map((row) => row.key));
   return {

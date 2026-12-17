@@ -10,6 +10,7 @@ import {
   withFoldingRows,
   NOTHING_AWAITED,
   type AwaitedReveal,
+  type FoldingRow,
   type IsStandIn,
   type RowDisclosure,
 } from "../../core";
@@ -44,13 +45,18 @@ export interface UseRowFoldOptions<T> {
    */
   query?: string;
   /**
-   * Keys the owner still lists somewhere else (another section of the same
-   * view): a row moving there is not leaving, so it does not fold out of
-   * this list — and a row already folding out stops drawing here the commit
-   * it is listed there (the two reads of a move can land a commit apart).
-   * Default: none.
+   * What of a row folding out the owner does NOT list anywhere now (another
+   * section of the same view, nested under another row): `null` when the row
+   * itself is listed (it moved: it is not leaving, so it does not fold out —
+   * and a row already folding out stops drawing here the commit it is listed,
+   * the two reads of a move can land a commit apart); else the row as it may
+   * still be drawn — what it draws nested (attached rows) taken out where the
+   * owner lists it now. The same item back when nothing of it is listed.
+   * Re-read on every render, so a held row never draws a key the owner draws
+   * live: one row in two places is two focus stops of one key
+   * (report-1797369717-ocsq8d). Default: nothing is listed elsewhere.
    */
-  listedElsewhere?: ReadonlySet<string>;
+  unlisted?: (item: T) => T | null;
 }
 
 export interface RowFoldHostProps {
@@ -127,7 +133,7 @@ export function useRowFold<T>({
   openKeys,
   isStandIn = NO_STAND_INS,
   query,
-  listedElsewhere,
+  unlisted,
 }: UseRowFoldOptions<T>): RowFold<T> | RowFoldWithDisclosures<T> {
   const hostId = useId();
   // The last toggle's reveal, while it may still be arriving (`awaitedReveal`).
@@ -152,7 +158,7 @@ export function useRowFold<T>({
       // A departure is read only while the list is a window of the same
       // thing: the owner's `query` unchanged.
       departures: query !== undefined && seen.query === query,
-      listedElsewhere,
+      unlisted,
       awaited: seen.awaited,
       getKey,
       isStandIn,
@@ -162,12 +168,13 @@ export function useRowFold<T>({
   }
   // A row folding out that the owner lists again in another of its lists (a
   // move whose two halves landed a commit apart: it left here first) leaves
-  // the fold at once — drawn there, it is not drawn here too: two copies
-  // were two focus stops of one key (report-1797369717-ocsq8d). The fold
-  // re-plans over the rows it still hides.
-  if (next !== null && listedElsewhere !== undefined) {
-    const hidden = next.hidden.filter((row) => !listedElsewhere.has(row.key));
-    if (hidden.length !== next.hidden.length)
+  // the fold at once, and one still folding out draws only what the owner
+  // does not list now (`unlisted`) — drawn there, it is not drawn here too:
+  // two copies were two focus stops of one key (report-1797369717-ocsq8d).
+  // The fold re-plans over the rows it still hides.
+  if (next !== null && unlisted !== undefined) {
+    const hidden = stillUnlisted(next.hidden, unlisted);
+    if (hidden !== next.hidden)
       next =
         hidden.length === 0 && next.revealed.size === 0
           ? null
@@ -388,6 +395,28 @@ function assertRowsMarked(hostEl: HTMLElement): void {
 }
 
 /**
+ * The held rows as the owner may still draw them (`UseRowFoldOptions.
+ * unlisted`): a row it lists now dropped, one whose nested content it lists
+ * replaced by what is left. The same array back when nothing changed.
+ */
+function stillUnlisted<T>(
+  hidden: readonly FoldingRow<T>[],
+  unlisted: (item: T) => T | null,
+): readonly FoldingRow<T>[] {
+  let changed = false;
+  const out: FoldingRow<T>[] = [];
+  for (const row of hidden) {
+    const item = unlisted(row.item);
+    if (item === row.item) out.push(row);
+    else {
+      changed = true;
+      if (item !== null) out.push({ ...row, item });
+    }
+  }
+  return changed ? out : hidden;
+}
+
+/**
  * One change of the list, read: the disclosure it is (a toggle, or a toggle's
  * reveal arriving), or none — and what is still awaited after it.
  */
@@ -397,7 +426,7 @@ function foldStep<T>({
   prevOpen,
   nextOpen,
   departures,
-  listedElsewhere,
+  unlisted,
   awaited,
   getKey,
   isStandIn,
@@ -408,7 +437,7 @@ function foldStep<T>({
   nextOpen: ReadonlySet<string> | undefined;
   /** Whether rows only leaving fold out (`UseRowFoldOptions.query`). */
   departures: boolean;
-  listedElsewhere: ReadonlySet<string> | undefined;
+  unlisted: ((item: T) => T | null) | undefined;
   awaited: AwaitedReveal;
   getKey: (item: T, index: number) => string;
   isStandIn: IsStandIn<T>;
@@ -419,9 +448,9 @@ function foldStep<T>({
   const departure = (): RowDisclosure<T> | null => {
     if (!departures) return null;
     const left = detectDeparture({ prevItems, nextItems, getKey });
-    if (left === null || listedElsewhere === undefined) return left;
+    if (left === null || unlisted === undefined) return left;
     // A row moved to another of the owner's lists lands there, as it is.
-    const hidden = left.hidden.filter((row) => !listedElsewhere.has(row.key));
+    const hidden = stillUnlisted(left.hidden, unlisted);
     return hidden.length === 0 ? null : { ...left, hidden };
   };
   if (prevOpen === undefined || nextOpen === undefined)

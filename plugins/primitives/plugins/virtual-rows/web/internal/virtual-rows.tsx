@@ -135,9 +135,9 @@ export interface VirtualRowsProps<T> {
   /** What `items` is a window of (a view's filter, sort, search): while it
    *  holds, rows that only leave the list fold out (`useRowFold`). */
   query?: string;
-  /** Keys the owner lists elsewhere (another section): a row moving there
-   *  does not fold out of this list. */
-  listedElsewhere?: ReadonlySet<string>;
+  /** What of a row folding out the owner does not list elsewhere now
+   *  (`useRowFold`'s `unlisted`). */
+  unlisted?: (item: T) => T | null;
   /**
    * The focus-group stops an item draws, when they are not just the item's
    * own key: a row with stops drawn inside it (its attached rows, an open
@@ -1131,7 +1131,7 @@ export function VirtualRows<T>({
   openKeys,
   isStandIn,
   query,
-  listedElsewhere,
+  unlisted,
   focusKeys,
   children,
 }: VirtualRowsProps<T>): ReactNode {
@@ -1141,7 +1141,7 @@ export function VirtualRows<T>({
     openKeys,
     isStandIn,
     query,
-    listedElsewhere,
+    unlisted,
   });
   const drawn = fold.items;
   const {

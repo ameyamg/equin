@@ -1386,6 +1386,9 @@ export interface DataViewRowEntry<TRow> {
   aggregateCount?: number;
   /** Collapsed members (aggregating only). */
   members?: readonly TRow[];
+  /** The members' keys, in `members` order (aggregating only): what the
+   *  entry stands for besides its own key (`listedEntries`). */
+  memberKeys?: readonly string[];
   /**
    * The entries attached beneath this one (`attach`), in order — each itself
    * possibly aggregated and carrying children of its own. Absent when none

@@ -95,7 +95,8 @@ export { windowsSurface } from "./internal/surface-windows";
 export { membersRead } from "./internal/members-read";
 export type { DataViewMembersRead } from "./internal/members-read";
 export { applySectionMove, applySectionMoves } from "./internal/section-move";
-export { listedEntryKeys } from "./internal/listed-entries";
+export { listedEntries } from "./internal/listed-entries";
+export type { ListedEntries } from "./internal/listed-entries";
 
 export type {
   LiveDataSource,

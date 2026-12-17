@@ -26,6 +26,7 @@ import {
   dataPart,
   foldGroupExpandKey,
   heldRowKeysProps,
+  type ListedEntries,
 } from "@plugins/primitives/plugins/data-view/core";
 import { foldLiftClass, foldLiftStyle } from "./fold-lift";
 import { OPEN_ROW_PIN } from "./open-row-top";
@@ -69,7 +70,7 @@ export function FoldRow({
   leadAlign,
   framed,
   query,
-  listedElsewhere,
+  listed,
   renderMember,
   membersRead: read,
   rowKey,
@@ -89,9 +90,9 @@ export function FoldRow({
   /** What the list's rows are a window of (`rowsQueryOf`): while it holds,
    *  a member leaving the open group folds away (`EntryMembers`). */
   query: string;
-  /** Keys the list draws as rows of their own: a member moving there is
-   *  not leaving. */
-  listedElsewhere: ReadonlySet<string>;
+  /** What the list draws now: a member moving elsewhere in it is not
+   *  leaving. */
+  listed: ListedEntries;
   renderMember: (member: DataViewRowEntry<unknown>) => ReactNode;
   /**
    * A headed fold (`FoldByHeadRule`), open: the value's own read
@@ -190,7 +191,7 @@ export function FoldRow({
           label={group.label}
           size={size}
           query={query}
-          listedElsewhere={listedElsewhere}
+          listed={listed}
           renderMember={renderMember}
           after={
             openAsView && group.more ? (

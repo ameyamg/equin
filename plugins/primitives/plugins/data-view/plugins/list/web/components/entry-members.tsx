@@ -15,7 +15,10 @@ import {
   type DataViewMembersRead,
   type DataViewRowEntry,
 } from "@plugins/primitives/plugins/data-view/web";
-import { dataPart } from "@plugins/primitives/plugins/data-view/core";
+import {
+  dataPart,
+  type ListedEntries,
+} from "@plugins/primitives/plugins/data-view/core";
 import { OutsideFocusGroup } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { useFoldMembers } from "./fold-members";
 
@@ -44,7 +47,7 @@ export function EntryMembers({
   label,
   size,
   query,
-  listedElsewhere,
+  listed,
   renderMember,
   after,
 }: {
@@ -65,15 +68,16 @@ export function EntryMembers({
   /** What the list's rows are a window of: while it holds, a member
    *  leaving folds away. */
   query: string;
-  /** Keys the list draws elsewhere: a member moving there is not leaving. */
-  listedElsewhere: ReadonlySet<string>;
+  /** What the list draws now: a member moving elsewhere in it is not
+   *  leaving (`useFoldMembers`). */
+  listed: ListedEntries;
   renderMember: (member: Entry) => ReactNode;
   after?: ReactNode;
 }): ReactNode {
   const folding = useFoldMembers(members ?? NO_MEMBERS, {
     open,
     query,
-    listedElsewhere,
+    listed,
   });
   return (
     <>

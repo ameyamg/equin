@@ -97,7 +97,7 @@ function List({
     openKeys,
     isStandIn: (s) => s.endsWith(":loading"),
     query,
-    listedElsewhere,
+    unlisted: listedElsewhere && ((s) => (listedElsewhere.has(s) ? null : s)),
   });
   return (
     <div {...fold.hostProps}>

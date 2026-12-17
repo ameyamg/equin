@@ -43,7 +43,7 @@ export interface RowFoldColumnProps<
   openKeys: O;
   isStandIn?: IsStandIn<T>;
   query?: string;
-  listedElsewhere?: ReadonlySet<string>;
+  unlisted?: (item: T) => T | null;
   /** Space between two rows. */
   gap: SpaceStep;
   /** The column's own box (padding, its place in its parent). */
@@ -68,7 +68,7 @@ export function RowFoldColumn<T, O extends ReadonlySet<string> | undefined>({
   openKeys,
   isStandIn,
   query,
-  listedElsewhere,
+  unlisted,
   gap,
   className,
   children,
@@ -79,7 +79,7 @@ export function RowFoldColumn<T, O extends ReadonlySet<string> | undefined>({
     openKeys,
     isStandIn,
     query,
-    listedElsewhere,
+    unlisted,
   };
   const fold = useRowFold(options);
   const disclosure =

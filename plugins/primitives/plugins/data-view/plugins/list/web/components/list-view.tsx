@@ -135,11 +135,12 @@ import {
 import {
   applySectionMove,
   applySectionMoves,
-  listedEntryKeys,
+  listedEntries,
   dataPart,
   foldGroupExpandKey,
   type DataViewFoldedRows,
   type LinkedHover,
+  type ListedEntries,
   type ViewSelection,
 } from "@plugins/primitives/plugins/data-view/core";
 import type {
@@ -873,9 +874,8 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
     () => paintedSequence(sections),
     [sections],
   );
-  // Every entry the list draws: its rows, and each open fold row's members.
-  // A fold row's member moving to one of them is not leaving the list
-  // (`FoldRow`'s `listedElsewhere`): drawn there, it must not fold here too.
+  // The rows drawn as entries of their own, and each open fold row's
+  // members: whether the open row and the selection's owner are on screen.
   const listedRows = new Set(
     sections.flatMap((section) =>
       section.entries.flatMap((e) => [
@@ -949,6 +949,14 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
           key: membersRead.key,
           entries: readEntries(membersRead.read, (row) => foldRowKey(row, 0)),
         };
+  // What the list draws now — every entry, attached row, fold row member
+  // and aggregate member, and an open headed fold's members from its own
+  // read — read ONCE: every copy a fold holds after it left (a row folding
+  // out, a section folding away, an open fold row's member) is drawn only
+  // through `listed.held`, so it never draws a key the list draws live
+  // (report-1797369717-ocsq8d). A drag's preview only moves rows, so the
+  // sections as given list the same keys.
+  const listed = listedEntries(sections, heldFoldMembers?.entries ?? []);
   const foldMembersOf = (
     entry: DataViewRowEntry<unknown>,
   ): readonly DataViewRowEntry<unknown>[] | null => {
@@ -1467,7 +1475,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
           leadAlign={config.leadAlign}
           framed={frame === "section"}
           query={foldQuery}
-          listedElsewhere={listedRows}
+          listed={listed}
           renderMember={(member) => renderEntry(member, group, true)}
           membersRead={
             open && membersRead?.key === foldGroup.valueKey
@@ -1576,7 +1584,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
               label="its members"
               size={rowSize}
               query={foldQuery}
-              listedElsewhere={listedRows}
+              listed={listed}
               renderMember={(member) => (
                 <ListEntry
                   config={memberRow}
@@ -1726,9 +1734,9 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
   const renderSection = (
     section: DataViewSection<unknown>,
     activeId: string | null,
-    // Every row the body lists, across sections: a row moving to another
-    // section is not leaving the view.
-    listed: ReadonlySet<string>,
+    // What the body lists, across sections: a row moving to another
+    // section is not leaving the view, and a held row draws nothing of it.
+    listed: ListedEntries,
   ): ReactNode => {
     const { entries, key: group } = section;
     const windowed = surfaceWindowed;
@@ -1781,7 +1789,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
               // A j / k step onto a row the window has not mounted.
               revealKey={stepRevealKey ?? detailRevealKey}
               query={foldQuery}
-              listedElsewhere={listed}
+              unlisted={listed.held}
               focusKeys={focusKeysOf}
             >
               {(entry, index, drawn) => framedEntry(entry, group, index, drawn)}
@@ -1796,7 +1804,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
               getKey={entryKey}
               openKeys={undefined}
               query={foldQuery}
-              listedElsewhere={listed}
+              unlisted={listed.held}
               gap="none"
             >
               {(entry, { index, drawn }) =>
@@ -1827,9 +1835,6 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
                 : { targetId: preview.targetId, zone: preview.zone }),
             },
           });
-    // Nested entries too: a row landing as another row's attached row or an
-    // open fold member is not leaving either.
-    const listed = listedEntryKeys(shown);
     // Ungrouped: the single implicit section renders headerless.
     return shown.length === 1 && shown[0]!.key === null ? (
       renderSection(shown[0]!, activeId, listed)

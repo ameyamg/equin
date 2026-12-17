@@ -860,9 +860,19 @@ header and body fold away as one block and the sections below slide:
 collapsing a parent is no departure). The list passes its `foldQuery`
 (not while a drag previews); without `query` (gallery, icons) a section
 leaving vanishes. The held section draws only the rows that left
-with it: a row now listed in another section (`listedEntryKeys`, core — nested
-entries included) lands there alone, never drawn twice (two focus stops of
-one key crashed the Queue, report-1797369717-ocsq8d).
+with it: a row now listed elsewhere lands there alone, never drawn twice.
+
+**What a fold holds is drawn through one listing (`listedEntries`, core).**
+Every copy a fold keeps after it left — a section folding away, a row folding
+out (`useRowFold`'s `unlisted`), an open fold row's member (the list's
+`useFoldMembers`) — is a snapshot, nested content included. The view's live
+sections are listed ONCE per render (entries, attached rows, fold members and
+aggregate members — `memberKeys`), and a held copy is drawn only as
+`listed.held(entry)` says: nothing when the view lists it (or any member of
+it), else without every attached row the view lists. Two focus stops of one
+key crashed the Queue four ways (report-1797369717-ocsq8d), the last a
+group's representative changing: its old row folded out of the Queue still
+drawing its attached rows while the group's new row drew them in Working.
 
 **Stacking.** Headers pin on `raised`; each section body is `isolate` (a row's
 own raised chrome never paints over a pinned header). So a dragged row would be
@@ -3741,6 +3751,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `ItemActionZone`
     - `LinkedHover`
     - `LinkedHoverChange`
+    - `ListedEntries`
     - `LiveCustomColumns`
     - `LiveDataSource`
     - `LiveDataSourceOf`
@@ -3824,7 +3835,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `isFoldLimit`
     - `isHostedToolbar`
     - `isSectionsToolbar`
-    - `listedEntryKeys`
+    - `listedEntries`
     - `membersRead`
     - `nextLinkedHover`
     - `optionDescendants`

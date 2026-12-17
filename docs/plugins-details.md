@@ -65054,6 +65054,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ItemActionZone`
           - `LinkedHover`
           - `LinkedHoverChange`
+          - `ListedEntries`
           - `LiveCustomColumns`
           - `LiveDataSource`
           - `LiveDataSourceOf`
@@ -65137,7 +65138,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `isFoldLimit`
           - `isHostedToolbar`
           - `isSectionsToolbar`
-          - `listedEntryKeys`
+          - `listedEntries`
           - `membersRead`
           - `nextLinkedHover`
           - `optionDescendants`

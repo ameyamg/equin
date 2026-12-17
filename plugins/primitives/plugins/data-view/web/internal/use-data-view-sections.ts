@@ -598,6 +598,7 @@ export function aggregateSections<TRow>(
         key: entries[0]!.key,
         aggregateCount: members.length,
         members,
+        memberKeys: entries.map((e) => e.key),
       };
     }
     const unloaded = section.count.n - section.entries.length;
