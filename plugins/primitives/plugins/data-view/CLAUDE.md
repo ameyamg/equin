@@ -2335,7 +2335,9 @@ Behaviour:
 
 - **Drag**: carries the `rowSelection` set when the grabbed row is in it. Nested table
   only, never beside `hierarchy.onMove` (throws).
-- **Placement**: `"into"` rings the accepting row (`DROP_TARGET_RING`); `"between"`
+- **Placement**: `"into"` rings the accepting row — `<DropRing />` as the last child
+  of a wrapper round the row (list), `DROP_TARGET_RING` on a row that is its own
+  box (nested table); `"between"`
   draws `DropInsertLine` in the nearer gap, never a ring. List takes either; nested
   table `into`.
 - **A gap has one spelling**: `useRowDnd` resolves a gap to `"after"` the row above
@@ -2360,7 +2362,9 @@ Plumbing:
 - `useRowDnd` (web barrel; per-view store read per row by `useRowDropState`, so a
   drag re-renders only the rows it crosses), `DropBackground`, `DropInsertLine`.
 - A new view spreads `dnd.rowProps(key, row)` on its ONE (`relative`) row element
-  and wraps sections in `DropBackground`.
+  and wraps sections in `DropBackground`. If that element wraps the drawn row (a
+  selected row's fill would cover a ring on the wrapper), its `"into"` ring is
+  `<DropRing />` inside it, not `DROP_TARGET_RING` on it.
 - Nested-table and tree-chrome rows are `select-none`.
 
 ## Row tone: a row can read as inactive
@@ -3286,7 +3290,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
-  - Uses: 206 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 207 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live` ×31
     - `primitives/css/ui-kit` ×20
     - `primitives/data-view/view-core` ×12
@@ -3340,6 +3344,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/css/pin.Pin`
     - `primitives/css/placeholder.Placeholder`
     - `primitives/css/rigid.rigidClass`
+    - `primitives/css/ring.Ring`
     - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/scroll.Scroll`
     - `primitives/css/surface.Surface`
@@ -3535,6 +3540,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DropBackground`
     - `DropInsertLine`
     - `dropOrderOf`
+    - `DropRing`
     - `EditableCell`
     - `EditableTreeLabel`
     - `EmptyStateCreators`

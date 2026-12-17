@@ -237,6 +237,7 @@ export type { SortController } from "./internal/use-sort-controller";
 export { pickPrimaryField } from "./internal/pick-primary-field";
 export { resolveBodyFields } from "./internal/resolve-body-fields";
 export { rowToneClass } from "./internal/row-tone";
+export { DropRing } from "./internal/drop-ring";
 export {
   DROP_TARGET_RING,
   DROP_TARGET_WASH,

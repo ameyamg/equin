@@ -704,6 +704,7 @@ export const browserHost = {
     "primitives.css.placeholder",
     "primitives.css.resizable",
     "primitives.css.rigid",
+    "primitives.css.ring",
     "primitives.css.row",
     "primitives.css.script-var",
     "primitives.css.scroll",

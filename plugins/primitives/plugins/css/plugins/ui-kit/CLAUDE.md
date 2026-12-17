@@ -142,10 +142,30 @@ A ring painted past an element's border — a zero-blur spread `box-shadow`
 `ring-offset-*` / `outline-*` widths, `shadow-[0_0_0_…]` — is cut by any
 clipping ancestor (a scroller, an `overflow: hidden` card or bar, a sheet) or
 an opaque sibling, and only shows once the element lands flush against that
-edge. Draw it inside: nothing for focus (the base ring; `focus-ring` only beside
-your own outline, `-within` / `-from` for a wrapper, `focus-border*` for a field),
-`state-ring(-thin)` + `outline-<colour>` for a state, and in a style or a
-stylesheet an `inset` shadow or an outline with a negative offset.
+edge. Draw it inside. Which primitive draws it depends on what the ring is
+around:
+
+1. **Its own box** — the box is what is marked (a selected or invalid control
+   or row, a scroller or a tree row under a drop — data-view's
+   `DROP_TARGET_RING`): nothing for focus (the base ring;
+   `focus-ring` only beside your own outline, `-within` / `-from` for a
+   wrapper, `focus-border*` for a field), `state-ring(-thin)` +
+   `outline-<colour>` for a state, and in a style or a stylesheet an `inset`
+   shadow or an outline with a negative offset.
+2. **Over content** — the box holds what is marked (a drop target around a row
+   or a section, a cover frame around an image, a selected token around its
+   thumbnail): `<Ring weight className="ring-<colour>">` from
+   [`css/ring`](../ring/CLAUDE.md), the box's last child — inside its edge and
+   over its children, which a ring on the box itself is not (a positioned
+   child filling the box paints over it). Data-view's `DropRing` (a wrapper
+   round a row or a section), the cover frame's hairline, the editor token's
+   selection ring and the desktop shelf's thumbnails draw it.
+3. **Halo** — a glow around something with no inside (a status dot, a knob, a
+   thin divider): no primitive yet; still vouched (below).
+
+Floating-panel edges are the other vouched kind left. The vouched rings, by
+shape, are listed in
+`research/2026-12-17-global-outside-ring-vouch-classification.md`.
 
 One classifier says what an outside ring is (`core/outside-ring.ts`:
 `ringLayerOf`, `outsideRingInBlock`, `outsideRingClass`, `outsideRingsInCss`),
@@ -859,9 +879,9 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `ui/tokens/chart` ×5
     - `ui/tokens/font-family` ×4
     - `ui/tokens/scrollbar --scrollbar-color`
-  - Imported by: 535 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 536 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×146
-    - `primitives` ×119
+    - `primitives` ×120
     - `conversations` ×55
     - `page` ×27
     - `debug` ×26

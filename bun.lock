@@ -7108,6 +7108,10 @@
       "name": "@equin/plugin-primitives-css-rigid",
       "version": "0.0.1",
     },
+    "plugins/primitives/plugins/css/plugins/ring": {
+      "name": "@equin/plugin-primitives-css-ring",
+      "version": "0.0.1",
+    },
     "plugins/primitives/plugins/css/plugins/row": {
       "name": "@equin/plugin-primitives-css-row",
       "version": "0.0.1",
@@ -12636,6 +12640,8 @@
     "@equin/plugin-primitives-css-resizable": ["@equin/plugin-primitives-css-resizable@workspace:plugins/primitives/plugins/css/plugins/resizable"],
 
     "@equin/plugin-primitives-css-rigid": ["@equin/plugin-primitives-css-rigid@workspace:plugins/primitives/plugins/css/plugins/rigid"],
+
+    "@equin/plugin-primitives-css-ring": ["@equin/plugin-primitives-css-ring@workspace:plugins/primitives/plugins/css/plugins/ring"],
 
     "@equin/plugin-primitives-css-row": ["@equin/plugin-primitives-css-row@workspace:plugins/primitives/plugins/css/plugins/row"],
 

@@ -3,6 +3,7 @@ import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Clip } from "@plugins/primitives/plugins/css/plugins/clip/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
+import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { offscreenSkipClass } from "@plugins/primitives/plugins/virtual-rows/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import type { AssetPath } from "@plugins/infra/plugins/endpoints/core";
@@ -195,15 +196,14 @@ export function CoverFrame({
         <Layer className={CONTENT[size]}>{content.node}</Layer>
       )}
       {size === "sheet" ? null : (
-        <Layer
-        decorative
-        // The hairline is drawn OVER the content (an inset ring on the frame
-        // itself would paint under an opaque image), on the frame's own
-        // corners — inherited, so a caller's radius (the soft table's thumb)
-        // rounds the ring too.
-        // On the card's hover it takes `coverRingHover` (default the resting
-        // ink, so it does not change).
-        className="rounded-inherit ring-1 ring-inset ring-cover-ring transition-colors group-hover/cover:ring-cover-ring-hover"
+        // The hairline, over the picture (an outline on the frame itself
+        // would paint under an opaque image), on the frame's own corners —
+        // inherited, so a caller's radius (the soft table's thumb) rounds it
+        // too. On the card's hover it takes `coverRingHover` (default the
+        // resting ink, so it does not change).
+        <Ring
+          weight="thin"
+          className="ring-cover-ring transition-shadow group-hover/cover:ring-cover-ring-hover group-data-[cover-held=true]/cover:ring-cover-ring-hover"
         />
       )}
       {children}

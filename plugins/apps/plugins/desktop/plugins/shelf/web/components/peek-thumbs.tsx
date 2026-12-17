@@ -1,4 +1,5 @@
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
@@ -162,15 +163,7 @@ function Thumb({
           </Center>
         </button>
       </Line>
-      <div
-        // eslint-disable-next-line ui-kit/no-outside-ring -- the focused peek thumbnail's ring: the peek strip has room around each thumbnail and does not clip (measured in the app)
-        className={cn(
-          "relative rounded-md bg-card",
-          focused
-            ? "shadow-[0_0_0_2px_var(--primary),0_2px_6px_rgba(0,0,0,0.08)]"
-            : "shadow-[0_0_0_0.5px_var(--input),0_2px_6px_rgba(0,0,0,0.08)]",
-        )}
-      >
+      <div className="relative rounded-md bg-card shadow-[0_2px_6px_rgba(0,0,0,0.08)]">
         <div className={snapshotClip}>
           <WindowSnapshot window={w} maxW={THUMB_MAX_W} maxH={THUMB_MAX_H} />
         </div>
@@ -184,6 +177,13 @@ function Thumb({
               </span>
             </Center>
           </Layer>
+        )}
+        {/* Its edge, over the snapshot: the focused thumbnail's ring, else a
+            hairline. */}
+        {focused ? (
+          <Ring weight="regular" className="ring-primary" />
+        ) : (
+          <Ring weight="hairline" className="ring-input" />
         )}
       </div>
     </div>

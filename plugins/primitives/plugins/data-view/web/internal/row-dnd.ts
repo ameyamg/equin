@@ -111,10 +111,11 @@ export interface RowDnd<TRow> {
   isWithin: (key: string, ancestor: string) => boolean;
 }
 
-/** The highlight of an accepting drop target (the drop-into ring a tree row
- *  shows under a drag). */
-// eslint-disable-next-line ui-kit/no-outside-ring -- a drop-into row is inset from its scroller and card-framed lists take no drops (checked whole by task-1796415288-bnt37m); drawn inside, a selected or hovered row's own fill would hide it
-export const DROP_TARGET_RING = "ring-1 ring-primary/40";
+/** The highlight of an accepting drop target that is its OWN box (a tree
+ *  row, a scroller): an outline inside its edge, so nothing around it can cut
+ *  it. A box AROUND other content draws `<DropRing />` instead — a row filling
+ *  it would hide this one. Keep the two in one colour. */
+export const DROP_TARGET_RING = "state-ring-thin outline-primary/40";
 
 /** The wash over the rows inside a folder a drop goes into, so the whole
  *  folder reads as the target, not just its row. */

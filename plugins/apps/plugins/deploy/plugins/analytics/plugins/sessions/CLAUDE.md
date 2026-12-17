@@ -210,7 +210,7 @@ Mockup: `proto-1794566734-a58es0`.
     - `Pane.Register` "deploy-session-replay"
     - `SiteTabs.View` "Sessions" → `SessionsSection`
     - `sources` "Visits" → `VisitsSource`
-  - Uses: 64 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 65 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×9
     - `primitives/css/ui-kit` ×6
     - `primitives/pane` ×6
@@ -233,6 +233,7 @@ Mockup: `proto-1794566734-a58es0`.
     - `primitives/css/layer.Layer`
     - `primitives/css/line.Line`
     - `primitives/css/pin.Pin`
+    - `primitives/css/ring.Ring`
     - `primitives/css/scroll.Scroll`
     - `primitives/css/surface.Surface`
     - `primitives/css/text.Text`

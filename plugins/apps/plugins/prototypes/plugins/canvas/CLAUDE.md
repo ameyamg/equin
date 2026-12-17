@@ -517,7 +517,7 @@ navigation, so it starts from nothing remembered.
     - `PrototypeFrameActions` "close" → `CloseFrameAction`
     - `PrototypeVersionActions` "compare" → `CompareVersionAction`
     - `PrototypeVersionActions` "open-conversation" → `OpenVersionConversation`
-  - Uses: 108 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 109 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×17
     - `primitives/data-view` ×6
     - `infra/endpoints` ×5
@@ -552,6 +552,7 @@ navigation, so it starts from nothing remembered.
     - `primitives/css/motion.useEnterMotion`
     - `primitives/css/pin.Pin`
     - `primitives/css/rigid.rigidClass`
+    - `primitives/css/ring.Ring`
     - `primitives/css/row.Row`
     - `primitives/css/scroll.Scroll`
     - `primitives/css/slider.Slider`

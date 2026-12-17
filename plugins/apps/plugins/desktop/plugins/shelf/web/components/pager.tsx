@@ -1,4 +1,5 @@
 import type { MouseEvent, PointerEvent } from "react";
+import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
@@ -97,11 +98,11 @@ export function Pager({
                 onDesktopMenu(d.id, e.currentTarget);
               }}
               style={{ width: MINI_W, height: miniH }}
-              // eslint-disable-next-line layout/no-adhoc-layout, radius/no-adhoc-radius, ui-kit/no-outside-ring -- the mini-desktop clips its window rects; the mockup's 5px corner sits between the radius steps. Its ring: the active mini-desktop's ring: the pager row has room around each mini and neither scrolls nor clips (measured in the app)
+              // eslint-disable-next-line layout/no-adhoc-layout, radius/no-adhoc-radius -- the mini-desktop clips its window rects; the mockup's 5px corner sits between the radius steps
               className={cn(
                 "relative block overflow-hidden rounded-[5px] transition-[box-shadow,transform] duration-150",
                 active
-                  ? "bg-primary/10 shadow-[0_0_0_1.5px_var(--primary)]"
+                  ? "bg-primary/10"
                   : "bg-foreground/9 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_12%,transparent)] hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_30%,transparent)]",
               )}
             >
@@ -138,6 +139,15 @@ export function Pager({
                   );
                 })
               )}
+              {/* The active mini's ring, over its window rects (which reach
+                  its edge); it fades in and out with the active state. */}
+              <Ring
+                weight="medium"
+                className={cn(
+                  "transition-shadow duration-150",
+                  active ? "ring-primary" : "ring-transparent",
+                )}
+              />
             </button>
             {desktops.length > 1 && (
               <button

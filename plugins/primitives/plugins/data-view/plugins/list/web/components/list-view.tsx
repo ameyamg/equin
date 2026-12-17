@@ -45,7 +45,7 @@ import {
 } from "@plugins/primitives/plugins/collapsible/web";
 import {
   CoverFrame,
-  DROP_TARGET_RING,
+  DropRing,
   DROP_TARGET_WASH,
   DropBackground,
   DropInsertLine,
@@ -473,11 +473,9 @@ function DropRow({
 }): ReactNode {
   const over = useRowDropState(dnd, rowKey);
   return (
-    <div
-      {...dnd.rowProps(rowKey, row)}
-      className={cn("relative rounded-md", over === "into" && DROP_TARGET_RING)}
-    >
+    <div {...dnd.rowProps(rowKey, row)} className="relative rounded-md">
       {children}
+      {over === "into" ? <DropRing /> : null}
       {over === "before" || over === "after" ? (
         <DropInsertLine at={over} />
       ) : null}
@@ -1970,12 +1968,10 @@ function DroppableEmptyBand({ group }: { group: string }): ReactNode {
     <div
       ref={ref}
       data-group-drop={group}
-      className={cn(
-        "rounded-md",
-        isOver && [DROP_TARGET_WASH, DROP_TARGET_RING],
-      )}
+      className={cn("relative rounded-md", isOver && DROP_TARGET_WASH)}
     >
       <EmptyBandText over={isOver} />
+      {isOver ? <DropRing /> : null}
     </div>
   );
 }

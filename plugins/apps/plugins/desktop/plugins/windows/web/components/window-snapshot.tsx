@@ -114,8 +114,11 @@ export function WindowSnapshot({
       ref={host}
       // Names a window picture (the fullscreen-switch profile's peek probe).
       data-window-snapshot=""
+      // `isolate`: the clone keeps the window's own z-index (and its parts
+      // theirs); a picture must not stack above what is drawn over it — the
+      // thumbnail's ring (`<Ring>`), a badge.
       // eslint-disable-next-line layout/no-adhoc-layout -- a scaled clone's clip box: the clone is absolutely positioned and transformed, so the box is sized to the scaled window by hand
-      className="relative overflow-hidden"
+      className="relative isolate overflow-hidden"
       style={
         box
           ? {

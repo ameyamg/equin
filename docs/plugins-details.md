@@ -2556,7 +2556,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `Pane.Register` "deploy-session-replay"
                   - `SiteTabs.View` "Sessions" → `SessionsSection`
                   - `sources` "Visits" → `VisitsSource`
-                - Uses: 64 symbols — full list in [`plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md)
+                - Uses: 65 symbols — full list in [`plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md)
                   - `primitives/data-view` ×9
                   - `primitives/css/ui-kit` ×6
                   - `primitives/pane` ×6
@@ -2579,6 +2579,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/layer.Layer`
                   - `primitives/css/line.Line`
                   - `primitives/css/pin.Pin`
+                  - `primitives/css/ring.Ring`
                   - `primitives/css/scroll.Scroll`
                   - `primitives/css/surface.Surface`
                   - `primitives/css/text.Text`
@@ -5851,7 +5852,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`shelf`** — The desktop's bottom shelf: a centred dock with the launcher button, the pinned apps and the running ones (grouped per app, with window pips, hover thumbnails and a right-click app menu), and the tray — the pager's mini-desktops with their desktop previews, the overview button and the clock. Reserves the desktop's bottom work area and is where windows minimise to.
           - Web:
             - Contributes: `Desktop.Overlay` "Desktop overlay" → `Shelf`
-            - Uses: 46 symbols — full list in [`plugins/apps/plugins/desktop/plugins/shelf/REFERENCE.md`](../plugins/apps/plugins/desktop/plugins/shelf/REFERENCE.md)
+            - Uses: 47 symbols — full list in [`plugins/apps/plugins/desktop/plugins/shelf/REFERENCE.md`](../plugins/apps/plugins/desktop/plugins/shelf/REFERENCE.md)
               - `apps/desktop/windows` ×14
               - `primitives/css/ui-kit` ×4
               - `apps-core` ×3
@@ -5869,6 +5870,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/line.Line`
               - `primitives/css/pin.Pin`
               - `primitives/css/rigid.rigidClass`
+              - `primitives/css/ring.Ring`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/dom/element-size.useElementSize`
@@ -14099,7 +14101,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PrototypeFrameActions` "close" → `CloseFrameAction`
               - `PrototypeVersionActions` "compare" → `CompareVersionAction`
               - `PrototypeVersionActions` "open-conversation" → `OpenVersionConversation`
-            - Uses: 108 symbols — full list in [`plugins/apps/plugins/prototypes/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/prototypes/plugins/canvas/REFERENCE.md)
+            - Uses: 109 symbols — full list in [`plugins/apps/plugins/prototypes/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/prototypes/plugins/canvas/REFERENCE.md)
               - `primitives/css/ui-kit` ×17
               - `primitives/data-view` ×6
               - `infra/endpoints` ×5
@@ -14134,6 +14136,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/motion.useEnterMotion`
               - `primitives/css/pin.Pin`
               - `primitives/css/rigid.rigidClass`
+              - `primitives/css/ring.Ring`
               - `primitives/css/row.Row`
               - `primitives/css/scroll.Scroll`
               - `primitives/css/slider.Slider`
@@ -63270,6 +63273,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `reorder/node-types/header`
               - `search/find-in-surface`
               - `stats/commits`
+        - **`ring`** — The over-content ring: <Ring> is a ring drawn inside a positioned box and over its children (a drop target around rows, a cover frame around an image), on the box's own corners — so nothing around the box can cut it and nothing inside can hide it.
+          - Web:
+            - Uses:
+              - `primitives/css/layer.Layer`
+              - `primitives/css/ui-kit.cn`
+            - Exports (types):
+              - `RingProps`
+              - `RingWeight`
+            - Exports (values): `Ring`
+          - Cross-plugin:
+            - Imported by:
+              - `apps/deploy/analytics/sessions`
+              - `apps/desktop/shelf`
+              - `apps/prototypes/canvas`
+              - `primitives/data-view`
+              - `primitives/text-editor/token-extension/node`
         - **`row`** — Generic interactive row primitive (list, menu, nav, tree, and collapsible section-header rows) with a sanctioned home so ad-hoc rounded+padded interactive markup routes through one primitive.
           - Web:
             - Uses:
@@ -64255,9 +64274,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 535 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Imported by: 536 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `apps` ×146
-              - `primitives` ×119
+              - `primitives` ×120
               - `conversations` ×55
               - `page` ×27
               - `debug` ×26
@@ -64589,7 +64608,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 206 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 207 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×12
@@ -64643,6 +64662,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/pin.Pin`
           - `primitives/css/placeholder.Placeholder`
           - `primitives/css/rigid.rigidClass`
+          - `primitives/css/ring.Ring`
           - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/scroll.Scroll`
           - `primitives/css/surface.Surface`
@@ -64838,6 +64858,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DropBackground`
           - `DropInsertLine`
           - `dropOrderOf`
+          - `DropRing`
           - `EditableCell`
           - `EditableTreeLabel`
           - `EmptyStateCreators`
@@ -72046,8 +72067,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Uses:
                   - `primitives/css/center.Center`
                   - `primitives/css/inline.Inline`
-                  - `primitives/css/layer.Layer`
                   - `primitives/css/pin.Pin`
+                  - `primitives/css/ring.Ring`
                   - `primitives/css/ui-kit.cn`
                   - `primitives/hover-reveal.hoverRevealGroup`
                   - `primitives/hover-reveal.hoverRevealTargetWithGroupFocus`

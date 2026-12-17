@@ -1,4 +1,5 @@
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
+import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import {
@@ -46,8 +47,8 @@ export function DesktopPreview({
         <Text tone="faint">{summary}</Text>
       </div>
       <div
-        // eslint-disable-next-line layout/no-adhoc-layout, ui-kit/no-outside-ring -- the miniature clips the wallpaper and the scaled windows to its rounded corner. Its ring: the desktop preview's 0.5px edge: the preview popover has room around the box and does not clip (measured in the app)
-        className="relative overflow-hidden rounded-lg shadow-[0_0_0_0.5px_var(--input)]"
+        // eslint-disable-next-line layout/no-adhoc-layout -- the miniature clips the wallpaper and the scaled windows to its rounded corner
+        className="relative overflow-hidden rounded-lg"
         style={{
           width: Math.round(desktopW * scale),
           height: Math.round(desktopH * scale),
@@ -84,6 +85,8 @@ export function DesktopPreview({
             );
           })
         )}
+        {/* The miniature's 0.5px edge, over the wallpaper and windows. */}
+        <Ring weight="hairline" className="ring-input" />
       </div>
     </div>
   );

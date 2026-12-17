@@ -12,7 +12,7 @@ import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
-import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
+import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import {
   hoverRevealGroup,
   hoverRevealTargetWithGroupFocus,
@@ -30,7 +30,7 @@ const closeIcon = symbol("close");
  * - **One object, never characters.** The browser paints no per-character
  *   highlight inside it (`select-none`); when the token is selected — on its
  *   own, or inside a text selection that spans it — the whole frame gets a
- *   ring. The ring is drawn on a layer ABOVE the content: a token whose content
+ *   ring. The ring is the over-content `<Ring>`, ABOVE the content: a token whose content
  *   is a positioned box (an image thumbnail's button) would cover anything
  *   painted on the frame itself. Copying the selection carries the node
  *   itself, so it pastes as the same token in any other editor.
@@ -72,16 +72,7 @@ export function TokenFrame({
       data-token-selected={selected || undefined}
     >
       {children}
-      {selected && (
-        // Last in DOM order, so it paints over a positioned child; never eats
-        // a click meant for the content beneath.
-        <Layer
-          as="span"
-          decorative
-          aria-hidden
-          className="rounded-md outline-2 outline-solid outline-ring -outline-offset-2"
-        />
-      )}
+      {selected && <Ring weight="regular" className="ring-ring" />}
       <Pin to="top-right" offset="2xs">
         <button
           type="button"

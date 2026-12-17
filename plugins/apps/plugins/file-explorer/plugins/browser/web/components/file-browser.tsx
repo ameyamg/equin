@@ -815,7 +815,7 @@ function Listing({ browser }: { browser: FileBrowserReady }): ReactNode {
             onPaste={onPaste}
             className={cn(
               "h-full part-inset-x-sm",
-              background.over && cn(DROP_TARGET_RING, "ring-inset"),
+              background.over && DROP_TARGET_RING,
             )}
           >
             {readers}

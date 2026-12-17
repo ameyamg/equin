@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
+import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import {
@@ -320,11 +321,10 @@ function Screen({
   const { canvas } = usePrototypeDetail();
   return (
     <div
-      // eslint-disable-next-line ui-kit/no-outside-ring -- the frame's edge on the canvas, beside its shadow: inside the box the frame's own page would cover it, and the canvas clips the frame and its edge together
       className={cn(
         "relative bg-background",
         GEOMETRY_MOTION,
-        !bare && [frameCorners(canvas.size), "shadow-2xl ring-1 ring-border"],
+        !bare && [frameCorners(canvas.size), "shadow-2xl"],
       )}
       style={{
         width: layout.width * layout.scale,
@@ -338,6 +338,9 @@ function Screen({
       }}
     >
       {children}
+      {/* The frame's edge, over its page (which would cover a ring drawn on
+          the frame itself). */}
+      {bare ? null : <Ring weight="thin" className="ring-border" />}
     </div>
   );
 }

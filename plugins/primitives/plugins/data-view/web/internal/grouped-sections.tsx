@@ -34,7 +34,8 @@ import {
   type RowFoldProps,
 } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import { DataViewGroupHeader } from "./group-header";
-import { DROP_TARGET_RING, DROP_TARGET_WASH } from "./row-dnd";
+import { DropRing } from "./drop-ring";
+import { DROP_TARGET_WASH } from "./row-dnd";
 import { NestedSectionIndent } from "./nested-section-indent";
 
 export interface GroupedSectionsProps {
@@ -510,12 +511,10 @@ function HeaderDropTarget({
     <div
       ref={ref}
       data-group-drop={group}
-      className={cn(
-        "rounded-md",
-        isOver && [DROP_TARGET_WASH, DROP_TARGET_RING],
-      )}
+      className={cn("relative rounded-md", isOver && DROP_TARGET_WASH)}
     >
       {children}
+      {isOver ? <DropRing /> : null}
     </div>
   );
 }
