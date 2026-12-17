@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import {
   paneThemeScope,
   usePaneTitle,
+  useSurfaceAppId,
   type MatchEntry,
 } from "@plugins/primitives/plugins/pane/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
@@ -21,6 +22,7 @@ interface CollapsedBarProps {
 
 export function CollapsedBar({ entry, onExpand, fadeIn }: CollapsedBarProps) {
   const ref = useRef<HTMLElement>(null);
+  const surfaceAppId = useSurfaceAppId();
   useLayoutEffect(() => {
     if (!fadeIn) return;
     ref.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
@@ -48,7 +50,7 @@ export function CollapsedBar({ entry, onExpand, fadeIn }: CollapsedBarProps) {
     <Theme
       ref={ref}
       as="button"
-      name={paneThemeScope(entry.pane)}
+      name={paneThemeScope(entry.pane, surfaceAppId)}
       surface="sunken"
       type="button"
       onClick={onExpand}

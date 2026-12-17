@@ -2,7 +2,10 @@ import { z } from "zod";
 import { liveValue } from "@plugins/network/plugins/live/core";
 import { wholeList } from "@plugins/packages/plugins/list-bound/core";
 import { AVATAR_COLOR_NAMES } from "@plugins/primitives/plugins/avatar/core";
-import { type AppRef } from "@plugins/primitives/plugins/pane/core";
+import {
+  memberBasePath,
+  type AppRef,
+} from "@plugins/primitives/plugins/pane/core";
 import type { SymbolRef } from "@plugins/ui/plugins/icons/core";
 
 // An app FAMILY: apps that are data, not code. A family is compiled once — its
@@ -102,7 +105,7 @@ export function familyMemberKey(
 
 /** A member's base path: one segment under its host's. */
 export function familyMemberPath(host: AppRef, key: string): string {
-  return `${host.basePath === "/" ? "" : host.basePath}/${key}`;
+  return memberBasePath(host, key);
 }
 
 /**

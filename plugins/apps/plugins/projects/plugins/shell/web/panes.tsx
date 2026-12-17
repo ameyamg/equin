@@ -37,7 +37,11 @@ function useResolveProject({ project }: { project: string }): ResolveResult {
 }
 
 /** The project's name, once read. */
-function useProjectTitle({ project }: { project: string }): string | undefined {
+export function useProjectTitle({
+  project,
+}: {
+  project: string;
+}): string | undefined {
   return foldResource(useLive(projectView, { project }), {
     loading: () => undefined,
     error: () => undefined,

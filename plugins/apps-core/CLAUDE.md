@@ -251,6 +251,7 @@ boot-critical value (`apps-core.family-members`).
     - `packages/list-bound.wholeList`
     - `primitives/avatar.AVATAR_COLOR_NAMES`
     - `primitives/pane.AppRef`
+    - `primitives/pane.memberBasePath`
   - Exports (types):
     - `AppDeclaration`
     - `AppEntry`

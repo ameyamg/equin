@@ -4,4 +4,9 @@ export {
   getProjectPlayFile,
   projectPlayDocument,
 } from "./play";
-export { projectsDebugRoute, projectDebugRoute } from "./routes";
+export {
+  projectAppRoute,
+  projectsDebugRoute,
+  projectDebugRoute,
+  projectsHomeRoute,
+} from "./routes";

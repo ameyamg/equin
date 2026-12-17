@@ -213,8 +213,8 @@ pane declares `chrome.keepMountedWhenCollapsed` (kept mounted, hidden).
 
 - Description: Miller-columns layout renderer. Maps the matched pane chain to a horizontal sequence of resizable, collapsible columns.
 - Web:
-  - Uses: 37 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/pane` ×12
+  - Uses: 38 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/pane` ×13
     - `primitives/dom/auto-scroll` ×3
     - `primitives/dom/web-storage` ×3
     - `primitives/hover-reveal` ×2

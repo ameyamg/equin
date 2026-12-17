@@ -3,7 +3,11 @@ import { PortalForwardProvider } from "@plugins/primitives/plugins/css/plugins/u
 import { appThemeScope } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import { Theme } from "@plugins/primitives/plugins/css/plugins/theme-boundary/web";
 import { KeepScrollScope } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
-import { usePaneInstanceKey, type PaneInternal } from "../pane";
+import {
+  usePaneInstanceKey,
+  useSurfaceAppId,
+  type PaneInternal,
+} from "../pane";
 import { PaneResolveGuard } from "./pane-resolve-guard";
 
 /**
@@ -20,7 +24,16 @@ import { PaneResolveGuard } from "./pane-resolve-guard";
  * `[data-theme-scope="app:<id>"]` block (centrally, one per registered app), and
  * an app that has not emits nothing and inherits `:root` as before.
  */
-export function paneThemeScope(pane: PaneInternal): string {
+export function paneThemeScope(
+  pane: PaneInternal,
+  surfaceAppId: string | undefined,
+): string {
+  // A family's members index belongs to whichever member it shows — the
+  // surface's app (the member, or the host while the member's path waits
+  // there): its `app` is the family's host, which no member wears.
+  if (pane.members !== undefined && surfaceAppId !== undefined) {
+    return appThemeScope(surfaceAppId);
+  }
   return appThemeScope(pane.app.id);
 }
 
@@ -75,10 +88,11 @@ interface PaneBoxProps {
  * — there is no exported way to paint a pane without its box.
  */
 export function PaneBox({ pane, params, className, style, ref }: PaneBoxProps) {
+  const surfaceAppId = useSurfaceAppId();
   return (
     <Theme
       ref={ref}
-      name={paneThemeScope(pane)}
+      name={paneThemeScope(pane, surfaceAppId)}
       surface="canvas"
       data-pane-id={pane.id}
       // `className` comes after the surface role inside `<Theme>`, so a pane's

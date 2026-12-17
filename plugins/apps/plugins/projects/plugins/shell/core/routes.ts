@@ -19,3 +19,18 @@ export const projectDebugRoute = defineRoute({
   segment: "project/:project",
   parent: projectsDebugRoute,
 });
+
+/** The projects host's bare root (`/projects`): no project is named. */
+export const projectsHomeRoute = defineRoute({
+  id: "projects-home",
+  segment: "",
+});
+
+/**
+ * A project app's page: the index of the project family's members, at the
+ * member's own base path (`/projects/<id>`) — no URL part of its own.
+ */
+export const projectAppRoute = defineRoute({
+  id: "project-app",
+  segment: "",
+});

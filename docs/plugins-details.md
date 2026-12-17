@@ -13945,6 +13945,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Projects.AppSection`
               - `projects-debug.actions`
               - `project-debug.actions`
+              - `projects-home.actions`
+              - `project-app.actions`
             - Slot contributors:
               - `Projects.Section` ← `apps.projects.commands`
               - `Projects.Section` ← `apps.projects.overview`
@@ -13954,19 +13956,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Projects.AppSection` ← `apps.projects.play`
               - `projects-debug.actions` ← `primitives.pane`
               - `project-debug.actions` ← `primitives.pane`
+              - `projects-home.actions` ← `primitives.pane`
+              - `project-app.actions` ← `primitives.pane`
             - Contributes:
               - `Apps.App` "Projects" → `ProjectsLayout`
               - `Apps.AppFamily` "project" → `ProjectsLayout`
+              - `Pane.Register` "project-app"
               - `Pane.Register` "project-debug"
               - `Pane.Register` "projects-debug"
+              - `Pane.Register` "projects-home"
               - `DebugApp.Sidebar` "Projects"
             - Uses: 26 symbols — full list in [`plugins/apps/plugins/projects/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/projects/plugins/shell/REFERENCE.md)
               - `primitives/pane` ×4
-              - `apps-core` ×3
               - `network/live/live-state` ×3
               - `primitives/data-view` ×3
+              - `apps-core` ×2
               - `apps/debug/shell.DebugApp`
               - `config_v2.useConfigResult`
+              - `layouts/full-pane.FullPane`
               - `network/live.useLive`
               - `primitives/app-shell.AppShellLayout`
               - `primitives/css/placeholder.Placeholder`
@@ -13995,10 +14002,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `getProjectPlayFile`
               - `PLAY_ENTRY_FILE`
               - `PROJECT_APP_FAMILY`
+              - `projectAppRoute`
               - `projectDebugRoute`
               - `projectPlayDocument`
               - `projectsApp`
               - `projectsDebugRoute`
+              - `projectsHomeRoute`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --muted-foreground`
@@ -14010,8 +14019,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/projects/play`
               - `apps/projects/runs`
               - `apps/projects/tasks`
-          - Exemptions:
-            - Exempts itself from: `surface-parts/no-part-pane-in-feature` — `web/components/projects-layout.tsx` (debt)
         - **`tasks`** — The Tasks card of a project's app: the open tasks (not done, not dropped) whose stated workspace is the project's repository — read live off the task tree through the exposed tasks_ext_workspace.project column, newest first, the most recent 100; a row opens the task.
           - Web:
             - Contributes: `Projects.Section` "tasks" → `TasksSection`
@@ -19562,6 +19569,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `packages/list-bound.wholeList`
       - `primitives/avatar.AVATAR_COLOR_NAMES`
       - `primitives/pane.AppRef`
+      - `primitives/pane.memberBasePath`
     - Exports (types):
       - `AppDeclaration`
       - `AppEntry`
@@ -52644,6 +52652,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/isle/shell`
           - `apps/jukebox/shell`
           - `apps/places/shell`
+          - `apps/projects/shell`
           - `apps/prototypes/shell`
           - `apps/sonata/shell`
           - `apps/website/shell`
@@ -52659,8 +52668,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `PaneLayoutHost`
     - **`miller`** — Miller-columns layout renderer. Maps the matched pane chain to a horizontal sequence of resizable, collapsible columns.
       - Web:
-        - Uses: 37 symbols — full list in [`plugins/layouts/plugins/miller/REFERENCE.md`](../plugins/layouts/plugins/miller/REFERENCE.md)
-          - `primitives/pane` ×12
+        - Uses: 38 symbols — full list in [`plugins/layouts/plugins/miller/REFERENCE.md`](../plugins/layouts/plugins/miller/REFERENCE.md)
+          - `primitives/pane` ×13
           - `primitives/dom/auto-scroll` ×3
           - `primitives/dom/web-storage` ×3
           - `primitives/hover-reveal` ×2
@@ -63630,7 +63639,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/pages` (13 debt)
               - `apps/places` (0 debt)
               - `apps/plugin-studio` (6 debt)
-              - `apps/projects/shell` (1 debt)
               - `apps/prototypes` (8 debt)
               - `apps/sonata` (35 debt)
               - `apps/website` (1 debt)
@@ -69569,7 +69577,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots: `Pane.Register`
         - Slot contributors: 119 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `Pane.Register` ×119
-        - Contributes: 158 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Contributes: 160 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `FileBrowserHeader` "title" → `PaneTitleItem`
           - `FilePreviewHeader` "title" → `PaneTitleItem`
           - `SlotRender.ListMiddleware`
@@ -69675,8 +69683,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `privileged-access-pane.actions` "title" → `PaneTitleItem`
           - `privilegedGrantPane.Actions` "title" → `PaneTitleItem`
           - `profilingPane.Actions` "title" → `PaneTitleItem`
+          - `project-app.actions` "title" → `PaneTitleItem`
           - `project-debug.actions` "title" → `PaneTitleItem`
           - `projects-debug.actions` "title" → `PaneTitleItem`
+          - `projects-home.actions` "title" → `PaneTitleItem`
           - `prototypeDetailPane.Actions` "title" → `PaneTitleItem`
           - `prototypes-present.actions` "title" → `PaneTitleItem`
           - `prototypesGalleryColumnPane.Actions` "title" → `PaneTitleItem`
@@ -69970,6 +69980,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `isKeyedOnlySegment`
           - `joinBasePath`
           - `joinUrlParts`
+          - `memberBasePath`
           - `MissingRouteParamError`
           - `movedAppPath`
           - `normalizeRoutePath`
@@ -72662,8 +72673,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 357 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×357
+    - Contributes: 359 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×359
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -72689,8 +72700,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 356 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×356
+    - Contributes: 358 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×358
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:

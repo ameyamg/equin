@@ -881,6 +881,16 @@ export function joinBasePath(basePath: string, appUrl: string): string {
   return base + appUrl;
 }
 
+/**
+ * The base path of an app MEMBER of the family hosted by `host`: one segment
+ * under the host's (`/projects` + `game` → `/projects/game`). The one
+ * derivation, read by apps-core when it makes a member's app and by the pane
+ * router when it finds a member's index pane (`Pane.defineMembersIndex`).
+ */
+export function memberBasePath(host: AppRef, key: string): string {
+  return `${host.basePath === "/" ? "" : host.basePath}/${key}`;
+}
+
 /** The names a segment declares — required, optional, wildcard and keyed alike. */
 export function segmentParamNames(segment: string): string[] {
   return [

@@ -10,6 +10,7 @@ export {
   isKeyedOnlySegment,
   joinBasePath,
   joinUrlParts,
+  memberBasePath,
   MissingRouteParamError,
   movedAppPath,
   normalizeRoutePath,

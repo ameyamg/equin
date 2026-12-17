@@ -252,6 +252,9 @@ export function parsePropsBlock(body: string): Record<string, string> {
 
 const ROUTE_MARKER = "defineRoute";
 const PANE_MARKER = "Pane.define";
+// An app family's members index (`Pane.defineMembersIndex({ route, … })`):
+// the same declaration shape under its own name.
+const MEMBERS_INDEX_MARKER = "Pane.defineMembersIndex";
 
 /** `const <VarName> = ` immediately before a call identifier. Anchored, non-global. */
 const DECL_RE = /(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*$/;
@@ -484,7 +487,10 @@ export function paneDeclarationsIn(
   const out: PaneDeclaration[] = [];
   if (!src.includes(PANE_MARKER)) return out;
   const masked = maskSource(src);
-  const spans = markerCallSpans(masked, PANE_MARKER);
+  const spans = [
+    ...markerCallSpans(masked, PANE_MARKER),
+    ...markerCallSpans(masked, MEMBERS_INDEX_MARKER),
+  ].sort((a, b) => a.identifier - b.identifier);
   if (spans.length === 0) return out;
   const imports = parseImports(src);
   for (const span of spans) {

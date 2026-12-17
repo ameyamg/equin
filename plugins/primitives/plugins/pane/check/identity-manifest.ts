@@ -84,6 +84,13 @@ export interface PaneIdentity {
   segment: string;
   appIndex: boolean;
   /**
+   * Present (`true`) on an app family's members index
+   * (`Pane.defineMembersIndex`): it answers every member's base path rather
+   * than its app's bare root, so turning one into the other is an identity
+   * change. Absent on every other pane.
+   */
+  membersIndex?: true;
+  /**
    * The DIRECT parent route's id, or null for a parentless route. One hop, not
    * the ancestor chain: the chain is a derived walk, and recording it would
    * restate every ancestor's identity in every descendant's row, so one edit
@@ -110,6 +117,7 @@ function regenCommand(root: string): string {
 // `Pane.define` and the route file only `defineRoute`. A candidate set built
 // from either token alone would be missing one half of those.
 const GREP_ARG = "defineRoute|Pane\\.define";
+// (`Pane.defineMembersIndex` contains `Pane.define`, so it is found too.)
 
 // Tests are excluded on both spellings: they register throwaway panes that never
 // ship, and a fixture pane in the manifest would make every suite edit an
@@ -143,14 +151,25 @@ function isDefineRouteCall(ts: typeof TS, node: TS.CallExpression): boolean {
 // `Pane.define({ … })` — the only spelling that mints a pane. Generic arguments
 // (`Pane.define<Params>({ … })`) leave the callee untouched, so they are read
 // the same way.
-function isPaneDefineCall(ts: typeof TS, node: TS.CallExpression): boolean {
+//
+// `Pane.defineMembersIndex({ … })` is the other: an app family's members
+// index, an index pane by construction (it takes no `appIndex`), so it is
+// read as one — losing it would leave every member's bare root empty.
+function paneDefineKind(
+  ts: typeof TS,
+  node: TS.CallExpression,
+): "define" | "members-index" | null {
   const callee = node.expression;
-  return (
-    ts.isPropertyAccessExpression(callee) &&
-    ts.isIdentifier(callee.expression) &&
-    callee.expression.text === "Pane" &&
-    callee.name.text === "define"
-  );
+  if (
+    !ts.isPropertyAccessExpression(callee) ||
+    !ts.isIdentifier(callee.expression) ||
+    callee.expression.text !== "Pane"
+  ) {
+    return null;
+  }
+  if (callee.name.text === "define") return "define";
+  if (callee.name.text === "defineMembersIndex") return "members-index";
+  return null;
 }
 
 /** What a `defineRoute({ … })` object literal says, before any cross-file join. */
@@ -183,6 +202,7 @@ interface PaneSite {
   line: number;
   route: TS.Expression;
   appIndex: boolean;
+  membersIndex: boolean;
 }
 
 /** Everything one source file contributes, plus the scope a name resolves in. */
@@ -325,7 +345,10 @@ function scanFile(
       });
     }
 
-    if (ts.isCallExpression(node) && isPaneDefineCall(ts, node)) {
+    const defineKind = ts.isCallExpression(node)
+      ? paneDefineKind(ts, node)
+      : null;
+    if (ts.isCallExpression(node) && defineKind !== null) {
       const obj = objectArg(ts, node);
       if (obj === null) {
         problems.push(
@@ -334,7 +357,7 @@ function scanFile(
         );
       } else {
         let route: TS.Expression | null = null;
-        let appIndex = false;
+        let appIndex = defineKind === "members-index";
         let appIndexBroken = false;
         let spread = false;
         for (const prop of obj.properties) {
@@ -380,7 +403,13 @@ function scanFile(
               `readable identity`,
           );
         } else {
-          scan.panes.push({ file, line: lineOf(node), route, appIndex });
+          scan.panes.push({
+            file,
+            line: lineOf(node),
+            route,
+            appIndex,
+            membersIndex: defineKind === "members-index",
+          });
         }
       }
     }
@@ -642,6 +671,7 @@ export async function scanPaneIdentities(repo: RepoFiles): Promise<PaneScan> {
         paneId: read.id,
         segment: read.segment,
         appIndex: site.appIndex,
+        ...(site.membersIndex && { membersIndex: true as const }),
         parent,
       });
     }
@@ -670,6 +700,7 @@ function serializeSnapshot(panes: PaneIdentity[]): string {
     paneId: p.paneId,
     segment: p.segment,
     appIndex: p.appIndex,
+    ...(p.membersIndex === true && { membersIndex: true }),
     parent: p.parent,
   }));
   return `${JSON.stringify({ panes: sorted }, null, 2)}\n`;
@@ -687,6 +718,7 @@ function isPaneIdentity(value: unknown): value is PaneIdentity {
     typeof v.paneId === "string" &&
     typeof v.segment === "string" &&
     typeof v.appIndex === "boolean" &&
+    (v.membersIndex === undefined || v.membersIndex === true) &&
     (v.parent === null || typeof v.parent === "string")
   );
 }
@@ -723,7 +755,8 @@ function readSnapshot(text: string): Resolved<PaneIdentity[]> {
 
 function describeIdentity(p: PaneIdentity): string {
   const parent = p.parent === null ? "no parent" : `parent "${p.parent}"`;
-  return `segment "${p.segment}", appIndex ${p.appIndex}, ${parent}`;
+  const members = p.membersIndex === true ? ", members index" : "";
+  return `segment "${p.segment}", appIndex ${p.appIndex}${members}, ${parent}`;
 }
 
 function describeChange(before: PaneIdentity, after: PaneIdentity): string {
@@ -733,6 +766,13 @@ function describeChange(before: PaneIdentity, after: PaneIdentity): string {
   }
   if (before.appIndex !== after.appIndex) {
     parts.push(`appIndex ${before.appIndex} → ${after.appIndex}`);
+  }
+  if (before.membersIndex !== after.membersIndex) {
+    parts.push(
+      before.membersIndex === true
+        ? "members index → app index"
+        : "app index → members index",
+    );
   }
   if (before.parent !== after.parent) {
     parts.push(`parent ${before.parent ?? "null"} → ${after.parent ?? "null"}`);

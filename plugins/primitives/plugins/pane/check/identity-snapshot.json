@@ -727,6 +727,13 @@
       "parent": "privileged-access"
     },
     {
+      "paneId": "project-app",
+      "segment": "",
+      "appIndex": true,
+      "membersIndex": true,
+      "parent": null
+    },
+    {
       "paneId": "project-debug",
       "segment": "project/:project",
       "appIndex": false,
@@ -736,6 +743,12 @@
       "paneId": "projects-debug",
       "segment": "projects",
       "appIndex": false,
+      "parent": null
+    },
+    {
+      "paneId": "projects-home",
+      "segment": "",
+      "appIndex": true,
       "parent": null
     },
     {

@@ -909,6 +909,31 @@ with an empty route.
   URL part. At most one column per index, same app (registry sync). Without
   one, a push from the index replaces it (a landing pane).
 
+### An app family's members index (`Pane.defineMembersIndex`)
+
+An app family's members (apps-core `Apps.AppFamily`: apps that are data,
+`/projects/<id>`) are known only at run time, so no `Pane.define({ app })` can
+name one. `Pane.defineMembersIndex({ route, app: host, members: "project", … })`
+is the index pane of every app one segment under `host`
+(`memberBasePath(host, key)`, pane/core — the same derivation apps-core gives
+a member's base path):
+
+- each member's bare root resolves to it, handed the key as its one param
+  (`useParams()` → `{ project }`; `title.useText` and `useResolve` get it
+  too) — so a member's page is a real pane: header, title, tab title;
+- the host keeps an `appIndex` pane of its own for its bare root (the two
+  are told apart by registry sync);
+- the host's surface on a member's path (the tab of a member not read yet,
+  or gone, waits on its host with the URL pending) draws the same pane, so
+  the page says what is missing; the URL stays pending, so the tab moves to
+  the member once it is known;
+- its route has no URL part at all (`segment: ""`, no keyed params, no
+  parent); a root open names the member and lands on its base path.
+- `link(host, { project })` is the member's base path; `useSetParams` throws
+  (the param is the address — open the other member); a host at `/` is
+  refused at registry sync (every app would be a member);
+- it wears the surface app's theme scope (the member's), not its host's.
+
 ### Pinned index (`pinned`) and peeks (`peek`)
 
 Whether the index pane stands to the left of the route's head is ONE rule,
@@ -977,7 +1002,7 @@ out of the way: **what it opens takes its column**.
   - Slots: `Pane.Register`
   - Slot contributors: 119 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `Pane.Register` ×119
-  - Contributes: 158 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+  - Contributes: 160 contributions — full list in [REFERENCE.md](./REFERENCE.md)
     - `FileBrowserHeader` "title" → `PaneTitleItem`
     - `FilePreviewHeader` "title" → `PaneTitleItem`
     - `SlotRender.ListMiddleware`
@@ -1083,8 +1108,10 @@ out of the way: **what it opens takes its column**.
     - `privileged-access-pane.actions` "title" → `PaneTitleItem`
     - `privilegedGrantPane.Actions` "title" → `PaneTitleItem`
     - `profilingPane.Actions` "title" → `PaneTitleItem`
+    - `project-app.actions` "title" → `PaneTitleItem`
     - `project-debug.actions` "title" → `PaneTitleItem`
     - `projects-debug.actions` "title" → `PaneTitleItem`
+    - `projects-home.actions` "title" → `PaneTitleItem`
     - `prototypeDetailPane.Actions` "title" → `PaneTitleItem`
     - `prototypes-present.actions` "title" → `PaneTitleItem`
     - `prototypesGalleryColumnPane.Actions` "title" → `PaneTitleItem`
@@ -1378,6 +1405,7 @@ out of the way: **what it opens takes its column**.
     - `isKeyedOnlySegment`
     - `joinBasePath`
     - `joinUrlParts`
+    - `memberBasePath`
     - `MissingRouteParamError`
     - `movedAppPath`
     - `normalizeRoutePath`

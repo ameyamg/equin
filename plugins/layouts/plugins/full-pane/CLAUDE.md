@@ -90,6 +90,7 @@ declared on the pane.**
     - `apps/isle/shell`
     - `apps/jukebox/shell`
     - `apps/places/shell`
+    - `apps/projects/shell`
     - `apps/prototypes/shell`
     - `apps/sonata/shell`
     - `apps/website/shell`

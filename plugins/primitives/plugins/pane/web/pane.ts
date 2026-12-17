@@ -25,6 +25,7 @@ import {
   indexKeyedSuffix,
   isKeyedOnlySegment,
   joinBasePath,
+  memberBasePath,
   joinUrlParts,
   MissingRouteParamError,
   normalizeRoutePath,
@@ -408,6 +409,17 @@ export interface PaneInternal {
    * Mandatory: an omission is not a decision, so there is nothing to omit.
    */
   app: AppRef;
+  /**
+   * Set on the index pane of an app FAMILY's members (`Pane.defineMembersIndex`): {@link app} is the family's host, and this pane is the index of
+   * every app one segment under it (`memberBasePath`) — apps that are data,
+   * known only at run time, so no pane can name one. The value is the param
+   * the member's key is handed as (`/projects/game` → `{ project: "game" }`).
+   * The same pane answers the member's path on the HOST's surface too (a tab
+   * of a member not read yet, or gone, waits there on the member's path —
+   * {@link usePaneRoute}), so the member's page is one pane wherever its URL
+   * is drawn.
+   */
+  members?: string;
   component: ComponentType;
   chrome: NormalizedChrome;
   /**
@@ -1079,13 +1091,48 @@ function routeMissingParam(
  * segment-less and unique per app, both enforced at registry sync.
  */
 function indexPaneFor(basePath: string): PaneInternal | undefined {
+  return indexFor(basePath)?.pane;
+}
+
+/** A surface's index pane, with the member param a family's index is handed. */
+interface IndexAt {
+  pane: PaneInternal;
+  /** `{ [members]: key }` for a family member's index, else empty. */
+  member: Record<string, string>;
+}
+
+/**
+ * The index pane at `basePath`: the app's own (its base path), else — for an
+ * app family's member, one segment under its host's — the family's members
+ * index ({@link PaneInternal.members}), handed the member's key.
+ */
+function indexFor(basePath: string): IndexAt | undefined {
   const bp = normalizeAppPath(basePath);
+  let member: IndexAt | undefined;
   for (const pane of registry.values()) {
-    if (pane.appIndex && normalizeAppPath(pane.app.basePath) === bp) {
-      return pane;
+    if (!pane.appIndex) continue;
+    if (pane.members === undefined) {
+      if (normalizeAppPath(pane.app.basePath) === bp) {
+        return { pane, member: NO_PARAMS };
+      }
+      continue;
     }
+    if (member !== undefined) continue;
+    const key = memberKeyUnder(pane.app, bp);
+    if (key !== undefined) member = { pane, member: { [pane.members]: key } };
   }
-  return undefined;
+  return member;
+}
+
+/**
+ * The member key `path` (a normalized base path) names under `host` — the one
+ * segment {@link memberBasePath} adds — or undefined when it is not one.
+ */
+function memberKeyUnder(host: AppRef, path: string): string | undefined {
+  const prefix = normalizeAppPath(memberBasePath(host, ""));
+  if (!path.startsWith(`${prefix}/`)) return undefined;
+  const key = path.slice(prefix.length + 1);
+  return /^[^/;]+$/.test(key) ? key : undefined;
 }
 
 /**
@@ -1168,6 +1215,46 @@ function strandedRouteUrl(basePath: string, route: PaneSlot[]): string | null {
 }
 
 /**
+ * Where an open goes instead of this surface ({@link strandedOpenUrl}), or
+ * null when it lands here. A LANDING open is asked even when it changes
+ * nothing here: its "unchanged" compares only the index params, not whose
+ * index it is, so another app's (or another family member's) landing from a
+ * bare root reads as unchanged and would otherwise do nothing.
+ */
+function openAwayUrl(basePath: string, next: OpenComputation): string | null {
+  if (!next.changed && next.landing === undefined) return null;
+  return strandedOpenUrl(basePath, next);
+}
+
+/**
+ * The member a landing open of a family's members index lands on: its key,
+ * read from the open's params. Required — a members index names no app
+ * without it.
+ */
+function landingMember(
+  target: PaneInternal,
+  params: Record<string, string>,
+): { member?: string } {
+  if (target.members === undefined) return {};
+  return { member: memberParam(target, params) };
+}
+
+/** The member key a members index's params name — required. */
+function memberParam(
+  pane: PaneInternal,
+  params: Readonly<Record<string, string>>,
+): string {
+  const key = pane.members === undefined ? undefined : params[pane.members];
+  if (typeof key !== "string" || !/^[^/;]+$/.test(key)) {
+    throw new Error(
+      `Pane "${pane.id}" is the index of its family's members: it is addressed by the member ` +
+        `named as its "${pane.members}" param (one URL segment), got ${JSON.stringify(key)}.`,
+    );
+  }
+  return key;
+}
+
+/**
  * {@link strandedRouteUrl} for an open: a landing open (an app's index pane at
  * the root — an empty route, which names no app) belongs to the index pane's
  * own app, at its bare root with its keyed params (`/places;page=x`).
@@ -1177,8 +1264,10 @@ function strandedOpenUrl(
   next: OpenComputation,
 ): string | null {
   if (!next.landing) return strandedRouteUrl(basePath, next.route);
-  const { pane, index } = next.landing;
-  const homeBase = normalizeAppPath(pane.app.basePath);
+  const { pane, index, member } = next.landing;
+  const homeBase = normalizeAppPath(
+    member === undefined ? pane.app.basePath : memberBasePath(pane.app, member),
+  );
   if (homeBase === normalizeAppPath(basePath)) return null;
   return joinBasePath(homeBase, buildRouteUrl(EMPTY, index, pane));
 }
@@ -1819,7 +1908,7 @@ function createPaneStore(opts: { live: boolean } = { live: false }): PaneStore {
       },
       currentIndex,
     );
-    const away = next.changed ? strandedOpenUrl(currentBasePath, next) : null;
+    const away = openAwayUrl(currentBasePath, next);
     if (away !== null) implOpts.crossApp(away);
     else apply(next);
   }
@@ -1900,6 +1989,16 @@ function createPaneStore(opts: { live: boolean } = { live: false }): PaneStore {
     params: Record<string, string>,
     opts?: SetParamsOptions,
   ): void {
+    // No flaw: a members index's one param IS its address (the member's base
+    // path) — `PaneObject` hands every pane `useSetParams`, and the erased
+    // store path cannot refuse it by type.
+    if (internal.members !== undefined) {
+      throw new Error(
+        `Pane "${internal.id}" is the index of its family's members: its "${internal.members}" ` +
+          `param is the member's base path, so it cannot be rewritten in place — open the ` +
+          `other member (a root open of the pane) instead.`,
+      );
+    }
     const replace = opts?.replace === true || !internal.chrome.history;
     // The app's landing pane is not a slot: its keyed params live beside the
     // route (`getIndexParams`) and ride the base path (`/places;page=x`). The
@@ -2782,9 +2881,15 @@ export interface OpenComputation {
    * Set when the open lands on an app's LANDING pane (an `appIndex` target
    * opened at the root): the route is empty — the bare root, which shows the
    * index pane — and `index` its params, riding the base path
-   * (`/places;page=x`). `pane` names the app it is the landing of.
+   * (`/places;page=x`). `pane` names the app it is the landing of — with
+   * `member`, the key of the family member it is the index of (a members
+   * index, {@link PaneInternal.members}).
    */
-  landing?: { pane: PaneInternal; index: Record<string, string> };
+  landing?: {
+    pane: PaneInternal;
+    index: Record<string, string>;
+    member?: string;
+  };
   /** Write it as a history replace (the target opts out of history). */
   replace: boolean;
   /** False when the target is already on screen as asked: nothing to write. */
@@ -2925,7 +3030,7 @@ function computeModeOpen(
           ? { ...ownParams, ...onlySurfaceViews(currentIndex) }
           : ownParams,
       );
-      const landing = { pane: target, index };
+      const landing = { pane: target, index, ...landingMember(target, params) };
       if (currentRoute.length === 0 && sameParams(index, currentIndex)) {
         return { ...unchanged, landing };
       }
@@ -4266,11 +4371,10 @@ function makePaneObject(
       return {
         open: (_gesture) => {
           const next = swapBack();
-          if (!next.changed) return;
-          const away = strandedOpenUrl(store.getBasePath(), next);
-          if (away === null)
+          const away = openAwayUrl(store.getBasePath(), next);
+          if (away !== null) (navBoundary ?? navigateApp)(away);
+          else if (next.changed)
             store.setRoute(next.route, next.replace, next.landing?.index);
-          else (navBoundary ?? navigateApp)(away);
         },
         href: () => {
           const next = swapBack();
@@ -4456,7 +4560,11 @@ function makePaneObject(
     useToggle,
     back,
     forward,
-    link: (app, params) => route.link(app, params),
+    // A members index's address is the member's base path, not a segment.
+    link: (app, params) =>
+      internal.members === undefined
+        ? route.link(app, params)
+        : memberBasePath(app, memberParam(internal, params)),
     Actions: actionsSlot,
     _internal: internal,
   };
@@ -4640,6 +4748,32 @@ type RouteDefineArgs<
 } & RouteResolveField<Seg> &
   AppIndexField<Seg, Index>;
 
+/**
+ * The arguments to `Pane.defineMembersIndex`, the index pane of an app FAMILY's
+ * members ({@link PaneInternal.members}): `app` is the family's host, and
+ * `members` names the param each member's key is handed as — the pane's only
+ * param, so `useParams()`, `title.useText` and `useResolve` read the member
+ * from it. Its route has no URL part (an index pane's): the member's base
+ * path is its address.
+ */
+type MembersDefineArgs<P extends string> = {
+  route: RouteDef<Record<string, never>, "">;
+  /** The family's host app: the members are the apps one segment under it. */
+  app: AppRef;
+  /** The param the member's key is handed as (`/projects/game` → `{ [members]: "game" }`). */
+  members: P;
+  component: ComponentType;
+  actions?: PaneHeaderSlot;
+  chrome?: PaneChromeConfig;
+  title?: PaneTitle<Record<P, string>>;
+  titleOwner?: boolean;
+  /**
+   * Whether the member exists — a member's path outlives its app (a project
+   * removed) and is drawn before its app is read.
+   */
+  useResolve?: ResolveHook<Record<P, string>> | false;
+};
+
 /** The shape of `Pane.define({ implied })`: own param names → {@link impliedBy}. */
 type ImpliedDecl<Seg extends string> = {
   [K in keyof OwnRouteParams<Seg>]?: ImpliedParam<boolean>;
@@ -4790,6 +4924,62 @@ function define(
 }
 
 /**
+ * `Pane.defineMembersIndex`: the index pane of an app FAMILY's members
+ * ({@link PaneInternal.members}) — what each member's bare root resolves to.
+ * Its route owns no URL part at all, not even keyed params: the member's base
+ * path is the whole address, and the member's key its one param.
+ */
+function defineMembersIndex<const P extends string>(
+  args: MembersDefineArgs<P>,
+): PaneObject<Record<P, string>, Record<P, string>, NoOptions, NoHint, true> {
+  return defineMembersIndexErased(
+    args as unknown as MembersDefineArgs<string>,
+  ) as PaneObject<
+    Record<P, string>,
+    Record<P, string>,
+    NoOptions,
+    NoHint,
+    true
+  >;
+}
+
+function defineMembersIndexErased(args: MembersDefineArgs<string>): AnyPane {
+  const route: RouteDef<any, any> = args.route;
+  const segment = route.segment.replace(/^\/+/, "");
+  // No flaw: the type already pins the segment to ""; this guards the erased
+  // `AnyPane` path.
+  if (segment !== "" || route.parentPaneIds.length > 0) {
+    throw new Error(
+      `Pane "${route.id}": the index of a family's members is reached at the member's base ` +
+        `path, so its route has no segment ("${segment}") and no parent.`,
+    );
+  }
+  const internal: PaneInternal = {
+    id: route.id,
+    parentPaneIds: [],
+    segment: "",
+    appIndex: true,
+    pinned: false,
+    app: args.app,
+    members: args.members,
+    component: args.component,
+    chrome: normalizeChrome(args.chrome),
+    actionsSlot: args.actions ?? definePaneHeaderSlot(),
+    useResolve: args.useResolve as PaneInternal["useResolve"],
+    title: normalizeTitle(
+      args.title as
+        PaneTitle<Record<string, string>, PaneHintBag, PaneOptions> | undefined,
+    ),
+    optionDefaults: {},
+    titleOwner: args.titleOwner ?? false,
+    peek: false,
+    opensInPlace: false,
+    implied: [],
+  };
+  return makePaneObject(internal, route);
+}
+
+/**
  * `Pane.define({ implied })` checked against the pane's own segment and
  * erased to {@link PaneImplied}. What the `from` pane declares is only known
  * once it registers, so that half is checked at registry sync
@@ -4855,7 +5045,11 @@ function assertImpliedFrom(internal: PaneInternal): void {
   }
 }
 
-export const Pane = { define, Register: PaneSlots.Register };
+export const Pane = {
+  define,
+  defineMembersIndex,
+  Register: PaneSlots.Register,
+};
 
 // ---------------------------------------------------------------------------
 // Registry sync — populates the module-local `registry` from the
@@ -4900,15 +5094,36 @@ export function useSyncPaneRegistry(): void {
               `they ride the base path.)`,
           );
         }
-        const owner = indexOwner.get(internal.app.id);
-        if (owner) {
+        // No flaw: the host is a run-time `AppRef`, so its base path is not
+        // a type. A host at the root would make every one-segment base path
+        // (every other app) a member.
+        if (
+          internal.members !== undefined &&
+          normalizeAppPath(internal.app.basePath) === ""
+        ) {
           throw new Error(
-            `Pane index collision: "${owner}" and "${internal.id}" both declare appIndex for app ` +
-              `"${internal.app.id}". An app has exactly one index pane — the one its bare root ` +
-              `("${internal.app.basePath}") resolves to. Drop appIndex from one of them.`,
+            `Pane "${internal.id}": the index of the members of "${internal.app.id}" needs a ` +
+              `host with a base path of its own — at "/", every app's base path would be a member's.`,
           );
         }
-        indexOwner.set(internal.app.id, internal.id);
+        // A members index is its host's MEMBERS' index, not the host's own:
+        // the host keeps one of its own beside it.
+        const indexKey =
+          internal.members === undefined
+            ? internal.app.id
+            : `${internal.app.id} members`;
+        const owner = indexOwner.get(indexKey);
+        if (owner) {
+          throw new Error(
+            internal.members === undefined
+              ? `Pane index collision: "${owner}" and "${internal.id}" both declare appIndex for app ` +
+                  `"${internal.app.id}". An app has exactly one index pane — the one its bare root ` +
+                  `("${internal.app.basePath}") resolves to. Drop appIndex from one of them.`
+              : `Pane index collision: "${owner}" and "${internal.id}" are both the index of the ` +
+                  `members of "${internal.app.id}". A family's members have exactly one.`,
+          );
+        }
+        indexOwner.set(indexKey, internal.id);
       }
       if (internal.opensInPlace) {
         const owner = navigatorColumns.get(internal.app.id);
@@ -5077,17 +5292,21 @@ export function useIndexMatch(basePath: string): PaneMatch | null {
     store.getIndexParams,
   );
   return useMemo(() => {
-    const pane = indexPaneFor(basePath);
-    if (!pane) return null;
+    const at = indexFor(basePath);
+    if (!at) return null;
+    const { pane } = at;
     // The SAME instance (id, uuid) whatever its params: a keyed param is a view
     // of the landing pane, so changing one re-renders it, never remounts it.
     // Only the names its segment declares: an undeclared identifier key the
     // URL carried is ignored, as on any pane, and the surface view keys are the
-    // entry's `views`.
-    const params = extractOwnParams(pane, index);
+    // entry's `views`. A members index is handed its member's key on top — its
+    // address, so another member is another instance.
+    const params = { ...extractOwnParams(pane, index), ...at.member };
+    const memberKey =
+      pane.members === undefined ? "" : `:${at.member[pane.members]}`;
     const entry: MatchEntry = {
       instanceId: indexInstanceIdFor(pane.id),
-      uuid: `index:${pane.id}`,
+      uuid: `index:${pane.id}${memberKey}`,
       pane,
       params,
       fullParams: { ...params },
@@ -5098,6 +5317,24 @@ export function useIndexMatch(basePath: string): PaneMatch | null {
     return { panes: [entry] };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `contributions` identity tracks the registry; registry itself is a module-level mutable Map read inside. `index` is identity-stable until changed.
   }, [basePath, contributions, index]);
+}
+
+/**
+ * The member's base path an unresolved route on a family host's surface
+ * names (`/projects` + `game` → `/projects/game`) when the host's members
+ * index answers it ({@link PaneInternal.members}), else null.
+ */
+function pendingMemberPath(basePath: string, state: RouteState): string | null {
+  if (state.kind !== "unresolved") return null;
+  const host = normalizeAppPath(basePath);
+  // The member's key, then nothing but its keyed part (`game;view.x=y`,
+  // `game/;view.x=y`): views of the member's page, not a route of its own.
+  const m = /^\/*([^/;]+)\/?(;.*)?$/.exec(state.rawPath);
+  if (m === null) return null;
+  const path = `${host}/${m[1]}`;
+  const at = indexFor(path);
+  if (at?.pane.members === undefined) return null;
+  return normalizeAppPath(at.pane.app.basePath) === host ? path : null;
 }
 
 /**
@@ -5117,6 +5354,12 @@ export function usePaneRoute(basePath: string): PaneMatch | null {
   const route = useRoute();
   const state = useRouteState();
   const index = useIndexMatch(basePath);
+  // A family host's surface on one of its members' paths (a member's tab
+  // whose app is not read yet, or gone, waits on its host there): the
+  // members index answers it, as it does on the member's own surface — the
+  // URL stays pending, so the tab moves onto the member once it is known.
+  const memberPath = pendingMemberPath(basePath, state);
+  const member = useIndexMatch(memberPath ?? basePath);
   // The index pane stands to the left of the route's head when it is pinned
   // or the head is a peek (`indexBeside`). Memoized so the match identity
   // only changes when the route or the index does.
@@ -5130,6 +5373,7 @@ export function usePaneRoute(basePath: string): PaneMatch | null {
 
   // A resolved route whose slots all match registered panes → render it.
   if (withIndex) return withIndex;
+  if (memberPath !== null) return member;
   // The ONLY case that renders the index/landing pane is a GENUINE bare app root:
   // a resolved route with zero slots. Everything else — an unresolved (pending /
   // not-found) URL, or a resolved route whose slots don't resolve yet (a deferred
@@ -5337,13 +5581,12 @@ export function useOpenPane(): OpenPaneFn {
     const run = (compute: Compute, insert: boolean): void => {
       const store = resolveStore();
       const next = compute(store, insert);
-      if (!next.changed) return;
       // A route headed by another app's pane belongs to that app: hand it over,
       // exactly as Expand does, instead of stranding it here.
-      const away = strandedOpenUrl(store.getBasePath(), next);
-      if (away === null)
+      const away = openAwayUrl(store.getBasePath(), next);
+      if (away !== null) (navBoundary ?? navigateApp)(away);
+      else if (next.changed)
         store.setRoute(next.route, next.replace, next.landing?.index);
-      else (navBoundary ?? navigateApp)(away);
     };
     const target = (compute: Compute): LinkTarget => ({
       // ⌥-click keeps the others: the open inserts beside the caller. The

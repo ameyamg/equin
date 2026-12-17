@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import { appFamilyMembers, familyMemberKey } from "@plugins/apps-core/core";
+import { appFamilyMembers } from "@plugins/apps-core/core";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
-import { useCurrentAppId, usePathname } from "@plugins/apps-core/web";
+import { useCurrentAppId } from "@plugins/apps-core/web";
 import { useLive } from "@plugins/network/plugins/live/web";
 import { AppShellLayout } from "@plugins/primitives/plugins/app-shell/web";
+import { FullPane } from "@plugins/layouts/plugins/full-pane/web";
 import { Part } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
-import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { Placeholder } from "@plugins/primitives/plugins/css/plugins/placeholder/web";
 import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -15,58 +15,43 @@ import { linkProps } from "@plugins/primitives/plugins/link-gesture/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { projectView } from "@plugins/apps/plugins/projects/plugins/family/core";
-import {
-  PROJECT_APP_FAMILY,
-  projectsApp,
-} from "@plugins/apps/plugins/projects/plugins/shell/core";
+import { projectsApp } from "@plugins/apps/plugins/projects/plugins/shell/core";
 import { Projects, type RegisteredProjectView } from "../slots";
 import { projectDebugPane } from "../panes";
 
 const debugIcon = symbol("bug-report");
 
 /**
- * The project a surface shows: its own app's (`project.<id>`), or — on the
- * host app, which answers a project's URL while the projects are not read
- * yet or once it is no longer registered — the first segment under the
- * host's base path.
- */
-function useShownProject(): string | undefined {
-  const appId = useCurrentAppId();
-  const pathname = usePathname();
-  const member =
-    appId === undefined
-      ? undefined
-      : familyMemberKey(PROJECT_APP_FAMILY, appId);
-  if (member !== undefined) return member;
-  const under = pathname.startsWith(`${projectsApp.basePath}/`)
-    ? pathname.slice(projectsApp.basePath.length + 1).split(/[/;]/)[0]
-    : undefined;
-  return under === "" ? undefined : under;
-}
-
-/**
- * Every project app's surface (and the host's): one page — the app's name,
- * its `Projects.AppSection` sections and a link to its page in Debug.
+ * Every project app's surface (and the host's): the full-pane renderer. A
+ * project app's page is the family's members index (`projectAppPane`), the
+ * host's bare root its own index (`projectsHomePane`).
  */
 export function ProjectsLayout() {
-  const project = useShownProject();
   return (
     <AppShellLayout>
-      {project === undefined ? (
-        <StandIn>
-          <Placeholder>
-            Each registered project is its own app — open one from the rail,
-            Home or Isle.
-          </Placeholder>
-        </StandIn>
-      ) : (
-        <ProjectPage project={project} />
-      )}
+      <FullPane />
     </AppShellLayout>
   );
 }
 
-function ProjectPage({ project }: { project: string }) {
+/** The host's bare root: no project is named. */
+export function ProjectsHome() {
+  return (
+    <StandIn>
+      <Placeholder>
+        Each registered project is its own app — open one from the rail, Home or
+        Isle.
+      </Placeholder>
+    </StandIn>
+  );
+}
+
+/**
+ * A project app's page body (its `Projects.AppSection` sections and a link to
+ * its page in Debug — its name is the pane's title), or the state standing in
+ * for it.
+ */
+export function ProjectPage({ project }: { project: string }) {
   const appId = useCurrentAppId();
   const read = useLive(projectView, { project });
   return foldResource(read, {
@@ -109,19 +94,14 @@ function ProjectPage({ project }: { project: string }) {
       // built yet, or no content host here) — Play / Build, then its page in
       // Debug.
       return (
-        <Part.Pane layout="page">
-          <Stack gap="lg">
-            <Text variant="title" as="h1">
-              {view.name}
-            </Text>
-            <Projects.AppSection.Render>
-              {(section) => <section.component project={view} />}
-            </Projects.AppSection.Render>
-            <Stack direction="row" gap="xs">
-              <DebugPageLink project={view.id} />
-            </Stack>
+        <Stack gap="lg">
+          <Projects.AppSection.Render>
+            {(section) => <section.component project={view} />}
+          </Projects.AppSection.Render>
+          <Stack direction="row" gap="xs">
+            <DebugPageLink project={view.id} />
           </Stack>
-        </Part.Pane>
+        </Stack>
       );
     },
   });
@@ -174,9 +154,5 @@ function DebugPageLink({ project }: { project: string }) {
 
 /** A state in place of the page's whole body. */
 function StandIn({ children }: { children: ReactNode }) {
-  return (
-    <Part.Pane layout="page">
-      <Part.StandIn>{children}</Part.StandIn>
-    </Part.Pane>
-  );
+  return <Part.StandIn>{children}</Part.StandIn>;
 }

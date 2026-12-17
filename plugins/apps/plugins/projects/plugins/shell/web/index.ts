@@ -6,6 +6,7 @@ import { symbol } from "@plugins/ui/plugins/icons/core";
 import { PROJECT_APP_FAMILY, projectPlayDocument, projectsApp } from "../core";
 import { ProjectsLayout } from "./components/projects-layout";
 import { projectDebugPane, projectsDebugPane } from "./panes";
+import { projectAppPane, projectsHomePane } from "./app-panes";
 import { Projects } from "./slots";
 
 export { Projects } from "./slots";
@@ -21,6 +22,8 @@ export default {
     ...Projects,
     projectsDebug: projectsDebugPane,
     projectDebug: projectDebugPane,
+    projectsHome: projectsHomePane,
+    projectApp: projectAppPane,
   },
   contributions: [
     Apps.App({ app: projectsApp, component: ProjectsLayout }),
@@ -30,6 +33,8 @@ export default {
       component: ProjectsLayout,
       contentPage: projectPlayDocument,
     }),
+    Pane.Register({ pane: projectsHomePane }),
+    Pane.Register({ pane: projectAppPane }),
     Pane.Register({ pane: projectsDebugPane }),
     Pane.Register({ pane: projectDebugPane }),
     DebugApp.Sidebar({

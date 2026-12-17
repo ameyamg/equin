@@ -65,7 +65,10 @@ function keyIs(prop: TSESTree.Property, key: string): boolean {
   );
 }
 
-/** Is `node` (an object literal) the first argument of a `Pane.define(…)` call? */
+/**
+ * Is `node` (an object literal) the first argument of a `Pane.define(…)` (or
+ * `Pane.defineMembersIndex(…)`) call?
+ */
 function isPaneDefineArg(node: TSESTree.Node): boolean {
   const call = node.parent;
   return (
@@ -76,7 +79,8 @@ function isPaneDefineArg(node: TSESTree.Node): boolean {
     call.callee.object.type === "Identifier" &&
     call.callee.object.name === "Pane" &&
     call.callee.property.type === "Identifier" &&
-    call.callee.property.name === "define"
+    (call.callee.property.name === "define" ||
+      call.callee.property.name === "defineMembersIndex")
   );
 }
 
