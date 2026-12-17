@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  announceFrameInput,
   DRAG_PX,
+  inputUnheardIn,
   listenForReaderInput,
   pressCanScroll,
   type ReaderInput,
@@ -37,6 +39,20 @@ describe("listenForReaderInput", () => {
     for (const type of ["wheel", "touchstart", "touchmove"])
       child.dispatchEvent(new Event(type, { bubbles: true }));
     expect(seen).toEqual(["gesture", "gesture", "gesture"]);
+  });
+
+  it("reports input announced from inside a frame of the scope as a gesture", () => {
+    // The frame's document gets the wheel; the page gets only its scroll.
+    const el = makeScroller();
+    const frame = document.createElement("section");
+    el.append(frame);
+    const outside = document.createElement("section");
+    document.body.append(outside);
+    const { seen } = setup(el);
+    announceFrameInput(outside);
+    expect(seen).toEqual([]);
+    announceFrameInput(frame);
+    expect(seen).toEqual(["gesture"]);
   });
 
   it("counts a press on the scroller itself (the scrollbar) and its release", () => {
@@ -196,5 +212,22 @@ describe("pressCanScroll", () => {
     expect(pressCanScroll(el, { target: el, button: 0 })).toBe(true);
     expect(pressCanScroll(el, { target: row, button: 1 })).toBe(true);
     expect(pressCanScroll(el, { target: row, button: 0 })).toBe(false);
+  });
+});
+
+describe("inputUnheardIn", () => {
+  it("is false with no frame under the pointer or focused", () => {
+    expect(inputUnheardIn(makeScroller())).toBe(false);
+  });
+
+  it("is true while a frame inside the scope holds the focus, false for one outside", () => {
+    const el = makeScroller();
+    const other = makeScroller();
+    const frame = document.createElement("iframe");
+    el.append(frame);
+    frame.focus();
+    expect(document.activeElement).toBe(frame);
+    expect(inputUnheardIn(el)).toBe(true);
+    expect(inputUnheardIn(other)).toBe(false);
   });
 });

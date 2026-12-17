@@ -28,6 +28,7 @@ import {
   classifyFrameUrl,
   fitDocument,
   mintNonce,
+  reportedActivity,
   reportedHeight,
 } from "../../core";
 import {
@@ -45,6 +46,7 @@ import {
   type PickableFrame,
 } from "@plugins/primitives/plugins/ui-context/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
+import { announceFrameInput } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 
 // THE ONE FILE that renders an <iframe>. Every frame in the app is one of the
 // components below, and the `frame/no-raw-frame` lint rejects an <iframe> (or
@@ -385,11 +387,15 @@ function FittedInlineFrame({
   useEffect(() => {
     function onMessage(e: MessageEvent) {
       // Only this frame's document (an opaque origin: matched by its window).
-      if (e.source === null || e.source !== frame.current?.contentWindow) {
+      const el = frame.current;
+      if (e.source === null || el === null || e.source !== el.contentWindow) {
         return;
       }
       const h = reportedHeight(e.data);
       if (h !== null) setHeight(h);
+      // Input inside the frame never reaches this document, and the frame
+      // never scrolls itself: the scroller around it must hear the reader.
+      else if (reportedActivity(e.data)) announceFrameInput(el);
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);

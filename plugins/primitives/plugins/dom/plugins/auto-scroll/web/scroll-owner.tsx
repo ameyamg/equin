@@ -39,6 +39,7 @@ import {
 } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import {
   createReaderWindow,
+  inputUnheardIn,
   listenForReaderInput,
   pressCanScroll,
   type ReaderInput,
@@ -768,8 +769,15 @@ class Owner implements ScrollOwner {
     this.prevTop = top;
     if (ours) return;
     // During a drive every scroll we did not write is the reader's (a
-    // navigation's own scroll events, momentum after the input).
-    if (this.pressScrolls || this.reader.open || this.state.drive !== null) {
+    // navigation's own scroll events, momentum after the input). So is one
+    // made while a frame inside holds the pointer or the focus: the wheel
+    // or key behind it went to the frame's document, never to this one.
+    if (
+      this.pressScrolls ||
+      this.reader.open ||
+      this.state.drive !== null ||
+      inputUnheardIn(s)
+    ) {
       const scrolled: Intent<Element> = {
         t: "reader-scroll",
         geometry: this.geometry(viewOf(s)),

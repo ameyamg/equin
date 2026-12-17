@@ -45,7 +45,11 @@ clamped (`reportedHeight`, `FIT_MAX_HEIGHT`). The height is the root's, so
 included, so the markup's own `html, body { height: 100% !important }`
 cannot report the viewport back (0: the frame stayed 0 tall and a Mail
 newsletter drew nothing, task-1796213258-ktvzo6). A caller's policy must
-admit inline styles for it. A
+admit inline styles for it. The reporter also says when the reader acts
+inside the document (wheel, touch, press, key — `FIT_ACTIVITY_MESSAGE`, at
+most every 50 ms): none of that input reaches the page, while the scroll it
+makes does (the frame never scrolls itself), so the frame announces it to
+the scrollers around it (reader-input's `announceFrameInput`). A
 frame that navigates away from its srcdoc (a link or refresh the caller let
 through) is given its document back: no other page runs with its sandbox.
 
@@ -131,6 +135,7 @@ must be the new one (`./equin start --force`).
     - `infra/endpoints.ReadyContentUrl`
     - `infra/endpoints.useAssetSrc`
     - `infra/launcher/gateway-port.usePagePort`
+    - `primitives/dom/auto-scroll/reader-input.announceFrameInput`
     - `primitives/latest-ref.useLatestRef`
     - `primitives/networking.useTransport`
     - `primitives/ui-context.PickableFrame`
@@ -158,10 +163,12 @@ must be the new one (`./equin start --force`).
   - Exports (types): `FrameUrlClass`
   - Exports (values):
     - `classifyFrameUrl`
+    - `FIT_ACTIVITY_MESSAGE`
     - `FIT_HEIGHT_MESSAGE`
     - `FIT_MAX_HEIGHT`
     - `fitDocument`
     - `mintNonce`
+    - `reportedActivity`
     - `reportedHeight`
 - Cross-plugin:
   - Imported by:

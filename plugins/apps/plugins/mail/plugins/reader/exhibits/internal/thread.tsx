@@ -40,12 +40,12 @@ function body(paragraphs: number, offset = 0): string {
 const REPLY =
   "Sounds good — let's go through it on Thursday.\n\nI will bring the notes.\nSam";
 
-const ana = { name: "Ana Ruiz", address: "ana@example.com" };
+export const ana = { name: "Ana Ruiz", address: "ana@example.com" };
 const ben = { name: "Ben Okafor", address: "ben@example.org" };
 const chloe = { name: "Chloé Martin", address: "chloe@example.net" };
-const me = { name: "Sam Lee", address: "sam@example.com" };
+export const me = { name: "Sam Lee", address: "sam@example.com" };
 
-function message(
+export function message(
   n: number,
   from: ReaderMessage["from"],
   text: string,

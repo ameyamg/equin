@@ -14,6 +14,13 @@ export const FIT_HEIGHT_MESSAGE = "equin-inline-frame-height";
 /** A reported height past this is a lie (a hostile page cannot post one: only the reporter runs) or a runaway layout: clamped. */
 export const FIT_MAX_HEIGHT = 200_000;
 
+/**
+ * The message the reporter posts when the reader scrolls, touches, presses
+ * or presses a key inside the document: none of it reaches the parent page,
+ * while the scroll it makes does (a fitted frame never scrolls itself).
+ */
+export const FIT_ACTIVITY_MESSAGE = "equin-inline-frame-activity";
+
 const DOCTYPE = /^\s*<!doctype[^>]*>/i;
 
 /** A nonce: 128 random bits, base64. */
@@ -26,10 +33,11 @@ export function mintNonce(): string {
  * The reporter, as source: the root element's laid-out height — its content,
  * not the viewport (the frame is sized to what it reports, so the viewport's
  * height would only ever confirm itself) — posted on every resize and once
- * loaded (late images).
+ * loaded (late images). It also says when the reader acts inside the
+ * document ({@link FIT_ACTIVITY_MESSAGE}), at most every 50 ms.
  */
 function reporter(): string {
-  return `(function(){var last=-1;function post(){var h=Math.ceil(document.documentElement.getBoundingClientRect().height);if(h===last)return;last=h;parent.postMessage({type:${JSON.stringify(FIT_HEIGHT_MESSAGE)},height:h},"*")}new ResizeObserver(post).observe(document.documentElement);addEventListener("load",post);post()})()`;
+  return `(function(){var last=-1;function post(){var h=Math.ceil(document.documentElement.getBoundingClientRect().height);if(h===last)return;last=h;parent.postMessage({type:${JSON.stringify(FIT_HEIGHT_MESSAGE)},height:h},"*")}new ResizeObserver(post).observe(document.documentElement);addEventListener("load",post);post();var at=-1e9;function act(){var n=performance.now();if(n-at<50)return;at=n;parent.postMessage({type:${JSON.stringify(FIT_ACTIVITY_MESSAGE)}},"*")}["wheel","touchstart","touchmove","pointerdown","keydown"].forEach(function(t){addEventListener(t,act,{capture:true,passive:true})})})()`;
 }
 
 /**
@@ -74,4 +82,13 @@ export function reportedHeight(data: unknown): number | null {
   }
   if (!Number.isFinite(d.height) || d.height < 0) return null;
   return Math.min(Math.ceil(d.height), FIT_MAX_HEIGHT);
+}
+
+/** Whether a message from the frame is the reporter's "the reader acted here". */
+export function reportedActivity(data: unknown): boolean {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    (data as { type?: unknown }).type === FIT_ACTIVITY_MESSAGE
+  );
 }

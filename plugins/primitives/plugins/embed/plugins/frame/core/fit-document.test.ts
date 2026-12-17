@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
+  FIT_ACTIVITY_MESSAGE,
   FIT_HEIGHT_MESSAGE,
   FIT_MAX_HEIGHT,
   fitDocument,
   mintNonce,
+  reportedActivity,
   reportedHeight,
 } from "./fit-document";
 
@@ -47,5 +49,19 @@ describe("reportedHeight", () => {
     expect(
       reportedHeight({ type: FIT_HEIGHT_MESSAGE, height: FIT_MAX_HEIGHT * 2 }),
     ).toBe(FIT_MAX_HEIGHT);
+  });
+});
+
+describe("reportedActivity", () => {
+  test("the reporter says when the reader acts inside the document", () => {
+    const doc = fitDocument("<p>x</p>", "n");
+    expect(doc).toContain(FIT_ACTIVITY_MESSAGE);
+    for (const type of ["wheel", "touchstart", "keydown"])
+      expect(doc).toContain(`"${type}"`);
+    expect(reportedActivity({ type: FIT_ACTIVITY_MESSAGE })).toBe(true);
+    expect(reportedActivity({ type: FIT_HEIGHT_MESSAGE, height: 1 })).toBe(
+      false,
+    );
+    expect(reportedActivity(null)).toBe(false);
   });
 });

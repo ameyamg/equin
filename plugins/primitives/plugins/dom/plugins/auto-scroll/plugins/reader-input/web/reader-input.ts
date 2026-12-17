@@ -1,7 +1,8 @@
 /**
  * What the reader did that may scroll a scroller:
  *
- * - `gesture` — wheel, touchstart or touchmove inside the scope;
+ * - `gesture` — wheel, touchstart or touchmove inside the scope, or input
+ *   inside a frame of the scope ({@link announceFrameInput});
  * - `press` — pointerdown inside the scope, any button. A scrollbar drag's
  *   target is the scroller itself, and middle-click autoscroll and drag-select
  *   autoscroll start with one too;
@@ -151,6 +152,43 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set([
 
 const GESTURES = ["wheel", "touchstart", "touchmove"] as const;
 
+/**
+ * Fired (bubbling) on a frame element when the reader scrolled, touched,
+ * pressed or pressed a key INSIDE its document: input there is dispatched
+ * to the frame's document alone, never to this one, while the scroll it
+ * makes chains out to the scroller around the frame.
+ */
+const FRAME_INPUT_EVENT = "equin-reader-input-in-frame";
+
+/**
+ * The reader acted inside `frame`'s document (the frame primitive calls it
+ * when the document says so): every scope around the frame hears a
+ * `gesture`. It arrives as a message, after the fact — for the pointer and
+ * the keyboard {@link inputUnheardIn} answers at the scroll itself; this is
+ * the only sign of a touch, which starts well before its scroll does.
+ */
+export function announceFrameInput(frame: Element): void {
+  frame.dispatchEvent(new Event(FRAME_INPUT_EVENT, { bubbles: true }));
+}
+
+/**
+ * Whether the reader's input now goes where this document cannot hear it: a
+ * frame inside `scope` is under the pointer (wheel) or holds the focus
+ * (scroll keys). A frame's document gets those events, not this one, and a
+ * frame that does not scroll itself (a fitted mail body) chains every one of
+ * them to the scroller around it — so a scroll of `scope` meanwhile may be
+ * the reader's with no input seen. Read from this document's own state, at
+ * the scroll: no message from the frame could arrive in time for the first
+ * notch. Mail's thread, a body filling the pane: every wheel notch was
+ * nobody's and the scroll owner wrote it back (task-1797527454-mppq2r).
+ */
+export function inputUnheardIn(scope: Element): boolean {
+  const active = scope.ownerDocument.activeElement;
+  if (active instanceof HTMLIFrameElement && scope.contains(active))
+    return true;
+  return scope.querySelector("iframe:hover") !== null;
+}
+
 function isEditable(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
@@ -245,6 +283,7 @@ export function listenForReaderInput(
   };
   const capture = { capture: true, passive: true } as const;
   for (const type of GESTURES) scope.addEventListener(type, onGesture, capture);
+  scope.addEventListener(FRAME_INPUT_EVENT, onGesture, capture);
   scope.addEventListener("pointerdown", onPress, capture);
   scope.addEventListener("beforeinput", onBeforeInput, capture);
   window.addEventListener("pointermove", onMove, capture);
@@ -255,6 +294,7 @@ export function listenForReaderInput(
   return () => {
     for (const type of GESTURES)
       scope.removeEventListener(type, onGesture, capture);
+    scope.removeEventListener(FRAME_INPUT_EVENT, onGesture, capture);
     scope.removeEventListener("pointerdown", onPress, capture);
     scope.removeEventListener("beforeinput", onBeforeInput, capture);
     window.removeEventListener("pointermove", onMove, capture);

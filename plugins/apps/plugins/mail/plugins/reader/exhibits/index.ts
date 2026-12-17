@@ -12,4 +12,11 @@ export default [
     widths: [640, 1100],
     load: () => import("./internal/thread"),
   }),
+  appExhibit({
+    id: "mail/thread-html",
+    label: "Mail thread: one HTML message several screens tall (a framed body)",
+    home: mailApp,
+    widths: [640, 1100],
+    load: () => import("./internal/html-thread"),
+  }),
 ];

@@ -187,6 +187,12 @@ sized to overflow a 963 px pane by a little:
 `/debug/exhibit-stage/mail/thread`. `dom/auto-scroll/e2e/anchor-invariant.ts`
 drives it (its scroller owned, as in the app).
 
+`mail/thread-html` (`exhibits/internal/html-thread.tsx`) is one HTML
+message several screens tall: a framed body filling the pane.
+`e2e/wheel-over-body.ts` wheels over it — input over a frame goes to the
+frame's document, and the owned scroller must still take the scroll for the
+reader's (task-1797527454-mppq2r: it wrote every notch back).
+
 ## Emoji reactions (`server/internal/reactions.ts`)
 
 A Gmail email reaction is a reply whose `multipart/alternative` carries a
