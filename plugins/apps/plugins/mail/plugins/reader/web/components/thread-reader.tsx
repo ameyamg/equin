@@ -108,7 +108,6 @@ import {
   attachmentName,
   formatFileSize,
   opensInImageViewer,
-  useOpensInPane,
 } from "../internal/attachment-file";
 import { sentVia, toWhom } from "../internal/recipients";
 import { mailAttachmentPane } from "../panes";
@@ -1151,7 +1150,6 @@ function AttachmentChip({
 }): ReactNode {
   const name = attachmentName(a);
   const file = attachmentFile(threadId, messageId, a);
-  const inPane = useOpensInPane(file, a);
   // An element's own load: the path on the page's server, a blob URL of the
   // bytes on an in-browser one (which no URL reaches).
   const save = useAssetSrc(
@@ -1187,8 +1185,8 @@ function AttachmentChip({
     />
   );
   // An image is its thumbnail with the Download beside it; any other file is
-  // one compact split chip — the file (opened in the pane, or saved when
-  // nothing here shows it) · its Download — at the xs density, so its label
+  // one compact split chip — the file (opened in the pane, which says so when
+  // it has no preview of it) · its Download — at the xs density, so its label
   // is the caption rung the message's own header text is, not body text.
   if (opensInImageViewer(a)) {
     return (
@@ -1216,29 +1214,17 @@ function AttachmentChip({
   return (
     <ControlSizeProvider size="xs">
       <ButtonGroup>
-        {inPane ? (
-          <Button
-            variant="outline"
-            tooltip={title}
-            {...openPane.link(
-              mailAttachmentPane,
-              { threadId, messageId, partId: a.partId },
-              { mode: "push" },
-            )}
-          >
-            {label}
-          </Button>
-        ) : (
-          // Nothing here shows it: the chip itself saves it.
-          <Button
-            variant="outline"
-            tooltip={title}
-            nativeButton={false}
-            render={<a href={save.src} download={name} />}
-          >
-            {label}
-          </Button>
-        )}
+        <Button
+          variant="outline"
+          tooltip={title}
+          {...openPane.link(
+            mailAttachmentPane,
+            { threadId, messageId, partId: a.partId },
+            { mode: "push" },
+          )}
+        >
+          {label}
+        </Button>
         {download}
       </ButtonGroup>
     </ControlSizeProvider>

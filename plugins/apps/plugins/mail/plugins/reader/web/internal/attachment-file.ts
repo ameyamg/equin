@@ -1,5 +1,4 @@
 import { assetPath } from "@plugins/infra/plugins/endpoints/core";
-import { useHasPreview } from "@plugins/primitives/plugins/file-viewer/web";
 import type { AssetFile } from "@plugins/infra/plugins/paths/plugins/file-systems/core";
 import {
   attachmentType,
@@ -59,19 +58,4 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-/**
- * Whether a file of a message opens in the attachment pane — an attached
- * message (a forwarded mail), or a file the file viewer previews (an image,
- * PDF, media, text, markdown, HTML, a calendar invite…). Otherwise it is
- * downloaded. The one decision every chip naming a file takes (the reader's,
- * a list row's), so a file opens the same way wherever it is named.
- */
-export function useOpensInPane(
-  file: AssetFile,
-  a: Pick<ReaderAttachment, "mimeType" | "filename">,
-): boolean {
-  const previews = useHasPreview(file);
-  return previews || isAttachedMessage(a);
 }
