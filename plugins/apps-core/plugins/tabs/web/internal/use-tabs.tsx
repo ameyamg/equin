@@ -889,8 +889,9 @@ const NO_HOST_LOCATION: HostLocation = {
  * as the set's navigation boundary resolves one, a surface-mode prefix
  * (`/desktop/sonata`) opening that mode — which is what
  * {@link EmbeddedTabSet.onLocationChange} reports, so a location handed back
- * reopens the set where it was. A URL no app in scope owns (a stale one), and
- * `undefined`, open the composition's home app.
+ * reopens the set where it was. A bare surface-mode prefix (`/desktop`) opens
+ * that mode with nothing open, as on the page's own boot. A URL no app in
+ * scope owns (a stale one), and `undefined`, open the composition's home app.
  */
 export type EmbeddedAt =
   { app: string; route: string } | { url: string | undefined };
@@ -911,7 +912,14 @@ function defaultEmbeddedPlace(
   at: EmbeddedAt,
   homeId: string | null,
 ): { location: string; mode: Placement } {
-  const { appId, route, mode } = embeddedSeed(apps, at, homeId);
+  const seed = embeddedSeed(apps, at, homeId);
+  if (seed.kind === "empty") {
+    return {
+      location: embeddedLocation(undefined, seed.mode, apps),
+      mode: seed.mode,
+    };
+  }
+  const { appId, route, mode } = seed;
   const rawPath = normalizeRawPath(route);
   const path = appPathFor(appId, apps) + (rawPath === "" ? "" : `/${rawPath}`);
   return {
@@ -920,13 +928,22 @@ function defaultEmbeddedPlace(
   };
 }
 
-/** The embedded boot: one tab of the seed app, its route pending until resolved. */
+/**
+ * The embedded boot: one tab of the seed app, its route pending until
+ * resolved — or no tab, on a bare surface-mode prefix (the empty desktop;
+ * `TabsProvider` seeds the home app should the mode not allow an empty
+ * surface).
+ */
 function bootEmbedded(
   apps: AppList,
   at: EmbeddedAt,
   homeId: string | null,
 ): BootState {
-  const { appId, route, mode } = embeddedSeed(apps, at, homeId);
+  const seed = embeddedSeed(apps, at, homeId);
+  if (seed.kind === "empty") {
+    return { tabs: [], focusedTabId: undefined, mode: seed.mode };
+  }
+  const { appId, route, mode } = seed;
   const tab: Tab = {
     tabId: crypto.randomUUID(),
     appId,
@@ -943,18 +960,27 @@ function embeddedSeed(
   apps: AppList,
   at: EmbeddedAt,
   homeId: string | null,
-): { appId: string; route: string; mode: Placement } {
-  if ("app" in at) return { appId: at.app, route: at.route, mode: "" };
+):
+  | { kind: "app"; appId: string; route: string; mode: Placement }
+  | { kind: "empty"; mode: Placement } {
+  if ("app" in at)
+    return { kind: "app", appId: at.app, route: at.route, mode: "" };
   let path = at.url ?? "/";
   let mode: Placement = "";
   const prefixed = splitSurfacePrefix(path, apps);
   if (prefixed !== undefined) {
     mode = prefixed.mode;
     path = prefixed.rest;
+    if (path === "/") return { kind: "empty", mode };
   }
   const resolved = path === "/" ? undefined : resolveAppForPath(path, apps);
   if (resolved !== undefined) {
-    return { appId: resolved.app.id, route: resolved.routePath, mode };
+    return {
+      kind: "app",
+      appId: resolved.app.id,
+      route: resolved.routePath,
+      mode,
+    };
   }
   const home = registeredHome(apps, homeId);
   if (home === undefined) {
@@ -962,7 +988,7 @@ function embeddedSeed(
       `An embedded tab set opened at ${at.url ?? "its home"} has no app to show: no app in scope owns that URL, and the composition's home app ("${homeId ?? "none"}") is not registered.`,
     );
   }
-  return { appId: home.id, route: "/", mode };
+  return { kind: "app", appId: home.id, route: "/", mode };
 }
 
 /**
