@@ -207,7 +207,9 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `speechModelDeps`
     - `speechPythonDep`
 - Cross-plugin:
-  - Imported by: `primitives/prompt-editor/voice-input`
+  - Imported by:
+    - `conversations/conversation-view/voice-mode`
+    - `primitives/prompt-editor/voice-input`
 - Exemptions:
   - Exempts itself from: `no-raw-websocket` — `machine/internal/relay.ts` (sanctioned)
 - Core:

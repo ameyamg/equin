@@ -86,10 +86,10 @@ icon+count button it stands in for — carries a per-site
   - Uses tokens:
     - `ui/tokens/shadow --shadow-cover`
     - `ui/tokens/shape --spacing`
-  - Imported by: 171 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 172 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×62
     - `primitives` ×27
-    - `conversations` ×21
+    - `conversations` ×22
     - `tasks` ×12
     - `debug` ×7
     - `page` ×7

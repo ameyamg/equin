@@ -11,6 +11,11 @@ export {
 } from "./use-conversation-opener";
 export { ConversationView } from "./components/conversation-view";
 export { useAttemptWorkspaceKind } from "./use-attempt-workspace-kind";
+export {
+  releasePrompt,
+  takeOverPrompt,
+  usePromptHolder,
+} from "./prompt-takeover";
 export { draftToPlainText, isDraftEmpty } from "./prompt-draft-utils";
 export {
   PromptComposerProvider,

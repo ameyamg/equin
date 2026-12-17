@@ -648,10 +648,10 @@ own `requestfailed` listener calls it too. Diagnosis:
     - `isE2eScriptPath`
     - `MANUAL_REASONS`
 - Cross-plugin:
-  - Imported by: 236 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 237 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×73
     - `primitives` ×37
-    - `conversations` ×27
+    - `conversations` ×28
     - `page` ×26
     - `debug` ×11
     - `tasks` ×9
@@ -693,6 +693,7 @@ own `requestfailed` listener calls it too. Diagnosis:
     - `apps/website/pages/vision` (0 debt)
     - `build` (0 debt)
     - `companions/browser-extension` (0 debt)
+    - `conversations/conversation-view/voice-mode` (0 debt)
     - `framework/tooling/e2e-harness` (0 debt)
     - `framework/web-core` (0 debt)
     - `installer/window` (0 debt)

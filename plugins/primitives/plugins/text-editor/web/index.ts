@@ -2,6 +2,12 @@ import { TextEditorSlots } from "./slots";
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 
 export { TextEditor } from "./components/text-editor";
+export {
+  ComposerActions,
+  ComposerBox,
+  ComposerLine,
+  type ComposerBoxEdge,
+} from "./components/composer-box";
 export type {
   TextEditorOptions,
   TextEditorProps,

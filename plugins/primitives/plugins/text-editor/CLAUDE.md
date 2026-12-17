@@ -166,7 +166,11 @@ replaces it with real text through the one insert, as one undoable step.
     - `TextEditorSlots.Plugin` ← `primitives.text-editor.paste-images`
     - `TextEditorSlots.Plugin` ← `primitives.text-editor.pasted-text`
   - Uses:
+    - `primitives/css/line.Line`
+    - `primitives/css/spacing.Stack`
     - `primitives/css/ui-kit.cn`
+    - `primitives/css/ui-kit.controlsGapClassFor`
+    - `primitives/css/ui-kit.useControlSize`
     - `primitives/css/yield.yieldClass`
     - `primitives/latest-ref.useLatestRef`
     - `primitives/lazy-component.lazyComponent`
@@ -178,6 +182,7 @@ replaces it with real text through the one insert, as one undoable step.
     - `primitives/text-editor/token-extension/node.TokenPastePlugin`
     - `primitives/undo-redo.localUndoProps`
   - Exports (types):
+    - `ComposerBoxEdge`
     - `NodeClasses`
     - `NodeExtension`
     - `TextEditorOptions`
@@ -185,6 +190,9 @@ replaces it with real text through the one insert, as one undoable step.
     - `TextEditorProps`
     - `TextEditorText`
   - Exports (values):
+    - `ComposerActions`
+    - `ComposerBox`
+    - `ComposerLine`
     - `SUBMIT_KEY_COMMAND`
     - `TextEditor`
     - `TextEditorSlots`
@@ -200,15 +208,18 @@ replaces it with real text through the one insert, as one undoable step.
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --input`
     - `ui/tokens/color-palette --primary`
+    - `ui/tokens/color-palette --warning`
     - `ui/tokens/density --pad-composer`
+    - `ui/tokens/density --pad-composer-actions`
     - `ui/tokens/density --pad-composer-text`
+    - `ui/tokens/density --space-smd`
     - `ui/tokens/shape --radius-card`
     - `ui/tokens/type-scale --font-scale`
     - `ui/tokens/type-scale --font-size-body`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-body`
-  - Imported by: 25 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `conversations` ×10
+  - Imported by: 26 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations` ×11
     - `primitives` ×5
     - `tasks` ×5
     - `active-data` ×2

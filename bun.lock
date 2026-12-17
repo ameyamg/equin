@@ -3010,6 +3010,10 @@
       "name": "@equin/plugin-conversations-conversation-view-user-message",
       "version": "0.0.1",
     },
+    "plugins/conversations/plugins/conversation-view/plugins/voice-mode": {
+      "name": "@equin/plugin-conversations-conversation-view-voice-mode",
+      "version": "0.0.1",
+    },
     "plugins/conversations/plugins/conversation-view/plugins/vscode": {
       "name": "@equin/plugin-conversations-conversation-view-vscode",
       "version": "0.0.1",
@@ -10700,6 +10704,8 @@
     "@equin/plugin-conversations-conversation-view-turn-summary": ["@equin/plugin-conversations-conversation-view-turn-summary@workspace:plugins/conversations/plugins/conversation-view/plugins/turn-summary"],
 
     "@equin/plugin-conversations-conversation-view-user-message": ["@equin/plugin-conversations-conversation-view-user-message@workspace:plugins/conversations/plugins/conversation-view/plugins/user-message"],
+
+    "@equin/plugin-conversations-conversation-view-voice-mode": ["@equin/plugin-conversations-conversation-view-voice-mode@workspace:plugins/conversations/plugins/conversation-view/plugins/voice-mode"],
 
     "@equin/plugin-conversations-conversation-view-vscode": ["@equin/plugin-conversations-conversation-view-vscode@workspace:plugins/conversations/plugins/conversation-view/plugins/vscode"],
 

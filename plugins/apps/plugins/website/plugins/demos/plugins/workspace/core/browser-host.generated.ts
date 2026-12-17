@@ -415,6 +415,7 @@ export const browserHost = {
     "conversations.conversation-view.track",
     "conversations.conversation-view.turn-summary",
     "conversations.conversation-view.user-message",
+    "conversations.conversation-view.voice-mode",
     "conversations.conversation-view.vscode",
     "conversations.conversations-view",
     "conversations.conversations-view.data-view",

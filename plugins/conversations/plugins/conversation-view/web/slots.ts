@@ -20,6 +20,22 @@ export const Conversation = {
     requires: readonly WorkspaceCapability[];
     component: ComponentType<{ conversation: ConversationRecord }>;
   }>(),
+  /**
+   * What can draw in the prompt box's place (voice mode's surface). Always
+   * mounted under the prompt, so it keeps its own state while the prompt
+   * shows; `holds` says whether it is the one drawn now (`takeOverPrompt(
+   * conversationId, id)` with its contribution `id`, `releasePrompt` to give
+   * the prompt back). While one holds, the prompt stays mounted, hidden.
+   */
+  PromptTakeover: defineRenderSlot<{
+    /** The name `takeOverPrompt` / `releasePrompt` take. */
+    id: string;
+    requires: readonly WorkspaceCapability[];
+    component: ComponentType<{
+      conversation: ConversationRecord;
+      holds: boolean;
+    }>;
+  }>(),
   AbovePromptInput: defineRenderSlot<{
     requires: readonly WorkspaceCapability[];
     component: ComponentType<{ conversation: ConversationRecord }>;

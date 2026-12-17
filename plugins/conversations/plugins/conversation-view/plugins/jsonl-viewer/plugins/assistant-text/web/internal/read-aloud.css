@@ -1,0 +1,8 @@
+/* The words of a reply a voice has not said yet: faint until they are said.
+   Painted by internal/paint-read-aloud.ts. Plugin-local per the theme rule.
+   Scoped to the element it is painted in (`data-read-aloud`): an unscoped
+   `::highlight()` rule makes every element compute it on every style recalc
+   (steady-reveal's stream-tail.css measured that). */
+[data-read-aloud]::highlight(read-aloud-ahead) {
+  color: var(--faint-foreground);
+}

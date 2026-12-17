@@ -29,6 +29,7 @@ narrower form does.
     - `PromptEditorSlots.FloatingAction` ← `conversations.conversation-view.exit-menu`
     - `PromptEditorSlots.FloatingAction` ← `conversations.conversation-view.prompt-templates`
     - `PromptEditorSlots.FloatingAction` ← `conversations.conversation-view.push-and-exit`
+    - `PromptEditorSlots.FloatingAction` ← `conversations.conversation-view.voice-mode`
     - `PromptEditorSlots.FloatingAction` ← `primitives.prompt-editor.voice-input`
   - Uses:
     - `primitives/css/fill.fillClasses`
@@ -57,6 +58,7 @@ narrower form does.
     - `conversations/conversation-view/prompt-input`
     - `conversations/conversation-view/prompt-templates`
     - `conversations/conversation-view/push-and-exit`
+    - `conversations/conversation-view/voice-mode`
     - `primitives/prompt-editor/voice-input`
 - Sub-plugins:
   - **`voice-input`** [exempt] — Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set…

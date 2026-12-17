@@ -1,0 +1,347 @@
+import type { ReactNode } from "react";
+import { SPEECH_VOICES } from "@plugins/media/plugins/speech/core";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSection,
+  DropdownMenuTrigger,
+} from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
+import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
+import {
+  ComposerActions,
+  ComposerBox,
+  ComposerLine,
+} from "@plugins/primitives/plugins/text-editor/web";
+import { symbol } from "@plugins/ui/plugins/icons/core";
+import { Icon } from "@plugins/ui/plugins/icons/web";
+import { spokenPart, type VoiceMode } from "../internal/use-voice-mode";
+import "./voice-wave.css";
+
+const keyboardIcon = symbol("keyboard");
+const speakerIcon = symbol("volume-up");
+const mutedIcon = symbol("volume-off");
+const closeIcon = symbol("close");
+const downloadIcon = symbol("download");
+const chevronIcon = symbol("expand-more");
+
+/** Whose voice the surface shows, and what it does: the wave's look. */
+export type VoiceTone =
+  "ready" | "speaking" | "working" | "waiting" | "muted" | "warn";
+
+/** Why replies cannot be read aloud in this conversation at all. */
+export type VoiceBlocked = "no-stream" | "no-machine" | null;
+
+/** One line of what voice mode is doing: the wave, who, and the words. */
+export interface VoiceLine {
+  tone: VoiceTone;
+  who: string;
+  caption: ReactNode;
+}
+
+/**
+ * The line the surface shows, from voice mode's state and the conversation's:
+ * a reply being said (which sentence, how far), the voice stalled, the agent
+ * working (on what), a reply that cannot be said, or nothing to say.
+ */
+export function voiceLine(
+  mode: VoiceMode,
+  conversation: {
+    working: boolean;
+    activity: string | null;
+    blocked: VoiceBlocked;
+    /** The reply's stream failed (its message), or null. */
+    feedError: string | null;
+  },
+): VoiceLine {
+  const { session } = mode;
+  if (conversation.blocked === "no-stream") {
+    return {
+      tone: "warn",
+      who: "Not read aloud",
+      caption: (
+        <Soft>
+          This conversation's agent doesn't stream its replies, so they stay on
+          screen.
+        </Soft>
+      ),
+    };
+  }
+  if (conversation.blocked === "no-machine") {
+    return {
+      tone: "warn",
+      who: "Not read aloud",
+      caption: <Soft>No computer is behind this page to stream replies.</Soft>,
+    };
+  }
+  if (conversation.feedError !== null) {
+    return {
+      tone: "warn",
+      who: "Not read aloud",
+      caption: <Soft>Lost the reply's stream: {conversation.feedError}</Soft>,
+    };
+  }
+  if (session.kind === "error") {
+    return {
+      tone: "warn",
+      who: "Voice stopped",
+      caption: <Soft>{session.message}</Soft>,
+    };
+  }
+  if (
+    session.kind === "idle" ||
+    session.kind === "starting" ||
+    session.kind === "warming"
+  ) {
+    return {
+      tone: "working",
+      who: "Starting",
+      caption: <Soft>Warming up the voice</Soft>,
+    };
+  }
+  if (mode.muted) return { tone: "muted", who: "Muted", caption: null };
+  const now = session.kind === "ready" ? session.now : null;
+  if (now) {
+    const said = spokenPart(now);
+    const later = now.text.slice(said.length).trimStart();
+    return {
+      tone: session.stalled ? "waiting" : "speaking",
+      who: session.stalled ? "Catching up" : "Speaking",
+      caption: (
+        <>
+          {said}
+          {said && later ? " " : ""}
+          <Soft>{later}</Soft>
+        </>
+      ),
+    };
+  }
+  if (session.kind === "ready" && session.stalled) {
+    return {
+      tone: "waiting",
+      who: "Catching up",
+      caption: <Soft>The voice is behind this computer's load…</Soft>,
+    };
+  }
+  if (mode.lostSinceSpoken) {
+    return {
+      tone: "warn",
+      who: "Not read aloud",
+      caption: (
+        <Soft>
+          The reply was cut before its end, so its rest stays on screen.
+        </Soft>
+      ),
+    };
+  }
+  if (conversation.working) {
+    return {
+      tone: "working",
+      who: "Working",
+      caption: conversation.activity ? (
+        <Soft>{conversation.activity}</Soft>
+      ) : null,
+    };
+  }
+  return {
+    tone: "ready",
+    who: "Voice on",
+    caption: (
+      <Soft>Replies are read aloud as they come. Type or dictate to talk.</Soft>
+    ),
+  };
+}
+
+function Soft({ children }: { children: ReactNode }) {
+  return <span className="text-faint-foreground">{children}</span>;
+}
+
+/**
+ * The voice surface, in the prompt box's place: the line of what the voice
+ * does, then the keyboard (back to typing; voice mode stays on), the voice,
+ * mute and End.
+ */
+export function VoiceSurface({
+  mode,
+  line,
+  onKeyboard,
+  onEnd,
+}: {
+  mode: VoiceMode;
+  line: VoiceLine;
+  onKeyboard: () => void;
+  onEnd: () => void;
+}) {
+  if (mode.setup.kind !== "ready") {
+    return <VoiceSetup mode={mode} onEnd={onEnd} />;
+  }
+  return (
+    <ComposerBox
+      edge={line.tone === "warn" ? "attention" : "active"}
+      data-voice-surface={line.tone}
+    >
+      <ComposerLine>
+        <Wave tone={line.tone} />
+        <Text
+          variant="label"
+          tone={
+            line.tone === "speaking" || line.tone === "working"
+              ? "primary"
+              : "muted"
+          }
+        >
+          {line.who}
+        </Text>
+        <Fill>
+          <Text variant="body">{line.caption}</Text>
+        </Fill>
+      </ComposerLine>
+      <ComposerActions>
+        <IconButton
+          icon={keyboardIcon}
+          label="Type instead"
+          tooltip="Type instead — voice mode stays on"
+          onClick={onKeyboard}
+        />
+        <VoicePicker mode={mode} />
+        <Fill />
+        {mode.session.kind === "error" && (
+          <Button variant="outline" onClick={mode.begin}>
+            Restart voice
+          </Button>
+        )}
+        <IconButton
+          icon={mode.muted ? mutedIcon : speakerIcon}
+          label={mode.muted ? "Unmute" : "Mute"}
+          tooltip={mode.muted ? "Unmute" : "Mute"}
+          aria-pressed={mode.muted}
+          onClick={mode.toggleMute}
+          className={mode.muted ? "text-warning bg-warning/10" : undefined}
+        />
+        <Button variant="outline" onClick={onEnd}>
+          <Icon icon={closeIcon} />
+          End
+        </Button>
+      </ComposerActions>
+    </ComposerBox>
+  );
+}
+
+function Wave({ tone }: { tone: VoiceTone }) {
+  return (
+    <span data-voice-wave="" data-voice-tone={tone} aria-hidden="true">
+      <i />
+      <i />
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
+
+/** The voice pill: the voices of the catalogue, by language. */
+function VoicePicker({ mode }: { mode: VoiceMode }) {
+  const languages = [...new Set(SPEECH_VOICES.map((v) => v.language))];
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button variant="outline" aria-label="Voice" tooltip="Voice" />}
+      >
+        {mode.voice.label}
+        <Icon icon={chevronIcon} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuRadioGroup
+          value={mode.voice.id}
+          onValueChange={(id: string) => mode.pickVoice(id)}
+        >
+          {languages.map((language) => (
+            <DropdownMenuSection
+              key={language}
+              label={LANGUAGE_NAMES.of(language) ?? language}
+            >
+              {SPEECH_VOICES.filter((v) => v.language === language).map((v) => (
+                <DropdownMenuRadioItem key={v.id} value={v.id}>
+                  {v.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuSection>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** First use: the voice is downloaded once, on the user's press. */
+function VoiceSetup({ mode, onEnd }: { mode: VoiceMode; onEnd: () => void }) {
+  const { setup } = mode;
+  const language =
+    LANGUAGE_NAMES.of(mode.voice.language) ?? mode.voice.language;
+  return (
+    <ComposerBox
+      edge={setup.kind === "failed" ? "attention" : "active"}
+      data-voice-surface="setup"
+    >
+      <ComposerLine>
+        <Text variant="label">Voice mode runs on this computer</Text>
+      </ComposerLine>
+      <ComposerLine>
+        <Icon icon={downloadIcon} />
+        <Fill>
+          <Text variant="body" tone="subtle">
+            Voice · {language}
+          </Text>
+        </Fill>
+        <Text variant="code" tone="muted">
+          {setup.kind === "absent" ? setup.sizeHint : ""}
+        </Text>
+      </ComposerLine>
+      <ComposerActions>
+        <Fill>
+          <Text variant="caption" tone="faint">
+            {setupNote(setup)}
+          </Text>
+        </Fill>
+        <Button variant="ghost" onClick={onEnd}>
+          Not now
+        </Button>
+        {setup.kind === "absent" || setup.kind === "failed" ? (
+          <Button variant="default" onClick={mode.install}>
+            <Icon icon={downloadIcon} />
+            {setup.kind === "failed"
+              ? "Try again"
+              : setup.update
+                ? "Update"
+                : "Download"}
+          </Button>
+        ) : setup.kind === "unavailable" ? null : (
+          <Button variant="default" disabled>
+            {setup.kind === "installing" ? "Downloading…" : "Checking…"}
+          </Button>
+        )}
+      </ComposerActions>
+    </ComposerBox>
+  );
+}
+
+function setupNote(setup: VoiceMode["setup"]): string {
+  switch (setup.kind) {
+    case "installing":
+      return setup.line ?? "Downloading the voice…";
+    case "failed":
+      return `Setting up the voice failed: ${setup.message}`;
+    case "unavailable":
+      return "The voice needs this computer, and none is behind this page.";
+    case "absent":
+    case "loading":
+    case "ready":
+      return "Speech is processed on this computer.";
+  }
+}

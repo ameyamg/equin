@@ -7,6 +7,8 @@ import { MarkdownToggleAction } from "./components/markdown-toggle-action";
 
 export { AgentProse } from "./components/agent-prose";
 export type { AgentProseProps } from "./components/agent-prose";
+export { setReadAloud } from "./internal/read-aloud";
+export type { ReadAloudMark } from "./internal/read-aloud";
 
 export default {
   description:

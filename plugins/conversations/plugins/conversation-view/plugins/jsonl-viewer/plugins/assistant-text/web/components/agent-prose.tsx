@@ -3,6 +3,13 @@ import type { ReactNode } from "react";
 import { ActiveDataMarkdown } from "@plugins/active-data/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { useSteadyReveal } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/steady-reveal/web";
+import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { symbol } from "@plugins/ui/plugins/icons/core";
+import { Icon } from "@plugins/ui/plugins/icons/web";
+import { useReadAloudMark } from "../internal/read-aloud";
+import { useReadAloudPaint } from "../internal/use-read-aloud-paint";
+
+const unreadIcon = symbol("volume-off");
 
 export interface AgentProseProps {
   /** The agent's words: the whole text, or — `streaming` — what has been written so far. */
@@ -33,15 +40,27 @@ export function AgentProse(props: AgentProseProps) {
 
 function Prose({ text, conversationId, messageId, leading }: AgentProseProps) {
   const homeDisplay = useHomeDisplay();
+  // A voice reading this reply aloud (voice mode): the words it has not said
+  // yet are painted faint, or a note says its rest will not be said.
+  const mark = useReadAloudMark(conversationId, messageId, text);
+  const paint = useReadAloudPaint(mark, text);
   return (
-    <Text as="div" variant="body">
-      {leading}
-      <ActiveDataMarkdown
-        text={homeDisplay(text)}
-        conversationId={conversationId}
-        messageId={messageId}
-      />
-    </Text>
+    <Stack gap="xs" {...paint}>
+      <Text as="div" variant="body">
+        {leading}
+        <ActiveDataMarkdown
+          text={homeDisplay(text)}
+          conversationId={conversationId}
+          messageId={messageId}
+        />
+      </Text>
+      {mark?.state === "unread" && (
+        <Stack direction="row" gap="xs" align="center" className="text-warning">
+          <Icon icon={unreadIcon} />
+          <Text variant="caption">Not read aloud</Text>
+        </Stack>
+      )}
+    </Stack>
   );
 }
 

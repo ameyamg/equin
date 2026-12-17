@@ -24371,8 +24371,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `SYSTEM_CATEGORY_ID`
       - `withdrawConversationTurn`
   - Cross-plugin:
-    - Imported by: 99 plugins — full list in [`plugins/conversations/REFERENCE.md`](../plugins/conversations/REFERENCE.md)
-      - `conversations` ×64
+    - Imported by: 100 plugins — full list in [`plugins/conversations/REFERENCE.md`](../plugins/conversations/REFERENCE.md)
+      - `conversations` ×65
       - `tasks` ×12
       - `apps` ×8
       - `infra` ×3
@@ -25533,6 +25533,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots:
           - `Conversation.PromptBar`
           - `Conversation.PromptInput`
+          - `Conversation.PromptTakeover`
           - `Conversation.AbovePromptInput`
           - `conversationPane.Actions`
         - Slot contributors:
@@ -25540,6 +25541,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Conversation.PromptBar` ← `conversations.conversation-view.launch-prompts`
           - `Conversation.PromptBar` ← `conversations.conversation-view.notes`
           - `Conversation.PromptInput` ← `conversations.conversation-view.prompt-input`
+          - `Conversation.PromptTakeover` ← `conversations.conversation-view.voice-mode`
           - `Conversation.AbovePromptInput` ← `conversations.conversation-view.notes`
           - `Conversation.AbovePromptInput` ← `conversations.conversation-view.op-status`
           - `Conversation.AbovePromptInput` ← `conversations.conversation-view.running-agents`
@@ -25584,9 +25586,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `draftToPlainText`
           - `isDraftEmpty`
           - `PromptComposerProvider`
+          - `releasePrompt`
+          - `takeOverPrompt`
           - `useAttemptWorkspaceKind`
           - `useConversationOpener`
           - `usePromptComposer`
+          - `usePromptHolder`
           - `useRegisterPromptComposer`
       - Cross-plugin:
         - Uses tokens:
@@ -25596,8 +25601,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xl`
           - `ui/tokens/density --space-xs`
           - `ui/tokens/type-scale --measure-reading`
-        - Imported by: 61 plugins — full list in [`plugins/conversations/plugins/conversation-view/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/REFERENCE.md)
-          - `conversations` ×46
+        - Imported by: 62 plugins — full list in [`plugins/conversations/plugins/conversation-view/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/REFERENCE.md)
+          - `conversations` ×47
           - `tasks` ×6
           - `active-data` ×4
           - `debug/profiling/ops`
@@ -26441,15 +26446,25 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `conversations/conversation-view/jsonl-viewer/row-actions.useCopyAction`
                   - `conversations/conversation-view/jsonl-viewer/steady-reveal.useSteadyReveal`
                   - `infra/host-account.useHomeDisplay`
+                  - `primitives/css/spacing.Stack`
                   - `primitives/css/text.Text`
                   - `primitives/select-scope.ContentScope`
-                - Exports (types): `AgentProseProps`
-                - Exports (values): `AgentProse`
+                  - `ui/icons.Icon`
+                - Exports (types):
+                  - `AgentProseProps`
+                  - `ReadAloudMark`
+                - Exports (values):
+                  - `AgentProse`
+                  - `setReadAloud`
               - Cross-plugin:
                 - Uses tokens:
+                  - `ui/tokens/color-palette --faint-foreground`
+                  - `ui/tokens/color-palette --warning`
                   - `ui/tokens/density --space-md`
                   - `ui/tokens/density --space-sm`
-                - Imported by: `conversations/agent-thread`
+                - Imported by:
+                  - `conversations/agent-thread`
+                  - `conversations/conversation-view/voice-mode`
             - **`assistant-thinking`** — Renders assistant thinking blocks in the JSONL viewer as collapsible sections.
               - Web:
                 - Contributes: `JsonlViewer.EventRenderer` "assistant-thinking" → `AssistantThinkingRow`
@@ -29757,6 +29772,50 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/pending-turn`
               - `tasks/decisions`
               - `tasks/decisions/answer-echo`
+        - **`voice-mode`** — Voice mode on a conversation, output stage: a wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps reading). Each reply the main agent writes from then on is said sentence by sentence as it streams (conversationPartialMessage → speakableSentences → the local speech host), never the reply already on screen and never twice; the reply in the transcript is bright up to the word being said; a reply that cannot be said (a runtime that does not stream, a lost tail) says so. Mute, the voice picker and End on the surface.
+          - Web:
+            - Contributes:
+              - `PromptEditorSlots.FloatingAction` → `VoiceModeEntry`
+              - `Conversation.PromptTakeover` → `VoiceModeTakeover`
+            - Uses: 31 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
+              - `primitives/css/ui-kit` ×8
+              - `conversations/conversation-view` ×4
+              - `media/speech` ×4
+              - `primitives/text-editor` ×3
+              - `conversations/conversation-view/jsonl-viewer/assistant-text` ×2
+              - `conversations.useLiveConversation`
+              - `network/live/live-state.foldResource`
+              - `network/live.useLive`
+              - `primitives/css/fill.Fill`
+              - `primitives/css/text.Text`
+              - `primitives/icon-button.IconButton`
+              - `primitives/latest-ref.useLatestRef`
+              - `primitives/log-channels.clientLog`
+              - `primitives/prompt-editor.PromptEditorSlots`
+              - `ui/icons.Icon`
+          - Core:
+            - Uses: `media/speech.speakableSentences`
+            - Exports (types):
+              - `LostTail`
+              - `ReadBlock`
+              - `ReaderState`
+              - `ReaderStep`
+              - `ReadingMessage`
+              - `Utterance`
+            - Exports (values):
+              - `readStep`
+              - `startReading`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --faint-foreground`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --primary`
+              - `ui/tokens/color-palette --primary-text`
+              - `ui/tokens/color-palette --toolbar-foreground`
+              - `ui/tokens/color-palette --warning`
+          - Exemptions:
+            - Exempts itself from: `e2e-harness/no-request-interception` — `e2e/scripted-reply.ts` (sanctioned)
         - **`vscode`** — Opens the conversation's worktree in VSCode.
           - Web:
             - Contributes: `Conversation.ActionBar` → `VscodeButton`
@@ -30593,6 +30652,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `conversations`
+          - `conversations/conversation-view/voice-mode`
           - `debug/read-set`
       - Core:
         - Exports (types): `ConversationRuntimeId`
@@ -30601,6 +30661,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CONVERSATION_RUNTIMES`
           - `ConversationRuntimeIdSchema`
           - `DEFAULT_CONVERSATION_RUNTIME`
+          - `runtimeStreamsReplies`
     - **`runtime-sdk`** — The health report's Claude Code row: Claude Code itself (critical while the computer is signed out, with the in-app Sign in — claude-cli/sign-in, 'Signing in…' while it runs — and Check again), the agent processes running — here, and in every other worktree (each as its task's chip) — the active Claude account's usage limits as meters (named by the account; the week collapsed, the session too expanded; attention while its limit is reached), the conversations an API error stopped (Resume all), and Manage accounts. The agent manager's sidebar foot: the Claude account new agents launch on with its weekly quota, opening the account menu (its session and week meters; each account's weekly room — the computer's own login, the only plan account, and the API keys added — add an API key / remove / switch, auto-resume when a limit resets, and — for a developer only — Continue on another account when the active one is limited). In the narrow sidebar's icon rail the foot is the account's avatar (the same menu) with its week as a ring above it. The sdk runtime's portable half: the conversations_ext_sdk_agent side table (each agent's event cursor and the projection of its events — session id, busy/idle, the open question, the last turn and whether it was answered — out of the change feed, being the consumer's per-batch checkpoint) and the conversations_ext_sdk_agent_stop side table (the part a live surface reads: the API-error stop and the account, written only when it changes), the pure event reducer, and the mapping of a launch onto the agent's options file; the runtime-sdk.error-stopped collection (active conversations whose agent's turn an API error stopped — a usage limit, a server error, a lost connection — with the CLI's kind of failure); the auto-resume setting (Resume agents when their usage limit resets); the context-nudge thresholds (when an agent is asked to compact at its next clean break); the claude.quota-available trigger event (the active Claude account has room again — what work held at a usage limit waits on).
       - Web:
         - Contributes:
@@ -42889,10 +42950,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 236 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+            - Imported by: 237 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
               - `apps` ×73
               - `primitives` ×37
-              - `conversations` ×27
+              - `conversations` ×28
               - `page` ×26
               - `debug` ×11
               - `tasks` ×9
@@ -42934,6 +42995,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/pages/vision` (0 debt)
               - `build` (0 debt)
               - `companions/browser-extension` (0 debt)
+              - `conversations/conversation-view/voice-mode` (0 debt)
               - `framework/tooling/e2e-harness` (0 debt)
               - `framework/web-core` (0 debt)
               - `installer/window` (0 debt)
@@ -42966,10 +43028,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `waitForNotBusy`
                   - `waitForScreenReady`
               - Cross-plugin:
-                - Imported by: 80 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
+                - Imported by: 81 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
                   - `apps` ×27
                   - `primitives` ×14
-                  - `conversations` ×11
+                  - `conversations` ×12
                   - `page` ×8
                   - `tasks` ×7
                   - `debug` ×3
@@ -53488,7 +53550,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `speechModelDeps`
           - `speechPythonDep`
       - Cross-plugin:
-        - Imported by: `primitives/prompt-editor/voice-input`
+        - Imported by:
+          - `conversations/conversation-view/voice-mode`
+          - `primitives/prompt-editor/voice-input`
       - Exemptions:
         - Exempts itself from: `no-raw-websocket` — `machine/internal/relay.ts` (sanctioned)
       - Core:
@@ -54094,9 +54158,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 433 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 434 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×132
-          - `conversations` ×77
+          - `conversations` ×78
           - `tasks` ×38
           - `debug` ×37
           - `infra` ×26
@@ -54550,9 +54614,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 378 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+            - Imported by: 379 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
               - `apps` ×116
-              - `conversations` ×50
+              - `conversations` ×51
               - `debug` ×32
               - `tasks` ×31
               - `ui` ×27
@@ -62605,10 +62669,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 220 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+            - Imported by: 221 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
               - `apps` ×72
               - `primitives` ×36
-              - `conversations` ×28
+              - `conversations` ×29
               - `debug` ×19
               - `tasks` ×12
               - `page` ×11
@@ -62813,9 +62877,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `LineProps`
             - Exports (values): `Line`
           - Cross-plugin:
-            - Imported by: 165 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
+            - Imported by: 166 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
               - `apps` ×59
-              - `primitives` ×24
+              - `primitives` ×25
               - `conversations` ×21
               - `debug` ×10
               - `tasks` ×9
@@ -63411,10 +63475,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 526 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 528 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×142
-              - `conversations` ×84
-              - `primitives` ×62
+              - `conversations` ×85
+              - `primitives` ×63
               - `debug` ×39
               - `ui` ×33
               - `page` ×26
@@ -63778,9 +63842,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×41
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 507 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 508 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×147
-              - `conversations` ×90
+              - `conversations` ×91
               - `primitives` ×53
               - `debug` ×40
               - `page` ×26
@@ -64145,10 +64209,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 534 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Imported by: 535 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `apps` ×146
               - `primitives` ×119
-              - `conversations` ×54
+              - `conversations` ×55
               - `page` ×27
               - `debug` ×26
               - `ui` ×23
@@ -67781,10 +67845,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens:
           - `ui/tokens/shadow --shadow-cover`
           - `ui/tokens/shape --spacing`
-        - Imported by: 171 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
+        - Imported by: 172 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
           - `apps` ×62
           - `primitives` ×27
-          - `conversations` ×21
+          - `conversations` ×22
           - `tasks` ×12
           - `debug` ×7
           - `page` ×7
@@ -67986,11 +68050,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `seekPredicate`
     - **`latest-ref`** — Latest-value ref idiom as a primitive: useLatestRef(value) mirrors the latest value into a ref written in render (read only in callbacks/effects), useEventCallback(fn) is the stable-identity callback built on it, and useLatestStore(value) / useLatestSelector(store, select) hand a per-render value down to many memoized readers, each re-rendering only when its own selected answer changes. The single sanctioned home + exemption for the idiom, so react-hooks/refs can be enforced at error.
       - Cross-plugin:
-        - Imported by: 109 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
+        - Imported by: 110 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
           - `primitives` ×45
           - `apps` ×27
           - `page` ×6
-          - `conversations` ×3
+          - `conversations` ×4
           - `media` ×3
           - `apps-core` ×2
           - `debug` ×2
@@ -68361,11 +68425,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
-        - Imported by: 94 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
+        - Imported by: 95 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
           - `apps` ×18
           - `debug` ×15
           - `infra` ×13
-          - `conversations` ×8
+          - `conversations` ×9
           - `database` ×7
           - `framework` ×7
           - `network` ×4
@@ -70361,6 +70425,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PromptEditorSlots.FloatingAction` ← `conversations.conversation-view.exit-menu`
           - `PromptEditorSlots.FloatingAction` ← `conversations.conversation-view.prompt-templates`
           - `PromptEditorSlots.FloatingAction` ← `conversations.conversation-view.push-and-exit`
+          - `PromptEditorSlots.FloatingAction` ← `conversations.conversation-view.voice-mode`
           - `PromptEditorSlots.FloatingAction` ← `primitives.prompt-editor.voice-input`
         - Uses:
           - `primitives/css/fill.fillClasses`
@@ -70389,6 +70454,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/conversation-view/prompt-input`
           - `conversations/conversation-view/prompt-templates`
           - `conversations/conversation-view/push-and-exit`
+          - `conversations/conversation-view/voice-mode`
           - `primitives/prompt-editor/voice-input`
       - Plugins:
         - **`voice-input`** — Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set up from the mic itself, which downloads the model once. The words heard but not settled yet are drawn faintly in the field at the caret (text-editor's useProvisionalText) and become text there. The same mic is exported as DictationButton for any TextEditor bottom bar (the composer draws it beside its send control). Registers the Voice input engine setting (browser | on-device) for Settings → Config.
@@ -71460,7 +71526,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TextEditorSlots.Plugin` ← `primitives.text-editor.paste-images`
           - `TextEditorSlots.Plugin` ← `primitives.text-editor.pasted-text`
         - Uses:
+          - `primitives/css/line.Line`
+          - `primitives/css/spacing.Stack`
           - `primitives/css/ui-kit.cn`
+          - `primitives/css/ui-kit.controlsGapClassFor`
+          - `primitives/css/ui-kit.useControlSize`
           - `primitives/css/yield.yieldClass`
           - `primitives/latest-ref.useLatestRef`
           - `primitives/lazy-component.lazyComponent`
@@ -71472,6 +71542,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/text-editor/token-extension/node.TokenPastePlugin`
           - `primitives/undo-redo.localUndoProps`
         - Exports (types):
+          - `ComposerBoxEdge`
           - `NodeClasses`
           - `NodeExtension`
           - `TextEditorOptions`
@@ -71479,6 +71550,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TextEditorProps`
           - `TextEditorText`
         - Exports (values):
+          - `ComposerActions`
+          - `ComposerBox`
+          - `ComposerLine`
           - `SUBMIT_KEY_COMMAND`
           - `TextEditor`
           - `TextEditorSlots`
@@ -71494,15 +71568,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --foreground`
           - `ui/tokens/color-palette --input`
           - `ui/tokens/color-palette --primary`
+          - `ui/tokens/color-palette --warning`
           - `ui/tokens/density --pad-composer`
+          - `ui/tokens/density --pad-composer-actions`
           - `ui/tokens/density --pad-composer-text`
+          - `ui/tokens/density --space-smd`
           - `ui/tokens/shape --radius-card`
           - `ui/tokens/type-scale --font-scale`
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 25 plugins — full list in [`plugins/primitives/plugins/text-editor/REFERENCE.md`](../plugins/primitives/plugins/text-editor/REFERENCE.md)
-          - `conversations` ×10
+        - Imported by: 26 plugins — full list in [`plugins/primitives/plugins/text-editor/REFERENCE.md`](../plugins/primitives/plugins/text-editor/REFERENCE.md)
+          - `conversations` ×11
           - `primitives` ×5
           - `tasks` ×5
           - `active-data` ×2
@@ -72707,8 +72784,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 359 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×359
+    - Contributes: 360 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×360
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -72734,8 +72811,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 358 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×358
+    - Contributes: 359 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×359
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -80571,9 +80648,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 682 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 683 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×198
-          - `conversations` ×130
+          - `conversations` ×131
           - `primitives` ×61
           - `page` ×51
           - `fields` ×45
@@ -81936,9 +82013,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 616 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 618 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×153
-              - `conversations` ×95
+              - `conversations` ×97
               - `primitives` ×90
               - `debug` ×45
               - `page` ×34

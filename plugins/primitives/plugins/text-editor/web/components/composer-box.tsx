@@ -1,0 +1,85 @@
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import {
+  cn,
+  controlsGapClassFor,
+  useControlSize,
+} from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
+import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
+
+/**
+ * What the box's edge says:
+ * - `rest` — the field at rest (`input`), its focus ring shown on focus within;
+ * - `drop` — a file is dragged over it (`primary`);
+ * - `active` — something is live in it (a voice talking: the accent, faint);
+ * - `attention` — what it holds needs a look (a reply it could not read aloud).
+ */
+export type ComposerBoxEdge = "rest" | "drop" | "active" | "attention";
+
+const EDGE: Record<ComposerBoxEdge, string> = {
+  rest: "border-input",
+  drop: "border-primary",
+  active: "border-primary/40",
+  attention: "border-warning/45",
+};
+
+/**
+ * The prompt box: the card a composer's text and its action row sit in — the
+ * shape group's card corners, the density group's `padComposer` and the
+ * palette's `composer` fill. The text editor draws its field in it, and a
+ * surface that stands in the prompt's place (voice mode) draws in the same
+ * box, so the two cannot differ but by what they hold.
+ */
+export function ComposerBox({
+  edge = "rest",
+  disabled = false,
+  className,
+  ...rest
+}: ComponentPropsWithoutRef<"div"> & {
+  edge?: ComposerBoxEdge;
+  disabled?: boolean;
+}) {
+  return (
+    <div
+      {...rest}
+      // Yields, never grows: the self-contained box falls below its content
+      // width inside an arbitrary external flex parent.
+      className={cn(
+        yieldClass("x"),
+        "focus-border-within w-full rounded-card border p-composer transition-colors",
+        EDGE[edge],
+        disabled ? "bg-input/50 dark:bg-input/80" : "bg-composer",
+        className,
+      )}
+    />
+  );
+}
+
+/**
+ * A line of the box's own text, at the editable's inset (`padComposerText`)
+ * and its type role (`text-body`) — what a surface standing in the prompt's
+ * place writes where the field's text would be. Single-line: its `<Text>`
+ * leaves ellipsize.
+ */
+export function ComposerLine({ children }: { children: ReactNode }) {
+  return <Line className="gap-smd p-composer-text text-body">{children}</Line>;
+}
+
+/**
+ * The box's action row, at the inset the prompt editor's own row reads
+ * (`padComposerActions`) and the ambient density's touch gap.
+ */
+export function ComposerActions({ children }: { children: ReactNode }) {
+  const controlSize = useControlSize();
+  return (
+    <Stack
+      direction="row"
+      align="center"
+      gap="xs"
+      className={cn("p-composer-actions", controlsGapClassFor(controlSize))}
+    >
+      {children}
+    </Stack>
+  );
+}

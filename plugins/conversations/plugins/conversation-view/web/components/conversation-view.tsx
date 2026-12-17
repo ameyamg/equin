@@ -10,6 +10,7 @@ import type { Conversation as ConversationRecord } from "@plugins/tasks/plugins/
 import { Conversation } from "../slots";
 import { conversationPane } from "../panes";
 import { PromptComposerProvider } from "../prompt-composer-context";
+import { usePromptHolder } from "../prompt-takeover";
 import { ActiveRelateSync } from "./active-relate-sync";
 import { JsonlPane } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
@@ -80,6 +81,7 @@ function ConversationBody({
   hasPromptBar: boolean;
 }) {
   const workspace = useAttemptWorkspaceKind(conversation.attemptId);
+  const holder = usePromptHolder(conversation.id);
   return (
     // File paths in the transcript (and every popover off it) name this
     // conversation's attempt worktree — declared here, by the host.
@@ -120,13 +122,31 @@ function ConversationBody({
                             ) : null
                           }
                         </Conversation.AbovePromptInput.Render>
-                        <Conversation.PromptInput.Render>
+                        {/* Always mounted: a takeover keeps its state while
+                            the prompt shows, and draws in its place while it
+                            holds it. */}
+                        <Conversation.PromptTakeover.Render>
                           {(item) =>
                             workspaceAllows(workspace, item.requires) ? (
-                              <item.component conversation={conversation} />
+                              <item.component
+                                conversation={conversation}
+                                holds={holder === item.id}
+                              />
                             ) : null
                           }
-                        </Conversation.PromptInput.Render>
+                        </Conversation.PromptTakeover.Render>
+                        {/* Hidden, never unmounted, under a takeover: its
+                            draft, its sends and the composer the transcript
+                            quotes into stay live. */}
+                        <div hidden={holder !== null}>
+                          <Conversation.PromptInput.Render>
+                            {(item) =>
+                              workspaceAllows(workspace, item.requires) ? (
+                                <item.component conversation={conversation} />
+                              ) : null
+                            }
+                          </Conversation.PromptInput.Render>
+                        </div>
                         {hasPromptBar && (
                           // The footer under the prompt is a row of small pills:
                           // its own `sm` density, one step below the prompt's.
