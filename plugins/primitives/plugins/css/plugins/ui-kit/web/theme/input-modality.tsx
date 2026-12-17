@@ -10,7 +10,8 @@ import { defineScriptState } from "@plugins/primitives/plugins/css/plugins/scrip
  * Escape (or a submit shortcut) hands focus back to its trigger with a ring
  * the user never navigated to. Here only a NAVIGATION key — one that moves
  * focus or a highlight — flips the page back to keyboard; Escape, Enter and
- * typing do not. A pointer press flips it to pointer.
+ * typing do not, nor do the arrow / Home / End / Page keys inside a text
+ * field, where they move the caret. A pointer press flips it to pointer.
  *
  * Two marks, for two readers:
  *
@@ -59,6 +60,10 @@ export function trackInputModality(doc: Document): () => void {
   };
   const onKey = (e: KeyboardEvent) => {
     if (!NAVIGATION_KEYS.has(e.key)) return;
+    // In a text field these keys move the caret, not the focus: the user is
+    // still typing where they clicked, and a ring over the field would cover
+    // the very caret they are moving. Tab still leaves the field.
+    if (e.key !== "Tab" && movesCaret(e.target)) return;
     MODALITY.write(root, undefined);
     sync();
   };
@@ -107,6 +112,30 @@ const NAVIGATION_KEYS = new Set([
   "PageUp",
   "PageDown",
 ]);
+
+/** Input types whose arrow / Home / End keys move a text caret. */
+const CARET_INPUT_TYPES = new Set([
+  "text",
+  "search",
+  "url",
+  "tel",
+  "email",
+  "password",
+  "number",
+]);
+
+/** Whether a key on `target` moves a text caret (a text field, editable content). */
+function movesCaret(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.tagName === "TEXTAREA") return true;
+  if (target.tagName === "INPUT")
+    return CARET_INPUT_TYPES.has((target as HTMLInputElement).type);
+  return (
+    target.closest(
+      '[contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]',
+    ) !== null
+  );
+}
 
 /** The page's modality on `<html>`: "pointer", absent for keyboard. Script-only. */
 const MODALITY = defineScriptState("data-input-modality");

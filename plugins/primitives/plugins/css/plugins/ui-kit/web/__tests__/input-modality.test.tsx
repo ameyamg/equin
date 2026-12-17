@@ -44,6 +44,30 @@ describe("InputModalityTracker", () => {
     expect(a.hasAttribute(MARK)).toBe(false);
   });
 
+  it("keeps pointer modality while the caret moves in a text field", () => {
+    const { getByLabelText } = render(
+      <>
+        <InputModalityTracker />
+        <textarea aria-label="note" />
+        <input aria-label="name" />
+        <div aria-label="rich" contentEditable tabIndex={0} />
+      </>,
+    );
+    for (const label of ["note", "name", "rich"]) {
+      const field = getByLabelText(label);
+      act(() => field.focus());
+      fireEvent.pointerDown(field);
+      expect(field.hasAttribute(MARK)).toBe(true);
+      // Arrows move the caret: still the clicked field, no ring over it.
+      fireEvent.keyDown(field, { key: "ArrowLeft" });
+      fireEvent.keyDown(field, { key: "End" });
+      expect(field.hasAttribute(MARK)).toBe(true);
+      // Tab leaves the field: keyboard navigation.
+      fireEvent.keyDown(field, { key: "Tab" });
+      expect(field.hasAttribute(MARK)).toBe(false);
+    }
+  });
+
   it("never marks <html>: the root holds the modality for script alone", () => {
     const { a } = setup();
     act(() => a.focus());
