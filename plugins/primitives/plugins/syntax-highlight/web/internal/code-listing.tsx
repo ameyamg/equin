@@ -3,6 +3,7 @@ import type { ShikiTransformer } from "shiki";
 import { ContentScope } from "@plugins/primitives/plugins/select-scope/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { revealElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import { languageForPath, SHIKI_LANGS } from "./lang";
 import { useDarkMode } from "./use-dark-mode";
@@ -102,14 +103,11 @@ function preClassTransformer(className: string): ShikiTransformer {
 export function CodePaneSurface({
   ref,
   className,
-  children,
-  html,
+  ...body
 }: {
   ref?: Ref<HTMLElement>;
   className?: string;
-  children?: ReactNode;
-  html?: string;
-}) {
+} & CodeBody) {
   const dark = useDarkMode();
   return (
     <Scroll
@@ -120,9 +118,28 @@ export function CodePaneSurface({
       keep="code"
       style={{ backgroundColor: codeBackground(dark) }}
       className={className ? `h-full ${className}` : "h-full"}
-      {...(html !== undefined
-        ? { dangerouslySetInnerHTML: { __html: html } }
-        : { children })}
+    >
+      <CodeBodyContent {...body} />
+    </Scroll>
+  );
+}
+
+/** What a code box holds: React children, or the highlighter's HTML. */
+type CodeBody =
+  { children?: ReactNode; html?: never } | { html: string; children?: never };
+
+/**
+ * The HTML sits on an element of its own inside the scroller (which draws
+ * children of its own, so cannot take raw HTML); `display: contents` keeps
+ * shiki's `<pre>` laid out as the scroller's child, as if nothing were
+ * between them.
+ */
+function CodeBodyContent(props: CodeBody & { className?: string }): ReactNode {
+  if (props.html === undefined) return props.children;
+  return (
+    <div
+      className={cn("contents", props.className)}
+      dangerouslySetInnerHTML={{ __html: props.html }}
     />
   );
 }
@@ -218,13 +235,13 @@ export function CodeListing({
       {variant === "pane" ? (
         <CodePaneSurface ref={containerRef} html={html} />
       ) : (
-        <Scroll
-          ref={containerRef}
-          axis="both"
-          // eslint-disable-next-line layout/no-adhoc-layout -- `[&>pre]:overflow-auto` is a child-pre clip targeted via arbitrary variant on dangerouslySetInnerHTML output; not expressible through Stack/Inset/Scroll on the child
-          className="max-h-[280px] [&>pre]:overflow-auto [&>pre]:rounded-md [&>pre]:bg-muted [&>pre]:p-md [&>pre]:font-mono [&>pre]:text-caption"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
+        <Scroll ref={containerRef} axis="both" className="max-h-[280px]">
+          <CodeBodyContent
+            html={html}
+            // eslint-disable-next-line layout/no-adhoc-layout -- `[&>pre]:overflow-auto` is a child-pre clip targeted via arbitrary variant on dangerouslySetInnerHTML output; not expressible through Stack/Inset/Scroll on the child
+            className="[&>pre]:overflow-auto [&>pre]:rounded-md [&>pre]:bg-muted [&>pre]:p-md [&>pre]:font-mono [&>pre]:text-caption"
+          />
+        </Scroll>
       )}
     </ContentScope>
   );

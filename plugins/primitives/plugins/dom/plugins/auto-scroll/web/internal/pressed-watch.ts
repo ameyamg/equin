@@ -78,17 +78,24 @@ function offsetRoot(el: HTMLElement): Element {
 }
 
 /**
- * The element the pressed one is measured from: the scroller's first child
- * that is content (not a `holdScrollRoom` marker). It sits at the top of the
+ * The element the pressed one is measured from: the scroller's first
+ * content box (not a `holdScrollRoom` marker; through a child with no box of
+ * its own). It sits at the top of the
  * content, which no layout change moves, so its offsets cancel whatever the
  * engine counts between it and the root — the scroller's own scroll offset
  * included (Blink leaves it out of an offsetTop crossing a non-positioned
  * scroller; another engine need not).
  */
 function contentRef(scroller: HTMLElement): HTMLElement | null {
-  for (const child of scroller.children)
-    if (child instanceof HTMLElement && !child.hasAttribute("data-scroll-room"))
-      return child;
+  for (const child of scroller.children) {
+    if (!(child instanceof HTMLElement)) continue;
+    if (child.hasAttribute("data-scroll-room")) continue;
+    if (generatesBox(child)) return child;
+    // No box of its own (a `display: contents` wrapper, shiki's <style>): no
+    // offsets to measure from; its content may have them.
+    const inner = contentRef(child);
+    if (inner !== null) return inner;
+  }
   return null;
 }
 

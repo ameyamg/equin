@@ -209,6 +209,13 @@ export interface ScrollProps extends React.HTMLAttributes<HTMLElement> {
    * (task-1797374152-yska1m).
    */
   own?: boolean;
+  /**
+   * Not taken: a scroller draws children of its own around the caller's (the
+   * owner's room marker, the sideways-scroll region), so it can never also
+   * hold raw HTML — React refuses an element given both (#60). Put the HTML
+   * on an element inside it.
+   */
+  dangerouslySetInnerHTML?: never;
 }
 
 const OwnScrollers = createContext(false);
