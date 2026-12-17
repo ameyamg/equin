@@ -34,7 +34,8 @@ import {
   useThreadOutbox,
 } from "@plugins/apps/plugins/mail/plugins/compose/web";
 import { mailAccountStatus } from "@plugins/apps/plugins/mail/plugins/cache/core";
-import { labelChips, MailScreen } from "./components/mail-screen";
+import { MailScreen } from "./components/mail-screen";
+import { labelChips } from "./components/thread-row";
 import { LabelChip, threadLabelChips } from "./components/thread-row";
 import { useMailboxes } from "./internal/mailboxes";
 import { Cluster } from "@plugins/primitives/plugins/css/plugins/cluster/web";

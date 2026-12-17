@@ -34,46 +34,31 @@ import {
   type MailThreadRow,
   type MailThreadsRefusal,
 } from "@plugins/apps/plugins/mail/plugins/cache/core";
-import {
-  labelColor,
-  labelOfView,
-  MAIL_INBOX_VIEW,
-  MAIL_PENDING_VIEW,
-} from "../../core";
+import { labelOfView, MAIL_INBOX_VIEW, MAIL_PENDING_VIEW } from "../../core";
 import { BundleActions, BundleGlyph, BundleRow } from "./bundle-row";
-import type {
-  DataViewFoldGroup,
-  FieldDef,
-} from "@plugins/primitives/plugins/data-view/core";
+import type { DataViewFoldGroup } from "@plugins/primitives/plugins/data-view/core";
 import {
   roleMailboxId,
   threadIdKind,
-  type Mailbox,
 } from "@plugins/apps/plugins/mail/plugins/provider/core";
 import { clause } from "@plugins/network/plugins/live/plugins/filter/core";
-import { mailboxLabel, useMailboxes, userLabels } from "../internal/mailboxes";
+import { useMailboxes } from "../internal/mailboxes";
 import { mailThreadPane } from "../panes";
 import { useSortFieldOverrides } from "../internal/sort-fields";
 import {
-  MailFoldBody,
+  MailBundle,
   MailSources,
-  ThreadItemActions,
+  type MailBundleProps,
   type MailHostProps,
 } from "../slots";
-import { MailBulkActions } from "./thread-triage";
+import { threadRowParts, threadSelection } from "./thread-members";
 import { SectionDoneAll, useMailActions } from "../internal/actions";
 import { mailThreadsStepper } from "../internal/stepper";
 import { sectionDoneAll } from "../internal/done-all";
 import { THREADS_VIEW } from "../internal/threads-view";
 import { MAIL_OPEN_ROW, openMailView } from "../internal/open-view";
 import { MAIL_MEASURE, mailToolbar } from "./mail-toolbar";
-import {
-  MAIL_FILES_FIELD,
-  ThreadAvatar,
-  ThreadRow,
-  type LabelChipInfo,
-  type ThreadRowContext,
-} from "./thread-row";
+import { labelChips, type ThreadRowContext } from "./thread-row";
 
 /**
  * Every view's threads: the live window of `mail.threads`, the search box
@@ -100,9 +85,6 @@ export const threadsSource = liveDataSource(mailThreads, {
       "the mail provider lists threads newest first, and the app keeps no copy of the mailbox to reorder (design §4)",
   },
 });
-
-/** The fields the list draws besides the collection's: each row's files. */
-const EXTRA_FIELDS = [MAIL_FILES_FIELD];
 
 /** Sent and Drafts are read by who they went to. */
 const RECIPIENT_VIEWS = new Set(["sent", "drafts"]);
@@ -236,8 +218,8 @@ export function ThreadsSource({
     openView,
   } = hostProps;
   const { run } = useMailActions();
-  // Which fold values open onto a body of their own (a trip's itinerary).
-  const foldBodyFor = MailFoldBody.useMatch();
+  // Which bundle kinds draw parts of their own (a parcel, a trip).
+  const bundleOf = MailBundle.useMatch();
   const sortFields = useSortFieldOverrides(mailboxes);
   const now = useMemo(() => new Date(), []);
   const rowCtx = useMemo(
@@ -280,27 +262,27 @@ export function ThreadsSource({
         pinned: { visible: false, groupable: false },
         // The fold's head mark: what the Inbox read folds by, never a column.
         foldHead: { visible: false, filterable: false, groupable: false },
+        // A thread's parcel / trip: what a Deliveries or Trips row reads its
+        // threads by, never a column or a rule of a mail view.
+        parcel: { visible: false, filterable: false, groupable: false },
+        trip: { visible: false, filterable: false, groupable: false },
         ...sortFields,
       }),
     [labelOptions, run, sortFields],
   );
+  // A thread draws as it does under any bundle (`threadRowParts`).
+  const parts = useMemo(
+    () => threadRowParts(rowCtx, threadLink),
+    [rowCtx, threadLink],
+  );
   const viewOptions = useMemo(
     () => ({
       list: {
-        renderRow: (
-          t: MailThreadRow,
-          { cell }: { cell: (f: FieldDef<MailThreadRow>) => ReactNode },
-        ) => (
-          <ThreadRow thread={t} ctx={rowCtx} files={cell(MAIL_FILES_FIELD)} />
-        ),
-        // A row's file chip is a link of its own, beside the row's.
-        bodyControls: true,
-        renderLeading: (t: MailThreadRow) => (
-          <ThreadAvatar thread={t} ctx={rowCtx} />
-        ),
+        renderRow: parts.renderRow,
+        bodyControls: parts.bodyControls,
+        renderLeading: parts.renderLeading,
         lines: 1 as const,
-        // A row restacked to three lines (the reader open) leads at its top.
-        leadAlign: "start" as const,
+        leadAlign: parts.leadAlign,
         // Each day is one card, as in the prototype.
         frame: "section" as const,
         // j / k open the next / previous thread (marked read as it opens);
@@ -308,62 +290,77 @@ export function ThreadsSource({
         stepKeys: mailThreadsStepper,
       },
     }),
-    [rowCtx],
+    [parts],
   );
 
   // Checkbox selection, its actions in a bar at the foot of the list.
   const inTrash = activeViewId === "trash";
-  const selection = useMemo(
-    () => ({
-      bulkActions: <MailBulkActions inTrash={inTrash} />,
-      bar: "bottom" as const,
-    }),
-    [inTrash],
-  );
+  const selection = useMemo(() => threadSelection(inTrash), [inTrash]);
 
-  // The Inbox's bundle rows (the fold by Bundle): who wrote, how many are
-  // new, the newest mail's time, and their own actions.
-  const foldBy = useMemo(
-    () =>
-      sorting
-        ? {
-            renderRow: (
-              group: DataViewFoldGroup<unknown>,
-              { open }: { open: boolean },
-            ) => <BundleRow group={group} open={open} now={now} />,
-            renderLeading: (group: DataViewFoldGroup<unknown>) => (
-              <BundleGlyph group={group} />
-            ),
-            // What a bundle row stands for: its head's summary of the
-            // whole bundle (the cache's), not the rows the list loaded.
-            headSummary: (row: unknown) => {
-              const summary = (row as MailThreadRow).foldSummary;
-              if (summary === null) {
-                throw new Error(
-                  "mail threads: a bundle head row without its fold summary",
-                );
-              }
-              return { count: summary.count, more: summary.more };
-            },
-            renderActions: (group: DataViewFoldGroup<unknown>) => (
-              <BundleActions
-                group={group}
-                mailboxes={mailboxes}
-                openView={openView}
-              />
-            ),
-            // A value with a body of its own (a trip) opens onto it, in
-            // place of the mail folded under it; any other, onto its mail.
-            renderOpen: (group: DataViewFoldGroup<unknown>) => {
-              const props = { value: group.valueKey, host: hostProps };
-              return foldBodyFor(props) === undefined ? undefined : (
-                <MailFoldBody.Dispatch {...props} />
-              );
-            },
-          }
-        : undefined,
-    [sorting, now, mailboxes, openView, foldBodyFor, hostProps],
-  );
+  // The Inbox's bundle rows (the fold by Bundle), each drawn by its kind
+  // (`MailBundle`: a parcel's, a trip's) — else the bundle row: who wrote,
+  // how many are new, the newest mail's time. Open, its body (a trip's
+  // itinerary) above its threads, which are always the list's own rows.
+  const foldBy = useMemo(() => {
+    if (!sorting) return undefined;
+    const props = (
+      group: DataViewFoldGroup<unknown>,
+      open: boolean,
+    ): MailBundleProps => ({ group, open, host: hostProps });
+    return {
+      renderRow: (
+        group: DataViewFoldGroup<unknown>,
+        { open }: { open: boolean },
+      ) =>
+        bundleOf(props(group, open)) === undefined ? (
+          <BundleRow group={group} open={open} now={now} />
+        ) : (
+          <MailBundle.Dispatch {...props(group, open)} />
+        ),
+      renderLeading: (group: DataViewFoldGroup<unknown>) => {
+        const Leading = bundleOf(props(group, false))?.Leading;
+        return Leading === undefined ? (
+          <BundleGlyph group={group} />
+        ) : (
+          <Leading {...props(group, false)} />
+        );
+      },
+      // What a bundle row stands for: its head's summary of the
+      // whole bundle (the cache's), not the rows the list loaded.
+      headSummary: (row: unknown) => {
+        const summary = (row as MailThreadRow).foldSummary;
+        if (summary === null) {
+          throw new Error(
+            "mail threads: a bundle head row without its fold summary",
+          );
+        }
+        return { count: summary.count, more: summary.more };
+      },
+      renderActions: (group: DataViewFoldGroup<unknown>) => {
+        const Actions = bundleOf(props(group, false))?.Actions;
+        return (
+          <>
+            {Actions === undefined ? null : (
+              <Actions {...props(group, false)} />
+            )}
+            <BundleActions
+              group={group}
+              mailboxes={mailboxes}
+              openView={openView}
+            />
+          </>
+        );
+      },
+      // A kind with a body of its own (a trip's itinerary) opens onto it,
+      // above its threads; any other, onto its threads.
+      renderOpen: (group: DataViewFoldGroup<unknown>) => {
+        const Body = bundleOf(props(group, true))?.Body;
+        return Body === undefined
+          ? undefined
+          : { body: <Body {...props(group, true)} />, members: true };
+      },
+    };
+  }, [sorting, now, mailboxes, openView, bundleOf, hostProps]);
 
   return render<MailThreadRow>({
     source,
@@ -372,18 +369,18 @@ export function ThreadsSource({
     footnote: (tail: DataViewTail) => <ThreadsTail tail={tail} />,
     ...(foldBy === undefined ? {} : { foldBy }),
     overrides,
-    extraFields: EXTRA_FIELDS,
+    extraFields: parts.fields,
     viewOptions,
     errorState: refusalState,
     selectedRowId: openThreadId,
-    rowActivation: (t) => threadLink(t.id),
+    rowActivation: parts.rowActivation,
     emptyState: (
       <EmptyMail
         inbox={activeViewId === MAIL_INBOX_VIEW.id}
         pending={activeViewId === MAIL_PENDING_VIEW.id}
       />
     ),
-    itemActions: ThreadItemActions,
+    itemActions: parts.itemActions,
     selection,
     headerActions: doneAllAction,
   });
@@ -393,18 +390,6 @@ export function ThreadsSource({
 function doneAllAction(section: DataViewSection<unknown>): ReactNode {
   const target = sectionDoneAll(section);
   return target === null ? null : <SectionDoneAll target={target} />;
-}
-
-/** Each user label's chip, once per read: its `/` path and its colour. */
-export function labelChips(
-  all: readonly Mailbox[],
-): ReadonlyMap<string, LabelChipInfo> {
-  return new Map(
-    userLabels(all).map((m) => [
-      m.id,
-      { name: mailboxLabel(m, all), color: labelColor(m, all) },
-    ]),
-  );
 }
 
 /** A refused window, by its code: not connected draws the provider's fix. */

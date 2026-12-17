@@ -66,12 +66,18 @@ below (the reader alone, ← back to the list), the stack on a phone.
   **A trip is a bundle of its own too** (`t:<id>`, the derived `trip`):
   a trip's bookings and the mail about it fold under one row, before a
   parcel — but Direct mail keeps its own row (it shows inside the trip),
-  and a bundled label still wins. Two slots let another plugin draw it
-  (`mail/trips` does): `MailFoldBody` (a dispatch slot keyed by
-  `mailFoldKind(value)` — trip, parcel, label, bundle) is what an open fold
-  row shows instead of its mail, the row opening onto its mail when no
-  contribution matches; `MailReaderNotes` (a render slot: `{ threadId,
-  threadLink, openView }`) draws notes under the reader's fact card.
+  and a bundled label still wins. Two slots let another plugin draw it:
+  `MailBundle` (a dispatch slot keyed by `mailFoldKind(value)` — trip,
+  parcel, label, bundle; props `{ group, open, host }`) draws a bundle of a
+  kind — its row (`component`: `mail/deliveries`' ParcelRow, `mail/trips`'
+  TripRow), `Leading` (its tile), `Body?` (drawn open, ABOVE its threads:
+  a trip's itinerary, a parcel's pickup and to-do — `foldBy.renderOpen`'s
+  `{ body, members: true }`) and `Actions?` (before the bundle's own ⋯ and
+  Done all: a parcel's Done / Not done); no contribution (a label, a
+  built-in bundle): the bundle row below. An open bundle's threads are
+  always real rows of the list (selectable, j / k). `MailReaderNotes` (a
+  render slot: `{ threadId, threadLink, openView }`) draws notes under the
+  reader's fact card.
   `openView(viewId, rowId?)` opens a view on one of its rows (`openRowId`,
   carried in the address). The
   Bundle field's options (`sort-fields.tsx`) name each value (a built-in's
@@ -127,6 +133,18 @@ below (the reader alone, ← back to the list), the stack on a phone.
 
 ## The surface (`web/components`)
 
+- `thread-members.tsx` — **one thread row everywhere**: `threadRowParts`
+  (the row — `ThreadRow` with its Files cell, `MAIL_FILES_FIELD`, a
+  `rowRead` —, the avatar, `ThreadItemActions`, the reader link, the
+  fields) is what `ThreadsSource` draws its rows with, and
+  `useThreadMembers(host, column?)` the same parts for threads under
+  another list's row (data-view list `members`: Deliveries' parcels,
+  Trips' trips; `column` — a parcel's step after the sender).
+  `bundleThreadsRead("parcel" | "trip", id)` is a bundle's threads
+  (`mail.threads` where `parcel` / `trip` = id, never spam or trash, newest
+  first, answered from the cache), `threadSelection(inTrash)` the bottom
+  selection bar, `mailThreadsStepper` j / k — all exported by the web
+  barrel.
 - `mail-screen.tsx` — the switcher (`MailScreen`) and the threads source
   (`ThreadsSource`): `fixedOrder` live source (date desc only, no
   Sort), list rows by `renderRow` (`thread-row.tsx`), `errorState` renders a
@@ -245,14 +263,14 @@ below (the reader alone, ← back to the list), the stack on a phone.
 
 ## Plugin reference
 
-- Description: Mail's index pane (/mail): one DataView over the live mail.threads window — rows are threads, newest first, grouped by received day, searched by the provider's own search (the query column) — whose views (one view list over the Mail surface's sources, MailSources: the threads, the default for every view naming none, and any other list of the same mail a plugin contributes — Upcoming, shown under the Inbox while Mail sorting is on) are the built-ins (Inbox, Sent, Drafts, Done, Spam, Trash: locked, copy-only, code-defined, the Inbox filter in one place for the boot preload), one per user label (a parent's includes its sub-labels) and the user's own saved views. The mail sidebar is the app shell's sidebar beside the columns (MailShell.Sidebar), reading the views MailViewsScope (a MailShell.Provider) holds above the app (DataViewViews): Compose, one drag-reorderable list of views (Spam and Trash folded under More), + New view, and the label tree. The toolbar is the search box with Filter and Display inside it, and the view's rules as chips while it is the user's own or edited. A refused window renders by its code: not connected draws the provider's connect surface. Triage: each row's hover actions (Lock, Label, ⋯ — Pin, Delete —, and Done — Restore in the trash, Not spam in spam, Move to Inbox elsewhere), checkbox selection with a bottom selection bar (Done, Label, Mark as read, Delete / Restore), the reader's bar (the same, its ⋯ menu also holding Mark as unread), a thread marked read when opened, undo toasts, and the keys j / k (next / previous thread), e (the primary action), # (delete) and / (search) — every op drawn at once on every view through the live row overlay and written through the cache. Labels: the shared tag picker over the account's labels (useMailLabelSource — create, nest, rename, recolour in the provider's palette, delete; no manual order or icons, which the provider has not) as the row, reader and selection bar's Label popover and as the sidebar's label tree, and the mailboxes field's options a tag forest (roles fixed) so the standard tags editor edits a thread's labels.
+- Description: Mail's index pane (/mail): one DataView over the live mail.threads window — rows are threads, newest first, grouped by received day, searched by the provider's own search (the query column) — whose views (one view list over the Mail surface's sources, MailSources: the threads, the default for every view naming none, and any other list of the same mail a plugin contributes — Upcoming, shown under the Inbox while Mail sorting is on) are the built-ins (Inbox, Sent, Drafts, Done, Spam, Trash: locked, copy-only, code-defined, the Inbox filter in one place for the boot preload), one per user label (a parent's includes its sub-labels) and the user's own saved views. The mail sidebar is the app shell's sidebar beside the columns (MailShell.Sidebar), reading the views MailViewsScope (a MailShell.Provider) holds above the app (DataViewViews): Compose, one drag-reorderable list of views (Spam and Trash folded under More), + New view, and the label tree. The toolbar is the search box with Filter and Display inside it, and the view's rules as chips while it is the user's own or edited. A refused window renders by its code: not connected draws the provider's connect surface. Triage: each row's hover actions (Lock, Label, ⋯ — Pin, Delete —, and Done — Restore in the trash, Not spam in spam, Move to Inbox elsewhere), checkbox selection with a bottom selection bar (Done, Label, Mark as read, Delete / Restore), the reader's bar (the same, its ⋯ menu also holding Mark as unread), a thread marked read when opened, undo toasts, and the keys j / k (next / previous thread), e (the primary action), # (delete) and / (search) — every op drawn at once on every view through the live row overlay and written through the cache. Labels: the shared tag picker over the account's labels (useMailLabelSource — create, nest, rename, recolour in the provider's palette, delete; no manual order or icons, which the provider has not) as the row, reader and selection bar's Label popover and as the sidebar's label tree, and the mailboxes field's options a tag forest (roles fixed) so the standard tags editor edits a thread's labels. One thread row everywhere: useThreadMembers (the row, avatar, Files cell, hover triage and reader link the thread list draws its own rows with), threadSelection (the bottom selection bar) and mailThreadsStepper (j / k) are what another list spreads into data-view list's members to draw the threads under its own rows (a parcel's, a trip's: bundleThreadsRead — a bundle's threads by parcel / trip, never spam or trash). The Inbox's bundles draw by kind through MailBundle (a dispatch slot keyed by mailFoldKind: Row, Leading, Body above the threads, Actions before the bundle's own), the bundle row when no kind contributes (a label, a built-in bundle); an open bundle's threads are always real rows of the list.
 - Web:
   - Slots:
     - `mail.actions`
     - `mailThreadPane.Actions`
     - `ThreadItemActions`
     - `MailSources`
-    - `MailFoldBody`
+    - `MailBundle`
     - `MailReaderNotes`
   - Slot contributors:
     - `mail.actions` ← `primitives.pane`
@@ -263,7 +281,8 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `MailSources` ← `apps.mail.threads`
     - `MailSources` ← `apps.mail.trips`
     - `MailSources` ← `apps.mail.upcoming`
-    - `MailFoldBody` ← `apps.mail.trips`
+    - `MailBundle` ← `apps.mail.deliveries`
+    - `MailBundle` ← `apps.mail.trips`
     - `MailReaderNotes` ← `apps.mail.trips`
   - Contributes:
     - `Pane.Register` "mail-thread"
@@ -272,8 +291,8 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `MailShell.Provider` → `MailViewsScope`
     - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
     - `MailSources` "Mail" → `ThreadsSource`
-  - Uses: 94 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/data-view` ×20
+  - Uses: 92 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/data-view` ×19
     - `primitives/css/ui-kit` ×11
     - `primitives/pane` ×6
     - `network/live/live-state` ×5
@@ -305,7 +324,6 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `primitives/css/text.Text`
     - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/icon-button.IconButton`
-    - `primitives/link-gesture.activationProps`
     - `primitives/loading.Loading`
     - `primitives/multi-select.useMultiSelect`
     - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
@@ -313,19 +331,24 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `shell/notifications.useToast`
     - `ui/icons.Icon`
   - Exports (types):
-    - `MailFoldBodyProps`
+    - `MailBundleParts`
+    - `MailBundleProps`
     - `MailFoldKind`
     - `MailHostProps`
     - `MailReaderNoteContribution`
     - `MailReaderNoteProps`
+    - `ThreadRowParts`
   - Exports (values):
-    - `MailFoldBody`
+    - `bundleThreadsRead`
+    - `MailBundle`
     - `mailFoldKind`
     - `MailReaderNotes`
     - `MailSources`
     - `mailThreadPane`
+    - `mailThreadsStepper`
     - `ThreadItemActions`
-    - `ThreadLine`
+    - `threadSelection`
+    - `useThreadMembers`
 - Core:
   - Uses:
     - `apps/mail/cache.mailboxViewIds`

@@ -1439,9 +1439,9 @@ export interface DataViewFoldGroup<TRow = unknown> {
 /**
  * How an open headed fold row (`FoldByHeadRule`) reads its value's rows: the
  * view's live collection and its window query for one value (the view's
- * where ∧ `by = value`, its order) — read by the list with
- * `useFoldMembersRead`. Set by a live source while a headed fold is in
- * effect, null otherwise.
+ * where ∧ `by = value`, its order) — the members read
+ * (`DataViewMembersRead`) the list reads with `useMembersRead`. Set by a
+ * live source while a headed fold is in effect, null otherwise.
  */
 export interface DataViewFoldMembersSource {
   collection: LiveDataSource<unknown>["collection"];
@@ -1537,13 +1537,22 @@ export interface DataViewFoldByConfig<TRow> {
   renderLeading?: (group: DataViewFoldGroup<TRow>) => ReactNode;
   /**
    * What an OPEN fold row opens onto, when the value is more than its rows
-   * (Mail's trip: its itinerary and its mail, not the Inbox mail folded
-   * under it). A node: drawn under the fold row in place of its members
-   * (and their Show more / Open as a view). `undefined`: the members, as
-   * without it. Asked of every fold row (cheap: an element, not mounted);
-   * drawn only while open and while it folds away.
+   * (Mail's trip: its itinerary above its mail). `body` is drawn under the
+   * fold row, ABOVE its members; `members: false` leaves the members (and
+   * their Show more / Open as a view) out — the body is all it opens onto.
+   * `undefined`: the members alone, as without it. Asked of every fold row
+   * (cheap: an element, not mounted); drawn only while open and while it
+   * folds away.
    */
-  renderOpen?: (group: DataViewFoldGroup<TRow>) => ReactNode | undefined;
+  renderOpen?: (group: DataViewFoldGroup<TRow>) => DataViewFoldOpen | undefined;
+}
+
+/** What an open fold row opens onto (`DataViewFoldByConfig.renderOpen`). */
+export interface DataViewFoldOpen {
+  /** Drawn under the fold row, above its members. */
+  body?: ReactNode;
+  /** Whether its members are drawn under the body. */
+  members: boolean;
 }
 
 /**
@@ -1917,7 +1926,7 @@ export interface DataViewRenderProps<TRow> {
   foldBy?: DataViewFoldByConfig<TRow>;
   /**
    * A headed fold in effect (`FoldByHeadRule`): how an open fold row reads
-   * its value's rows (`useFoldMembersRead`). Absent otherwise — a fold row
+   * its value's rows (`useMembersRead`). Absent otherwise — a fold row
    * then opens onto the rows it gathered.
    */
   foldMembers?: DataViewFoldMembersSource;

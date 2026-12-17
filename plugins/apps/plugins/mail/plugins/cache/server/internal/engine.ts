@@ -722,6 +722,8 @@ function rowOf(
     fact: d.fact,
     locked: d.locked,
     pinned: d.pinned,
+    parcel: d.parcel,
+    trip: d.trip,
     fold: d.fold,
     foldHead: d.foldHead,
     foldSummary: d.foldSummary,

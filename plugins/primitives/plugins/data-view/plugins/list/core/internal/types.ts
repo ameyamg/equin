@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
-import type { FieldDef } from "@plugins/primitives/plugins/data-view/core";
+import type {
+  DataViewMembersRead,
+  FieldDef,
+  ItemActionsDescriptor,
+} from "@plugins/primitives/plugins/data-view/core";
+import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 
 declare const listStepperBrand: unique symbol;
 
@@ -67,6 +72,67 @@ export interface ListStep {
    */
   stepOff: () => ListStepResult;
 }
+
+/**
+ * A list row's members (`ListViewOptions.members`): rows of ANOTHER
+ * collection, read live per row while it is open and drawn under it as real
+ * entries of the list — as an open fold row draws its own (a parcel's mails
+ * under its row, selectable, stepped through with j / k). Build it with
+ * {@link listMembers}, which checks the member type end to end.
+ */
+export interface ListMembers<TRow, TMember> {
+  /** The row's members, read live while it is open (data-view core's
+   *  `membersRead(collection, { where, orderBy })`; "Show more" grows it). */
+  read: (row: TRow) => DataViewMembersRead<TMember>;
+  /** A member's key: its selection key, its `selectedRowId`, its
+   *  `data-row-key`. Never a key of the list's own rows. */
+  rowKey: (member: TMember) => string;
+  /** How a member draws — the row body, as the list's own `renderRow`
+   *  (wrapped in the list's `Row`). Its `cell` draws the members' own
+   *  `fields`, never the list's: a member is not a row of its DataView. */
+  renderRow: (member: TMember, state: ListRowState<TMember>) => ReactNode;
+  /**
+   * The members' fields `renderRow`'s `cell` draws (a thread's Files). A
+   * `rowRead` field is read for the open row's members — all of them, drawn
+   * while it is open — as the DataView reads its own rows' on screen.
+   */
+  fields?: readonly FieldDef<TMember>[];
+  /** A member's leading glyph, as the list's own `renderLeading` (the
+   *  selection box shares its box). */
+  renderLeading?: (member: TMember) => ReactNode;
+  /** As the list's own `leadAlign`. */
+  leadAlign?: "center" | "start";
+  /** As the list's own `bodyControls`. */
+  bodyControls?: boolean;
+  /** A member's hover actions (data-view's `defineItemActions`). */
+  itemActions?: ItemActionsDescriptor<TMember>;
+  /** Where a member goes (a click, Enter, j / k): the members' row
+   *  activation, as `DataViewProps.rowActivation` is the rows'. */
+  rowActivation?: (member: TMember) => Activation | undefined;
+  /** Drawn under the open row, above its members (a trip's itinerary, a
+   *  parcel's pickup and tracking). */
+  body?: (row: TRow) => ReactNode;
+  /**
+   * The key of the row whose members hold `selectedRowId` (a thread opened
+   * in the reader: its parcel), when the surface knows it — the list cannot
+   * tell, a closed row's members being unread. That row opens and is
+   * revealed once per selection (as a fold row holding the selected row
+   * does); closed by the user under that selection, it stays closed.
+   * `undefined`: none, or not known (yet).
+   */
+  selectedOwner?: string;
+}
+
+declare const listMembersBrand: unique symbol;
+
+/**
+ * A {@link ListMembers} with its member type erased, as `ListViewOptions`
+ * holds it — only {@link listMembers} makes one, so the member type is
+ * checked where it is written.
+ */
+export type ListMembersOf<TRow> = ListMembers<TRow, unknown> & {
+  readonly [listMembersBrand]: true;
+};
 
 /**
  * Per-view options for the list view, threaded through
@@ -175,12 +241,27 @@ export interface ListViewOptions<TRow> {
    */
   detail?: (row: TRow, controls: ListDetailControls<TRow>) => ReactNode;
   /**
+   * Each row opens in place onto its members — rows of another collection
+   * read live while it is open (`listMembers({ read, rowKey, renderRow,
+   * … })`), drawn under it as real entries of the list: the `body` first,
+   * then the members, a hairline above each, "Show more" while the read can
+   * grow. Opening is a row's detail's (`detailOnActivate`, `openRowId`,
+   * `openTint`), one row open at a time (as `detailExclusive`). While a row
+   * is open its members are the list's selectable rows (checkbox
+   * `selection`, its bar and shift-ranges), `selectedRowId` may name one,
+   * and j / k (`stepKeys`) step through them with the members' own
+   * `rowActivation`; a row with members is itself no row to select or step
+   * to. Beside `detail` it throws (a row opens onto one thing), and it
+   * needs the default row chrome and no card / fold frame.
+   */
+  members?: ListMembersOf<TRow>;
+  /**
    * The whole row is its detail's disclosure: activating the row (a click,
    * Enter) opens or closes `detail(row)`, the row carries `aria-expanded`,
    * and no disclosure glyph is drawn — for a list whose rows exist to be
    * opened (a visit opening onto its timeline). Needs `detail`, and is the
    * row's ONE activation: beside a surface's own row activation (or one a
-   * collection declares) it throws.
+   * collection declares) it throws. Opens `members` the same way.
    */
   detailOnActivate?: boolean;
   /**
@@ -198,7 +279,7 @@ export interface ListViewOptions<TRow> {
    * each time the id changes (the same id again does nothing, so the user
    * closing it keeps it closed). Under `detailExclusive` it replaces the
    * open row; else it is written open in the view's expand map. Absent:
-   * nothing is opened. Needs `detail`.
+   * nothing is opened. Needs `detail` (or `members`).
    */
   openRowId?: string;
   /**
@@ -206,7 +287,7 @@ export interface ListViewOptions<TRow> {
    * tint, so the opened record reads as one block (a parcel opened in
    * Mail's Deliveries). The `"card"` / `"fold"` frames mark an open entry
    * by their border instead, so it needs the bare or `"section"` frame.
-   * Needs `detail`.
+   * Needs `detail` (or `members`).
    */
   openTint?: boolean;
   /**

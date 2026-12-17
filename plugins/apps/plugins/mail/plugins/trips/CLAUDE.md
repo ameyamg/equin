@@ -18,10 +18,10 @@ it. Matches prototype `proto-1795656296-rtsmk5` (scenes `trips`,
   the browser's `state` field (Now / Upcoming, `tripSection`), sorted by
   `startsAt`.
 - **In the Inbox** a trip is its own bundle row (`t:<id>`, threads' "The
-  Inbox's bundles"); opened, it draws this plugin's body in place of its
-  mail (`MailFoldBody` for the `trip` kind → `TripFoldBody`, through
-  data-view's `foldBy.renderOpen`). Its ⋯ menu's Open in Trips opens the view
-  on that trip.
+  Inbox's bundles"), drawn by this plugin (`MailBundle` for the `trip` kind,
+  `components/trip-bundle.tsx`: `TripRow`, the small `TripTile`, and open,
+  the itinerary (`TripBody`) above the Inbox threads it holds — real thread
+  rows of the list). Its ⋯ menu's Open in Trips opens the view on that trip.
 - **In the reader** an open mail of a trip says which trip
   (`MailReaderNotes` → `TripNote`): Whole trip › opens Trips on it.
 
@@ -42,13 +42,19 @@ changes, so a trip the user closes stays closed).
   an item's time, its old time, its line ("TP 441 · lands 08:45 · Orly 1")
   and its note ("Moved by 45 min · TAP told you today", a warning), and the
   trip's colour: one of the categorical tokens 1–9, hashed from its id.
-- `trips-source.tsx`: the list (`detailOnActivate`, `detailExclusive`,
-  `openTint`, `frame: "section"`), the clock read once a minute
-  (`use-now.ts`).
+- `trips-source.tsx`: the list (`members`, `detailOnActivate`, `openTint`,
+  `frame: "section"`, `stepKeys`), the clock read once a minute
+  (`use-now.ts`). A trip's threads are data-view list `members`:
+  `threads/web`'s `useThreadMembers` (the thread list's own row) over
+  `bundleThreadsRead("trip", id)` — `mail.threads` where `trip = t:<id>`,
+  never spam or trash, newest first, from the cache — selectable with the
+  thread list's bar (`threadSelection`), j / k through them
+  (`mailThreadsStepper`); the trip of the thread open in the reader opens
+  (`selectedOwner`, from the trip's mails).
 - `trip-row.tsx` / `trip-tile.tsx`: the closed card. `trip-body.tsx`: the
-  open card — days, then "Mail N" and the mails (`trip-mails.tsx`,
-  `ThreadLine` rows over `mail.threads`' point set, read once for the whole
-  body: an item's ticket is its thread's first file of its message).
+  open card's body above its threads — days, then "Mail N" (the trip's
+  threads read by id once, for the tickets: an item's ticket is its
+  thread's first file of its message).
   `trip-item.tsx`: one reservation (`Row`, a press opens its mail;
   the ticket a `MailFileChip`, the reference copying itself).
 
@@ -59,14 +65,14 @@ check-in reminders, add to calendar, share, hide, a Past section.
 
 ## Plugin reference
 
-- Description: Mail's Trips, browser half: a source of the Mail surface (MailSources) over mail.trips — one card per trip, read out of the travel reservation mails whose dates and places chain together plus the mail people sent about it, in Now and Upcoming, soonest first (the view's locked rule leaves out trips that ended). A card is the prototype's: the trip's tile (its kind of travel on its colour), its name over its dates and nights, on the right how far off it is and under it the latest change to one of its reservations; opened, the itinerary day by day — each reservation's time (the old one struck out when it moved), glyph, title and line (its number, when it lands, where), the amber 'Moved by 45 min · TAP told you today', its mail's ticket and its booking reference (copying itself), a press opening its mail — then 'Mail N' and every mail of the trip as ordinary thread rows, wherever they are filed. The Inbox's trip row opens onto the same body (MailFoldBody), and an open mail of a trip says which trip it belongs to, with Whole trip › opening Trips on it (MailReaderNotes). Listed by Mail's Trips view, after Deliveries, while Mail sorting is on.
+- Description: Mail's Trips, browser half: a source of the Mail surface (MailSources) over mail.trips — one card per trip, read out of the travel reservation mails whose dates and places chain together plus the mail people sent about it, in Now and Upcoming, soonest first (the view's locked rule leaves out trips that ended). A card is the prototype's: the trip's tile (its kind of travel on its colour), its name over its dates and nights, on the right how far off it is and under it the latest change to one of its reservations; opened, the itinerary day by day — each reservation's time (the old one struck out when it moved), glyph, title and line (its number, when it lands, where), the amber 'Moved by 45 min · TAP told you today', its mail's ticket and its booking reference (copying itself), a press opening its mail — then 'Mail N' over every thread of the trip, wherever it is filed but spam and trash: the thread list's own rows (data-view list members over mail.threads where trip = the trip), selectable with the thread list's bottom bar, stepped through with j / k, opening in the reader (the trip of the thread open there opens with it). In the Inbox a trip's bundle row is drawn the same way (MailBundle for the trip kind: its card, its tile, the itinerary above the Inbox threads it holds), and an open mail of a trip says which trip it belongs to, with Whole trip › opening Trips on it (MailReaderNotes). Listed by Mail's Trips view, after Deliveries, while Mail sorting is on.
 - Web:
   - Contributes:
     - `MailSources` "Trips" → `TripsSource`
-    - `MailFoldBody` → `TripFoldBody`
+    - `MailBundle` → `TripBundleRow`
     - `MailReaderNotes` → `TripNote`
-  - Uses: 30 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps/mail/threads` ×4
+  - Uses: 35 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps/mail/threads` ×8
     - `primitives/data-view` ×3
     - `network/live/live-state` ×2
     - `primitives/css/row` ×2
@@ -83,6 +89,7 @@ check-in reminders, add to calendar, share, hide, a Past section.
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
+    - `primitives/data-view/list.listMembers`
     - `primitives/link-gesture.activationProps`
     - `primitives/loading.Loading`
     - `primitives/relative-time.useNow`
@@ -102,7 +109,6 @@ check-in reminders, add to calendar, share, hide, a Past section.
     - `ui/tokens/density --space-2xs`
     - `ui/tokens/density --space-lg`
     - `ui/tokens/density --space-md`
-    - `ui/tokens/density --space-sm`
     - `ui/tokens/density --space-smd`
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shape --radius`

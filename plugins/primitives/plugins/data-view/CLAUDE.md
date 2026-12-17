@@ -1235,8 +1235,10 @@ fold line.
   (`DataViewFoldByConfig.headSummary`, required — missing, the sections
   throw), and opened, it reads the value's rows on its own (`where ∧ by =
   value`, the view's order: `FlatSourceView.foldMembers` →
-  `DataViewRenderProps.foldMembers` → `useFoldMembersRead`, held by the
-  view for the one open value; a "Show more" row while it can grow). Open,
+  `DataViewRenderProps.foldMembers` → a `DataViewMembersRead` read by
+  `useMembersRead`, held by the view for the one open value; a "Show more"
+  row while it can grow — the same members read a list row's `members`
+  takes, list CLAUDE.md "Row members"). Open,
   it stands on its anchor while that read has members — a moment where the
   list's read has no row of the value (its head drawn done at once, the next
   head still on its way) — and leaves once the read is empty (list
@@ -1254,7 +1256,11 @@ fold line.
   drawing its rows by `renderRow`, so the fold row lines up with them (Mail's
   bundle row, on the thread row's grid; beside `renderSummary` it throws);
   `renderLeading(group)` — its glyph in the rows' leading form (an avatar's
-  box), drawn where the rows draw theirs.
+  box), drawn where the rows draw theirs; `renderOpen(group)` — what an
+  open fold row opens onto (`DataViewFoldOpen`): `{ body, members: true }`
+  draws the body ABOVE its real members (Mail's trip: the itinerary, then
+  its threads), `{ body, members: false }` the body alone, `undefined` the
+  members alone.
 - **A closed fold row holds its members' pages**: it carries its first
   member's `data-row-key` and every other member's in `data-held-row-keys`
   (`HELD_ROW_KEYS_ATTR`, `heldRowKeysProps`, core), which the viewport
@@ -3365,11 +3371,13 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewFoldGroup`
     - `DataViewFoldLines`
     - `DataViewFoldMembersSource`
+    - `DataViewFoldOpen`
     - `DataViewId`
     - `DataViewLiveSourceContribution`
     - `DataViewLiveSourceProps`
     - `DataViewLoadedFrameProps`
     - `DataViewLoadedWindow`
+    - `DataViewMembersRead`
     - `DataViewMemorySourceContribution`
     - `DataViewPageNotice`
     - `DataViewPaging`
@@ -3550,6 +3558,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `resolveCover`
     - `revealsSelection`
     - `rowRead`
+    - `RowReadsFor`
     - `rowStopElementProps`
     - `rowToneClass`
     - `SectionBody`
@@ -3570,7 +3579,6 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `useFilterClock`
     - `useFilterController`
     - `useFlatRows`
-    - `useFoldMembersRead`
     - `useGridPhase`
     - `useGroupByController`
     - `useGroupingClock`
@@ -3584,6 +3592,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `useLinkedHover`
     - `useLivePagedValuePaging`
     - `useLivePagesPaging`
+    - `useMembersRead`
     - `usePlacement`
     - `useResolveCell`
     - `useResolveCellEditor`
@@ -3601,6 +3610,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `useSortController`
     - `useViewRowCounts`
     - `wearsTimeInk`
+    - `withRowReadCells`
 - Server:
   - Contributes: 148 contributions — full list in [REFERENCE.md](./REFERENCE.md)
     - `ConfigV2.Register` ×146
@@ -3641,6 +3651,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewFoldGroup`
     - `DataViewFoldLines`
     - `DataViewFoldMembersSource`
+    - `DataViewFoldOpen`
     - `DataViewId`
     - `DataViewInMemoryOrigin`
     - `DataViewLiveOrigin`
@@ -3648,6 +3659,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewLoadedFrameProps`
     - `DataViewLoadedWindow`
     - `DataViewLockedView`
+    - `DataViewMembersRead`
     - `DataViewPageNotice`
     - `DataViewPagePlaceholder`
     - `DataViewPagePlaceholders`
@@ -3811,6 +3823,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `isHostedToolbar`
     - `isSectionsToolbar`
     - `listedEntryKeys`
+    - `membersRead`
     - `nextLinkedHover`
     - `optionDescendants`
     - `optionsWindow`

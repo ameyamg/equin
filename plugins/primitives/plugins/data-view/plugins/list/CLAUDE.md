@@ -248,7 +248,10 @@ scroller, anywhere but inside the open group; a control outside the list
 open (`use-fold-dismiss.ts`, the group's box marked `data-fold-group`); open, its members are drawn
 beneath it, indented, a hairline above each, folding with `FoldMotion` (no
 rank, no drag), ending in "Open <value> as a view" when `foldBy.openAsView`
-is given and the count is a lower bound. A member that LEAVES an open
+is given and the count is a lower bound — through `EntryMembers`
+(`entry-members.tsx`), the one members path a row's `members` draws through
+too (below). `foldBy.renderOpen` may put a body above them (`{ body,
+members: true }`) or open onto the body alone (`members: false`). A member that LEAVES an open
 group while the fold row stays (one marked done, a Done all leaving a
 pinned member) folds away in place (`fold-members.ts`, `useFoldMembers`):
 the section's `useRowFold` sees no row leave — the fold row survived — so
@@ -270,8 +273,8 @@ member leaving folds away inside it. Set and dropped while rendering (the
 moved frame never paints); closed, the row takes its read place. With no
 order to lay it out by (in memory, unsorted) nothing is anchored. It leaves
 once its value has no rows: a gathered fold's loaded rows (`foldByValue`), a
-headed fold's own read (`useFoldMembersRead`, held by the list for the open
-value — `FoldMembersReader` — and handed to the row), since Mail draws a Done
+headed fold's own read (`useMembersRead`, held by the list for the open
+value — `MembersReader` — and handed to the row), since Mail draws a Done
 at once and the next head comes with the server's answer, a moment the
 list's read holds no row of the value: the anchor stands for it then. `foldBy.renderActions(group)` is its
 hover cluster (`Row`'s `actions`; a press on one never toggles the row). A
@@ -294,6 +297,56 @@ card is painted piece by piece (each entry its own `Surface`: the first
 rounds the top, the last the bottom, a hairline between two), so the open
 group leaves the card and the pieces either side round the corners it
 leaves; elsewhere the group is its own card, ghosted while closed.
+
+## Row members (`members`)
+
+`options.members = listMembers({ read, rowKey, renderRow, fields?,
+renderLeading?, leadAlign?, bodyControls?, itemActions?, rowActivation?,
+body?, selectedOwner? })` — each
+row opens in place onto rows of ANOTHER collection (a parcel's mails), read
+live while it is open: `read(row)` is a `DataViewMembersRead` (data-view
+core's `membersRead(collection, { where, orderBy })`, checked against the
+collection's columns), read by `useMembersRead` in `MembersReader` — mounted
+by the list for the one open row and held there (`HeldMembersRead`), as the
+headed fold's read is. `listMembers` erases the member type once it is
+checked (`ListMembersOf`).
+
+- **Drawn** through the fold row's members path (`EntryMembers`): under the
+  row, `body(row)` (part `dv.members-body`), then each member a real entry
+  (`ListEntry` with the members' own config: `renderRow`, `renderLeading`,
+  `itemActions` in the hover cluster, `rowActivation`; never the view's
+  fields — a member is not a row of the DataView — but the members' own
+  `fields`, which `renderRow`'s `cell` draws: a `rowRead` one is read for
+  every member of the open row (`RowReadsFor`, data-view web, around them —
+  Mail's thread Files), with the cells `withRowReadCells` gives),
+  indented, a hairline above each, folding away one by one when it leaves;
+  a loading line while the read has not answered (`dv.members-loading`,
+  never an empty list), its failure with Retry (`dv.members-error`), "Show
+  more" while it can grow (`dv.members-more`). Closed, the last members
+  read stays drawn while the row folds.
+- **Opening is a detail's**: `detailOnActivate`, `openRowId`, `openTint`,
+  the disclosure in the lead; ONE open row at a time (as `detailExclusive`,
+  the list holds one members read). The open row pins like a detail's.
+  Beside `detail` it throws (a row opens onto one thing); it needs the
+  default row chrome and no `card` / `fold` frame.
+- **Selection**: a row with members is no row to select (no box); while one
+  is open its members are the list's selectable rows (`paintedKeys`: the
+  members in the row's place), so the box, the bar's bulk actions and
+  shift-ranges act on member keys, and `selectedRowId` may name a member.
+  An open fold row is the same (`entryMembersOf`, one path for both): a
+  headed fold's members are its value's own read once it answered (not
+  only the head the list's read gathered), selectable and stepped through.
+- **The selected member's row** (`selectedOwner`): the list cannot tell
+  which closed row holds `selectedRowId` (its members are unread), so the
+  surface says (a thread's parcel, from the parcel's mails); that row opens
+  and is revealed once per selection, and stays closed if the user closes
+  it under that selection — as a fold row holding the selected row.
+- **j / k** (`stepKeys`) step through the open row's members in place
+  (`stepOrder`'s `membersOf`, each run through the members' `rowActivation`
+  — required then), never onto a row; `stepOff` stays inside the open row
+  first, as inside an open fold row.
+
+Pinned by `web/__tests__/members.test.tsx`.
 
 ## Grouping
 
@@ -385,9 +438,12 @@ conditional hook.
 - `detailOnActivate?` — the whole row is its detail's disclosure: a click
   toggles it, the row carries `aria-expanded`, no disclosure glyph is drawn.
   Needs `detail`; beside a surface's own row activation it throws (one click,
-  one answer). The Sessions tab: a visit opens onto its timeline.
+  one answer). Opens `members` the same way. The Sessions tab: a visit
+  opens onto its timeline.
+- `members?` — each row opens onto rows of another collection, drawn as
+  entries of the list (see "Row members"); opened like a detail.
 - `openTint?` — an open entry (row and detail) wears the accent's tint, one
-  block. Needs `detail`; the bare or `"section"` frame only (a card or fold
+  block. Needs `detail` (or `members`); the bare or `"section"` frame only (a card or fold
   frame marks an open entry by its border; throws otherwise). Mail's
   Deliveries.
 - `stepKeys?` — j / k run the row activation of the next / previous row as
@@ -440,15 +496,15 @@ conditional hook.
 
 ## Plugin reference
 
-- Description: List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item.
+- Description: List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item. A row may open in place onto its members (`members`, `listMembers`): rows of another collection read live while it is open, drawn as entries of the list with their own fields (a rowRead one read for the open row's members) — selectable, stepped through, the row holding the selected member opened (`selectedOwner`) — as an open fold row draws its own, a headed fold's members (its value's own read) selectable and stepped through the same way.
 - Web:
   - Contributes: `DataViewSlots.View` "List" → `ListView`
-  - Uses: 120 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/data-view` ×60
+  - Uses: 124 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/data-view` ×62
     - `primitives/rank-reorder` ×9
     - `primitives/multi-select` ×7
+    - `primitives/dom/focus-group` ×5
     - `primitives/shortcuts` ×5
-    - `primitives/dom/focus-group` ×4
     - `primitives/tree` ×3
     - `primitives/collapsible` ×2
     - `primitives/css/spacing` ×2
@@ -475,11 +531,14 @@ conditional hook.
     - `primitives/dom/element-size.useResizeObserverSet`
     - `primitives/dom/scroll-reveal.revealElement`
     - `primitives/icon-button.IconButton`
+    - `primitives/loading.Loading`
     - `primitives/virtual-rows/row-fold.RowFoldColumn`
     - `primitives/virtual-rows.VirtualRows`
     - `ui/icons.Icon`
   - Exports (types):
     - `ListDetailControls`
+    - `ListMembers`
+    - `ListMembersOf`
     - `ListRowState`
     - `ListStep`
     - `ListStepper`
@@ -487,6 +546,7 @@ conditional hook.
     - `ListViewOptions`
   - Exports (values):
     - `defineListStepper`
+    - `listMembers`
     - `useListStepper`
 - Cross-plugin:
   - Uses tokens: 21 vars — full list in [REFERENCE.md](./REFERENCE.md)
@@ -497,7 +557,9 @@ conditional hook.
     - `ui/tokens/shadow --shadow-md`
     - `ui/tokens/type-scale --font-weight-medium`
   - Imported by:
+    - `apps/mail/deliveries`
     - `apps/mail/threads`
+    - `apps/mail/trips`
     - `tasks/decisions/inbox`
 - Exemptions:
   - Exempts itself from:
@@ -507,10 +569,13 @@ conditional hook.
 - Core:
   - Exports (types):
     - `ListDetailControls`
+    - `ListMembers`
+    - `ListMembersOf`
     - `ListRowState`
     - `ListStep`
     - `ListStepper`
     - `ListStepResult`
     - `ListViewOptions`
+  - Exports (values): `listMembers`
 
 <!-- AUTOGENERATED:END -->

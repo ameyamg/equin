@@ -10,14 +10,12 @@ import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
 import { mailThreads } from "@plugins/apps/plugins/mail/plugins/cache/core";
 import type { MailTripRow } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import type { MailHostProps } from "@plugins/apps/plugins/mail/plugins/threads/web";
 import { tripColor, tripDays } from "../internal/trip-line";
 import { TripItem } from "./trip-item";
-import { TripMails } from "./trip-mails";
 
 /** What an open trip reads of the surface: the threads' look, and how one opens. */
 export type TripBodyHost = Pick<
@@ -28,12 +26,12 @@ export type TripBodyHost = Pick<
 /**
  * An open trip (the prototype's `tripBody`): the itinerary day by day — the
  * date in a column, then the day's reservations, each opening its mail —
- * then "Mail N" and every mail of the trip as ordinary thread rows, newest
- * first, reservations and people's alike, wherever they are filed. Drawn
- * under a trip's card in Trips and under its row in the Inbox.
+ * then "Mail N", over the trip's threads: the list draws them under it as
+ * its own thread rows (data-view list's `members`). Drawn under a trip's
+ * card in Trips and under its bundle row in the Inbox.
  *
- * The threads are read by id from the Mail cache (`mail.threads`' point
- * set), once for both halves: an item's ticket is its thread's file.
+ * An item's ticket is its thread's file: the trip's threads are read by id
+ * from the Mail cache (`mail.threads`' point set) for them.
  */
 export function TripBody({
   trip,
@@ -119,17 +117,13 @@ export function TripBody({
           </Text>
         </Line>
       </Stack>
-      {read.status === "loading" ? (
-        <Loading variant="rows" count={ids.length} />
-      ) : read.status === "error" ? (
+      {read.status === "error" ? (
         <ResourceErrorInline
           variant="block"
-          subject="the trip's mails"
+          subject="the trip's tickets"
           error={read.error}
         />
-      ) : (
-        <TripMails threads={read.data} host={host} />
-      )}
+      ) : null}
     </Stack>
   );
 }

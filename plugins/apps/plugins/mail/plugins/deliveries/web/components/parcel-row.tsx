@@ -3,7 +3,6 @@ import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
-import { RowIsland } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -113,19 +112,15 @@ export function ParcelLeadTile({
  * One parcel (the prototype's `.pc`): its item over "shop · carrier · N
  * mails"; the four-step bar (the current step pulsing) over where it is; on
  * the right what is next and by when; a chevron, turned while the row is
- * open (the whole row opens its detail). Open, the row itself grows: under
- * its item what the user needs to know (`ParcelFacts`: where, the pickup
- * code, the tracking number), under its due date the one thing it waits on
- * them for (`ParcelTodoButton`) — the detail below holds only its mails.
+ * open (the whole row opens it: `ParcelBody`, then its mails). The same row
+ * in Deliveries and as the parcel's bundle in the Inbox.
  */
 export function ParcelRow({
   parcel,
   now,
-  open,
 }: {
   parcel: MailParcelRow;
   now: Date;
-  open: boolean;
 }): ReactNode {
   const fmt = useDateFormatter();
   const state = parcelState(parcel, now);
@@ -158,18 +153,6 @@ export function ParcelRow({
       </Text>
     </Stack>
   );
-  const facts = open ? (
-    <Stack gap="sm">
-      {/* Its Sender is genuine is a control of its own in the row's body. */}
-      <RowIsland>
-        <ParcelSuspiciousSenders parcel={parcel} />
-      </RowIsland>
-      <ParcelFacts parcel={parcel} />
-    </Stack>
-  ) : null;
-  const todo = open ? (
-    <ParcelTodoButton parcel={parcel} todo={state.todo} />
-  ) : null;
   return (
     // Narrow (the prototype's `@container (max-width: 620px)`, less the
     // lead): the bar leaves the line for a second line of its own.
@@ -218,15 +201,34 @@ export function ParcelRow({
         </Center>
       </Line>
       {progress("hidden @max-[35rem]:flex")}
-      {open ? (
-        // Under the item's column and the due date's, the chevron's track
-        // left empty, so both line up with the row above.
-        <Stack direction="row" gap="md" align="start" className="pt-xs pb-2xs">
-          <Fill>{facts}</Fill>
-          {todo}
-          <span className={cn("w-5", rigidClass())} />
+    </Stack>
+  );
+}
+
+/**
+ * An open parcel, above its mails: what the user needs to know (each sender
+ * Mail could not confirm with Sender is genuine, `ParcelFacts`: where, the
+ * pickup code, the tracking number) and, on the right, the one thing it
+ * waits on them for (`ParcelTodoButton`). Drawn under the parcel's row in
+ * Deliveries and under its bundle row in the Inbox.
+ */
+export function ParcelBody({
+  parcel,
+  now,
+}: {
+  parcel: MailParcelRow;
+  now: Date;
+}): ReactNode {
+  const state = parcelState(parcel, now);
+  return (
+    <Stack direction="row" gap="md" align="start" className="px-md py-sm">
+      <Fill>
+        <Stack gap="sm">
+          <ParcelSuspiciousSenders parcel={parcel} />
+          <ParcelFacts parcel={parcel} />
         </Stack>
-      ) : null}
+      </Fill>
+      <ParcelTodoButton parcel={parcel} todo={state.todo} />
     </Stack>
   );
 }

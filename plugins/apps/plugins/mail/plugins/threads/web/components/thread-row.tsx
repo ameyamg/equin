@@ -21,7 +21,12 @@ import {
 import { rowRead } from "@plugins/primitives/plugins/data-view/web";
 import type { FieldDef } from "@plugins/primitives/plugins/data-view/core";
 import type { LiveValueTupleRead } from "@plugins/network/plugins/live/web";
-import type { MailboxId } from "@plugins/apps/plugins/mail/plugins/provider/core";
+import type {
+  Mailbox,
+  MailboxId,
+} from "@plugins/apps/plugins/mail/plugins/provider/core";
+import { labelColor } from "../../core";
+import { mailboxLabel, userLabels } from "../internal/mailboxes";
 import { MailFileChip } from "@plugins/apps/plugins/mail/plugins/reader/web";
 import { ThreadFactMarks } from "@plugins/apps/plugins/mail/plugins/facts/web";
 import { SenderAvatar } from "@plugins/apps/plugins/mail/plugins/avatars/web";
@@ -45,6 +50,18 @@ const lockIcon = symbol("lock");
 export interface LabelChipInfo {
   name: string;
   color: string | null;
+}
+
+/** Each user label's chip, once per read: its `/` path and its colour. */
+export function labelChips(
+  all: readonly Mailbox[],
+): ReadonlyMap<string, LabelChipInfo> {
+  return new Map(
+    userLabels(all).map((m) => [
+      m.id,
+      { name: mailboxLabel(m, all), color: labelColor(m, all) },
+    ]),
+  );
 }
 
 export interface ThreadRowContext {

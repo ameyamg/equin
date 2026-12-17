@@ -140,6 +140,20 @@ const MAIL_THREAD_FIELDS = {
    */
   pinned: nullable(boolField({ label: "Pinned" })),
   /**
+   * The delivery parcel the thread's mail belongs to (Mail sorting's
+   * `p:<id>`, merged across threads by order and tracking number). A
+   * parcel's threads are read by `parcel = p:<id>`, newest first — answered
+   * from the cached threads its deriver names (`MailRowDeriver.candidates`),
+   * never a provider fill: they are what made the parcel. Null: none.
+   */
+  parcel: nullable(textField({ label: "Parcel" })),
+  /**
+   * The trip the thread's mail belongs to (Mail sorting's `t:<id>`: travel
+   * bookings chained by dates and places, and the mail about them), read as
+   * `parcel` is (`trip = t:<id>`). Null: none.
+   */
+  trip: nullable(textField({ label: "Trip" })),
+  /**
    * The bundle the thread folds under in the Inbox: its `bundle`, unless it
    * keeps a row of its own there (it needs you, is pinned or locked, is
    * still sorting or could not be sorted, or its bundle does not fold —
@@ -172,6 +186,8 @@ export const MAIL_DERIVED_COLUMNS = {
   when: liveInstant(),
   locked: liveBoolean(),
   pinned: liveBoolean(),
+  parcel: liveText(),
+  trip: liveText(),
   fold: liveText(),
   foldHead: liveBoolean(),
 } as const satisfies Filterable;
@@ -186,6 +202,8 @@ export const MAIL_DERIVED_OPS = {
   when: ["lt", "lte", "gt", "gte", "isEmpty", "isNotEmpty"],
   locked: ["eq", "ne"],
   pinned: ["eq", "ne"],
+  parcel: ["eq", "in", "isEmpty", "isNotEmpty"],
+  trip: ["eq", "in", "isEmpty", "isNotEmpty"],
   fold: ["eq", "ne", "in", "notIn", "isEmpty", "isNotEmpty"],
   foldHead: ["eq", "ne"],
 } as const satisfies Record<
@@ -210,16 +228,16 @@ export type MailDerivedRow = {
   pinned: boolean | null;
   /**
    * The delivery parcel the thread's mail belongs to (Mail sorting's
-   * `p:<id>`, merged across threads by order and tracking number), read by
-   * the fold rule: a parcel is its own bundle in the Inbox. Carried for the
-   * fold only: not a column.
+   * `p:<id>`, merged across threads by order and tracking number): a column
+   * (a parcel's threads), and read by the fold rule — a parcel is its own
+   * bundle in the Inbox.
    */
   parcel: string | null;
   /**
    * The trip the thread's mail belongs to (Mail sorting's `t:<id>`: travel
-   * bookings chained by dates and places, and the mail about them), read by
-   * the fold rule: a trip is its own bundle in the Inbox. Carried for the
-   * fold only: not a column.
+   * bookings chained by dates and places, and the mail about them): a column
+   * (a trip's threads), and read by the fold rule — a trip is its own bundle
+   * in the Inbox.
    */
   trip: string | null;
   /**

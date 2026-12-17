@@ -15,7 +15,10 @@ import {
 import type { MailThreadRow } from "@plugins/apps/plugins/mail/plugins/cache/core";
 import type { ThreadId } from "@plugins/apps/plugins/mail/plugins/provider/core";
 import type { MailboxesState } from "./internal/mailboxes";
-import type { FieldOptionsResult } from "@plugins/primitives/plugins/data-view/core";
+import type {
+  DataViewFoldGroup,
+  FieldOptionsResult,
+} from "@plugins/primitives/plugins/data-view/core";
 import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 
 /** The thread list's row actions (the hover cluster): triage. */
@@ -66,24 +69,46 @@ export function mailFoldKind(value: string): MailFoldKind {
   return "bundle";
 }
 
-/** What an open Inbox fold row's own body is handed: its value and the surface. */
-export interface MailFoldBodyProps {
-  /** The fold value (`t:<id>`, `p:<id>`, `l:<id>`, a bundle id). */
-  value: string;
+/** What a bundle's parts are handed: the Inbox's fold row and the surface. */
+export interface MailBundleProps {
+  /** The fold row (its value `t:<id>`, `p:<id>`, `l:<id>`, a bundle id —
+   *  `group.valueKey` — its label, head and loaded rows). */
+  group: DataViewFoldGroup<unknown>;
+  /** Whether the row is open. */
+  open: boolean;
   host: MailHostProps;
 }
 
+/** What a bundle kind draws besides its row (`MailBundle`'s `component`). */
+export interface MailBundleParts {
+  /** Its glyph, in the avatar's box (a parcel's date tile, a trip's tile). */
+  readonly Leading: ComponentType<MailBundleProps>;
+  /** Drawn while open, above its threads (a trip's itinerary, a parcel's
+   *  pickup and tracking). Absent: the threads alone. */
+  readonly Body?: ComponentType<MailBundleProps>;
+  /** Its own hover actions, before the bundle's (a parcel's Done / Not
+   *  done). Absent: the bundle's alone (⋯ and Done all). */
+  readonly Actions?: ComponentType<MailBundleProps>;
+}
+
 /**
- * What an open Inbox fold row opens onto instead of the mail folded under
- * it, by the value's kind (a trip: its itinerary and every mail of it). No
- * contribution for a kind: the row opens onto its mail, as a bundle does —
- * the list asks `useMatch` first and never draws a fallback.
+ * How a bundle of a kind draws in the Inbox (`mailFoldKind` of its value:
+ * trip, parcel, label, bundle): its row (`component`, the header — a
+ * parcel's `ParcelRow`, a trip's `TripRow`), its glyph, the body it opens
+ * onto above its threads, and its own actions. Its threads are always the
+ * thread list's own rows under it. No contribution for a kind (a label, a
+ * built-in bundle): the bundle row (`BundleRow`, `BundleGlyph`,
+ * `BundleActions`) — the list asks `useMatch` first and never draws a
+ * fallback. The kind's own view (Deliveries, Trips) draws the same parts
+ * from its own rows.
  */
-export const MailFoldBody = defineDispatchSlot<MailFoldBodyProps, MailFoldKind>(
-  {
-    key: (p) => mailFoldKind(p.value),
-  },
-);
+export const MailBundle = defineDispatchSlot<
+  MailBundleProps,
+  MailFoldKind,
+  MailBundleParts
+>({
+  key: (p) => mailFoldKind(p.group.valueKey),
+});
 
 /** Where the reader draws its notes: the open thread, and how to move from it. */
 export interface MailReaderNoteProps {

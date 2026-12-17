@@ -85,3 +85,21 @@ describe("Pending's conjunct: the threads still sorting or that could not be", (
     ).toBeNull();
   });
 });
+
+describe("a bundle row's threads: the parcel and the trip they belong to", () => {
+  it("reads is and is-any-of, with or without a mailbox rule", () => {
+    expect(
+      candidateClause({ column: "parcel", op: "eq", operand: "p:abc" }),
+    ).toEqual({ kind: "parcels", values: ["p:abc"] });
+    expect(
+      candidateClause({
+        and: [inbox, { column: "trip", op: "in", operand: ["t:1", "t:2"] }],
+      }),
+    ).toEqual({ kind: "trips", values: ["t:1", "t:2"] });
+  });
+
+  it("names none for is-empty / is-not-empty (any thread may)", () => {
+    expect(candidateClause({ column: "parcel", op: "isNotEmpty" })).toBeNull();
+    expect(candidateClause({ column: "trip", op: "isEmpty" })).toBeNull();
+  });
+});

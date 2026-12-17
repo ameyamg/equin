@@ -81,7 +81,7 @@ export {
   DataViewTailLine,
   ResumesIn as DataViewTailResumesIn,
 } from "./components/tail-line";
-export { useFoldMembersRead } from "./internal/fold-members-read";
+export { useMembersRead } from "./internal/members-read";
 export type {
   DataViewContribution,
   DataViewSettingContribution,
@@ -149,7 +149,7 @@ export {
   PrimaryOverThumbnail,
 } from "./components/primary-over-thumbnail";
 export { FieldCell } from "./components/field-cell";
-export { rowRead } from "./internal/row-reads";
+export { rowRead, RowReadsFor, withRowReadCells } from "./internal/row-reads";
 export { treeAliases } from "./internal/live-tree/tree-aliases";
 export { EditableTreeLabel } from "./components/editable-tree-label";
 export type { FieldCellProps } from "./components/field-cell";
@@ -291,6 +291,8 @@ export type {
   DataViewFoldGroup,
   DataViewFoldByConfig,
   DataViewFoldMembersSource,
+  DataViewFoldOpen,
+  DataViewMembersRead,
   DataViewFoldLines,
   DataViewSection,
   DataViewRowEntry,

@@ -21,6 +21,16 @@ const undoneIcon = symbol("undo");
 export function ParcelDoneAction({
   row,
 }: ItemActionProps<MailParcelRow>): ReactNode {
+  return <ParcelDoneToggle parcel={row} />;
+}
+
+/** Done / Not done on one parcel (Deliveries' row action, the Inbox parcel
+ *  bundle's own action). */
+export function ParcelDoneToggle({
+  parcel: row,
+}: {
+  parcel: MailParcelRow;
+}): ReactNode {
   const fetchEndpoint = useFetchEndpoint();
   const toast = useToast();
   const failed = (err: unknown) =>

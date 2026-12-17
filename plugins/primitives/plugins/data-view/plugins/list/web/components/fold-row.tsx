@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { LiveListResult } from "@plugins/network/plugins/live/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
@@ -12,19 +12,14 @@ import { Surface } from "@plugins/primitives/plugins/css/plugins/surface/web";
 import { clipClasses } from "@plugins/primitives/plugins/css/plugins/clip/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import {
-  FoldMotion,
-  PinnedFold,
-} from "@plugins/primitives/plugins/collapsible/web";
+import { PinnedFold } from "@plugins/primitives/plugins/collapsible/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
   DataViewIdentityGlyph,
   useDataViewRowStop,
-  useFoldMembersRead,
   type DataViewFoldByConfig,
   type DataViewFoldGroup,
-  type DataViewFoldMembersSource,
   type DataViewRowEntry,
 } from "@plugins/primitives/plugins/data-view/web";
 import {
@@ -33,16 +28,13 @@ import {
   heldRowKeysProps,
 } from "@plugins/primitives/plugins/data-view/core";
 import { foldLiftClass, foldLiftStyle } from "./fold-lift";
-import { OutsideFocusGroup } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import { OPEN_ROW_PIN } from "./open-row-top";
 import { FOLD_GROUP_ATTR } from "./use-fold-dismiss";
-import { useFoldMembers } from "./fold-members";
+import { EntryMembers, readEntries } from "./entry-members";
 
 const chevronIcon = symbol("chevron-right");
 // The value as a view of its own: the view, filtered to it.
 const openViewIcon = symbol("filter-list");
-const moreIcon = symbol("expand-more");
-const errorIcon = symbol("error");
 
 /**
  * A fold row (`fold.by`): one value of the fold's field standing for its
@@ -95,7 +87,7 @@ export function FoldRow({
   leadAlign: "center" | "start" | undefined;
   framed: boolean;
   /** What the list's rows are a window of (`rowsQueryOf`): while it holds,
-   *  a member leaving the open group folds away (`useFoldMembers`). */
+   *  a member leaving the open group folds away (`EntryMembers`). */
   query: string;
   /** Keys the list draws as rows of their own: a member moving there is
    *  not leaving. */
@@ -103,7 +95,7 @@ export function FoldRow({
   renderMember: (member: DataViewRowEntry<unknown>) => ReactNode;
   /**
    * A headed fold (`FoldByHeadRule`), open: the value's own read
-   * (`useFoldMembersRead`, held by the list — the open row stands for it, so
+   * (`useMembersRead`, held by the list — the open row stands for it, so
    * it outlives a moment the list's read has no row of the value), paged in
    * the group. Null: closed, or not headed — it opens onto the rows it
    * gathered.
@@ -123,19 +115,14 @@ export function FoldRow({
   const rowStop = useDataViewRowStop(entry.key, onToggle);
   const gathered = entry.children ?? EMPTY_MEMBERS;
   // Open and headed: the value's own read once it answered (the head alone
-  // until then).
-  // Memoized on the read: `useFoldMembers` reads a new member list as a
-  // change of members.
+  // until then). Memoized on the read: `EntryMembers` reads a new member
+  // list as a change of members.
   const readMembers = useMemo(
-    () =>
-      read?.status === "ready"
-        ? read.data.map((row, i) => ({ row, key: rowKey(row, i) }))
-        : null,
+    () => readEntries(read, (row) => rowKey(row, 0)),
     [read, rowKey],
   );
   // Closed, the row stands where its gathered rows are (its head).
   const members = (open ? readMembers : null) ?? gathered;
-  const folding = useFoldMembers(members, { open, query, listedElsewhere });
   const glyph = foldBy?.renderLeading?.(group) ?? (
     <DataViewIdentityGlyph identity={group.identity} />
   );
@@ -150,10 +137,11 @@ export function FoldRow({
         trailing={trailing}
       />
     );
-  // Open onto the surface's own body for the value (`foldBy.renderOpen`), in
-  // place of its members; `undefined`: the members. Asked closed too, so a
-  // row folding away keeps its body (the fold mounts nothing once closed).
-  const openBody = foldBy?.renderOpen?.(group);
+  // What the surface opens the value onto (`foldBy.renderOpen`): a body
+  // above its members, or the body alone; `undefined`: the members. Asked
+  // closed too, so a row folding away keeps its body (the fold mounts
+  // nothing once closed).
+  const opensOnto = foldBy?.renderOpen?.(group);
   const stack = (
     <Stack
       gap="none"
@@ -194,73 +182,18 @@ export function FoldRow({
           </Row>
         }
       >
-        {openBody !== undefined ? (
-          <div
-            className="border-t border-border/60"
-            {...dataPart("dv.fold-row-body")}
-          >
-            {/* The surface's own body, not the list's rows: it keeps its own
-                keys and Tab stops (the members' walk is the list's). */}
-            <OutsideFocusGroup>{openBody}</OutsideFocusGroup>
-          </div>
-        ) : (
-          <Stack gap="none">
-            {folding.drawn.map((member) => (
-              // Each member its own fold: one that leaves the group (marked
-              // done, a Done all) folds away in place, and what is below it
-              // — the card's end, the list under it — follows.
-              <FoldMotion
-                key={member.key}
-                open={!folding.leaving(member.key)}
-                onClosed={() => folding.gone(member.key)}
-              >
-                {/* A hairline above each member, edge to edge of the card. */}
-                <div className="border-t border-border/60">
-                  <Inset l="lg">{renderMember(member)}</Inset>
-                </div>
-              </FoldMotion>
-            ))}
-            {read?.status === "error" ? (
-              <div className="border-t border-border/60">
-                <Inset l="lg">
-                  <Row
-                    size={size}
-                    onClick={() => void read.refetch()}
-                    // Its glyph, so the failure is a mark in an app sidebar's
-                    // icon rail, not an empty cell.
-                    icon={
-                      <Icon
-                        icon={errorIcon}
-                        aria-hidden
-                        className="text-destructive"
-                      />
-                    }
-                    {...dataPart("dv.fold-row-error")}
-                  >
-                    <Text variant="caption" className="text-destructive">
-                      {`Could not read ${group.label}: ${read.error.message} — retry`}
-                    </Text>
-                  </Row>
-                </Inset>
-              </div>
-            ) : null}
-            {read?.status === "ready" && read.canGrow ? (
-              <div className="border-t border-border/60">
-                <Inset l="lg">
-                  <Row
-                    size={size}
-                    onClick={() => read.loadMore()}
-                    icon={<Icon icon={moreIcon} aria-hidden />}
-                    {...dataPart("dv.fold-row-more")}
-                  >
-                    <Text variant="caption" className="text-muted-foreground">
-                      {read.growing ? "Loading…" : "Show more"}
-                    </Text>
-                  </Row>
-                </Inset>
-              </div>
-            ) : null}
-            {openAsView && group.more ? (
+        <EntryMembers
+          open={open}
+          body={opensOnto?.body}
+          members={opensOnto?.members === false ? null : members}
+          read={read}
+          label={group.label}
+          size={size}
+          query={query}
+          listedElsewhere={listedElsewhere}
+          renderMember={renderMember}
+          after={
+            openAsView && group.more ? (
               <div className="border-t border-border/60">
                 <Inset l="lg">
                   <Row
@@ -275,9 +208,9 @@ export function FoldRow({
                   </Row>
                 </Inset>
               </div>
-            ) : null}
-          </Stack>
-        )}
+            ) : null
+          }
+        />
       </PinnedFold>
     </Stack>
   );
@@ -350,31 +283,6 @@ function DefaultFoldBody({
 }
 
 const EMPTY_MEMBERS: readonly DataViewRowEntry<unknown>[] = [];
-
-/** An open headed fold row's value read, as the list holds it. */
-export interface FoldMembersRead {
-  value: string;
-  read: LiveListResult<unknown>;
-}
-
-/**
- * The open headed fold row's read of its value's rows (renders nothing),
- * reported up to the list, which holds it: the open row stands for this
- * read, not for the head row the list's own read holds.
- */
-export function FoldMembersReader({
-  source,
-  value,
-  onRead,
-}: {
-  source: DataViewFoldMembersSource;
-  value: string;
-  onRead: (read: FoldMembersRead) => void;
-}): ReactNode {
-  const read = useFoldMembersRead<unknown>(source, value);
-  useEffect(() => onRead({ value, read }), [onRead, value, read]);
-  return null;
-}
 
 /** Every member entry's key, in order, attached rows after their parent. */
 export function memberKeys(

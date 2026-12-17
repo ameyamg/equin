@@ -159,6 +159,8 @@ function harness(
   archived: readonly string[] = [],
   othersMoved = false,
   folds = false,
+  /** Each thread's parcel (`parcel`), by thread id; none: null. */
+  parcels: Readonly<Record<string, string>> = {},
 ) {
   const f = createFakeMailProvider({ threads: mailbox(archived) });
   /** Every `notifyThreads` call's ids (`undefined`: any thread). */
@@ -192,6 +194,7 @@ function harness(
             pinned: s.id === "t15",
             // t16 is locked: Done leaves it, whatever path sends it.
             locked: s.id === "t16",
+            parcel: parcels[s.id] ?? null,
             held: held.has(s.id),
           },
         ]),
@@ -381,6 +384,36 @@ describe("mail cache: row derivers and the residual", () => {
     const inboxed = await h.cache.window(win(fAnd(inbox, code) as Filter, 5));
     expect(inboxed.map((r) => r.id)).toEqual(["t27", "t3"]);
     expect(await h.cache.count(inboxCode)).toEqual({ kind: "count", n: 2 });
+    expect(
+      h.f.calls.slice(calls).filter((c) => c.method === "listMessages"),
+    ).toEqual([]);
+  });
+
+  test("a parcel's threads: by `parcel`, with no mailbox rule, newest first, from the cache alone", async () => {
+    // A Deliveries row's members (`parcel eq p:1`): t27 cached by the Inbox's
+    // first page, t3 by an open (below the Inbox's floor, no member of any
+    // query); t24 is another parcel's. The deriver names all three as
+    // candidates: the residual still decides.
+    const h = harness(new Set(), ["t27", "t24", "t3"], [], false, false, {
+      t27: "p:1",
+      t3: "p:1",
+      t24: "p:2",
+    });
+    await h.cache.window(win(inbox, 5));
+    await h.cache.thread("t3" as never);
+    const calls = h.f.calls.length;
+    const p1: LiveWhereOf<typeof mailThreads> = {
+      column: "parcel",
+      op: "eq",
+      operand: "p:1",
+    };
+    const rows = await h.cache.window(win(p1 as Filter, 25));
+    expect(rows.map((r) => [r.id, r.parcel])).toEqual([
+      ["t27", "p:1"],
+      ["t3", "p:1"],
+    ]);
+    expect(await h.cache.count(p1)).toEqual({ kind: "count", n: 2 });
+    // Never a provider fill: a parcel's threads are what made it.
     expect(
       h.f.calls.slice(calls).filter((c) => c.method === "listMessages"),
     ).toEqual([]);

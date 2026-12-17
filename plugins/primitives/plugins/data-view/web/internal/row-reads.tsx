@@ -236,6 +236,39 @@ export function RowReadsHost(props: {
   );
 }
 
+/**
+ * Read every `rowRead` field of `fields` for each of `rows` — rows a view
+ * draws that are not its DataView's own, so its body's read
+ * ({@link RowReadsHost}) never sees them: an open list row's members
+ * (`ListMembers.fields`), every one of them drawn while it is open — and
+ * provide the reads to their cells (the fields' synthesized cells,
+ * {@link withRowReadCells}). Inside it, those fields' cells read these rows
+ * only. `rows` keeps its identity while the rows are the same.
+ */
+export function RowReadsFor(props: {
+  fields: readonly FieldDef<unknown>[];
+  rows: readonly { key: string; row: unknown }[];
+  rowKey: (row: unknown) => string;
+  children: ReactNode;
+}): ReactNode {
+  const { fields, rows, rowKey, children } = props;
+  const reading = useMemo(
+    () => fields.filter((f) => f.rowRead !== undefined),
+    [fields],
+  );
+  if (reading.length === 0) return children;
+  return (
+    <ReadFields
+      fields={reading}
+      visible={rows}
+      reads={NO_READS}
+      rowKey={rowKey}
+    >
+      {children}
+    </ReadFields>
+  );
+}
+
 const NO_VISIBLE: readonly { key: string; row: unknown }[] = [];
 const NO_READS: RowReads = new Map();
 const RELEASE_NOW: LiveValueListOptions = { release: "now" };

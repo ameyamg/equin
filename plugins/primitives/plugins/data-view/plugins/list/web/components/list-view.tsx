@@ -78,6 +78,8 @@ import {
   useResolveOperatorSet,
   useRowDropState,
   useRowDnd,
+  RowReadsFor,
+  withRowReadCells,
   type CoverContent,
   type DataViewAggregateConfig,
   type DataViewAttachConfig,
@@ -148,6 +150,7 @@ import {
   FocusGroup,
   OutsideFocusGroup,
   runStopActivation,
+  stopActivation,
   stopActivationHref,
 } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
@@ -164,7 +167,12 @@ import { FoldRow, memberKeys } from "./fold-row";
 import { OPEN_ROW_PIN } from "./open-row-top";
 import { useFoldDismiss } from "./use-fold-dismiss";
 import { foldLiftClass, foldLiftStyle } from "./fold-lift";
-import { FoldMembersReader, type FoldMembersRead } from "./fold-row";
+import {
+  EntryMembers,
+  MembersReader,
+  readEntries,
+  type HeldMembersRead,
+} from "./entry-members";
 
 /** An entry's place in its section's card (`frame: "section"`). */
 interface SectionPiece {
@@ -240,6 +248,10 @@ const VIRTUALIZE_THRESHOLD = 100;
 
 const NO_ITEMS: readonly RankReorderItem[] = [];
 const NO_KEYS: readonly string[] = [];
+// A module value, never a `{}` made in render: the React Compiler would take
+// a fresh object for something a call (`members.read(…)`) may mutate, and
+// give up on every memo derived from the options.
+const NO_OPTIONS: ListViewOptions<unknown> = {};
 
 /** The one open fold row and the one open exclusive detail of a list view —
  *  where the user was looking, kept per view instance (`props.keep`). */
@@ -326,6 +338,9 @@ interface ListRowConfig {
   leadAlign: "center" | "start";
   labelClassName: ((row: unknown) => ClassName | undefined) | undefined;
   detail: ListViewOptions<unknown>["detail"];
+  /** The row opens onto something: its `detail`, or its `members` (drawn
+   *  by the list under the row, not by the row). */
+  opens: boolean;
   /** Activating the row toggles its detail (`ListViewOptions.detailOnActivate`). */
   detailOnActivate: boolean;
   /** An open entry wears the accent's tint (`ListViewOptions.openTint`). */
@@ -534,7 +549,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
   // whether the value still has rows while the list's read has none of it
   // (its head drawn done at once, the next head still on its way).
   const foldMembersSource = props.foldMembers ?? null;
-  const [membersRead, setMembersRead] = useState<FoldMembersRead | null>(null);
+  const [membersRead, setMembersRead] = useState<HeldMembersRead | null>(null);
   // An anchor stands while its value has rows: a headed value's are its own
   // read's (once that read is empty — every member done — the fold row
   // leaves); a gathered value's are the loaded ones (`foldByValue`).
@@ -543,7 +558,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
     !(
       foldMembersSource !== null &&
       membersRead !== null &&
-      membersRead.value === foldAnchor.value &&
+      membersRead.key === foldAnchor.value &&
       membersRead.read.status === "ready" &&
       membersRead.read.data.length === 0
     )
@@ -589,7 +604,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
     [computedSections, heldReseats],
   );
   const groupEdit = props.groupEdit;
-  const options = (props.options ?? {}) as ListViewOptions<unknown>;
+  const options = (props.options ?? NO_OPTIONS) as ListViewOptions<unknown>;
   // Density is the SURFACE's declaration, not the view's: a compact surface gets
   // the tighter row unless this view instance pinned a size of its own.
   const rowSize = options.size ?? (props.density === "compact" ? "sm" : "md");
@@ -652,32 +667,44 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
   // Row detail (`options.detail`): which rows are open is the view's expand
   // map — the one home for per-row disclosure state.
   const detail = options.detail;
+  // A row's members (`options.members`): rows of another collection, drawn
+  // under the open row as entries of the list. Opened as a detail is.
+  const members = options.members;
+  if (members !== undefined)
+    assertMembersChrome(detail !== undefined, options.rowChrome, options.frame);
+  // What a row opens onto: its detail, or its members.
+  const opens = detail !== undefined || members !== undefined;
   if (detail && options.rowChrome === "tree") {
     throw new Error(
       "data-view list: `detail` needs the default row chrome — a tree-chrome row is one label line",
     );
   }
   const detailOnActivate = options.detailOnActivate === true;
-  if (detailOnActivate && !detail) {
+  if (detailOnActivate && !opens) {
     throw new Error(
-      "data-view list: `detailOnActivate` needs a `detail` to open",
+      "data-view list: `detailOnActivate` needs a `detail` or `members` to open",
     );
   }
   const openTint = options.openTint === true;
-  if (openTint && !detail) {
-    throw new Error("data-view list: `openTint` needs a `detail` to open");
+  if (openTint && !opens) {
+    throw new Error(
+      "data-view list: `openTint` needs a `detail` or `members` to open",
+    );
   }
   if (openTint && (options.frame === "card" || options.frame === "fold")) {
     throw new Error(
       "data-view list: `openTint` is for the bare or section frame — a card or fold frame marks an open entry by its border",
     );
   }
-  const detailExclusive = options.detailExclusive === true;
-  if (detailExclusive && !detail) {
+  if (options.detailExclusive === true && !opens) {
     throw new Error(
-      "data-view list: `detailExclusive` needs a `detail` to open",
+      "data-view list: `detailExclusive` needs a `detail` or `members` to open",
     );
   }
+  // One open row at a time: asked for, or a row with members (the list
+  // holds ONE members read).
+  const detailExclusive =
+    options.detailExclusive === true || members !== undefined;
   if (options.rowChrome === "none") {
     // No chrome: nothing is drawn around the body, so what only the chrome
     // draws has no place to go.
@@ -872,6 +899,75 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
     }));
   const detailOpen = (key: string): boolean =>
     detailExclusive ? openDetail === key : props.expanded?.[key] === true;
+  // `members`: the open row (one at a time), whose members the list reads
+  // (`MembersReader`, mounted below) and holds — its members are the list's
+  // selectable rows and its j / k stops while it is open.
+  const openMembersEntry =
+    members !== undefined && openDetail !== null
+      ? findEntry(sections, openDetail)
+      : null;
+  const [rowMembersRead, setRowMembersRead] = useState<HeldMembersRead | null>(
+    null,
+  );
+  const membersRowKey = members?.rowKey;
+  // The members of the last row read, as entries of the list — kept once
+  // the row closes, so they fold away with it.
+  const heldRowMembers = useMemo(
+    () =>
+      rowMembersRead === null || membersRowKey === undefined
+        ? null
+        : {
+            key: rowMembersRead.key,
+            entries: readEntries(rowMembersRead.read, membersRowKey),
+          },
+    [rowMembersRead, membersRowKey],
+  );
+  // A row's members as drawn: its read's, once it answered (`null`: not
+  // known yet, or another row's).
+  const rowMembersOf = (
+    key: string,
+  ): readonly DataViewRowEntry<unknown>[] | null =>
+    heldRowMembers?.key === key ? heldRowMembers.entries : null;
+  // The open row's members, for the selection and the step keys: `undefined`
+  // without `members` (every row is a row of its own).
+  const openMembersOf =
+    members === undefined
+      ? undefined
+      : (
+          entry: DataViewRowEntry<unknown>,
+        ): readonly DataViewRowEntry<unknown>[] =>
+          entry.key === openMembersEntry?.key
+            ? (rowMembersOf(entry.key) ?? NO_ENTRIES)
+            : NO_ENTRIES;
+  // A headed fold's open value: its members as drawn — its own read's once
+  // it answered (`null`: not yet, or another value's; the gathered rows then).
+  const foldRowKey = props.rowKey;
+  const heldFoldMembers =
+    membersRead === null
+      ? null
+      : {
+          key: membersRead.key,
+          entries: readEntries(membersRead.read, (row) => foldRowKey(row, 0)),
+        };
+  const foldMembersOf = (
+    entry: DataViewRowEntry<unknown>,
+  ): readonly DataViewRowEntry<unknown>[] | null => {
+    const g = entry.foldGroup;
+    if (!g || foldMembersSource === null || !foldOpen(entry)) return null;
+    return heldFoldMembers?.key === g.valueKey ? heldFoldMembers.entries : null;
+  };
+  // What an entry stands for in the selection and the steps: an open entry's
+  // members — a fold row's (its value's own read once it answered, else the
+  // rows it gathered), a row with `members`' (the open one's read) — or
+  // `null`: a row of its own.
+  const entryMembersOf = (
+    entry: DataViewRowEntry<unknown>,
+  ): readonly DataViewRowEntry<unknown>[] | null =>
+    entry.foldGroup
+      ? (foldMembersOf(entry) ?? entry.children ?? NO_ENTRIES)
+      : openMembersOf !== undefined
+        ? openMembersOf(entry)
+        : null;
   // One row's detail toggle. Exclusive: opening it replaces the open one.
   const toggleDetail = useEventCallback((key: string, open: boolean) => {
     if (detailExclusive) {
@@ -915,8 +1011,10 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
   // revealed once it is drawn, again each time the id changes (never twice
   // for one id, so closing it keeps it closed).
   const openRowId = options.openRowId;
-  if (openRowId !== undefined && !detail) {
-    throw new Error("data-view list: `openRowId` needs a `detail` to open");
+  if (openRowId !== undefined && !opens) {
+    throw new Error(
+      "data-view list: `openRowId` needs a `detail` or `members` to open",
+    );
   }
   const openRowShown = useRef<string | undefined>(undefined);
   const openRowDrawn = openRowId !== undefined && listedRows.has(openRowId);
@@ -940,6 +1038,20 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
     openRowShown.current = openRowId;
     showOpenRow(openRowId);
   }, [openRowId, openRowDrawn, showOpenRow]);
+  // `members.selectedOwner`: the row holding the selected member opens and
+  // is revealed once per selection — never twice, so the user closing it
+  // keeps it closed (a fold row holding the selected row does the same).
+  const selectedOwner = members?.selectedOwner;
+  const selectedRowId = props.selectedRowId;
+  const ownerDrawn =
+    selectedOwner !== undefined && listedRows.has(selectedOwner);
+  const ownerShownFor = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (selectedRowId === undefined || selectedOwner === undefined) return;
+    if (!ownerDrawn || ownerShownFor.current === selectedRowId) return;
+    ownerShownFor.current = selectedRowId;
+    if (openDetail !== selectedOwner) showOpenRow(selectedOwner);
+  }, [selectedRowId, selectedOwner, ownerDrawn, openDetail, showOpenRow]);
   const stepRevealKey = useStepKeys({
     root: listRoot,
     enabled: options.stepKeys !== undefined && options.stepKeys !== false,
@@ -949,6 +1061,15 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
     foldOpen,
     selectedRowId: props.selectedRowId,
     rowActivation,
+    foldMembersOf,
+    ...(members !== undefined && openMembersOf !== undefined
+      ? {
+          members: {
+            of: openMembersOf,
+            activation: members.rowActivation,
+          },
+        }
+      : {}),
   });
   // Rows and each section's empty space as native drop targets. A list row is
   // no native drag source: its drag is the manual order's reorder.
@@ -970,10 +1091,17 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
   // The provider's order: the rows as painted (attached rows under their
   // parent), so a range runs down the screen and a row leaving the window
   // leaves the selection.
-  const selectableKeys = useMemo(
-    () => (selectable ? paintedKeys(sections) : NO_KEYS),
-    [selectable, sections],
-  );
+  // With `members`, the open row's members (the rows themselves are not
+  // selectable).
+  // An open entry stands for its members (`entryMembersOf`): a fold row's,
+  // a row with `members`' — the open one's (the rows themselves are not
+  // selectable). Kept by its keys, so it changes only when they do.
+  const hasMembers = members !== undefined;
+  const selectableSignature = selectable
+    ? paintedKeys(sections, entryMembersOf).join("\u0000")
+    : "";
+  const selectableKeys =
+    selectableSignature === "" ? NO_KEYS : selectableSignature.split("\u0000");
   // The row's terms, split once per schema: the title, the subtitle run and
   // the trailing slots.
   const terms = useMemo(() => {
@@ -1077,6 +1205,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
       leadAlign,
       labelClassName,
       detail,
+      opens,
       detailOnActivate,
       openTint,
       openNextDetail,
@@ -1086,7 +1215,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
       // A row that IS its detail's disclosure draws no glyph for it.
       disclosure: anyAttached
         ? "attach"
-        : detail && !detailOnActivate
+        : opens && !detailOnActivate
           ? "detail"
           : null,
       disclosureVariant,
@@ -1096,10 +1225,13 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
       setExpanded,
       dnd,
       hover,
-      selectable,
+      // With `members` a row is no row to select: its members are.
+      selectable: selectable && !hasMembers,
     };
   }, [
     anyAttached,
+    opens,
+    hasMembers,
     disclosureVariant,
     layout,
     terms,
@@ -1133,6 +1265,83 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
     hover,
     selectable,
   ]);
+
+  // How a row's members draw (`members`): their own body, glyph, actions,
+  // activation and fields — rows of another collection, so none of the
+  // view's fields (a `rowRead` one's cell reads the open row's members,
+  // `RowReadsFor` below).
+  const { cluster: memberCluster } = useItemActionZones(members?.itemActions, {
+    hasPersistentSlot: false,
+    hasPrimarySlot: false,
+    editFields: NO_EDIT_FIELDS,
+  });
+  const memberRenderRow = members?.renderRow;
+  const memberRenderLeading = members?.renderLeading;
+  const memberLeadAlign = members?.leadAlign ?? "center";
+  const memberBodyControls = members?.bodyControls === true;
+  // The members' activation, sealed for a focus stop as the host seals the
+  // rows' (`DataViewRenderProps.rowActivation`): a member is a stop of the
+  // DataView's focus group, drawn through `useDataViewRowStop`.
+  const memberRowActivation = members?.rowActivation;
+  const memberActivation =
+    memberRowActivation === undefined
+      ? undefined
+      : (member: unknown): StopActivation | undefined => {
+          const activation = memberRowActivation(member);
+          return activation === undefined
+            ? undefined
+            : stopActivation(activation);
+        };
+  const memberFieldsDeclared = members?.fields as
+    readonly FieldDef<unknown>[] | undefined;
+  const memberFieldById =
+    memberFieldsDeclared === undefined
+      ? NO_FIELDS
+      : new Map(withRowReadCells(memberFieldsDeclared).map((f) => [f.id, f]));
+  const memberConfig: ListRowConfig | null =
+    memberRenderRow === undefined
+      ? null
+      : {
+          leadingField: undefined,
+          thumbnail: null,
+          primary: null,
+          titleField: undefined,
+          afterTitleFields: [],
+          subtitleFields: [],
+          trailingFields: [],
+          trailingSlots: [],
+          trailingCellRef,
+          titleIsChip: false,
+          subtitleIsChip: [],
+          resolveCell,
+          resolveEditor,
+          lines: 1,
+          rowSize,
+          rowChrome: undefined,
+          renderRow: memberRenderRow as ListRowConfig["renderRow"],
+          fieldById: memberFieldById,
+          bodyControls: memberBodyControls,
+          renderLeading: memberRenderLeading,
+          actionsAtRest: false,
+          leadAlign: memberLeadAlign,
+          labelClassName: undefined,
+          detail: undefined,
+          opens: false,
+          detailOnActivate: false,
+          openTint: false,
+          openNextDetail,
+          toggleDetail,
+          frame: undefined,
+          disclosure: null,
+          disclosureVariant: undefined,
+          rowActivation: memberActivation,
+          rowTone: undefined,
+          revealed: memberCluster.revealed,
+          setExpanded,
+          dnd: null,
+          hover: null,
+          selectable,
+        };
 
   // The rank-reorder host's item list (id + rank + group); the provider keys
   // its sortable context on the ids and groups, not on this array's identity.
@@ -1261,7 +1470,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
           listedElsewhere={listedRows}
           renderMember={(member) => renderEntry(member, group, true)}
           membersRead={
-            open && membersRead?.value === foldGroup.valueKey
+            open && membersRead?.key === foldGroup.valueKey
               ? membersRead.read
               : null
           }
@@ -1269,6 +1478,8 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
         />
       );
     }
+    if (members !== undefined && memberConfig !== null)
+      return renderMembersEntry(entry, group, attached, memberConfig);
     const open = childrenOpen(entry);
     const node = (
       <ListEntry
@@ -1301,6 +1512,90 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
             </Stack>
           </Inset>
         </FoldMotion>
+      </Stack>
+    );
+  };
+
+  // A row with members (`members`): the row, and — open — its body and its
+  // members under it, each member a real entry of the list (selectable,
+  // stepped to), drawn through the one members path a fold row draws its
+  // own through (`EntryMembers`). The row pins while open, as a detail's.
+  const renderMembersEntry = (
+    entry: DataViewRowEntry<unknown>,
+    group: string | null,
+    attached: boolean,
+    memberRow: ListRowConfig,
+  ): ReactNode => {
+    if (members === undefined) throw new Error("data-view list: no members");
+    const open = detailOpen(entry.key);
+    const drawnMembers = rowMembersOf(entry.key);
+    const read = rowMembersRead?.key === entry.key ? rowMembersRead.read : null;
+    return (
+      <Stack
+        key={entry.key}
+        gap="none"
+        className={
+          openTint && open
+            ? "rounded-md bg-primary/7 transition-colors"
+            : undefined
+        }
+      >
+        <PinnedFold
+          open={open}
+          pin={OPEN_ROW_PIN}
+          head={
+            <ListEntry
+              config={config}
+              row={entry.row}
+              rowKey={entry.key}
+              aggregateCount={entry.aggregateCount}
+              selected={entry.key === props.selectedRowId}
+              hasChildren={props.hasChildren?.(entry.key) ?? false}
+              open={open}
+              childCount={0}
+              childrenOpen={false}
+              attached={attached}
+              rank={
+                manualOrder && !attached ? manualOrder.getRank(entry.row) : null
+              }
+              group={group}
+            />
+          }
+        >
+          <RowReadsFor
+            fields={memberFieldsDeclared ?? NO_EDIT_FIELDS}
+            rows={drawnMembers ?? NO_ENTRIES}
+            rowKey={members.rowKey}
+          >
+            <EntryMembers
+              open={open}
+              body={members.body?.(entry.row)}
+              members={drawnMembers ?? NO_ENTRIES}
+              loading={open && (read === null || read.status === "loading")}
+              read={read}
+              label="its members"
+              size={rowSize}
+              query={foldQuery}
+              listedElsewhere={listedRows}
+              renderMember={(member) => (
+                <ListEntry
+                  config={memberRow}
+                  row={member.row}
+                  rowKey={member.key}
+                  aggregateCount={undefined}
+                  selected={member.key === props.selectedRowId}
+                  hasChildren={false}
+                  open={false}
+                  childCount={0}
+                  childrenOpen={false}
+                  attached
+                  rank={null}
+                  group={group}
+                />
+              )}
+            />
+          </RowReadsFor>
+        </PinnedFold>
       </Stack>
     );
   };
@@ -1391,27 +1686,35 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
   // The focus stops an entry draws, in the order drawn: the row (when it
   // activates — `entryActivates`, the rule its `useDataViewRowStop` follows),
   // then its open attached rows; a fold row, then — open onto its members —
-  // each member as a row of its own. A section's sequence lists them all, so
-  // the arrows reach a row its window has not mounted, and its window
-  // reveals the entry that draws one (`VirtualRows.focusKeys`).
+  // each member as a row of its own; a row with `members`, then — open —
+  // each of its members that activates (`memberConfig`). A section's
+  // sequence lists them all, so the arrows reach a row its window has not
+  // mounted, and its window reveals the entry that draws one
+  // (`VirtualRows.focusKeys`).
   const focusKeysOf = (entry: DataViewRowEntry<unknown>): string[] => {
     const foldGroup = entry.foldGroup;
     if (foldGroup) {
       if (!foldOpen(entry)) return [entry.key];
-      // Open onto the surface's own body: not the list's rows.
-      if (foldBy?.renderOpen?.(foldGroup) !== undefined) return [entry.key];
-      const read =
-        membersRead?.value === foldGroup.valueKey ? membersRead.read : null;
-      if (read?.status === "ready")
-        return [
-          entry.key,
-          ...read.data.flatMap((row, i) =>
-            entryActivates(config, row) ? [rowKeyOf(row, i)] : [],
-          ),
-        ];
-      return [entry.key, ...(entry.children ?? []).flatMap(focusKeysOf)];
+      // Open onto the surface's own body alone: not the list's rows.
+      if (foldBy?.renderOpen?.(foldGroup)?.members === false)
+        return [entry.key];
+      return [
+        entry.key,
+        ...(foldMembersOf(entry) ?? entry.children ?? NO_ENTRIES).flatMap(
+          focusKeysOf,
+        ),
+      ];
     }
     const own = entryActivates(config, entry.row) ? [entry.key] : [];
+    if (openMembersOf !== undefined) {
+      if (memberConfig === null) return own;
+      return [
+        ...own,
+        ...openMembersOf(entry).flatMap((m) =>
+          entryActivates(memberConfig, m.row) ? [m.key] : [],
+        ),
+      ];
+    }
     if (!entry.children || !childrenOpen(entry)) return own;
     return [...own, ...entry.children.flatMap(focusKeysOf)];
   };
@@ -1589,10 +1892,20 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
         )}
         {reseatNew ? <NewGroupSlot label={reseatNew.label} /> : null}
         {foldMembersSource !== null && readValue !== null ? (
-          <FoldMembersReader
-            source={foldMembersSource}
-            value={readValue}
+          <MembersReader
+            read={{
+              collection: foldMembersSource.collection,
+              ...foldMembersSource.query(readValue),
+            }}
+            readKey={readValue}
             onRead={setMembersRead}
+          />
+        ) : null}
+        {members !== undefined && openMembersEntry !== null ? (
+          <MembersReader
+            read={members.read(openMembersEntry.row)}
+            readKey={openMembersEntry.key}
+            onRead={setRowMembersRead}
           />
         ) : null}
       </div>
@@ -1742,6 +2055,7 @@ function NewGroupTarget({ label }: { label: string }): ReactNode {
 
 const NEW_GROUP_ICON = symbol("add");
 const NO_EDIT_FIELDS: readonly FieldDef<unknown>[] = [];
+const NO_FIELDS: ReadonlyMap<string, FieldDef<unknown>> = new Map();
 
 /**
  * The list's caption row (`columnCaptions`): the title field's label where the
@@ -2307,7 +2621,7 @@ function listRowNode(
   // A list with both `attach` and `detail` leads with the attached rows; the
   // detail's toggle then stays a cluster action.
   const detailInCluster =
-    detail != null && disclosure !== "detail" && !config.detailOnActivate;
+    config.opens && disclosure !== "detail" && !config.detailOnActivate;
   const disclosureNode = disclosure ? (
     <TreeLeading
       depth={0}
@@ -2469,7 +2783,7 @@ function listRowNode(
         <>
           {titleField
             ? wrapWhileOpen(
-                open && detail != null,
+                open && config.opens,
                 <Text
                   pick={DATA_VIEW_PICKS.listTitle}
                   className="text-foreground"
@@ -2777,13 +3091,24 @@ function paintedSequence(
 }
 
 /** Every painted key, in drawing order: each section's entries, an entry's
- *  attached rows right after it. */
-function paintedKeys(sections: readonly DataViewSection<unknown>[]): string[] {
+ *  attached rows right after it. An entry standing for members
+ *  (`membersOf` not `null`: a fold row, a row with `members`) is no row to
+ *  select: its members are painted in its place. */
+function paintedKeys(
+  sections: readonly DataViewSection<unknown>[],
+  membersOf: (
+    entry: DataViewRowEntry<unknown>,
+  ) => readonly DataViewRowEntry<unknown>[] | null,
+): string[] {
   const keys: string[] = [];
   const walk = (entries: readonly DataViewRowEntry<unknown>[]): void => {
     for (const entry of entries) {
-      // A fold row stands for its members; it is no row to select.
-      if (!entry.foldGroup) keys.push(entry.key);
+      const members = membersOf(entry);
+      if (members !== null) {
+        keys.push(...memberKeys(members));
+        continue;
+      }
+      keys.push(entry.key);
       if (entry.children) walk(entry.children);
     }
   };
@@ -2951,4 +3276,48 @@ function foldedRowsOf(
     }
   }
   return { held, away: loaded.filter((k) => !placed.has(k)) };
+}
+
+const NO_ENTRIES: readonly DataViewRowEntry<unknown>[] = [];
+
+/** The entry of `key` in `sections` (attached rows included), or null. */
+function findEntry(
+  sections: readonly DataViewSection<unknown>[],
+  key: string,
+): DataViewRowEntry<unknown> | null {
+  const find = (
+    entries: readonly DataViewRowEntry<unknown>[],
+  ): DataViewRowEntry<unknown> | null => {
+    for (const entry of entries) {
+      if (entry.key === key && !entry.foldGroup) return entry;
+      const inner = find(entry.children ?? []);
+      if (inner !== null) return inner;
+    }
+    return null;
+  };
+  for (const section of sections) {
+    const found = find(section.entries);
+    if (found !== null) return found;
+  }
+  return null;
+}
+
+/** `members` opens each row onto its members in the default row chrome:
+ *  refuse what would draw them elsewhere. */
+function assertMembersChrome(
+  hasDetail: boolean,
+  rowChrome: ListViewOptions<unknown>["rowChrome"],
+  frame: ListViewOptions<unknown>["frame"],
+): void {
+  const refused = [
+    hasDetail && "`detail` (a row opens onto one thing)",
+    rowChrome !== undefined &&
+      rowChrome !== "row" &&
+      `\`rowChrome: "${rowChrome}"\``,
+    (frame === "card" || frame === "fold") && `\`frame: "${frame}"\``,
+  ].filter((r): r is string => typeof r === "string");
+  if (refused.length > 0)
+    throw new Error(
+      `data-view list: \`members\` opens each row onto its members in the default row chrome, so it refuses ${refused.join(", ")}`,
+    );
 }

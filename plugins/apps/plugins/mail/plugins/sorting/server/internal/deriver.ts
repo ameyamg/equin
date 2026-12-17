@@ -233,9 +233,11 @@ async function rowsOf(
         (labels) => threadLabelBundle(labels, tree, settings),
         now,
       ),
-      // The parcel its delivery mail belongs to: the Inbox folds it there.
+      // The parcel its delivery mail belongs to: a column (Deliveries reads
+      // a parcel's threads by it), and the Inbox folds it there.
       parcel: parcels.get(s.id) ?? null,
-      // The trip its booking or journey mail belongs to: the Inbox folds it there.
+      // The trip its booking or journey mail belongs to: a column (Trips
+      // reads a trip's threads by it), and the Inbox folds it there.
       trip: trips.get(s.id) ?? null,
     });
   }
@@ -252,6 +254,9 @@ async function rowsOf(
  * sortable message it sees), so `sortState` = sorting / failed (Pending)
  * names its candidates too. A bundled label's value (read from the thread's
  * labels, not stored) and every other residual: `null`, any thread may.
+ * A `parcel` / `trip` conjunct names the threads the parcel and trip
+ * indexes map to its values — the same index the column is read from, so a
+ * bundle's threads are answered from the cache, never a provider fill.
  */
 async function candidatesOf(
   accountId: string,
@@ -259,8 +264,18 @@ async function candidatesOf(
 ): Promise<readonly string[] | null> {
   const named = candidateClause(residual);
   if (named === null) return null;
-  // Sorting off: no row has a needs-you or a bundle to pass.
+  // Sorting off: no row has a needs-you, a bundle, a parcel or a trip to pass.
   if (!sortingEnabled()) return [];
+  if (named.kind === "parcels" || named.kind === "trips") {
+    // The very index `rowsOf` answers the column from: a thread is
+    // a candidate exactly when its row reads one of these values.
+    const index =
+      named.kind === "parcels"
+        ? await threadParcelsOf(accountId)
+        : await threadTripsOf(accountId);
+    const values = new Set(named.values);
+    return [...index].filter(([, v]) => values.has(v)).map(([id]) => id);
+  }
   const s = _mailMessageSorts;
   if (named.kind === "states") {
     return threadIdsWhere(accountId, inArray(s.state, named.values));

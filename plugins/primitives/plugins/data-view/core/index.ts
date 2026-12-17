@@ -92,6 +92,8 @@ export {
   visibleSections,
 } from "./internal/nested-sections";
 export { windowsSurface } from "./internal/surface-windows";
+export { membersRead } from "./internal/members-read";
+export type { DataViewMembersRead } from "./internal/members-read";
 export { applySectionMove, applySectionMoves } from "./internal/section-move";
 export { listedEntryKeys } from "./internal/listed-entries";
 
@@ -170,6 +172,7 @@ export type {
   DataViewFoldGroup,
   DataViewFoldByConfig,
   DataViewFoldMembersSource,
+  DataViewFoldOpen,
   DataViewFoldLines,
   DataViewSection,
   DataViewSectionIdentity,

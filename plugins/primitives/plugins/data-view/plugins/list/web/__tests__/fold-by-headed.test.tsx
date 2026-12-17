@@ -7,7 +7,7 @@
  * so the member marked done folds away inside it — as long as the value's
  * own read still has members; it leaves once that read is empty.
  *
- * The value's read is a live read (`useFoldMembersRead`); here its reader is
+ * The value's read is a live read (`useMembersRead`); here its reader is
  * replaced by one reporting the read the test sets.
  */
 
@@ -45,20 +45,20 @@ function readOf(rows: Row[]): LiveListResult<unknown> {
   } as unknown as LiveListResult<unknown>;
 }
 
-vi.mock("../components/fold-row", async (importOriginal) => {
+vi.mock("../components/entry-members", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../components/fold-row")>();
+    await importOriginal<typeof import("../components/entry-members")>();
   return {
     ...actual,
-    FoldMembersReader: ({
-      value,
+    MembersReader: ({
+      readKey,
       onRead,
     }: {
-      value: string;
-      onRead: (read: { value: string; read: LiveListResult<unknown> }) => void;
+      readKey: string;
+      onRead: (read: { key: string; read: LiveListResult<unknown> }) => void;
     }) => {
       const read = membersRead;
-      useEffect(() => onRead({ value, read }), [onRead, value, read]);
+      useEffect(() => onRead({ key: readKey, read }), [onRead, readKey, read]);
       return null;
     },
   };
@@ -93,7 +93,10 @@ const STATE: ViewState = {
 };
 
 // Never read: the reader above stands in for the live read.
-const MEMBERS_SOURCE = {} as DataViewFoldMembersSource;
+const MEMBERS_SOURCE = {
+  collection: {},
+  query: () => ({ where: {} }),
+} as unknown as DataViewFoldMembersSource;
 
 function renderList(rows: Row[]): (rows: Row[]) => void {
   const props = (rs: Row[]): DataViewRenderProps<Row> => ({

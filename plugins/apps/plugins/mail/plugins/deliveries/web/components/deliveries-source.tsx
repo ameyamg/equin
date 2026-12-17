@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import {
   fieldOverrides,
   type DataViewSourceProps,
@@ -16,10 +16,23 @@ import {
   type MailParcelRow,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import { SortedMailCoverage } from "@plugins/apps/plugins/mail/plugins/sorting/web";
-import type { MailHostProps } from "@plugins/apps/plugins/mail/plugins/threads/web";
+import { listMembers } from "@plugins/primitives/plugins/data-view/plugins/list/web";
+import type { MailThreadRow } from "@plugins/apps/plugins/mail/plugins/cache/core";
+import {
+  bundleThreadsRead,
+  mailThreadsStepper,
+  threadSelection,
+  useThreadMembers,
+  type MailHostProps,
+} from "@plugins/apps/plugins/mail/plugins/threads/web";
 import { useDeliveriesNow } from "../internal/use-today";
-import { ParcelLeadTile, ParcelRow, parcelTone } from "./parcel-row";
-import { ParcelMails } from "./parcel-mails";
+import {
+  ParcelBody,
+  ParcelLeadTile,
+  ParcelRow,
+  parcelTone,
+} from "./parcel-row";
+import { parcelStepColumn } from "./parcel-step";
 import { DeliveriesItemActions } from "../slots";
 
 const NO_ROWS: readonly MailParcelRow[] = [];
@@ -59,9 +72,12 @@ const OVERRIDES = fieldOverrides(mailParcels, {
 /**
  * Deliveries as a source of the Mail surface: `mail.parcels` read whole (a
  * few a week), one row per parcel, in two sections (In progress, Done), the
- * newest news first. A row opens in place: it grows to show its pickup and
- * tracking, and its mails are listed under it. Done / Not done is a row
- * action (hover).
+ * newest news first. A row opens in place onto its pickup and tracking
+ * (`ParcelBody`) and its threads — the thread list's own rows (data-view
+ * list's `members`, `useThreadMembers`), each with the step it told after
+ * its sender: selectable (the thread list's bottom bar), stepped through
+ * with j / k, opening in the reader; the parcel of the thread open there
+ * opens with it. Done / Not done is a row action (hover).
  */
 export function DeliveriesSource({
   hostProps,
@@ -69,18 +85,38 @@ export function DeliveriesSource({
 }: DataViewSourceProps<MailHostProps>): ReactNode {
   const read = useLive(mailParcels);
   const now = useDeliveriesNow();
-  const { threadLink, mailboxes, openThreadId } = hostProps;
+  const { openThreadId } = hostProps;
   const rows = foldResource(read, {
     loading: () => NO_ROWS,
     error: () => NO_ROWS,
     ready: (data) => data,
   });
+  // Each thread says the step it told of its parcel (the open one's).
+  const byId = useMemo(() => new Map(rows.map((p) => [p.id, p])), [rows]);
+  const stepColumn = useCallback(
+    (t: MailThreadRow) => {
+      const parcel = t.parcel === null ? undefined : byId.get(t.parcel);
+      return parcel === undefined
+        ? undefined
+        : parcelStepColumn(parcel, parcelTone(parcel, now), t.id);
+    },
+    [byId, now],
+  );
+  const threadParts = useThreadMembers(hostProps, stepColumn);
+  // The parcel holding the thread open in the reader (its mails name it).
+  const selectedOwner = useMemo(
+    () =>
+      openThreadId === undefined
+        ? undefined
+        : rows.find((p) =>
+            p.detail.events.some((e) => e.threadId === openThreadId),
+          )?.id,
+    [rows, openThreadId],
+  );
   const viewOptions = useMemo(
     () => ({
       list: {
-        renderRow: (p: MailParcelRow, { open }: { open: boolean }) => (
-          <ParcelRow parcel={p} now={now} open={open} />
-        ),
+        renderRow: (p: MailParcelRow) => <ParcelRow parcel={p} now={now} />,
         // An open row's copyable values and links are islands of their own.
         bodyControls: true,
         // An open row grows below its first lines: its tile stays by its item.
@@ -88,21 +124,25 @@ export function DeliveriesSource({
         renderLeading: (p: MailParcelRow) => (
           <ParcelLeadTile parcel={p} now={now} />
         ),
-        detail: (p: MailParcelRow) => (
-          <ParcelMails
-            parcel={p}
-            tone={parcelTone(p, now)}
-            host={{ mailboxes, openThreadId, threadLink }}
-          />
-        ),
+        members: listMembers({
+          ...threadParts,
+          read: (p: MailParcelRow) => bundleThreadsRead("parcel", p.id),
+          body: (p: MailParcelRow) => <ParcelBody parcel={p} now={now} />,
+          ...(selectedOwner === undefined ? {} : { selectedOwner }),
+        }),
         detailOnActivate: true,
-        detailExclusive: true,
         openTint: true,
         frame: "section" as const,
+        // j / k step through the open parcel's threads, as the thread
+        // list's; the reader's Done steps on through the same stepper.
+        stepKeys: mailThreadsStepper,
       },
     }),
-    [now, threadLink, mailboxes, openThreadId],
+    [now, threadParts, selectedOwner],
   );
+  // The threads under a parcel are selectable: the thread list's bar (no
+  // thread of a parcel is in the trash: its read leaves the trash out).
+  const selection = useMemo(() => threadSelection(false), []);
   return render<MailParcelRow>({
     rows,
     readiness: read,
@@ -112,6 +152,8 @@ export function DeliveriesSource({
     extraFields: PROGRESS_FIELDS,
     viewOptions,
     itemActions: DeliveriesItemActions,
+    selection,
+    selectedRowId: openThreadId,
     emptyState: <NoParcelsSortedYet />,
     footnote: <SortedMailCoverage found="its parcels" />,
   });

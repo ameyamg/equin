@@ -16,7 +16,14 @@ import {
   type MailTripRow,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import { SortedMailCoverage } from "@plugins/apps/plugins/mail/plugins/sorting/web";
-import type { MailHostProps } from "@plugins/apps/plugins/mail/plugins/threads/web";
+import { listMembers } from "@plugins/primitives/plugins/data-view/plugins/list/web";
+import {
+  bundleThreadsRead,
+  mailThreadsStepper,
+  threadSelection,
+  useThreadMembers,
+  type MailHostProps,
+} from "@plugins/apps/plugins/mail/plugins/threads/web";
 import { tripSection, type TripSection } from "../internal/trip-line";
 import { useTripsNow } from "../internal/use-now";
 import { TripBody } from "./trip-body";
@@ -64,8 +71,11 @@ const OVERRIDES = fieldOverrides(mailTrips, {
  * Trips as a source of the Mail surface: `mail.trips` read whole (a few a
  * year), one card per trip — its tile, name, dates and nights, how far off
  * and its latest change — in Now and Upcoming, soonest first. A trip opens
- * in place onto its itinerary by day and its mail (`TripBody`); a move into
- * the view naming a trip ("Whole trip", "Open in Trips") opens that one.
+ * in place onto its itinerary by day (`TripBody`) and its threads — the
+ * thread list's own rows (data-view list's `members`, `useThreadMembers`):
+ * selectable, stepped through with j / k, opening in the reader. A move into
+ * the view naming a trip ("Whole trip", "Open in Trips") opens that one, as
+ * does the thread open in the reader.
  */
 export function TripsSource({
   hostProps,
@@ -74,33 +84,60 @@ export function TripsSource({
   const read = useLive(mailTrips);
   const now = useTripsNow();
   const { threadLink, mailboxes, openThreadId, openRowId } = hostProps;
+  const threadParts = useThreadMembers(hostProps);
   const rows = foldResource(read, {
     loading: () => NO_ROWS,
     error: () => NO_ROWS,
     ready: (data) => data,
   });
   const extraFields = useMemo(() => clockFields(now), [now]);
+  // The trip holding the thread open in the reader (its mails name it).
+  const selectedOwner = useMemo(
+    () =>
+      openThreadId === undefined
+        ? undefined
+        : rows.find((t) =>
+            t.detail.mails.some((m) => m.threadId === openThreadId),
+          )?.id,
+    [rows, openThreadId],
+  );
   const viewOptions = useMemo(
     () => ({
       list: {
         renderRow: (t: MailTripRow) => <TripRow trip={t} now={now} />,
         renderLeading: (t: MailTripRow) => <TripTile trip={t} size="md" />,
-        detail: (t: MailTripRow) => (
-          <TripBody
-            trip={t}
-            host={{ mailboxes, openThreadId, threadLink }}
-            now={now}
-          />
-        ),
+        members: listMembers({
+          ...threadParts,
+          read: (t: MailTripRow) => bundleThreadsRead("trip", t.id),
+          body: (t: MailTripRow) => (
+            <TripBody
+              trip={t}
+              host={{ mailboxes, openThreadId, threadLink }}
+              now={now}
+            />
+          ),
+          ...(selectedOwner === undefined ? {} : { selectedOwner }),
+        }),
         detailOnActivate: true,
-        detailExclusive: true,
         ...(openRowId === undefined ? {} : { openRowId }),
         openTint: true,
         frame: "section" as const,
+        // j / k step through the open trip's threads, as the thread list's.
+        stepKeys: mailThreadsStepper,
       },
     }),
-    [now, threadLink, mailboxes, openThreadId, openRowId],
+    [
+      now,
+      threadLink,
+      mailboxes,
+      openThreadId,
+      openRowId,
+      threadParts,
+      selectedOwner,
+    ],
   );
+  // The threads under a trip are selectable: the thread list's bar.
+  const selection = useMemo(() => threadSelection(false), []);
   return render<MailTripRow>({
     rows,
     readiness: read,
@@ -109,6 +146,8 @@ export function TripsSource({
     overrides: OVERRIDES,
     extraFields,
     viewOptions,
+    selection,
+    selectedRowId: openThreadId,
     emptyState: <NoTripsYet />,
     footnote: <SortedMailCoverage found="its trips" />,
   });

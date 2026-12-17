@@ -10230,7 +10230,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/deploy/site-messages/mail-flow`
               - `apps/mail/compose`
-              - `apps/mail/deliveries`
               - `apps/mail/facts`
               - `apps/mail/pins`
               - `apps/mail/reader`
@@ -10433,7 +10432,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/unsubscribe`
           - Exemptions:
             - Exempts itself from: `no-db-backed-notify` — `server/internal/served.ts` (sanctioned)
-        - **`deliveries`** — Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), in two sections — In progress, then Done — each newest news first. Done (a row action, on hover, any parcel, delivered or not) moves a parcel to Done for good (its later mails keep it there), with Undo; Not done moves it back. A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; opened, the row itself grows: under the item, each sender Mail could not confirm with Sender is genuine, where to pick it up (with Directions), its pickup code and its tracking number (each copying itself on a click, Track linking to the carrier's site) and its note; under the due date the one thing it waits on (choose a slot, pay, confirm receipt); under the row its mails, each the row an open bundle shows with the step it told in a column after the sender, opening in the reader. A delivery mail from a suspicious sender (the model finds its address is not the claimed shop's or carrier's own) joins the parcel it names a number of like any mail, giving it no link, to-do or pickup point; a parcel only such mails make wears a warning glyph; the mail's reader card says why too. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
+        - **`deliveries`** — Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), in two sections — In progress, then Done — each newest news first. Done (a row action, on hover, any parcel, delivered or not) moves a parcel to Done for good (its later mails keep it there), with Undo; Not done moves it back. A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; opened, the row opens onto its pickup and to-do (ParcelBody: each sender Mail could not confirm with Sender is genuine, where to pick it up (with Directions), its pickup code and its tracking number (each copying itself on a click, Track linking to the carrier's site) and its note; on the right the one thing it waits on — choose a slot, pay, confirm receipt) and then its threads — the thread list's own rows (data-view list members over mail.threads where parcel = the parcel, never spam or trash), each with the step it told in a column after the sender: selectable with the thread list's bottom bar, stepped through with j / k, opening in the reader (the parcel of the thread open there opens with it). In the Inbox a parcel's bundle row is drawn the same way (MailBundle for the parcel kind: its row, tile, the same body above its threads, and Done / Not done before the bundle's own actions). A delivery mail from a suspicious sender (the model finds its address is not the claimed shop's or carrier's own) joins the parcel it names a number of like any mail, giving it no link, to-do or pickup point; a parcel only such mails make wears a warning glyph; the mail's reader card says why too. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
           - Web:
             - Slots: `item-actions`
             - Slot contributors: `item-actions` ← `apps.mail.deliveries`
@@ -10441,10 +10440,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailSources` "Deliveries" → `DeliveriesSource`
               - `MailFactCard.Extra` → `CardTimeline`
               - `item-actions` "done" → `ParcelDoneAction`
-            - Uses: 35 symbols — full list in [`plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md)
+              - `MailBundle` → `ParcelBundleRow`
+            - Uses: 39 symbols — full list in [`plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md)
+              - `apps/mail/threads` ×7
               - `primitives/data-view` ×4
-              - `apps/mail/threads` ×3
-              - `network/live/live-state` ×2
               - `primitives/css/spacing` ×2
               - `primitives/css/ui-kit` ×2
               - `primitives/hover-reveal` ×2
@@ -10453,6 +10452,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/sorting.SortedMailCoverage`
               - `fields/date/format.useDateFormatter`
               - `infra/endpoints.useFetchEndpoint`
+              - `network/live/live-state.foldResource`
               - `network/live.useLive`
               - `primitives/copy-to-clipboard.useCopyToClipboard`
               - `primitives/css/center.Center`
@@ -10461,6 +10461,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/rigid.rigidClass`
               - `primitives/css/row.RowIsland`
               - `primitives/css/text.Text`
+              - `primitives/data-view/list.listMembers`
               - `primitives/icon-button.IconButton`
               - `primitives/link-gesture.activationProps`
               - `primitives/loading.Loading`
@@ -11609,14 +11610,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/cache.mailCache`
           - Core:
             - Exports (values): `MAIL_THREAD_CHIP_SURFACES`
-        - **`threads`** — Mail's index pane (/mail): one DataView over the live mail.threads window — rows are threads, newest first, grouped by received day, searched by the provider's own search (the query column) — whose views (one view list over the Mail surface's sources, MailSources: the threads, the default for every view naming none, and any other list of the same mail a plugin contributes — Upcoming, shown under the Inbox while Mail sorting is on) are the built-ins (Inbox, Sent, Drafts, Done, Spam, Trash: locked, copy-only, code-defined, the Inbox filter in one place for the boot preload), one per user label (a parent's includes its sub-labels) and the user's own saved views. The mail sidebar is the app shell's sidebar beside the columns (MailShell.Sidebar), reading the views MailViewsScope (a MailShell.Provider) holds above the app (DataViewViews): Compose, one drag-reorderable list of views (Spam and Trash folded under More), + New view, and the label tree. The toolbar is the search box with Filter and Display inside it, and the view's rules as chips while it is the user's own or edited. A refused window renders by its code: not connected draws the provider's connect surface. Triage: each row's hover actions (Lock, Label, ⋯ — Pin, Delete —, and Done — Restore in the trash, Not spam in spam, Move to Inbox elsewhere), checkbox selection with a bottom selection bar (Done, Label, Mark as read, Delete / Restore), the reader's bar (the same, its ⋯ menu also holding Mark as unread), a thread marked read when opened, undo toasts, and the keys j / k (next / previous thread), e (the primary action), # (delete) and / (search) — every op drawn at once on every view through the live row overlay and written through the cache. Labels: the shared tag picker over the account's labels (useMailLabelSource — create, nest, rename, recolour in the provider's palette, delete; no manual order or icons, which the provider has not) as the row, reader and selection bar's Label popover and as the sidebar's label tree, and the mailboxes field's options a tag forest (roles fixed) so the standard tags editor edits a thread's labels.
+        - **`threads`** — Mail's index pane (/mail): one DataView over the live mail.threads window — rows are threads, newest first, grouped by received day, searched by the provider's own search (the query column) — whose views (one view list over the Mail surface's sources, MailSources: the threads, the default for every view naming none, and any other list of the same mail a plugin contributes — Upcoming, shown under the Inbox while Mail sorting is on) are the built-ins (Inbox, Sent, Drafts, Done, Spam, Trash: locked, copy-only, code-defined, the Inbox filter in one place for the boot preload), one per user label (a parent's includes its sub-labels) and the user's own saved views. The mail sidebar is the app shell's sidebar beside the columns (MailShell.Sidebar), reading the views MailViewsScope (a MailShell.Provider) holds above the app (DataViewViews): Compose, one drag-reorderable list of views (Spam and Trash folded under More), + New view, and the label tree. The toolbar is the search box with Filter and Display inside it, and the view's rules as chips while it is the user's own or edited. A refused window renders by its code: not connected draws the provider's connect surface. Triage: each row's hover actions (Lock, Label, ⋯ — Pin, Delete —, and Done — Restore in the trash, Not spam in spam, Move to Inbox elsewhere), checkbox selection with a bottom selection bar (Done, Label, Mark as read, Delete / Restore), the reader's bar (the same, its ⋯ menu also holding Mark as unread), a thread marked read when opened, undo toasts, and the keys j / k (next / previous thread), e (the primary action), # (delete) and / (search) — every op drawn at once on every view through the live row overlay and written through the cache. Labels: the shared tag picker over the account's labels (useMailLabelSource — create, nest, rename, recolour in the provider's palette, delete; no manual order or icons, which the provider has not) as the row, reader and selection bar's Label popover and as the sidebar's label tree, and the mailboxes field's options a tag forest (roles fixed) so the standard tags editor edits a thread's labels. One thread row everywhere: useThreadMembers (the row, avatar, Files cell, hover triage and reader link the thread list draws its own rows with), threadSelection (the bottom selection bar) and mailThreadsStepper (j / k) are what another list spreads into data-view list's members to draw the threads under its own rows (a parcel's, a trip's: bundleThreadsRead — a bundle's threads by parcel / trip, never spam or trash). The Inbox's bundles draw by kind through MailBundle (a dispatch slot keyed by mailFoldKind: Row, Leading, Body above the threads, Actions before the bundle's own), the bundle row when no kind contributes (a label, a built-in bundle); an open bundle's threads are always real rows of the list.
           - Web:
             - Slots:
               - `mail.actions`
               - `mailThreadPane.Actions`
               - `ThreadItemActions`
               - `MailSources`
-              - `MailFoldBody`
+              - `MailBundle`
               - `MailReaderNotes`
             - Slot contributors:
               - `mail.actions` ← `primitives.pane`
@@ -11627,7 +11628,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailSources` ← `apps.mail.threads`
               - `MailSources` ← `apps.mail.trips`
               - `MailSources` ← `apps.mail.upcoming`
-              - `MailFoldBody` ← `apps.mail.trips`
+              - `MailBundle` ← `apps.mail.deliveries`
+              - `MailBundle` ← `apps.mail.trips`
               - `MailReaderNotes` ← `apps.mail.trips`
             - Contributes:
               - `Pane.Register` "mail-thread"
@@ -11636,8 +11638,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailShell.Provider` → `MailViewsScope`
               - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
               - `MailSources` "Mail" → `ThreadsSource`
-            - Uses: 94 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
-              - `primitives/data-view` ×20
+            - Uses: 92 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
+              - `primitives/data-view` ×19
               - `primitives/css/ui-kit` ×11
               - `primitives/pane` ×6
               - `network/live/live-state` ×5
@@ -11669,7 +11671,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/text.Text`
               - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/icon-button.IconButton`
-              - `primitives/link-gesture.activationProps`
               - `primitives/loading.Loading`
               - `primitives/multi-select.useMultiSelect`
               - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
@@ -11677,19 +11678,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shell/notifications.useToast`
               - `ui/icons.Icon`
             - Exports (types):
-              - `MailFoldBodyProps`
+              - `MailBundleParts`
+              - `MailBundleProps`
               - `MailFoldKind`
               - `MailHostProps`
               - `MailReaderNoteContribution`
               - `MailReaderNoteProps`
+              - `ThreadRowParts`
             - Exports (values):
-              - `MailFoldBody`
+              - `bundleThreadsRead`
+              - `MailBundle`
               - `mailFoldKind`
               - `MailReaderNotes`
               - `MailSources`
               - `mailThreadPane`
+              - `mailThreadsStepper`
               - `ThreadItemActions`
-              - `ThreadLine`
+              - `threadSelection`
+              - `useThreadMembers`
           - Core:
             - Uses:
               - `apps/mail/cache.mailboxViewIds`
@@ -11743,14 +11749,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/trips`
               - `apps/mail/unsubscribe`
               - `apps/mail/upcoming`
-        - **`trips`** — Mail's Trips, browser half: a source of the Mail surface (MailSources) over mail.trips — one card per trip, read out of the travel reservation mails whose dates and places chain together plus the mail people sent about it, in Now and Upcoming, soonest first (the view's locked rule leaves out trips that ended). A card is the prototype's: the trip's tile (its kind of travel on its colour), its name over its dates and nights, on the right how far off it is and under it the latest change to one of its reservations; opened, the itinerary day by day — each reservation's time (the old one struck out when it moved), glyph, title and line (its number, when it lands, where), the amber 'Moved by 45 min · TAP told you today', its mail's ticket and its booking reference (copying itself), a press opening its mail — then 'Mail N' and every mail of the trip as ordinary thread rows, wherever they are filed. The Inbox's trip row opens onto the same body (MailFoldBody), and an open mail of a trip says which trip it belongs to, with Whole trip › opening Trips on it (MailReaderNotes). Listed by Mail's Trips view, after Deliveries, while Mail sorting is on.
+        - **`trips`** — Mail's Trips, browser half: a source of the Mail surface (MailSources) over mail.trips — one card per trip, read out of the travel reservation mails whose dates and places chain together plus the mail people sent about it, in Now and Upcoming, soonest first (the view's locked rule leaves out trips that ended). A card is the prototype's: the trip's tile (its kind of travel on its colour), its name over its dates and nights, on the right how far off it is and under it the latest change to one of its reservations; opened, the itinerary day by day — each reservation's time (the old one struck out when it moved), glyph, title and line (its number, when it lands, where), the amber 'Moved by 45 min · TAP told you today', its mail's ticket and its booking reference (copying itself), a press opening its mail — then 'Mail N' over every thread of the trip, wherever it is filed but spam and trash: the thread list's own rows (data-view list members over mail.threads where trip = the trip), selectable with the thread list's bottom bar, stepped through with j / k, opening in the reader (the trip of the thread open there opens with it). In the Inbox a trip's bundle row is drawn the same way (MailBundle for the trip kind: its card, its tile, the itinerary above the Inbox threads it holds), and an open mail of a trip says which trip it belongs to, with Whole trip › opening Trips on it (MailReaderNotes). Listed by Mail's Trips view, after Deliveries, while Mail sorting is on.
           - Web:
             - Contributes:
               - `MailSources` "Trips" → `TripsSource`
-              - `MailFoldBody` → `TripFoldBody`
+              - `MailBundle` → `TripBundleRow`
               - `MailReaderNotes` → `TripNote`
-            - Uses: 30 symbols — full list in [`plugins/apps/plugins/mail/plugins/trips/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/trips/REFERENCE.md)
-              - `apps/mail/threads` ×4
+            - Uses: 35 symbols — full list in [`plugins/apps/plugins/mail/plugins/trips/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/trips/REFERENCE.md)
+              - `apps/mail/threads` ×8
               - `primitives/data-view` ×3
               - `network/live/live-state` ×2
               - `primitives/css/row` ×2
@@ -11767,6 +11773,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/rigid.rigidClass`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
+              - `primitives/data-view/list.listMembers`
               - `primitives/link-gesture.activationProps`
               - `primitives/loading.Loading`
               - `primitives/relative-time.useNow`
@@ -11786,7 +11793,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --space-2xs`
               - `ui/tokens/density --space-lg`
               - `ui/tokens/density --space-md`
-              - `ui/tokens/density --space-sm`
               - `ui/tokens/density --space-smd`
               - `ui/tokens/density --space-xs`
               - `ui/tokens/shape --radius`
@@ -64534,11 +64540,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewFoldGroup`
           - `DataViewFoldLines`
           - `DataViewFoldMembersSource`
+          - `DataViewFoldOpen`
           - `DataViewId`
           - `DataViewLiveSourceContribution`
           - `DataViewLiveSourceProps`
           - `DataViewLoadedFrameProps`
           - `DataViewLoadedWindow`
+          - `DataViewMembersRead`
           - `DataViewMemorySourceContribution`
           - `DataViewPageNotice`
           - `DataViewPaging`
@@ -64719,6 +64727,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resolveCover`
           - `revealsSelection`
           - `rowRead`
+          - `RowReadsFor`
           - `rowStopElementProps`
           - `rowToneClass`
           - `SectionBody`
@@ -64739,7 +64748,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useFilterClock`
           - `useFilterController`
           - `useFlatRows`
-          - `useFoldMembersRead`
           - `useGridPhase`
           - `useGroupByController`
           - `useGroupingClock`
@@ -64753,6 +64761,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useLinkedHover`
           - `useLivePagedValuePaging`
           - `useLivePagesPaging`
+          - `useMembersRead`
           - `usePlacement`
           - `useResolveCell`
           - `useResolveCellEditor`
@@ -64770,6 +64779,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSortController`
           - `useViewRowCounts`
           - `wearsTimeInk`
+          - `withRowReadCells`
       - Server:
         - Contributes: 148 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `ConfigV2.Register` ×146
@@ -64810,6 +64820,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewFoldGroup`
           - `DataViewFoldLines`
           - `DataViewFoldMembersSource`
+          - `DataViewFoldOpen`
           - `DataViewId`
           - `DataViewInMemoryOrigin`
           - `DataViewLiveOrigin`
@@ -64817,6 +64828,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewLoadedFrameProps`
           - `DataViewLoadedWindow`
           - `DataViewLockedView`
+          - `DataViewMembersRead`
           - `DataViewPageNotice`
           - `DataViewPagePlaceholder`
           - `DataViewPagePlaceholders`
@@ -64980,6 +64992,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `isHostedToolbar`
           - `isSectionsToolbar`
           - `listedEntryKeys`
+          - `membersRead`
           - `nextLinkedHover`
           - `optionDescendants`
           - `optionsWindow`
@@ -65277,15 +65290,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/icons-view.tsx` (debt)
           - Core:
             - Exports (types): `IconsViewOptions`
-        - **`list`** — List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item.
+        - **`list`** — List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item. A row may open in place onto its members (`members`, `listMembers`): rows of another collection read live while it is open, drawn as entries of the list with their own fields (a rowRead one read for the open row's members) — selectable, stepped through, the row holding the selected member opened (`selectedOwner`) — as an open fold row draws its own, a headed fold's members (its value's own read) selectable and stepped through the same way.
           - Web:
             - Contributes: `DataViewSlots.View` "List" → `ListView`
-            - Uses: 120 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
-              - `primitives/data-view` ×60
+            - Uses: 124 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
+              - `primitives/data-view` ×62
               - `primitives/rank-reorder` ×9
               - `primitives/multi-select` ×7
+              - `primitives/dom/focus-group` ×5
               - `primitives/shortcuts` ×5
-              - `primitives/dom/focus-group` ×4
               - `primitives/tree` ×3
               - `primitives/collapsible` ×2
               - `primitives/css/spacing` ×2
@@ -65312,11 +65325,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/element-size.useResizeObserverSet`
               - `primitives/dom/scroll-reveal.revealElement`
               - `primitives/icon-button.IconButton`
+              - `primitives/loading.Loading`
               - `primitives/virtual-rows/row-fold.RowFoldColumn`
               - `primitives/virtual-rows.VirtualRows`
               - `ui/icons.Icon`
             - Exports (types):
               - `ListDetailControls`
+              - `ListMembers`
+              - `ListMembersOf`
               - `ListRowState`
               - `ListStep`
               - `ListStepper`
@@ -65324,6 +65340,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ListViewOptions`
             - Exports (values):
               - `defineListStepper`
+              - `listMembers`
               - `useListStepper`
           - Cross-plugin:
             - Uses tokens: 21 vars — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
@@ -65334,7 +65351,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shadow --shadow-md`
               - `ui/tokens/type-scale --font-weight-medium`
             - Imported by:
+              - `apps/mail/deliveries`
               - `apps/mail/threads`
+              - `apps/mail/trips`
               - `tasks/decisions/inbox`
           - Exemptions:
             - Exempts itself from:
@@ -65344,11 +65363,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Core:
             - Exports (types):
               - `ListDetailControls`
+              - `ListMembers`
+              - `ListMembersOf`
               - `ListRowState`
               - `ListStep`
               - `ListStepper`
               - `ListStepResult`
               - `ListViewOptions`
+            - Exports (values): `listMembers`
         - **`map`** — Map view child for the data-view primitive: every row with a location as a pin on a full-bleed map, clustered, with clicking a pin activating its row.
           - Web:
             - Contributes: `DataViewSlots.View` "Map" → `MapDataView`
@@ -68194,12 +68216,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 268 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+        - Imported by: 269 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
           - `apps` ×92
           - `conversations` ×26
           - `ui` ×25
+          - `primitives` ×22
           - `debug` ×21
-          - `primitives` ×21
           - `tasks` ×19
           - `page` ×11
           - `build` ×6

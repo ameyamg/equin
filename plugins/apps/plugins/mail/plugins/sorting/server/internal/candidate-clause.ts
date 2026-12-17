@@ -7,9 +7,11 @@ import { labelOfBundle } from "../../core";
 /**
  * What a residual's root conjuncts say about the threads that can pass it,
  * as far as sorting's own table can answer: `needs` (a `needsYou = true`
- * conjunct), `bundles` (a `bundle` conjunct over built-in bundles), or
- * `null` (nothing sorting stores decides it — a bundled label's value, read
- * from the thread's labels, or any other residual).
+ * conjunct), `bundles` (a `bundle` conjunct over built-in bundles),
+ * `parcels` / `trips` (a `parcel` / `trip` conjunct naming its values: the
+ * threads sorting's parcel and trip indexes map to them), or `null`
+ * (nothing sorting stores decides it — a bundled label's value, read from
+ * the thread's labels, or any other residual).
  *
  * Each spelling the filter language gives "is this bundle" counts: `eq`,
  * `in`, and `eqCi` — the text filter's "is", which a bundle view's locked
@@ -22,6 +24,8 @@ export function candidateClause(
   | { kind: "needs" }
   | { kind: "bundles"; values: string[] }
   | { kind: "states"; values: UnsortedState[] }
+  | { kind: "parcels"; values: string[] }
+  | { kind: "trips"; values: string[] }
   | null {
   const conjuncts: readonly Filter[] =
     "and" in residual ? residual.and : [residual];
@@ -36,6 +40,20 @@ export function candidateClause(
       clause.operand === true
     ) {
       return { kind: "needs" };
+    }
+    if (clause.column === "parcel" || clause.column === "trip") {
+      const values =
+        clause.op === "eq"
+          ? [clause.operand]
+          : clause.op === "in"
+            ? (clause.operand as unknown[])
+            : null;
+      if (values === null || values.some((v) => typeof v !== "string"))
+        continue;
+      return {
+        kind: clause.column === "parcel" ? "parcels" : "trips",
+        values: values as string[],
+      };
     }
     if (clause.column !== "bundle") continue;
     const values =

@@ -284,13 +284,13 @@ describe("data-view list: fold by a field", () => {
     expect(opened.map((g) => g.valueKey)).toEqual(["news"]);
   });
 
-  it("renderOpen: an open fold row opens onto the surface's body in place of its members", () => {
+  it("renderOpen: members false — an open fold row opens onto the surface's body alone", () => {
     renderList({
       foldBy: {
         renderOpen: (g) =>
-          g.valueKey === "code" ? (
-            <p>{`itinerary of ${g.label}`}</p>
-          ) : undefined,
+          g.valueKey === "code"
+            ? { body: <p>{`itinerary of ${g.label}`}</p>, members: false }
+            : undefined,
       },
     });
     press("code");
@@ -300,6 +300,26 @@ describe("data-view list: fold by a field", () => {
     // code, folding away, keeps its body (never its members).
     press("news");
     expect(drawn()).toEqual(["[code]", "b", "[news]", "d"]);
+  });
+
+  it("renderOpen: a body drawn above the fold row's real members", () => {
+    renderList({
+      foldBy: {
+        renderOpen: (g) => ({
+          body: <p>{`itinerary of ${g.label}`}</p>,
+          members: true,
+        }),
+      },
+    });
+    press("code");
+    const body = screen.getByText("itinerary of code");
+    // Its members are drawn too, as rows of the list, under the body.
+    expect(drawn()).toEqual(["[code]", "a", "c", "e", "b", "[news]"]);
+    const firstMember = document.querySelector('[data-row-key="a"]')!;
+    expect(
+      body.compareDocumentPosition(firstMember) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("no Open as a view once every row is loaded", () => {

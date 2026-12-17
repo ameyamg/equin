@@ -7,8 +7,12 @@ import {
   type DataViewSection,
   type DataViewSectionPaging,
 } from "@plugins/primitives/plugins/data-view/core";
-import { PLAIN_GESTURE } from "@plugins/primitives/plugins/link-gesture/core";
+import {
+  PLAIN_GESTURE,
+  type Activation,
+} from "@plugins/primitives/plugins/link-gesture/core";
 import { runStopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
+import type { StopActivation } from "@plugins/primitives/plugins/dom/plugins/focus-group/core";
 import { useSurfaceShortcuts } from "@plugins/primitives/plugins/shortcuts/web";
 import { revealElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import type {
@@ -26,29 +30,46 @@ import { usePublishListStep } from "./list-stepper";
  * it is open (`foldOpen`: the list's own answer, the expand map or the
  * selection's reveal) its members are drawn under it, and are stepped
  * through in place: Done on a bundle's thread opens the bundle's next one.
+ *
+ * With `membersOf` (the list's `members`) a row is no row to step to either:
+ * its members — what `membersOf` gives, the open row's — are stepped
+ * through in its place, as an open fold row's.
  */
 export function stepOrder(
   sections: readonly DataViewSection<unknown>[],
   collapsed: ReadonlySet<string> | undefined,
   foldOpen: (entry: DataViewRowEntry<unknown>) => boolean,
+  membersOf?: (
+    entry: DataViewRowEntry<unknown>,
+  ) => readonly DataViewRowEntry<unknown>[],
+  /** A headed fold row's members as drawn open (its value's own read);
+   *  `null`: the rows it gathered. */
+  foldMembersOf?: (
+    entry: DataViewRowEntry<unknown>,
+  ) => readonly DataViewRowEntry<unknown>[] | null,
 ): StepEntry[] {
   return visibleSections(sections, collapsed).flatMap((s) => {
     if (s.key !== null && collapsed?.has(s.key) === true) return [];
     const at =
-      (fold?: string) =>
+      (fold?: string, member?: true) =>
       (e: DataViewRowEntry<unknown>): StepEntry => ({
         key: e.key,
         row: e.row,
         section: s.key,
         ...(s.paging === undefined ? {} : { paging: s.paging }),
         ...(fold === undefined ? {} : { fold }),
+        ...(member === undefined ? {} : { member }),
       });
     return s.entries.flatMap((e) =>
       e.foldGroup
         ? foldOpen(e)
-          ? (e.children ?? []).filter((m) => !m.foldGroup).map(at(e.key))
+          ? (foldMembersOf?.(e) ?? e.children ?? [])
+              .filter((m) => !m.foldGroup)
+              .map(at(e.key))
           : []
-        : [at()(e)],
+        : membersOf !== undefined
+          ? membersOf(e).map(at(e.key, true))
+          : [at()(e)],
     );
   });
 }
@@ -60,8 +81,12 @@ export interface StepEntry {
   section: string | null;
   /** The section's own read, when it pages one (a declared section). */
   paging?: DataViewSectionPaging;
-  /** The key of the open fold row it is a member of, when it is one. */
+  /** The key of the open fold row — or row with members — it is a member
+   *  of, when it is one. */
   fold?: string;
+  /** A row's member (the list's `members`): activated by the members'
+   *  `rowActivation`, not the rows'. */
+  member?: true;
 }
 
 /**
@@ -154,9 +179,26 @@ export function useStepKeys({
   foldOpen,
   selectedRowId,
   rowActivation,
+  members,
+  foldMembersOf,
   stepper = null,
 }: {
   enabled: boolean;
+  /** An open headed fold row's members as drawn (its value's own read);
+   *  `null`: the rows it gathered. */
+  foldMembersOf?: (
+    entry: DataViewRowEntry<unknown>,
+  ) => readonly DataViewRowEntry<unknown>[] | null;
+  /** The list's `members`: the open row's members (`of`) are what is
+   *  stepped through, with their own activation. */
+  members?: {
+    of: (
+      entry: DataViewRowEntry<unknown>,
+    ) => readonly DataViewRowEntry<unknown>[];
+    activation:
+      | ((member: unknown) => StopActivation | Activation | undefined)
+      | undefined;
+  };
   /** Whether a fold row is drawn open (its members then step in place). */
   foldOpen: (entry: DataViewRowEntry<unknown>) => boolean;
   stepper?: ListStepper | null;
@@ -166,12 +208,23 @@ export function useStepKeys({
   selectedRowId: string | undefined;
   rowActivation: DataViewRenderProps<unknown>["rowActivation"];
 }): string | null {
-  if (enabled && rowActivation === undefined)
+  if (enabled && members === undefined && rowActivation === undefined)
     throw new Error(
       "data-view list: `stepKeys` needs a row activation — the step runs the row's",
     );
+  if (enabled && members !== undefined && members.activation === undefined)
+    throw new Error(
+      "data-view list: `stepKeys` over `members` needs the members' `rowActivation` — the step runs a member's",
+    );
   const [revealKey, setRevealKey] = useState<string | null>(null);
-  const order = () => stepOrder(sections, collapsedSections, foldOpen);
+  const order = () =>
+    stepOrder(
+      sections,
+      collapsedSections,
+      foldOpen,
+      members?.of,
+      foldMembersOf,
+    );
   const step = (delta: 1 | -1): ListStepResult =>
     run(stepPlan(order(), selectedRowId, delta));
   const run = (plan: StepPlan): ListStepResult => {
@@ -181,7 +234,9 @@ export function useStepKeys({
       return "loading";
     }
     const { target } = plan;
-    const act = rowActivation?.(target.row);
+    const act = target.member
+      ? members?.activation?.(target.row)
+      : rowActivation?.(target.row);
     if (act === undefined) return "end";
     runStopActivation(act, PLAIN_GESTURE);
     setRevealKey(target.key);
