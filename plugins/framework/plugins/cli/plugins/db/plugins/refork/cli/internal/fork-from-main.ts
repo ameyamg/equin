@@ -52,6 +52,13 @@ const ForkExclusionsSchema = z.object({
   tables: z.array(z.string()),
   schemas: z.array(z.object({ schema: z.string(), keep: z.array(z.string()) })),
   kept: z.array(z.string()),
+  settled: z.array(
+    z.object({
+      table: z.string(),
+      column: z.string(),
+      value: z.union([z.boolean(), z.number(), z.string(), z.null()]),
+    }),
+  ),
 });
 
 async function declaredForkExclusions(root: AppPath): Promise<ForkExclusions> {

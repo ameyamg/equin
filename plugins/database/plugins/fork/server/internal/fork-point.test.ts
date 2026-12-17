@@ -12,8 +12,12 @@ import {
   openShortLivedClient,
 } from "@plugins/database/plugins/admin/server";
 import { databaseForkedAt } from "@plugins/database/plugins/fork-point/server";
-import { executeOne } from "@plugins/database/plugins/sql-rows/core";
+import {
+  executeOne,
+  executeRows,
+} from "@plugins/database/plugins/sql-rows/core";
 import { mintTestDbName } from "@plugins/database/plugins/db-test-fixture/core/testing";
+import { createTestDb } from "@plugins/database/plugins/db-test-fixture/server/testing";
 
 const source = mintTestDbName("forkpt_src", process.pid, Date.now());
 const target = mintTestDbName("forkpt_dst", process.pid, Date.now());
@@ -52,10 +56,12 @@ describe("fork point", () => {
       { cluster, name: source },
       { cluster, name: target },
       {
-      tables: [],
-      schemas: [],
-      kept: [],
-    });
+        tables: [],
+        schemas: [],
+        kept: [],
+        settled: [],
+      },
+    );
     expect(outcome.kind).toBe("forked");
 
     const forkedAt = await databaseForkedAt(targetDb);
@@ -64,5 +70,71 @@ describe("fork point", () => {
     expect(forkedAt!.getTime()).toBeLessThan(await nowMs(targetDb));
     // The source is untouched.
     expect(await databaseForkedAt(sourceDb)).toBeNull();
+  });
+
+  test("a SettleOnFork column is written into every copied row before the fork is published, the source untouched; a declared column the database lacks is skipped", async () => {
+    const settleSource = await createTestDb({ prefix: "forkpt_settle_src" });
+    const settledTarget = mintTestDbName(
+      "forkpt_settle",
+      process.pid,
+      Date.now(),
+    );
+    const settledPool = await openShortLivedClient(cluster, settledTarget);
+    const settledDb = drizzle(settledPool);
+    const rows = (exec: Parameters<typeof executeRows>[0]) =>
+      executeRows(exec, {
+        query: sql.raw(
+          "SELECT name, pending FROM fork_settle_rows ORDER BY name",
+        ),
+        row: z.object({ name: z.string(), pending: z.boolean() }),
+        label: "fork-point.test settle rows",
+      });
+    try {
+      await settleSource.db.execute(
+        sql.raw(
+          "CREATE TABLE fork_settle_rows (name text PRIMARY KEY, pending boolean NOT NULL)",
+        ),
+      );
+      await settleSource.db.execute(
+        sql.raw(
+          "INSERT INTO fork_settle_rows VALUES ('a-pending', true), ('b-ready', false)",
+        ),
+      );
+      const outcome = await forkDatabase(
+        { cluster: settleSource.cluster, name: settleSource.name },
+        { cluster, name: settledTarget },
+        {
+          tables: [],
+          schemas: [],
+          kept: [],
+          settled: [
+            { table: "fork_settle_rows", column: "pending", value: false },
+            // A branch ahead of the source's schema: reported, not fatal.
+            {
+              table: "fork_settle_rows",
+              column: "not_migrated_yet",
+              value: false,
+            },
+          ],
+        },
+      );
+      expect(outcome.kind).toBe("forked");
+      expect(await rows(settledDb)).toEqual([
+        { name: "a-pending", pending: false },
+        { name: "b-ready", pending: false },
+      ]);
+      expect(await rows(settleSource.db)).toEqual([
+        { name: "a-pending", pending: true },
+        { name: "b-ready", pending: false },
+      ]);
+    } finally {
+      await settledPool.end();
+      await dropDatabase({
+        cluster,
+        unserved: settledTarget,
+        reason: "a test database",
+      });
+      await settleSource.drop();
+    }
   });
 });

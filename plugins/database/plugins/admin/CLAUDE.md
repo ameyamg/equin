@@ -31,6 +31,24 @@ optional — "nothing comes across" is the decision being asked for.
 while emptying a table it read makes a fork serve a value that disagrees with the
 rows behind it — for a boot-critical resource, that is what first paint renders.
 
+## Settled on fork — "my copied value means work in flight"
+
+`SettleOnFork({ column, to, reason })` (a data list, like the exclusions) names
+a column whose value describes work in flight in the database that wrote the
+row, cleared only by that database's own process: a fork copies it mid-flight
+and never runs the work. `forkDatabase` writes `to` into every copied row on
+the temp, beside the fork-point stamp and before the rename, so no backend
+ever reads the stuck value and every reader sees the settled one (no reader
+has to know which rows were copied). The update fires the table's triggers
+like any write. A declared column the source lacks is logged and skipped
+(drift, like an exclusion matching nothing).
+
+The first user: `attempts.files_pending` (tasks-core). The fork is queued with
+a worktree's first conversation, while main's spawn still has the worktree's
+own attempt pending, so every fork copied it pending; the worktree's build
+then read its own checkout as not written yet, for good — no transcript,
+edited files or commits for its own conversations (task-1797548491-s1stua).
+
 ## Every `pg_dump` argument is built from the source catalog
 
 `pg_dump` silently accepts a pattern matching nothing, so a stale name or an
@@ -253,6 +271,8 @@ database in `backup-plan.test.ts`. The real dump → restore round trip is in
     - `ForkOutcome`
     - `ForkPlan`
     - `ForkSchemaExclusion`
+    - `ForkSettle`
+    - `ForkSettleValue`
     - `KeptForLink`
     - `KeptLinkToLeftOut`
     - `RelocaleOutcome`
@@ -307,6 +327,7 @@ database in `backup-plan.test.ts`. The real dump → restore round trip is in
     - `recreateDatabase`
     - `relocaleBackupName`
     - `revertLocaleMove`
+    - `SettleOnFork`
 - Cross-plugin:
   - Imported by: 62 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `debug` ×14
@@ -327,7 +348,10 @@ database in `backup-plan.test.ts`. The real dump → restore round trip is in
     - `shell/notifications`
     - `stats/commits`
 - Exemptions:
-  - Exempts itself from: `boundaries/no-platform-api` — `server/internal/backup.ts`, `server/internal/fork.ts`, `server/internal/pool.ts`, `server/internal/relocale.ts`, `server/internal/temp-name.ts` (debt)
+  - Exempts itself from:
+    - `boundaries/no-platform-api` — `server/internal/backup.ts`, `server/internal/fork.ts`, `server/internal/pool.ts`, `server/internal/relocale.ts`, `server/internal/temp-name.ts` (debt)
+    - `sql-writes:fit:dynamic` — `server/internal/fork-settle.ts` (sanctioned)
+    - `sql-writes:fit:hand-written` — `server/internal/fork-settle.ts` (sanctioned)
 - Test helpers:
   - Server: `@plugins/database/plugins/admin/server/testing`
     - `assertExclusionsClosed` — Check a plugin's `ExcludeFromBackup` / `ExcludeFromFork` declarations against its own drizzle tables, without a database: no kept table may have a foreign key to a table whose rows are left out (pg_restore would fail re-adding it).

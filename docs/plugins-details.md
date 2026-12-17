@@ -32328,6 +32328,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ForkOutcome`
           - `ForkPlan`
           - `ForkSchemaExclusion`
+          - `ForkSettle`
+          - `ForkSettleValue`
           - `KeptForLink`
           - `KeptLinkToLeftOut`
           - `RelocaleOutcome`
@@ -32382,6 +32384,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `recreateDatabase`
           - `relocaleBackupName`
           - `revertLocaleMove`
+          - `SettleOnFork`
       - Cross-plugin:
         - Imported by: 62 plugins — full list in [`plugins/database/plugins/admin/REFERENCE.md`](../plugins/database/plugins/admin/REFERENCE.md)
           - `debug` ×14
@@ -32402,7 +32405,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/notifications`
           - `stats/commits`
       - Exemptions:
-        - Exempts itself from: `boundaries/no-platform-api` — `server/internal/backup.ts`, `server/internal/fork.ts`, `server/internal/pool.ts`, `server/internal/relocale.ts`, `server/internal/temp-name.ts` (debt)
+        - Exempts itself from:
+          - `boundaries/no-platform-api` — `server/internal/backup.ts`, `server/internal/fork.ts`, `server/internal/pool.ts`, `server/internal/relocale.ts`, `server/internal/temp-name.ts` (debt)
+          - `sql-writes:fit:dynamic` — `server/internal/fork-settle.ts` (sanctioned)
+          - `sql-writes:fit:hand-written` — `server/internal/fork-settle.ts` (sanctioned)
       - Test helpers:
         - Server: `@plugins/database/plugins/admin/server/testing`
           - `assertExclusionsClosed` — Check a plugin's `ExcludeFromBackup` / `ExcludeFromFork` declarations against its own drizzle tables, without a database: no kept table may have a foreign key to a table whose rows are left out (pg_restore would fail re-adding it).
@@ -80112,7 +80118,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useTaskConversations`
           - `writeConversationClose`
       - Server:
-        - Contributes: 63 contributions — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+        - Contributes: 64 contributions — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
           - `resource.declare` ×41
           - `derived-table` ×7
           - `derived-view` ×4
@@ -80120,6 +80126,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `attachments.link` ×2
           - `db-trigger` ×2
           - `fork-data-keep` ×2
+          - `fork-data-settle` "attempts.files_pending"
           - `host-service:tasks-core.push-ledger` "tasks-core.push-ledger"
           - `live.columns.expose` "tasks ← tasks_ext_mandate"
         - Uses: 23 symbols — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)

@@ -80,6 +80,10 @@ export type {
   ForkExclusions,
   ForkSchemaExclusion,
 } from "./internal/fork-exclusion";
+// A column states the value a fork writes into its copied rows: state about
+// work in flight in the source that no process of the fork will finish.
+export { SettleOnFork } from "./internal/fork-settle";
+export type { ForkSettle, ForkSettleValue } from "./internal/fork-settle";
 export { forkTempPrefix, isForkTempName } from "./internal/temp-name";
 export { reclaimForkTemp } from "./internal/fork-lease";
 export { backupDatabase, inspectBackup } from "./internal/backup";

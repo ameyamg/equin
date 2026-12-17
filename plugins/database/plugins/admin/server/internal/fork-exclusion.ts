@@ -4,6 +4,7 @@ import {
   type ServerContribution,
 } from "@plugins/framework/plugins/server-core/core";
 import { tableLabel } from "./table-label";
+import { SettleOnFork, type ForkSettle } from "./fork-settle";
 
 // A plugin opts ITS OWN table's ROWS out of the worktree DB fork by adding
 // `ExcludeFromFork({ table, reason })` to its server `contributions`. The table
@@ -176,6 +177,12 @@ export interface ForkExclusions {
    * (`KeepInFork`): exempt from the size budget, never left out by it.
    */
   readonly kept: readonly string[];
+  /**
+   * Columns whose copied value the fork overwrites before publishing
+   * (`SettleOnFork`, ./fork-settle): state about work in flight in the
+   * source, which no process of the fork will ever finish.
+   */
+  readonly settled: readonly ForkSettle[];
 }
 
 // The declared exclusion set, read two ways:
@@ -197,6 +204,7 @@ export function forkExclusions(): ForkExclusions {
     ExcludeFromFork.getContributions(),
     ExcludeSchemaDataFromFork.getContributions(),
     KeepInFork.getContributions(),
+    SettleOnFork.getContributions(),
     "forkExclusions()",
   );
 }
@@ -208,6 +216,7 @@ export function forkExclusionsFrom(
     ExcludeFromFork.from(plugins),
     ExcludeSchemaDataFromFork.from(plugins),
     KeepInFork.from(plugins),
+    SettleOnFork.from(plugins),
     `forkExclusionsFrom(${plugins.length} plugins)`,
   );
 }
@@ -216,6 +225,7 @@ function toForkExclusions(
   tables: readonly { table: string }[],
   schemas: readonly { schema: string; keep: readonly string[] }[],
   kept: readonly { table: string }[],
+  settled: readonly ForkSettle[],
   reader: string,
 ): ForkExclusions {
   if (tables.length === 0 && schemas.length === 0) {
@@ -227,5 +237,10 @@ function toForkExclusions(
     tables: tables.map((c) => c.table),
     schemas: schemas.map((c) => ({ schema: c.schema, keep: c.keep })),
     kept: kept.map((c) => c.table),
+    settled: settled.map((c) => ({
+      table: c.table,
+      column: c.column,
+      value: c.value,
+    })),
   };
 }

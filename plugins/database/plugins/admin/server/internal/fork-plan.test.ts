@@ -86,6 +86,7 @@ const CATALOG: SchemaCatalog = {
  */
 const DECLARED = {
   kept: [],
+  settled: [],
   tables: ["traces", "mail_messages"],
   schemas: [
     { schema: "graphile_worker", keep: ["migrations"] },
@@ -131,6 +132,7 @@ describe("planForkExclusions — what it emits", () => {
     // nothing at all — the silent miss this design exists to remove.
     const plan = planForkExclusions(CATALOG, {
       kept: [],
+      settled: [],
       tables: [],
       schemas: [{ schema: "ext_0/log", keep: ["replicationState"] }],
     });
@@ -150,6 +152,7 @@ describe("planForkExclusions — what it emits", () => {
     };
     const plan = planForkExclusions(partitioned, {
       kept: [],
+      settled: [],
       tables: ["traces"],
       schemas: [],
     });
@@ -236,6 +239,7 @@ describe("planForkExclusions — a kept table linking to a left-out one", () => 
   }
   const MAIL = {
     kept: [],
+    settled: [],
     tables: ["mail_messages", "mail_threads"],
     schemas: [],
   };
@@ -290,8 +294,12 @@ describe("planForkExclusions — a kept table linking to a left-out one", () => 
       traces: ["traces_2026_09"],
     });
     expect(
-      planForkExclusions(catalog, { kept: [], tables: ["traces"], schemas: [] })
-        .leftOutForLinks,
+      planForkExclusions(catalog, {
+        kept: [],
+        settled: [],
+        tables: ["traces"],
+        schemas: [],
+      }).leftOutForLinks,
     ).toEqual([fk("tasks", "traces_2026_09")]);
   });
 });
@@ -347,6 +355,7 @@ describe("planForkExclusions — what it merely reports", () => {
     // forks from a main whose database has not run that migration yet.
     const ahead = {
       kept: [],
+      settled: [],
       tables: [...DECLARED.tables, "table_this_branch_adds"],
       schemas: [...DECLARED.schemas, { schema: "not_yet_started*", keep: [] }],
     };
@@ -364,6 +373,7 @@ describe("planForkExclusions — what it merely reports", () => {
     // is the whole story, and the line above already says it.
     const plan = planForkExclusions(CATALOG, {
       kept: [],
+      settled: [],
       tables: [],
       schemas: [
         { schema: "graphile_worker", keep: ["migrations"] },
@@ -409,6 +419,7 @@ describe("planForkExclusions — a big table copied with nobody deciding", () =>
   test("an undeclared copy over the budget is reported, largest first, and still copied", () => {
     const plan = planForkExclusions(sized, {
       kept: [],
+      settled: [],
       tables: ["traces"],
       schemas: [],
     });
@@ -428,6 +439,7 @@ describe("planForkExclusions — a big table copied with nobody deciding", () =>
   test("KeepInFork and ExcludeFromFork both settle it; a kept parent covers its leaves", () => {
     const plan = planForkExclusions(sized, {
       kept: ["tasks", "events"],
+      settled: [],
       tables: ["traces", "test_file_results"],
       schemas: [],
     });
@@ -451,6 +463,7 @@ describe("planForkExclusions — a big table copied with nobody deciding", () =>
     };
     const plan = planForkExclusions(linked, {
       kept: [],
+      settled: [],
       tables: ["runs"],
       schemas: [],
     });

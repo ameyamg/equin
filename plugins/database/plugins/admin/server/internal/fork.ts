@@ -37,6 +37,7 @@ import {
 } from "./fork-plan";
 import type { ForkPlan } from "./fork-plan";
 import type { ForkExclusions } from "./fork-exclusion";
+import { settleCopiedRows } from "./fork-settle";
 
 /**
  * Did this call do the fork, or find it already done?
@@ -143,9 +144,13 @@ export async function forkDatabase(
     targetRef,
     {
       excludeTableData: plan.excludeTableData,
-      // Every row is in by now, so each copied row is older than the fork
-      // point and each row the fork's own backend writes is newer.
-      settle: (temp) => stampForkPoint(cluster, temp),
+      // Every row is in by now: settle the copied rows' in-flight state
+      // (`SettleOnFork`), then stamp, so each copied row is older than the
+      // fork point and each row the fork's own backend writes is newer.
+      settle: async (temp) => {
+        await settleCopiedRows(cluster, temp, exclusions.settled);
+        await stampForkPoint(cluster, temp);
+      },
     },
     signal,
   );

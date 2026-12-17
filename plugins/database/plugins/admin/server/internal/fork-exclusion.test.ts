@@ -37,6 +37,7 @@ describe("forkExclusionsFrom", () => {
       tables: ["traces_fixture", "live_state_snapshot"],
       schemas: [{ schema: "graphile_worker", keep: ["migrations"] }],
       kept: [],
+      settled: [],
     });
   });
 

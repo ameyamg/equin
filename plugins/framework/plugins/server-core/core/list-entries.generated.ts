@@ -132,6 +132,9 @@ export const serverListEntries: Readonly<
     { node: "tasks/plugins/tasks-core#machine", entry: {"reason":"The task tree every agent works in and reads.","table":"tasks"} },
     { node: "tasks/plugins/tasks-core#machine", entry: {"reason":"The conversations the task tree and an agent's own history point at.","table":"conversations"} },
   ],
+  "fork-data-settle": [
+    { node: "tasks/plugins/tasks-core#machine", entry: {"column":"files_pending","reason":"Pending means the source's spawn has not written the attempt's checkout yet, and only that spawn clears it — in the source, never in the fork. The fork is queued with the worktree's first conversation, so it copies that worktree's own attempt as pending; left so, the worktree's build reads its own checkout as absent for good (no transcript, edited files or commits for its conversations). A copied attempt is never pending in the fork: its files are written (or its spawn failed) on the source's side.","table":"attempts","value":false} },
+  ],
   "fork-schema-data-exclusion": [
     { node: "database/plugins/table-mirror/plugins/replica", entry: {"keep":[],"reason":"Replica schemas (table-mirror/replica): copies of remote databases, re-pulled per worktree; copying them into every fork would multiply the mirror by the number of worktrees.","schema":"tm_*"} },
     { node: "infra/plugins/jobs#machine", entry: {"keep":["migrations"],"reason":"Queue bookkeeping for the source database; inheriting main's pending jobs and crontab watermarks would run main's work in a fresh worktree and skip the first run of every scheduled job. The migration watermark is kept so the fork's schema is already installed.","schema":"graphile_worker"} },
