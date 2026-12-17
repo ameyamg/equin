@@ -103,7 +103,7 @@ and the title handling adds **zero authority of its own**.
 just a page — with a header stating where it comes from:
 
 ```
-<page-meta kind="page" created="2026-07-14T09:12Z" edited="2026-10-07T18:02Z">
+<page-meta kind="page" created="2026-07-14T09:12Z" edited="2026-10-07T18:02Z" version="v3f9c0a1b2d4e">
   <tags>                             ← `<tags/>` when the page has none
     <tag name="In progress"/>
   </tags>
@@ -118,6 +118,13 @@ just a page — with a header stating where it comes from:
 # Hosted
 ```
 
+- **`version` is the READ's, not the page's**: `documentVersion(root, document)`
+  (`core/document-version.ts`), a digest of the root id and of exactly the
+  document below the header. It changes whenever anything that read shows
+  changes, and two roots never share one. A whole-content writer
+  (`agent-access`'s `write_agent_note`) recomputes it off a fresh read with the
+  same options to tell whether the document it is handed replaces the current
+  one. Read-only, like the other attributes.
 - **Same contract as the banner**: a reader-side prefix, emitted and split in one
   module, never a node. It goes on OUTSIDE the banner and comes off first.
 - **Recognised by STRUCTURE, values ignored** — where the banner is matched by
@@ -535,8 +542,9 @@ annotation in the key would make every status change look like a new block.
     - `readPageAsMarkdown`
     - `serverMarkdownContext`
 - Core:
-  - Uses: 31 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 32 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `page/editor` ×30
+    - `packages/string-hash.hashHex`
     - `primitives/rank.Rank`
   - Exports (types):
     - `BoundaryViolation`
@@ -556,6 +564,7 @@ annotation in the key would make every status change look like a new block.
   - Exports (values):
     - `boundaryViolations`
     - `documentOrderRows`
+    - `documentVersion`
     - `dropInertNodes`
     - `dropInertRows`
     - `markdownNodesOfRows`

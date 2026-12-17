@@ -80,6 +80,14 @@ describe("tagRequestsOf", () => {
 });
 
 describe("metaFactsChanged", () => {
+  test("a version from another read is not a changed fact", () => {
+    const at = (version: string): ParsedPageMeta => ({
+      ...meta([]),
+      attrs: { created: "x", edited: "y", version },
+    });
+    expect(metaFactsChanged(at("v1"), at("v2"))).toBe(false);
+  });
+
   test("a tags-only change is not a change of the read-only facts", () => {
     expect(metaFactsChanged(meta([]), meta([tag("A")]))).toBe(false);
   });

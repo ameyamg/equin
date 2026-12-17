@@ -26,7 +26,7 @@ sub-blocks. A page's id gives the whole page, opening with a \`# Title\` line.
 **Every read opens with a \`<page-meta>\` header** saying where the content
 comes from:
 
-    <page-meta kind="page" created="2026-07-14T09:12Z" edited="2026-10-07T18:02Z">
+    <page-meta kind="page" created="2026-07-14T09:12Z" edited="2026-10-07T18:02Z" version="v3f9c0a1b2d4e">
       <tags>
         <tag name="In progress"/>
       </tags>
@@ -55,7 +55,10 @@ the other pages that link TO that page (a link block or an inline \`[[\` mention
 by title — \`<backlinks/>\` when none does; read one to see where and why it
 links here. Every id in the header is a \`block_id\` you can read. \`created\` and \`edited\` are UTC — \`edited\` is the
 latest change to the page or any block in it, so it tells you how stale a note
-or todo may be. \`<tags>\` lists the page's tags (\`<tags/>\` when it has
+or todo may be. \`version\` is THIS read's: a digest of the block you passed and
+of exactly the content below the header. \`write_agent_note\` takes it as
+\`base_version\` to say which read it replaces; it changes whenever anything
+this read shows changes, and a read of another block has another one. \`<tags>\` lists the page's tags (\`<tags/>\` when it has
 none) — its status and labels, drawn from one shared vocabulary. The header is
 not part of the page, and apart from \`<tags>\` it is READ-ONLY: hand it back
 unchanged or leave it out; an edit to it is ignored. \`edit_page\` describes
@@ -145,7 +148,8 @@ closes. To read less, pass the id of the block you care about; that is what the
 ids in the output are for.
 
 To write: \`write_agent_note\` replaces the whole contents of one
-\`<agent-inline>\` card or agent page; \`edit_page\` changes anything, as long as
+\`<agent-inline>\` card or agent page, given the \`version\` of your read of
+it; \`edit_page\` changes anything, as long as
 every block it touches sits inside an \`<agent-inline>\` card or an agent page,
 and not inside a \`<human>\` or \`<todo>\` card within it.`,
   inputSchema: {
@@ -222,11 +226,21 @@ a sub-page is never deleted by leaving it out, but hand the pointers back anyway
 An id you write (\`task-…\`, \`att-…\`, \`conv-…\`) becomes its chip, in
 backticks or not; read_page then shows it bare.
 
-Always \`read_page\` the block first (\`read_page\` with its id returns exactly
-this document) and edit THAT text: a document written from memory loses every
-block the projection encoded and re-mints the blocks it fails to reproduce
-byte-for-byte. Prefer \`edit_page\` for a localized change — same machinery, far
-smaller chance of rewriting the whole block by accident.
+**\`base_version\` says which read you are replacing.** \`read_page\` with the
+block's own id returns exactly this document, and its \`<page-meta>\` header
+states its \`version\`: pass that as \`base_version\`, and write your content as
+an edit of THAT text. A block that holds anything refuses a write without
+\`base_version\`, and refuses one whose version is not current — the block
+changed since your read (anyone's write, yours included, or the author typing),
+or the version came from reading another block (a page's read has the page's
+version, not its cards'). Refused means nothing was written: read it again and
+redo the edit on what is there now. An EMPTY block (a card you just minted
+empty, an empty agent page) needs no \`base_version\`. Each successful write
+returns the block's new \`version\`, so a follow-up rewrite of what you just
+wrote needs no second read. A document written from memory loses every block
+the projection encoded and re-mints the blocks it fails to reproduce
+byte-for-byte. Prefer \`edit_page\` for a localized change — it needs no
+version, and cannot rewrite the whole block by accident.
 
 **A write can be refused because of instructions.** If the page is covered by
 instructions from its author that this conversation has not received yet, the
@@ -241,7 +255,7 @@ delivers them the same way.
 
 The block records that THIS conversation wrote it, so a human reading the page
 can open the run that produced it. Returns what the write actually did
-(survived / created / deleted / moved).`,
+(survived / created / deleted / moved), and the block's new \`version\`.`,
   inputSchema: {
     block_id: z
       .string()
@@ -253,6 +267,13 @@ can open the run that produced it. Returns what the write actually did
       .string()
       .describe(
         "The block's full new contents, in the same dialect `read_page` emits.",
+      ),
+    base_version: z
+      .string()
+      .min(1)
+      .optional()
+      .describe(
+        "The `version` from the `<page-meta>` header of your `read_page` of THIS block_id (or from your last write_agent_note to it). Required unless the block is empty; a stale or other block's version is refused.",
       ),
   },
   handler: (input, ctx) =>

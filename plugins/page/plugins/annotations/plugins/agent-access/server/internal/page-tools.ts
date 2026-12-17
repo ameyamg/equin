@@ -7,9 +7,11 @@ import {
   type ApplyReport,
 } from "@plugins/page/plugins/markdown-apply/server";
 import {
+  documentVersion,
   pageTitleBanner,
   parsePageTitleBanner,
   splitPageMeta,
+  stripPageTitleBanner,
 } from "@plugins/page/plugins/markdown-apply/core";
 import {
   resolveTagNames,
@@ -58,7 +60,7 @@ import {
  *
  * ```
  * Read   → read_page(block_id)
- * Write  → write_agent_note(block_id, content)
+ * Write  → write_agent_note(block_id, content, base_version)
  * Edit   → edit_page(block_id, old_string, new_string, replace_all)
  * ```
  *
@@ -114,10 +116,15 @@ export interface ReadPageInput {
   block_id: string;
 }
 
-/** `write_agent_note`'s input. */
+/**
+ * `write_agent_note`'s input. `base_version` is the `version` of the
+ * `read_page(block_id)` the content replaces — required unless the block is
+ * empty (see {@link assertBasedOnCurrentRead}).
+ */
 export interface WriteAgentNoteInput {
   block_id: string;
   content: string;
+  base_version?: string | undefined;
 }
 
 /** `edit_page`'s input. `replace_all` is required here: the tool's schema defaults it. */
@@ -162,10 +169,7 @@ async function withInstructionsUpdate(
  * one the agent passes back to read or write that page. Without it, telling the
  * page apart from its first paragraph means another read.
  */
-function applySummary(
-  report: ApplyReport,
-  noteIds: readonly string[],
-): unknown {
+function applySummary(report: ApplyReport, noteIds: readonly string[]): object {
   return {
     scope_id: report.rootId,
     page_id: report.pageId,
@@ -347,6 +351,25 @@ function withoutPageMeta(text: string): string {
  * so an edit of the header's `<tags>` section through a whole pasted header
  * lands; any OTHER header (another read's) is dropped before matching.
  */
+/**
+ * `text` with the `version` of its leading `<page-meta>` line set to
+ * `version` — or `text` itself when it opens with no header, or with one
+ * stating no version.
+ *
+ * The version is the READ's (`documentVersion`): it moves with every write, and
+ * an edit_page splices into a read it makes itself, so it says nothing here.
+ * Rewritten to this read's before matching, a header pasted from an earlier
+ * read of the same root still opens with "this read's header" — its `<tags>`
+ * edit lands — where comparing it as written would drop it as another read's.
+ */
+function withReadVersion(text: string, version: string | undefined): string {
+  if (version === undefined) return text;
+  return text.replace(
+    /^(\s*<page-meta\b[^\n>]*?\sversion=)"[^"\n]*"/,
+    (_, open: string) => `${open}"${version}"`,
+  );
+}
+
 function opensWithHeader(text: string, readHeader: string): boolean {
   const split = splitPageMeta(text);
   return (
@@ -385,18 +408,96 @@ async function readPage(
   return { content: [{ type: "text" as const, text }] };
 }
 
+/**
+ * Whether a read of a block holds nothing a whole-content write could destroy:
+ * no line but blanks and empty paragraphs (`<text/>`), a page's `# Title`
+ * banner aside. A card just minted, or an agent page a human inserted empty.
+ */
+function isEmptyDocument(document: string, banner: string | null): boolean {
+  const body =
+    banner === null ? document : stripPageTitleBanner(document, banner);
+  return body
+    .split("\n")
+    .every((line) => line.trim() === "" || line.trim() === "<text/>");
+}
+
+/**
+ * `write_agent_note` replaces a block's WHOLE contents, so a call must say which
+ * read it replaces: the `version` that read's `<page-meta>` stated, recomputed
+ * here off a fresh read with the read tool's own options. Refused (409, nothing
+ * written) when it names none and the block holds anything, or when it names
+ * another one — a stale read (anyone wrote the block since, this conversation
+ * included) or a read of another block.
+ *
+ * Why the contract, not a guard on the diff: on Dec 17 a stray
+ * `write_agent_note(<agent page>, "placeholder")` deleted all 454 blocks of a
+ * supervisor's session page, its last read of that page some 500 edits old. A
+ * whole replace with no read behind it is now a call with no spelling. The
+ * same token refuses a rewrite that would silently drop a human's edit made
+ * since the read. An empty block needs none, so filling a card just minted
+ * stays one call.
+ *
+ * Checked after the instructions gate (whose refusal carries the
+ * instructions a never-read page still owes) and before the apply, so a
+ * refusal has written nothing. The window between this read and the apply's
+ * own is not closed: a write landing inside it is still overwritten.
+ */
+function assertBasedOnCurrentRead(args: {
+  blockId: string;
+  baseVersion: string | undefined;
+  current: string;
+  banner: string | null;
+}): void {
+  const { blockId, baseVersion, current, banner } = args;
+  const version = documentVersion(blockId, current);
+  if (baseVersion === version) return;
+  if (baseVersion === undefined && isEmptyDocument(current, banner)) return;
+  const reread =
+    `read_page(block_id: "${blockId}") and pass the version its <page-meta> ` +
+    `header states as base_version — then base your content on that read. ` +
+    `For a localized change, edit_page needs no version.`;
+  throw new HttpError(
+    409,
+    baseVersion === undefined
+      ? `write_agent_note replaces the WHOLE contents of ${blockId}, and it is ` +
+          `not empty, so the call must say which read it replaces: nothing was ` +
+          `written. ${reread}`
+      : `base_version ${JSON.stringify(baseVersion)} is not the current version ` +
+          `of ${blockId}: the block changed since that read, or the version comes ` +
+          `from a read of another block. Nothing was written. ${reread}`,
+  );
+}
+
 async function writeAgentNote(
-  { block_id: blockId, content }: WriteAgentNoteInput,
+  {
+    block_id: blockId,
+    content,
+    base_version: baseVersion,
+  }: WriteAgentNoteInput,
   { conversationId }: PageToolCaller,
 ): Promise<PageToolResult> {
   const scope = await loadBlockScope(blockId);
   assertAgentAuthored(scope, blockId);
-  // Before anything is planned: a refusal here has written nothing.
+  // Before anything is planned: a refusal here has written nothing. Ahead of
+  // the version check, so the instructions reach a conversation that never
+  // read the page before it is told to read it.
   const instructionsUpdate = await admitWrite({
     tool: "write_agent_note",
     conversationId,
     pageId: scope.pageId,
   });
+  // The block as read_page shows it to this conversation, header aside: what
+  // the version is a digest of, and what a backticked id is checked against.
+  const readOptions = {
+    redact: redactHumanAudience,
+    reader: { conversationId },
+  };
+  const current = await readBlockAsMarkdown(blockId, readOptions);
+  const banner =
+    blockId === scope.pageId
+      ? pageTitleBanner(scope.title, serverMarkdownContext())
+      : null;
+  assertBasedOnCurrentRead({ blockId, baseVersion, current, banner });
   // The block set the acceptance predicate resolved, carried out of the hook.
   // `assertAcceptable` returns void by design — its only verdict is throwing —
   // so the answer it computes on the way rides out on a closure rather than
@@ -409,12 +510,7 @@ async function writeAgentNote(
   // `unwrapAgentCodeSpans`).
   const spaced = agentWrittenText(
     content,
-    content.includes("`")
-      ? await readBlockAsMarkdown(blockId, {
-          redact: redactHumanAudience,
-          reader: { conversationId },
-        })
-      : "",
+    content.includes("`") ? current : "",
   );
   const report = await applyMarkdownToBlock(blockId, spaced, {
     // The SAME filter the read used, which is what makes the apply a diff
@@ -434,13 +530,20 @@ async function writeAgentNote(
   // either way, and an agent that re-sends an unchanged document has still
   // taken authorship of what it says.
   await stampAuthors([blockId, ...authored], conversationId);
+  // The block's version after this write, so a follow-up rewrite of what was
+  // just written needs no second read.
+  const version = documentVersion(
+    blockId,
+    await readBlockAsMarkdown(blockId, readOptions),
+  );
   return withInstructionsUpdate(
-    jsonResult(
-      applySummary(report, [
+    jsonResult({
+      ...applySummary(report, [
         blockId,
         ...authored.filter((id) => id !== blockId),
       ]),
-    ),
+      version,
+    }),
     instructionsUpdate,
   );
 }
@@ -506,6 +609,9 @@ async function editPage(
         `<page-meta> header (${readSplit.reason})`,
     );
   }
+  const readVersion = readSplit.meta?.attrs.version;
+  oldString = withReadVersion(oldString, readVersion);
+  newString = withReadVersion(newString, readVersion);
   const ownHeader = opensWithHeader(oldString, readSplit.header);
   const oldBody = ownHeader ? oldString : withoutPageMeta(oldString);
   if (oldBody.trim() === "") {
@@ -750,7 +856,7 @@ async function editPage(
       : await writeResolvedPageTags(scope.pageId, tagResolution.tags);
   return withInstructionsUpdate(
     jsonResult({
-      ...(applySummary(report, noteIds) as object),
+      ...applySummary(report, noteIds),
       ...(tagsWritten === null
         ? {}
         : {

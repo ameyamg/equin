@@ -124,9 +124,46 @@ const ROWS = [
     rank: "a0",
     data: { text: [] },
   },
+  // A third page holding one EMPTY agent card — what a write may fill with no
+  // base_version.
+  {
+    id: "SCRATCH",
+    parent: null,
+    page: null,
+    type: "page",
+    rank: "a2",
+    data: { title: "Scratch", icon: null },
+  },
+  {
+    id: "EMPTY-CARD",
+    parent: "SCRATCH",
+    page: "SCRATCH",
+    type: "agent-note",
+    rank: "a0",
+    data: {},
+  },
 ];
 
 const caller = { conversationId: CONVERSATION };
+
+/** The `version` a read of `blockId` states in its `<page-meta>` header. */
+async function versionOf(blockId: string): Promise<string> {
+  const [part] = (await pageTools.read({ block_id: blockId }, caller)).content;
+  const match = /^<page-meta [^>]*version="([^"]+)"/.exec(part.text);
+  if (match === null) throw new Error(`no version in the read of ${blockId}`);
+  return match[1]!;
+}
+
+/** The HttpError a call is refused with, or null when it went through. */
+async function refusalOf(call: Promise<unknown>): Promise<HttpError | null> {
+  return call.then(
+    () => null,
+    (err: unknown) => {
+      if (err instanceof HttpError) return err;
+      throw err;
+    },
+  );
+}
 
 describe.if(IN_CHILD)("pageTools on a portable host", () => {
   beforeAll(async () => {
@@ -210,7 +247,11 @@ describe.if(IN_CHILD)("pageTools on a portable host", () => {
 
   test("edit finds text the agent wrote, quoted back in its own spelling", async () => {
     await pageTools.writeNote(
-      { block_id: "CARD", content: "Took ~20 s on snake_case_files." },
+      {
+        block_id: "CARD",
+        content: "Took ~20 s on snake_case_files.",
+        base_version: await versionOf("CARD"),
+      },
       caller,
     );
     const [read] = (await pageTools.read({ block_id: "PAGE" }, caller)).content;
@@ -270,5 +311,100 @@ describe.if(IN_CHILD)("pageTools on a portable host", () => {
       );
     expect(refusal?.status).toBe(400);
     expect(refusal?.message).toContain('"Never written."');
+  });
+
+  describe("write_agent_note names the read it replaces", () => {
+    test("a non-empty block refuses a write with no base_version, writing nothing", async () => {
+      const before = await versionOf("CARD");
+      const refusal = await refusalOf(
+        pageTools.writeNote(
+          { block_id: "CARD", content: "placeholder" },
+          caller,
+        ),
+      );
+      expect(refusal?.status).toBe(409);
+      expect(refusal?.message).toContain("base_version");
+      expect(await versionOf("CARD")).toBe(before);
+    });
+
+    test("a stale version is refused after the block changed", async () => {
+      const stale = await versionOf("CARD");
+      await pageTools.edit(
+        {
+          block_id: "CARD",
+          old_string: "Took",
+          new_string: "It took",
+          replace_all: false,
+        },
+        caller,
+      );
+      const refusal = await refusalOf(
+        pageTools.writeNote(
+          { block_id: "CARD", content: "placeholder", base_version: stale },
+          caller,
+        ),
+      );
+      expect(refusal?.status).toBe(409);
+      expect(refusal?.message).toContain("changed since that read");
+    });
+
+    test("another block's version is refused", async () => {
+      const refusal = await refusalOf(
+        pageTools.writeNote(
+          {
+            block_id: "CARD",
+            content: "placeholder",
+            base_version: await versionOf("PAGE"),
+          },
+          caller,
+        ),
+      );
+      expect(refusal?.status).toBe(409);
+    });
+
+    test("the current version writes, and the result carries the next one", async () => {
+      const result = await pageTools.writeNote(
+        {
+          block_id: "CARD",
+          content: "Rewritten whole.",
+          base_version: await versionOf("CARD"),
+        },
+        caller,
+      );
+      const summary = JSON.parse(result.content[0].text) as {
+        version: string;
+      };
+      expect(summary.version).toBe(await versionOf("CARD"));
+      // ...which a follow-up rewrite may name without a second read.
+      await pageTools.writeNote(
+        {
+          block_id: "CARD",
+          content: "Rewritten again.",
+          base_version: summary.version,
+        },
+        caller,
+      );
+      const [read] = (await pageTools.read({ block_id: "CARD" }, caller))
+        .content;
+      expect(read.text).toEndWith("Rewritten again.");
+    });
+
+    test("an empty card is filled with no base_version", async () => {
+      await pageTools.writeNote(
+        { block_id: "EMPTY-CARD", content: "First words." },
+        caller,
+      );
+      const [read] = (await pageTools.read({ block_id: "EMPTY-CARD" }, caller))
+        .content;
+      expect(read.text).toEndWith("First words.");
+      // ...and from then on it is a block with content like any other.
+      const refusal = await refusalOf(
+        pageTools.writeNote(
+          { block_id: "EMPTY-CARD", content: "placeholder" },
+          caller,
+        ),
+      );
+      expect(refusal?.status).toBe(409);
+    });
   });
 });

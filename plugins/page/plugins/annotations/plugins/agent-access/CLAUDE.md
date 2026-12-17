@@ -9,7 +9,8 @@ the file triple an agent already knows.
 read_page(block_id)                              → subtree markdown; human-audience subtrees pruned,
                                                    `# Title`, `<agent-inline id="…">`, `<human id="…">`,
                                                    `<agent-page id="…" title="…"/>` and `<page id="…" title="…"/>` emitted
-write_agent_note(block_id, content)              → merge-apply ONE agent-authored block's whole contents
+write_agent_note(block_id, content, base_version) → merge-apply ONE agent-authored block's whole contents,
+                                                   naming the read it replaces (unless the block is empty)
 edit_page(block_id, old_string, new_string, …)   → ANY block; legality is what the diff TOUCHED
 ```
 
@@ -35,7 +36,7 @@ The tools' behaviour is plain functions in the **portable** `server/` half
 ```ts
 pageTools.read({ block_id }, { conversationId })
 pageTools.edit({ block_id, old_string, new_string, replace_all }, { conversationId })
-pageTools.writeNote({ block_id, content }, { conversationId })
+pageTools.writeNote({ block_id, content, base_version }, { conversationId })
 ```
 
 each returning **exactly the MCP tool result** (`{ content: [{ type: "text", text }] }`
@@ -240,6 +241,50 @@ pass is one it cannot express. Every write is localized, and the closest thing t
 a whole-document write is `write_agent_note`, whose scope is one card by
 construction. The noun in `write_agent_note`'s name is also its own first error
 message — the primary mistake is passing a page id, and the name pre-empts it.
+
+### A whole-content write names the read it replaces (`base_version`)
+
+`write_agent_note`'s `content` is the block's WHOLE new contents, so a stray
+call is a deletion of everything it leaves out. On Dec 17 one did exactly that:
+`write_agent_note(<a supervisor's session page>, "placeholder")` deleted all 454
+blocks, the page's last read some 500 edits old, and only a human restoring a
+version could undo it. Nothing in that call said "replace everything", and
+nothing checked the content was based on what was there.
+
+So the call now has to say which read it replaces. Every `read_page` header
+states the read's `version` (`markdown-apply`'s `documentVersion`: a digest of
+the root and the document); `write_agent_note` recomputes it off a fresh read
+with the read tool's own options (same redaction, same reader) and refuses —
+409, nothing written — when:
+
+- it names no `base_version` and the block holds anything but blanks and empty
+  paragraphs (`isEmptyDocument`, a page's banner aside), or
+- it names another version: the block changed since that read — anyone's
+  write, this conversation's included, or the human typing — or the version
+  is another block's (a page's read has the page's version, never its cards').
+
+Why this design and not the alternatives:
+
+- **Not a guard on the diff** ("refuse a write deleting most of the block"): a
+  threshold is shaped like the incident, and a stray write deleting 40% would
+  still land. A version makes a blind whole replace a call with no spelling.
+- **Not "write_agent_note only appends"**: the tool's real use (every call in
+  the transcripts surveyed) is a deliberate whole rewrite of an agent page,
+  each preceded by a `read_page` of the same id — which is exactly what the
+  version asks for.
+- **It also refuses a lost update**: a rewrite based on a read older than a
+  human's edit would have dropped that edit silently.
+
+What stays cheap: an EMPTY block (a card just minted empty, an empty agent page
+a human inserted) takes no version, and every successful write returns the
+block's new `version`, so a follow-up rewrite needs no second read.
+`edit_page` takes none: it splices into a read it makes itself, so it cannot
+replace what it did not match.
+
+The check runs after the instructions gate (a conversation that never read
+the page is handed the instructions first) and before the apply. **Stated
+bound:** the window between the check's read and the apply's own is not
+closed, so a write landing inside it is still overwritten.
 
 ### `edit_page` hands the engine the document it edited
 

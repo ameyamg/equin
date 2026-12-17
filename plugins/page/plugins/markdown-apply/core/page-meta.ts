@@ -27,7 +27,7 @@
 //
 // Shape:
 //
-//     <page-meta kind="page" created="2026-07-14T09:12Z" edited="2026-10-07T18:02Z">
+//     <page-meta kind="page" created="2026-07-14T09:12Z" edited="2026-10-07T18:02Z" version="v3f2a…">
 //       <tags>
 //         <tag name="In progress"/>
 //       </tags>
@@ -208,9 +208,15 @@ function minuteIso(date: Date): string {
 
 /**
  * The header for `meta`, blank line included — so a caller writes
- * `pageMetaHeader(meta) + document` and nothing else.
+ * `pageMetaHeader(meta, version) + document` and nothing else.
+ *
+ * `version` is the READ's, not the page's: the `documentVersion` (`./document-version.ts`) of the
+ * document the header opens (whatever root it was read at). It is what a
+ * whole-content write names to say which read it replaces, so a write based on
+ * no read, a stale read or another block's read is refused rather than applied.
+ * Read-only like every other attribute here.
  */
-export function pageMetaHeader(meta: PageMeta): string {
+export function pageMetaHeader(meta: PageMeta, version: string): string {
   const lines = [
     formatTagLine(
       META_TAG,
@@ -218,6 +224,7 @@ export function pageMetaHeader(meta: PageMeta): string {
         kind: meta.kind,
         created: minuteIso(meta.created),
         edited: minuteIso(meta.edited),
+        version,
       },
       false,
     ),

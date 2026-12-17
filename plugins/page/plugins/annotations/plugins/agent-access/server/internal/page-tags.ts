@@ -28,6 +28,8 @@ export const BRACKET_STATUS_PREFIX = /^\s*\[[^\]]+\](\s|$)/;
 /**
  * Whether the header's READ-ONLY facts changed between the read and the
  * edit — its attributes, breadcrumb and backlinks, everything but `<tags>`.
+ * `version` is left out: it is the read's own, not a fact about the page, and a
+ * header pasted from an earlier read differs there with nothing edited.
  */
 export function metaFactsChanged(
   read: ParsedPageMeta | null,
@@ -37,7 +39,7 @@ export function metaFactsChanged(
     m === null
       ? null
       : JSON.stringify({
-          attrs: m.attrs,
+          attrs: { ...m.attrs, version: undefined },
           breadcrumb: m.breadcrumb,
           backlinks: m.backlinks,
         });

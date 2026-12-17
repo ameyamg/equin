@@ -56102,7 +56102,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withForegroundPriority`
     - **`string-hash`** — Portable string hashes in plain JS (no node:crypto, no Bun.hash), so every host — the Bun server, central and a browser page — computes the same value: hash53 (cyrb53, a 53-bit number, optionally seeded), hashHex (two seeded cyrb53s, ~106 bits as hex), hash64 (a 64-bit bigint), fnv1a32 (32-bit FNV-1a, for seeding), sha256Hex (a synchronous SHA-256, identical to node:crypto's hex digest), createSha256 (the same SHA-256, incremental over strings and bytes) and sha1Hex (SHA-1 for values already stored as one).
       - Cross-plugin:
-        - Imported by: 65 plugins — full list in [`plugins/packages/plugins/string-hash/REFERENCE.md`](../plugins/packages/plugins/string-hash/REFERENCE.md)
+        - Imported by: 66 plugins — full list in [`plugins/packages/plugins/string-hash/REFERENCE.md`](../plugins/packages/plugins/string-hash/REFERENCE.md)
           - `apps` ×19
           - `database` ×7
           - `network` ×5
@@ -56110,12 +56110,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations` ×3
           - `debug` ×3
           - `infra` ×3
+          - `page` ×3
           - `reports` ×3
           - `tasks` ×3
           - `ui` ×3
           - `companions` ×2
           - `config_v2` ×2
-          - `page` ×2
           - `plugin-meta` ×2
           - `auth/privileged-access`
           - `map`
@@ -58538,8 +58538,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `readPageAsMarkdown`
           - `serverMarkdownContext`
       - Core:
-        - Uses: 31 symbols — full list in [`plugins/page/plugins/markdown-apply/REFERENCE.md`](../plugins/page/plugins/markdown-apply/REFERENCE.md)
+        - Uses: 32 symbols — full list in [`plugins/page/plugins/markdown-apply/REFERENCE.md`](../plugins/page/plugins/markdown-apply/REFERENCE.md)
           - `page/editor` ×30
+          - `packages/string-hash.hashHex`
           - `primitives/rank.Rank`
         - Exports (types):
           - `BoundaryViolation`
@@ -58559,6 +58560,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `boundaryViolations`
           - `documentOrderRows`
+          - `documentVersion`
           - `dropInertNodes`
           - `dropInertRows`
           - `markdownNodesOfRows`

@@ -20,14 +20,16 @@ const META: PageMeta = {
   ],
 };
 
+const VERSION = "v0123456789ab";
+
 const DOC =
   '# Hosted\n\nGoal: sync.\n<agent-inline id="block-1">\nnote\n</agent-inline>';
 
 describe("pageMetaHeader", () => {
   test("states the breadcrumb root first and the times to the minute, UTC", () => {
-    expect(pageMetaHeader(META)).toBe(
+    expect(pageMetaHeader(META, VERSION)).toBe(
       [
-        '<page-meta kind="agent-page" created="2026-07-14T09:12Z" edited="2026-10-07T18:02Z">',
+        '<page-meta kind="agent-page" created="2026-07-14T09:12Z" edited="2026-10-07T18:02Z" version="v0123456789ab">',
         "  <tags>",
         '    <tag name="In progress"/>',
         '    <tag name="Say \\"hi\\""/>',
@@ -51,7 +53,7 @@ describe("pageMetaHeader", () => {
 
 describe("splitPageMeta", () => {
   test("header + document splits back to exactly the document", () => {
-    const split = splitPageMeta(pageMetaHeader(META) + DOC);
+    const split = splitPageMeta(pageMetaHeader(META, VERSION) + DOC);
     expect(split.ok).toBe(true);
     if (!split.ok) return;
     expect(split.rest).toBe(DOC);
@@ -59,6 +61,7 @@ describe("splitPageMeta", () => {
       kind: "agent-page",
       created: "2026-07-14T09:12Z",
       edited: "2026-10-07T18:02Z",
+      version: VERSION,
     });
     // Titles come back unescaped: the header and the blocks share one attribute
     // quoting.
@@ -72,9 +75,9 @@ describe("splitPageMeta", () => {
   });
 
   test("no tags is stated as an empty <tags/>, first in the header", () => {
-    const header = pageMetaHeader({ ...META, tags: [] });
+    const header = pageMetaHeader({ ...META, tags: [] }, VERSION);
     expect(header).toContain(
-      'edited="2026-10-07T18:02Z">\n  <tags/>\n  <breadcrumb>',
+      'version="v0123456789ab">\n  <tags/>\n  <breadcrumb>',
     );
     const split = splitPageMeta(header + DOC);
     expect(split.ok && split.rest).toBe(DOC);
@@ -82,14 +85,17 @@ describe("splitPageMeta", () => {
   });
 
   test("a header with no <tags> section reads tags as null, not []", () => {
-    const old = pageMetaHeader(META).replace(/  <tags>\n[\s\S]*<\/tags>\n/, "");
+    const old = pageMetaHeader(META, VERSION).replace(
+      /  <tags>\n[\s\S]*<\/tags>\n/,
+      "",
+    );
     const split = splitPageMeta(old + DOC);
     expect(split.ok && split.rest).toBe(DOC);
     expect(split.ok && split.meta?.tags).toBeNull();
   });
 
   test("a tag line may carry new and color, read back unjudged", () => {
-    const edited = pageMetaHeader(META).replace(
+    const edited = pageMetaHeader(META, VERSION).replace(
       "  </tags>",
       '    <tag name="Blocked" new="true" color="red"/>\n  </tags>',
     );
@@ -103,12 +109,14 @@ describe("splitPageMeta", () => {
 
   test("a tags section emitted with attributes splits back to them", () => {
     const tags = [{ name: "Blocked", attrs: { new: "true" } }];
-    const split = splitPageMeta(pageMetaHeader({ ...META, tags }) + DOC);
+    const split = splitPageMeta(
+      pageMetaHeader({ ...META, tags }, VERSION) + DOC,
+    );
     expect(split.ok && split.meta?.tags).toEqual(tags);
   });
 
   test("a tag line with any other attribute is refused, naming it", () => {
-    const edited = pageMetaHeader(META).replace(
+    const edited = pageMetaHeader(META, VERSION).replace(
       "  </tags>",
       '    <tag name="Blocked" colour="red"/>\n  </tags>',
     );
@@ -119,7 +127,7 @@ describe("splitPageMeta", () => {
   });
 
   test("a tag line without a name is refused", () => {
-    const edited = pageMetaHeader(META).replace(
+    const edited = pageMetaHeader(META, VERSION).replace(
       "  </tags>",
       '    <tag color="red"/>\n  </tags>',
     );
@@ -127,7 +135,7 @@ describe("splitPageMeta", () => {
   });
 
   test("a tag line outside <tags> is refused", () => {
-    const edited = pageMetaHeader({ ...META, tags: [] }).replace(
+    const edited = pageMetaHeader({ ...META, tags: [] }, VERSION).replace(
       "</page-meta>",
       '<tag name="x"/>\n</page-meta>',
     );
@@ -135,7 +143,7 @@ describe("splitPageMeta", () => {
   });
 
   test("a crumb inside <tags> is refused", () => {
-    const edited = pageMetaHeader(META).replace(
+    const edited = pageMetaHeader(META, VERSION).replace(
       "  </tags>",
       '    <page id="a" title="b"/>\n  </tags>',
     );
@@ -143,7 +151,7 @@ describe("splitPageMeta", () => {
   });
 
   test("no backlinks is stated as an empty <backlinks/>, and splits back", () => {
-    const header = pageMetaHeader({ ...META, backlinks: [] });
+    const header = pageMetaHeader({ ...META, backlinks: [] }, VERSION);
     expect(header).toContain("\n  <backlinks/>\n</page-meta>");
     const split = splitPageMeta(header + DOC);
     expect(split.ok && split.rest).toBe(DOC);
@@ -151,7 +159,7 @@ describe("splitPageMeta", () => {
   });
 
   test("a header from before backlinks (no section) still splits", () => {
-    const old = pageMetaHeader(META).replace(
+    const old = pageMetaHeader(META, VERSION).replace(
       /  <backlinks>\n[\s\S]*<\/backlinks>\n/,
       "",
     );
@@ -160,7 +168,7 @@ describe("splitPageMeta", () => {
   });
 
   test("a section repeated is refused", () => {
-    const doubled = pageMetaHeader(META).replace(
+    const doubled = pageMetaHeader(META, VERSION).replace(
       "</page-meta>",
       "  <backlinks/>\n</page-meta>",
     );
@@ -177,7 +185,7 @@ describe("splitPageMeta", () => {
   });
 
   test("changed values are still a header — they are read-only, not judged", () => {
-    const edited = pageMetaHeader(META)
+    const edited = pageMetaHeader(META, VERSION)
       .replace("2026-10-07T18:02Z", "1999-01-01T00:00Z")
       .replace('title="equin"', 'title="Renamed"');
     const split = splitPageMeta(edited + DOC);
@@ -185,7 +193,7 @@ describe("splitPageMeta", () => {
   });
 
   test("re-indented header lines are accepted", () => {
-    const flat = pageMetaHeader(META)
+    const flat = pageMetaHeader(META, VERSION)
       .split("\n")
       .map((l) => l.trim())
       .join("\n");
@@ -203,7 +211,7 @@ describe("splitPageMeta", () => {
   });
 
   test("content written inside the header is refused, not dropped", () => {
-    const header = pageMetaHeader(META).replace(
+    const header = pageMetaHeader(META, VERSION).replace(
       "</page-meta>",
       "A new paragraph.\n</page-meta>",
     );
@@ -214,7 +222,7 @@ describe("splitPageMeta", () => {
   });
 
   test("a header with no closing tag is refused", () => {
-    const header = pageMetaHeader(META).replace("</page-meta>\n", "");
+    const header = pageMetaHeader(META, VERSION).replace("</page-meta>\n", "");
     const split = splitPageMeta(header + DOC);
     expect(split.ok).toBe(false);
     if (split.ok) return;

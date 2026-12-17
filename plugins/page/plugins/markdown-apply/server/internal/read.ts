@@ -11,6 +11,7 @@ import {
 } from "@plugins/page/plugins/editor/server";
 import { serializeForestToMarkdown } from "@plugins/page/plugins/editor/core";
 import {
+  documentVersion,
   markdownNodesOfRows,
   pageMetaHeader,
   pageTitleBanner,
@@ -229,8 +230,14 @@ export async function readBlockAsMarkdown(
     blockId === pageId ? withTitleBanner(markdown, title) : markdown;
   // The header goes on OUTSIDE the banner, for any root: it says which page the
   // document comes from, which a card-scoped read cannot otherwise tell.
+  // Its `version` is the digest of exactly the document below it, so a writer
+  // recomputing it off a fresh read with the same options gets the same value
+  // until something that read shows changes.
   return opts?.meta
-    ? pageMetaHeader(await loadPageMeta(pageId, opts.executor)) + document
+    ? pageMetaHeader(
+        await loadPageMeta(pageId, opts.executor),
+        documentVersion(blockId, document),
+      ) + document
     : document;
 }
 

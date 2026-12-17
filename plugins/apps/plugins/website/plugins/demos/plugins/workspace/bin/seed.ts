@@ -381,6 +381,13 @@ function demoDataFile(data: DemoSeedData, path: string): Uint8Array {
  * so the transcript cannot drift from the pages it left, and the authorship
  * stamps, redaction and instructions gate are the tools' own.
  */
+/** The `version` a `read_page` result states in its `<page-meta>` header. */
+function versionOfRead(read: string): string {
+  const match = /<page-meta [^>]*version="([^"]+)"/.exec(read);
+  if (match === null) throw new Error(`read_page stated no version: ${read}`);
+  return match[1]!;
+}
+
 async function runPageWork(): Promise<DemoPageSession> {
   const caller = { conversationId: demoConversationId(PRACTICE_TIMER) };
   const text = (result: { content: readonly { text: string }[] }) =>
@@ -423,10 +430,13 @@ async function runPageWork(): Promise<DemoPageSession> {
     "card the edit minted",
   );
 
-  // write_agent_note on the card, once the tests passed.
+  // write_agent_note on the card, once the tests passed: a whole rewrite of
+  // a card with content names the read it replaces.
+  const readCard = await read(cardId);
   const noteInput = {
     block_id: cardId,
     content: PRACTICE_TIMER_PAGE_WORK.cardDone,
+    base_version: versionOfRead(readCard.result),
   };
   const note = {
     input: noteInput,
@@ -438,7 +448,16 @@ async function runPageWork(): Promise<DemoPageSession> {
     conversationId: demoConversationId(demoStoryByKey("weekly-review")),
   });
 
-  return { readOrigin, readSpec, edit, note, cardId, planId, readJournal };
+  return {
+    readOrigin,
+    readSpec,
+    edit,
+    readCard,
+    note,
+    cardId,
+    planId,
+    readJournal,
+  };
 }
 
 /**

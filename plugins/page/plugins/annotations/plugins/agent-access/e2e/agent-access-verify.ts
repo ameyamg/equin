@@ -244,17 +244,21 @@ async function callTool(
   });
   const raw = await res.text();
   if (!res.ok) throw new Error(`MCP ${name}: HTTP ${res.status} — ${raw}`);
-  // The transport answers with plain JSON (`enableJsonResponse`), but the same
-  // endpoint is allowed to answer SSE; accept both rather than depending on
-  // which one the SDK picked today.
-  const payload =
-    raw.startsWith("event:") || raw.startsWith("data:")
-      ? raw
-          .split("\n")
-          .filter((line) => line.startsWith("data:"))
-          .map((line) => line.slice("data:".length).trim())
-          .join("")
-      : raw;
+  // The endpoint may answer plain JSON or SSE; accept both rather than
+  // depending on which one the server picked today. An SSE answer can open
+  // with a `:` comment (a keep-alive) and carry notifications before the
+  // response (`notifications/tools/list_changed`), so the response is the
+  // `data:` message answering this request's id, never the concatenation.
+  const sse = raw.split("\n").some((line) => line.startsWith("data:"));
+  const payload = sse
+    ? raw
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice("data:".length).trim())
+        .find((data) => (JSON.parse(data) as { id?: unknown }).id === 1)
+    : raw;
+  if (payload === undefined)
+    throw new Error(`MCP ${name}: no response message in — ${raw}`);
   const body = JSON.parse(payload) as {
     error?: { message?: string };
     result?: { isError?: boolean; content?: { text?: string }[] };
@@ -314,6 +318,28 @@ function readParts(read: string): {
     );
   }
   return { ...split.meta, body: split.rest };
+}
+
+/**
+ * The `version` a read states in its `<page-meta>` header — what
+ * `write_agent_note` takes as `base_version` to replace that read.
+ */
+function versionOfRead(read: string): string {
+  const version = readParts(read).attrs.version;
+  if (version === undefined) {
+    throw new Error(`read_page output states no version: ${read}`);
+  }
+  return version;
+}
+
+/** The current `version` of `blockId`, read as `conversation`. */
+async function versionOf(
+  blockId: string,
+  conversation: string = CONVERSATION,
+): Promise<string> {
+  return versionOfRead(
+    await mustCall("read_page", { block_id: blockId }, conversation),
+  );
 }
 
 /** A write that must succeed, with its summary parsed. */
@@ -884,6 +910,7 @@ await withBrowser(async (h) => {
   const rewrite = await mustWrite("write_agent_note", {
     block_id: noteId,
     content: cardMarkdown,
+    base_version: versionOfRead(cardMarkdown),
   });
   r.eq(
     "E4: write_agent_note of the card's own read is a fixed point too",
@@ -1204,8 +1231,21 @@ await withBrowser(async (h) => {
       // out is not an omission the applier forgives — it plans its deletion, and
       // the whole write is refused with nothing written.
       "write_agent_note",
-      { block_id: noteId, content: NOTE_EDITED },
+      {
+        block_id: noteId,
+        content: NOTE_EDITED,
+        base_version: await versionOf(noteId),
+      },
       new RegExp(`<${HUMAN_TAG}> card`),
+    ],
+    [
+      // A whole-content replace of a block that holds anything must name the
+      // read it replaces — the Dec 17 incident, a stray "placeholder" that
+      // deleted a 454-block page, has no spelling.
+      "P8: a write_agent_note naming no base_version, on a card with content",
+      "write_agent_note",
+      { block_id: noteId, content: "placeholder" },
+      /base_version/,
     ],
     [
       `P8: minting a <${HUMAN_TAG}> card inside the agent's own`,
@@ -1239,6 +1279,7 @@ await withBrowser(async (h) => {
   const echoed = await mustWrite("write_agent_note", {
     block_id: noteId,
     content: cardWithAnswer,
+    base_version: versionOfRead(cardWithAnswer),
   });
   r.eq(
     `P8: write_agent_note that echoes the <${HUMAN_TAG}> card back writes nothing`,
@@ -1380,6 +1421,7 @@ await withBrowser(async (h) => {
   const pageRewrite = await mustWrite("write_agent_note", {
     block_id: agentPageId,
     content: pageRead,
+    base_version: versionOfRead(pageRead),
   });
   r.eq(
     "P9: write_agent_note of the page's own read writes nothing",
@@ -1723,9 +1765,15 @@ await withBrowser(async (h) => {
     snapshotDiff(beforeRefusal, await snapshot(trackId)).length === 0,
     JSON.stringify(snapshotDiff(beforeRefusal, await snapshot(trackId))),
   );
+  // The track now holds the reader's note, so the retry names the read it
+  // replaces — a read the refusal no longer stands in the way of.
   const retried = await callTool(
     "write_agent_note",
-    { block_id: trackId, content: "writer note" },
+    {
+      block_id: trackId,
+      content: "writer note",
+      base_version: await versionOf(trackId, WRITER),
+    },
     WRITER,
   );
   r.ok("P11: …and the retry goes through", retried.ok, retried.text);

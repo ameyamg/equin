@@ -90,7 +90,12 @@ export interface PageSession {
   readSpec: PageToolCall;
   /** Practice timer: `edit_page` on Piano practice — the plan card and the plan page. */
   edit: PageToolCall;
-  /** Practice timer: `write_agent_note` on the card, once the tests passed. */
+  /**
+   * Practice timer: `read_page` of its card, once the tests passed — the read
+   * whose `version` the rewrite names as `base_version`.
+   */
+  readCard: PageToolCall;
+  /** Practice timer: `write_agent_note` on the card, replacing that read. */
   note: PageToolCall;
   /** The card and the plan page the edit minted. */
   cardId: string;
@@ -612,6 +617,7 @@ function practiceTimer(
       ].join("\n"),
     ),
     ...libraryBeforeAfter(story, ctx),
+    pageTool("read_page", s.readCard),
     pageTool("write_agent_note", s.note),
     end(
       "Ready for review. Sonata's library now shows how long you practised each song this week.",
