@@ -300,6 +300,7 @@ function PanelList(
   return (
     <PanelHost form={props.form}>
       <Part.Panel
+        own
         header={
           <Fill>
             {/* A row of controls whose smallest are `sm` (the segments): on

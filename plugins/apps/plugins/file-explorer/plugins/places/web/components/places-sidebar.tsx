@@ -341,7 +341,7 @@ function PlacesList({
     // The block padding sits on an inner box, never on the `Scroll`: a sticky
     // section header pins at its scroller's PADDING edge, so padding there
     // leaves a see-through strip above the pinned head.
-    <Scroll fill>
+    <Scroll fill own>
       <div className="pb-xs" style={SIDEBAR_SELECTION}>
         <DataView<PlaceRow>
           rows={rows}

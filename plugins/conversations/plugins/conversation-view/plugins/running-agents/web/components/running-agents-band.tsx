@@ -375,7 +375,10 @@ function RunningAgentsCard({ options, switcher, body }: HostedToolbarParts) {
           {/* Capped and scrolled on its own: a workflow can fan out into
               dozens of rows, and an unbounded list would push the prompt box
               below it off-screen with no way to reach it. */}
-          <Scroll className="max-h-[40vh] part-inset-x-2xs border-t border-border/60 bg-background/40 py-2xs">
+          <Scroll
+            own
+            className="max-h-[40vh] part-inset-x-2xs border-t border-border/60 bg-background/40 py-2xs"
+          >
             {body}
           </Scroll>
         </FoldMotion>

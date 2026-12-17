@@ -110,7 +110,7 @@ function AgentsRoot(): ReactElement {
     systemAgentDetailPane.useRouteEntry()?.params.systemId;
 
   return (
-    <PaneChrome pane={agentsRootPane} layout="flow">
+    <PaneChrome pane={agentsRootPane} layout="flow" ownScroll>
       <Stack gap="xl">
         <AgentsList
           selectedId={selectedUserId}
@@ -128,7 +128,7 @@ function AgentDetailBody(): ReactElement {
   const { id } = agentDetailPane.useParams();
 
   return (
-    <PaneChrome pane={agentDetailPane} layout="page">
+    <PaneChrome pane={agentDetailPane} layout="page" ownScroll>
       <AgentDetail
         agentId={id}
         below={

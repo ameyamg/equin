@@ -172,7 +172,7 @@ function ReadySidebar({ viewModel }: { viewModel: ReadyViewModel }) {
       <Inset l="smd" r="smd" y="smd" className={rigidClass()}>
         <ComposeButton className="w-full" />
       </Inset>
-      <Scroll fill className="pr-smd pb-lg">
+      <Scroll fill own className="pr-smd pb-lg">
         <Stack gap="none">
           <DataViewViewList
             surface={THREADS_VIEW}

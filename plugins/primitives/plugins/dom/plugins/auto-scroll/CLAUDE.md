@@ -162,6 +162,14 @@ and dialog panel that scrolls), the detent sheet's body and `ScrollArea`
 (task-1797538702-36e1fl; `e2e/anchor-invariant.ts`' `popover-show-fewer`) —
 all but the Select's list, whose offset base-ui writes itself (alignment on
 open, hover arrows) from no input the owner hears (task-1797540610-ycf4t1).
+Since task 11's stage 2a (2026-12-17) also the app sidebar (app-shell's
+sidebar `<Scroll own>` and the Pages, Mail, Files and conversations
+sidebars' own scrollers: `resize-anchor` stands down on them) and most
+scrollers hosting a DataView (each flipped at its host: `PaneChrome ownScroll`, `<Scroll own>`, `Column
+own`, `Part.Panel own`, and data-view's own band-surface scrollers) —
+the list, and what is left, is the plan's "Task 11" inventory. A nested scroller is one box to the owner around it: never its anchor's
+parent, and a press inside it claims the nested scroller. A greppable `ownScroll` /
+`own` each, all dropped when the default flips (stage 3).
 
 **Position is state** (`start` | `end` | `anchor` with the screen top it must
 keep, read once | `offset` | `held`). **Only reader input and declared navigations
@@ -318,11 +326,12 @@ written by the owner alone.
 
 **One writer, loudly.** On an owned scroller every compensator throws
 `ScrollOwnedError` (`assertNotOwned`): `keepInPlace(After)`,
-`restoreScrollOffset` (top),
-`scrollChainBy`, `holdScrollRoom` — and `keepInPlaceAfter`. `KeepAnchorAcross`
+`restoreScrollOffset` (top), `holdScrollRoom` — and `keepInPlaceAfter`.
+`scrollChainBy` is a navigation: an owned link takes its step through its
+owner (`revealOffset`). `KeepAnchorAcross`
 stands down (it still draws its region's box; below), and `keepInPlace`
 hands its anchor to the owner instead (`actOn`: its decision-card callers sit
-in a transcript, owned, and in the Decisions inbox, not yet). The reload keep
+in a transcript and the Decisions inbox, both owned). The reload keep
 does not throw: it hands its saved offset to the owner (`restore`, below).
 `useStickyScroll` IS the owner (`follow`), and throws on an unowned
 scroller. The other order too: the owner refuses to attach to a scroller

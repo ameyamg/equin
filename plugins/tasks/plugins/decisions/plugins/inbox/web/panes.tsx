@@ -79,7 +79,7 @@ function DecisionsBody(): ReactElement {
   // layout — the pane lays out its children as before).
   const region = useRef<HTMLDivElement | null>(null);
   return (
-    <PaneChrome pane={decisionsPane} layout="fill">
+    <PaneChrome pane={decisionsPane} layout="fill" ownScroll>
         <div ref={region} className="contents">
           <DecisionsView
             selectedId={selectedId}

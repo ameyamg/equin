@@ -79,6 +79,7 @@ import {
   candidate,
   contentTopOf,
   pinHeadOf,
+  actedBox,
   firstOnScreen,
   focusVisibleIn,
   keyOf,
@@ -756,7 +757,7 @@ class Owner implements ScrollOwner {
       reveal,
       sight: {
         geometry: this.geometry(view),
-        pressed: candidate(el, s, this.marker, view),
+        pressed: candidate(actedBox(el, s), s, this.marker, view),
         // The pressed element always wins: the rest of the chain is not read.
         focusVisible: null,
         opener: null,

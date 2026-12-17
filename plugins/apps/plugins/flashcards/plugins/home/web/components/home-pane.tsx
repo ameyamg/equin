@@ -23,7 +23,7 @@ export const homePane = Pane.define({
 
 function HomePane(): ReactElement {
   return (
-    <PaneChrome pane={homePane} layout="page">
+    <PaneChrome pane={homePane} layout="page" ownScroll>
       <DeckList />
     </PaneChrome>
   );

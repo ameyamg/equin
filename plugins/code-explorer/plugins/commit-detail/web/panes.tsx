@@ -53,7 +53,7 @@ function CommitDetailBody() {
     );
   }
   return (
-    <PaneChrome pane={commitDetailPane} layout="fill">
+    <PaneChrome pane={commitDetailPane} layout="fill" ownScroll>
       {/* One scroll for the whole pane (PaneChrome's): the message scrolls
           away, the file list's toolbar pins at the top, an open file's row
           pins under it while its diff scrolls. */}

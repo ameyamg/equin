@@ -57,7 +57,7 @@ function TasksRoot(): ReactElement {
   const selectedId = taskDetailPane.useRouteEntry()?.params.taskId;
 
   return (
-    <PaneChrome pane={tasksRootPane} layout="flow">
+    <PaneChrome pane={tasksRootPane} layout="flow" ownScroll>
       {/* `flow`, not `fill`: the list stands on the pane's text edge, its
           toolbar as wide as its rows (the look it had in a padded body). */}
       <TasksListView
@@ -81,7 +81,7 @@ function TaskDetailBody(): ReactElement {
       {/* A task is about the repo as it is on main: paths in its description
           and sections name main's checkout. */}
       <FileLinksWorkspaceProvider workspace="main">
-        <PaneChrome pane={taskDetailPane} layout="flow">
+        <PaneChrome pane={taskDetailPane} layout="flow" ownScroll>
           <TaskDetail taskId={taskId} />
         </PaneChrome>
       </FileLinksWorkspaceProvider>

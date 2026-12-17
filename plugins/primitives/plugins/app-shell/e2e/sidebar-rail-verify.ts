@@ -98,15 +98,16 @@ async function scrollToARow(
         el.scrollHeight > el.clientHeight + 200 &&
         /auto|scroll/.test(getComputedStyle(el).overflowY),
     );
-    if (scroller === undefined) return false;
+    if (scroller === undefined) return null;
     scroller.setAttribute("data-rail-verify-scroller", "");
-    scroller.scrollTop = Math.min(
-      400,
-      scroller.scrollHeight - scroller.clientHeight,
-    );
-    return true;
+    const r = scroller.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
-  if (!scrolled) return null;
+  if (scrolled === null) return null;
+  // The reader's wheel, not a scripted offset: an owned scroller (auto-scroll)
+  // takes only reader input and navigations, and undoes any other write.
+  await page.mouse.move(scrolled.x, scrolled.y);
+  await page.mouse.wheel(0, 400);
   // The scroll event lands (and the anchor is taken) before the next frame.
   await page.waitForTimeout(300);
   return page.evaluate(() => {

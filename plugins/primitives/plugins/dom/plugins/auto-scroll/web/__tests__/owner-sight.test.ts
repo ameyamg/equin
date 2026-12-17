@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstOnScreen } from "../internal/owner-sight";
+import { actedBox, firstOnScreen } from "../internal/owner-sight";
 
 /** A box laid out at [top, top + height) — jsdom lays nothing out. */
 function box(top: number, height: number, attrs: Record<string, string> = {}) {
@@ -47,6 +47,48 @@ describe("firstOnScreen", () => {
     region.append(box(0, 40, { "aria-busy": "true" }), row);
     scroller.append(region);
     expect(firstOnScreen(scroller, null, view)).toBe(row);
+  });
+
+  it("never descends into a nested scroller: it is one box, its rows move with its own offset", () => {
+    // An owned pane holding a card whose tree scrolls (max-height), the card
+    // straddling the pane's top: a row inside the tree is not the anchor.
+    const scroller = box(0, 700);
+    const inner = nestedScroller(box(-100, 400));
+    inner.append(box(-100, 40), box(-60, 140, { "data-row-key": "a" }));
+    scroller.append(inner, box(300, 200));
+    document.body.append(scroller);
+    expect(firstOnScreen(scroller, null, view)).toBe(inner);
+  });
+});
+
+/** `el` made a vertical scroller holding more than it shows. */
+function nestedScroller(el: HTMLElement): HTMLElement {
+  el.style.overflowY = "auto";
+  Object.defineProperty(el, "scrollHeight", { value: 2000 });
+  Object.defineProperty(el, "clientHeight", { value: 400 });
+  return el;
+}
+
+describe("actedBox", () => {
+  it("is the outermost scroller between a pressed element and the owner's scroller", () => {
+    const scroller = box(0, 700);
+    const outer = nestedScroller(box(0, 400));
+    const inner = nestedScroller(box(0, 200));
+    const row = box(10, 40);
+    inner.append(row);
+    outer.append(inner);
+    scroller.append(outer);
+    document.body.append(scroller);
+    expect(actedBox(row, scroller)).toBe(outer);
+  });
+
+  it("is the pressed element itself outside any nested scroller", () => {
+    const scroller = box(0, 700);
+    const wrap = box(0, 300);
+    const row = box(10, 40);
+    wrap.append(row);
+    scroller.append(wrap);
+    expect(actedBox(row, scroller)).toBe(row);
   });
 });
 

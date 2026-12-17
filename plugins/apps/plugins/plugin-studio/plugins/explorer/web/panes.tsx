@@ -15,7 +15,7 @@ export const explorerPane = Pane.define({
 
 function ExplorerBody() {
   return (
-    <PaneChrome pane={explorerPane} layout="fill">
+    <PaneChrome pane={explorerPane} layout="fill" ownScroll>
       <ExplorerView />
     </PaneChrome>
   );

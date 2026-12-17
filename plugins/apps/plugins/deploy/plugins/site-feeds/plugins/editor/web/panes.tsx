@@ -23,7 +23,7 @@ export const feedsPane = Pane.define({
 
 function FeedsBody(): ReactElement {
   return (
-    <PaneChrome pane={feedsPane} layout="page">
+    <PaneChrome pane={feedsPane} layout="page" ownScroll>
       <FeedsPage />
     </PaneChrome>
   );

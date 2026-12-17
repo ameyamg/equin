@@ -48,7 +48,7 @@ export function ClosureTreeSection(): ReactElement {
 
   // Bounded: unbounded, the full tree dwarfs every sibling section.
   return (
-    <Scroll axis="y" className="max-h-[60vh]">
+    <Scroll axis="y" own className="max-h-[60vh]">
       <PluginTree
         plugins={tree.data.plugins}
         storageKey={CLOSURE_TREE_VIEW}

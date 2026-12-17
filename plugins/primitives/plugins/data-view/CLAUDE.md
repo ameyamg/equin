@@ -1389,7 +1389,9 @@ const { pages, paging } = useLivePagesPaging(conversationsGone, {});
     too: anchored on it, a page landing while the reader sat at the list's
     end pushed them down by its height and paged on and on.
     **On a scroller the scroll owner owns** (`<PaneScroll own>`, `PaneChrome
-    ownScroll` — Mail's Inbox and All Conversations, plan task 8) the box is
+    ownScroll`, `<Scroll own>`, `Part.Panel own` — since task 11's stage 2a
+    most DataView hosts, the plan's inventory lists them, and the band
+    surface's scrollers but its backdrop) the box is
     only the box: `KeepAnchorAcross` stands down and the owner keeps the
     reader's row by its key (a focused row first, else the first row on
     screen; a placeholder is `aria-busy`, so never chosen while a real row

@@ -72,7 +72,7 @@ function AutomationsBody(): ReactElement {
   const openPane = useOpenPane();
   const selectedId = automationDetailPane.useRouteEntry()?.params.automationId;
   return (
-    <PaneChrome pane={automationsPane} layout="flow">
+    <PaneChrome pane={automationsPane} layout="flow" ownScroll>
       <AutomationsView
         selectedId={selectedId}
         linkTo={(automationId) =>
@@ -86,7 +86,7 @@ function AutomationsBody(): ReactElement {
 function AutomationDetailBody(): ReactElement {
   const { automationId } = automationDetailPane.useParams();
   return (
-    <PaneChrome pane={automationDetailPane} layout="flow">
+    <PaneChrome pane={automationDetailPane} layout="flow" ownScroll>
       <AutomationDetail automationId={automationId} />
     </PaneChrome>
   );

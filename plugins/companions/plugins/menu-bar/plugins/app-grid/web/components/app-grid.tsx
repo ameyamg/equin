@@ -179,6 +179,7 @@ function AppGridBody() {
   return (
     // Four rows of tiles, then the grid scrolls inside the panel.
     <Scroll
+      own
       className={cn(
         "max-h-[18.5rem] overscroll-contain",
         // A region at the `xs` step (the DataView's bands owe

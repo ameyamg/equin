@@ -72,7 +72,7 @@ export const serverDetailPane = Pane.define({
 
 function ServersRoot() {
   return (
-    <PaneChrome pane={serversRootPane} layout="fill">
+    <PaneChrome pane={serversRootPane} layout="fill" ownScroll>
       <ServersList />
     </PaneChrome>
   );
@@ -154,7 +154,7 @@ function ExistingServerBody({ serverId }: { serverId: string }) {
   // The page body is the header plus the one section slot split into two
   // columns: identity, health, SSH setup and sites are peer contributions.
   return (
-    <PaneChrome pane={serverDetailPane} layout="page">
+    <PaneChrome pane={serverDetailPane} layout="page" ownScroll>
       <ServerPage server={server} />
     </PaneChrome>
   );

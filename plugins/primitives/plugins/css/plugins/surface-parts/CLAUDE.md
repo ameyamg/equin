@@ -31,7 +31,7 @@ No part takes `className`, a padding prop, a gap prop or `style`.
 | Surface | Slots (props) |
 | --- | --- |
 | `Part.Pane` | `toolbar` (0..n bars), `footer` (0..n bars), `overlay` (chrome floating over the body), `layout`: `flow` \| `page` \| `fill`. **A pane does not write it**: `<PaneChrome layout toolbar footer>` renders it, and the pane's children are its body; the pane header stays `PaneChrome`'s. Written directly only where there is no pane (an exhibit's stage) |
-| `Part.Panel` | `header`, `toolbar` (0..n), `media`, `footer` (0..n), `skin`: `menu` \| `card` \| `popover`, `layout`: `flow` \| `fill`. Popover, menu, dialog, sheet, sidebar, floating card: the host floats and sizes it. **A popover does not write it**: `<InlinePopover layout header footer>` renders it (`skin="popover"`), and the popover's children are its body |
+| `Part.Panel` | `header`, `toolbar` (0..n), `media`, `footer` (0..n), `skin`: `menu` \| `card` \| `popover`, `layout`: `flow` \| `fill`, `own` (its body owned by the scroll owner, auto-scroll; not on `popover`, which throws). Popover, menu, dialog, sheet, sidebar, floating card: the host floats and sizes it. **A popover does not write it**: `<InlinePopover layout header footer>` renders it (`skin="popover"`), and the popover's children are its body |
 | `Part.Card` | the head (`title`, `icon`, `hint`, `actions`, `meta`, `collapsible`: `open` \| `closed` \| a held `{ open, onOpenChange }`), `toolbar`, `footer`, `layout`: `flow` \| `fill`, `wash`, `ref`. No children: a one-line card. A card in a card is drawn as a well. What `section-card` and `detail-sections` draw |
 
 | In a body | Sits on | What it is |

@@ -42,7 +42,7 @@ export function ConversationsSidebarDataView(
       <Inset x="md" t="md" b="xs">
         <Separator className="bg-sidebar-border" />
       </Inset>
-      <Scroll axis="y" fill>
+      <Scroll axis="y" fill own>
         <DataViewSwitcher
           storageKey={SIDEBAR_VIEW}
           sources={SidebarSources}

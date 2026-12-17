@@ -1,4 +1,4 @@
-import { assertNotOwned } from "./scroll-owner";
+import { ownerOfScroller } from "./scroll-owner";
 
 /**
  * Scroll nested scrollers by `delta` px on the block axis, innermost first:
@@ -7,6 +7,8 @@ import { assertNotOwned } from "./scroll-owner";
  * its content instead of bounding it (virtual-rows' unbounded window), whose
  * `scrollTop` cannot change — so the box that really scrolls it does.
  * `chain` is innermost first; the document's scroller is a valid last link.
+ * It is a navigation: an owned link takes its step through its owner
+ * (`revealOffset`), so a list revealing a row moves an owned scroller too.
  */
 export function scrollChainBy(
   chain: readonly HTMLElement[],
@@ -20,10 +22,9 @@ export function scrollChainBy(
     const next = Math.min(max, Math.max(0, el.scrollTop + remaining));
     const step = next - el.scrollTop;
     if (step === 0) continue;
-    // Compensates for: rollout — a windowed list's own offset writes and the
-    // scroll owner must be one writer (plan task 7, task-1797374184-p7ye8m).
-    assertNotOwned(el, "scrollChainBy");
-    el.scrollBy({ top: step, behavior });
+    const owner = ownerOfScroller(el);
+    if (owner) owner.revealOffset(el.scrollTop + step, { behavior });
+    else el.scrollBy({ top: step, behavior });
     remaining -= step;
   }
 }

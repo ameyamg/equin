@@ -245,7 +245,9 @@ function VersionsFrame({ options, body }: HostedToolbarParts): ReactElement {
           />
         ) : null}
       </Line>
-      <Scroll className="max-h-[340px]">{body}</Scroll>
+      <Scroll own className="max-h-[340px]">
+        {body}
+      </Scroll>
     </Stack>
   );
 }

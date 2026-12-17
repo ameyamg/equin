@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdScrollRoom } from "../hold-scroll-room";
 import { keepInPlace } from "../keep-in-place";
+import { scrollChainBy } from "../scroll-chain-by";
 import {
   declareLayoutMotion,
   OwnedScrollRoom,
@@ -833,6 +834,18 @@ describe("one writer: the compensators leave an owned scroller alone", () => {
     expect(writes).toBe(before);
     await growAbove(5, 50);
     expect(row(10).getBoundingClientRect().top).toBe(100);
+  });
+
+  it("scrollChainBy (an unbounded window's reveal) takes an owned link's step as the owner's navigation", () => {
+    // An owned scroller bounded only by a max-height, in a shorter clip: the
+    // window reveals a row through the chain, and the owned link moves.
+    scroller.scrollTo = ((o: ScrollToOptions) => {
+      scroller.scrollTop = o.top ?? 0;
+    }) as typeof scroller.scrollTo;
+    top = 100;
+    renderRows();
+    expect(() => scrollChainBy([scroller], 150)).not.toThrow();
+    expect(scroller.scrollTop).toBe(250);
   });
 
   it("holdScrollRoom throws ScrollOwnedError", () => {

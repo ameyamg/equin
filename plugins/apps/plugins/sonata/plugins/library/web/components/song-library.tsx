@@ -153,6 +153,7 @@ export function SongLibrary() {
     <Column
       fill
       className="h-full"
+      own
       body={
         // Confirmed-empty (ready, no song) → the first-run onboarding
         // takeover (hero + source cards). Anything else → the DataView, which

@@ -161,7 +161,9 @@ export function BandSurface(props: {
     const view = backdrop ? (
       <>
         {/* The backdrop: the same box a full-bleed view gets, at a position
-            no view switch changes. */}
+            no view switch changes. Not owned: it holds one full-height
+            node (a map) and never scrolls, and the owner would reconcile on
+            every mutation of the map's DOM. */}
         <Scroll fill isolate>
           <div className="h-full">{backdrop.node}</div>
         </Scroll>
@@ -183,7 +185,9 @@ export function BandSurface(props: {
                 className="h-full"
                 style={headerOffsetVar.style("0px")}
               >
-                <Scroll fill>{children}</Scroll>
+                <Scroll fill own>
+                  {children}
+                </Scroll>
               </Stack>
             </Surface>
           </Layer>
@@ -202,7 +206,7 @@ export function BandSurface(props: {
             no longer scrolls the view). `isolate`: whatever stacking a view
             opens (a map's layers) stays under the floating band and aside. */}
         {view ?? (
-          <Scroll fill isolate>
+          <Scroll fill isolate own>
             <div
               className={fullBleed ? "h-full" : "min-h-full"}
               style={bodyStyle}
@@ -309,7 +313,7 @@ export function BandSurface(props: {
       <Stack gap="none" className={`${rigidClass()} h-full`}>
         {asideNode}
       </Stack>
-      <Scroll className={`h-full ${fillClasses("x")}`}>
+      <Scroll own className={`h-full ${fillClasses("x")}`}>
         <Stack gap="none" style={measureStyle}>
           {bandNode}
           {children}

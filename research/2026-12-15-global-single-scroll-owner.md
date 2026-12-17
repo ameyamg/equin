@@ -324,6 +324,59 @@ their own). `e2e/anchor-invariant.ts`' `popover-show-fewer` (ui-kit's
   reader's and dropped the press claim. Fixed in the owner: a focus under a
   press claim does not arm the reader window (a Tab still does, as a key).
 
+## Task 11, stage 2a: the app sidebar and the DataViews (2026-12-17)
+
+Vehicle: an explicit `own` at each host scroller (`PaneChrome ownScroll`,
+`<Scroll own>`, `Column own`, `Part.Panel own`, new in this stage). Not a
+DataView claiming its scroller from below: the reload keep attaches at the
+scroller's mount and the owner's attach throws over an unowned keep already
+attached, so ownership is decided at render, on the scroller. Every flip is
+one greppable prop; stage 3 deletes them all when the default flips.
+
+### Owned in 2a
+
+| Area | Hosts |
+|---|---|
+| App sidebar | app-shell's sidebar `<Scroll own keep="sidebar">`; Pages and Mail sidebars' `<Scroll own>`; conversations sidebar data view; Files places sidebar |
+| data-view | band-surface's list, overlay and aside scrollers (Places' map bands); not its backdrop (one full-height map that never scrolls: an owner would reconcile on every map DOM mutation; stage 3 needs a declared opt-out or a cheaper owner) |
+| Places | the panels (`places-panel`, `page-overlay-panel` :302) via `Part.Panel own` |
+| Deploy | deployments, servers, deploy history, site feeds editor |
+| Events | sources, runs, event list |
+| Image Studio, Prototypes, Files, Home, Flashcards, Jukebox, Sonata | gallery / library / home / list panes (Prototypes' canvas version list too) |
+| Plugin Studio | explorer, compositions, release, closure tree |
+| Mail | sorting check |
+| Agent manager | tasks pane and task detail, automations, spend, background supervisors, Decisions inbox LIST and tray, agents, agent side body, running agents band |
+| Other | stats, notifications, commit detail, menu-bar app grid |
+
+`useAnchorAcrossResize` and data-view's `KeepAnchorAcross` stand down on
+each of these (they check `isScrollOwned`); they still run on the rest.
+
+Owner fixes found by the stage's review (machine tests red without each):
+`scrollChainBy` (an unbounded window's reveal: an owned scroller bounded
+only by a max-height, inside a shorter clip) threw on its owned link; it now
+steps through the owner. A nested scroller was descended into: the outer
+owner could anchor on a row inside it and undo its scroll; now a nested
+scroller is one box (`firstOnScreen` stops at it, `actedBox` lifts a press
+inside it to it).
+
+### Left for later stages
+
+- **2b** Pages editor: page detail (page-tree panes), backlinks, the
+  task-decisions block, pages trash.
+- **2c** Debug panes, config_v2, Settings, auth, google-maps usage, theme
+  customizer and pickers, backup, deps, events-test, build panes and
+  popover, projects pr / shell.
+- **2d** the rest: conversation view's nominal host, before-after, the
+  scrollers not drawn by `<Scroll>` (above). Places' page-overlay panel
+  :220 is still unowned.
+- **(e)** ui-kit's overlay panel body, detent sheet, `ScrollArea`
+  (task-1797538702-36e1fl). `SidebarContent` had no caller: (e) deletes it.
+  `useAnchorAcrossResize` stays on ui-kit's `SidebarDesktop` rail box: it
+  stands down on the owned sidebar scrollers, so rail ↔ full keeps the
+  reader's row through the owner (`sidebar-rail-verify` H).
+- Unowned DataView hosts not in a stage list: Places' search results panel
+  (`search-results-panel.tsx`) and page-overlay :220.
+
 ## Risks
 
 - **A missed trigger is silent drift.** Why phase 1 keeps the browser's

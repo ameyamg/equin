@@ -111,10 +111,34 @@ function* boxChildren(el: Element): Generator<Element> {
 }
 
 /**
+ * Whether `el` scrolls its content vertically: a nested scroller is one box
+ * to the owner around it. What moves inside it is its own scroll (the
+ * reader's, or its own owner's), never a reason to move the outer one.
+ */
+function scrollsVertically(el: Element): boolean {
+  if (el.scrollHeight <= el.clientHeight + 1) return false;
+  const y = getComputedStyle(el).overflowY;
+  return y === "auto" || y === "scroll";
+}
+
+/**
+ * What `scroller`'s owner keeps when the reader acts on `el`: `el`, or the
+ * outermost scroller between them — the box that holds it. An element inside
+ * a nested scroller moves with that scroller's offset, which the outer
+ * owner neither sees as reader input nor may undo.
+ */
+export function actedBox(el: Element, scroller: Element): Element {
+  let box = el;
+  for (let n = el.parentElement; n && n !== scroller; n = n.parentElement)
+    if (scrollsVertically(n)) box = n;
+  return box;
+}
+
+/**
  * The first element on screen (rule 5): descending from the scroller, the
  * first child at each level that reaches into the viewport, until one is
  * wholly on screen or is a keyed row (a row is the unit a reader keeps their
- * place by). Skips the room marker, inert and aria-hidden boxes (a window's probe
+ * place by), never inside a nested scroller. Skips the room marker, inert and aria-hidden boxes (a window's probe
  * and spacers, a leaving row) and boxes out of the flow (a pinned header),
  * keyed rows aside (a window's rows are placed absolutely).
  */
@@ -157,6 +181,8 @@ export function firstOnScreen(
     if (found === null) break;
     best = found;
     if (found.matches(KEYED)) break;
+    // A nested scroller is one box: a row inside it moves with its offset.
+    if (scrollsVertically(found)) break;
     // Fully on screen: it moves with whatever lands above it. Only partly
     // (it starts above the view, or reaches past its bottom): descend, as the
     // browser's own anchor selection does — a box that starts on screen but

@@ -300,6 +300,7 @@ function PanelList(
   return (
     <PanelHost form={props.form}>
       <Part.Panel
+        own
         header={
           <Fill>
             <Stack gap="xs">
