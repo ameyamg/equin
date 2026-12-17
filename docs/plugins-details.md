@@ -1155,7 +1155,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from:
               - `spacer/no-split-slot-row` — `web/components/browser-layout.tsx` (sanctioned)
               - `react-compiler:no-silent-skips` — `web/components/persist-tabs.tsx` (debt)
-              - `theme-engine:contrast-floors` — `web/index.ts` (debt)
         - **`start-page`** — Browser start page: the empty-state landing shown in the viewport when no URL is loaded — a centered hero (time-of-day greeting + pill search), a grid of pins (the live bookmarks — the default sites are seeded as bookmarks), and the recently visited pages.
           - Web:
             - Contributes: `Browser.StartPage` "Start page" → `StartPage`
@@ -4447,8 +4446,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/site-feeds/editor`
               - `apps/deploy/site-messages/inbox`
               - `apps/website`
-          - Exemptions:
-            - Exempts itself from: `theme-engine:contrast-floors` — `web/index.ts` (debt)
         - **`site-feeds`** — Umbrella for the content a deployed site publishes itself (feeds — its tips, its news): defineSiteFeed (a site's own declaration of an entry's fields, how it syndicates, how many entries visitors read) and the host-only route contracts the computer publishes through; the box half ships inside the site.
           - Core:
             - Uses:
@@ -8295,8 +8292,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/home`
               - `apps/flashcards/isle-building`
               - `apps/flashcards/round`
-          - Exemptions:
-            - Exempts itself from: `theme-engine:contrast-floors` — `web/index.ts` (debt)
         - **`toki-pona`** — The Toki Pona field types, web half: toki-pona-text (the word in the serif's italics; its sample "pona" in italics; its ask rows — the sentence in sitelen pona, its words and English, and a play button reading it aloud with the browser's speech synthesis in an Italian voice), sitelen-pona (drawn from its source by the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API; a lesson's example in glyphs, a card's glyph in lists and the ask head) and sitelen-sitelen (the server-rendered SVG, coloured by the theme). The Toki Pona field types, server half (every host): toki-pona-text, sitelen-pona and sitelen-sitelen declared to FlashcardsServer.FieldType, so a Toki Pona deck's cards and faces are checked anywhere (the picture itself is made by the machine/ half), and the toki-pona template (`create: { template: "toki-pona" }`).
           - Web:
             - Contributes:
@@ -19443,8 +19438,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps` ×25
               - `companions/browser-extension/equin-site`
               - `hints/help-menu`
-          - Exemptions:
-            - Exempts itself from: `theme-engine:contrast-floors` — `web/index.ts` (debt)
         - **`subscribe`** — The website's product-updates signup: <SubscribeField source /> — one rounded address field and a quiet Subscribe (enabled only for a valid address, pending while it sends; honeypot and time-on-field as the contact form), turning into 'Thanks for subscribing, <address>!' with Use another address, a rate limit or a failure said inline. Contributes it to the footer of every page (Website.FooterLead); the homepage's Try it renders it under its buttons.
           - Web:
             - Contributes: `Website.FooterLead` "Product updates" → `FooterSubscribeField`

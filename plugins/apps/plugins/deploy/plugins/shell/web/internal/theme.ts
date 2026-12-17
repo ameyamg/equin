@@ -20,6 +20,10 @@ const INK = "#ededf0";
 const INK_2 = "#94949e";
 const INK_3 = "#60606a";
 const ACCENT = "#6d5efc";
+// The accent as TEXT (a link, a selected label): the accent's hue lifted to
+// the least lightness that reads 4.5:1 on the panel (the accent itself is
+// 4.18:1 there; still the fill, the ring and chart-1).
+const ACCENT_TEXT = "oklch(0.607 0.219 281.2)";
 const OK = "#3ecf8e";
 const WARN = "#f5a524";
 const BAD = "#f2555a";
@@ -34,7 +38,7 @@ const colorPalette = colorPaletteGroup.fragment(
     popoverForeground: INK,
     primary: ACCENT,
     primaryForeground: "#ffffff",
-    primaryText: ACCENT,
+    primaryText: ACCENT_TEXT,
     secondary: RAISED,
     secondaryForeground: INK,
     muted: RAISED,
@@ -103,14 +107,19 @@ const shadow = shadowGroup.fragment(
   }),
 );
 
-/** An indigo-led ramp, from the accent down to a deep violet. */
+/**
+ * An indigo-led ramp around the accent. Every step reads as a mark (3:1) on
+ * the near-black page and panel, so no step can be a deep violet: chart-3 is
+ * the deep indigo at the least lightness that reads, chart-5 the violet lifted
+ * past it far enough to stay a step of its own (ΔE OK ≥ 0.06 from every other).
+ */
 const chart = chartGroup.fragment(
   both({
     "chart-1": ACCENT,
     "chart-2": "#8f84ff",
-    "chart-3": "#4f46d8",
+    "chart-3": "oklch(0.512 0.214 278)",
     "chart-4": "#b4adff",
-    "chart-5": "#3730a3",
+    "chart-5": "oklch(0.622 0.177 277.4)",
   }),
 );
 
