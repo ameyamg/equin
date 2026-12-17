@@ -214,6 +214,8 @@ mount after boot resolves).
     - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/viewport-overlay.describeElement`
     - `primitives/css/viewport-overlay.ViewportOverlay`
+    - `primitives/dom/auto-scroll/reader-input.FrameInput`
+    - `primitives/dom/auto-scroll/reader-input.listenForFrameInput`
     - `primitives/dom/gestures.touchMayPan`
     - `primitives/dom/input-mode.isPhysicalTouch`
 - Cross-plugin:

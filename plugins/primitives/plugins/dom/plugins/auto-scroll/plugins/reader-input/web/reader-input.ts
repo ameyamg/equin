@@ -153,22 +153,62 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set([
 const GESTURES = ["wheel", "touchstart", "touchmove"] as const;
 
 /**
- * Fired (bubbling) on a frame element when the reader scrolled, touched,
- * pressed or pressed a key INSIDE its document: input there is dispatched
- * to the frame's document alone, never to this one, while the scroll it
- * makes chains out to the scroller around the frame.
+ * What the reader did inside a frame's document, as the frame reports it:
+ *
+ * - `wheel` — its deltas in CSS px (the wheel event's own sign);
+ * - `touchstart` / `touchmove` — the first finger's place in SCREEN px (the
+ *   frame's own client coordinates move with the page as it scrolls under a
+ *   finger, so their differences say nothing) and how many fingers are down;
+ * - `touchend` / `touchcancel` — how many fingers are still down;
+ * - `key` — a scroll key pressed with the focus inside.
+ */
+export type FrameInput =
+  | { kind: "wheel"; deltaX: number; deltaY: number }
+  | { kind: "touchstart" | "touchmove"; x: number; y: number; touches: number }
+  | { kind: "touchend" | "touchcancel"; touches: number }
+  | { kind: "key" };
+
+/**
+ * Fired (bubbling) on a frame element when the reader scrolled, touched or
+ * pressed a scroll key INSIDE its document: input there is dispatched to the
+ * frame's document alone, never to this one, while the scroll it makes
+ * chains out to the scroller around the frame.
  */
 const FRAME_INPUT_EVENT = "equin-reader-input-in-frame";
 
 /**
  * The reader acted inside `frame`'s document (the frame primitive calls it
- * when the document says so): every scope around the frame hears a
- * `gesture`. It arrives as a message, after the fact — for the pointer and
- * the keyboard {@link inputUnheardIn} answers at the scroll itself; this is
- * the only sign of a touch, which starts well before its scroll does.
+ * when the document says so). Every scope around the frame hears a `gesture`
+ * ({@link listenForReaderInput}), and whoever needs the gesture itself — the
+ * wasted-scroll bounce — hears the input ({@link listenForFrameInput}). It
+ * arrives as a message, after the fact — for the pointer and the keyboard
+ * {@link inputUnheardIn} answers at the scroll itself; this is the only sign
+ * of a touch, which starts well before its scroll does.
  */
-export function announceFrameInput(frame: Element): void {
-  frame.dispatchEvent(new Event(FRAME_INPUT_EVENT, { bubbles: true }));
+export function announceFrameInput(frame: Element, input: FrameInput): void {
+  frame.dispatchEvent(
+    new CustomEvent<FrameInput>(FRAME_INPUT_EVENT, {
+      bubbles: true,
+      detail: input,
+    }),
+  );
+}
+
+/**
+ * Calls `onInput` for every input announced from inside a frame under
+ * `scope` ({@link announceFrameInput}), with the frame element it happened
+ * in — where the gesture is, for this document. Returns the unlisten.
+ */
+export function listenForFrameInput(
+  scope: Element | Document | Window,
+  onInput: (frame: Element, input: FrameInput) => void,
+): () => void {
+  const on = (e: Event) => {
+    if (e instanceof CustomEvent && e.target instanceof Element)
+      onInput(e.target, (e as CustomEvent<FrameInput>).detail);
+  };
+  scope.addEventListener(FRAME_INPUT_EVENT, on, { passive: true });
+  return () => scope.removeEventListener(FRAME_INPUT_EVENT, on);
 }
 
 /**
@@ -283,7 +323,12 @@ export function listenForReaderInput(
   };
   const capture = { capture: true, passive: true } as const;
   for (const type of GESTURES) scope.addEventListener(type, onGesture, capture);
-  scope.addEventListener(FRAME_INPUT_EVENT, onGesture, capture);
+  // A finger lifting inside a frame is no gesture; the rest may scroll.
+  const onFrameInput = (e: Event) => {
+    const kind = (e as CustomEvent<FrameInput>).detail.kind;
+    if (kind !== "touchend" && kind !== "touchcancel") onInput("gesture", e);
+  };
+  scope.addEventListener(FRAME_INPUT_EVENT, onFrameInput, capture);
   scope.addEventListener("pointerdown", onPress, capture);
   scope.addEventListener("beforeinput", onBeforeInput, capture);
   window.addEventListener("pointermove", onMove, capture);
@@ -294,7 +339,7 @@ export function listenForReaderInput(
   return () => {
     for (const type of GESTURES)
       scope.removeEventListener(type, onGesture, capture);
-    scope.removeEventListener(FRAME_INPUT_EVENT, onGesture, capture);
+    scope.removeEventListener(FRAME_INPUT_EVENT, onFrameInput, capture);
     scope.removeEventListener("pointerdown", onPress, capture);
     scope.removeEventListener("beforeinput", onBeforeInput, capture);
     window.removeEventListener("pointermove", onMove, capture);

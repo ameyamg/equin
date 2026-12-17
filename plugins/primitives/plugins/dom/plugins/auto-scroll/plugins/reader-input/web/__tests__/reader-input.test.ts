@@ -3,6 +3,7 @@ import {
   announceFrameInput,
   DRAG_PX,
   inputUnheardIn,
+  listenForFrameInput,
   listenForReaderInput,
   pressCanScroll,
   type ReaderInput,
@@ -49,10 +50,30 @@ describe("listenForReaderInput", () => {
     const outside = document.createElement("section");
     document.body.append(outside);
     const { seen } = setup(el);
-    announceFrameInput(outside);
+    const wheel = { kind: "wheel", deltaX: 0, deltaY: -40 } as const;
+    announceFrameInput(outside, wheel);
     expect(seen).toEqual([]);
-    announceFrameInput(frame);
-    expect(seen).toEqual(["gesture"]);
+    announceFrameInput(frame, wheel);
+    announceFrameInput(frame, { kind: "touchmove", x: 1, y: 2, touches: 1 });
+    announceFrameInput(frame, { kind: "key" });
+    // A finger lifting scrolls nothing.
+    announceFrameInput(frame, { kind: "touchend", touches: 0 });
+    expect(seen).toEqual(["gesture", "gesture", "gesture"]);
+  });
+
+  it("hands the input itself, and its frame, to listenForFrameInput", () => {
+    const el = makeScroller();
+    const frame = document.createElement("section");
+    el.append(frame);
+    const heard: unknown[] = [];
+    const stop = listenForFrameInput(window, (f, input) =>
+      heard.push([f, input]),
+    );
+    const wheel = { kind: "wheel", deltaX: 0, deltaY: -40 } as const;
+    announceFrameInput(frame, wheel);
+    stop();
+    announceFrameInput(frame, wheel);
+    expect(heard).toEqual([[frame, wheel]]);
   });
 
   it("counts a press on the scroller itself (the scrollbar) and its release", () => {

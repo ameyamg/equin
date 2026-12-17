@@ -29,6 +29,10 @@ import { createPullRefresh, type PullRefreshHost } from "./pull-refresh";
 import { createRubberBand, type RubberBand } from "./rubber-band";
 import { createTouchOwnership } from "./touch-owner";
 import { touchMayPan } from "@plugins/primitives/plugins/dom/plugins/gestures/web";
+import {
+  listenForFrameInput,
+  type FrameInput,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 
 /** Minimum dominant-axis delta (px) for a frame's batch to count. */
 const MIN_DELTA = 2;
@@ -217,11 +221,6 @@ export function installOverscrollHint(
   function onTouchStart(event: TouchEvent): void {
     const t = event.touches[0];
     if (!t) return;
-    if (event.touches.length > 1) {
-      // A pinch is never a pull, even one already under way.
-      ownership.multi();
-      refresh.release(false);
-    } else ownership.start(t.clientX, t.clientY, event.defaultPrevented);
     const target = event.target;
     if (target !== null && !touchTargets.has(target)) {
       touchTargets.add(target);
@@ -232,36 +231,94 @@ export function installOverscrollHint(
         passive: true,
       });
     }
+    touchStarted(
+      t.clientX,
+      t.clientY,
+      event.touches.length,
+      event.defaultPrevented,
+    );
+  }
+
+  function touchStarted(
+    x: number,
+    y: number,
+    touches: number,
+    prevented: boolean,
+  ): void {
+    if (touches > 1) {
+      // A pinch is never a pull, even one already under way.
+      ownership.multi();
+      refresh.release(false);
+    } else ownership.start(x, y, prevented);
     touching = true;
-    touchX = t.clientX;
-    touchY = t.clientY;
+    touchX = x;
+    touchY = y;
   }
 
   function onTouchMove(event: TouchEvent): void {
     const t = event.touches[0];
     if (!t) return;
-    const target = event.target;
-    ownership.move(t.clientX, t.clientY, event.defaultPrevented, () =>
-      canPullFrom(target),
-    );
-    if (event.defaultPrevented) return;
+    touchMoved(t.clientX, t.clientY, event.defaultPrevented, event.target);
+  }
+
+  function touchMoved(
+    x: number,
+    y: number,
+    prevented: boolean,
+    target: EventTarget | null,
+  ): void {
+    ownership.move(x, y, prevented, () => canPullFrom(target));
+    if (prevented) return;
     // Finger up = content scrolls down: invert to match the wheel's sign.
-    const deltaX = touchX - t.clientX;
-    const deltaY = touchY - t.clientY;
-    touchX = t.clientX;
-    touchY = t.clientY;
-    record(deltaX, deltaY, event.target, true);
+    const deltaX = touchX - x;
+    const deltaY = touchY - y;
+    touchX = x;
+    touchY = y;
+    record(deltaX, deltaY, target, true);
   }
 
   function onTouchEnd(event: TouchEvent): void {
     if (event.touches.length > 0) return;
     unwatchTouchTargets();
+    touchEnded(event.type === "touchend");
+  }
+
+  /** The last finger lifted (`lifted`) or the browser took the touch. */
+  function touchEnded(lifted: boolean): void {
     ownership.end();
     // A cancelled touch (the browser took it) never refreshes.
-    refresh.release(event.type === "touchend");
+    refresh.release(lifted);
     touching = false; // released → the band springs back from where it was held
     if (bounce) schedule();
   }
+
+  // A gesture inside a frame is dispatched to the frame's document, never
+  // here; a frame that does not scroll itself (a fitted mail body) chains
+  // it to the page all the same, so it is wasted as any other is. The frame
+  // reports it and it is judged on the frame element: the same chain a
+  // gesture on the frame's box would have. A touch's place comes in screen
+  // px (only its differences are read); nothing inside such a document can
+  // cancel a gesture (its own scripts do not run).
+  function onFrameInput(frame: Element, input: FrameInput): void {
+    switch (input.kind) {
+      case "wheel":
+        record(input.deltaX, input.deltaY, frame, false);
+        return;
+      case "touchstart":
+        touchStarted(input.x, input.y, input.touches, false);
+        return;
+      case "touchmove":
+        touchMoved(input.x, input.y, false, frame);
+        return;
+      case "touchend":
+      case "touchcancel":
+        if (input.touches === 0) touchEnded(input.kind === "touchend");
+        return;
+      case "key":
+        return;
+    }
+  }
+  const stopFrameInput = listenForFrameInput(window, onFrameInput);
 
   window.addEventListener("wheel", onWheel, { passive: true });
   window.addEventListener("scroll", onScroll, { capture: true, passive: true });
@@ -277,6 +334,7 @@ export function installOverscrollHint(
     window.removeEventListener("touchmove", onTouchMove);
     window.removeEventListener("touchend", onTouchEnd);
     window.removeEventListener("touchcancel", onTouchEnd);
+    stopFrameInput();
     unwatchTouchTargets();
     if (frameId !== null) cancelAnimationFrame(frameId);
     frameId = null;

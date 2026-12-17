@@ -28,7 +28,7 @@ import {
   classifyFrameUrl,
   fitDocument,
   mintNonce,
-  reportedActivity,
+  reportedInput,
   reportedHeight,
 } from "../../core";
 import {
@@ -392,10 +392,15 @@ function FittedInlineFrame({
         return;
       }
       const h = reportedHeight(e.data);
-      if (h !== null) setHeight(h);
+      if (h !== null) {
+        setHeight(h);
+        return;
+      }
       // Input inside the frame never reaches this document, and the frame
-      // never scrolls itself: the scroller around it must hear the reader.
-      else if (reportedActivity(e.data)) announceFrameInput(el);
+      // never scrolls itself: the scroller around it must hear the reader,
+      // and a gesture that scrolls nothing must still bounce.
+      const input = reportedInput(e.data);
+      if (input !== null) announceFrameInput(el, input);
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);

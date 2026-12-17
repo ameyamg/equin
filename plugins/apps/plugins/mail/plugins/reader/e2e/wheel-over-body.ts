@@ -11,8 +11,9 @@
  * drives has no frame.
  *
  * On `mail/thread-html` (one HTML message, 12 screens of sections), with the
- * pointer over the body: N wheel notches down move the thread N notches, and
- * a notch back up moves it back by one.
+ * pointer over the body: a wheel up at the top bounces (the wasted-scroll
+ * hint hears the frame's gestures too), N wheel notches down move the thread
+ * N notches, and a notch back up moves it back by one.
  *
  *   ./equin run plugins/apps/plugins/mail/plugins/reader/e2e/wheel-over-body.ts \
  *     [--browser chromium|webkit] [--dpr 2]
@@ -88,6 +89,36 @@ async function run(label: string, openPage: () => Promise<Page>) {
   r.ok(`${label}: the pointer rests on the framed body`, at.onFrame);
   await page.mouse.move(at.x, at.y);
   await page.waitForTimeout(200);
+
+  // At the top, a wheel up over the body scrolls nothing: it bounces, as it
+  // does over the header (the bounce's detector hears the frame's gestures).
+  const bounced = page
+    .waitForFunction(
+      () => document.querySelector("[data-overscroll-bounce]") !== null,
+      undefined,
+      { timeout: 5000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.wheel(0, -NOTCH);
+    await page.waitForTimeout(30);
+  }
+  r.ok(
+    `${label}: a wheel up at the top, over the body, bounces`,
+    await bounced,
+  );
+  await page.waitForFunction(
+    () => document.querySelector("[data-overscroll-bounce]") === null,
+    undefined,
+    { timeout: 5000 },
+  );
+  r.ok(
+    `${label}: the bounce left the thread at its top`,
+    (await scrollTop(page)) === 0,
+  );
 
   for (let i = 0; i < NOTCHES; i++) {
     await page.mouse.wheel(0, NOTCH);

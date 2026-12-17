@@ -45,11 +45,15 @@ clamped (`reportedHeight`, `FIT_MAX_HEIGHT`). The height is the root's, so
 included, so the markup's own `html, body { height: 100% !important }`
 cannot report the viewport back (0: the frame stayed 0 tall and a Mail
 newsletter drew nothing, task-1796213258-ktvzo6). A caller's policy must
-admit inline styles for it. The reporter also says when the reader acts
-inside the document (wheel, touch, press, key — `FIT_ACTIVITY_MESSAGE`, at
-most every 50 ms): none of that input reaches the page, while the scroll it
-makes does (the frame never scrolls itself), so the frame announces it to
-the scrollers around it (reader-input's `announceFrameInput`). A
+admit inline styles for it. The reporter also says what the reader does
+inside the document (`FIT_INPUT_MESSAGE`, read by `reportedInput`: each
+wheel with its deltas, each touch event with the first finger's place on the
+SCREEN — the document moves with the page scrolling under the finger, so its
+own client coordinates would not — and each scroll key): none of that input
+reaches the page, while the scroll it makes does (the frame never scrolls
+itself). The frame announces it on its element (reader-input's
+`announceFrameInput`): the scrollers around it hear the reader, and the
+wasted-scroll bounce (overscroll-hint) hears the gesture. A
 frame that navigates away from its srcdoc (a link or refresh the caller let
 through) is given its document back: no other page runs with its sandbox.
 
@@ -160,16 +164,18 @@ must be the new one (`./equin start --force`).
   - Uses:
     - `infra/namespace.isContentHost`
     - `infra/namespace.namespaceFromHost`
-  - Exports (types): `FrameUrlClass`
+  - Exports (types):
+    - `FitInput`
+    - `FrameUrlClass`
   - Exports (values):
     - `classifyFrameUrl`
-    - `FIT_ACTIVITY_MESSAGE`
     - `FIT_HEIGHT_MESSAGE`
+    - `FIT_INPUT_MESSAGE`
     - `FIT_MAX_HEIGHT`
     - `fitDocument`
     - `mintNonce`
-    - `reportedActivity`
     - `reportedHeight`
+    - `reportedInput`
 - Cross-plugin:
   - Imported by:
     - `apps/deploy/analytics/sessions`

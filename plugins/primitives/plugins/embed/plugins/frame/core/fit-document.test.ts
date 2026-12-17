@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
-  FIT_ACTIVITY_MESSAGE,
+  FIT_INPUT_MESSAGE,
   FIT_HEIGHT_MESSAGE,
   FIT_MAX_HEIGHT,
   fitDocument,
   mintNonce,
-  reportedActivity,
+  reportedInput,
   reportedHeight,
 } from "./fit-document";
 
@@ -52,16 +52,41 @@ describe("reportedHeight", () => {
   });
 });
 
-describe("reportedActivity", () => {
-  test("the reporter says when the reader acts inside the document", () => {
+describe("reportedInput", () => {
+  const T = FIT_INPUT_MESSAGE;
+  test("the reporter says what the reader does inside the document", () => {
     const doc = fitDocument("<p>x</p>", "n");
-    expect(doc).toContain(FIT_ACTIVITY_MESSAGE);
-    for (const type of ["wheel", "touchstart", "keydown"])
+    expect(doc).toContain(T);
+    for (const type of ["wheel", "touchstart", "touchmove", "keydown"])
       expect(doc).toContain(`"${type}"`);
-    expect(reportedActivity({ type: FIT_ACTIVITY_MESSAGE })).toBe(true);
-    expect(reportedActivity({ type: FIT_HEIGHT_MESSAGE, height: 1 })).toBe(
-      false,
+  });
+  test("reads a wheel, a touch and a key; nothing else", () => {
+    expect(reportedInput({ type: T, input: "wheel", dx: 0, dy: -40 })).toEqual({
+      kind: "wheel",
+      deltaX: 0,
+      deltaY: -40,
+    });
+    expect(
+      reportedInput({ type: T, input: "touchmove", x: 10, y: 20, n: 1 }),
+    ).toEqual({ kind: "touchmove", x: 10, y: 20, touches: 1 });
+    expect(reportedInput({ type: T, input: "touchend", n: 0 })).toEqual({
+      kind: "touchend",
+      touches: 0,
+    });
+    expect(reportedInput({ type: T, input: "key" })).toEqual({ kind: "key" });
+    expect(
+      reportedInput({ type: T, input: "wheel", dx: "1", dy: 2 }),
+    ).toBeNull();
+    expect(
+      reportedInput({ type: T, input: "touchmove", x: 1, y: 2 }),
+    ).toBeNull();
+    expect(reportedInput({ type: T, input: "other" })).toBeNull();
+    expect(reportedInput({ type: FIT_HEIGHT_MESSAGE, height: 1 })).toBeNull();
+    expect(reportedInput(null)).toBeNull();
+  });
+  test("a runaway delta is clamped", () => {
+    expect(reportedInput({ type: T, input: "wheel", dx: 0, dy: 1e12 })).toEqual(
+      { kind: "wheel", deltaX: 0, deltaY: 100_000 },
     );
-    expect(reportedActivity(null)).toBe(false);
   });
 });

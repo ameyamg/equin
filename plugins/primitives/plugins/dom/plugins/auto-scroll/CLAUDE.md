@@ -471,11 +471,15 @@ to the scroller around it. Two signs stand in for the missing events:
   holds the focus. Read from this document's own state at the scroll event,
   so it answers for the first notch too. The scroll owner counts a scroll it
   did not write as the reader's while it is true.
-- `announceFrameInput(frame)` — the frame primitive calls it when the
-  document says the reader acted inside (the fit reporter's activity
-  message): every scope around the frame hears a `gesture`. A message, so it
-  comes after the fact: it is what covers a touch (no hover; a touch starts
-  well before its scroll).
+- `announceFrameInput(frame, input)` — the frame primitive calls it when the
+  document says what the reader did inside (the fit reporter's input
+  message: a wheel with its deltas, a touch with its place on the screen, a
+  scroll key): every scope around the frame hears a `gesture`. A message, so
+  it comes after the fact: it is what covers a touch (no hover; a touch
+  starts well before its scroll). `listenForFrameInput` hands the input
+  itself to whoever needs the gesture: overscroll-hint judges it as a
+  gesture on the frame element, so a wheel or a pull that scrolls nothing
+  over a mail body bounces (or pulls to refresh) as it does beside it.
 
 Before, a newsletter filling Mail's thread pane never scrolled: every notch
 over the body was nobody's and the owner wrote it back (300 → 0 within a
