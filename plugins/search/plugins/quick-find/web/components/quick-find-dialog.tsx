@@ -204,8 +204,8 @@ function QuickFindDialogBody({
         {/* Block rhythm only: the list opens NO region of its own, so its rows
             inherit the dialog's text edge by doing nothing. The rows themselves do
             not step out: their fill is a rounded pill that reads as inset by
-            design, and this list lives inside a `ScrollArea` whose viewport is
-            `overflow: scroll` on BOTH axes — a bleeding child there buys 16px of
+            design, and this list lives inside a `ScrollArea`, which is
+            `overflow: auto` on BOTH axes — a bleeding child there buys 16px of
             sideways scroll rather than a wider fill. Only the bar outside the
             scroller steps out. */}
         <div className="py-xs">

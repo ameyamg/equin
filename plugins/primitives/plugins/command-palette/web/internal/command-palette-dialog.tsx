@@ -190,7 +190,7 @@ function CommandPaletteBody({
                 group labels and rows inherit the dialog's text edge by doing nothing.
                 The rows do not step out: their active fill is a rounded pill
                 that reads as inset by design, and this list lives inside a
-                `ScrollArea` whose viewport is `overflow: scroll` on BOTH axes —
+                `ScrollArea`, which is `overflow: auto` on BOTH axes —
                 a bleeding child there buys 16px of sideways scroll rather than a
                 wider fill. Only the bars outside the scroller step out. */}
         <div className="py-xs">

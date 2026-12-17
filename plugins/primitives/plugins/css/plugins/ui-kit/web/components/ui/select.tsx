@@ -214,41 +214,50 @@ function SelectContent({
             scroll range (`scroll-fade-verify.ts` asserts there is none). It carries `part-at-edge-pad` instead of the `header` prop's
             fixed negative margins, so its rule spans the panel through the
             edge protocol. */}
-          <SelectPrimitive.Popup
-            data-slot="select-content"
-            data-align-trigger={alignOverTrigger}
-            {...props}
-            render={
-              <OverlayPanel
-                width={width}
-                // The menu part (see `DropdownMenuContent`): a listbox is a
-                // menu of rows, and its inset is the part's. `listbox`: no
-                // text indent, so its sheet strip stays where it stood.
-                surface="listbox"
-                maxHeight={maxHeight}
-                {...(sheet ? { sheet: "popup" as const, header } : {})}
-                className={cn(
-                  // `relative` is the arrows' containing block; `isolate` keeps the
-                  // sticky header / arrows stacking inside the panel. The
-                  // animate-none is genuinely Select-specific: with
-                  // `alignItemWithTrigger` base-ui places the popup by measuring it,
-                  // so a zoom/slide entrance would fight its own measurement.
-                  "relative isolate data-[align-trigger=true]:animate-none",
-                  className,
-                )}
-              >
-                <SelectScrollUpButton />
-                {!sheet && header != null && (
-                  <div className="sticky top-0 z-raised border-b bg-popover part-at-edge-pad py-xs">
-                    {header}
-                  </div>
-                )}
-                <SelectPrimitive.List>{children}</SelectPrimitive.List>
-                <SelectScrollDownButton />
-              </OverlayPanel>
-            }
-          />
-        </SelectPrimitive.Positioner>
+            <SelectPrimitive.Popup
+              data-slot="select-content"
+              data-align-trigger={alignOverTrigger}
+              {...props}
+              render={
+                <OverlayPanel
+                  width={width}
+                  // The menu part (see `DropdownMenuContent`): a listbox is a
+                  // menu of rows, and its inset is the part's. `listbox`: no
+                  // text indent, so its sheet strip stays where it stood.
+                  surface="listbox"
+                  maxHeight={maxHeight}
+                  {...(sheet ? { sheet: "popup" as const, header } : {})}
+                  className={cn(
+                    // `relative` is the arrows' containing block; `isolate` keeps the
+                    // sticky header / arrows stacking inside the panel. The
+                    // animate-none is genuinely Select-specific: with
+                    // `alignItemWithTrigger` base-ui places the popup by measuring it,
+                    // so a zoom/slide entrance would fight its own measurement.
+                    "relative isolate data-[align-trigger=true]:animate-none",
+                    className,
+                  )}
+                >
+                  <SelectScrollUpButton />
+                  {!sheet && header != null && (
+                    <div className="sticky top-0 z-raised border-b bg-popover part-at-edge-pad py-xs">
+                      {header}
+                    </div>
+                  )}
+                  {/* The list is the scroller (the panel around it only clamps) and
+                      the one scroller ui-kit draws that the scroll owner does not
+                      own: base-ui writes its offset itself — the selected option
+                      laid over the trigger on open, the hover scroll arrows — from
+                      no reader input the owner hears, and owned, every such write
+                      was put back (the list opened at its end, the arrows moved
+                      nothing). Compensates for: the owner has no way to take a
+                      third-party writer's scroll as a navigation
+                      (task-1797540610-ycf4t1). */}
+                  <SelectPrimitive.List>{children}</SelectPrimitive.List>
+                  <SelectScrollDownButton />
+                </OverlayPanel>
+              }
+            />
+          </SelectPrimitive.Positioner>
         </FocusBoundary>
       </SelectPrimitive.Portal>
     </MenuSurfaceProvider>

@@ -1,8 +1,6 @@
 import { Fragment, useCallback, type ReactNode } from "react";
-import {
-  JumpToBottomButton,
-  useStickyScroll,
-} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { useStickyScroll } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { JumpToBottomButton } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/jump-button/web";
 import { Column } from "@plugins/primitives/plugins/css/plugins/column/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";

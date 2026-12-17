@@ -9,10 +9,10 @@ import {
   type ReactNode,
 } from "react";
 import {
-  JumpToBottomButton,
   scrollToTop,
   useStickyScroll,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { JumpToBottomButton } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/jump-button/web";
 import { useInView } from "@plugins/primitives/plugins/dom/plugins/in-view/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { useMarkdownLoaded } from "@plugins/primitives/plugins/markdown/web";

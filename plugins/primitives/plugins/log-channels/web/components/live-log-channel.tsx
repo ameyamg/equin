@@ -16,10 +16,8 @@ import { SectionHeaderRow } from "@plugins/primitives/plugins/css/plugins/row/we
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
-import {
-  JumpToBottomButton,
-  useStickyScroll,
-} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { useStickyScroll } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { JumpToBottomButton } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/jump-button/web";
 import {
   useReconnectingWebSocket,
   useTransport,

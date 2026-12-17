@@ -243,8 +243,26 @@ export function keyOf(
 
 // ── Layout motion ───────────────────────────────────────────────────────────
 
-/** Properties whose tween moves boxes (keyframe names, camelCase). */
+/**
+ * Properties whose tween moves boxes (keyframe names, camelCase). A width
+ * is one: text re-wraps as a box narrows, so rows grow and shrink above what
+ * the reader pressed — a popover's panel tweens its width (size-motion) as
+ * its content changes, a row above its Show fewer wrapped for three frames,
+ * and with width unseen the press claim ended mid-tween and the unwrap moved
+ * the button 24 px (task-1797538702-36e1fl).
+ */
 const MOVING = new Set([
+  "width",
+  "minWidth",
+  "maxWidth",
+  "inlineSize",
+  "minInlineSize",
+  "maxInlineSize",
+  "marginLeft",
+  "marginRight",
+  "paddingLeft",
+  "paddingRight",
+  "gridTemplateColumns",
   "height",
   "maxHeight",
   "minHeight",

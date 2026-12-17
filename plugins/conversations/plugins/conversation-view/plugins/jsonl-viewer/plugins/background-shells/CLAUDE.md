@@ -131,7 +131,6 @@ v1 is view-only: there is no Stop (only the agent can call `TaskStop`, which the
     - `conversations/conversation-view/jsonl-viewer/tool-call` ×3
     - `network/live/live-state` ×3
     - `network/live` ×3
-    - `primitives/dom/auto-scroll` ×2
     - `primitives/relative-time` ×2
     - `conversations/conversation-view/jsonl-viewer/task-notification.TaskNotification`
     - `conversations.useConversationById`
@@ -147,6 +146,8 @@ v1 is view-only: there is no Stop (only the agent can call `TaskStop`, which the
     - `primitives/css/status-dot.StatusDot`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.cn`
+    - `primitives/dom/auto-scroll/jump-button.JumpToBottomButton`
+    - `primitives/dom/auto-scroll.useStickyScroll`
     - `primitives/loading.Loading`
   - Exports (types):
     - `ConversationShells`

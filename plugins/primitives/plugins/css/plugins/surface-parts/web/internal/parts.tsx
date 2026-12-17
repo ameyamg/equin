@@ -313,7 +313,7 @@ function PartPanel({
   keep,
   children,
 }: PartPanelProps) {
-  // Both axes on purpose (a base-ui ScrollArea viewport does): a part on
+  // Both axes on purpose (a ui-kit ScrollArea does): a part on
   // `edge` ends exactly on the padding edge, so it cannot create sideways
   // scroll.
   const body = (

@@ -227,7 +227,7 @@ const wrappers = isolatedExhibit({
 
 // ── A nested scroller that is not a region ────────────────────────────
 //
-// `Scroll` on one axis, `Scroll` on both, and a base-ui `ScrollArea` inside a
+// `Scroll` on one axis, `Scroll` on both, and a ui-kit `ScrollArea` inside a
 // region. Each resets the step-out distances, so a Full inside starts at
 // the scroller's own content edge and ends at its end edge: nothing
 // is clipped at the start, and nothing buys sideways scroll at the end.

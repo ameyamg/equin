@@ -185,8 +185,8 @@ back.
   - Uses: 59 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/live-state` ×11
     - `conversations/conversation-view/pending-turn` ×6
-    - `primitives/dom/auto-scroll` ×5
     - `conversations/conversation-view/jsonl-viewer/row-actions` ×4
+    - `primitives/dom/auto-scroll` ×4
     - `conversations/conversation-view/jsonl-viewer/collapsible-card` ×2
     - `primitives/css/working-dots` ×2
     - `primitives/relative-time` ×2
@@ -204,6 +204,7 @@ back.
     - `primitives/css/spacing.Stack`
     - `primitives/css/sticky.Sticky`
     - `primitives/css/text.Text`
+    - `primitives/dom/auto-scroll/jump-button.JumpToBottomButton`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/in-view.useInView`
     - `primitives/dom/scroll-reveal.revealElement`

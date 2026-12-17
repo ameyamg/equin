@@ -671,6 +671,19 @@ describe("reconcile — the press claim", () => {
     expect(anchorOf(after.state)).toMatchObject({ target: "p", wantedTop: 70 });
   });
 
+  test("a drag ends the claim: a sheet dragged by the finger is not written against", () => {
+    // A row pressed in a bottom sheet, then the finger drags the sheet down
+    // 30 px (a translate): the scroller moves on screen, its content with it.
+    const dragged = step(pressed(), { t: "drag" });
+    expect(dragged.press).toBeNull();
+    const r = reconcile(
+      dragged,
+      frame({ now: 50, viewMoved: 30, tops: { p: 100 } }),
+    );
+    expect(r.write).toBeNull();
+    expect(anchorOf(r.state).wantedTop).toBe(100);
+  });
+
   test("at rest, the scroller moving keeps its anchor in the viewport", () => {
     const r = reconcile(
       anchored("a", 100),
@@ -785,6 +798,7 @@ const INTENTS: Intent<string>[] = [
   { t: "reader-scroll", geometry: geo({ scrollTop: 300 }), movedDown: false },
   { t: "reader-scroll", geometry: geo({ scrollTop: 2190 }), movedDown: true },
   { t: "settle", sight: sight() },
+  { t: "drag" },
   { t: "navigate" },
   { t: "find" },
   { t: "jump" },

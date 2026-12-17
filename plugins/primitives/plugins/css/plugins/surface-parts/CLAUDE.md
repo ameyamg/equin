@@ -216,7 +216,7 @@ today:
   one-sided padder (`pl-*`) resets its own side; a zero padder (`p-none`)
   resets nothing. A control panel's row reads the distance on its own box, so
   its children reset it (the check asks for the child rule that names it);
-- scrollers and clips: `Scroll`, `Clip`, `ScrollArea`'s viewport,
+- scrollers and clips: `Scroll`, `Clip`, `ScrollArea`,
   `OverlayPanel`'s scrolling body, the sidebar's content (`part-reset`);
 - layout primitives whose cells do not span them: a row `Stack` (so `Cluster`
   and `Inline`), `Line`, `Grid`, `Center` (`part-reset`).

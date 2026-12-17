@@ -311,8 +311,8 @@ function DialogContent({
  *
  * Never inside a nested scroller: the panel's `overflow-x-hidden` is what
  * makes stepping out free (a direct child of `DialogContent`, or of a
- * `Column` header in it). Inside a `ScrollArea` (viewport
- * `overflow: scroll` on both axes) the same step buys sideways scroll
+ * `Column` header in it). Inside a `ScrollArea` (`overflow: auto` on
+ * both axes) the same step buys sideways scroll
  * instead of a wider box.
  */
 function DialogBar({

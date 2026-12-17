@@ -8,7 +8,7 @@
  * Opening a message must also leave the start of its body under its header,
  * on screen.
  *
- * Four exhibits, no account and no writes:
+ * Exhibits, no account and no writes:
  *  - `mail/thread` (apps/mail/reader): a static five-message thread, the
  *    first folded and long, the rest open, at 1728×963 — the shape of the
  *    two Mail bugs of 2026-12-15 (task-1797360286-y5s26r);
@@ -25,7 +25,9 @@
  *    (plan task 7, task-1797374184-p7ye8m). These cases also check every
  *    painted frame for a blank band (viewport inside the rows' region that
  *    no row covers), and `window-wheel-up` wheels up through rows never
- *    drawn: the first row on screen must move by exactly each wheel step.
+ *    drawn: the first row on screen must move by exactly each wheel step;
+ *  - `ui-kit/popover-scroller` (ui-kit): a popover's own panel as the
+ *    scroller, Show fewer at its end dropping the rows above it.
  * Each case runs at deviceScaleFactor 2 and 1, on a fresh page. One more
  * case, `mail-reload`, is not a press: the owned thread scrolled, then the
  * page reloaded, must reopen at the saved offset and hold it (the reload
@@ -252,6 +254,17 @@ const CASES: Case[] = [
     scroller: "[data-decision-scroller]",
     scrollTo: "end",
     press: '[data-decision-scroller] button[aria-label^="Ask about"]',
+  },
+  {
+    // ui-kit's own scroller: a popover's panel (OverlayPanel, always owned).
+    // Show fewer at its end drops the rows above it: unowned, the panel
+    // clamped and slid the button down (task-1797538702-36e1fl).
+    name: "popover-show-fewer",
+    exhibit: "ui-kit/popover-scroller",
+    marker: '[data-exhibit-popover] button[aria-label="Show fewer"]',
+    scroller: "[data-exhibit-popover]",
+    scrollTo: "end",
+    press: '[data-exhibit-popover] button[aria-label="Show fewer"]',
   },
   {
     name: "image-grid-zoom",

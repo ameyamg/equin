@@ -192,8 +192,8 @@ count accumulates across drops.
     - `primitives/css/text.textVariantClass`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.ControlSizeProvider`
-    - `primitives/dom/auto-scroll.JumpToBottomButton`
     - `primitives/dom/auto-scroll.useStickyScroll`
+    - `primitives/dom/auto-scroll/jump-button.JumpToBottomButton`
     - `primitives/networking.subscribeWsStatus`
     - `primitives/networking.useReconnectingWebSocket`
     - `primitives/networking.useTransport`

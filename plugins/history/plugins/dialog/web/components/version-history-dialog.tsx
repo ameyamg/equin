@@ -295,10 +295,10 @@ function HistoryPanes({
           />
 
           {/* RIGHT — host-injected preview of the active version.
-              The shadcn ScrollArea keeps its styled scrollbar; it's the
+              A ScrollArea (owned by the scroll owner); it's the
               flexible pane filling the remaining width and height of the
               two-pane stretch split. */}
-          {/* eslint-disable-next-line layout/no-adhoc-layout -- flexible right pane (styled ScrollArea) of the two-pane stretch split */}
+          {/* eslint-disable-next-line layout/no-adhoc-layout -- flexible right pane (a ScrollArea) of the two-pane stretch split */}
           <ScrollArea className="min-h-0 flex-1">{preview}</ScrollArea>
         </Stack>
       }

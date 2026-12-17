@@ -1,53 +1,46 @@
-import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+import { useCallback, useState, type ComponentProps } from "react";
+
+import { useScrollOwner } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/lib/utils";
 
-function ScrollArea({
-  className,
-  children,
-  ...props
-}: ScrollAreaPrimitive.Root.Props) {
-  return (
-    <ScrollAreaPrimitive.Root
-      data-slot="scroll-area"
-      className={cn("relative", className)}
-      {...props}
-    >
-      <ScrollAreaPrimitive.Viewport
-        data-slot="scroll-area-viewport"
-        // eslint-disable-next-line radius/no-adhoc-radius -- rounded-[inherit] inherits the parent Root's radius rather than pinning a literal; it must not be replaced with a scale step
-        className="part-reset size-full rounded-[inherit] focus-ring"
-      >
-        {children}
-      </ScrollAreaPrimitive.Viewport>
-      <ScrollBar />
-      <ScrollAreaPrimitive.Corner />
-    </ScrollAreaPrimitive.Root>
+/**
+ * A scroller for a dialog's list (version history, quick find, the
+ * command palette, Ultimate Guitar's import): one box, sized by the caller's
+ * `className` (`max-h-80`, `h-full`, `min-h-0 flex-1`), with the browser's
+ * own scrollbar — and owned by the scroll owner, like every scroller ui-kit
+ * draws: what the reader pressed in it does not move.
+ *
+ * It was base-ui's ScrollArea: a viewport with a scrollbar drawn beside it,
+ * whose thumb wrote the viewport's offset from outside it — input the owner
+ * cannot hear as the reader's, so an owned viewport put every thumb drag
+ * back. A native scrollbar is pressed on the scroller itself
+ * (task-1797538702-36e1fl).
+ */
+function ScrollArea({ className, ref, ...props }: ComponentProps<"div">) {
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  useScrollOwner(scroller);
+  const setRefs = useCallback(
+    (el: HTMLDivElement | null) => {
+      setScroller(el);
+      if (typeof ref === "function") ref(el);
+      else if (ref) ref.current = el;
+    },
+    [ref],
   );
-}
-
-function ScrollBar({
-  className,
-  orientation = "vertical",
-  ...props
-}: ScrollAreaPrimitive.Scrollbar.Props) {
   return (
-    <ScrollAreaPrimitive.Scrollbar
-      data-slot="scroll-area-scrollbar"
-      data-orientation={orientation}
-      orientation={orientation}
+    <div
+      ref={setRefs}
+      data-slot="scroll-area"
       className={cn(
-        "flex touch-none p-px transition-colors select-none data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:h-full data-vertical:w-2.5 data-vertical:border-l data-vertical:border-l-transparent",
+        // Both axes, as base-ui's viewport did: a wide table or image in
+        // version history's preview scrolls sideways.
+        "relative part-reset overflow-auto",
         className,
       )}
       {...props}
-    >
-      <ScrollAreaPrimitive.Thumb
-        data-slot="scroll-area-thumb"
-        className="relative flex-1 rounded-full bg-border"
-      />
-    </ScrollAreaPrimitive.Scrollbar>
+    />
   );
 }
 
-export { ScrollArea, ScrollBar };
+export { ScrollArea };

@@ -658,6 +658,7 @@ class Owner implements ScrollOwner {
         return;
       case "drag":
         this.pressScrolls = true;
+        this.intent({ t: "drag" });
         this.arm();
         return;
       case "press": {

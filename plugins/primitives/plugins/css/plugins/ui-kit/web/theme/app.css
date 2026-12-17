@@ -2922,7 +2922,7 @@
  * `@utility` here that does neither, on a side it pads.
  *
  * `part-reset` is the same reset alone, for a box that scrolls or clips
- * without being a region (`Scroll`, `Clip`, a `ScrollArea` viewport, an
+ * without being a region (`Scroll`, `Clip`, a `ScrollArea`, an
  * overlay panel's body, the sidebar's content: a part stepping out inside it
  * would be clipped at the start edge and buy sideways scroll at the end), and
  * for a box whose children do not span its inline extent (a row `Stack`, a

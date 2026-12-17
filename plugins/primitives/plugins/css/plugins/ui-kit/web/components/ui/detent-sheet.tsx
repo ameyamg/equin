@@ -5,6 +5,10 @@ import { useElementSize } from "@plugins/primitives/plugins/dom/plugins/element-
 import { VIEWPORT_INSETS_CLASS } from "@plugins/primitives/plugins/dom/plugins/viewport-insets/core";
 import { useReserveBottom } from "@plugins/primitives/plugins/dom/plugins/viewport-insets/web";
 import { afterLayout } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import {
+  scrollToTop,
+  useScrollOwner,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { SURFACE_LEVELS } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/surface";
@@ -101,6 +105,16 @@ export function DetentSheet({
   const sheetRef = React.useRef<HTMLDivElement>(null);
   const stripRef = React.useRef<HTMLDivElement>(null);
   const bodyRef = React.useRef<HTMLDivElement>(null);
+  // The body scrolls at full, owned by the scroll owner there: what the
+  // reader pressed in it does not move. Below full it does not scroll (a
+  // touch moves the sheet), so nothing owns an offset the reader could not
+  // scroll back.
+  const [body, setBody] = React.useState<HTMLDivElement | null>(null);
+  useScrollOwner(detent === "full" ? body : null);
+  const setBodyRefs = React.useCallback((node: HTMLDivElement | null) => {
+    bodyRef.current = node;
+    setBody(node);
+  }, []);
   const [measureRef, height] = useElementSize((s) => s.height);
   const setRefs = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -167,11 +181,10 @@ export function DetentSheet({
     wasFull.current = detent === "full";
     const body = bodyRef.current;
     if (!leftFull || body === null) return;
-    for (const el of [body, ...body.querySelectorAll<HTMLElement>("*")]) {
-      if (el.scrollTop === 0) continue;
-      // eslint-disable-next-line scroll-safety/no-adhoc-scroll-write -- auto-scroll's scrollToTop is the sanctioned spelling, but auto-scroll imports ui-kit (a cycle); this resets the sheet's own scrollers once, on leaving full
-      el.scrollTo({ top: 0 });
-    }
+    // A navigation (announced): an owned scroller — the body itself, a list
+    // inside — takes it as one, never as a write to undo.
+    for (const el of [body, ...body.querySelectorAll<HTMLElement>("*")])
+      if (el.scrollTop !== 0) scrollToTop(el);
   }, [detent]);
 
   const settleTo = (rest: Rest) => {
@@ -269,7 +282,7 @@ export function DetentSheet({
           every rest). Content as tall as itself (a place's card) keeps its
           height, and the body scrolls it at full. */}
       <div
-        ref={bodyRef}
+        ref={setBodyRefs}
         className={cn(
           "flex min-h-0 flex-1 flex-col overscroll-contain",
           detent === "full" ? "overflow-y-auto" : "touch-none overflow-hidden",

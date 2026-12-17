@@ -747,6 +747,7 @@ export const browserHost = {
     "primitives.dom.after-layout",
     "primitives.dom.audio-context",
     "primitives.dom.auto-scroll",
+    "primitives.dom.auto-scroll.jump-button",
     "primitives.dom.auto-scroll.reader-input",
     "primitives.dom.auto-scroll.resize-anchor",
     "primitives.dom.box-presence",

@@ -7,7 +7,10 @@ bans `scrollTop =` / `scrollTo()` / `scrollBy()` repo-wide except in this
 plugin's own files, so a new scroll behavior belongs *here*, not in the consumer
 that wants it. Today that is six roles:
 
-- **stick-to-bottom streaming** — `useStickyScroll` + `JumpToBottomButton`, and `announceNavigation` (every navigating scroll writer calls it)
+- **stick-to-bottom streaming** — `useStickyScroll` + `JumpToBottomButton` (child
+  plugin [`jump-button`](plugins/jump-button/CLAUDE.md): it draws ui-kit's
+  `Button`, and auto-scroll imports nothing of ui-kit, so ui-kit's own
+  scrollers can call `useScrollOwner`), and `announceNavigation` (every navigating scroll writer calls it)
 - **a glide in step with a transition** — `glideScroll(scroller, { left }, { duration, easing })`
   writes the offset frame by frame on a CSS `cubic-bezier` curve, so a scroll
   and a width transition beside it (miller's row) move as one motion; pass
@@ -23,8 +26,8 @@ that wants it. Today that is six roles:
   that already snapshots its offset in `getSnapshotBeforeUpdate`
 - **the reader's anchor kept across a resize above it** — `KeepAnchorAcross`
 - **the reader's anchor kept across a box's width change** — `useAnchorAcrossResize`
-  (child plugin [`resize-anchor`](plugins/resize-anchor/CLAUDE.md), so ui-kit's
-  sidebar can use it: a sidebar collapsing to its icon rail shows from the row it showed)
+  (child plugin [`resize-anchor`](plugins/resize-anchor/CLAUDE.md), for the ui-kit
+  sidebar's unowned inner scrollers: a sidebar collapsing to its icon rail shows from the row it showed)
 - **an inner scroller's offset kept across a page reload** — `useScrollAcrossReload`,
   or by name in a keep scope: `useKeptScroll(name)` / `<Scroll keep="name">`
   under `KeepScrollScope` (every `PaneScroll` opens one per pane instance)
@@ -46,14 +49,16 @@ element's on-screen top every frame for 500 ms: it must stay within one device
 pixel. A Done row leaving is replaced by the row before it; a header pressed
 while partly above the pane may come down once to its pinned place. Opening a
 message must leave the start of its body under its header. It runs at
-`deviceScaleFactor` 2 and 1 on four exhibits, no account, no writes: `mail/thread`
+`deviceScaleFactor` 2 and 1 on exhibits, no account, no writes, among them `mail/thread`
 (apps/mail/reader), `row-fold/scroller-folds` (a section at the end of a
 scroller, Show fewer below its rows, a row leaving through row-fold),
 `image-viewer/grid` (a gesture that is no press: Control + wheel over a tile
 resizes the grid's tiles, and that tile must not move — `actOn`) and
 `virtual-rows/owned-window` (windowed rows in owned scrollers: a group folded
 mid-list and at the end, every row above the pressed one growing, two folded
-groups opening above the reader). Windowed cases also check every painted
+groups opening above the reader) and `ui-kit/popover-scroller` (a popover's own
+panel as the scroller: Show fewer at its end drops the rows above it, while
+the panel's size motion tweens its width and re-wraps a row). Windowed cases also check every painted
 frame for a blank band (viewport inside the rows' region no row covers), and
 `window-wheel-up` wheels up through rows never drawn: the first row on screen
 must move by exactly each wheel step.
@@ -150,9 +155,13 @@ the `row-fold/scroller-folds`, `tag-tree/filter-sidebar`,
 `virtual-rows/owned-window` exhibits, Mail's Inbox (`PaneScroll own`) and
 All Conversations (`PaneChrome ownScroll`) — DataView lists whose own
 anchoring (`KeepAnchorAcross`) stands down on an owned scroller, plan task
-8 — and the `data-view/owned-list` and `masonry/live-owned` exhibits. Not
-the app sidebar: its lists are DataViews too, not owned yet;
-`resize-anchor` still keeps them across a form change.
+8 — and the `data-view/owned-list` and `masonry/live-owned` exhibits; and
+**every scroller ui-kit draws**, owned inside ui-kit with no opt-in
+(`useScrollOwner`): the overlay panel's body (every popover, menu, select
+and dialog panel that scrolls), the detent sheet's body and `ScrollArea`
+(task-1797538702-36e1fl; `e2e/anchor-invariant.ts`' `popover-show-fewer`) —
+all but the Select's list, whose offset base-ui writes itself (alignment on
+open, hover arrows) from no input the owner hears (task-1797540610-ycf4t1).
 
 **Position is state** (`start` | `end` | `anchor` with the screen top it must
 keep, read once | `offset` | `held`). **Only reader input and declared navigations
@@ -539,8 +548,8 @@ drives it in Chromium and WebKit, a 400 ms task after each wheel making
 the late update deterministic. Listeners observe in the capture
 phase and prevent nothing. Programmatic navigation is not input — the
 sanctioned funnels announce it (`announceNavigation`). It is a child plugin
-with no imports so `resize-anchor` (imported by ui-kit) can use it without the
-cycle auto-scroll → ui-kit.
+with no imports so `resize-anchor` (a child, which cannot import its parent)
+can use it.
 
 ## `useStickyScroll` — the scroll owner's end mode
 
@@ -874,22 +883,31 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
 
 ## Plugin reference
 
-- Description: The scroll-owning primitive: the one sanctioned home for driving a scroll container. The scroll owner (opt-in while the compensators below are migrated: <Scroll own> renders OwnedScrollRoom, else useScrollOwner(el)): one writer per scroller — its position is state (start / end / anchor / offset) that only reader input and declared navigations change, reconciled once per frame after layout against the anchor's wanted top (what the reader pressed does not move), its end room a first-child marker raised before the write and lowered only by reader scroll, the browser's scroll anchoring off only while it holds a claim; scrollOwnerOf(el) → reveal / actOn / locate / follow / restore, declareLayoutMotion(box) for a tween no event announces, and every compensator throws ScrollOwnedError on an owned scroller, holdScrollRoom included (the fold clock declares its motion instead). Stick-to-bottom streaming (useStickyScroll + JumpToBottomButton: the scroll owner's end mode on a <Scroll own>, content growing in an animation followed frame by frame as the owner follows any layout motion), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (restoreScrollOffset from a caller's own snapshot; its top on an unowned scroller only — a horizontal { left } (miller's row) is a navigation-class writer and stays), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom, on a scroller not owned yet — a rollout stopgap: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over; on an owned scroller handed to the owner's offset mode) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame), and the pressed-element watch (PressedWatch: every press in a [data-scroller] watched until its motion settles, the element moving in its scroller with no reader scroll input emitted with a per-frame trace into pressedMovedSink).
+- Description: The scroll-owning primitive: the one sanctioned home for driving a scroll container. The scroll owner (opt-in while the compensators below are migrated: <Scroll own> renders OwnedScrollRoom, else useScrollOwner(el)): one writer per scroller — its position is state (start / end / anchor / offset) that only reader input and declared navigations change, reconciled once per frame after layout against the anchor's wanted top (what the reader pressed does not move), its end room a first-child marker raised before the write and lowered only by reader scroll, the browser's scroll anchoring off only while it holds a claim; scrollOwnerOf(el) → reveal / actOn / locate / follow / restore, declareLayoutMotion(box) for a tween no event announces, and every compensator throws ScrollOwnedError on an owned scroller, holdScrollRoom included (the fold clock declares its motion instead). Stick-to-bottom streaming (useStickyScroll: the scroll owner's end mode on a <Scroll own>, content growing in an animation followed frame by frame as the owner follows any layout motion; its JumpToBottomButton is the jump-button child, drawn with ui-kit, which this plugin never imports so ui-kit's own scrollers can be owned), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (restoreScrollOffset from a caller's own snapshot; its top on an unowned scroller only — a horizontal { left } (miller's row) is a navigation-class writer and stays), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom, on a scroller not owned yet — a rollout stopgap: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over; on an owned scroller handed to the owner's offset mode) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame), and the pressed-element watch (PressedWatch: every press in a [data-scroller] watched until its motion settles, the element moving in its scroller with no reader scroll input emitted with a per-frame trace into pressedMovedSink).
 - Web:
   - Contributes:
     - `Core.Root` → `BrowserHoldRelease`
     - `Core.Root` → `PressedWatch`
-  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/dom/auto-scroll/reader-input` ×6
-    - `primitives/dom/after-layout` ×4
-    - `primitives/css/ui-kit` ×2
-    - `primitives/dom/element-size` ×2
-    - `primitives/dom/web-storage` ×2
-    - `primitives/latest-ref` ×2
+  - Uses:
+    - `primitives/dom/after-layout.afterLayout`
+    - `primitives/dom/after-layout.MutationChanges`
+    - `primitives/dom/after-layout.watchMutations`
+    - `primitives/dom/after-layout.watchPaintedFrames`
+    - `primitives/dom/auto-scroll/reader-input.createReaderWindow`
+    - `primitives/dom/auto-scroll/reader-input.DRAG_PX`
+    - `primitives/dom/auto-scroll/reader-input.inputUnheardIn`
+    - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
+    - `primitives/dom/auto-scroll/reader-input.pressCanScroll`
+    - `primitives/dom/auto-scroll/reader-input.ReaderInput`
     - `primitives/dom/box-presence.generatesBox`
+    - `primitives/dom/element-size.useResizeObserver`
+    - `primitives/dom/element-size.useScrollerPlacement`
     - `primitives/dom/in-view.useInView`
     - `primitives/dom/page-styles.pageStylesApplied`
-    - `ui/icons.Icon`
+    - `primitives/dom/web-storage.defineStore`
+    - `primitives/dom/web-storage.useStore`
+    - `primitives/latest-ref.useEventCallback`
+    - `primitives/latest-ref.useLatestRef`
   - Exports (types):
     - `CloneWithScrollOptions`
     - `CubicBezier`
@@ -900,8 +918,6 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `FollowOptions`
     - `GlideScrollOptions`
     - `HoldScrollRoomOptions`
-    - `JumpToBottomButtonProps`
-    - `JumpToBottomView`
     - `KeepAnchorAcrossProps`
     - `KeptInstances`
     - `LayoutMotion`
@@ -928,7 +944,6 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `findScrollParent`
     - `glideScroll`
     - `holdScrollRoom`
-    - `JumpToBottomButton`
     - `KeepAnchorAcross`
     - `keepInPlace`
     - `keepInPlaceAfter`
@@ -954,11 +969,8 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `useStickyScroll`
     - `watchScrollOwner`
 - Cross-plugin:
-  - Uses tokens:
-    - `ui/tokens/density --space-xs`
-    - `ui/tokens/shape --spacing`
-  - Imported by: 36 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives` ×14
+  - Imported by: 37 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives` ×15
     - `apps` ×9
     - `conversations` ×6
     - `apps-core/tab-surface`
@@ -973,6 +985,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `scroll-safety/no-adhoc-scroll-write` — `web` (sanctioned)
     - `react-compiler:no-silent-skips` — `web/use-edge-auto-scroll.ts`, `web/use-sticky-scroll.ts` (debt)
 - Sub-plugins:
+  - **`jump-button`** — JumpToBottomButton: the floating 'Jump to bottom' button a stick-to-bottom follower (auto-scroll's useStickyScroll) shows while its reader is parked above the end. A child of auto-scroll because it…
   - **`owned-mark`** — SCROLL_OWNED_ATTR / isScrollOwned(el): the mark the scroll owner (auto-scroll's useScrollOwner, <Scroll own>) puts on the scroller it owns, so a compensator that cannot import auto-scroll…
   - **`reader-input`** — The one definition of "the reader acted on this scroller": listenForReaderInput(scope, onInput) reports a gesture (wheel, touchstart, touchmove — or input inside a frame of the scope, which only the…
   - **`resize-anchor`** [exempt] — useAnchorAcrossResize(box, anchorAttr): when `box` changes width (a sidebar resting as its icon rail, peeking, or back to full), every scroller inside it keeps the first marked element the reader…

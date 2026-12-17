@@ -1,6 +1,6 @@
 import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import type { ReactElement, ReactNode } from "react";
-import type { StickyScrollHandle } from "./use-sticky-scroll";
+import type { StickyScrollHandle } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 

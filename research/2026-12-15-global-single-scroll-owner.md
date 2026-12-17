@@ -249,6 +249,7 @@ then the stopgaps and compensators deleted and the guards added.
 | image viewer grid | `viewer-grid.tsx` `<Scroll own>` |
 | Places tag sidebar | `tag-sidebar.tsx` `Column own` |
 | followers: transcript, agent thread, live log channel, background shell output, Flashcards ask | `<Scroll own>` (`useStickyScroll` needs it) |
+| ui-kit's own scrollers: overlay panel body (every popover, menu, select, dialog panel that scrolls), detent sheet body, `ScrollArea` | `useScrollOwner` inside ui-kit, unconditionally — no caller can leave one unowned (task-1797538702-36e1fl) |
 
 Everything else is unowned: 172 `<Scroll>` call sites outside exhibits and
 tests, 6 `PaneScroll` / `FloatingHeaderScroll`.
@@ -262,7 +263,7 @@ tests, 6 `PaneScroll` / `FloatingHeaderScroll`.
 | `KeepAnchorAcross` | data-view body (stands down when owned) | last stage, once every DataView is owned |
 | `keepInPlace` | decision-ask toggle (both homes owned: it already hands to `actOn`), side-note toggle | `actOn` at the call site once the side note's scroller is owned |
 | `keepInPlaceAfter` | masonry band (2 sites) | last stage, masonry owned |
-| `useAnchorAcrossResize` | ui-kit sidebar | last stage; see the ui-kit blocker below |
+| `useAnchorAcrossResize` | ui-kit sidebar (its lists are `<Scroll>`s the app shell draws, flipped by the sidebar's own stage) | stands down on an owned scroller; goes in the last stage |
 | `restoreScrollOffset` | miller (`left`: stays, a navigation-class writer); website story data-views (a hand-written HTML mini-app: `left` on its tab strip, `top` on `.sbb` / `.nsc` — both navigations, `glideTo` / `toTop`) | `top` goes from the API; the story's two writes become navigations of a declared opt-out, or the mini-app's scrollers become `<Scroll>` |
 | `scrollChainBy` | virtual-rows (unowned windows) | stays for unowned windows until none are left |
 | `OwnScrollersBelow` | none | kept for stage 2: the per-area flip vehicle |
@@ -273,10 +274,11 @@ tests, 6 `PaneScroll` / `FloatingHeaderScroll`.
 
 | Scroller | Writes of its own |
 |---|---|
-| ui-kit overlay panel body (`overlay-panel.tsx`) | none |
-| ui-kit `SidebarContent` (`sidebar.tsx`) | `useAnchorAcrossResize` |
-| ui-kit detent sheet body (`detent-sheet.tsx`) | `scrollTo({ top: 0 })` on leaving full |
-| ui-kit `ScrollArea` viewport (base-ui): version history, quick find, command palette, Ultimate Guitar import | none |
+| ui-kit overlay panel body (`overlay-panel.tsx`) | none — **owned** (`useScrollOwner`) |
+| ui-kit `SidebarContent` (`sidebar.tsx`) | had no caller — **deleted** (the app sidebar scrolls in `<Scroll>`s) |
+| ui-kit detent sheet body (`detent-sheet.tsx`) | on leaving full, `scrollToTop` (an announced navigation) on it and every scroller inside — **owned** |
+| ui-kit `ScrollArea`: version history, quick find, command palette, Ultimate Guitar import | none — **owned**; now one native scroller (base-ui's custom thumb wrote the viewport's offset from outside it, which the owner put back) |
+| ui-kit Select's list (base-ui `Select.List`) | base-ui's own: the selected option over the trigger on open, the hover scroll arrows — **not owned**: owned, the owner put each write back (opened at its end, arrows dead). Waits on an owner API for a third-party writer (task-1797540610-ycf4t1) |
 | text-editor `ContentEditable` | Lexical's own caret reveal |
 | syntax-highlight `pre` (`highlighted-code`, `code-listing`) | none |
 | adaptive-bar overflow sheet (CSS) | none |
@@ -286,11 +288,19 @@ tests, 6 `PaneScroll` / `FloatingHeaderScroll`.
 | Sonata chord progression | `scrollChildIntoView` |
 | website story CSS (`essay pre`, data-views `.sbb` `.ms` `.nsc`) | story data-views: `restoreScrollOffset` |
 
-**Blocker for the ui-kit rows**: auto-scroll imports ui-kit (the jump
-button's `Button`), and css/scroll imports ui-kit (`cn`), so no ui-kit
-scroller can be a `<Scroll>` or call `useScrollOwner` today. Owning them
-needs the owner core moved below ui-kit (a child plugin of auto-scroll, as
-`owned-mark` and `resize-anchor` are) or a declared opt-out per scroller.
+**The ui-kit rows, unblocked (task-1797538702-36e1fl).** auto-scroll
+imported ui-kit only for the jump button's `Button`; `JumpToBottomButton`
+moved to the child `auto-scroll/plugins/jump-button`, so auto-scroll
+imports nothing of ui-kit and ui-kit calls `useScrollOwner` on its own
+scrollers — inside the component, so no caller can leave one unowned, and
+no seam the app root must provide. `SidebarContent` had no caller (the app
+sidebar's lists are `<Scroll>`s the app shell draws) and is deleted;
+`ScrollArea` is one native scroller now. The Select's list is the one
+exception, above. They are not `<Scroll>`s: css/scroll
+still imports ui-kit (`cn`, `SidewaysScrollProvider`), and none of them
+keeps a reload offset (a popup reopens at its top; the sidebar's lists keep
+their own). `e2e/anchor-invariant.ts`' `popover-show-fewer` (ui-kit's
+`ui-kit/popover-scroller` exhibit) holds the panel.
 
 ### Measured before any flip
 

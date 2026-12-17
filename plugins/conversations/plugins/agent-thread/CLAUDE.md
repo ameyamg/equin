@@ -209,7 +209,6 @@ waking a hibernated agent with nothing new to show. A refused resume is a toast.
     - `primitives/css/fill` ×2
     - `primitives/css/status-dot` ×2
     - `primitives/css/ui-kit` ×2
-    - `primitives/dom/auto-scroll` ×2
     - `primitives/kept-state` ×2
     - `primitives/latest-ref` ×2
     - `primitives/slot-render` ×2
@@ -232,6 +231,8 @@ waking a hibernated agent with nothing new to show. A refused resume is a toast.
     - `primitives/css/spacing.Stack`
     - `primitives/css/spinner.Spinner`
     - `primitives/css/text.Text`
+    - `primitives/dom/auto-scroll/jump-button.JumpToBottomButton`
+    - `primitives/dom/auto-scroll.useStickyScroll`
     - `primitives/dom/in-view.useInView`
     - `primitives/icon-button.IconButton`
     - `primitives/launch.useTaskLaunch`

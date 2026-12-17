@@ -49,3 +49,42 @@ describe("firstOnScreen", () => {
     expect(firstOnScreen(scroller, null, view)).toBe(row);
   });
 });
+
+describe("layoutMotionRuns", () => {
+  /** A running, finite keyframe animation over `props` (jsdom has no Web
+   *  Animations: the effect class is stubbed for `instanceof`). */
+  class StubKeyframeEffect {
+    constructor(private readonly props: string[]) {}
+    getComputedTiming() {
+      return { iterations: 1 };
+    }
+    getKeyframes() {
+      return [Object.fromEntries(this.props.map((p) => [p, "0px"]))];
+    }
+  }
+
+  function scrollerAnimating(props: string[]): HTMLElement {
+    const el = document.createElement("div");
+    el.getAnimations = () =>
+      [
+        { playState: "running", effect: new StubKeyframeEffect(props) },
+      ] as unknown as Animation[];
+    return el;
+  }
+
+  it("counts a width tween: text re-wraps, so boxes move", async () => {
+    const g = globalThis as { KeyframeEffect?: unknown };
+    const had = g.KeyframeEffect;
+    g.KeyframeEffect = StubKeyframeEffect;
+    try {
+      const { layoutMotionRuns } = await import("../internal/owner-sight");
+      expect(layoutMotionRuns(scrollerAnimating(["width", "minWidth"]))).toBe(
+        true,
+      );
+      expect(layoutMotionRuns(scrollerAnimating(["height"]))).toBe(true);
+      expect(layoutMotionRuns(scrollerAnimating(["opacity"]))).toBe(false);
+    } finally {
+      g.KeyframeEffect = had;
+    }
+  });
+});

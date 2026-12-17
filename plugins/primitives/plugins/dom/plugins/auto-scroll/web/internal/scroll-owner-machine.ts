@@ -254,6 +254,14 @@ export type Intent<A> =
   /** The drive came to rest (no input or scroll for the settle window). */
   | { t: "settle"; sight: RestSight<A> }
   /**
+   * The held press moved past the drag threshold: a gesture, no longer an
+   * act on what it pressed — its claim ends. Held, the claim kept the pressed
+   * element still ON SCREEN as the scroller moved (`viewMoved`): a finger
+   * dragging a bottom sheet (translated) had its content written against the
+   * drag, frame after frame (task-1797538702-36e1fl).
+   */
+  | { t: "drag" }
+  /**
    * A navigation the reader asked for is about to move the scroller
    * (`reveal`, a fragment link) or re-lay-out what they look at.
    */
@@ -485,6 +493,8 @@ export function step<A>(s: OwnerState<A>, intent: Intent<A>): OwnerState<A> {
         ...capture(intent.sight, s.room, s.follow !== null),
       };
     }
+    case "drag":
+      return s.press === null ? s : { ...s, press: null };
     case "navigate":
     case "find":
       return {

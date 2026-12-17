@@ -7312,6 +7312,10 @@
       "name": "@equin/plugin-primitives-dom-auto-scroll",
       "version": "0.0.1",
     },
+    "plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/jump-button": {
+      "name": "@equin/plugin-primitives-dom-auto-scroll-jump-button",
+      "version": "0.0.1",
+    },
     "plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark": {
       "name": "@equin/plugin-primitives-dom-auto-scroll-owned-mark",
       "version": "0.0.1",
@@ -12726,6 +12730,8 @@
     "@equin/plugin-primitives-dom-audio-context": ["@equin/plugin-primitives-dom-audio-context@workspace:plugins/primitives/plugins/dom/plugins/audio-context"],
 
     "@equin/plugin-primitives-dom-auto-scroll": ["@equin/plugin-primitives-dom-auto-scroll@workspace:plugins/primitives/plugins/dom/plugins/auto-scroll"],
+
+    "@equin/plugin-primitives-dom-auto-scroll-jump-button": ["@equin/plugin-primitives-dom-auto-scroll-jump-button@workspace:plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/jump-button"],
 
     "@equin/plugin-primitives-dom-auto-scroll-owned-mark": ["@equin/plugin-primitives-dom-auto-scroll-owned-mark@workspace:plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark"],
 

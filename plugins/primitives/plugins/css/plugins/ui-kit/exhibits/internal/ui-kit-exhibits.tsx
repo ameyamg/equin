@@ -15,4 +15,13 @@ export const uiKitExhibits: Exhibit[] = [
     widths: [820, 1280],
     load: () => import("./menu-sheet"),
   }),
+  // A popover's panel as the scroller (owned by the scroll owner): Show
+  // fewer at its end drops rows above itself. Fixture rows, no writes.
+  appExhibit({
+    id: "ui-kit/popover-scroller",
+    label:
+      "A scrolling popover whose Show fewer, pressed at the end, drops the rows above it and stays put",
+    widths: [900],
+    load: () => import("./popover-scroller"),
+  }),
 ];

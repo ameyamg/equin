@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import type * as React from "react";
 
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/lib/utils";
@@ -20,6 +20,7 @@ import type { Passthrough } from "@plugins/primitives/plugins/passthrough/core";
 import { IconScopeProvider } from "@plugins/ui/plugins/icons/web";
 import { usePortalThemeScope } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/portal-theme-scope";
 import { useSizeMotion } from "@plugins/primitives/plugins/css/plugins/motion/web";
+import { useScrollOwner } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { VIEWPORT_INSETS_CLASS } from "@plugins/primitives/plugins/dom/plugins/viewport-insets/core";
 import {
   SheetTop,
@@ -229,12 +230,19 @@ export function OverlayPanel({
   // The node, for the size watch, beside the fade's and the caller's refs.
   const node = useRef<HTMLDivElement | null>(null);
   useSizeMotion(node, motion);
+  // The panel as the scroller it is (`scroll === true`), owned by the scroll
+  // owner: what the reader pressed in a popover, a menu or a dialog does not
+  // move, and the panel's offset has one writer. Not a choice of the caller:
+  // every scrolling panel is owned.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  useScrollOwner(scroll === true ? scroller : null);
   const panelRef = useCallback(
     (el: HTMLDivElement | null) => {
       // The fades measure the scroller: with a part as content that is the
       // part's body, not this box, so nothing is measured here.
       if (scroll !== "content") measureRef(el);
       node.current = el;
+      setScroller(el);
       if (typeof ref === "function") ref(el);
       else if (ref) ref.current = el;
     },
