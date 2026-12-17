@@ -746,6 +746,50 @@ describe("the browser's own scrolls the reader asked for", () => {
     expect(scroller.scrollTop).toBe(560);
   });
 
+  it("a focus() the press itself made (the editor it opened, autofocused, while content grew above the pressed toggle) does not move what was pressed", async () => {
+    top = 300;
+    renderRows(<div data-y="700" data-field="" contentEditable />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    press(row(10)); // on screen at 100
+    // The press's commit: content grows above the row, and the editor it
+    // mounted takes the focus — the browser scrolling it into view in the
+    // same task, before the owner's reconcile.
+    for (const i of ROWS)
+      if (i >= 5) row(i).dataset.y = String(Number(row(i).dataset.y) + 80);
+    content += 80;
+    row(4).style.height = "120px";
+    const field = scroller.querySelector<HTMLElement>("[data-field]")!;
+    field.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    scroller.scrollTop = 312;
+    scroller.dispatchEvent(new Event("scroll"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(row(10).getBoundingClientRect().top).toBe(100);
+  });
+
+  it("a Tab during a press claim moves the focus the reader's way: its scroll is kept", async () => {
+    top = 300;
+    renderRows(<div data-y="700" data-field="" tabIndex={0} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    press(row(10));
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
+    );
+    const field = scroller.querySelector<HTMLElement>("[data-field]")!;
+    field.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    scroller.scrollTop = 312;
+    scroller.dispatchEvent(new Event("scroll"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(scroller.scrollTop).toBe(312);
+  });
+
   it("a scroll nothing explains is still undone", async () => {
     top = 300;
     renderRows();

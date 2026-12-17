@@ -350,6 +350,11 @@ class Owner implements ScrollOwner {
    * theirs.
    */
   private pressScrolls = false;
+  /**
+   * A key went down since the last act (a press or an activation key):
+   * a focus that follows is the reader's own move (Tab), not the act's.
+   */
+  private keyedSinceAct = false;
   /** A press claim a reconcile ended, until the next frame is painted. */
   private endedClaim: {
     press: PressClaim;
@@ -447,7 +452,15 @@ class Owner implements ScrollOwner {
     const win = s.ownerDocument.defaultView;
     const onHash = () => this.onHashChange();
     win?.addEventListener("hashchange", onHash);
+    // On the window, capture: a Tab from focus outside the scroller moves
+    // focus into it too. Runs before the scroller's own activation key, so
+    // an Enter that acts clears it again.
+    const onAnyKey = () => {
+      this.keyedSinceAct = true;
+    };
+    win?.addEventListener("keydown", onAnyKey, { capture: true });
     this.stops.push(
+      () => win?.removeEventListener("keydown", onAnyKey, { capture: true }),
       () => s.removeEventListener("focusin", onFocus),
       () => win?.removeEventListener("hashchange", onHash),
       () => s.removeEventListener("scroll", onScroll),
@@ -687,10 +700,17 @@ class Owner implements ScrollOwner {
    * The focus moved inside (Tab, a `focus()`): the browser scrolls the
    * focused element into view, and that scroll is the reader's — never
    * undone, except at the end of a follower, where nothing but reader
-   * scroll input leaves the end.
+   * scroll input leaves the end — and except under a press claim: a focus
+   * then is the press's own doing (the chat its toggle opens above it
+   * focuses its editor), and the scroll that shows it would move what was
+   * pressed (decision-ask-open at 1x: the toggle 68 px down). Only while no
+   * key went down since the act: Tab is not a reader input
+   * (reader-input's SCROLL_KEYS), so a Tab during a claim is told apart
+   * here, and its focus scroll stays the reader's.
    */
   private onFocusIn(): void {
     if (this.state.position.kind === "end") return;
+    if (this.state.press !== null && !this.keyedSinceAct) return;
     this.arm();
   }
 
@@ -718,6 +738,7 @@ class Owner implements ScrollOwner {
 
   private act(el: Element, now: number, reveal: boolean): void {
     if (!this.ready) return;
+    this.keyedSinceAct = false;
     const s = this.scroller;
     // Pressed while a bounce draws the content displaced: its top read now
     // is not its layout's. Acted on once the bounce lets go.

@@ -231,6 +231,89 @@ as its anchor moving. The marker and a bouncing scroller are now marked
 Bug 2 is fixed at task 5. Bug 1 is expected fixed there too, but only task 2's
 report from the user's Chrome can confirm it.
 
+## Task 11, stage 1: where every scroller stands (2026-12-17)
+
+Task 11 lands in stages (the supervisor's plan): this inventory and
+deleting what has no caller; then the default flipped one area per push;
+then the stopgaps and compensators deleted and the guards added.
+
+### Owned today (opt-in)
+
+| Scroller | How |
+|---|---|
+| Mail's thread | `thread-reader.tsx` `<Scroll own>` |
+| Mail's Inbox | `mail-screen.tsx` `<PaneScroll own>` |
+| All Conversations | `PaneChrome ownScroll` |
+| Decisions inbox detail | `PaneChrome ownScroll` |
+| website Foundations | `WebsiteChrome ownScroll` |
+| image viewer grid | `viewer-grid.tsx` `<Scroll own>` |
+| Places tag sidebar | `tag-sidebar.tsx` `Column own` |
+| followers: transcript, agent thread, live log channel, background shell output, Flashcards ask | `<Scroll own>` (`useStickyScroll` needs it) |
+
+Everything else is unowned: 172 `<Scroll>` call sites outside exhibits and
+tests, 6 `PaneScroll` / `FloatingHeaderScroll`.
+
+### Callers of the old helpers
+
+| Helper | Callers left | Its fate |
+|---|---|---|
+| `KeepScrollAcross` | none | deleted (stage 1) |
+| `holdScrollRoom` | collapsible's fold clock (`unownedHold`), row-fold, pinned-fold | goes with the unowned fold path, last stage |
+| `KeepAnchorAcross` | data-view body (stands down when owned) | last stage, once every DataView is owned |
+| `keepInPlace` | decision-ask toggle (both homes owned: it already hands to `actOn`), side-note toggle | `actOn` at the call site once the side note's scroller is owned |
+| `keepInPlaceAfter` | masonry band (2 sites) | last stage, masonry owned |
+| `useAnchorAcrossResize` | ui-kit sidebar | last stage; see the ui-kit blocker below |
+| `restoreScrollOffset` | miller (`left`: stays, a navigation-class writer); website story data-views (a hand-written HTML mini-app: `left` on its tab strip, `top` on `.sbb` / `.nsc` — both navigations, `glideTo` / `toTop`) | `top` goes from the API; the story's two writes become navigations of a declared opt-out, or the mini-app's scrollers become `<Scroll>` |
+| `scrollChainBy` | virtual-rows (unowned windows) | stays for unowned windows until none are left |
+| `OwnScrollersBelow` | none | kept for stage 2: the per-area flip vehicle |
+| `useScrollOwner` | none | kept for stage 2: non-`<Scroll>` scrollers |
+| `cloneWithScroll` | miller column fade, desktop window snapshot | stays: it copies an offset onto a stand-in, never writes a live scroller |
+
+### Vertical scrollers not drawn by `<Scroll>`
+
+| Scroller | Writes of its own |
+|---|---|
+| ui-kit overlay panel body (`overlay-panel.tsx`) | none |
+| ui-kit `SidebarContent` (`sidebar.tsx`) | `useAnchorAcrossResize` |
+| ui-kit detent sheet body (`detent-sheet.tsx`) | `scrollTo({ top: 0 })` on leaving full |
+| ui-kit `ScrollArea` viewport (base-ui): version history, quick find, command palette, Ultimate Guitar import | none |
+| text-editor `ContentEditable` | Lexical's own caret reveal |
+| syntax-highlight `pre` (`highlighted-code`, `code-listing`) | none |
+| adaptive-bar overflow sheet (CSS) | none |
+| media player settings sheet (CSS) | none |
+| browser app start page host (`viewport.tsx`) | none |
+| Flashcards deck sections (CSS) | none |
+| Sonata chord progression | `scrollChildIntoView` |
+| website story CSS (`essay pre`, data-views `.sbb` `.ms` `.nsc`) | story data-views: `restoreScrollOffset` |
+
+**Blocker for the ui-kit rows**: auto-scroll imports ui-kit (the jump
+button's `Button`), and css/scroll imports ui-kit (`cn`), so no ui-kit
+scroller can be a `<Scroll>` or call `useScrollOwner` today. Owning them
+needs the owner core moved below ui-kit (a child plugin of auto-scroll, as
+`owned-mark` and `resize-anchor` are) or a declared opt-out per scroller.
+
+### Measured before any flip
+
+- **Detector**: no `scroll-anchor-moved` report on main since it landed
+  (2026-12-16 00:42). The report path works end to end: a scroll written
+  80 ms after a real press on the worktree build filed one. It judges only
+  a press whose scroller's offset moved: content reflowing above a pressed
+  element at a still offset is not filed (`scrollerMoved`, press-trace), so
+  quiet means no scroll writer moved what was pressed.
+- **Cost** (`auto-scroll/e2e/owner-cost.ts` on css/scroll's
+  `scroll/owner-cost` exhibits: one `<Scroll>` of 2000 drawn rows, the 60
+  above the reader — parked 680–780 px below them, checked — growing and
+  shrinking together every frame; Chromium, 2x, medians of 5, a loaded host
+  at ~19 fps): mount +9 % (noise level); 5 s of churn script 578 vs 478 ms,
+  task 1176 vs 878 ms (about +3 ms a frame); 60 wheel notches script 54 vs
+  29 ms, task 210 vs 109 ms (about +1.7 ms a notch). Not split yet: the
+  churn and wheel overheads are what to split before the heavy areas flip.
+- **A regression found by stage 1's e2e**: `decision-ask-open` at 1x red on
+  main (the toggle 68 px down, every run): the chat's editor autofocuses in
+  the toggle's commit, the owner read the browser's focus scroll as the
+  reader's and dropped the press claim. Fixed in the owner: a focus under a
+  press claim does not arm the reader window (a Tab still does, as a key).
+
 ## Risks
 
 - **A missed trigger is silent drift.** Why phase 1 keeps the browser's

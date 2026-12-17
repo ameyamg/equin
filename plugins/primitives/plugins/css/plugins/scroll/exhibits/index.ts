@@ -25,4 +25,17 @@ export default [
     widths: [900],
     load: () => import("./internal/unanchored"),
   }),
+  appExhibit({
+    id: "scroll/owner-cost",
+    label:
+      "A heavy owned scroller (2000 drawn rows, 60 changing every frame on demand): what the scroll owner costs",
+    widths: [900],
+    load: () => import("./internal/owner-cost"),
+  }),
+  appExhibit({
+    id: "scroll/owner-cost-unowned",
+    label: "The same heavy scroller, not owned: the cost baseline",
+    widths: [900],
+    load: () => import("./internal/owner-cost-unowned"),
+  }),
 ];

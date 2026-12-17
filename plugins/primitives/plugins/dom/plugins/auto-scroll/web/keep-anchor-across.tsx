@@ -105,8 +105,7 @@ interface Anchor {
  * height of a page swapped above the reader, measured: a jump of thousands of
  * px) on top of the correction made here.
  *
- * A class for the reason {@link KeepScrollAcross} is one: no hook runs before
- * React's mutations. `getSnapshotBeforeUpdate` finds the anchor and its
+ * A class because no hook runs before React's mutations. `getSnapshotBeforeUpdate` finds the anchor and its
  * offset while the old content is still in place; `componentDidUpdate`
  * re-measures it (one forced layout) and scrolls before paint. An anchor gone
  * after the commit (it was replaced) leaves the scroller alone.
