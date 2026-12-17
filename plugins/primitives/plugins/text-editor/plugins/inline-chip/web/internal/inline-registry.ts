@@ -95,6 +95,10 @@ export interface InlineChipContribution {
   pattern: RegExp;
   surfaces: readonly ChipSurface[];
   modelText: ChipModelText;
+  /** See {@link inlineChip}'s `sentOnly`. */
+  sentOnly: boolean;
+  /** See {@link inlineChip}'s `spansLines`. */
+  spansLines: boolean;
   component: ComponentType<{
     content: string;
     attrs: Record<string, string>;
@@ -134,8 +138,29 @@ export function inlineChip(spec: {
   pattern: RegExp;
   surfaces: readonly ChipSurface[];
   modelText: ChipModelText;
+  /**
+   * The token is the code's, added to the ONE turn it is sent with (a spoken
+   * turn's note to the agent) — never something the person wrote. A turn's
+   * text handed back to a draft (`draftFromSentTurn`: Stop's rewound text)
+   * drops it, so it never rides on a later, typed turn. Default false.
+   */
+  sentOnly?: boolean;
+  /**
+   * The token's text holds newlines (a tag whose body is a note or an
+   * outline): it is scanned over the whole text, never line by line
+   * (token-extension's `spansLines`). Transcript only — the page editor scans
+   * per line. Default false.
+   */
+  spansLines?: boolean;
   component: ComponentType<{ content: string; attrs: Record<string, string> }>;
 }): InlineChipContribution {
+  if (spec.spansLines && spec.surfaces.includes("document")) {
+    // No flaw: the page's blocks are lines, so a token spanning them has no
+    // node there.
+    throw new Error(
+      `[inline-chip] "${spec.id}" spans lines and declares the "document" surface: a page block is one line, so it can only be a transcript chip.`,
+    );
+  }
   const existing = chips.find((c) => c.id === spec.id);
   if (existing) {
     throw new Error(
@@ -150,6 +175,8 @@ export function inlineChip(spec: {
     pattern: spec.pattern,
     surfaces: spec.surfaces,
     modelText: spec.modelText,
+    sentOnly: spec.sentOnly ?? false,
+    spansLines: spec.spansLines ?? false,
     component: spec.component,
   };
   chips.push(chip);
@@ -168,6 +195,11 @@ export function inlineChips(
   surface: ChipSurface,
 ): readonly InlineChipContribution[] {
   return chips.filter((c) => c.surfaces.includes(surface));
+}
+
+/** The patterns of every chip declared `sentOnly`, read at call time. */
+export function sentOnlyPatterns(): readonly RegExp[] {
+  return chips.filter((c) => c.sentOnly).map((c) => c.pattern);
 }
 
 /**

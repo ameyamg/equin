@@ -13,7 +13,7 @@ import { createKeyedMutex } from "@plugins/packages/plugins/keyed-mutex/core";
 import { databaseForkedAt } from "@plugins/database/plugins/fork-point/server";
 import { isOwnConversation } from "./conversation-ownership";
 import type { ConversationRuntimeId } from "@plugins/conversations/plugins/runtime-catalog/core";
-import type { PartialMessage } from "../../core";
+import type { LiveEffort, PartialMessage } from "../../core";
 
 export type { Turn };
 
@@ -226,6 +226,19 @@ export interface ConversationRuntime {
     server: string,
   ): Promise<"reconnected" | "not-running" | "unsupported">;
   /**
+   * Change how much the running agent thinks, from its next request on,
+   * without a restart: `level` a thinking level, or `"as-launched"` — back to
+   * the level the agent was started with. Ultracode, when the launch had it,
+   * stays on either way. Lasts for this agent process: a relaunch starts at
+   * the launch's level again. `not-running` when no agent runs,
+   * `unsupported` when the running one cannot be asked; throws when it was
+   * asked and failed.
+   */
+  setEffort(
+    conversationId: string,
+    level: LiveEffort,
+  ): Promise<"applied" | "not-running" | "unsupported">;
+  /**
    * The Claude account the conversation's running agent signs in as — whose
    * credit or quota what it spends now is drawn from (the usage sync files
    * each newly counted cost under it). `null` when no agent runs, or when the
@@ -424,6 +437,19 @@ export async function interruptConversation(id: string): Promise<void> {
   await withTerminal(id, async () => {
     await (await conversationRuntime(id)).runtime.interrupt(id);
   });
+}
+
+/**
+ * {@link ConversationRuntime.setEffort} for `id`'s runtime, or null when no
+ * such conversation exists.
+ */
+export async function setConversationLiveEffort(
+  id: string,
+  level: LiveEffort,
+): Promise<"applied" | "not-running" | "unsupported" | null> {
+  const row = await getConversationRuntime(id);
+  if (!row) return null;
+  return Runtime.get(row.runtime).setEffort(id, level);
 }
 
 export async function waitUntilReady(

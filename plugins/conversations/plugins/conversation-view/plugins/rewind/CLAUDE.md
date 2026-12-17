@@ -129,6 +129,7 @@ rename throws before anything has changed.
     - `primitives/css/spacing.Stack`
     - `primitives/launch.useLaunchConversation`
     - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
+    - `primitives/text-editor/inline-chip.draftFromSentTurn`
     - `shell/notifications.Toast`
     - `shell/notifications.useToast`
   - Exports (types): `RewindMode`

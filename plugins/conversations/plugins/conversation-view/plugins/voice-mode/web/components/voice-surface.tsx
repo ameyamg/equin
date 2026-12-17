@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { SPEECH_VOICES } from "@plugins/media/plugins/speech/core";
+import type { SpeechSetup } from "@plugins/media/plugins/speech/web";
 import {
   Button,
   DropdownMenu,
@@ -23,15 +24,23 @@ import { spokenPart, type VoiceMode } from "../internal/use-voice-mode";
 import "./voice-wave.css";
 
 const keyboardIcon = symbol("keyboard");
-const speakerIcon = symbol("volume-up");
-const mutedIcon = symbol("volume-off");
+const micIcon = symbol("mic");
+const micOffIcon = symbol("mic-off");
+const checkIcon = symbol("check");
 const closeIcon = symbol("close");
 const downloadIcon = symbol("download");
 const chevronIcon = symbol("expand-more");
 
 /** Whose voice the surface shows, and what it does: the wave's look. */
 export type VoiceTone =
-  "ready" | "speaking" | "working" | "waiting" | "muted" | "warn";
+  | "listening"
+  | "you"
+  | "hold"
+  | "speaking"
+  | "working"
+  | "waiting"
+  | "muted"
+  | "warn";
 
 /** Why replies cannot be read aloud in this conversation at all. */
 export type VoiceBlocked = "no-stream" | "no-machine" | null;
@@ -92,10 +101,21 @@ export function voiceLine(
       caption: <Soft>{session.message}</Soft>,
     };
   }
+  const ear = mode.listening.session;
+  if (ear.kind === "error") {
+    return {
+      tone: "warn",
+      who: "Not listening",
+      caption: <Soft>{ear.message}</Soft>,
+    };
+  }
   if (
     session.kind === "idle" ||
     session.kind === "starting" ||
-    session.kind === "warming"
+    session.kind === "warming" ||
+    ear.kind === "idle" ||
+    ear.kind === "starting" ||
+    ear.kind === "warming"
   ) {
     return {
       tone: "working",
@@ -103,7 +123,8 @@ export function voiceLine(
       caption: <Soft>Warming up the voice</Soft>,
     };
   }
-  if (mode.muted) return { tone: "muted", who: "Muted", caption: null };
+  if (mode.listening.muted)
+    return { tone: "muted", who: "Muted", caption: null };
   const now = session.kind === "ready" ? session.now : null;
   if (now) {
     const said = spokenPart(now);
@@ -138,6 +159,37 @@ export function voiceLine(
       ),
     };
   }
+  const { phase, heard } = mode.listening;
+  if (phase === "holding") {
+    return {
+      tone: "hold",
+      who: "You",
+      caption: (
+        <>
+          {heard}{" "}
+          <span data-voice-dots="" aria-label="still listening">
+            <i />
+            <i />
+            <i />
+          </span>
+        </>
+      ),
+    };
+  }
+  if ((phase === "hearing" || phase === "settling") && heard) {
+    // The last word is still being made out: faint until it settles.
+    const cut = heard.lastIndexOf(" ") + 1;
+    return {
+      tone: "you",
+      who: "You",
+      caption: (
+        <>
+          {heard.slice(0, cut)}
+          <Soft>{heard.slice(cut)}</Soft>
+        </>
+      ),
+    };
+  }
   if (conversation.working) {
     return {
       tone: "working",
@@ -147,13 +199,7 @@ export function voiceLine(
       ) : null,
     };
   }
-  return {
-    tone: "ready",
-    who: "Voice on",
-    caption: (
-      <Soft>Replies are read aloud as they come. Type or dictate to talk.</Soft>
-    ),
-  };
+  return { tone: "listening", who: "Listening", caption: null };
 }
 
 function Soft({ children }: { children: ReactNode }) {
@@ -209,18 +255,21 @@ export function VoiceSurface({
         />
         <VoicePicker mode={mode} />
         <Fill />
-        {mode.session.kind === "error" && (
+        {(mode.session.kind === "error" ||
+          mode.listening.session.kind === "error") && (
           <Button variant="outline" onClick={mode.begin}>
             Restart voice
           </Button>
         )}
         <IconButton
-          icon={mode.muted ? mutedIcon : speakerIcon}
-          label={mode.muted ? "Unmute" : "Mute"}
-          tooltip={mode.muted ? "Unmute" : "Mute"}
-          aria-pressed={mode.muted}
-          onClick={mode.toggleMute}
-          className={mode.muted ? "text-warning bg-warning/10" : undefined}
+          icon={mode.listening.muted ? micOffIcon : micIcon}
+          label={mode.listening.muted ? "Unmute" : "Mute"}
+          tooltip={mode.listening.muted ? "Unmute" : "Mute"}
+          aria-pressed={mode.listening.muted}
+          onClick={mode.listening.toggleMute}
+          className={
+            mode.listening.muted ? "text-warning bg-warning/10" : undefined
+          }
         />
         <Button variant="outline" onClick={onEnd}>
           <Icon icon={closeIcon} />
@@ -292,17 +341,8 @@ function VoiceSetup({ mode, onEnd }: { mode: VoiceMode; onEnd: () => void }) {
       <ComposerLine>
         <Text variant="label">Voice mode runs on this computer</Text>
       </ComposerLine>
-      <ComposerLine>
-        <Icon icon={downloadIcon} />
-        <Fill>
-          <Text variant="body" tone="subtle">
-            Voice · {language}
-          </Text>
-        </Fill>
-        <Text variant="code" tone="muted">
-          {setup.kind === "absent" ? setup.sizeHint : ""}
-        </Text>
-      </ComposerLine>
+      <SetupRow label="Dictation" setup={mode.setups.ear} />
+      <SetupRow label={`Voice · ${language}`} setup={mode.setups.voice} />
       <ComposerActions>
         <Fill>
           <Text variant="caption" tone="faint">
@@ -328,6 +368,24 @@ function VoiceSetup({ mode, onEnd }: { mode: VoiceMode; onEnd: () => void }) {
         )}
       </ComposerActions>
     </ComposerBox>
+  );
+}
+
+/** One engine of the setup: installed, or what it downloads. */
+function SetupRow({ label, setup }: { label: string; setup: SpeechSetup }) {
+  const ready = setup.kind === "ready";
+  return (
+    <ComposerLine>
+      <Icon icon={ready ? checkIcon : downloadIcon} />
+      <Fill>
+        <Text variant="body" tone="subtle">
+          {label}
+        </Text>
+      </Fill>
+      <Text variant="code" tone="muted">
+        {ready ? "installed" : setup.kind === "absent" ? setup.sizeHint : ""}
+      </Text>
+    </ComposerLine>
   );
 }
 

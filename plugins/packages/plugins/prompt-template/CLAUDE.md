@@ -9,6 +9,7 @@
   - Imported by:
     - `apps/image-studio/thread`
     - `config_v2/prompts`
+    - `conversations/conversation-view/voice-mode`
     - `hints/ask`
     - `tasks/automations`
     - `tasks/background-supervisors/pane`

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LiveEffortSchema, type LiveEffort } from "@plugins/conversations/core";
 import type { BootStep } from "@plugins/framework/plugins/server-core/core";
 import { awakeClock } from "@plugins/packages/plugins/deadline/core";
 import type {
@@ -668,6 +669,23 @@ async function sendTurn(id: string, turn: OutgoingTurn): Promise<void> {
   // The agent queued it; the ledger confirms it on the `turn_started` event.
 }
 
+/**
+ * The launch's `--effort` value as a live level: null (the model's default)
+ * when it was launched without one. A value the CLI would not take is a
+ * broken options file, not a level to guess.
+ */
+function launchEffortLevel(
+  effort: string | null,
+): Exclude<LiveEffort, "as-launched"> | null {
+  if (effort === null) return null;
+  const level = LiveEffortSchema.exclude(["as-launched"]).safeParse(effort);
+  if (!level.success)
+    throw new Error(
+      `SDK agent: launch effort ${JSON.stringify(effort)} is not a level`,
+    );
+  return level.data;
+}
+
 export const sdkRuntime: ConversationRuntime = {
   id: "sdk",
 
@@ -873,6 +891,27 @@ export const sdkRuntime: ConversationRuntime = {
       if (!(await helloAgent(id)).mcpReconnect) return "unsupported";
       await commandAgent(id, { type: "reconnectMcp", server }, z.undefined());
       return "reconnected";
+    } catch (err) {
+      if (err instanceof AgentNotRunningError) return "not-running";
+      throw err;
+    }
+  },
+
+  async setEffort(id: string, level: LiveEffort) {
+    try {
+      // An agent started before the command existed keeps its launch level
+      // until its next relaunch.
+      if (!(await helloAgent(id)).effortLive) return "unsupported";
+      const launch = await readAgentOptions(id);
+      const ultracode = launch.settings.ultracode === true;
+      const effortLevel =
+        level === "as-launched" ? launchEffortLevel(launch.effort) : level;
+      await commandAgent(
+        id,
+        { type: "setEffort", effortLevel, ultracode },
+        z.undefined(),
+      );
+      return "applied";
     } catch (err) {
       if (err instanceof AgentNotRunningError) return "not-running";
       throw err;

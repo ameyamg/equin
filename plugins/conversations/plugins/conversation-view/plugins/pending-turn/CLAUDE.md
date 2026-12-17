@@ -201,6 +201,7 @@ render (`reports/turn-unconfirmed`).
     - `conversations/conversation-view/prompt-templates`
     - `conversations/conversation-view/push-and-exit`
     - `conversations/conversation-view/status`
+    - `conversations/conversation-view/voice-mode`
     - `conversations/conversations-view/data-view`
 - Exemptions:
   - Exempts itself from: `turn-send-safety/no-adhoc-turn-send` — `web/internal/delivery.ts` (sanctioned)

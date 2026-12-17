@@ -48,6 +48,8 @@ export {
   retryConversationTurn,
   withdrawConversationTurn,
   interruptConversationTurn,
+  setConversationEffort,
+  LiveEffortSchema,
   stopConversation,
   listConversationTurns,
   CreateConversationBodySchema,
@@ -56,6 +58,7 @@ export {
   DeleteConversationQuerySchema,
 } from "./endpoints";
 export type {
+  LiveEffort,
   CreateConversationBody,
   PostTurnBody,
   ListTurnsQuery,

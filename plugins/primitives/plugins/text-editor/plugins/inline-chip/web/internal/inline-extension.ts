@@ -15,6 +15,10 @@ import { inlineChipWebNode } from "./inline-chip-node";
  * per-chip Lexical wiring — and why there is exactly one node type to register
  * however many chips exist.
  *
+ * `spansLines`: the chips whose token holds newlines (`inlineChip`'s
+ * `spansLines`), as their own extension — scanned over the whole text, the
+ * rest per line. A host that scans per line (the page) asks for the default.
+ *
  * `null` when no chip declared this surface: there is nothing to match, so
  * registering the extension would only add an empty alternation.
  *
@@ -24,8 +28,9 @@ import { inlineChipWebNode } from "./inline-chip-node";
  */
 export function inlineChipExtension(
   surface: ChipSurface,
+  spansLines = false,
 ): InlineTokenExtension | null {
-  const chips = inlineChips(surface);
+  const chips = inlineChips(surface).filter((c) => c.spansLines === spansLines);
   if (chips.length === 0) return null;
   // Each source wrapped non-capturing; the node only ever reads m[0], so inner
   // capture groups and per-pattern lookarounds are preserved.
@@ -34,8 +39,9 @@ export function inlineChipExtension(
     "g",
   );
   return tokenExtension({
-    id: `inline-chip-${surface}`,
+    id: `inline-chip-${surface}${spansLines ? "-lines" : ""}`,
     pattern: union,
     node: inlineChipWebNode,
+    spansLines,
   });
 }

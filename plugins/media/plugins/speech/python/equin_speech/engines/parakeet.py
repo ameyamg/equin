@@ -42,6 +42,15 @@ LEFT_CONTEXT = 125
 RIGHT_CONTEXT = 25
 #: Encoder frames before the next word the decoder resumes at.
 BLANK_MARGIN = 6
+#: Encoder frames (≈ 4 s) after the last settled word past which the stream
+#: is between utterances: the next words are decoded as a new one, as a
+#: session's first are — the window keeps at most this much quiet, and the
+#: decoder starts afresh. Before, nothing was heard after a pause longer
+#: than the window's LEFT_CONTEXT (measured: a sentence after a 12 s or 40 s
+#: pause lost, after 8 s kept — voice mode waits that long while the agent
+#: works). Both halves are needed: a fresh decoder over 10 s of silence, or
+#: a short window with the old decoder state, still heard nothing.
+QUIET_CONTEXT = 50
 #: Silence a settle or finish decodes the draft against, so the last frames
 #: reach the encoder.
 SETTLE_PAD_SAMPLES = 16_000 // 2
@@ -254,6 +263,8 @@ class Stream:
         relative to it)."""
         import mlx.core as mx
 
+        if self._between_utterances():
+            self._last_token, self._hidden = None, None
         mel = self._mel.push(pcm)
         self._frames = np.concatenate((self._frames, mel))
         sub = self._sub
@@ -307,9 +318,18 @@ class Stream:
         self._trim()
         return first, settled
 
+    def _between_utterances(self) -> bool:
+        """The last settled word lies more than QUIET_CONTEXT back, and no
+        word waits as a draft (a sentence's closing "." can stay one for
+        seconds: decoded afresh, it was lost)."""
+        return not self._draft and self._after_last < self._settled - QUIET_CONTEXT
+
     def _trim(self) -> None:
-        """Drop the frames older than LEFT_CONTEXT before the settle point."""
-        start = max(0, self._settled - LEFT_CONTEXT) * self._sub
+        """Drop the frames older than LEFT_CONTEXT before the settle point —
+        QUIET_CONTEXT between utterances. Never back: dropped frames do not
+        return when a word settles again."""
+        keep = QUIET_CONTEXT if self._between_utterances() else LEFT_CONTEXT
+        start = max(self._start, max(0, self._settled - keep) * self._sub)
         self._frames = self._frames[start - self._start :]
         self._start = start
 

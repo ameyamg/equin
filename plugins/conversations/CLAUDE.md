@@ -235,6 +235,7 @@ is the pure `planConversationUpdate` (`plan-update.ts`).
     - `POST /api/conversations/:id/turns/:turnId/withdraw`
     - `POST /api/conversations/:id/interrupt`
     - `POST /api/conversations/:id/stop`
+    - `POST /api/conversations/:id/effort`
 - Core:
   - Uses:
     - `config_v2.defineConfig`
@@ -261,6 +262,7 @@ is the pure `planConversationUpdate` (`plan-update.ts`).
     - `CutRefusal`
     - `DeleteConversationQuery`
     - `ListTurnsQuery`
+    - `LiveEffort`
     - `PartialBlock`
     - `PartialMessage`
     - `PostTurnBody`
@@ -296,6 +298,7 @@ is the pure `planConversationUpdate` (`plan-update.ts`).
     - `listConversations`
     - `listConversationTurns`
     - `ListTurnsQuerySchema`
+    - `LiveEffortSchema`
     - `PartialBlockSchema`
     - `PartialMessageSchema`
     - `postConversationTurn`
@@ -307,6 +310,7 @@ is the pure `planConversationUpdate` (`plan-update.ts`).
     - `RewindOutcomeSchema`
     - `RewindPreviewSchema`
     - `RewindRefusalSchema`
+    - `setConversationEffort`
     - `stopConversation`
     - `STUCK_TURN_WAITING_FOR`
     - `SYSTEM_CATEGORY_ID`

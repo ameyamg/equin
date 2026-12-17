@@ -1,23 +1,33 @@
 /**
- * Voice mode says a streamed reply sentence by sentence — never the reply on
- * screen when it turned on, never code or a table, each sentence once.
+ * Voice mode, end to end over a scripted conversation: a spoken turn is sent
+ * once, ending intact and with its `<voice-mode>` note; an utterance ending
+ * on a filler is held, not sent; the reply is said sentence by sentence —
+ * never the reply on screen when it turned on, never code or a table, each
+ * sentence once — and an open question is said with its options.
  *
  * Drives the `voice-mode/scripted` exhibit (a scripted partial message, no
- * agent) with the speech host STUBBED: the page's speak socket
- * (`/ws/media/speech`, a per-tab one-shot socket, so `routeWebSocket` sees
- * it) is answered here — `warming`, `ready`, and for each `say` a
- * `started`, 80 ms of silence and `spoken`. Every `say` is recorded and
- * compared with what the reply should say.
+ * agent) with the speech host STUBBED: the page's speech sockets
+ * (`/ws/media/speech`, per-tab one-shot sockets, so `routeWebSocket` sees
+ * them) are answered here.
+ * - speak: `warming`, `ready`, and for each `say` a `started`, 80 ms of
+ *   silence and `spoken`. Every `say` is recorded.
+ * - transcribe: `warming`, `ready`, then the script's own `partial` /
+ *   `final` words; each `settle` is answered with the draft made final and
+ *   `settled`, as the engine does. The microphone is the harness's scripted
+ *   one: it carries voice while the script's words are said, then silence —
+ *   the pause that ends a turn is the voice's.
  *
- * Needs the voice set up on this machine (the exhibit's setup reads the real
- * dependency states); the host itself is never started.
+ * Needs dictation and the voice set up on this machine (the exhibit's setup
+ * reads the real dependency states); the host itself is never started.
  *
  * Usage:
  *   ./equin run plugins/conversations/plugins/conversation-view/plugins/voice-mode/e2e/scripted-reply.ts [--headed]
  */
 
+import type { WebSocketRoute } from "playwright";
 import {
   boot,
+  fakeMicSpeaks,
   pathUrl,
   report,
   withBrowser,
@@ -32,9 +42,9 @@ export const e2e = {
   run: "auto",
 } satisfies E2eScript;
 
-const r = report("voice mode · a streamed reply is said sentence by sentence");
+const r = report("voice mode · a spoken turn is sent, its reply said");
 
-/** The exhibit's state line ("Session: … · setup: …"), its marker. */
+/** The exhibit's state line ("Session: … · ear: … · turn: … · setup: …"), its marker. */
 const STATE = "text=/^Session: /";
 const SAMPLE_RATE = 24_000;
 /** 80 ms of mono s16le silence: one frame, as the host sends. */
@@ -47,77 +57,181 @@ const EXPECTED = [
   "Should I push it?",
 ];
 
-await withBrowser(async ({ session }) => {
-  const { page } = await session({ viewport: { width: 1000, height: 900 } });
+await withBrowser(
+  async ({ session }) => {
+    const { page } = await session({ viewport: { width: 1000, height: 900 } });
 
-  const says: string[] = [];
-  let opens = 0;
-  await page.routeWebSocket(/\/ws\/media\/speech/, (ws) => {
-    ws.onMessage((message) => {
-      if (typeof message !== "string") return;
-      const m = JSON.parse(message) as {
-        t: string;
-        id?: string;
-        text?: string;
-        capability?: string;
-      };
-      if (m.t === "open") {
-        opens += 1;
-        ws.send(JSON.stringify({ t: "warming" }));
-        ws.send(JSON.stringify({ t: "ready", sampleRate: SAMPLE_RATE }));
-      } else if (m.t === "say" && m.id !== undefined && m.text !== undefined) {
-        says.push(m.text);
-        ws.send(JSON.stringify({ t: "started", id: m.id }));
-        ws.send(FRAME);
-        ws.send(JSON.stringify({ t: "spoken", id: m.id }));
-      } else if (m.t === "stop") {
-        ws.send(JSON.stringify({ t: "stopped" }));
-      } else if (m.t === "finish") {
-        ws.send(JSON.stringify({ t: "done" }));
-      }
+    const says: string[] = [];
+    const opens: string[] = [];
+    let ear: WebSocketRoute | null = null;
+    /** The engine's draft: made final by the next settle. */
+    let draft = "";
+    let settles = 0;
+    await page.routeWebSocket(/\/ws\/media\/speech/, (ws) => {
+      ws.onMessage((message) => {
+        if (typeof message !== "string") return; // microphone audio
+        const m = JSON.parse(message) as {
+          t: string;
+          id?: string;
+          text?: string;
+          capability?: string;
+        };
+        if (m.t === "open") {
+          opens.push(m.capability ?? "?");
+          ws.send(JSON.stringify({ t: "warming" }));
+          if (m.capability === "transcribe") {
+            ear = ws;
+            ws.send(JSON.stringify({ t: "ready" }));
+          } else {
+            ws.send(JSON.stringify({ t: "ready", sampleRate: SAMPLE_RATE }));
+          }
+        } else if (m.t === "settle") {
+          settles += 1;
+          if (draft) ws.send(JSON.stringify({ t: "final", text: draft }));
+          draft = "";
+          ws.send(JSON.stringify({ t: "settled" }));
+        } else if (
+          m.t === "say" &&
+          m.id !== undefined &&
+          m.text !== undefined
+        ) {
+          says.push(m.text);
+          ws.send(JSON.stringify({ t: "started", id: m.id }));
+          ws.send(FRAME);
+          ws.send(JSON.stringify({ t: "spoken", id: m.id }));
+        } else if (m.t === "stop") {
+          ws.send(JSON.stringify({ t: "stopped" }));
+        } else if (m.t === "finish") {
+          ws.send(JSON.stringify({ t: "done" }));
+        }
+      });
     });
-  });
+    /** Words as the engine reports them: a draft growing, then its first part final. */
+    const hear = async (words: string[], finalAfter: number): Promise<void> => {
+      if (ear === null) throw new Error("no transcribe session is open");
+      let said = "";
+      // The voice first: an engine's draft always trails it.
+      await fakeMicSpeaks(page, true);
+      await page.waitForTimeout(300);
+      for (const [i, w] of words.entries()) {
+        said = said ? `${said} ${w}` : w;
+        if (i + 1 === finalAfter) {
+          ear.send(JSON.stringify({ t: "final", text: said }));
+          said = "";
+          ear.send(JSON.stringify({ t: "partial", text: "" }));
+        } else {
+          ear.send(JSON.stringify({ t: "partial", text: said }));
+        }
+        draft = said;
+        await page.waitForTimeout(150);
+      }
+      await fakeMicSpeaks(page, false);
+    };
 
-  await boot(page, pathUrl("/debug/exhibit/voice-mode/scripted"), {
-    marker: STATE,
-  });
-  const state = page.locator(STATE).first();
-  const button = (name: string) =>
-    page.getByRole("button", { name, exact: true });
+    await boot(page, pathUrl("/debug/exhibit/voice-mode/scripted"), {
+      marker: STATE,
+    });
+    const state = page.locator(STATE).first();
+    const sent = page.locator("[data-sent-turn]");
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
 
-  await button("Turn on").click();
-  const ready = await waitFor(
-    async () => (await state.innerText()).startsWith("Session: ready"),
-    (v) => v,
-    { timeoutMs: 15_000 },
-  );
-  r.ok(
-    "the voice opens (setup ready, session ready)",
-    ready.ok,
-    await state.innerText(),
-  );
-  r.eq("one speak session opened", opens, 1);
+    await button("Turn on").click();
+    const ready = await waitFor(
+      async () => await state.innerText(),
+      (t) => t.startsWith("Session: ready · ear: listening"),
+      { timeoutMs: 15_000 },
+    );
+    r.ok(
+      "the voice and the microphone open",
+      ready.ok,
+      await state.innerText(),
+    );
+    r.eq("one speak and one transcribe session", opens.sort(), [
+      "speak",
+      "transcribe",
+    ]);
 
-  await button("Stream a reply").click();
-  const settled = await waitFor(
-    async () => says.length,
-    (n) => n >= EXPECTED.length,
-    { timeoutMs: 15_000 },
-  );
-  // Let a late duplicate show, if any.
-  await page.waitForTimeout(1000);
-  r.ok("every sentence reached the voice", settled.ok, says.join(" | "));
-  r.eq("the sentences said, in order, once each", says, EXPECTED);
-  r.ok(
-    "the reply on screen at turn-on was never said",
-    !says.some((s) => s.includes("already on screen")),
-    says.join(" | "),
-  );
-  r.ok(
-    "no code or table was said",
-    !says.some((s) => /never|\|/.test(s)),
-    says.join(" | "),
-  );
-});
+    // ── A held utterance: ends on a filler, never sent ──────────────────
+    await hear(["Run", "the", "build,", "and", "so"], 3);
+    const held = await waitFor(
+      async () => await state.innerText(),
+      (t) => t.includes("turn: holding"),
+      { timeoutMs: 5_000 },
+    );
+    r.ok(
+      "an utterance ending on 'and so' is held",
+      held.ok,
+      await state.innerText(),
+    );
+    await page.waitForTimeout(1500);
+    r.eq("…and not sent", await sent.count(), 0);
+
+    // ── It goes on, and ends: sent once, the ending intact ─────────────
+    const settlesBefore = settles;
+    await hear(["check", "the", "logs", "please."], 2);
+    const one = await waitFor(
+      async () => await sent.count(),
+      (n) => n >= 1,
+      { timeoutMs: 5_000 },
+    );
+    r.ok("the turn is sent after the pause", one.ok);
+    r.ok(
+      "a pause asked the engine to settle",
+      settles > settlesBefore,
+      `${settles} settles`,
+    );
+    await page.waitForTimeout(1500);
+    r.eq("sent once", await sent.count(), 1);
+    const text = await sent.first().innerText();
+    r.ok(
+      "the held words and the ending, settled, are the turn's words",
+      text.startsWith("Run the build, and so check the logs please."),
+      text.slice(0, 80),
+    );
+    r.ok(
+      "the turn carries one <voice-mode> note in English",
+      (text.match(/<voice-mode language="en">/g) ?? []).length === 1 &&
+        text.includes("Talk as on the phone") &&
+        text.trimEnd().endsWith("</voice-mode>"),
+      text.slice(text.indexOf("<voice-mode"), text.indexOf("<voice-mode") + 80),
+    );
+
+    // ── The reply streams in answer, and is said ────────────────────────
+    const said = await waitFor(
+      async () => says.length,
+      (n) => n >= EXPECTED.length,
+      { timeoutMs: 15_000 },
+    );
+    await page.waitForTimeout(1000);
+    r.ok("every sentence reached the voice", said.ok, says.join(" | "));
+    r.eq("the sentences said, in order, once each", says, EXPECTED);
+    r.ok(
+      "the reply on screen at turn-on was never said",
+      !says.some((s) => s.includes("already on screen")),
+      says.join(" | "),
+    );
+    r.ok(
+      "no code or table was said",
+      !says.some((s) => /never|\|/.test(s)),
+      says.join(" | "),
+    );
+
+    // ── A question: said, then its options ──────────────────────────────
+    await button("Ask a question").click();
+    const asked = await waitFor(
+      async () => says.length,
+      (n) => n >= EXPECTED.length + 2,
+      { timeoutMs: 5_000 },
+    );
+    await page.waitForTimeout(500);
+    r.ok("the question was said", asked.ok, says.join(" | "));
+    r.eq("the question, then its options, once", says.slice(EXPECTED.length), [
+      "Should I push it now?",
+      "Push now or Wait?",
+    ]);
+  },
+  { microphone: "scripted" },
+);
 
 await r.finish();

@@ -20,12 +20,6 @@
     background 0.2s;
 }
 
-[data-voice-wave][data-voice-tone="ready"] {
-  color: var(--muted-foreground);
-}
-[data-voice-wave][data-voice-tone="ready"] i {
-  animation: voice-breathe 2.4s ease-in-out infinite;
-}
 [data-voice-wave][data-voice-tone="speaking"] {
   color: var(--primary);
 }
@@ -102,6 +96,56 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-voice-wave] i {
+    animation: none !important;
+  }
+}
+
+/* The user's voice: "you" talks like the agent's wave, in the text colour;
+   "hold" breathes — they have paused before the end of their turn. */
+[data-voice-wave][data-voice-tone="listening"] {
+  color: var(--muted-foreground);
+}
+[data-voice-wave][data-voice-tone="listening"] i {
+  animation: voice-breathe 2.4s ease-in-out infinite;
+}
+[data-voice-wave][data-voice-tone="you"] {
+  color: var(--foreground);
+}
+[data-voice-wave][data-voice-tone="you"] i {
+  animation: voice-talk 0.9s ease-in-out infinite;
+}
+[data-voice-wave][data-voice-tone="hold"] {
+  color: var(--foreground);
+}
+[data-voice-wave][data-voice-tone="hold"] i {
+  height: 5px;
+  animation: voice-breathe 1.6s ease-in-out infinite;
+}
+
+/* Still listening: three dots after a held turn's words, spaced by the
+   inline-flex gap (never a margin). */
+[data-voice-dots] {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+}
+[data-voice-dots] i {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--muted-foreground);
+  vertical-align: middle;
+  animation: voice-dot 1.2s ease-in-out infinite;
+}
+[data-voice-dots] i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+[data-voice-dots] i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-voice-dots] i {
     animation: none !important;
   }
 }

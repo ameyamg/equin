@@ -738,6 +738,7 @@ async function run(cmd: AgentCommand): Promise<unknown> {
         stream: true,
         turnIds: true,
         mcpReconnect: true,
+        effortLive: true,
       };
       return reply;
     }
@@ -763,6 +764,11 @@ async function run(cmd: AgentCommand): Promise<unknown> {
       return session.rewindFiles(cmd.userMessageId);
     case "reconnectMcp":
       return session.reconnectMcpServer(cmd.server);
+    case "setEffort":
+      return session.applyFlagSettings({
+        effortLevel: cmd.effortLevel,
+        ultracode: cmd.ultracode,
+      });
     case "shutdown":
       setTimeout(() => shutdown("shutdown command"), 0);
       return;

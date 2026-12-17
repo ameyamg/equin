@@ -4,8 +4,11 @@ import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Part } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { renderPrompt } from "@plugins/packages/plugins/prompt-template/core";
+import { formatSpokenTurn, VOICE_NOTE_TEMPLATE } from "../../core";
 import {
   useVoiceMode,
+  type OpenQuestion,
   type VoiceFeed,
 } from "../../web/internal/use-voice-mode";
 import { VoiceSurface, voiceLine } from "../../web/components/voice-surface";
@@ -34,6 +37,18 @@ const SECOND = `| a | b |
 
 The fix is one line. Should I <go>push it</go>?`;
 
+/** The question the agent asks (Ask a question). */
+const QUESTION: OpenQuestion = {
+  toolUseId: "toolu_question",
+  questions: [
+    {
+      question: "Should I push it now?",
+      options: [{ label: "Push now" }, { label: "Wait" }],
+      multiSelect: false,
+    },
+  ],
+};
+
 const STEP = 9;
 const EVERY_MS = 50;
 
@@ -46,9 +61,33 @@ export default function ScriptedVoiceMode() {
   const [on, setOn] = useState(false);
   const [value, setValue] = useState<PartialMessage | null>(HELD);
   const [streaming, setStreaming] = useState(false);
+  const [sent, setSent] = useState<readonly string[]>([]);
+  const [questions, setQuestions] = useState<readonly OpenQuestion[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const feed: VoiceFeed = { kind: "ready", value };
-  const mode = useVoiceMode({ conversationId: "exhibit", on, feed });
+  // A spoken turn is "sent" here (no agent): recorded with its note, as the
+  // takeover sends it, and the scripted reply streams in answer.
+  const mode = useVoiceMode({
+    conversationId: "exhibit",
+    on,
+    feed,
+    questions,
+    onTurn(turn, voice) {
+      const note = renderPrompt(VOICE_NOTE_TEMPLATE, {
+        language: "English",
+        voiceGender: voice.gender,
+      });
+      if (!note.ok) throw new Error("the default voice note does not render");
+      setSent((all) => [
+        ...all,
+        formatSpokenTurn(turn.text, {
+          text: note.text,
+          language: voice.language,
+        }),
+      ]);
+      stream();
+    },
+  });
 
   function turnOn(): void {
     setOn(true);
@@ -56,6 +95,7 @@ export default function ScriptedVoiceMode() {
   }
 
   function stream(): void {
+    if (timer.current !== null) return;
     const whole = FIRST.length + SECOND.length;
     let shown = 0;
     setStreaming(true);
@@ -112,10 +152,23 @@ export default function ScriptedVoiceMode() {
           <Button variant="outline" onClick={stream} disabled={!on}>
             Stream a reply
           </Button>
+          <Button
+            variant="outline"
+            onClick={() => setQuestions([QUESTION])}
+            disabled={!on}
+          >
+            Ask a question
+          </Button>
         </Stack>
         <Text variant="caption" tone="muted">
-          Session: {mode.session.kind} · setup: {mode.setup.kind}
+          Session: {mode.session.kind} · ear: {mode.listening.session.kind} ·
+          turn: {mode.listening.phase} · setup: {mode.setup.kind}
         </Text>
+        {sent.map((text, i) => (
+          <Text key={i} as="pre" variant="code" data-sent-turn="">
+            {text}
+          </Text>
+        ))}
         {on ? (
           <VoiceSurface
             mode={mode}

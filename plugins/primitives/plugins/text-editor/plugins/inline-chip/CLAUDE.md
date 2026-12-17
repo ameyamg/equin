@@ -155,6 +155,27 @@ the module registry is the pre-copy original.
 is the point where the token's characters stop being on screen — so copying a
 rendered chip out of a read surface puts the token back on the clipboard.
 
+### `sentOnly` — a token the code adds to one turn
+
+A chip declared `sentOnly: true` (Ask equin's `<page-context>`, voice mode's
+`<voice-mode>`) is a token the CODE appends to the turn it sends — never
+something the user wrote. Where a sent turn's text goes back into a draft (a
+Stop handing the turn back: the conversation composer, Push & Exit; Rewind
+to here / Fork from here),
+`draftFromSentTurn(text)` drops every such token, so it can never ride along
+on a later typed turn. Any new place that turns a sent turn back into a draft
+uses it.
+
+### `spansLines` — a token whose body holds newlines
+
+Chips are matched line by line, so a tag whose body is a note or an outline
+(`<page-context>`, `<voice-mode>`) showed in the bubble as its raw text. A
+chip declared `spansLines: true` joins a second union family
+(`inlineChipExtension(surface, true)`, id `inline-chip-transcript-lines`),
+scanned over the whole text first (token-extension's `spansLines`); both feed
+the one chip node. Transcript only: a page block is one line, so declaring
+`"document"` with it throws.
+
 ## Referents inside a live value
 
 `InlineTokenReferentSource` carries `resolve` (for text a model reads) and
@@ -185,7 +206,7 @@ might show one.
 
 ## Plugin reference
 
-- Description: Inline chips for every text surface: inlineChip() declares one (a self-certifying pattern, the surfaces it belongs on, and the component that renders it) and records it in a module registry; one generic Lexical node renders any declared chip, and inlineChipExtension(surface) hands a Lexical host that surface's chips as a single token extension. renderInlineChip(token) is the one rendering of a matched token, inside its own error boundary. Server-side referents of inline tokens: chip families contribute InlineTokenReferentSource (their chip's pattern, a resolve to the referent's title, and how a live value reads it — followed by id through a served lookup, untracked for a file, or not-in-text for a transcript-only chip), and expandInlineTokenReferents rewrites a text's tokens as `<kind id title/>` so a model reads what the chip shows instead of an opaque id; inlineTokensAsLiveText replaces them with the bare title inside a live value, reading only the referent rows its inlineTokenReferentFollows followed.
+- Description: Inline chips for every text surface: inlineChip() declares one (a self-certifying pattern, the surfaces it belongs on, and the component that renders it) and records it in a module registry; one generic Lexical node renders any declared chip, and inlineChipExtension(surface) hands a Lexical host that surface's chips as a single token extension. renderInlineChip(token) is the one rendering of a matched token, inside its own error boundary. A chip declared sentOnly (a token the code adds to the one turn it is sent with) is dropped by draftFromSentTurn(text), the one way a sent turn's text becomes a draft again (Stop's rewound text). Server-side referents of inline tokens: chip families contribute InlineTokenReferentSource (their chip's pattern, a resolve to the referent's title, and how a live value reads it — followed by id through a served lookup, untracked for a file, or not-in-text for a transcript-only chip), and expandInlineTokenReferents rewrites a text's tokens as `<kind id title/>` so a model reads what the chip shows instead of an opaque id; inlineTokensAsLiveText replaces them with the bare title inside a live value, reading only the referent rows its inlineTokenReferentFollows followed.
 - Web:
   - Slots: `InlineChip.Tag`
   - Slot contributors:
@@ -202,6 +223,7 @@ might show one.
     - `InlineChip.Tag` ← `active-data.task-link`
     - `InlineChip.Tag` ← `apps.image-studio.image-chip`
     - `InlineChip.Tag` ← `apps.mail.thread-chip`
+    - `InlineChip.Tag` ← `conversations.conversation-view.voice-mode`
     - `InlineChip.Tag` ← `hints.ask`
     - `InlineChip.Tag` ← `primitives.ui-context.element-picker`
     - `InlineChip.Tag` ← `tasks.decisions.inbox`
@@ -216,6 +238,7 @@ might show one.
     - `ChipSurface`
     - `InlineChipContribution`
   - Exports (values):
+    - `draftFromSentTurn`
     - `inlineChip`
     - `InlineChip`
     - `inlineChipExtension`
@@ -237,6 +260,10 @@ might show one.
     - `active-data/page-chips`
     - `active-data/song`
     - `active-data/task-link`
+    - `conversations/agent-thread`
+    - `conversations/conversation-view/push-and-exit`
+    - `conversations/conversation-view/rewind`
+    - `conversations/conversation-view/voice-mode`
     - `conversations/runtime-sdk`
     - `hints/ask`
     - `page/inline-page-link`

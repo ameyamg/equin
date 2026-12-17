@@ -13,14 +13,17 @@ import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
  * - `rest` — the field at rest (`input`), its focus ring shown on focus within;
  * - `drop` — a file is dragged over it (`primary`);
  * - `active` — something is live in it (a voice talking: the accent, faint);
+ * - `user` — the person is the one live in it (their words being heard: the
+ *   text colour, faint);
  * - `attention` — what it holds needs a look (a reply it could not read aloud).
  */
-export type ComposerBoxEdge = "rest" | "drop" | "active" | "attention";
+export type ComposerBoxEdge = "rest" | "drop" | "active" | "user" | "attention";
 
 const EDGE: Record<ComposerBoxEdge, string> = {
   rest: "border-input",
   drop: "border-primary",
   active: "border-primary/40",
+  user: "border-foreground/30",
   attention: "border-warning/45",
 };
 

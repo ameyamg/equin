@@ -48,6 +48,7 @@ import {
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/core";
 import { describeBootStall } from "./boot-diagnosis";
 import { withSteadyCaret } from "./steady-caret";
+import { installFakeMicrophone, type FakeMicrophone } from "./fake-microphone";
 
 export const DEFAULT_VIEWPORT = { width: 1400, height: 900 } as const;
 
@@ -106,6 +107,15 @@ export interface BrowserOptions {
    * `steady-caret.ts`.
    */
   steadyCaret?: boolean;
+  /**
+   * A fake microphone: every audio `getUserMedia` of a session's pages is
+   * answered, with no prompt and no device: silent until the script says the
+   * user speaks (`"scripted"`, `fakeMicSpeaks`), or a WAV file played once
+   * from that call on, then silence (`{ wav }`: 16-bit PCM, any rate) —
+   * `fake-microphone.ts`. For a script that drives speech
+   * input; not available with `--attach` (the agent browser has a real one).
+   */
+  microphone?: FakeMicrophone;
 }
 
 export interface Session {
@@ -286,9 +296,13 @@ export async function withBrowser<T>(
   // drains the teardown it left registered, so a teardown error is reported
   // after it rather than instead of it.
   try {
+    if (opts.microphone !== undefined && arg("attach") !== undefined)
+      usage(
+        "this script needs a fake microphone (withBrowser microphone), which --attach's agent browser does not have.",
+      );
     return await (opts.steadyCaret
-      ? withSteadyCaret(() => runBrowser(fn))
-      : runBrowser(fn));
+      ? withSteadyCaret(() => runBrowser(fn, opts.microphone))
+      : runBrowser(fn, opts.microphone));
   } catch (err) {
     // After `withSteadyCaret` has put the caret back: `failRun` exits.
     return await (err instanceof TeardownError
@@ -330,7 +344,10 @@ async function runWithTeardown<T>(
   return result;
 }
 
-async function runBrowser<T>(fn: (h: Harness) => Promise<T>): Promise<T> {
+async function runBrowser<T>(
+  fn: (h: Harness) => Promise<T>,
+  microphone: FakeMicrophone | undefined,
+): Promise<T> {
   // PROVE THE DEPLOY FIRST — before the repair below, not after it, and that
   // order is the highest-value half of this whole check. `repairAgentWrites`
   // POSTs to the RESOLVED ORIGIN, so while the target was derived from a
@@ -450,6 +467,8 @@ async function runBrowser<T>(fn: (h: Harness) => Promise<T>): Promise<T> {
               opts.appColorScheme,
             );
           }
+          if (microphone !== undefined)
+            await installFakeMicrophone(context, microphone);
           // Before the first page, so every page is filmed from its first paint.
           recorder?.attach(context);
           // Before the first page, so every page is tracked from its first

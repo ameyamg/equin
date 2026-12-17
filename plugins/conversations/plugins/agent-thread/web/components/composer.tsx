@@ -1,3 +1,4 @@
+import { draftFromSentTurn } from "@plugins/primitives/plugins/text-editor/plugins/inline-chip/web";
 import { useCallback, useRef, type MutableRefObject } from "react";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
@@ -8,7 +9,6 @@ import {
 } from "@plugins/primitives/plugins/text-editor/web";
 import {
   EMPTY_PROMPT,
-  storedPrompt,
   writtenPrompt,
   type PromptMarkdown,
 } from "@plugins/primitives/plugins/text-editor/core";
@@ -180,7 +180,7 @@ export function ThreadComposer({
   });
   const stop = useEndpointMutation(stopConversation, {
     onSuccess: (data) => {
-      if (data.rewindText) setDraft(storedPrompt(data.rewindText));
+      if (data.rewindText) setDraft(draftFromSentTurn(data.rewindText));
       // Stopped, but the agent did not come back as Stop meant it to.
       if (data.relaunchFailure !== null)
         toast({

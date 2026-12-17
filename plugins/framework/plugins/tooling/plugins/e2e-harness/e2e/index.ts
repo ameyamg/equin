@@ -54,6 +54,8 @@ export type { CpuLoad, CpuLoadOptions } from "./cpu-load";
 export type { Report } from "./report";
 export { TOAST, TOAST_STRIP, clearToasts } from "./toasts";
 export { stallRoute } from "./stall";
+export { fakeMicSpeaks } from "./fake-microphone";
+export type { FakeMicrophone } from "./fake-microphone";
 export type { StalledRoute, StallRouteOptions } from "./stall";
 export { snap, DEFAULT_SNAP_TIMEOUT_MS } from "./shots";
 export type { SnapResult } from "./shots";

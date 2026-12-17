@@ -1,7 +1,7 @@
+import { draftFromSentTurn } from "@plugins/primitives/plugins/text-editor/plugins/inline-chip/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
   EMPTY_PROMPT,
-  storedPrompt,
   writtenPrompt,
 } from "@plugins/primitives/plugins/text-editor/core";
 import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -370,7 +370,7 @@ export function PushAndExitButton(_: PromptEditorActionProps) {
             const data = machineValue(
               await fetchEndpoint(stopConversation, { id: convId }),
             );
-            if (data.rewindText) setDraft(storedPrompt(data.rewindText));
+            if (data.rewindText) setDraft(draftFromSentTurn(data.rewindText));
             // Stopped, but the agent did not come back as Stop meant it to:
             // say so, with what became of the message.
             if (data.relaunchFailure === null) return;

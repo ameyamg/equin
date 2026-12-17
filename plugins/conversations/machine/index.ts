@@ -2,6 +2,7 @@ import type { MachinePluginDefinition } from "@plugins/framework/plugins/server-
 import { partialMessageServed } from "./internal/partial-message";
 import { handleCreate } from "./internal/handle-create";
 import { handleInterrupt } from "./internal/handle-interrupt";
+import { handleSetEffort } from "./internal/handle-set-effort";
 import { handlePostTurn } from "./internal/handle-post-turn";
 import { handleRetryTurn } from "./internal/handle-retry-turn";
 import { handleStop } from "./internal/handle-stop";
@@ -11,13 +12,14 @@ import {
   interruptConversationTurn,
   postConversationTurn,
   retryConversationTurn,
+  setConversationEffort,
   stopConversation,
   withdrawConversationTurn,
 } from "../core/endpoints";
 
 export default {
   description:
-    "The conversations domain's desktop half: the conversations.partial-message live value — the text the agent is writing, held in memory while a page watches, from the conversation's runtime (watchPartial). And the endpoints that drive an agent, each declared needsMachine: launching a conversation, sending a turn (and retrying or withdrawing a failed one), interrupting the running turn so a queued message starts now, and stopping it.",
+    "The conversations domain's desktop half: the conversations.partial-message live value — the text the agent is writing, held in memory while a page watches, from the conversation's runtime (watchPartial). And the endpoints that drive an agent, each declared needsMachine: launching a conversation, sending a turn (and retrying or withdrawing a failed one), interrupting the running turn so a queued message starts now, changing how much the running agent thinks (live, without a restart), and stopping it.",
   httpRoutes: {
     [createConversation.route]: handleCreate,
     [postConversationTurn.route]: handlePostTurn,
@@ -25,6 +27,7 @@ export default {
     [withdrawConversationTurn.route]: handleWithdrawTurn,
     [interruptConversationTurn.route]: handleInterrupt,
     [stopConversation.route]: handleStop,
+    [setConversationEffort.route]: handleSetEffort,
   },
   contributions: [...partialMessageServed.declare],
 } satisfies MachinePluginDefinition;

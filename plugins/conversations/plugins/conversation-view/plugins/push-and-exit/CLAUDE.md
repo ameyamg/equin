@@ -14,7 +14,7 @@
     - `Hints.Hint` "push-and-exit.exit"
     - `Hints.Hint` "push-and-exit.go"
     - `Hints.Hint` "push-and-exit.push-and-exit"
-  - Uses: 37 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 38 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations/conversation-view/pending-turn` ×5
     - `conversations/conversation-view` ×3
     - `hints` ×3
@@ -33,6 +33,7 @@
     - `ids.IdKinds`
     - `network/live/live-state.combineResources`
     - `primitives/latest-ref.useLatestRef`
+    - `primitives/text-editor/inline-chip.draftFromSentTurn`
     - `ui/icons.Icon`
 - Server:
   - Contributes:

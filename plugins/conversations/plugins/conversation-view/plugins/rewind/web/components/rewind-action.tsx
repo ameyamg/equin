@@ -5,6 +5,7 @@ import {
 import type { JsonlEvent } from "@plugins/conversations/plugins/transcript-source/core";
 import { conversationPane } from "@plugins/conversations/plugins/conversation-view/web";
 import { useSetConversationPromptDraft } from "@plugins/conversations/plugins/conversation-view/plugins/prompt-input/web";
+import { draftFromSentTurn } from "@plugins/primitives/plugins/text-editor/plugins/inline-chip/web";
 import { useGoBackToMessage, type RewindMode } from "../hooks/use-go-back";
 import type { IconRef } from "@plugins/ui/plugins/icons/core";
 import { symbol } from "@plugins/ui/plugins/icons/core";
@@ -30,7 +31,10 @@ function useGoBackAction(
   const { available, busy, run } = useGoBackToMessage({
     convId,
     uuid: event.kind === "user-text" ? event.uuid : undefined,
-    onBack: setConversationPromptDraft,
+    // The message as the user wrote it: a token the code added to the turn
+    // (`sentOnly`) does not come back with it.
+    onBack: (id, text) =>
+      setConversationPromptDraft(id, draftFromSentTurn(text)),
   });
 
   if (!available) return null;

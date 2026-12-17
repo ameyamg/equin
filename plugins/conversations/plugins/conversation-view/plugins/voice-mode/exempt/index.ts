@@ -6,6 +6,6 @@ export default [
     paths: ["e2e/scripted-reply.ts"],
     kind: "sanctioned",
     reason:
-      "Stands in for the local speech host, a machine daemon (MLX on Apple Silicon) the test must not depend on: the page's one-shot speak socket is answered by the script so the sentences reaching `say` can be recorded. No live read is intercepted and no failure is staged, so nothing files a report.",
+      "Stands in for the local speech host, a machine daemon (MLX on Apple Silicon) the test must not depend on: the page's one-shot speech sockets are answered by the script — the sentences reaching `say` recorded, the words a transcribe session reports scripted — so the turn sent and the reply said can be checked. No live read is intercepted and no failure is staged, so nothing files a report.",
   },
 ] satisfies Exemptions;

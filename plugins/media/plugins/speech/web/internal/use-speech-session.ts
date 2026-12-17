@@ -73,6 +73,19 @@ interface PendingSettle {
 export class SpeechSettleAbandonedError extends Error {}
 
 /**
+ * The level (RMS, full scale 1) above which a captured frame carries voice:
+ * about −40 dBFS, over a quiet room's noise floor (−50 to −60) and under
+ * speech at a laptop's microphone (−30 to −15).
+ */
+export const VOICE_RMS = 0.01;
+
+function rms(samples: Float32Array): number {
+  let sum = 0;
+  for (const v of samples) sum += v * v;
+  return samples.length === 0 ? 0 : Math.sqrt(sum / samples.length);
+}
+
+/**
  * One speech-to-text session against the local speech host: `start()` opens
  * the microphone and the session, every settled piece of text is handed to
  * `onFinal`, `stop()` closes the microphone and waits for the last words.
@@ -85,6 +98,20 @@ export class SpeechSettleAbandonedError extends Error {}
 export function useSpeechSession(opts: {
   engine: string;
   onFinal: (text: string) => void;
+  /**
+   * While true, the microphone reaches the host as silence: the session, its
+   * clock and its pending words go on (silence settles them), but nothing
+   * said meanwhile is heard — a muted mic, or a voice playing that the mic
+   * must not take for the user. Read per audio frame.
+   */
+  muted?: boolean;
+  /**
+   * Called for each captured frame that carries voice — its RMS above
+   * {@link VOICE_RMS} — never while `muted`. For a caller that decides a
+   * pause ends a turn: the engine's draft trails the voice by a second or
+   * two, so a pause in the TEXT is no pause in the speech.
+   */
+  onVoice?: () => void;
 }): {
   state: SpeechSessionState;
   start: () => void;
@@ -222,7 +249,12 @@ export function useSpeechSession(opts: {
     const node = new AudioWorkletNode(context, CAPTURE_PROCESSOR);
     node.port.onmessage = (e: MessageEvent<Float32Array>) => {
       if (generation !== generationRef.current) return;
-      ws.current?.send(encoder.encode(e.data).buffer as ArrayBuffer);
+      const pcm = encoder.encode(e.data);
+      // Silence of the same length, so the host's clock runs on.
+      if (optsRef.current.muted) pcm.fill(0);
+      else if (optsRef.current.onVoice && rms(e.data) > VOICE_RMS)
+        optsRef.current.onVoice();
+      ws.current?.send(pcm.buffer as ArrayBuffer);
     };
     context.createMediaStreamSource(stream).connect(node);
     // Pulled by the destination so it runs; it writes no output (silence).

@@ -164,6 +164,36 @@ export const interruptConversationTurn = defineEndpoint({
   needsMachine: { feature: "Sending a queued message now" },
 });
 
+/**
+ * How much a running agent thinks, set live: a thinking level, or
+ * `as-launched` — back to the level it was started with.
+ */
+export const LiveEffortSchema = z.enum([
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+  "as-launched",
+]);
+export type LiveEffort = z.infer<typeof LiveEffortSchema>;
+
+/**
+ * Change how much the running agent thinks from its next request on, without
+ * a restart (voice mode lowers it while the user talks). Lasts for the
+ * agent's process; ultracode, when launched with it, stays on. `outcome`:
+ * `applied`, `not-running` (no agent: the next starts at its launch level),
+ * or `unsupported` (a runtime or an agent that cannot be asked).
+ */
+export const setConversationEffort = defineEndpoint({
+  route: "POST /api/conversations/:id/effort",
+  body: z.object({ level: LiveEffortSchema }),
+  response: z.object({
+    outcome: z.enum(["applied", "not-running", "unsupported"]),
+  }),
+  needsMachine: { feature: "Changing an agent's thinking level" },
+});
+
 export const stopConversation = defineEndpoint({
   route: "POST /api/conversations/:id/stop",
   response: z.object({

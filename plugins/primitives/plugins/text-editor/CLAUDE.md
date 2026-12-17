@@ -218,9 +218,9 @@ replaces it with real text through the one insert, as one undoable step.
     - `ui/tokens/type-scale --font-size-body`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-body`
-  - Imported by: 26 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 27 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×11
-    - `primitives` ×5
+    - `primitives` ×6
     - `tasks` ×5
     - `active-data` ×2
     - `apps/website/improve`

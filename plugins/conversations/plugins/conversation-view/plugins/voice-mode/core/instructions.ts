@@ -1,0 +1,35 @@
+import type { PromptVariable } from "@plugins/packages/plugins/prompt-template/core";
+
+/**
+ * What a spoken turn's note is filled with (`{{name}}`), for the person
+ * editing it in Settings → Config → Voice mode.
+ */
+export const VOICE_NOTE_VARIABLES = [
+  {
+    name: "language",
+    description:
+      "the language the reply is spoken in — the voice's (English today), whatever language the user spoke",
+  },
+  {
+    name: "voiceGender",
+    description:
+      "the voice's grammatical gender (male or female), for languages that mark it",
+  },
+] as const satisfies readonly PromptVariable[];
+
+/**
+ * The note added to every spoken turn, the default of
+ * `voiceModeConfig.instructions`: the user is listening — talk as on the
+ * phone. Its wording is the user's (2026-12-17); the rhythm rule is stage 0's
+ * measurement of the voice (three dots and dashes pause reliably, a full stop
+ * inside a sentence only sometimes).
+ */
+export const VOICE_NOTE_TEMPLATE = `The user said this out loud, in voice mode, and is listening to your reply: it is read aloud to them as you write it. Talk as on the phone.
+
+- Short sentences. No lists, no markdown, no code read aloud.
+- One idea per reply, then give the floor back. Put written detail on screen only when it is needed there (a diff, a table) or asked for.
+- Never repeat a piece of information word for word: it is heard at once.
+- Punctuation sets the rhythm: with this voice, "..." and dashes pause reliably, a full stop does not always.
+- Before a tool call that may take a while, say a short line first ("I'm looking at that"), so the user never hears silence.
+- Answer in {{language}}, whatever language the user spoke.
+- The voice is {{voiceGender}}: where {{language}} marks grammatical gender, speak as a {{voiceGender}} speaker.`;

@@ -439,3 +439,52 @@ detector on the final text; nothing to get from the engine.
 - **Thinking**: voice mode can set effort live (new agent command), not only
   recommend a low-effort conversation.
 - **Language**: needs a text-language detector; Parakeet gives no language.
+
+## Stage 4 — as built (2026-12-18)
+
+The user talks: turns are hands-free, a note on every spoken turn tells the agent how to talk, thinking drops to `low` while voice mode is on, and questions are spoken.
+
+**Hands-free turns.**
+- The microphone opens with the voice, in the same press.
+- The end of a turn is the pure reducer `listen` (voice-mode `core/turn-end.ts`). The input is a pause of 800 ms with no *voice*: a captured frame whose RMS is over `VOICE_RMS` = 0.01 (`useSpeechSession`'s new `onVoice`).
+- On that pause the engine is asked to `settle`, so the ending is kept.
+- A turn ending on a filler or an open word (`UNFINISHED_ENDINGS`, en + fr, every list checked because Parakeet names no language) is held and drawn with dots. A held turn has no timeout.
+- Timing the pause on the text did not work: the draft trails the voice by 1–2 s, so turns were cut in the middle of a sentence ("What is it?").
+
+**Never the agent's voice.** While the voice plays, and 300 ms after it, the microphone reaches the engine as silence (`muted`). The surface's mute is the microphone's mute, the same silence. Words heard with no voice under them are dropped and logged: in near-silence Parakeet makes up "Thank you.", "Mm-hmm." and ".".
+
+**The note.**
+- A `<voice-mode language="…">` token is appended to the turn. Its body is the Settings → Config → Voice mode → Instructions prompt field, with variables `{{language}}` and `{{voiceGender}}`.
+- In the transcript it is drawn as a "Spoken" chip.
+- The chip is `sentOnly`: `draftFromSentTurn` drops it wherever a sent turn goes back to a draft (Stop, Rewind / Fork, Push & Exit), so it never rides on a typed turn.
+- Inline chips gain `spansLines`: the token's body holds blank lines, and chips were matched line by line. Ask equin's `<page-context>` had the same problem.
+
+**Thinking.**
+- Live effort works. The runtime-sdk agent gains a `setEffort` command (the SDK's `applyFlagSettings`), announced in its hello by `effortLive`. The endpoint is `POST /api/conversations/:id/effort`.
+- Voice mode sets `low` on, and on off sets `as-launched` (ultracode kept).
+- An agent started before this change answers `unsupported` and keeps its level.
+
+**Questions.** A held AskUserQuestion is said once per tool call: the question, then its option labels. The spoken answer is an ordinary turn; the question is withdrawn as for any typed reply.
+
+**Speech host fix.** Parakeet heard nothing after a pause of 12 s or more (8 s was fine), which a voice session hits all the time. Between utterances the stream now keeps only 4 s of left context and resets its decoder state (`QUIET_CONTEXT`). Both halves are needed.
+
+**Measured on the build** (Sonnet, a fake microphone playing `say` WAVs, conv-1797547574-lzjky8):
+- "What makes a good unit test, and so … How do I keep one fast?" was held through "and so" and sent once, whole.
+- Reply length:
+  - spoken reply: 80 words, 9 sentences, no list or code;
+  - typed control: 413 words, with lists and markdown;
+  - in an earlier spoken run: 72 words, 6 sentences.
+- AskUserQuestion: "Should I use tabs or spaces for indentation?" then "Spaces or Tabs?" were said. The spoken answer "Spaces." was heard as "Caesars" (one word, right after the voice stopped).
+- A rule added in Settings ("Start every reply with the exact word Roger") was followed on the next spoken turn: "Roger. Why do programmers prefer dark mode…".
+- Timings (`logs/voice-mode.jsonl`):
+  - end of speech → turn sent: 908–1298 ms (800 ms pause plus the settle);
+  - turn sent → first token: 632–1097 ms;
+  - first sentence handed → heard: 40–78 ms.
+
+**For the interruption stage.**
+- The microphone is deaf while the voice plays and for 300 ms after. Talking over the agent needs echo cancellation or a reference-signal gate, not the mute.
+- An answer said right as the voice ends is clipped, which is likely how "Spaces" became "Caesars".
+- `VOICE_RMS` is one fixed threshold: a loud room holds the pause open. It is not adaptive.
+- A held turn waits forever.
+- Language is guessed from no signal.
+- A settle in the middle of a sentence can change a nearby word (older than stage 4). Voice mode only settles after a pause.

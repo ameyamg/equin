@@ -17,24 +17,33 @@ import { renderInlineChip } from "./render-inline-chip";
 // `"transcript"` is the surface of text addressed to an agent. The page
 // editor asks for `"document"` (through active-data's bridge) and gets a
 // different union.
-let cached: { source: string; family: TokenFamily } | null = null;
+//
+// Two families: the chips whose token is one line, and those whose token spans
+// lines (scanned over the whole text). Both feed the one chip node.
+const cached = new Map<boolean, { source: string; family: TokenFamily }>();
 
-registerTokenFamilySource(() => {
-  const extension = inlineChipExtension("transcript");
-  if (!extension) return [];
+function chipFamily(spansLines: boolean): TokenFamily | null {
+  const extension = inlineChipExtension("transcript", spansLines);
+  if (!extension) return null;
   // Stable while the union is: a host derives per family by identity.
-  if (cached?.source !== extension.pattern.source) {
-    cached = {
-      source: extension.pattern.source,
-      family: {
-        extension,
-        read: {
-          kind: "token",
-          layout: "inline",
-          render: (_match, token) => renderInlineChip(token),
-        },
-      },
-    };
-  }
-  return [cached.family];
-}, subscribeInlineChips);
+  const hit = cached.get(spansLines);
+  if (hit?.source === extension.pattern.source) return hit.family;
+  const family: TokenFamily = {
+    extension,
+    read: {
+      kind: "token",
+      layout: "inline",
+      render: (_match, token) => renderInlineChip(token),
+    },
+  };
+  cached.set(spansLines, { source: extension.pattern.source, family });
+  return family;
+}
+
+registerTokenFamilySource(
+  () =>
+    [chipFamily(false), chipFamily(true)].filter(
+      (f): f is TokenFamily => f !== null,
+    ),
+  subscribeInlineChips,
+);

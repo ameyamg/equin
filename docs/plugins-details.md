@@ -23361,8 +23361,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`config_v2`** — Reactive useConfig hook for reading typed JSONC config in the browser. Typed JSONC config handles for server plugins: the registry over the user-layer store (the ConfigStore host service) and the committed layer (ConfigGitLayer), its live values and the scope routes.
   - Web:
     - Slots: `ConfigV2.WebRegister`
-    - Slot contributors: 122 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×122
+    - Slot contributors: 123 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×123
     - Uses:
       - `infra/endpoints.useEndpointMutation`
       - `network/live.useLive`
@@ -23636,9 +23636,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 186 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+    - Imported by: 187 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
       - `apps` ×57
-      - `conversations` ×18
+      - `conversations` ×19
       - `debug` ×18
       - `tasks` ×14
       - `backup` ×12
@@ -24009,6 +24009,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `apps/image-studio/thread`
           - `conversations/conversation-view/push-and-exit/capabilities`
+          - `conversations/conversation-view/voice-mode`
           - `conversations/workspace/repo`
           - `conversations/workspace/repo/project-runs`
           - `hints/ask`
@@ -24294,6 +24295,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `POST /api/conversations/:id/turns/:turnId/withdraw`
       - `POST /api/conversations/:id/interrupt`
       - `POST /api/conversations/:id/stop`
+      - `POST /api/conversations/:id/effort`
   - Core:
     - Uses:
       - `config_v2.defineConfig`
@@ -24320,6 +24322,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `CutRefusal`
       - `DeleteConversationQuery`
       - `ListTurnsQuery`
+      - `LiveEffort`
       - `PartialBlock`
       - `PartialMessage`
       - `PostTurnBody`
@@ -24355,6 +24358,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `listConversations`
       - `listConversationTurns`
       - `ListTurnsQuerySchema`
+      - `LiveEffortSchema`
       - `PartialBlockSchema`
       - `PartialMessageSchema`
       - `postConversationTurn`
@@ -24366,6 +24370,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `RewindOutcomeSchema`
       - `RewindPreviewSchema`
       - `RewindRefusalSchema`
+      - `setConversationEffort`
       - `stopConversation`
       - `STUCK_TURN_WAITING_FOR`
       - `SYSTEM_CATEGORY_ID`
@@ -24431,7 +24436,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `AgentThreadSlots.StepLabel` "TodoWrite" → `TodoWriteStepLabel`
           - `AgentThreadSlots.StepLabel` "AskUserQuestion" → `AskUserQuestionStepLabel`
           - `AgentThreadSlots.StepLabel` "^(Agent|Task)$" → `AgentStepLabel`
-        - Uses: 79 symbols — full list in [`plugins/conversations/plugins/agent-thread/REFERENCE.md`](../plugins/conversations/plugins/agent-thread/REFERENCE.md)
+        - Uses: 80 symbols — full list in [`plugins/conversations/plugins/agent-thread/REFERENCE.md`](../plugins/conversations/plugins/agent-thread/REFERENCE.md)
           - `conversations/conversation-view/pending-turn` ×10
           - `network/live/live-state` ×7
           - `primitives/collapsible` ×5
@@ -24472,6 +24477,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/link-gesture.linkProps`
           - `primitives/loading.Loading`
           - `primitives/pane.useOpenPane`
+          - `primitives/text-editor/inline-chip.draftFromSentTurn`
           - `ui/icons.Icon`
         - Exports (types):
           - `AgentThreadProps`
@@ -29109,6 +29115,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/prompt-templates`
               - `conversations/conversation-view/push-and-exit`
               - `conversations/conversation-view/status`
+              - `conversations/conversation-view/voice-mode`
               - `conversations/conversations-view/data-view`
           - Exemptions:
             - Exempts itself from: `turn-send-safety/no-adhoc-turn-send` — `web/internal/delivery.ts` (sanctioned)
@@ -29210,7 +29217,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Hints.Hint` "push-and-exit.exit"
               - `Hints.Hint` "push-and-exit.go"
               - `Hints.Hint` "push-and-exit.push-and-exit"
-            - Uses: 37 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/push-and-exit/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/push-and-exit/REFERENCE.md)
+            - Uses: 38 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/push-and-exit/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/push-and-exit/REFERENCE.md)
               - `conversations/conversation-view/pending-turn` ×5
               - `conversations/conversation-view` ×3
               - `hints` ×3
@@ -29229,6 +29236,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ids.IdKinds`
               - `network/live/live-state.combineResources`
               - `primitives/latest-ref.useLatestRef`
+              - `primitives/text-editor/inline-chip.draftFromSentTurn`
               - `ui/icons.Icon`
           - Server:
             - Contributes:
@@ -29492,6 +29500,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.Stack`
               - `primitives/launch.useLaunchConversation`
               - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
+              - `primitives/text-editor/inline-chip.draftFromSentTurn`
               - `shell/notifications.Toast`
               - `shell/notifications.useToast`
             - Exports (types): `RewindMode`
@@ -29775,39 +29784,73 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/pending-turn`
               - `tasks/decisions`
               - `tasks/decisions/answer-echo`
-        - **`voice-mode`** — Voice mode on a conversation, output stage: a wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps reading). Each reply the main agent writes from then on is said sentence by sentence as it streams (conversationPartialMessage → speakableSentences → the local speech host), never the reply already on screen and never twice; the reply in the transcript is bright up to the word being said; a reply that cannot be said (a runtime that does not stream, a lost tail) says so. Mute, the voice picker and End on the surface.
+        - **`voice-mode`** — Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause — the engine's draft settled first so the ending is intact, an ending on a filler ('uh', 'and so', 'euh') held as unfinished — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The agent's voice never reaches the microphone as a turn (deaf while it plays). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
           - Web:
             - Contributes:
               - `PromptEditorSlots.FloatingAction` → `VoiceModeEntry`
               - `Conversation.PromptTakeover` → `VoiceModeTakeover`
-            - Uses: 31 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
+              - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
+              - `ConfigV2.WebRegister` "config"
+            - Uses: 43 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
               - `primitives/css/ui-kit` ×8
+              - `media/speech` ×7
               - `conversations/conversation-view` ×4
-              - `media/speech` ×4
               - `primitives/text-editor` ×3
+              - `config_v2` ×2
               - `conversations/conversation-view/jsonl-viewer/assistant-text` ×2
+              - `primitives/latest-ref` ×2
+              - `primitives/text-editor/inline-chip` ×2
+              - `conversations/conversation-view/pending-turn.useSendConversationTurn`
               - `conversations.useLiveConversation`
+              - `infra/endpoints.useEndpointMutation`
               - `network/live/live-state.foldResource`
               - `network/live.useLive`
+              - `primitives/css/badge.Badge`
               - `primitives/css/fill.Fill`
+              - `primitives/css/rigid.rigidClass`
               - `primitives/css/text.Text`
               - `primitives/icon-button.IconButton`
-              - `primitives/latest-ref.useLatestRef`
               - `primitives/log-channels.clientLog`
               - `primitives/prompt-editor.PromptEditorSlots`
               - `ui/icons.Icon`
+          - Server:
+            - Contributes: `ConfigV2.Register` "config"
+            - Uses: `config_v2.ConfigV2`
           - Core:
-            - Uses: `media/speech.speakableSentences`
+            - Uses:
+              - `config_v2.defineConfig`
+              - `config_v2/prompts.promptField`
+              - `media/speech.speakableSentences`
             - Exports (types):
+              - `ListenAction`
+              - `ListenEvent`
+              - `ListenPhase`
+              - `ListenState`
               - `LostTail`
               - `ReadBlock`
               - `ReaderState`
               - `ReaderStep`
               - `ReadingMessage`
+              - `SpokenQuestion`
               - `Utterance`
             - Exports (values):
+              - `END_OF_TURN_PAUSE_MS`
+              - `endsUnfinished`
+              - `formatSpokenTurn`
+              - `heardText`
+              - `listen`
+              - `questionSentences`
+              - `QUIET`
               - `readStep`
+              - `spokenTurnLanguage`
               - `startReading`
+              - `stripSpokenTurn`
+              - `UNFINISHED_ENDINGS`
+              - `VOICE_MODE_RE`
+              - `VOICE_MODE_TAG`
+              - `VOICE_NOTE_TEMPLATE`
+              - `VOICE_NOTE_VARIABLES`
+              - `voiceModeConfig`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --faint-foreground`
@@ -30564,6 +30607,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `conversations/conversation-view/push-and-exit/close-task`
+          - `conversations/conversation-view/voice-mode`
           - `conversations/runtime-sdk`
           - `tasks/outcome-report`
     - **`recover`** — Sidebar entry + pane listing recently-closed conversations with restore buttons.
@@ -31568,6 +31612,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/conversation-view/pending-turn`
           - `conversations/conversation-view/push-and-exit`
           - `conversations/conversation-view/push-and-exit/close-task`
+          - `conversations/conversation-view/voice-mode`
           - `conversations/runtime-sdk`
           - `conversations/self-compact`
           - `conversations/stop-gate`
@@ -46373,9 +46418,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 339 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+        - Imported by: 340 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
           - `apps` ×119
-          - `conversations` ×40
+          - `conversations` ×41
           - `infra` ×24
           - `tasks` ×24
           - `debug` ×23
@@ -55773,6 +55818,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `apps/image-studio/thread`
           - `config_v2/prompts`
+          - `conversations/conversation-view/voice-mode`
           - `hints/ask`
           - `tasks/automations`
           - `tasks/background-supervisors/pane`
@@ -62285,10 +62331,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 220 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+            - Imported by: 221 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
               - `apps` ×45
               - `debug` ×44
-              - `conversations` ×34
+              - `conversations` ×35
               - `reports` ×25
               - `tasks` ×14
               - `primitives` ×12
@@ -63200,9 +63246,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Rigid`
               - `rigidClass`
           - Cross-plugin:
-            - Imported by: 171 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
+            - Imported by: 172 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
               - `apps` ×52
-              - `conversations` ×30
+              - `conversations` ×31
               - `primitives` ×22
               - `debug` ×14
               - `tasks` ×10
@@ -71600,9 +71646,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 26 plugins — full list in [`plugins/primitives/plugins/text-editor/REFERENCE.md`](../plugins/primitives/plugins/text-editor/REFERENCE.md)
+        - Imported by: 27 plugins — full list in [`plugins/primitives/plugins/text-editor/REFERENCE.md`](../plugins/primitives/plugins/text-editor/REFERENCE.md)
           - `conversations` ×11
-          - `primitives` ×5
+          - `primitives` ×6
           - `tasks` ×5
           - `active-data` ×2
           - `apps/website/improve`
@@ -71757,7 +71803,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `page/editor`
               - `primitives/text-editor`
-        - **`inline-chip`** — Inline chips for every text surface: inlineChip() declares one (a self-certifying pattern, the surfaces it belongs on, and the component that renders it) and records it in a module registry; one generic Lexical node renders any declared chip, and inlineChipExtension(surface) hands a Lexical host that surface's chips as a single token extension. renderInlineChip(token) is the one rendering of a matched token, inside its own error boundary. Server-side referents of inline tokens: chip families contribute InlineTokenReferentSource (their chip's pattern, a resolve to the referent's title, and how a live value reads it — followed by id through a served lookup, untracked for a file, or not-in-text for a transcript-only chip), and expandInlineTokenReferents rewrites a text's tokens as `<kind id title/>` so a model reads what the chip shows instead of an opaque id; inlineTokensAsLiveText replaces them with the bare title inside a live value, reading only the referent rows its inlineTokenReferentFollows followed.
+        - **`inline-chip`** — Inline chips for every text surface: inlineChip() declares one (a self-certifying pattern, the surfaces it belongs on, and the component that renders it) and records it in a module registry; one generic Lexical node renders any declared chip, and inlineChipExtension(surface) hands a Lexical host that surface's chips as a single token extension. renderInlineChip(token) is the one rendering of a matched token, inside its own error boundary. A chip declared sentOnly (a token the code adds to the one turn it is sent with) is dropped by draftFromSentTurn(text), the one way a sent turn's text becomes a draft again (Stop's rewound text). Server-side referents of inline tokens: chip families contribute InlineTokenReferentSource (their chip's pattern, a resolve to the referent's title, and how a live value reads it — followed by id through a served lookup, untracked for a file, or not-in-text for a transcript-only chip), and expandInlineTokenReferents rewrites a text's tokens as `<kind id title/>` so a model reads what the chip shows instead of an opaque id; inlineTokensAsLiveText replaces them with the bare title inside a live value, reading only the referent rows its inlineTokenReferentFollows followed.
           - Web:
             - Slots: `InlineChip.Tag`
             - Slot contributors:
@@ -71774,6 +71820,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `InlineChip.Tag` ← `active-data.task-link`
               - `InlineChip.Tag` ← `apps.image-studio.image-chip`
               - `InlineChip.Tag` ← `apps.mail.thread-chip`
+              - `InlineChip.Tag` ← `conversations.conversation-view.voice-mode`
               - `InlineChip.Tag` ← `hints.ask`
               - `InlineChip.Tag` ← `primitives.ui-context.element-picker`
               - `InlineChip.Tag` ← `tasks.decisions.inbox`
@@ -71788,6 +71835,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ChipSurface`
               - `InlineChipContribution`
             - Exports (values):
+              - `draftFromSentTurn`
               - `inlineChip`
               - `InlineChip`
               - `inlineChipExtension`
@@ -71809,6 +71857,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `active-data/page-chips`
               - `active-data/song`
               - `active-data/task-link`
+              - `conversations/agent-thread`
+              - `conversations/conversation-view/push-and-exit`
+              - `conversations/conversation-view/rewind`
+              - `conversations/conversation-view/voice-mode`
               - `conversations/runtime-sdk`
               - `hints/ask`
               - `page/inline-page-link`

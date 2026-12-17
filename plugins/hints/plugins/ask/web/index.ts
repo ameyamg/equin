@@ -43,6 +43,10 @@ export default {
         pattern: PAGE_CONTEXT_RE,
         surfaces: ["transcript"],
         modelText: "self-describing",
+        // The code adds it to the one reply it is sent with.
+        sentOnly: true,
+        // The token's body is the page's outline, over several lines.
+        spansLines: true,
         component: PageContextChip,
       }),
     ),

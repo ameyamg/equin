@@ -94,6 +94,18 @@ export const AgentCommandSchema = z.discriminatedUnion("type", [
    * `mcpReconnect: true`.
    */
   z.object({ type: z.literal("reconnectMcp"), server: z.string() }),
+  /**
+   * Set the session's thinking level now (the SDK's `applyFlagSettings`):
+   * `effortLevel` null is the model's default, as a launch without
+   * `--effort`. `ultracode` is always sent — a level change sent without it
+   * turns ultracode off. Only sent to an agent whose `hello` says
+   * `effortLive: true`.
+   */
+  z.object({
+    type: z.literal("setEffort"),
+    effortLevel: z.enum(["low", "medium", "high", "xhigh", "max"]).nullable(),
+    ultracode: z.boolean(),
+  }),
 ]);
 export type AgentCommand = z.infer<typeof AgentCommandSchema>;
 
@@ -133,6 +145,8 @@ export const HelloReplySchema = z.object({
   turnIds: z.literal(true).optional(),
   /** The agent takes `reconnectMcp`. Absent from an agent started before it existed. */
   mcpReconnect: z.literal(true).optional(),
+  /** The agent takes `setEffort`. Absent from an agent started before it existed. */
+  effortLive: z.literal(true).optional(),
 });
 export type HelloReply = z.infer<typeof HelloReplySchema>;
 

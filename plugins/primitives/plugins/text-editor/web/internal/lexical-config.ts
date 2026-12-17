@@ -15,7 +15,9 @@ export function buildInitialConfig(opts: {
     namespace: opts.namespace,
     theme: TEXT_EDITOR_THEME,
     nodes: [
-      ...opts.extensions.map((ext) => ext.node.Node),
+      // One class once: several families can feed one node (inline-chip's
+      // one-line and line-spanning chips).
+      ...new Set(opts.extensions.map((ext) => ext.node.Node)),
       // Every editor can show text not settled yet (`useProvisionalText`).
       ProvisionalTextNode,
     ],

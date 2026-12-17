@@ -18,7 +18,7 @@ const waveIcon = symbol("graphic-eq");
 export function VoiceModeEntry(_: PromptEditorActionProps) {
   const { convId } = conversationPane.useParams();
   const on = useVoiceModeOn(convId);
-  const label = on ? "Back to voice mode" : "Voice mode — hear the replies";
+  const label = on ? "Back to voice mode" : "Voice mode — talk with the agent";
   return (
     <IconButton
       icon={waveIcon}

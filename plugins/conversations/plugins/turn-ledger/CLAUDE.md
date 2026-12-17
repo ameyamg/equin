@@ -356,6 +356,7 @@ withdrawn).
     - `conversations/conversation-view/pending-turn`
     - `conversations/conversation-view/push-and-exit`
     - `conversations/conversation-view/push-and-exit/close-task`
+    - `conversations/conversation-view/voice-mode`
     - `conversations/runtime-sdk`
     - `conversations/self-compact`
     - `conversations/stop-gate`

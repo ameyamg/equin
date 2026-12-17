@@ -18,13 +18,20 @@ import {
 import { clientLog } from "@plugins/primitives/plugins/log-channels/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import {
+  questionSentences,
   readStep,
   startReading,
+  type SpokenQuestion,
   type LostTail,
   type ReaderState,
   type ReadingMessage,
   type Utterance,
 } from "../../core";
+import {
+  useVoiceListening,
+  type HeardTurn,
+  type VoiceListening,
+} from "./use-voice-listening";
 
 /**
  * The streamed reply as voice mode sees it: not known yet, a value (null when
@@ -44,23 +51,38 @@ interface SaidSentence extends Utterance {
   fate: "queued" | "heard" | "dropped";
 }
 
+/** An open AskUserQuestion call, to be said once. */
+export interface OpenQuestion {
+  toolUseId: string;
+  questions: readonly SpokenQuestion[];
+}
+
 /** What voice mode is doing, for its surface. */
 export interface VoiceMode {
   voice: SpeechVoice;
   pickVoice: (id: string) => void;
+  /** Both engines' setup: the voice's, then the ear's (the first not ready). */
   setup: SpeechSetup;
+  /** The voice's own setup and the ear's, for the setup rows. */
+  setups: { voice: SpeechSetup; ear: SpeechSetup };
   install: () => void;
   session: SpeakSessionState;
-  /** Start the voice — inside a press. */
+  /** The microphone: the user's turns, heard and sent. */
+  listening: VoiceListening;
+  /** Start the voice and the microphone — inside a press. */
   begin: () => void;
-  muted: boolean;
-  toggleMute: () => void;
   /** A reply's rest was lost since the voice last spoke: it stays on screen unread. */
   lostSinceSpoken: boolean;
 }
 
 /** Log channel for voice mode's timings (`~/.equin/worktrees/<wt>/logs/voice-mode.jsonl`). */
 const LOG = "voice-mode";
+
+/**
+ * How long the microphone stays deaf after the voice falls silent: the room's
+ * echo of the last word, which the browser's echo cancellation may leave.
+ */
+const ECHO_TAIL_MS = 300;
 
 const OPEN = new Set<SpeakSessionState["kind"]>([
   "starting",
@@ -81,15 +103,20 @@ export function useVoiceMode({
   conversationId,
   on,
   feed,
+  questions,
+  onTurn,
 }: {
   conversationId: string;
   on: boolean;
   feed: VoiceFeed;
+  /** The agent's open questions (null: not known yet). Each is said once. */
+  questions: readonly OpenQuestion[] | null;
+  /** A turn the user spoke is over: send it (with the voice it will be answered in). */
+  onTurn: (turn: HeardTurn, voice: SpeechVoice) => void;
 }): VoiceMode {
   const [voiceId, setVoiceId] = useState<string>(PHONON_EN_DEFAULT_VOICE.id);
   const voice = speechVoice(voiceId);
-  const { setup, install } = useSpeechSetup(voice.engine);
-  const [muted, setMuted] = useState(false);
+  const voiceSetup = useSpeechSetup(voice.engine);
   const [said, setSaid] = useState<readonly SaidSentence[]>([]);
   /**
    * The message last read — kept after its stream ends, while the voice
@@ -125,11 +152,52 @@ export function useVoiceMode({
   });
   const speakRef = useLatestRef(speak);
   const open = OPEN.has(speak.state.kind);
+
+  // ── The ear ────────────────────────────────────────────────────────────
+  // Deaf while the voice plays (and its echo's tail): what the microphone
+  // picks up then is the agent's voice, never the user's turn.
+  const voicing =
+    (speak.state.kind === "ready" || speak.state.kind === "ending") &&
+    (speak.state.now !== null || speak.state.waiting.length > 0);
+  const [echoTail, setEchoTail] = useState(false);
+  const [wasVoicing, setWasVoicing] = useState(voicing);
+  if (wasVoicing !== voicing) {
+    setWasVoicing(voicing);
+    if (!voicing) setEchoTail(true);
+  }
+  useEffect(() => {
+    if (!echoTail) return;
+    const timer = setTimeout(() => setEchoTail(false), ECHO_TAIL_MS);
+    return () => clearTimeout(timer);
+  }, [echoTail]);
+  const sentAtRef = useRef<number | null>(null);
+  const firstTokenLoggedRef = useRef(false);
+  const listening = useVoiceListening({
+    on,
+    deaf: voicing || echoTail,
+    onTurn(turn) {
+      const now = performance.now();
+      sentAtRef.current = now;
+      firstTokenLoggedRef.current = false;
+      clientLog(
+        LOG,
+        `${conversationId} turn sent ${Math.round(now - turn.voiceEndedAt)} ms after the voice was last heard (${turn.text.length} chars)`,
+      );
+      onTurn(turn, voice);
+    },
+  });
+
+  const setup = combineSetup(voiceSetup.setup, listening.setup);
+  const install = (): void => {
+    if (voiceSetup.setup.kind !== "ready") voiceSetup.install();
+    if (listening.setup.kind !== "ready") listening.install();
+  };
   const ready = setup.kind === "ready";
 
   const begin = (): void => {
     if (!ready) return;
     speak.start();
+    listening.begin();
   };
 
   // Ready once the voice is set up (or again after a voice switch): the press
@@ -153,7 +221,6 @@ export function useVoiceMode({
   const readerRef = useRef<ReaderState | null>(null);
   const readingIdRef = useLatestRef(reading?.messageId ?? null);
   const cutRef = useLatestRef(cut);
-  const mutedRef = useLatestRef(muted);
   const reads = on && open;
   useEffect(() => {
     if (!reads) {
@@ -169,6 +236,19 @@ export function useVoiceMode({
     }
     const step = readStep(readerRef.current, value);
     readerRef.current = step.state;
+    const sentAt = sentAtRef.current;
+    if (
+      sentAt !== null &&
+      !firstTokenLoggedRef.current &&
+      step.state.reading !== null &&
+      step.state.reading.messageId !== readingIdRef.current
+    ) {
+      firstTokenLoggedRef.current = true;
+      clientLog(
+        LOG,
+        `${conversationId} first token of the reply ${Math.round(performance.now() - sentAt)} ms after the turn was sent`,
+      );
+    }
     const nextReading = step.state.reading;
     if (
       nextReading !== null &&
@@ -195,10 +275,6 @@ export function useVoiceMode({
     if (step.say.length === 0) return;
     const next: SaidSentence[] = [];
     for (const u of step.say) {
-      if (mutedRef.current) {
-        next.push({ ...u, id: `muted-${next.length}`, fate: "dropped" });
-        continue;
-      }
       const id = speakRef.current.say(u.text);
       saidAtRef.current.set(id, performance.now());
       next.push({ ...u, id, fate: "queued" });
@@ -209,7 +285,24 @@ export function useVoiceMode({
       ...all.filter((s) => s.messageId === messageId),
       ...next,
     ]);
-  }, [reads, value, conversationId, mutedRef, speakRef, readingIdRef, cutRef]);
+  }, [reads, value, conversationId, speakRef, readingIdRef, cutRef]);
+
+  // ── The agent's questions ──────────────────────────────────────────────
+  // Each open question said once while the voice reads: the question, then
+  // its options. A spoken answer is a turn like any other.
+  const saidQuestionsRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (!reads || questions === null) return;
+    for (const q of questions) {
+      if (saidQuestionsRef.current.has(q.toolUseId)) continue;
+      saidQuestionsRef.current.add(q.toolUseId);
+      for (const sentence of questionSentences(q.questions)) {
+        const id = speakRef.current.say(sentence);
+        saidAtRef.current.set(id, performance.now());
+      }
+      clientLog(LOG, `${conversationId} said the question ${q.toolUseId}`);
+    }
+  }, [reads, questions, conversationId, speakRef]);
 
   // Leaving voice mode forgets what was read (adjusted while rendering, the
   // render that sees `on` turn false).
@@ -222,7 +315,6 @@ export function useVoiceMode({
       setCut(null);
       setLost([]);
       setLostSinceSpoken(false);
-      setMuted(false);
     }
   }
 
@@ -238,11 +330,6 @@ export function useVoiceMode({
     );
   };
 
-  const toggleMute = (): void => {
-    if (!muted) dropQueued();
-    setMuted(!muted);
-  };
-
   const pickVoice = (id: string): void => {
     if (id === voiceId) return;
     // A new session in the new voice: the start effect opens it once this
@@ -255,8 +342,8 @@ export function useVoiceMode({
   // ── The transcript's marks ─────────────────────────────────────────────
   const now = speak.state.kind === "ready" ? speak.state.now : null;
   const marks = useMemo(
-    () => readingMarks(reading, cut, said, now, muted),
-    [reading, cut, said, now, muted],
+    () => readingMarks(reading, cut, said, now),
+    [reading, cut, said, now],
   );
   useEffect(() => {
     if (marks) setReadAloud(conversationId, marks.messageId, marks.marks);
@@ -294,11 +381,11 @@ export function useVoiceMode({
     voice,
     pickVoice,
     setup,
+    setups: { voice: voiceSetup.setup, ear: listening.setup },
     install,
     session: speak.state,
+    listening,
     begin,
-    muted,
-    toggleMute,
     lostSinceSpoken,
   };
 }
@@ -307,7 +394,7 @@ export function useVoiceMode({
  * The marks of the message being read: per text block, the words heard so
  * far (sentences played, plus the share of the one playing). Null once there
  * is nothing left to hear of it — every block closed and every sentence
- * heard or dropped — or while muted: it is then drawn whole.
+ * heard or dropped: it is then drawn whole.
  */
 function readingMarks(
   reading: ReadingMessage | null,
@@ -319,11 +406,10 @@ function readingMarks(
     playedMs: number;
     durationMs: number | null;
   } | null,
-  muted: boolean,
 ): { messageId: string; marks: readonly ReadAloudMark[] } | null {
   if (!reading) return null;
   const mine = said.filter((s) => s.messageId === reading.messageId);
-  const pending = !muted && mine.some((s) => s.fate === "queued");
+  const pending = mine.some((s) => s.fate === "queued");
   const tail = cut?.messageId === reading.messageId ? cut : null;
   // Cut, and nothing of it left to hear: its rest is told, not drawn faint.
   if (tail && !pending) {
@@ -336,7 +422,6 @@ function readingMarks(
       })),
     };
   }
-  if (muted) return null;
   const open = !tail && reading.blocks.some((b) => !b.closed);
   if (!pending && !open) return null;
   const marks = reading.blocks.map((block): ReadAloudMark => {
@@ -364,4 +449,20 @@ export function spokenPart(now: {
   const share = total > 0 ? Math.min(1, now.playedMs / total) : 0;
   const words = now.text.split(/\s+/).filter(Boolean);
   return words.slice(0, Math.round(words.length * share)).join(" ");
+}
+
+/** The setup voice mode waits on: the first of the two engines not ready. */
+function combineSetup(voice: SpeechSetup, ear: SpeechSetup): SpeechSetup {
+  const order: SpeechSetup["kind"][] = [
+    "failed",
+    "unavailable",
+    "installing",
+    "absent",
+    "loading",
+  ];
+  for (const kind of order) {
+    if (voice.kind === kind) return voice;
+    if (ear.kind === kind) return ear;
+  }
+  return voice;
 }

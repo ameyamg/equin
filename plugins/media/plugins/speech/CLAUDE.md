@@ -71,6 +71,14 @@ WebSocket over the host's Unix socket). The first client message is `open`
   heard so far becomes `final` at once (the engine's ~2 s draft decoded
   against silence) instead of after 2 s more audio or `finish`.
   `useSpeechSession().settle()` resolves on its `settled`.
+  `useSpeechSession({ muted })`: while `muted` is true the microphone keeps
+  streaming, as silence (the frames zeroed in the page) — the engine's clock
+  and draft go on, it just hears nothing (voice mode: the user's mute, and
+  the agent's own voice never transcribed).
+  `useSpeechSession({ onVoice })`: called for each captured frame carrying
+  voice (RMS over `VOICE_RMS`, about −40 dBFS), never while muted — the
+  pause a caller ends a turn on is the voice's, since the engine's draft
+  trails it by a second or two.
 - **speak** — client: `open { protocol, capability: "speak", voice }` (a
   voice, never an engine), then `say { id, text }` (one sentence each,
   queued), `stop`, `finish`. Host: `warming`, `ready { sampleRate }`,
@@ -124,6 +132,17 @@ the file is downloaded). Adding an engine: its model dep in `deps/`
 per `next()` (speak; build any per-utterance state fresh — Phonon's reused
 voice state conditions each sentence on the last). A new capability adds its
 `open` variant, its message kinds and its own session loop in `server.py`.
+
+**Parakeet between utterances.** A voice-mode session stays open for minutes,
+mostly silent. Past `QUIET_CONTEXT` encoder frames (4 s) after the last
+settled word with no draft open, the stream keeps only that much left context
+and resets its decoder state (`_between_utterances`): a long window of
+silence, normalized per window, and a decoder state carried across it left
+the engine deaf — measured, nothing transcribed after a pause of 12 s or more,
+8 s fine. Both halves are needed; either alone still lost the next sentence.
+Known, older than this: a `settle` in the middle of a sentence can change a
+word near it (a 26 s paragraph settled at 3 / 9.5 / 20 s: "checker" →
+"cherker"); voice mode only settles after a pause.
 
 ## Saying text: `speakableSentences`
 
