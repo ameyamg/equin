@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { createCancellation } from "@plugins/packages/plugins/cancellation/core";
-import { waitOnRun, type McpRunWait } from "./run-tool";
+import { z } from "zod";
+import {
+  requireOwnArgs,
+  requiredParams,
+  runToolShape,
+  waitOnRun,
+  type McpRunWait,
+} from "./run-tool";
 
 /** A run that ends only when `end` is called, or reports "running" when its wait is aborted. */
 function pendingRun(): {
@@ -80,5 +87,53 @@ describe("waitOnRun", () => {
     );
     expect(t).toContain("Still running: run r1, after");
     expect(t).not.toContain("switching");
+  });
+});
+
+describe("runToolShape / requireOwnArgs", () => {
+  const declared = {
+    code: z.string().describe("The script."),
+    tab: z.string().optional(),
+  };
+
+  test("lists every own parameter optional, described as declared, plus runId", () => {
+    const json = z.toJSONSchema(z.object(runToolShape("t", declared))) as {
+      required?: string[];
+      properties: Record<string, { description?: string }>;
+    };
+    expect(json.required ?? []).toEqual([]);
+    expect(json.properties.code?.description).toBe("The script.");
+    expect(Object.keys(json.properties)).toEqual(["code", "tab", "runId"]);
+  });
+
+  test("a resuming call needs none of them; a starting one must name the required ones", () => {
+    const listed = z.object(runToolShape("t", declared));
+    expect(listed.safeParse({ runId: "r1" }).success).toBe(true);
+    const required = requiredParams({
+      ...declared,
+      mode: z.string().default("list"),
+    });
+    expect(required).toEqual(["code"]);
+    expect(() => requireOwnArgs("t", required, {})).toThrow(
+      /t: missing code .*without runId/,
+    );
+    expect(requireOwnArgs("t", required, { code: "1" })).toEqual({
+      code: "1",
+    });
+  });
+
+  test("a transform runs once: the listed shape's output is passed on, not parsed again", () => {
+    const split = { tags: z.string().transform((s) => s.split(",")) };
+    const listed = z.object(runToolShape("t", split));
+    const once = listed.parse({ tags: "a,b" });
+    expect(requireOwnArgs("t", requiredParams(split), once)).toEqual({
+      tags: ["a", "b"],
+    });
+  });
+
+  test("a tool declaring runId itself is refused", () => {
+    expect(() => runToolShape("t", { runId: z.string() })).toThrow(
+      /declares "runId" itself/,
+    );
   });
 });

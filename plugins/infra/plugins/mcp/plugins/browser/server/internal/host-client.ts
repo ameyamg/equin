@@ -34,15 +34,18 @@ import {
   HOST_FILES,
   HOST_ORIGIN,
   HOST_PROTOCOL,
-  HostCaptureRunPeekSchema,
-  HostCaptureRunStartedSchema,
+  HostRunPeekSchema,
+  HostRunStartedSchema,
   HostCaptureRunWaitSchema,
+  HostCallRunWaitSchema,
   HostCloseResultSchema,
   HostErrorBodySchema,
   HostToolResultSchema,
   type HostCallBody,
-  type HostCaptureRunPeek,
-  type HostCaptureRunRef,
+  type HostCallRunStartBody,
+  type HostCallRunWait,
+  type HostRunPeek,
+  type HostRunRef,
   type HostCaptureRunStartBody,
   type HostCaptureRunWait,
   type HostToolResult,
@@ -453,34 +456,49 @@ export class HostCannotCaptureError extends Error {}
 const CAPTURE_WAIT_MS = 10 * 60_000;
 
 /**
- * One capture-run request: the host found (or launched) first, a host that
- * left in between found again once, 404 read as a host predating the runs,
- * and the body parsed. `signal` stops the request (a wait the caller gave up).
+ * One host-run request: the host found (or launched) first, a host that left
+ * in between found again once, 404 read as a host predating the run's routes
+ * (`missing` makes the error), and the body parsed. `signal` stops the
+ * request (a wait the caller gave up).
+ *
+ * `noHost`: a request about a run that already exists (a peek, a wait) —
+ * answered by it when no host runs, never by launching one: a host that is
+ * gone took its runs with it, and a fresh one would know none.
  */
-async function postCaptureRun<T>(
+async function postRun<T>(
   path: string,
   body: unknown,
   parse: (json: unknown) => T,
-  opts: { timeoutMs: number; signal?: AbortSignal },
+  opts: {
+    timeoutMs: number;
+    signal?: AbortSignal;
+    what: string;
+    missing: () => Error;
+    noHost?: () => T;
+  },
 ): Promise<T> {
-  const what = "the before / after capture";
-  const send = () => post(path, body, opts.timeoutMs, what, opts.signal);
-  await ensureHost();
+  const send = () => post(path, body, opts.timeoutMs, opts.what, opts.signal);
   let res: Response;
-  try {
-    res = await send();
-  } catch (err) {
-    if (unreachableCodeOf(err) === null) throw err;
+  if (opts.noHost !== undefined) {
+    if ((await readAgentBrowserStatus()).kind !== "running")
+      return opts.noHost();
+    try {
+      res = await send();
+    } catch (err) {
+      if (unreachableCodeOf(err) === null) throw err;
+      return opts.noHost();
+    }
+  } else {
     await ensureHost();
-    res = await send();
+    try {
+      res = await send();
+    } catch (err) {
+      if (unreachableCodeOf(err) === null) throw err;
+      await ensureHost();
+      res = await send();
+    }
   }
-  if (res.status === 404) {
-    throw new HostCannotCaptureError(
-      `The agent browser host running on this machine predates before / after capture runs (it has no ${path} route). ` +
-        "Only main replaces the host, so captures work once main runs this code — until then, capture the two PNGs yourself " +
-        "(screenshot.ts against main and against this build) and pass them as beforePath / afterPath.",
-    );
-  }
+  if (res.status === 404) throw opts.missing();
   const json: unknown = await res.json();
   if (res.ok) return parse(json);
   const error = HostErrorBodySchema.safeParse(json);
@@ -491,6 +509,25 @@ async function postCaptureRun<T>(
   );
 }
 
+/** One capture-run request ({@link postRun}): 404 is {@link HostCannotCaptureError}. */
+function postCaptureRun<T>(
+  path: string,
+  body: unknown,
+  parse: (json: unknown) => T,
+  opts: { timeoutMs: number; signal?: AbortSignal; noHost?: () => T },
+): Promise<T> {
+  return postRun(path, body, parse, {
+    ...opts,
+    what: "the before / after capture",
+    missing: () =>
+      new HostCannotCaptureError(
+        `The agent browser host running on this machine predates before / after capture runs (it has no ${path} route). ` +
+          "Only main replaces the host, so captures work once main runs this code — until then, capture the two PNGs yourself " +
+          "(screenshot.ts against main and against this build) and pass them as beforePath / afterPath.",
+      ),
+  });
+}
+
 /** Start a before / after capture as a host run; answers its id at once. */
 export async function startHostCaptureRun(
   body: HostCaptureRunStartBody,
@@ -498,21 +535,19 @@ export async function startHostCaptureRun(
   const started = await postCaptureRun(
     "/capture-runs/start",
     body,
-    (json) => HostCaptureRunStartedSchema.parse(json),
+    (json) => HostRunStartedSchema.parse(json),
     { timeoutMs: SHUTDOWN_MS },
   );
   return started.runId;
 }
 
 /** Where a capture run stands (`unknown`: not this conversation's, or the host restarted). */
-export function peekHostCaptureRun(
-  ref: HostCaptureRunRef,
-): Promise<HostCaptureRunPeek> {
+export function peekHostCaptureRun(ref: HostRunRef): Promise<HostRunPeek> {
   return postCaptureRun(
     "/capture-runs/peek",
     ref,
-    (json) => HostCaptureRunPeekSchema.parse(json),
-    { timeoutMs: SHUTDOWN_MS },
+    (json) => HostRunPeekSchema.parse(json),
+    { timeoutMs: SHUTDOWN_MS, noHost: () => ({ kind: "unknown" }) },
   );
 }
 
@@ -521,7 +556,7 @@ export function peekHostCaptureRun(
  * run going on in the host.
  */
 export async function awaitHostCaptureRun(
-  ref: HostCaptureRunRef,
+  ref: HostRunRef,
   until: AbortSignal,
 ): Promise<HostCaptureRunWait | null> {
   if (until.aborted) return null;
@@ -530,7 +565,98 @@ export async function awaitHostCaptureRun(
       "/capture-runs/wait",
       ref,
       (json) => HostCaptureRunWaitSchema.parse(json),
-      { timeoutMs: CAPTURE_WAIT_MS, signal: until },
+      {
+        timeoutMs: CAPTURE_WAIT_MS,
+        signal: until,
+        noHost: () => ({ kind: "unknown" }),
+      },
+    );
+  } catch (err) {
+    if (until.aborted) return null;
+    throw err;
+  }
+}
+
+/**
+ * A running host that predates `POST /call-runs/*` (added routes: no protocol
+ * bump). The caller runs the call through `/call` instead, inside its
+ * request, until main replaces the host.
+ */
+export class HostPredatesCallRunsError extends Error {}
+
+/** How long a wait on a call run may stay open, past the run tool's own 9-minute bound. */
+const CALL_RUN_WAIT_MS = 10 * 60_000;
+
+function postCallRun<T>(
+  path: string,
+  body: unknown,
+  parse: (json: unknown) => T,
+  opts: {
+    timeoutMs: number;
+    signal?: AbortSignal;
+    what: string;
+    noHost?: () => T;
+  },
+): Promise<T> {
+  return postRun(path, body, parse, {
+    ...opts,
+    missing: () =>
+      new HostPredatesCallRunsError(
+        `The agent browser host predates call runs (no ${path} route).`,
+      ),
+  });
+}
+
+/**
+ * Start browser tool calls as a host run; answers its id at once. Throws
+ * {@link HostPredatesCallRunsError} on a host without the routes.
+ */
+export async function startHostCallRun(
+  body: HostCallRunStartBody,
+): Promise<string> {
+  const started = await postCallRun(
+    "/call-runs/start",
+    body,
+    (json) => HostRunStartedSchema.parse(json),
+    { timeoutMs: SHUTDOWN_MS, what: body.calls.map((c) => c.tool).join(", ") },
+  );
+  return started.runId;
+}
+
+/** Where a call run stands (`unknown`: not this conversation's, or the host restarted). */
+export function peekHostCallRun(ref: HostRunRef): Promise<HostRunPeek> {
+  return postCallRun(
+    "/call-runs/peek",
+    ref,
+    (json) => HostRunPeekSchema.parse(json),
+    {
+      timeoutMs: SHUTDOWN_MS,
+      what: `the browser call ${ref.runId}`,
+      noHost: () => ({ kind: "unknown" }),
+    },
+  );
+}
+
+/**
+ * Wait for a call run to end, or until `until` aborts — then `null`, the run
+ * going on in the host.
+ */
+export async function awaitHostCallRun(
+  ref: HostRunRef,
+  until: AbortSignal,
+): Promise<HostCallRunWait | null> {
+  if (until.aborted) return null;
+  try {
+    return await postCallRun(
+      "/call-runs/wait",
+      ref,
+      (json) => HostCallRunWaitSchema.parse(json),
+      {
+        timeoutMs: CALL_RUN_WAIT_MS,
+        signal: until,
+        what: `the browser call ${ref.runId}`,
+        noHost: () => ({ kind: "unknown" }),
+      },
     );
   } catch (err) {
     if (until.aborted) return null;

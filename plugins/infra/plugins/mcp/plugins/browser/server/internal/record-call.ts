@@ -1,57 +1,68 @@
 import { browserRecordingsDir } from "@plugins/debug/plugins/browser-recordings/data-dirs";
 import { openRecording } from "@plugins/debug/plugins/browser-recordings/plugins/writer/core";
-import type { HostCallBody, HostToolResult } from "../../shared/protocol";
+import type {
+  HostCall,
+  HostCallBody,
+  HostCallStep,
+  HostToolResult,
+} from "../../shared/protocol";
 import { callHostTool } from "./host-client";
 
 /**
- * Run one page-changing call and record it under its tool call: a one-step
- * recording whose frame is the tab's viewport once the page settled after the
- * call (loaded, painted, nothing `aria-busy`, at most {@link SETTLE_CAP_MS} later), so
- * the conversation shows what the agent's action led to under the call.
+ * A page-changing call, recorded under its tool call: a one-step recording
+ * whose frame is the tab's viewport once the page settled after the call
+ * (loaded, painted, nothing `aria-busy`, at most {@link SETTLE_CAP_MS}
+ * later), so the conversation shows what the agent's action led to.
  *
- * The frame is taken here, through the host's own `browser_screenshot`, not
- * inside the host: the host is shared by every checkout and only main
- * replaces it, so a capture living there would ship only once merged and
- * restart every agent's tabs on the way.
- *
- * A failed call is recorded too (its frame is what the failure left), then
- * re-thrown. A recording that fails never fails the call — the action already
- * happened, and an agent told it failed would repeat it — but it is said in
- * the result, never dropped.
+ * The call runs as three host calls in one run ({@link recordingCalls}): the
+ * call, the settle script, the screenshot — so the frame is taken while the
+ * run goes on in the host, never inside a backend's request. The frame is
+ * taken through the host's own tools, not by host code of its own: the host is
+ * shared by every checkout and only main replaces it, so a capture living
+ * there would ship only once merged and restart every agent's tabs on the way.
+ * {@link recordedAnswer} writes the recording once the run ended.
  */
-export async function recordedCall(
-  call: HostCallBody,
-  toolUseId: string,
-): Promise<HostToolResult> {
-  const recording = openRecording({
-    root: browserRecordingsDir.path,
-    toolUseId,
-    source: { kind: "mcp", tool: call.tool },
-    name: call.tool,
-  });
-  const startMs = recording.elapsedMs();
-  const outcome = await callHostTool(call).then(
-    (result) => ({ ok: true as const, result }),
-    (err: unknown) => ({ ok: false as const, err }),
-  );
-  const durationMs = recording.elapsedMs() - startMs;
-
-  const recorded = await (async () => {
+export function recordingCalls(call: HostCall): HostCall[] {
+  const tab = tabArg(call.args);
+  return [
+    call,
     // Film what the call led to, not the instant it returned: a navigate
     // returns once the document loaded, before the app has its data.
-    await callHostTool({
-      ...call,
-      tool: "browser_javascript",
-      args: { tab: tabArg(call.args), code: SETTLE_SCRIPT },
-    });
-    const shot = await callHostTool({
-      ...call,
-      tool: "browser_screenshot",
-      args: { tab: tabArg(call.args) },
-    });
-    const image = shot.content.find((c) => c.type === "image");
+    { tool: "browser_javascript", args: { tab, code: SETTLE_SCRIPT } },
+    { tool: "browser_screenshot", args: { tab } },
+  ];
+}
+
+/**
+ * Write the recording of a recorded call's run under `toolUseId` (the call
+ * that answers it) and answer the call. A failed call is recorded too (its
+ * frame is what the failure left), then thrown. A recording that fails never
+ * fails the call — the action already happened, and an agent told it failed
+ * would repeat it — but it is said in the result, never dropped.
+ */
+export async function recordedAnswer(
+  steps: readonly HostCallStep[],
+  call: { tool: string; args: unknown; startedAt: Date },
+  toolUseId: string,
+): Promise<HostToolResult> {
+  const [outcome, settled, shot] = steps;
+  if (outcome === undefined || settled === undefined || shot === undefined)
+    throw new Error(
+      `a recorded ${call.tool} run answered ${steps.length} steps, not 3`,
+    );
+  const recorded = await (async () => {
+    if (!settled.ok) throw new Error(settled.error);
+    if (!shot.ok) throw new Error(shot.error);
+    const image = shot.result.content.find((c) => c.type === "image");
     if (image === undefined)
       throw new Error("browser_screenshot answered without an image");
+    const recording = openRecording({
+      root: browserRecordingsDir.path,
+      toolUseId,
+      source: { kind: "mcp", tool: call.tool },
+      name: call.tool,
+      startedAt: call.startedAt,
+    });
     const frame = await recording.frame(
       Buffer.from(image.data, "base64"),
       "png",
@@ -59,9 +70,9 @@ export async function recordedCall(
     await recording.close([
       {
         title: stepTitle(call.tool, call.args),
-        startMs,
-        durationMs,
-        ...(outcome.ok ? {} : { error: errorMessage(outcome.err) }),
+        startMs: 0,
+        durationMs: outcome.durationMs,
+        ...(outcome.ok ? {} : { error: outcome.error }),
         frame,
       },
     ]);
@@ -70,7 +81,7 @@ export async function recordedCall(
     (err: unknown) => errorMessage(err),
   );
 
-  if (!outcome.ok) throw outcome.err;
+  if (!outcome.ok) throw new Error(outcome.error);
   if (recorded === null) return outcome.result;
   return {
     content: [
@@ -78,6 +89,38 @@ export async function recordedCall(
       { type: "text", text: `(The call's recording failed: ${recorded})` },
     ],
   };
+}
+
+/**
+ * Run `calls` one after the other through `/call`, inside this request — for a
+ * host that predates call runs (`HostPredatesCallRunsError`), until main
+ * replaces it. Each to its own outcome, as a run's steps.
+ */
+export async function callStepsInRequest(
+  body: Omit<HostCallBody, "tool" | "args">,
+  calls: readonly HostCall[],
+): Promise<HostCallStep[]> {
+  const steps: HostCallStep[] = [];
+  for (const call of calls) {
+    const t0 = performance.now();
+    const step = await callHostTool({ ...body, ...call }).then(
+      (result): HostCallStep => ({
+        ok: true,
+        result,
+        durationMs: Math.round(performance.now() - t0),
+      }),
+      (err: unknown): HostCallStep => {
+        if (!(err instanceof Error)) throw err;
+        return {
+          ok: false,
+          error: err.message,
+          durationMs: Math.round(performance.now() - t0),
+        };
+      },
+    );
+    steps.push(step);
+  }
+  return steps;
 }
 
 /** How long nothing may be loading before the page counts as settled. */

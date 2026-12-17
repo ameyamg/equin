@@ -64,11 +64,16 @@ export function openRecording(opts: {
   source: RecordingSource;
   /** A short, filename-safe name for the run directory, e.g. the script's basename. */
   name: string;
+  /**
+   * When what it records began, for a recording written after the fact (a
+   * browser call recorded once its run ended). Omitted: now.
+   */
+  startedAt?: Date;
 }): Recording {
   const { root, toolUseId, source } = opts;
   if (toolUseId !== null && !TOOL_USE_ID_RE.test(toolUseId))
     throw new Error(`not a tool-use id: ${JSON.stringify(toolUseId)}`);
-  const startedAt = new Date();
+  const startedAt = opts.startedAt ?? new Date();
   const t0 = performance.now();
   const runId = `${startedAt.toISOString().replace(/[:.]/g, "-")}-${opts.name.replace(/[^A-Za-z0-9_-]/g, "_")}-${process.pid}`;
   const dir = join(root, toolUseId ?? "manual", runId);

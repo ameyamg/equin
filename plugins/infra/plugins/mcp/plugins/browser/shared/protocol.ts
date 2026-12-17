@@ -140,17 +140,17 @@ export type HostCaptureRunStartBody = z.infer<
   typeof HostCaptureRunStartBodySchema
 >;
 
-export const HostCaptureRunStartedSchema = z.object({ runId: z.string() });
+export const HostRunStartedSchema = z.object({ runId: z.string() });
 
-/** `/capture-runs/peek` and `/capture-runs/wait`: one run of one conversation. */
-export const HostCaptureRunRefSchema = z.object({
+/** `/capture-runs/*` and `/call-runs/*` peek and wait: one run of one conversation. */
+export const HostRunRefSchema = z.object({
   runId: z.string().min(1),
   conversationId: z.string().min(1),
 });
-export type HostCaptureRunRef = z.infer<typeof HostCaptureRunRefSchema>;
+export type HostRunRef = z.infer<typeof HostRunRefSchema>;
 
 /** Where a run stands. `unknown`: no such run of this conversation (or the host restarted). */
-export const HostCaptureRunPeekSchema = z.discriminatedUnion("kind", [
+export const HostRunPeekSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("unknown") }),
   z.object({
     kind: z.literal("known"),
@@ -159,7 +159,7 @@ export const HostCaptureRunPeekSchema = z.discriminatedUnion("kind", [
     ended: z.boolean(),
   }),
 ]);
-export type HostCaptureRunPeek = z.infer<typeof HostCaptureRunPeekSchema>;
+export type HostRunPeek = z.infer<typeof HostRunPeekSchema>;
 
 /**
  * `/capture-runs/wait` — answered once the run ended. The backend stops
@@ -180,6 +180,62 @@ export const HostCaptureRunWaitSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export type HostCaptureRunWait = z.infer<typeof HostCaptureRunWaitSchema>;
+
+/**
+ * `POST /call-runs/start` — browser tool calls started as a HOST RUN
+ * (`bin/host-runs.ts`) and answered with its id at once; the backend then
+ * waits on it (`/call-runs/wait`, peek `/call-runs/peek`). Every `browser_*`
+ * MCP tool is a run tool (`Mcp.runTool`): a call runs an agent's script
+ * (`browser_javascript` sleeping 20 s), a navigation, a wait for a browser
+ * slot — p99 30–60 s — and a backend waiting inside its request held main's
+ * old slot through a switch's drain (report-1795631244-jxa565, 2026-12-17:
+ * 16 s). With a run, a switch answers the call at once and the next backend
+ * joins the run by id.
+ *
+ * `calls` run in order, each to its own outcome — a failed one does not stop
+ * the next: a recorded call is followed by the settle script and the
+ * screenshot its recording frames (`server/internal/record-call.ts`), which
+ * film what a failure left too. `caller` is handed back with the outcome.
+ *
+ * ADDED routes, no `HOST_PROTOCOL` bump: a host that predates them answers
+ * 404, and the backend runs the call through `/call` inside its request, as
+ * before, until main replaces the host.
+ */
+export const HostCallSchema = z.object({
+  tool: z.string(),
+  args: z.unknown(),
+});
+export type HostCall = z.infer<typeof HostCallSchema>;
+
+export const HostCallRunStartBodySchema = z.object({
+  conversationId: z.string().min(1),
+  target: HostTargetSchema,
+  calls: z.array(HostCallSchema).min(1).max(3),
+  caller: z.unknown(),
+});
+export type HostCallRunStartBody = z.infer<typeof HostCallRunStartBodySchema>;
+
+/** One call's outcome in a call run: its result, or its own failure's message. */
+export const HostCallStepSchema = z.discriminatedUnion("ok", [
+  z.object({
+    ok: z.literal(true),
+    result: HostToolResultSchema,
+    durationMs: z.number(),
+  }),
+  z.object({ ok: z.literal(false), error: z.string(), durationMs: z.number() }),
+]);
+export type HostCallStep = z.infer<typeof HostCallStepSchema>;
+
+/** `/call-runs/wait` — answered once every call of the run ended. */
+export const HostCallRunWaitSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("unknown") }),
+  z.object({
+    kind: z.literal("done"),
+    steps: z.array(HostCallStepSchema),
+    caller: z.unknown(),
+  }),
+]);
+export type HostCallRunWait = z.infer<typeof HostCallRunWaitSchema>;
 
 /** A tool that threw: its message is the agent's to read. */
 export const HostErrorBodySchema = z.object({ error: z.string() });

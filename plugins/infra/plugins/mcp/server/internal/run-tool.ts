@@ -5,7 +5,9 @@ import { createCancellation } from "@plugins/packages/plugins/cancellation/core"
 import { formatRunStillRunning, RUN_TOOL_RESUME_PARAM } from "../../core";
 import {
   tool,
+  type McpCallerContext,
   type McpConversationTool,
+  type McpUnattachedTool,
   type McpToolCallContext,
   type McpToolRegistration,
   type McpToolResult,
@@ -67,7 +69,12 @@ export interface McpRunTool<T extends z.ZodRawShape> extends Omit<
   McpConversationTool<T>,
   "handler" | "inputSchema"
 > {
-  /** The tool's own parameters; `runId` is added by the framework. */
+  /**
+   * The tool's own parameters; `runId` is added by the framework. Each is
+   * listed OPTIONAL to the client (a resuming call passes `runId` alone) and
+   * checked against this shape — required ones included — on a call that
+   * starts a run, so a run tool never relaxes its own schema by hand.
+   */
   readonly inputSchema: T;
   /** Start (or join) the run the call asks for, or answer at once (a refusal). */
   start: (
@@ -90,6 +97,29 @@ export interface McpRunTool<T extends z.ZodRawShape> extends Omit<
     runId: string,
     until: AbortSignal,
     ctx: McpToolCallContext,
+  ) => Promise<McpRunWait>;
+}
+
+/**
+ * A run tool also served to a session equin did not launch (`unattached`, see
+ * `McpUnattachedTool`): the same three steps, each given `McpCallerContext`
+ * (`conversationId` is `null` for such a session).
+ */
+export interface McpUnattachedRunTool<T extends z.ZodRawShape> extends Omit<
+  McpUnattachedTool<T>,
+  "handler" | "inputSchema"
+> {
+  /** As {@link McpRunTool.inputSchema}. */
+  readonly inputSchema: T;
+  start: (
+    args: z.output<z.ZodObject<T>>,
+    ctx: McpCallerContext,
+  ) => Promise<McpRunStart>;
+  resume: (runId: string, ctx: McpCallerContext) => Promise<McpRunStart>;
+  wait: (
+    runId: string,
+    until: AbortSignal,
+    ctx: McpCallerContext,
   ) => Promise<McpRunWait>;
 }
 
@@ -144,46 +174,120 @@ export async function waitOnRun(
   }
 }
 
+/**
+ * The shape a run tool lists: its own parameters, each optional (a resuming
+ * call names none of them), plus `runId`. Exported for its test.
+ */
+export function runToolShape(
+  toolName: string,
+  inputSchema: z.ZodRawShape,
+): z.ZodRawShape {
+  if (RESUME_PARAM in inputSchema)
+    throw new Error(
+      `MCP run tool "${toolName}" declares "${RESUME_PARAM}" itself: the framework adds it`,
+    );
+  const shape: Record<string, z.core.$ZodType> = {};
+  for (const [key, schema] of Object.entries(inputSchema))
+    shape[key] = z.optional(schema);
+  shape[RESUME_PARAM] = z
+    .string()
+    .optional()
+    .describe(
+      "A run this tool answered as still running: wait on it again instead of starting one (its other parameters are then ignored, and may be left out).",
+    );
+  return shape;
+}
+
 /** Declare a run tool ({@link McpRunTool}); listed in `register` like `Mcp.tool`. */
 export function runTool<T extends z.ZodRawShape>(
   decl: McpRunTool<T>,
+): McpToolRegistration;
+export function runTool<T extends z.ZodRawShape>(
+  decl: McpUnattachedRunTool<T>,
+): McpToolRegistration;
+export function runTool<T extends z.ZodRawShape>(
+  decl: McpRunTool<T> | McpUnattachedRunTool<T>,
 ): McpToolRegistration {
-  if (RESUME_PARAM in decl.inputSchema)
-    throw new Error(
-      `MCP run tool "${decl.name}" declares "${RESUME_PARAM}" itself: the framework adds it`,
-    );
-  const { start, resume, wait, inputSchema, ...rest } = decl;
-  const shape = {
-    ...inputSchema,
-    [RESUME_PARAM]: z
-      .string()
-      .optional()
-      .describe(
-        "A run this tool answered as still running: wait on it again instead of starting one (its other parameters are then ignored).",
-      ),
-  };
-  return tool({
-    ...rest,
-    inputSchema: shape,
-    async handler(args, ctx) {
-      const { [RESUME_PARAM]: runId, ...own } = args as Record<
+  const shape = runToolShape(decl.name, decl.inputSchema);
+  // A call that starts a run must name what the declared shape requires:
+  // what the listing relaxed for a resuming call is required again here.
+  const required = requiredParams(decl.inputSchema);
+  // One handler for both kinds: they differ only in the context type their
+  // steps take, and each kind's steps get the context its handler is given.
+  function handlerOf<C extends McpCallerContext>(steps: {
+    start: (args: z.output<z.ZodObject<T>>, ctx: C) => Promise<McpRunStart>;
+    resume: (runId: string, ctx: C) => Promise<McpRunStart>;
+    wait: (runId: string, until: AbortSignal, ctx: C) => Promise<McpRunWait>;
+  }) {
+    return async (
+      args: Record<string, unknown>,
+      ctx: C,
+    ): Promise<McpToolResult> => {
+      const { [RESUME_PARAM]: runId, ...rest } = args as Record<
         string,
         unknown
       > & { [RESUME_PARAM]?: string };
       const started =
         runId === undefined
-          ? await start(own as z.output<z.ZodObject<T>>, ctx)
-          : await resume(runId, ctx);
+          ? await steps.start(requireOwnArgs<T>(decl.name, required, rest), ctx)
+          : await steps.resume(runId, ctx);
       if (started.kind === "answer") return answerOf(started.answer);
       return waitOnRun(
         decl.name,
         started.runId,
-        (id, until) => wait(id, until, ctx),
+        (id, until) => steps.wait(id, until, ctx),
         {
           waitMs: RUN_TOOL_CALL_WAIT_MS,
           retired: serverRetiredSignal(),
         },
       );
-    },
+    };
+  }
+  if (decl.unattached === true) {
+    const { start, resume, wait, inputSchema: _own, ...rest } = decl;
+    return tool({
+      ...rest,
+      inputSchema: shape,
+      handler: handlerOf<McpCallerContext>({ start, resume, wait }),
+    });
+  }
+  const { start, resume, wait, inputSchema: _own, ...rest } = decl;
+  return tool({
+    ...rest,
+    inputSchema: shape,
+    handler: handlerOf<McpToolCallContext>({ start, resume, wait }),
   });
+}
+
+/**
+ * The declared parameters a starting call must name: those whose schema
+ * refuses `undefined` (an `.optional()` or `.default()` one accepts it).
+ * Exported for its test.
+ */
+export function requiredParams(inputSchema: z.ZodRawShape): string[] {
+  return Object.entries(inputSchema)
+    .filter(([, schema]) => !z.safeParse(schema, undefined).success)
+    .map(([key]) => key);
+}
+
+/**
+ * A starting call's own arguments, as the request path already parsed them
+ * against the listed shape — each declared schema, made optional — refused
+ * when one the declared shape requires is missing. Only presence is checked:
+ * the values were parsed once (defaults, transforms), and parsing them again
+ * would run a non-idempotent schema twice. Exported for its test.
+ */
+export function requireOwnArgs<T extends z.ZodRawShape>(
+  toolName: string,
+  required: readonly string[],
+  args: Record<string, unknown>,
+): z.output<z.ZodObject<T>> {
+  const missing = required.filter((key) => args[key] === undefined);
+  if (missing.length > 0)
+    throw new Error(
+      `${toolName}: missing ${missing.join(", ")} (without ${RESUME_PARAM}, a call starts a run and takes the tool's own parameters).`,
+    );
+  // Every value was parsed by its declared schema (made optional), and every
+  // one that schema requires is present: the declared output.
+  return args as z.output<z.ZodObject<T>>;
 }

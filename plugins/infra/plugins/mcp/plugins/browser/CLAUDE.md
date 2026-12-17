@@ -33,18 +33,33 @@ every agent's tabs. The host outlives any backend.
   **main** sends `/shutdown {reason: "upgrade"}` and relaunches (sessions
   close); a worktree backend uses a host of the same protocol rather than fight
   main. So a push that does not touch this plugin keeps every session.
-- **Wire** (`shared/protocol.ts`): HTTP on `host.sock` — `POST /call`
+- **Wire** (`shared/protocol.ts`): HTTP on `host.sock` —
+  `/call-runs/start|peek|wait` (every tool call, below), `POST /call`
   (`{conversationId, target, tool, args}` → the MCP result; 422 = the tool's
-  own failure), `/capture-runs/start|peek|wait` (below; `/capture-pair`, the
-  blocking capture, stays for backends that predate the runs), `/close`,
-  `/shutdown`. Bump `HOST_PROTOCOL` on any
+  own failure — kept for backends that predate the call runs),
+  `/capture-runs/start|peek|wait` (below; `/capture-pair`, the blocking
+  capture, stays for backends that predate the runs), `/close`, `/shutdown`. Bump `HOST_PROTOCOL` on any
   change — except an added read route whose 404 the backend reads as an
   answer, which must not lock other checkouts out (and a removed route no
   backend calls any more).
 - **One tool table** (`shared/tools.ts`): the backend registers each spec as an
-  `Mcp.tool` that resolves the target (a DB read — the host has no DB) and
-  forwards; the host implements a record over the same keys
-  (`bin/host-tools.ts`), so a tool cannot exist on one side only.
+  `Mcp.runTool` that resolves the target (a DB read — the host has no DB) and
+  starts the call as a host run; the host implements a record over the same
+  keys (`bin/host-tools.ts`), so a tool cannot exist on one side only.
+- **Every call is a host run** (`/call-runs/*`, `bin/host-call-runs.ts`,
+  `server/internal/tools.ts`). A call lasts as long as an agent's script or a
+  page makes it — p50 2–4 s, p99 30–60 s, up to 4 min (7 days to 2026-12-17)
+  — and main's backend is swapped out on every push: a `browser_javascript`
+  sleeping 20 s inside the request held main's old slot 16 s past a switch
+  (report-1795631244-jxa565). The backend starts the run (answered at once)
+  and waits on it through `Mcp.runTool`, which answers "still running" with
+  the run id the moment the backend retires; the agent calls again with
+  `runId` and the next backend joins the run. A run holds 1–3 calls run in
+  order, each to its own outcome (a recorded call is followed by its settle
+  script and screenshot), its `caller` handed back with the steps. Runs are
+  kept and dropped as capture runs are (below). A host predating the routes
+  answers 404 (`HostPredatesCallRunsError`): the backend then runs the calls
+  through `/call` inside its request, as before, until main replaces the host.
 - **Singleton**: the host `flockTry`s `host.lock` at start; the loser exits 0.
 - **Not in a release**: the host runs from source; `ensureHost` refuses in a
   compiled release.
@@ -147,8 +162,10 @@ Files: `services/agent-browser/` (`data-dirs`) — `host.sock`, `host.pid`,
   `debug/browser-recordings`) is recorded under the agent's tool call — the MCP
   context's `toolUseId`, which Claude Code sends in `_meta` — as one step whose
   frame is the tab's viewport once the page settled — loaded, first
-  content painted, nothing `aria-busy`, ≤ 5 s — (`server/internal/record-call.ts`,
-  through the host's own `browser_screenshot`, so the host is untouched). The
+  content painted, nothing `aria-busy`, ≤ 5 s — (`server/internal/record-call.ts`:
+  the settle script and the host's own `browser_screenshot` run in the call's
+  run, after it, and the backend that sees the run end writes the recording
+  under ITS call's tool-use id). The
   conversation shows it under the call, like an e2e run's filmstrip.
 
 ## Targeting
@@ -199,7 +216,8 @@ aborts (the request aborted; the run goes on); `peekCapturePair` says where it
 stands (`waiting for a browser slot`, `capturing the before (…)`). A run is its
 conversation's only (another's id reads unknown), its `caller` (what the
 backend needs to finish) is handed back with the outcome, and an ended run's
-outcome is kept 15 min, all dropped with the host — its idle exit, and main
+outcome is kept 15 min (1 min once a wait was answered with it — a
+recorded call's carries its screenshot), all dropped with the host — its idle exit, and main
 replacing it after a push that changes its code (so such a push still loses a
 capture in flight: the resuming call fails, naming why). ADDED routes, so no
 protocol bump: a host that predates them answers 404, read as

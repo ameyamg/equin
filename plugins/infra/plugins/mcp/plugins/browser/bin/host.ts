@@ -30,12 +30,15 @@ import {
   HOST_FILES,
   HOST_PROTOCOL,
   HostCallBodySchema,
+  HostCallRunStartBodySchema,
   HostCapturePairBodySchema,
-  HostCaptureRunRefSchema,
+  HostRunRefSchema,
   HostCaptureRunStartBodySchema,
   HostCloseBodySchema,
+  type HostCallRunWait,
+  type HostCallStep,
   type HostCapturePairResult,
-  type HostCaptureRunPeek,
+  type HostRunPeek,
   type HostCaptureRunWait,
   HostShutdownBodySchema,
 } from "../shared/protocol";
@@ -51,6 +54,7 @@ import { drivesSnapshot, wireDrives } from "./host-drives";
 import { runTool } from "./host-tools";
 import { capturePair } from "./host-capture";
 import { awaitHostRun, peekHostRun, startHostRun } from "./host-runs";
+import { runCallSteps } from "./host-call-runs";
 
 function argValue(name: string): string {
   const i = process.argv.indexOf(name);
@@ -152,6 +156,61 @@ async function route(req: Request): Promise<Response> {
         return json({ error: err.message }, 422);
       }
     }
+    case "/call-runs/start": {
+      const { caller, calls, conversationId, target } =
+        HostCallRunStartBodySchema.parse(body);
+      const unknown = calls.find((c) => !isBrowserToolName(c.tool));
+      if (unknown !== undefined)
+        return json({ error: `Unknown tool "${unknown.tool}".` }, 422);
+      const runId = startHostRun<HostCallStep[]>({
+        prefix: "bcall",
+        conversationId,
+        caller,
+        phase: "starting",
+        work: (setPhase) =>
+          runCallSteps(
+            calls,
+            (call) => {
+              if (!isBrowserToolName(call.tool))
+                throw new Error(`Unknown tool "${call.tool}".`);
+              return runTool(call.tool, call.args, { conversationId, target });
+            },
+            setPhase,
+          ),
+        onBug: (err) => recordHostError("call-run", err),
+      });
+      return json({ runId });
+    }
+    case "/call-runs/peek":
+    case "/capture-runs/peek": {
+      const { runId, conversationId } = HostRunRefSchema.parse(body);
+      const run = peekHostRun(runId, conversationId);
+      const answer: HostRunPeek =
+        run === null ? { kind: "unknown" } : { kind: "known", ...run };
+      return json(answer);
+    }
+    case "/call-runs/wait": {
+      const { runId, conversationId } = HostRunRefSchema.parse(body);
+      const waited = await awaitHostRun<HostCallStep[]>(
+        runId,
+        conversationId,
+        req.signal,
+      );
+      if (waited?.kind === "aborted")
+        return new Response(null, { status: 204 });
+      if (waited === null) {
+        const answer: HostCallRunWait = { kind: "unknown" };
+        return json(answer);
+      }
+      // runCallSteps keeps every Error as a step: a failed run is a host bug.
+      if (!waited.outcome.ok) return json({ error: waited.outcome.error }, 500);
+      const answer: HostCallRunWait = {
+        kind: "done",
+        steps: waited.outcome.value,
+        caller: waited.caller,
+      };
+      return json(answer);
+    }
     case "/capture-pair": {
       const capture = HostCapturePairBodySchema.parse(body);
       try {
@@ -175,15 +234,8 @@ async function route(req: Request): Promise<Response> {
       });
       return json({ runId });
     }
-    case "/capture-runs/peek": {
-      const { runId, conversationId } = HostCaptureRunRefSchema.parse(body);
-      const run = peekHostRun(runId, conversationId);
-      const answer: HostCaptureRunPeek =
-        run === null ? { kind: "unknown" } : { kind: "known", ...run };
-      return json(answer);
-    }
     case "/capture-runs/wait": {
-      const { runId, conversationId } = HostCaptureRunRefSchema.parse(body);
+      const { runId, conversationId } = HostRunRefSchema.parse(body);
       const waited = await awaitHostRun<HostCapturePairResult>(
         runId,
         conversationId,

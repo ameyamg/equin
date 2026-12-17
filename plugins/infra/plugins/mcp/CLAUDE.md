@@ -114,7 +114,7 @@ went on in its own process (report-1795631244-jxa565).
 
 So work that can take minutes is a RUN — a supervised job that outlives any
 backend — and the tool only waits on it, declared with
-`Mcp.runTool({ name, description, inputSchema, when?, start, resume, wait })`
+`Mcp.runTool({ name, description, inputSchema, when? | unattached, start, resume, wait })`
 (`server/internal/run-tool.ts`):
 
 - `start(args, ctx)` starts or joins the run (`{ kind: "run", runId }`), or
@@ -135,13 +135,22 @@ that call. A run tool's handler has no wait of its own to write, so it cannot
 hold a request past a switch. `done` answers words (one text block) or the
 whole answer's blocks (`generate_image`'s images). Users: `run_project_command`,
 `land`, `generate_image` (its run: the image request's `image-gen.run`, a
-supervised child) and `register_before_after` (its run: a capture in the
+supervised child), `register_before_after` (its run: a capture in the
 agent-browser host, `infra/mcp/browser` — two pages each waiting until ready
-held a main switch 30 s on 2026-12-15 and the call was cut).
+held a main switch 30 s on 2026-12-15 and the call was cut), and every
+`browser_*` tool (its run: the call in the agent-browser host — an agent's
+script, a navigation, a wait for a browser slot: p50 2–4 s but p99 30–60 s,
+up to 4 min; a `browser_javascript` sleeping 20 s held main's old slot 16 s
+past a switch on 2026-12-17).
+
+The declared `inputSchema` stays the tool's: the framework LISTS each of its
+parameters optional (a resuming call passes `runId` alone) and checks a
+starting call against the declared shape, required parameters included — so a
+run tool never relaxes its own schema by hand. A run tool may be
+`unattached: true` (its steps then get `McpCallerContext`).
 
 A plain `Mcp.tool` whose work can take minutes can still hold a switch: make
-its work a run first. The `browser_*` tools are plain tools (p50 1–3 s; a call
-in flight at a switch finishes inside the drain).
+its work a run first.
 
 ## A listen stream is standing
 
@@ -260,6 +269,7 @@ and without it no tool set can be computed.
     - `McpToolContext`
     - `McpToolRegistration`
     - `McpToolResult`
+    - `McpUnattachedRunTool`
     - `McpUnattachedTool`
     - `ToolReach`
   - Exports (values):

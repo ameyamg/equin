@@ -20,6 +20,13 @@ import { randomUUID } from "node:crypto";
 
 /** How long an ended run's outcome stays for a resuming call. */
 const KEEP_ENDED_MS = 15 * 60_000;
+/**
+ * How long it stays once a wait was answered with it: long enough for a wait
+ * whose answer was lost on the way (its backend stopped) to be resumed, short
+ * enough that delivered outcomes — a recorded browser call carries its
+ * screenshot, a capture two — do not pile up in the host for 15 minutes.
+ */
+const KEEP_DELIVERED_MS = 60_000;
 
 export type HostRunOutcome<T> =
   { ok: true; value: T } | { ok: false; error: string };
@@ -33,6 +40,8 @@ interface HostRun<T> {
   phase: string;
   outcome: HostRunOutcome<T> | null;
   ended: Promise<HostRunOutcome<T>>;
+  /** Drops the ended run from `runs` (armed when it ended). */
+  drop: ReturnType<typeof setTimeout> | null;
 }
 
 const runs = new Map<string, HostRun<unknown>>();
@@ -58,6 +67,7 @@ export function startHostRun<T>(opts: {
     startedAt: Date.now(),
     phase: opts.phase,
     outcome: null,
+    drop: null,
     ended: new Promise((resolve) => {
       settle = resolve;
     }),
@@ -80,7 +90,7 @@ export function startHostRun<T>(opts: {
     )
     .then((outcome) => {
       run.outcome = outcome;
-      setTimeout(() => runs.delete(id), KEEP_ENDED_MS).unref();
+      run.drop = dropAfter(id, KEEP_ENDED_MS);
       settle(outcome);
     }, opts.onBug);
   return id;
@@ -129,5 +139,19 @@ export async function awaitHostRun<T>(
       if (onAbort) signal.removeEventListener("abort", onAbort);
     }
   }
-  return { kind: "ended", outcome: await run.ended, caller: run.caller };
+  const outcome = await run.ended;
+  // Delivered: kept only briefly from here — unless the waiter already left
+  // (the run ended as its backend retired): nobody reads this answer, so the
+  // resuming call must still find it.
+  if (!signal.aborted) {
+    if (run.drop !== null) clearTimeout(run.drop);
+    run.drop = dropAfter(id, KEEP_DELIVERED_MS);
+  }
+  return { kind: "ended", outcome, caller: run.caller };
+}
+
+function dropAfter(id: string, ms: number): ReturnType<typeof setTimeout> {
+  const timer = setTimeout(() => runs.delete(id), ms);
+  timer.unref();
+  return timer;
 }

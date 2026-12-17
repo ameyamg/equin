@@ -4,7 +4,12 @@ import { listedToolsRetention } from "./internal/listed";
 import { mcpPromptsConfig } from "../core";
 
 export { Mcp } from "./internal/api";
-export type { McpRunStart, McpRunTool, McpRunWait } from "./internal/run-tool";
+export type {
+  McpRunStart,
+  McpRunTool,
+  McpRunWait,
+  McpUnattachedRunTool,
+} from "./internal/run-tool";
 export { toolCallableBy, type ToolReach } from "./internal/listed";
 export type {
   McpCallerContext,
