@@ -68,7 +68,9 @@ export function InlineTextField({
       }}
       placeholder={placeholder}
       className={cn(
-        "field-sizing-content w-full resize-none rounded-md bg-transparent outline-none placeholder:text-muted-foreground focus:ring-0",
+        // No rounded corners: an unpadded textarea clips its caret to them,
+        // so at the start of a line the caret drew as a short curved stub.
+        "field-sizing-content w-full resize-none bg-transparent outline-none placeholder:text-muted-foreground focus:ring-0",
         variant === "title" ? "text-title" : "text-body",
       )}
     />
