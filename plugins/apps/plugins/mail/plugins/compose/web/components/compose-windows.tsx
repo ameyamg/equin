@@ -43,6 +43,7 @@ import {
   HeaderFields,
   SendError,
   SendShortcut,
+  AttachOnDrop,
   useSendDraft,
 } from "./draft-fields";
 
@@ -254,6 +255,7 @@ function ComposeEditor({
     title,
     saveAndClose,
     <SendShortcut send={send}>
+      <AttachOnDrop editor={editor}>
       <HeaderFields editor={editor} />
       <EditorBody
         editor={editor}
@@ -272,6 +274,7 @@ function ComposeEditor({
         send={send}
         onDiscarded={() => close(draft.id)}
       />
+      </AttachOnDrop>
     </SendShortcut>,
   );
 }

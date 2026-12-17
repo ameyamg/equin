@@ -41,6 +41,7 @@ import {
   EditorFooter,
   SendError,
   SendShortcut,
+  AttachOnDrop,
   useSendDraft,
 } from "./draft-fields";
 
@@ -293,6 +294,7 @@ function InlineReply({
     <Inset x="lg" b="lg">
       <Surface level="raised">
         <SendShortcut send={send}>
+          <AttachOnDrop editor={editor}>
           <Stack gap="none">
             <Line className="gap-xsm pt-xsm pr-xsm pl-smd">
               <Fill>
@@ -359,6 +361,7 @@ function InlineReply({
               onDiscarded={onDone}
             />
           </Stack>
+          </AttachOnDrop>
         </SendShortcut>
       </Surface>
     </Inset>

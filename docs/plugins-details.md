@@ -10242,7 +10242,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `IdKinds.Kind` "mdraft"
               - `ConfigV2.WebRegister` "mail-compose"
-            - Uses: 45 symbols — full list in [`plugins/apps/plugins/mail/plugins/compose/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/compose/REFERENCE.md)
+            - Uses: 46 symbols — full list in [`plugins/apps/plugins/mail/plugins/compose/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/compose/REFERENCE.md)
               - `primitives/css/ui-kit` ×6
               - `config_v2` ×3
               - `network/live/live-state` ×3
@@ -10258,6 +10258,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/cluster.Cluster`
               - `primitives/css/grow.growClass`
               - `primitives/css/line.Line`
+              - `primitives/css/overlay.Overlay`
               - `primitives/css/pin.Pin`
               - `primitives/css/rigid.rigidClass`
               - `primitives/css/row.Row`
@@ -10416,8 +10417,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ThreadSendSchema`
               - `undoSendMailDraft`
           - Cross-plugin:
-            - Uses tokens: 22 vars — full list in [`plugins/apps/plugins/mail/plugins/compose/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/compose/REFERENCE.md)
-              - `ui/tokens/color-palette` ×11
+            - Uses tokens: 23 vars — full list in [`plugins/apps/plugins/mail/plugins/compose/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/compose/REFERENCE.md)
+              - `ui/tokens/color-palette` ×12
               - `ui/tokens/density` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/type-scale` ×2
@@ -62950,6 +62951,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/browser/omnibox`
               - `apps/browser/webview`
               - `apps/chord/trainer`
+              - `apps/mail/compose`
               - `apps/places/places-map`
               - `apps/prototypes/thumbnails`
               - `apps/sonata/mini-player`

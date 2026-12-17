@@ -214,7 +214,7 @@ footer's Add signature puts it back.
   - Contributes:
     - `IdKinds.Kind` "mdraft"
     - `ConfigV2.WebRegister` "mail-compose"
-  - Uses: 45 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 46 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×6
     - `config_v2` ×3
     - `network/live/live-state` ×3
@@ -230,6 +230,7 @@ footer's Add signature puts it back.
     - `primitives/css/cluster.Cluster`
     - `primitives/css/grow.growClass`
     - `primitives/css/line.Line`
+    - `primitives/css/overlay.Overlay`
     - `primitives/css/pin.Pin`
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/row.Row`
@@ -388,8 +389,8 @@ footer's Add signature puts it back.
     - `ThreadSendSchema`
     - `undoSendMailDraft`
 - Cross-plugin:
-  - Uses tokens: 22 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/color-palette` ×11
+  - Uses tokens: 23 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/color-palette` ×12
     - `ui/tokens/density` ×6
     - `ui/tokens/shape` ×3
     - `ui/tokens/type-scale` ×2

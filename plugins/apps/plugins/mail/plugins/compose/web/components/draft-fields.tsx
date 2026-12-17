@@ -1,4 +1,10 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useToast } from "@plugins/shell/plugins/notifications/web";
 import { transient } from "@plugins/primitives/plugins/kept-state/core";
 import {
@@ -17,6 +23,8 @@ import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
+import { Overlay } from "@plugins/primitives/plugins/css/plugins/overlay/web";
+import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { matchResource } from "@plugins/network/plugins/live/plugins/live-state/web";
@@ -388,9 +396,85 @@ export function SendShortcut({
   return <div onKeyDownCapture={onKeyDownCapture}>{children}</div>;
 }
 
+/** Whether a drag carries files from outside the page (a type list is all a dragover can read). */
+function carriesFiles(e: DragEvent): boolean {
+  return e.dataTransfer.types.includes("Files");
+}
+
+/** Attaches files the way Attach does; a refusal (too large, upload failed) is toasted. */
+function useAttachFiles(editor: Ready): (files: readonly File[]) => void {
+  const toast = useToast();
+  return (files) => {
+    if (files.length === 0) return;
+    editor.addFiles(files).catch((err: unknown) => {
+      toast({
+        type: "mail-compose-failed",
+        title: "Could not attach the file",
+        description: err instanceof Error ? err.message : String(err),
+        category: "other",
+        variant: "error",
+      });
+    });
+  };
+}
+
+/**
+ * Around an editor (its header fields, body and footer): files dragged in
+ * from outside are attached when dropped anywhere on it, as Attach does,
+ * with "Drop files to attach" over the editor while they are held over it.
+ * Caught in the capture phase, so the body's editor never takes the drop
+ * (it would put nothing in the text). Any other drag (text, a link) is left
+ * to the field under the pointer.
+ */
+export function AttachOnDrop({
+  editor,
+  children,
+}: {
+  editor: Ready;
+  children: ReactNode;
+}): ReactNode {
+  const attach = useAttachFiles(editor);
+  const [over, setOver] = useState(false);
+  return (
+    <Overlay
+      onDragOverCapture={(e: DragEvent) => {
+        if (!carriesFiles(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = "copy";
+        setOver(true);
+      }}
+      onDragLeave={(e: DragEvent) => {
+        // Moving onto a field inside is not leaving the editor.
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        setOver(false);
+      }}
+      onDropCapture={(e: DragEvent) => {
+        if (!carriesFiles(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setOver(false);
+        attach([...e.dataTransfer.files]);
+      }}
+      above={
+        over ? (
+          <Center className="h-full rounded-md border-2 border-dashed border-primary bg-background/85">
+            <Line className="gap-xsm text-primary-text">
+              <Icon icon={attachIcon} className="size-4" />
+              <Text variant="label">Drop files to attach</Text>
+            </Line>
+          </Center>
+        ) : null
+      }
+    >
+      {children}
+    </Overlay>
+  );
+}
+
 /**
  * The footer every editor shares: Attach (a file picker; files go up at
- * once and are kept with the draft), Add signature and the Markdown | Rich
+ * once and are kept with the draft — or drop them on the editor, `AttachOnDrop`), Add signature and the Markdown | Rich
  * switch at the start; Discard, then Send at the far end.
  */
 export function EditorFooter({
@@ -415,6 +499,7 @@ export function EditorFooter({
     signature.status === "ready" &&
     signature.data.text !== null;
   const toast = useToast();
+  const attach = useAttachFiles(editor);
   const picker = useRef<HTMLInputElement>(null);
   const fail = (what: string) => (err: unknown) => {
     toast({
@@ -436,9 +521,7 @@ export function EditorFooter({
         onChange={(e) => {
           const files = [...(e.currentTarget.files ?? [])];
           e.currentTarget.value = "";
-          if (files.length > 0) {
-            editor.addFiles(files).catch(fail("Could not attach the file"));
-          }
+          attach(files);
         }}
       />
       <IconButton
