@@ -115,12 +115,27 @@ engine list: it loads an engine on the first session naming it (by id and
 `modelDir`; a new folder for an id — an upgraded model — replaces it), so an
 engine installed while the host runs is served at once.
 
-Voices are a closed list too (`core/voices.ts`, `SPEECH_VOICES`): id, label,
-engine, `language` (BCP 47 primary subtag), `gender` (for languages that mark
-it), `engineVoice` (for Phonon: a voice FILE in the model folder — a bare name
-makes mlx-audio fetch from the hub). `speechVoice(id)`, `speechVoicesFor(language)`,
+Voices are a closed list too (`core/voices.ts`, `SPEECH_VOICES`): id, label
+(the speaker's name), engine, `language` (BCP 47 primary subtag), `locale`
+(its accent, `en-US`), `gender` (for languages that mark it), `engineVoice`
+(for Phonon: a voice FILE in the model folder — a bare name makes mlx-audio
+fetch from the hub). `speechVoice(id)`, `speechVoicesFor(language)`,
 `voiceEngine(voice)`. Setup is per engine: `useSpeechSetup(voice.engine)`.
-Today: `phonon-en-default` (male voice, measured pitch 110–122 Hz).
+
+Today: 12 English voices of Gradium's catalogue (`gradium/phonon-voices`,
+Apache 2.0, pinned at one commit in `deps/internal/phonon-model.ts`), three
+per accent (US, UK) and gender, chosen for reading replies (calm and clear;
+not the catalogue's bubbly, theatrical or character voices). The default,
+`phonon-en-reuben`, is the model's own `default-voice.safetensors` — byte for
+byte Gradium's Reuben. Every one of the catalogue's 30 English voices speaks
+on the 31M model; its French, German, Spanish… voices do not (the 31M model
+reads French text with English pronunciation — measured 2026-12-17), so
+another language needs another engine.
+
+**The preferred voice** is a setting, one field per language
+(`speechVoiceConfig`, Settings → Config, derived from the catalogue);
+`usePreferredVoice(language)` reads it (`loading` until the document is
+known) and `pick(id)` writes it.
 
 Adding a voice of an existing engine: its file in the engine's model
 dependency, its entry in `SPEECH_VOICES` (`deps/engine-models.test.ts` checks
@@ -195,9 +210,13 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
 
 ## Plugin reference
 
-- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start().
+- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. Registers the preferred voice per language (speechVoiceConfig) for Settings → Config.
 - Web:
+  - Contributes: `ConfigV2.WebRegister` "config"
   - Uses:
+    - `config_v2.ConfigV2`
+    - `config_v2.useConfigResult`
+    - `config_v2.useSetConfig`
     - `infra/endpoints.useEndpointMutation`
     - `network/live.useLive`
     - `network/live/live-state.foldResource`
@@ -206,6 +225,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `primitives/latest-ref.useLatestRef`
     - `primitives/networking.useOneShotWebSocket`
   - Exports (types):
+    - `PreferredVoice`
     - `SpeakingNow`
     - `SpeakSessionState`
     - `SpeakStopped`
@@ -214,24 +234,18 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `SpokenSentence`
   - Exports (values):
     - `SpeechSettleAbandonedError`
+    - `usePreferredVoice`
     - `useSpeakSession`
     - `useSpeechSession`
     - `useSpeechSetup`
-- Deps:
-  - Uses:
-    - `infra/deps.defineDep`
-    - `infra/deps/download.download`
-    - `infra/deps/python.pythonEnv`
-  - Exports (values):
-    - `speechModelDeps`
-    - `speechPythonDep`
-- Cross-plugin:
-  - Imported by:
-    - `conversations/conversation-view/voice-mode`
-    - `primitives/prompt-editor/voice-input`
-- Exemptions:
-  - Exempts itself from: `no-raw-websocket` — `machine/internal/relay.ts` (sanctioned)
+- Server:
+  - Contributes: `ConfigV2.Register` "config"
+  - Uses: `config_v2.ConfigV2`
 - Core:
+  - Uses:
+    - `config_v2.defineConfig`
+    - `fields/enum/config.enumField`
+    - `fields/enum/config.EnumFieldDef`
   - Exports (types):
     - `SpeakClientMessage`
     - `SpeakEngine`
@@ -267,10 +281,25 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `SpeechHostOpenSchema`
     - `SpeechOpenSchema`
     - `speechVoice`
+    - `speechVoiceConfig`
     - `speechVoicesFor`
     - `TranscribeClientMessageSchema`
     - `TranscribeHostMessageSchema`
     - `voiceEngine`
+- Deps:
+  - Uses:
+    - `infra/deps.defineDep`
+    - `infra/deps/download.download`
+    - `infra/deps/python.pythonEnv`
+  - Exports (values):
+    - `speechModelDeps`
+    - `speechPythonDep`
+- Cross-plugin:
+  - Imported by:
+    - `conversations/conversation-view/voice-mode`
+    - `primitives/prompt-editor/voice-input`
+- Exemptions:
+  - Exempts itself from: `no-raw-websocket` — `machine/internal/relay.ts` (sanctioned)
 - Machine:
   - Register: `defineDaemon('speech.host')`
 

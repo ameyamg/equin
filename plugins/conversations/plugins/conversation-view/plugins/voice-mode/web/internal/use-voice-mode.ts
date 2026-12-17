@@ -6,10 +6,10 @@ import {
 } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/assistant-text/web";
 import {
   PHONON_EN_DEFAULT_VOICE,
-  speechVoice,
   type SpeechVoice,
 } from "@plugins/media/plugins/speech/core";
 import {
+  usePreferredVoice,
   useSpeakSession,
   useSpeechSetup,
   type SpeakSessionState,
@@ -84,6 +84,9 @@ const LOG = "voice-mode";
  */
 const ECHO_TAIL_MS = 300;
 
+/** The language replies are read in (the only one the catalogue speaks today). */
+const REPLY_LANGUAGE = "en";
+
 const OPEN = new Set<SpeakSessionState["kind"]>([
   "starting",
   "warming",
@@ -114,9 +117,18 @@ export function useVoiceMode({
   /** A turn the user spoke is over: send it (with the voice it will be answered in). */
   onTurn: (turn: HeardTurn, voice: SpeechVoice) => void;
 }): VoiceMode {
-  const [voiceId, setVoiceId] = useState<string>(PHONON_EN_DEFAULT_VOICE.id);
-  const voice = speechVoice(voiceId);
-  const voiceSetup = useSpeechSetup(voice.engine);
+  // The user's voice (a setting, so it holds across reloads and tabs). Not
+  // known yet → its setup is loading, so no session opens: the default stands
+  // in only for the engine and language the setup panel reads.
+  const preferred = usePreferredVoice(REPLY_LANGUAGE);
+  const voice =
+    preferred.kind === "ready" ? preferred.voice : PHONON_EN_DEFAULT_VOICE;
+  const voiceId = voice.id;
+  const speechSetup = useSpeechSetup(voice.engine);
+  const voiceSetup: { setup: SpeechSetup; install: () => void } = {
+    setup: preferred.kind === "ready" ? speechSetup.setup : { kind: "loading" },
+    install: speechSetup.install,
+  };
   const [said, setSaid] = useState<readonly SaidSentence[]>([]);
   /**
    * The message last read — kept after its stream ends, while the voice
@@ -202,10 +214,17 @@ export function useVoiceMode({
 
   // Ready once the voice is set up (or again after a voice switch): the press
   // that turned voice mode on may have come before the download finished.
-  // Sticky activation lets the page play by then.
+  // Sticky activation lets the page play by then. A voice just picked here
+  // introduces itself, so the pick is heard at once.
+  const introRef = useRef<string | null>(null);
   useEffect(() => {
-    if (on && ready && speak.state.kind === "idle") speakRef.current.start();
-  }, [on, ready, speak.state.kind, speakRef]);
+    if (!(on && ready && speak.state.kind === "idle")) return;
+    speakRef.current.start();
+    if (introRef.current === voice.id) {
+      introRef.current = null;
+      speakRef.current.say(`Hi, I'm ${voice.label}.`);
+    }
+  }, [on, ready, speak.state.kind, speakRef, voice]);
 
   // Off: silence at once, then close the session.
   useEffect(() => {
@@ -330,13 +349,25 @@ export function useVoiceMode({
     );
   };
 
+  const dropQueuedRef = useLatestRef(dropQueued);
+
+  // The voice changed (picked here, in Settings or in another tab): a new
+  // session in the new voice — the start effect opens it once this one has
+  // closed, and its reader starts afresh.
+  const sessionVoiceRef = useRef(voiceId);
+  useEffect(() => {
+    if (sessionVoiceRef.current === voiceId) return;
+    sessionVoiceRef.current = voiceId;
+    const s = speakRef.current;
+    if (!OPEN.has(s.state.kind)) return;
+    dropQueuedRef.current();
+    s.end();
+  }, [voiceId, speakRef, dropQueuedRef]);
+
   const pickVoice = (id: string): void => {
-    if (id === voiceId) return;
-    // A new session in the new voice: the start effect opens it once this
-    // one has closed. Its reader starts afresh.
-    dropQueued();
-    speak.end();
-    setVoiceId(id);
+    if (id === voiceId || preferred.kind !== "ready") return;
+    introRef.current = id;
+    preferred.pick(id);
   };
 
   // ── The transcript's marks ─────────────────────────────────────────────

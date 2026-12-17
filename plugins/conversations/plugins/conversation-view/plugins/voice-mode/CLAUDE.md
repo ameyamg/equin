@@ -99,9 +99,9 @@ its voices, dictation and playback are `media/speech`'s.
     - `Conversation.PromptTakeover` → `VoiceModeTakeover`
     - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
     - `ConfigV2.WebRegister` "config"
-  - Uses: 43 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 44 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `media/speech` ×8
     - `primitives/css/ui-kit` ×8
-    - `media/speech` ×7
     - `conversations/conversation-view` ×4
     - `primitives/text-editor` ×3
     - `config_v2` ×2

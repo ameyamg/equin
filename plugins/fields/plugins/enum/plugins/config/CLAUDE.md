@@ -39,12 +39,13 @@ string. `FieldHeader` comes from the slot owner
     - `enumField`
     - `enumSample`
 - Cross-plugin:
-  - Imported by: 25 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 26 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×13
     - `primitives` ×4
     - `conversations` ×2
     - `fields` ×2
     - `infra/audio-analysis`
+    - `media/speech`
     - `plugin-meta/composition`
     - `tasks/automations`
     - `ui/theme-engine`

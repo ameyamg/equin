@@ -94,7 +94,7 @@ function mount() {
   const hook = renderHook(
     () =>
       useSpeakSession({
-        voice: "phonon-en-default",
+        voice: "phonon-en-reuben",
         onPlayed: (s) => played.push(s.text),
       }),
     { wrapper: transportWrapper(testTransport()) },
@@ -124,7 +124,7 @@ describe("useSpeakSession", () => {
       t: "open",
       protocol: 3,
       capability: "speak",
-      voice: "phonon-en-default",
+      voice: "phonon-en-reuben",
     });
     expect(hook.result.current.state).toEqual({
       kind: "ready",

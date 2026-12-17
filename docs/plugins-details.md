@@ -23364,8 +23364,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`config_v2`** — Reactive useConfig hook for reading typed JSONC config in the browser. Typed JSONC config handles for server plugins: the registry over the user-layer store (the ConfigStore host service) and the committed layer (ConfigGitLayer), its live values and the scope routes.
   - Web:
     - Slots: `ConfigV2.WebRegister`
-    - Slot contributors: 123 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×123
+    - Slot contributors: 124 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×124
     - Uses:
       - `infra/endpoints.useEndpointMutation`
       - `network/live.useLive`
@@ -23639,7 +23639,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 187 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+    - Imported by: 188 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
       - `apps` ×57
       - `conversations` ×19
       - `debug` ×18
@@ -23653,6 +23653,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `primitives` ×4
       - `build` ×3
       - `fields` ×2
+      - `media` ×2
       - `plugin-meta` ×2
       - `shell` ×2
       - `stats` ×2
@@ -23662,7 +23663,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `hints/ask`
       - `integrations/gmail`
       - `map/google`
-      - `media/image-gen/images`
       - `music/background`
       - `network/live/live-state-snapshot`
       - `page/annotations/agent-access`
@@ -29794,9 +29794,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Conversation.PromptTakeover` → `VoiceModeTakeover`
               - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
               - `ConfigV2.WebRegister` "config"
-            - Uses: 43 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
+            - Uses: 44 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
+              - `media/speech` ×8
               - `primitives/css/ui-kit` ×8
-              - `media/speech` ×7
               - `conversations/conversation-view` ×4
               - `primitives/text-editor` ×3
               - `config_v2` ×2
@@ -38853,12 +38853,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `enumField`
               - `enumSample`
           - Cross-plugin:
-            - Imported by: 25 plugins — full list in [`plugins/fields/plugins/enum/plugins/config/REFERENCE.md`](../plugins/fields/plugins/enum/plugins/config/REFERENCE.md)
+            - Imported by: 26 plugins — full list in [`plugins/fields/plugins/enum/plugins/config/REFERENCE.md`](../plugins/fields/plugins/enum/plugins/config/REFERENCE.md)
               - `apps` ×13
               - `primitives` ×4
               - `conversations` ×2
               - `fields` ×2
               - `infra/audio-analysis`
+              - `media/speech`
               - `plugin-meta/composition`
               - `tasks/automations`
               - `ui/theme-engine`
@@ -53576,9 +53577,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
           - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
           - `css:no-hand-built-shape:hover-reveal` — `web/internal/media-player.css` (debt)
-    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start().
+    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. Registers the preferred voice per language (speechVoiceConfig) for Settings → Config.
       - Web:
+        - Contributes: `ConfigV2.WebRegister` "config"
         - Uses:
+          - `config_v2.ConfigV2`
+          - `config_v2.useConfigResult`
+          - `config_v2.useSetConfig`
           - `infra/endpoints.useEndpointMutation`
           - `network/live.useLive`
           - `network/live/live-state.foldResource`
@@ -53587,6 +53592,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/latest-ref.useLatestRef`
           - `primitives/networking.useOneShotWebSocket`
         - Exports (types):
+          - `PreferredVoice`
           - `SpeakingNow`
           - `SpeakSessionState`
           - `SpeakStopped`
@@ -53595,24 +53601,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SpokenSentence`
         - Exports (values):
           - `SpeechSettleAbandonedError`
+          - `usePreferredVoice`
           - `useSpeakSession`
           - `useSpeechSession`
           - `useSpeechSetup`
-      - Deps:
-        - Uses:
-          - `infra/deps.defineDep`
-          - `infra/deps/download.download`
-          - `infra/deps/python.pythonEnv`
-        - Exports (values):
-          - `speechModelDeps`
-          - `speechPythonDep`
-      - Cross-plugin:
-        - Imported by:
-          - `conversations/conversation-view/voice-mode`
-          - `primitives/prompt-editor/voice-input`
-      - Exemptions:
-        - Exempts itself from: `no-raw-websocket` — `machine/internal/relay.ts` (sanctioned)
+      - Server:
+        - Contributes: `ConfigV2.Register` "config"
+        - Uses: `config_v2.ConfigV2`
       - Core:
+        - Uses:
+          - `config_v2.defineConfig`
+          - `fields/enum/config.enumField`
+          - `fields/enum/config.EnumFieldDef`
         - Exports (types):
           - `SpeakClientMessage`
           - `SpeakEngine`
@@ -53648,10 +53648,25 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SpeechHostOpenSchema`
           - `SpeechOpenSchema`
           - `speechVoice`
+          - `speechVoiceConfig`
           - `speechVoicesFor`
           - `TranscribeClientMessageSchema`
           - `TranscribeHostMessageSchema`
           - `voiceEngine`
+      - Deps:
+        - Uses:
+          - `infra/deps.defineDep`
+          - `infra/deps/download.download`
+          - `infra/deps/python.pythonEnv`
+        - Exports (values):
+          - `speechModelDeps`
+          - `speechPythonDep`
+      - Cross-plugin:
+        - Imported by:
+          - `conversations/conversation-view/voice-mode`
+          - `primitives/prompt-editor/voice-input`
+      - Exemptions:
+        - Exempts itself from: `no-raw-websocket` — `machine/internal/relay.ts` (sanctioned)
       - Machine:
         - Register: `defineDaemon('speech.host')`
 

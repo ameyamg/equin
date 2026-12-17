@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { SPEECH_VOICES } from "@plugins/media/plugins/speech/core";
+import { speechVoicesFor } from "@plugins/media/plugins/speech/core";
 import type { SpeechSetup } from "@plugins/media/plugins/speech/web";
 import {
   Button,
@@ -294,9 +294,14 @@ function Wave({ tone }: { tone: VoiceTone }) {
 
 const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
 
-/** The voice pill: the voices of the catalogue, by language. */
+/**
+ * The voice pill: the voices of the reply's language, by accent, each with
+ * its gender (the agent's wording follows it). A pick is the user's setting —
+ * it holds across reloads — and the new voice introduces itself.
+ */
 function VoicePicker({ mode }: { mode: VoiceMode }) {
-  const languages = [...new Set(SPEECH_VOICES.map((v) => v.language))];
+  const voices = speechVoicesFor(mode.voice.language);
+  const locales = [...new Set(voices.map((v) => v.locale))];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -310,16 +315,21 @@ function VoicePicker({ mode }: { mode: VoiceMode }) {
           value={mode.voice.id}
           onValueChange={(id: string) => mode.pickVoice(id)}
         >
-          {languages.map((language) => (
+          {locales.map((locale) => (
             <DropdownMenuSection
-              key={language}
-              label={LANGUAGE_NAMES.of(language) ?? language}
+              key={locale}
+              label={LANGUAGE_NAMES.of(locale) ?? locale}
             >
-              {SPEECH_VOICES.filter((v) => v.language === language).map((v) => (
-                <DropdownMenuRadioItem key={v.id} value={v.id}>
-                  {v.label}
-                </DropdownMenuRadioItem>
-              ))}
+              {voices
+                .filter((v) => v.locale === locale)
+                .map((v) => (
+                  <DropdownMenuRadioItem key={v.id} value={v.id}>
+                    <Fill>{v.label}</Fill>
+                    <Text variant="caption" tone="faint">
+                      {v.gender}
+                    </Text>
+                  </DropdownMenuRadioItem>
+                ))}
             </DropdownMenuSection>
           ))}
         </DropdownMenuRadioGroup>

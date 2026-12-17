@@ -537,8 +537,8 @@ worker `ConfigV2.Register` is the coverage guard's config arm (run by
 - Description: Reactive useConfig hook for reading typed JSONC config in the browser. Typed JSONC config handles for server plugins: the registry over the user-layer store (the ConfigStore host service) and the committed layer (ConfigGitLayer), its live values and the scope routes.
 - Web:
   - Slots: `ConfigV2.WebRegister`
-  - Slot contributors: 123 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.WebRegister` ×123
+  - Slot contributors: 124 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.WebRegister` ×124
   - Uses:
     - `infra/endpoints.useEndpointMutation`
     - `network/live.useLive`
@@ -812,7 +812,7 @@ worker `ConfigV2.Register` is the coverage guard's config arm (run by
     - `withOverrideLegend`
     - `withValueAtMergePath`
 - Cross-plugin:
-  - Imported by: 187 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 188 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×57
     - `conversations` ×19
     - `debug` ×18
@@ -826,6 +826,7 @@ worker `ConfigV2.Register` is the coverage guard's config arm (run by
     - `primitives` ×4
     - `build` ×3
     - `fields` ×2
+    - `media` ×2
     - `plugin-meta` ×2
     - `shell` ×2
     - `stats` ×2
@@ -835,7 +836,6 @@ worker `ConfigV2.Register` is the coverage guard's config arm (run by
     - `hints/ask`
     - `integrations/gmail`
     - `map/google`
-    - `media/image-gen/images`
     - `music/background`
     - `network/live/live-state-snapshot`
     - `page/annotations/agent-access`
