@@ -716,7 +716,7 @@
  * own. The ground is the surface's own (`--chrome-mask`, which every surface
  * publishes), never a colour the caller picks: `--chrome-mask` is set by
  * a ground (a surface, a hand-drawn card), never on the badge. Weights mirror
- * `<Ring>`'s: thin 1px, medium 1.5px, regular 2px. It sets `box-shadow`
+ * `<Ringed>`'s: thin 1px, medium 1.5px, regular 2px. It sets `box-shadow`
  * whole (a shadow-group class to twMerge), so a cut-out badge has no
  * elevation shadow of its own.
  *

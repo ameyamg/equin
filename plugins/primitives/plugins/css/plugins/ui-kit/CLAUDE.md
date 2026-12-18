@@ -156,13 +156,14 @@ around:
    graph-canvas's `emphasis: "strong" | "subtle"` on a node.
 2. **Over content** — the box holds what is marked (a drop target around a row
    or a section, a cover frame around an image, a selected token around its
-   thumbnail): `<Ring weight className="ring-<colour>">` from
-   [`css/ring`](../ring/CLAUDE.md), the box's last child — inside its edge and
-   over its children, which a ring on the box itself is not (a positioned
-   child filling the box paints over it). Data-view's `DropRing` (a wrapper
-   round a row or a section), the cover frame's hairline, the editor token's
-   selection ring and the desktop shelf's thumbnails draw it, and the page
-   editor's claimed caret cue (`useCaretCue` hands back the node). A CSS
+   thumbnail): the box is a `<Ringed ring={{ weight, colour: "ring-<colour>" }}>`
+   from [`css/ring`](../ring/CLAUDE.md) — positioned by the primitive, its
+   ring drawn inside its edge and over its children, which a ring on the box
+   itself is not (a positioned child filling the box paints over it).
+   Data-view's `DROP_RING` (a wrapper round a row or a section), the cover
+   frame's hairline, the editor token's selection ring and the desktop
+   shelf's thumbnails draw it, and the page editor's claimed caret cue
+   (`useCaretCue` hands back the rings). A CSS
    string no component reaches (a picture in a shadow root) writes the same
    layer with `overContentRingCss` (`css/ring/core`).
 3. **Halo** — a glow around something with no inside (a status dot, a knob, a
@@ -240,7 +241,7 @@ vouched ring was moved onto a primitive
 (`research/2026-12-17-global-outside-ring-vouch-classification.md`). The lint
 is `closed` (no `exempt/index.ts` entry), neither check declares
 `exemptable`, and no comment in a stylesheet or a CSS string lets a ring
-through. The primitives pass the same guards as everyone: `<Ring>` is an
+through. The primitives pass the same guards as everyone: `<Ringed>` is an
 inset shadow, `<Halo>` an outline pulled back by its spread, and the
 `cutout-*` role writes its spread through a custom property (`--cutout`,
 app.css), which the classifier does not resolve (`spotlight`'s

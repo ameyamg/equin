@@ -99,7 +99,7 @@ prototype `proto-1794537939-tuvpg1` ("Record").
     - `primitives/css/center.Center`
     - `primitives/css/halo.Halo`
     - `primitives/css/line.Line`
-    - `primitives/css/ring.Ring`
+    - `primitives/css/ring.Ringed`
     - `primitives/css/row.Row`
     - `primitives/css/spacing.Stack`
     - `primitives/css/spinner.Spinner`

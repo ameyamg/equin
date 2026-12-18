@@ -78,7 +78,7 @@ desktop's own theme (`app:desktop`).
     - `primitives/css/line.Line`
     - `primitives/css/pin.Pin`
     - `primitives/css/rigid.rigidClass`
-    - `primitives/css/ring.Ring`
+    - `primitives/css/ring.Ringed`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `primitives/dom/element-size.useElementSize`

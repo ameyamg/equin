@@ -47,7 +47,7 @@ gives the app — the gallery's own tile.
     - `primitives/css/grid.Grid`
     - `primitives/css/halo.Halo`
     - `primitives/css/rigid.rigidClass`
-    - `primitives/css/ring.Ring`
+    - `primitives/css/ring.Ringed`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.cn`

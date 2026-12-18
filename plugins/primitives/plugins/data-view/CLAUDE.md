@@ -2331,8 +2331,8 @@ Behaviour:
 
 - **Drag**: carries the `rowSelection` set when the grabbed row is in it. Nested table
   only, never beside `hierarchy.onMove` (throws).
-- **Placement**: `"into"` rings the accepting row — `<DropRing />` as the last child
-  of a wrapper round the row (list), `DROP_TARGET_RING` on a row that is its own
+- **Placement**: `"into"` rings the accepting row — a wrapper round the row drawn as
+  `<Ringed ring={over ? DROP_RING : null}>` (list), `DROP_TARGET_RING` on a row that is its own
   box (nested table); `"between"`
   draws `DropInsertLine` in the nearer gap, never a ring. List takes either; nested
   table `into`.
@@ -2359,8 +2359,9 @@ Plumbing:
   drag re-renders only the rows it crosses), `DropBackground`, `DropInsertLine`.
 - A new view spreads `dnd.rowProps(key, row)` on its ONE (`relative`) row element
   and wraps sections in `DropBackground`. If that element wraps the drawn row (a
-  selected row's fill would cover a ring on the wrapper), its `"into"` ring is
-  `<DropRing />` inside it, not `DROP_TARGET_RING` on it.
+  selected row's fill would cover a ring on the wrapper), that element is a
+  `<Ringed ring={… DROP_RING …}>` (its `"into"` ring drawn over the row), not
+  `DROP_TARGET_RING` on it.
 - Nested-table and tree-chrome rows are `select-none`.
 
 ## Row tone: a row can read as inactive
@@ -3290,7 +3291,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
-  - Uses: 207 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 208 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live` ×31
     - `primitives/css/ui-kit` ×20
     - `primitives/data-view/view-core` ×12
@@ -3313,6 +3314,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/collapsible` ×2
     - `primitives/css/fill` ×2
     - `primitives/css/overlay` ×2
+    - `primitives/css/ring` ×2
     - `primitives/css/status-dot` ×2
     - `primitives/css/sticky` ×2
     - `primitives/cursor-pagination` ×2
@@ -3344,7 +3346,6 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/css/pin.Pin`
     - `primitives/css/placeholder.Placeholder`
     - `primitives/css/rigid.rigidClass`
-    - `primitives/css/ring.Ring`
     - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/scroll.Scroll`
     - `primitives/css/surface.Surface`
@@ -3535,12 +3536,12 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `defineItemActions`
     - `drawnFields`
     - `drawnSubtitleTerms`
+    - `DROP_RING`
     - `DROP_TARGET_RING`
     - `DROP_TARGET_WASH`
     - `DropBackground`
     - `DropInsertLine`
     - `dropOrderOf`
-    - `DropRing`
     - `EditableCell`
     - `EditableTreeLabel`
     - `EmptyStateCreators`

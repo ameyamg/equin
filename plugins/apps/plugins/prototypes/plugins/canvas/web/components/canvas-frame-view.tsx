@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
-import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
+import { Ringed } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import {
@@ -320,9 +320,9 @@ function Screen({
 }): ReactElement {
   const { canvas } = usePrototypeDetail();
   return (
-    <div
+    <Ringed
       className={cn(
-        "relative bg-background",
+        "bg-background",
         GEOMETRY_MOTION,
         !bare && [frameCorners(canvas.size), "shadow-2xl"],
       )}
@@ -336,12 +336,12 @@ function Screen({
         [CANVAS_FRAME_KIND_ATTR]: kind,
         [CANVAS_FRAME_STATUS_ATTR]: status,
       }}
+      // The frame's edge, over its page (which would cover a ring drawn on
+      // the frame itself).
+      ring={bare ? null : { weight: "thin", colour: "ring-border" }}
     >
       {children}
-      {/* The frame's edge, over its page (which would cover a ring drawn on
-          the frame itself). */}
-      {bare ? null : <Ring weight="thin" className="ring-border" />}
-    </div>
+    </Ringed>
   );
 }
 

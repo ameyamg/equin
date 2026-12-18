@@ -39,7 +39,7 @@ const createRule = lintRuleCreator(import.meta.url);
  *
  * Each shape of ring has its primitive (`RING_PRIMITIVES` in
  * `core/outside-ring.ts`, which every message prints): the focus-* and
- * state-ring utilities (app.css, inside the box), `<Ring>` over a box's
+ * state-ring utilities (app.css, inside the box), `<Ringed>` over a box's
  * content, `<Halo>` around something with no inside, the `cutout-*` and
  * `spotlight` roles, a floating panel's own border.
  *

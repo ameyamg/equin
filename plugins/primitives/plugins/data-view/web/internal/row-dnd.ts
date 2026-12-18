@@ -113,7 +113,7 @@ export interface RowDnd<TRow> {
 
 /** The highlight of an accepting drop target that is its OWN box (a tree
  *  row, a scroller): an outline inside its edge, so nothing around it can cut
- *  it. A box AROUND other content draws `<DropRing />` instead — a row filling
+ *  it. A box AROUND other content is a `<Ringed ring={DROP_RING}>` instead — a row filling
  *  it would hide this one. Keep the two in one colour. */
 export const DROP_TARGET_RING = "state-ring-thin outline-primary/40";
 

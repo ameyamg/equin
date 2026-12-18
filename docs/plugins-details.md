@@ -2581,7 +2581,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/layer.Layer`
                   - `primitives/css/line.Line`
                   - `primitives/css/pin.Pin`
-                  - `primitives/css/ring.Ring`
+                  - `primitives/css/ring.Ringed`
                   - `primitives/css/scroll.Scroll`
                   - `primitives/css/surface.Surface`
                   - `primitives/css/text.Text`
@@ -5872,7 +5872,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/line.Line`
               - `primitives/css/pin.Pin`
               - `primitives/css/rigid.rigidClass`
-              - `primitives/css/ring.Ring`
+              - `primitives/css/ring.Ringed`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/dom/element-size.useElementSize`
@@ -14139,7 +14139,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/motion.useEnterMotion`
               - `primitives/css/pin.Pin`
               - `primitives/css/rigid.rigidClass`
-              - `primitives/css/ring.Ring`
+              - `primitives/css/ring.Ringed`
               - `primitives/css/row.Row`
               - `primitives/css/scroll.Scroll`
               - `primitives/css/slider.Slider`
@@ -18522,7 +18522,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/grid.Grid`
                   - `primitives/css/halo.Halo`
                   - `primitives/css/rigid.rigidClass`
-                  - `primitives/css/ring.Ring`
+                  - `primitives/css/ring.Ringed`
                   - `primitives/css/spacing.Stack`
                   - `primitives/css/text.Text`
                   - `primitives/css/ui-kit.cn`
@@ -23073,7 +23073,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/center.Center`
               - `primitives/css/halo.Halo`
               - `primitives/css/line.Line`
-              - `primitives/css/ring.Ring`
+              - `primitives/css/ring.Ringed`
               - `primitives/css/row.Row`
               - `primitives/css/spacing.Stack`
               - `primitives/css/spinner.Spinner`
@@ -57631,7 +57631,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Editor.TurnInto` ×2
           - `Editor.BlockMenuItem` ← `page.open-as-page`
         - Contributes: `IdKinds.Kind` "block"
-        - Uses: 114 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
+        - Uses: 113 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
           - `network/live/live-state` ×6
           - `primitives/text-editor/caret-trigger` ×5
           - `primitives/undo-redo` ×5
@@ -57668,7 +57668,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/overlay.Overlay`
           - `primitives/css/pin.Pin`
           - `primitives/css/placeholder.Placeholder`
-          - `primitives/css/ring.Ring`
           - `primitives/css/row.Row`
           - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/surface.Surface`
@@ -59496,12 +59495,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`table`** — Table block type: a GFM pipe table edited in place like Notion's — click a cell and type, Tab between cells, grips to move / duplicate / delete rows and columns, insert points, add bars and column resizing (widths are display-only data, never in the markdown). Table block type: registers its `data` schema (column alignment, header cells, body rows) at the server write boundary.
       - Web:
         - Contributes: `Editor.Block` "table" → `TableBlock`
-        - Uses: 29 symbols — full list in [`plugins/page/plugins/table/REFERENCE.md`](../plugins/page/plugins/table/REFERENCE.md)
+        - Uses: 30 symbols — full list in [`plugins/page/plugins/table/REFERENCE.md`](../plugins/page/plugins/table/REFERENCE.md)
           - `page/editor` ×13
           - `primitives/css/coords` ×4
           - `primitives/css/control-panel` ×2
           - `primitives/latest-ref` ×2
           - `primitives/css/center.Center`
+          - `primitives/css/ring.Ringed`
           - `primitives/css/scroll.Scroll`
           - `primitives/css/spacing.Inset`
           - `primitives/css/text.textVariantClass`
@@ -63436,14 +63436,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `reorder/node-types/header`
               - `search/find-in-surface`
               - `stats/commits`
-        - **`ring`** — The over-content ring: <Ring> is a ring drawn inside a positioned box and over its children (a drop target around rows, a cover frame around an image), on the box's own corners — so nothing around the box can cut it and nothing inside can hide it.
+        - **`ring`** — The over-content ring: <Ringed ring> is a positioned box that draws its ring(s) inside its edge and over its children (a drop target around rows, a cover frame around an image), on its own corners — so nothing around the box can cut a ring and nothing inside can hide it, and no ring exists without the box it rings.
           - Web:
             - Uses:
               - `primitives/css/layer.Layer`
               - `primitives/css/ui-kit.cn`
-              - `primitives/dom/after-layout.afterLayout`
-            - Exports (types): `RingProps`
-            - Exports (values): `Ring`
+            - Exports (types):
+              - `OverRing`
+              - `RingedProps`
+            - Exports (values): `Ringed`
           - Cross-plugin:
             - Imported by:
               - `apps/deploy/analytics/sessions`
@@ -63452,8 +63453,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/landing/layers`
               - `apps/website/pages/story/data-views`
               - `companions/browser-extension/recorder`
-              - `page/editor`
+              - `page/table`
               - `primitives/data-view`
+              - `primitives/data-view/list`
               - `primitives/text-editor/token-extension/node`
           - Core:
             - Exports (types): `RingWeight`
@@ -64779,7 +64781,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 207 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 208 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×12
@@ -64802,6 +64804,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/collapsible` ×2
           - `primitives/css/fill` ×2
           - `primitives/css/overlay` ×2
+          - `primitives/css/ring` ×2
           - `primitives/css/status-dot` ×2
           - `primitives/css/sticky` ×2
           - `primitives/cursor-pagination` ×2
@@ -64833,7 +64836,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/pin.Pin`
           - `primitives/css/placeholder.Placeholder`
           - `primitives/css/rigid.rigidClass`
-          - `primitives/css/ring.Ring`
           - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/scroll.Scroll`
           - `primitives/css/surface.Surface`
@@ -65024,12 +65026,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `defineItemActions`
           - `drawnFields`
           - `drawnSubtitleTerms`
+          - `DROP_RING`
           - `DROP_TARGET_RING`
           - `DROP_TARGET_WASH`
           - `DropBackground`
           - `DropInsertLine`
           - `dropOrderOf`
-          - `DropRing`
           - `EditableCell`
           - `EditableTreeLabel`
           - `EmptyStateCreators`
@@ -65632,7 +65634,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`list`** — List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item. A row may open in place onto its members (`members`, `listMembers`): rows of another collection read live while it is open, drawn as entries of the list with their own fields (a rowRead one read for the open row's members) — selectable, stepped through, the row holding the selected member opened (`selectedOwner`) — as an open fold row draws its own, a headed fold's members (its value's own read) selectable and stepped through the same way.
           - Web:
             - Contributes: `DataViewSlots.View` "List" → `ListView`
-            - Uses: 124 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
+            - Uses: 125 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
               - `primitives/data-view` ×62
               - `primitives/rank-reorder` ×9
               - `primitives/multi-select` ×7
@@ -65653,6 +65655,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/line.Line`
               - `primitives/css/pin.Pin`
               - `primitives/css/rigid.rigidClass`
+              - `primitives/css/ring.Ringed`
               - `primitives/css/row.Row`
               - `primitives/css/script-var.defineScriptVarFamily`
               - `primitives/css/sticky.Sticky`
@@ -66232,8 +66235,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Plugins:
         - **`after-layout`** — Read layout where the browser already computed it: afterLayout(read) runs `read` once the current frame is styled and laid out, before it paints (a ResizeObserver delivery), batched with every other read of that frame — reads first, then the writes they return, then one React commit (flushSync) — so a layout or style read never forces a synchronous recalc on React's commit path, and a write never sits between two reads. layoutRead(read) is the same read as a handle queued at most once at a time, whose state (queued / writing / idle) the primitive keeps — every exit settles it, a read the loop guard dropped included — so no caller keeps an 'is my read queued' flag that outlives a dropped read. runAsAfterLayout(fn, delivered) lets a ResizeObserver callback join the phase; commitInPhase(update) is its one way to commit before paint — whatever that commit resizes at or above the delivery (which the browser could only deliver a frame late, with a 'ResizeObserver loop' error) is answered in the same phase through the observer's onHeldBack, and its observation restarted at the next frame; observeInPhase(observer, el, onHeldBack?) starts and keeps an observation where the browser can deliver it — at once, or (a target the running delivery can no longer reach) at the next frame — and arms the root trigger with one started outside a phase, so its first callback shares the root's broadcast. A library's own observer (floating-ui's autoUpdate) is kept the same way: the page's ResizeObserver is replaced so its observe() joins the set. element-size and layout-host read through it. watchPaintedFrames(measure, onFrame) hands onFrame every painted frame: measure reads it inside its rendering step, after the step's last ResizeObserver callback (after-layout's writes included), and onFrame gets that value in a task after the paint — never a read of whatever a React commit or timer changed since; its core installer is injected as is by e2e scripts (after-layout/e2e), so the detector and the tests read painted frames one way (auto-scroll's pressed-element watch, its e2e samplers). watchMutations(target, init, onChange) is the one MutationObserver of app code: a delivery only holds its records, and onChange runs once per frame in the after-layout phase with every change since ("overflow" past 2,000 held records), so no subtree watch walks or reads style per delivery (lint no-raw-mutation-observer).
           - Cross-plugin:
-            - Imported by: 22 plugins — full list in [`plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md)
-              - `primitives` ×16
+            - Imported by: 21 plugins — full list in [`plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md)
+              - `primitives` ×15
               - `reorder` ×2
               - `apps/pages/page-tree`
               - `hints`
@@ -72263,7 +72266,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/center.Center`
                   - `primitives/css/inline.Inline`
                   - `primitives/css/pin.Pin`
-                  - `primitives/css/ring.Ring`
+                  - `primitives/css/ring.Ringed`
                   - `primitives/css/ui-kit.cn`
                   - `primitives/hover-reveal.hoverRevealGroup`
                   - `primitives/hover-reveal.hoverRevealTargetWithGroupFocus`

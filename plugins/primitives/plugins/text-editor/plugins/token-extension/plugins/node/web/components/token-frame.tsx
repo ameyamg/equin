@@ -12,7 +12,7 @@ import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
-import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
+import { Ringed } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import {
   hoverRevealGroup,
   hoverRevealTargetWithGroupFocus,
@@ -30,7 +30,7 @@ const closeIcon = symbol("close");
  * - **One object, never characters.** The browser paints no per-character
  *   highlight inside it (`select-none`); when the token is selected — on its
  *   own, or inside a text selection that spans it — the whole frame gets a
- *   ring. The ring is the over-content `<Ring>`, ABOVE the content: a token whose content
+ *   ring. The ring is the over-content `<Ringed>`, ABOVE the content: a token whose content
  *   is a positioned box (an image thumbnail's button) would cover anything
  *   painted on the frame itself. Copying the selection carries the node
  *   itself, so it pastes as the same token in any other editor.
@@ -62,38 +62,38 @@ export function TokenFrame({
   const selected = useTokenSelected(editor, nodeKey);
   if (!editor.isEditable()) return <>{children}</>;
   return (
-    <Inline
+    <Ringed
+      as={Inline}
       gap="none"
-      className={cn(
-        hoverRevealGroup,
-        "relative select-none align-middle rounded-md",
-      )}
+      className={cn(hoverRevealGroup, "select-none align-middle rounded-md")}
       contentEditable={false}
       data-token-selected={selected || undefined}
+      ring={selected ? { weight: "regular", colour: "ring-ring" } : null}
+      above={
+        <Pin to="top-right" offset="2xs">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              editor.update(() => {
+                $getNodeByKey(nodeKey)?.remove();
+              });
+            }}
+            className={cn(
+              hoverRevealTargetWithGroupFocus,
+              "bg-background/90 border-border text-foreground block size-4 rounded-full border",
+            )}
+            aria-label={removeLabel}
+          >
+            <Center className="size-full">
+              <Icon icon={closeIcon} className="size-3" />
+            </Center>
+          </button>
+        </Pin>
+      }
     >
       {children}
-      {selected && <Ring weight="regular" className="ring-ring" />}
-      <Pin to="top-right" offset="2xs">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            editor.update(() => {
-              $getNodeByKey(nodeKey)?.remove();
-            });
-          }}
-          className={cn(
-            hoverRevealTargetWithGroupFocus,
-            "bg-background/90 border-border text-foreground block size-4 rounded-full border",
-          )}
-          aria-label={removeLabel}
-        >
-          <Center className="size-full">
-            <Icon icon={closeIcon} className="size-3" />
-          </Center>
-        </button>
-      </Pin>
-    </Inline>
+    </Ringed>
   );
 }
 

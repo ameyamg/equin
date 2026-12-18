@@ -6,53 +6,80 @@ selected inline token around its thumbnail), inside the box's edge and over
 its children.
 
 ```tsx
-<div className="relative rounded-md">
+<Ringed
+  className="rounded-md"
+  ring={over ? { weight: "thin", colour: "ring-primary/40" } : null}
+>
   {children}
-  {over ? <Ring weight="thin" className="ring-primary/40" /> : null}
-</div>
+</Ringed>
 ```
 
-Render it as the **last child of a `relative` box** that has its own corner
-radius. It is a full-bleed `<Layer>` (a `span`, click-through, `aria-hidden`)
-at the `base` layer — last in DOM order, so it paints over the box's earlier
-positioned children, and under anything raised outside the box (a pinned
-header, a sticky toolbar) — on the box's own corners (`rounded-inherit`).
-`weight` is the stroke (`hairline` 0.5px, `thin` 1px, `medium` 1.5px,
-`regular` 2px), drawn as an inset shadow so a fractional width anti-aliases
-rather than snapping to device pixels as an outline does. `className` is its
-colour only — `ring-<colour>` with its state variants and a
-`transition-shadow`.
+`<Ringed>` **is the box**: the ring has no spelling without the box it rings,
+so it cannot be put in a box that does not hold it. The primitive positions
+the box (`relative`, kept even while `ring` is `null`, so toggling a ring
+never changes what the children are laid out against) and draws each ring
+after the children: a full-bleed `<Layer>` (a `span`, click-through,
+`aria-hidden`) at the `base` layer — after the children in DOM order, so it
+paints over the box's positioned children, and under anything raised (a
+pinned header, a sticky toolbar, `raised` chrome) — on the box's own corners
+(`rounded-inherit`).
 
-Its rules cannot be broken silently (`web/internal/ring-rules.ts`):
+Props:
 
-- **`className` is colours only.** Any token that is not `ring-<colour>`
-  (under any variants) or the transition animating it — a width (`ring-2`),
-  `ring-inset`, `ring-offset-*`, any other class — throws at render.
-- **The host is positioned.** When the ring is attached, a parent with
-  `position: static` throws: the ring would span the nearest positioned
-  ancestor instead. Read in the after-layout phase of the frame it is
-  attached in (`dom/after-layout`), where styles are already computed — read
-  in the ref callback, it forced a style recalc per ring mounted (every
-  windowed row with a cover frame: ~1.6 ms per wheel notch on Jukebox).
-- **Its corners are the host's**, by construction (`rounded-inherit`): a host
-  with no radius gets a square ring, matching its own box.
+- `ring` — one `OverRing`, a list of them (drawn in order: the page editor's
+  caret cue is a thin ring and a focus ring), or `null`. `weight` is the
+  stroke (`hairline` 0.5px, `thin` 1px, `medium` 1.5px, `regular` 2px),
+  drawn as an inset shadow so a fractional width anti-aliases rather than
+  snapping to device pixels as an outline does. `colour` is `ring-<colour>`
+  classes with their state variants and a `transition-shadow`.
+- `as` — the box's element or component: a `span` in a line of text, a
+  `button`, a layout primitive (`as={Clip}`, `as={Inline}`, with their own
+  props). Default `div`.
+- `className` — the box's own classes: size, corners (the rings take them),
+  fill. A position class (`absolute`, `sticky`) replaces `relative` and
+  still contains the rings.
+- `above` — positioned chrome painted over the rings (a token's corner ×, a
+  cover's overlay chips, a table's grips), so a ring's edge does not cross it.
+
+## What still throws, and why
+
+`web/internal/ring-rules.ts` and `ring.tsx`; each names what it compensates
+for:
+
+- **`colour` is colours only.** A colour carries state variants
+  (`group-hover/x:ring-…`), which only a class string spells, and tsc cannot
+  read one: any token that is not `ring-<colour>` (under any variants) or the
+  transition animating it — a width (`ring-2`), `ring-inset`, `ring-offset-*`,
+  any other class — throws at render.
+- **`className` does not say `static`.** Read from the class string at
+  render; a `style` or a stylesheet class that makes the box `static` is not
+  caught.
+- **`as` renders its children in place.** `as` takes any component, and no
+  type says "renders its children as the children of the element it gives my
+  props": a ring whose parent is not the box (a component wrapping its
+  children in an inner box) throws when attached. A structural read (the
+  parent carries the box's `data-ringed`), so it costs no style recalc and
+  holds in jsdom.
 
 ## In plain CSS
 
 A stylesheet no React component reaches (a picture drawn in a shadow root
-from a CSS string) writes the same layer with `overContentRingCss(host,
-weight)` (`core/`): the host's `::after`, its colour the host's
+from a CSS string) writes the same layer with `overContentRingCss(hosts,
+weight)` (`core/`): it positions the hosts (`:where(…){position:relative}`,
+zero specificity, so a host's own position wins and still contains the ring)
+and draws the ring as the host's `::after`, its colour the host's
 `--ring-over` property, so a state changes the property rather than writing a
 second ring:
 
 ```ts
 `${overContentRingCss([".card"], "thin")}
-.card{position:relative;--ring-over:var(--line)}
+.card{--ring-over:var(--line)}
 .card:hover{--ring-over:rgba(0,0,0,.2)}`
 ```
 
 The website story's picture of the Claude app draws its window and cards so.
-A component's own stylesheet never needs it: render `<Ring>` in its markup.
+A component's own stylesheet never needs it: render the box as `<Ringed>`
+(a stylesheet class is its `className`, as the recorder's `.rec-shot` is).
 
 ## Which ring
 
@@ -62,7 +89,7 @@ A ring is one of three shapes; this plugin is the second
 1. **On its own box** — the box IS what is marked (a selected row, an invalid
    field, a scroller under a drop): `state-ring(-thin)` + `outline-<colour>` on
    that box; focus needs nothing (the base ring).
-2. **Over content** — the box is AROUND what is marked: `<Ring>`. An outline on
+2. **Over content** — the box is AROUND what is marked: `<Ringed>`. An outline on
    the box itself would paint under a positioned child filling it (a selected
    row's fill, an image), and an outside ring is cut by whatever is around the
    box (a scroller, the next pinned section header's opaque band).
@@ -74,14 +101,15 @@ A ring is one of three shapes; this plugin is the second
 
 ## Plugin reference
 
-- Description: The over-content ring: <Ring> is a ring drawn inside a positioned box and over its children (a drop target around rows, a cover frame around an image), on the box's own corners — so nothing around the box can cut it and nothing inside can hide it.
+- Description: The over-content ring: <Ringed ring> is a positioned box that draws its ring(s) inside its edge and over its children (a drop target around rows, a cover frame around an image), on its own corners — so nothing around the box can cut a ring and nothing inside can hide it, and no ring exists without the box it rings.
 - Web:
   - Uses:
     - `primitives/css/layer.Layer`
     - `primitives/css/ui-kit.cn`
-    - `primitives/dom/after-layout.afterLayout`
-  - Exports (types): `RingProps`
-  - Exports (values): `Ring`
+  - Exports (types):
+    - `OverRing`
+    - `RingedProps`
+  - Exports (values): `Ringed`
 - Cross-plugin:
   - Imported by:
     - `apps/deploy/analytics/sessions`
@@ -90,8 +118,9 @@ A ring is one of three shapes; this plugin is the second
     - `apps/website/landing/layers`
     - `apps/website/pages/story/data-views`
     - `companions/browser-extension/recorder`
-    - `page/editor`
+    - `page/table`
     - `primitives/data-view`
+    - `primitives/data-view/list`
     - `primitives/text-editor/token-extension/node`
 - Core:
   - Exports (types): `RingWeight`

@@ -552,7 +552,7 @@ navigation, so it starts from nothing remembered.
     - `primitives/css/motion.useEnterMotion`
     - `primitives/css/pin.Pin`
     - `primitives/css/rigid.rigidClass`
-    - `primitives/css/ring.Ring`
+    - `primitives/css/ring.Ringed`
     - `primitives/css/row.Row`
     - `primitives/css/scroll.Scroll`
     - `primitives/css/slider.Slider`

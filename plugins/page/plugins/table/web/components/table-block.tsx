@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Inset } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { Ringed } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { Placed } from "@plugins/primitives/plugins/css/plugins/coords/web";
 import { textVariantClass } from "@plugins/primitives/plugins/css/plugins/text/web";
@@ -585,14 +586,14 @@ export function TableBlock({ block, editor }: BlockRendererProps) {
       }}
     >
       <WideBlock>
-        <div
+        <Ringed
           ref={hostRef}
           // Focusable so the keyboard and clipboard reach the grid while cells
           // are selected (no cell's editor is open then).
           tabIndex={-1}
           aria-label="Table"
           className={cn(
-            "relative outline-none",
+            "outline-none",
             // A content-sized table fills the column (`w-full`); a resized
             // (or frozen) one is exactly its columns wide, and so is its host.
             widths !== null && "w-fit max-w-full",
@@ -602,6 +603,29 @@ export function TableBlock({ block, editor }: BlockRendererProps) {
           onCut={onGridCut}
           onPasteCapture={onGridPasteCapture}
           onBlur={onGridBlur}
+          // The block-level caret cue, over the table's surfaces and under
+          // its chrome.
+          ring={cue}
+          above={
+            <>
+              {geometry && shown ? (
+                <RangeBox geometry={geometry} bounds={boundsOf(shown)} />
+              ) : null}
+              {geometry && chromeLive ? (
+                <TableChrome
+                  data={data}
+                  geometry={geometry}
+                  state={chrome}
+                  setState={setChrome}
+                  write={writeFromChrome}
+                  open={open}
+                  setPreviewWidths={setPreviewWidths}
+                  hostRef={hostRef}
+                  tableRef={tableRef}
+                />
+              ) : null}
+            </>
+          }
         >
           <Scroll axis="x" onScroll={() => measure()}>
             <table
@@ -687,26 +711,7 @@ export function TableBlock({ block, editor }: BlockRendererProps) {
               </tbody>
             </table>
           </Scroll>
-          {/* The block-level caret cue, over the table's surfaces and under
-              its chrome. */}
-          {cue}
-          {geometry && shown ? (
-            <RangeBox geometry={geometry} bounds={boundsOf(shown)} />
-          ) : null}
-          {geometry && chromeLive ? (
-            <TableChrome
-              data={data}
-              geometry={geometry}
-              state={chrome}
-              setState={setChrome}
-              write={writeFromChrome}
-              open={open}
-              setPreviewWidths={setPreviewWidths}
-              hostRef={hostRef}
-              tableRef={tableRef}
-            />
-          ) : null}
-        </div>
+        </Ringed>
       </WideBlock>
     </Inset>
   );

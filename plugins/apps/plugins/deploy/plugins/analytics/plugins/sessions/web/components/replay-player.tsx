@@ -7,7 +7,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
+import { Ringed } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import {
   REPLAY_PROTOCOL,
   ReplayFrameMessageSchema,
@@ -405,11 +405,14 @@ function Stage({
       className="h-full bg-muted/40 bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[length:16px_16px]"
     >
       {room.width > 0 && (
-        <Clip
+        <Ringed
+          as={Clip}
           axis="both"
           fill={false}
-          className="relative rounded-lg bg-background shadow-[0_18px_50px_-12px_rgb(0_0_0/0.25)]"
+          className="rounded-lg bg-background shadow-[0_18px_50px_-12px_rgb(0_0_0/0.25)]"
           style={{ width: w }}
+          // The frame's 1px edge, over the replayed page.
+          ring={{ weight: "thin", colour: "ring-border" }}
         >
           <Inset x="sm" className="border-b border-border bg-muted/50">
             <Line className="gap-sm" style={{ height: BAR_PX }}>
@@ -438,9 +441,7 @@ function Stage({
             </div>
             {children}
           </div>
-          {/* The frame's 1px edge, over the replayed page. */}
-          <Ring weight="thin" className="ring-border" />
-        </Clip>
+        </Ringed>
       )}
     </Center>
   );

@@ -127,7 +127,7 @@ A ring is one of three shapes ([`ui-kit` CLAUDE.md](../ui-kit/CLAUDE.md),
 "Rings are drawn inside the box"); this plugin is the third:
 
 1. **On its own box** — `state-ring(-thin)` + `outline-<colour>`.
-2. **Over content** — the box holds what is marked: `<Ring>`
+2. **Over content** — the box holds what is marked: `<Ringed>`
    ([`css/ring`](../ring/CLAUDE.md)).
 3. **Halo** — around something with no inside: `<Halo>`.
 

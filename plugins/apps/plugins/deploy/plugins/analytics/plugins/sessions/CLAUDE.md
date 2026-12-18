@@ -233,7 +233,7 @@ Mockup: `proto-1794566734-a58es0`.
     - `primitives/css/layer.Layer`
     - `primitives/css/line.Line`
     - `primitives/css/pin.Pin`
-    - `primitives/css/ring.Ring`
+    - `primitives/css/ring.Ringed`
     - `primitives/css/scroll.Scroll`
     - `primitives/css/surface.Surface`
     - `primitives/css/text.Text`

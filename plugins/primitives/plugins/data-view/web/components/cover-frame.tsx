@@ -3,7 +3,10 @@ import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Clip } from "@plugins/primitives/plugins/css/plugins/clip/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
-import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
+import {
+  Ringed,
+  type OverRing,
+} from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { offscreenSkipClass } from "@plugins/primitives/plugins/virtual-rows/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import type { AssetPath } from "@plugins/infra/plugins/endpoints/core";
@@ -150,6 +153,13 @@ function AssetCoverImage({
   );
 }
 
+/** The frame's hairline ring. */
+const COVER_RING: OverRing = {
+  weight: "thin",
+  colour:
+    "ring-cover-ring transition-shadow group-hover/cover:ring-cover-ring-hover group-data-[cover-held=true]/cover:ring-cover-ring-hover",
+};
+
 /**
  * THE cover frame — one fixed shape per size, whatever the content: an image
  * (`object-cover`, decoded off the main thread), an icon on a tint, an
@@ -166,11 +176,19 @@ export function CoverFrame({
   className,
 }: CoverFrameProps): ReactNode {
   return (
-    <Clip
+    <Ringed
+      as={Clip}
       data-cover-size={size}
       {...(size === "card" ? dataPart("dv.cover") : {})}
+      // The hairline, over the picture (an outline on the frame itself would
+      // paint under an opaque image), on the frame's own corners — inherited,
+      // so a caller's radius (the soft table's thumb) rounds it too. On the
+      // card's hover it takes `coverRingHover` (default the resting ink, so
+      // it does not change). Under the caller's overlays (`children`).
+      ring={size === "sheet" ? null : COVER_RING}
+      above={children}
       className={cn(
-        "group/cover-frame relative bg-cover-fill",
+        "group/cover-frame bg-cover-fill",
         // Sized from outside (its aspect ratio / the thumb size) and clipped
         // already: off screen, the browser skips styling the picture and its
         // overlays — a gallery holds every card of a sub-threshold section.
@@ -195,18 +213,6 @@ export function CoverFrame({
       ) : (
         <Layer className={CONTENT[size]}>{content.node}</Layer>
       )}
-      {size === "sheet" ? null : (
-        // The hairline, over the picture (an outline on the frame itself
-        // would paint under an opaque image), on the frame's own corners —
-        // inherited, so a caller's radius (the soft table's thumb) rounds it
-        // too. On the card's hover it takes `coverRingHover` (default the
-        // resting ink, so it does not change).
-        <Ring
-          weight="thin"
-          className="ring-cover-ring transition-shadow group-hover/cover:ring-cover-ring-hover group-data-[cover-held=true]/cover:ring-cover-ring-hover"
-        />
-      )}
-      {children}
-    </Clip>
+    </Ringed>
   );
 }

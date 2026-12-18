@@ -21,7 +21,7 @@ import {
   type TabFit,
   type TabMeasure,
 } from "@plugins/companions/plugins/browser-extension/core";
-import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
+import { Ringed } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
@@ -513,14 +513,17 @@ function SavedRow({
     <div className="rec-fresh">
       <Row
         icon={
-          <span className="rec-shot">
+          <Ringed
+            as="span"
+            className="rec-shot"
+            // Its 0.5px edge, over the picture.
+            ring={{ weight: "hairline", colour: "ring-black/25" }}
+          >
             {recording.thumbnail !== null && (
               <img src={recording.thumbnail} alt="" />
             )}
             <i>{duration}</i>
-            {/* Its 0.5px edge, over the picture. */}
-            <Ring weight="hairline" className="ring-black/25" />
-          </span>
+          </Ringed>
         }
         title={recording.path}
         onClick={() => run(actions.reveal)}

@@ -28,7 +28,7 @@ svg{display:block;flex:none}
   font:430 14px/20px var(--sans);color:var(--t0);-webkit-font-smoothing:antialiased;text-align:left;letter-spacing:0;color-scheme:light}
 
 /* ---------- window ---------- */
-.frame{position:relative;display:grid;grid-template-columns:var(--sbw,268px) minmax(0,1fr);height:640px;border-radius:14px;overflow:hidden;background:var(--bg);
+.frame{display:grid;grid-template-columns:var(--sbw,268px) minmax(0,1fr);height:640px;border-radius:14px;overflow:hidden;background:var(--bg);
   --ring-over:rgba(0,0,0,.1);box-shadow:0 22px 50px -24px rgba(0,0,0,.28);transition:grid-template-columns .28s ${EASE}}
 /* The window's and a card's hairline edge: drawn inside, over their opaque content (the over-content ring). */
 ${overContentRingCss([".frame", ".card"], "thin")}
@@ -97,7 +97,7 @@ box-shadow:inset 0 0 0 1px var(--acc),inset 0 0 0 4px rgba(42,115,198,.14);anima
 
 /* ---------- artifact cards / rows ---------- */
 .ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:18px}
-.card{position:relative;border-radius:14px;background:#fff;--ring-over:var(--line2);overflow:hidden;transition:box-shadow .18s,transform .18s ${EASE}}
+.card{border-radius:14px;background:#fff;--ring-over:var(--line2);overflow:hidden;transition:box-shadow .18s,transform .18s ${EASE}}
 .card:hover{--ring-over:rgba(0,0,0,.2);box-shadow:0 4px 14px -6px rgba(0,0,0,.14)}
 .cbtn{display:block;width:100%}
 .th{position:relative;height:116px;overflow:hidden;font-size:9px}

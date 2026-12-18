@@ -366,7 +366,7 @@ export function outsideRingsInCss(raw: string): OutsideRing[] {
 export const RING_PRIMITIVES = [
   "focus: nothing on a control (app.css's base ring); `focus-ring` on one that draws its own outline, `focus-ring-within` / `focus-ring-from` on a wrapper, `focus-border` / `focus-border-within` on a text field",
   "a state of the box the user sees (selected, current, failed): `state-ring` / `state-ring-thin` + `outline-<colour>` (`state-ring-gap` for a gap before the fill), on that box itself, through a prop if it is a component's",
-  "a box around other content (a drop target round rows, a frame over an image): `<Ring>` (css/ring) as its last child, over its children — `overContentRingCss` (css/ring/core) in CSS no component reaches",
+  "a box around other content (a drop target round rows, a frame over an image): the box as a `<Ringed ring>` (css/ring), its ring over its children — `overContentRingCss` (css/ring/core) in CSS no component reaches",
   "a glow around something with no inside (a dot, a knob, a thin line, a round button): `<Halo>` / `haloElement` (css/halo), which reserves its spread as layout room",
   "a badge or dot cut out of what it overhangs: `cutout-thin` / `cutout-medium` / `cutout-regular` (ui-kit)",
   "a box dimming everything around it: `spotlight` (ui-kit)",

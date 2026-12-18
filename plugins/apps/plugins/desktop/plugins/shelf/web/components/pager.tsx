@@ -1,5 +1,5 @@
 import type { MouseEvent, PointerEvent } from "react";
-import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
+import { Ringed } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
@@ -85,7 +85,8 @@ export function Pager({
             key={d.id}
             className={cn(hoverRevealGroup, "relative block", rigidClass())}
           >
-            <button
+            <Ringed
+              as="button"
               type="button"
               aria-label={`Desktop ${index + 1}`}
               aria-pressed={active}
@@ -100,11 +101,20 @@ export function Pager({
               style={{ width: MINI_W, height: miniH }}
               // eslint-disable-next-line layout/no-adhoc-layout, radius/no-adhoc-radius -- the mini-desktop clips its window rects; the mockup's 5px corner sits between the radius steps
               className={cn(
-                "relative block overflow-hidden rounded-[5px] transition-[box-shadow,transform] duration-150",
+                "block overflow-hidden rounded-[5px] transition-[box-shadow,transform] duration-150",
                 active
                   ? "bg-primary/10"
                   : "bg-foreground/9 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_12%,transparent)] hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_30%,transparent)]",
               )}
+              // The active mini's ring, over its window rects (which reach its
+              // edge); it fades in and out with the active state.
+              ring={{
+                weight: "medium",
+                colour: cn(
+                  "transition-shadow duration-150",
+                  active ? "ring-primary" : "ring-transparent",
+                ),
+              }}
             >
               {visible.length === 0 ? (
                 <Center className="size-full text-3xs font-semibold text-faint-foreground">
@@ -139,16 +149,7 @@ export function Pager({
                   );
                 })
               )}
-              {/* The active mini's ring, over its window rects (which reach
-                  its edge); it fades in and out with the active state. */}
-              <Ring
-                weight="medium"
-                className={cn(
-                  "transition-shadow duration-150",
-                  active ? "ring-primary" : "ring-transparent",
-                )}
-              />
-            </button>
+            </Ringed>
             {desktops.length > 1 && (
               <button
                 type="button"

@@ -89,7 +89,7 @@ export type HaloProps = HaloOptions & {
  * ring: keep it as the child's own `shadow-[…]` (a blurred shadow is not an
  * outside ring); where something cuts it, it fades out there.
  *
- * A ring around a box that holds content is `<Ring>` (css/ring); a ring on a
+ * A ring around a box that holds content is `<Ringed>` (css/ring); a ring on a
  * box that IS what is marked is `state-ring` + `outline-<colour>`.
  */
 export function Halo({

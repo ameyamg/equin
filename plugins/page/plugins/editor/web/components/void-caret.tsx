@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
+import type { OverRing } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { useTreeFocus } from "@plugins/primitives/plugins/dom/plugins/tree-focus/web";
 import { useBlockEditor } from "../block-editor-context";
 import { useSelectionControl } from "../selection-control";
@@ -309,24 +309,21 @@ const InnerCaretContext = createContext<HoldInnerCaret | null>(null);
  * cue draws its own surfaces (a table's header fill, its cell borders), and a
  * fill behind them flattens them: `--accent` is `--muted` in the default
  * palette, so a tinted table showed every row as a header. They are
- * over-content `<Ring>`s, inside the box's edge and over those surfaces (an
+ * over-content rings (`<Ringed>`), inside the box's edge and over those surfaces (an
  * outline on the box would paint under its opaque header cells): the caret's
  * thin one, and the focus ring in its place while focus shows.
  */
-function ClaimedCue(): ReactNode {
-  return (
-    <>
-      <Ring
-        weight="thin"
-        className="ring-transparent group-aria-[current=true]/caret-host:not-group-focus-visible/caret-host:ring-ring/50"
-      />
-      <Ring
-        weight="regular"
-        className="ring-transparent group-focus-visible/caret-host:ring-ring/50"
-      />
-    </>
-  );
-}
+const CLAIMED_CUE: readonly OverRing[] = [
+  {
+    weight: "thin",
+    colour:
+      "ring-transparent group-aria-[current=true]/caret-host:not-group-focus-visible/caret-host:ring-ring/50",
+  },
+  {
+    weight: "regular",
+    colour: "ring-transparent group-focus-visible/caret-host:ring-ring/50",
+  },
+];
 
 /**
  * Paint the caret cue on THIS box rather than on the host around the block.
@@ -335,16 +332,16 @@ function ClaimedCue(): ReactNode {
  * reading column (`WideBlock`, centered on it) or stops short of it (columns
  * resized narrow), so a cue on the column-wide host shows as a ring cutting
  * through the table, or one leaking past its edge. Put it on the box that IS
- * the content's extent. Returns the cue to render as the box's LAST child (the
- * box positioned, its corners the cue's); `null` outside a caret host (a
- * read-only surface, a `caret: "renderer"` block), where there is no cue.
+ * the content's extent. Returns the cue's rings, for that box's `<Ringed
+ * ring>` (its corners the cue's); `null` outside a caret host (a read-only
+ * surface, a `caret: "renderer"` block), where there is no cue.
  */
-export function useCaretCue(): ReactNode {
+export function useCaretCue(): readonly OverRing[] | null {
   const cue = useContext(CaretCueContext);
   const claim = cue?.claim;
   useEffect(() => claim?.(), [claim]);
   if (!cue || cue.inner) return null;
-  return <ClaimedCue />;
+  return CLAIMED_CUE;
 }
 
 /**

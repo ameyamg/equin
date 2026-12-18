@@ -33,8 +33,9 @@ import {
   useRowFold,
   type RowFoldProps,
 } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
+import { Ringed } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { DataViewGroupHeader } from "./group-header";
-import { DropRing } from "./drop-ring";
+import { DROP_RING } from "./drop-ring";
 import { DROP_TARGET_WASH } from "./row-dnd";
 import { NestedSectionIndent } from "./nested-section-indent";
 
@@ -508,13 +509,13 @@ function HeaderDropTarget({
 }): ReactNode {
   const { ref, isOver } = useRankGroupDropTarget(group, { enabled, preview });
   return (
-    <div
+    <Ringed
       ref={ref}
       data-group-drop={group}
-      className={cn("relative rounded-md", isOver && DROP_TARGET_WASH)}
+      className={cn("rounded-md", isOver && DROP_TARGET_WASH)}
+      ring={isOver ? DROP_RING : null}
     >
       {children}
-      {isOver ? <DropRing /> : null}
-    </div>
+    </Ringed>
   );
 }

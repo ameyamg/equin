@@ -32,6 +32,7 @@ import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
 import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
+import { Ringed } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Surface } from "@plugins/primitives/plugins/css/plugins/surface/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import {
@@ -45,7 +46,7 @@ import {
 } from "@plugins/primitives/plugins/collapsible/web";
 import {
   CoverFrame,
-  DropRing,
+  DROP_RING,
   DROP_TARGET_WASH,
   DropBackground,
   DropInsertLine,
@@ -473,13 +474,16 @@ function DropRow({
 }): ReactNode {
   const over = useRowDropState(dnd, rowKey);
   return (
-    <div {...dnd.rowProps(rowKey, row)} className="relative rounded-md">
+    <Ringed
+      {...dnd.rowProps(rowKey, row)}
+      className="rounded-md"
+      ring={over === "into" ? DROP_RING : null}
+    >
       {children}
-      {over === "into" ? <DropRing /> : null}
       {over === "before" || over === "after" ? (
         <DropInsertLine at={over} />
       ) : null}
-    </div>
+    </Ringed>
   );
 }
 
@@ -1965,14 +1969,14 @@ function DroppableEmptyBand({ group }: { group: string }): ReactNode {
   // laid out in the section (`preview`).
   const { ref, isOver } = useRankGroupDropTarget(group, { preview: true });
   return (
-    <div
+    <Ringed
       ref={ref}
       data-group-drop={group}
-      className={cn("relative rounded-md", isOver && DROP_TARGET_WASH)}
+      className={cn("rounded-md", isOver && DROP_TARGET_WASH)}
+      ring={isOver ? DROP_RING : null}
     >
       <EmptyBandText over={isOver} />
-      {isOver ? <DropRing /> : null}
-    </div>
+    </Ringed>
   );
 }
 

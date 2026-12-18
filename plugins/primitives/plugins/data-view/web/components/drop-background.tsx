@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { Ringed } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
-import { DropRing } from "../internal/drop-ring";
+import { DROP_RING } from "../internal/drop-ring";
 import {
   useIsBackgroundDropTarget,
   type RowDnd,
@@ -31,11 +32,14 @@ export function DropBackground({
   if (!handlers) return children;
   const between = dnd?.placement === "between";
   return (
-    <div {...handlers} className="relative rounded-md">
+    <Ringed
+      {...handlers}
+      className="rounded-md"
+      ring={over && !between ? DROP_RING : null}
+    >
       {children}
-      {over && !between ? <DropRing /> : null}
       {over && between ? <DropInsertLine at="after" /> : null}
-    </div>
+    </Ringed>
   );
 }
 

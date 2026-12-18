@@ -260,7 +260,7 @@
   overflow: hidden;
   position: relative;
   background: var(--rec-tint-2);
-  /* Its edge is a <Ring>, over the picture. */
+  /* Its edge is its <Ringed> ring, over the picture. */
 }
 .rec-shot img {
   width: 100%;

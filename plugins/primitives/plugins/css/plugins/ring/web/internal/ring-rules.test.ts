@@ -1,16 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ringClassFault, ringHostFault, type HostStyle } from "./ring-rules";
-
-function host(position: string, extra: Partial<HostStyle> = {}): HostStyle {
-  return {
-    position,
-    transform: "none",
-    filter: "none",
-    perspective: "none",
-    contain: "none",
-    ...extra,
-  };
-}
+import { ringClassFault, ringHostFault } from "./ring-rules";
 
 describe("ringClassFault", () => {
   test("ring colours, their variants and a transition pass", () => {
@@ -50,22 +39,18 @@ describe("ringClassFault", () => {
 });
 
 describe("ringHostFault", () => {
-  test("a static parent is refused, any position passes", () => {
-    expect(ringHostFault("absolute", host("static"))).toBeDefined();
-    for (const p of ["relative", "absolute", "fixed", "sticky", ""])
-      expect(ringHostFault("absolute", host(p))).toBeUndefined();
+  test("a box made static, under any variant, is refused", () => {
+    expect(ringHostFault("rounded-md static")).toBeDefined();
+    expect(ringHostFault("relative md:static")).toBeDefined();
   });
-  test("a static parent that is a containing block passes", () => {
-    for (const extra of [
-      { transform: "matrix(1, 0, 0, 1, 0, 0)" },
-      { filter: "blur(1px)" },
-      { perspective: "10px" },
-      { contain: "layout" },
-      { contain: "paint" },
+  test("any other position passes", () => {
+    for (const ok of [
+      "relative rounded-md",
+      "absolute",
+      "sticky top-0",
+      "fixed",
+      "",
     ])
-      expect(ringHostFault("absolute", host("static", extra))).toBeUndefined();
-  });
-  test("not judged where the ring's own styles do not apply (no stylesheet)", () => {
-    expect(ringHostFault("static", host("static"))).toBeUndefined();
+      expect(ringHostFault(ok)).toBeUndefined();
   });
 });

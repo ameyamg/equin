@@ -87,7 +87,7 @@ decides what may touch it: an id needs a gap, a `<ui-context …/>` tag does not
     - `primitives/css/center.Center`
     - `primitives/css/inline.Inline`
     - `primitives/css/pin.Pin`
-    - `primitives/css/ring.Ring`
+    - `primitives/css/ring.Ringed`
     - `primitives/css/ui-kit.cn`
     - `primitives/hover-reveal.hoverRevealGroup`
     - `primitives/hover-reveal.hoverRevealTargetWithGroupFocus`

@@ -1,6 +1,6 @@
 {
   "name": "@equin/plugin-primitives-css-ring",
-  "description": "The over-content ring: <Ring> is a ring drawn inside a positioned box and over its children (a drop target around rows, a cover frame around an image), on the box's own corners — so nothing around the box can cut it and nothing inside can hide it.",
+  "description": "The over-content ring: <Ringed ring> is a positioned box that draws its ring(s) inside its edge and over its children (a drop target around rows, a cover frame around an image), on its own corners — so nothing around the box can cut a ring and nothing inside can hide it, and no ring exists without the box it rings.",
   "private": true,
   "version": "0.0.1"
 }

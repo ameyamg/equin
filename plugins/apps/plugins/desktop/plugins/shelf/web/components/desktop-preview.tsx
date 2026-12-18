@@ -1,5 +1,5 @@
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
-import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
+import { Ringed } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import {
@@ -46,9 +46,11 @@ export function DesktopPreview({
         <span className="font-semibold">{label}</span>
         <Text tone="faint">{summary}</Text>
       </div>
-      <div
+      <Ringed
         // eslint-disable-next-line layout/no-adhoc-layout -- the miniature clips the wallpaper and the scaled windows to its rounded corner
-        className="relative overflow-hidden rounded-lg"
+        className="overflow-hidden rounded-lg"
+        // The miniature's 0.5px edge, over the wallpaper and windows.
+        ring={{ weight: "hairline", colour: "ring-input" }}
         style={{
           width: Math.round(desktopW * scale),
           height: Math.round(desktopH * scale),
@@ -85,9 +87,7 @@ export function DesktopPreview({
             );
           })
         )}
-        {/* The miniature's 0.5px edge, over the wallpaper and windows. */}
-        <Ring weight="hairline" className="ring-input" />
-      </div>
+      </Ringed>
     </div>
   );
 }
