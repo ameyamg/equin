@@ -78,6 +78,7 @@ export const SKEW_PROOF: Record<
   "client-boot-crash": "none",
   "client-list-catalog": "none",
   "client-missing-companion": "none",
+  "client-voice-mode": "none",
   "plugin-load": "retired-file",
   "client-storage": "none",
   "client-storage-other-schema": "outdated-tab",

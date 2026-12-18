@@ -1977,6 +1977,7 @@
   {"list":"reports.kind-view","plugin":"build.converge","fact":{"component":{"$code":true},"match":"main-deploy-failed"}},
   {"list":"reports.kind-view","plugin":"build.failure-report","fact":{"component":{"$code":true},"match":"build-failed"}},
   {"list":"reports.kind-view","plugin":"build.step-baseline","fact":{"component":{"$code":true},"match":"build-step-regression"}},
+  {"list":"reports.kind-view","plugin":"conversations.conversation-view.voice-mode","fact":{"component":{"$code":true},"match":"voice-mode-failed"}},
   {"list":"reports.kind-view","plugin":"conversations.transcript-watcher","fact":{"component":{"$code":true},"match":"conversation-foreign-session"}},
   {"list":"reports.kind-view","plugin":"conversations.workspace.repo.project-runs","fact":{"component":{"$code":true},"match":"project-run-failed"}},
   {"list":"reports.kind-view","plugin":"database.query-deadline","fact":{"component":{"$code":true},"match":"db-query-deadline"}},

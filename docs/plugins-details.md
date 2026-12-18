@@ -24212,9 +24212,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `report-kind` "conversation-stuck-turn"
       - `report-kind` "held-turn-undelivered"
       - `resource.declare` "conversations.partial-message"
-    - Uses: 96 symbols — full list in [`plugins/conversations/REFERENCE.md`](../plugins/conversations/REFERENCE.md)
+    - Uses: 97 symbols — full list in [`plugins/conversations/REFERENCE.md`](../plugins/conversations/REFERENCE.md)
       - `tasks/tasks-core` ×30
-      - `conversations/turn-ledger` ×16
+      - `conversations/turn-ledger` ×17
       - `conversations/transcript-watcher` ×7
       - `conversations/conversation-preprompt` ×3
       - `conversations/spawn-failure` ×3
@@ -29835,7 +29835,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/pending-turn`
               - `tasks/decisions`
               - `tasks/decisions/answer-echo`
-        - **`voice-mode`** — Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause and an on-device turn model (Smart Turn v3.2) judges from the audio that they sound finished — the engine's draft settled first so the ending is intact; a turn that sounds unfinished (the model's verdict, or an ending on a filler: 'uh', 'and so', 'euh') keeps the floor ('Go on', still listening) and is sent as it is after 3 s of silence — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
+        - **`voice-mode`** — Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause and an on-device turn model (Smart Turn v3.2) judges from the audio that they sound finished — the engine's draft settled first so the ending is intact; a turn that sounds unfinished (the model's verdict, or an ending on a filler: 'uh', 'and so', 'euh') keeps the floor ('Go on', still listening) and is sent as it is after 3 s of silence — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. A failure while voice mode is on — the voice, the microphone or the reply's stream lost — files a voice-mode-failed report and a voice-mode log line, beside the yellow surface. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender). Registers the voice-mode-failed report kind: the voice, the microphone or the reply's stream lost while voice mode was on, filed by the page.
           - Web:
             - Contributes:
               - `Core.Root` → `VoiceStartHost`
@@ -29843,7 +29843,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Conversation.PromptTakeover` → `VoiceModeTakeover`
               - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
               - `ConfigV2.WebRegister` "config"
-            - Uses: 51 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
+              - `Reports.KindView` → `VoiceModeFailedKindView`
+            - Uses: 54 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
               - `media/speech` ×9
               - `primitives/css/ui-kit` ×8
               - `primitives/text-editor` ×5
@@ -29853,6 +29854,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/jsonl-viewer/assistant-text` ×2
               - `conversations/conversation-view/pending-turn` ×2
               - `primitives/latest-ref` ×2
+              - `reports` ×2
               - `conversations/conversation-view/prompt-input.useSetConversationPromptDraft`
               - `conversations.useLiveConversation`
               - `infra/endpoints.useEndpointMutation`
@@ -29860,6 +29862,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.useLive`
               - `primitives/css/badge.Badge`
               - `primitives/css/fill.Fill`
+              - `primitives/css/inline.Inline`
               - `primitives/css/rigid.rigidClass`
               - `primitives/css/text.Text`
               - `primitives/icon-button.IconButton`
@@ -29876,8 +29879,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `VoiceStartButton`
               - `VoiceStartSurface`
           - Server:
-            - Contributes: `ConfigV2.Register` "config"
-            - Uses: `config_v2.ConfigV2`
+            - Contributes:
+              - `ConfigV2.Register` "config"
+              - `report-kind` "voice-mode-failed"
+            - Uses:
+              - `config_v2.ConfigV2`
+              - `reports.ReportKind`
           - Core:
             - Uses:
               - `config_v2.defineConfig`
@@ -29901,6 +29908,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SpokenIntent`
               - `SpokenQuestion`
               - `Utterance`
+              - `VoiceFailurePart`
+              - `VoiceModeFailedPayload`
               - `VoiceStartAction`
               - `VoiceStartEvent`
               - `VoiceStartState`
@@ -29936,12 +29945,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `UNFINISHED_ENDINGS`
               - `UNFINISHED_PAUSE_MS`
               - `UNSURE_EXPIRES_MS`
+              - `VOICE_FAILURE_LABEL`
               - `VOICE_MODE_RE`
               - `VOICE_MODE_TAG`
               - `VOICE_NOTE_TEMPLATE`
               - `VOICE_NOTE_VARIABLES`
               - `VOICE_START_OFF`
+              - `VoiceFailurePartSchema`
               - `voiceModeConfig`
+              - `voiceModeFailedFingerprint`
+              - `VoiceModeFailedPayloadSchema`
               - `voiceStart`
               - `wantsVoice`
               - `withoutEchoPrefix`
@@ -31661,6 +31674,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resolvePromptSubmit`
           - `returnHeldTurns`
           - `returnTurnByPromptUuid`
+          - `returnTurnsByPromptUuids`
           - `returnTurnsSince`
           - `USER_WORDS_TURN_KINDS`
           - `userTurnSent`
@@ -63020,12 +63034,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `InlineProps`
             - Exports (values): `Inline`
           - Cross-plugin:
-            - Imported by: 132 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
+            - Imported by: 133 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
               - `reports` ×27
               - `apps` ×23
               - `debug` ×23
               - `primitives` ×15
-              - `conversations` ×9
+              - `conversations` ×10
               - `page` ×6
               - `tasks` ×5
               - `build` ×4
@@ -73395,8 +73409,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`reports`** — Reports uncaught browser errors to the server, and registers the reports engine's fan-out ceiling config (per-window distinct-fingerprint budget, window, storm roster cap) for Settings → Config. The reports table and its live read (reports.list), the ReportKind / ReportNoiseRule slots every kind and rule contributes to, and the fan-out ceiling config; recording is the engine's (reports/plugins/engine).
   - Web:
     - Slots: `Reports.KindView`
-    - Slot contributors: 61 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `Reports.KindView` ×61
+    - Slot contributors: 62 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `Reports.KindView` ×62
     - Contributes:
       - `IdKinds.Kind` "report|crash"
       - `ConfigV2.WebRegister` "reports"
@@ -73559,11 +73573,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `versionSkewExplains`
       - `withoutFitNote`
   - Cross-plugin:
-    - Imported by: 114 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+    - Imported by: 115 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
       - `reports` ×41
       - `debug` ×25
+      - `conversations` ×9
       - `apps` ×8
-      - `conversations` ×8
       - `infra` ×7
       - `database` ×5
       - `build` ×4

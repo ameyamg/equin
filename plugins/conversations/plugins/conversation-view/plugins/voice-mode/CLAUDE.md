@@ -123,6 +123,18 @@ its voices, dictation and playback are `media/speech`'s.
 - A runtime that does not stream (`runtimeStreamsReplies`), or no computer
   behind the page, says "Not read aloud" instead of staying quiet.
 
+## When a part fails
+
+The voice, the microphone or the reply's stream can fail while voice mode is
+on — all three at once when the backend restarts (the speech host is its
+child, and main's backend restarts on every auto-build). The surface turns
+yellow ("Voice stopped", "Not listening", "Not read aloud") with Restart
+voice, and the takeover files a `voice-mode-failed` report
+(`useVoiceFailureReport`: once per part and message until it clears, with a
+`<conv> failed: …` line in the voice-mode log), so a failure is never only a
+colour on screen. Before (conv-1797622140-4h44ec, 2026-12-18) nothing
+recorded which part failed or why.
+
 ## Starting a conversation by voice (Home)
 
 Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
@@ -200,7 +212,7 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
 
 ## Plugin reference
 
-- Description: Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause and an on-device turn model (Smart Turn v3.2) judges from the audio that they sound finished — the engine's draft settled first so the ending is intact; a turn that sounds unfinished (the model's verdict, or an ending on a filler: 'uh', 'and so', 'euh') keeps the floor ('Go on', still listening) and is sent as it is after 3 s of silence — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
+- Description: Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause and an on-device turn model (Smart Turn v3.2) judges from the audio that they sound finished — the engine's draft settled first so the ending is intact; a turn that sounds unfinished (the model's verdict, or an ending on a filler: 'uh', 'and so', 'euh') keeps the floor ('Go on', still listening) and is sent as it is after 3 s of silence — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. A failure while voice mode is on — the voice, the microphone or the reply's stream lost — files a voice-mode-failed report and a voice-mode log line, beside the yellow surface. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender). Registers the voice-mode-failed report kind: the voice, the microphone or the reply's stream lost while voice mode was on, filed by the page.
 - Web:
   - Contributes:
     - `Core.Root` → `VoiceStartHost`
@@ -208,7 +220,8 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `Conversation.PromptTakeover` → `VoiceModeTakeover`
     - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
     - `ConfigV2.WebRegister` "config"
-  - Uses: 51 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Reports.KindView` → `VoiceModeFailedKindView`
+  - Uses: 54 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `media/speech` ×9
     - `primitives/css/ui-kit` ×8
     - `primitives/text-editor` ×5
@@ -218,6 +231,7 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `conversations/conversation-view/jsonl-viewer/assistant-text` ×2
     - `conversations/conversation-view/pending-turn` ×2
     - `primitives/latest-ref` ×2
+    - `reports` ×2
     - `conversations/conversation-view/prompt-input.useSetConversationPromptDraft`
     - `conversations.useLiveConversation`
     - `infra/endpoints.useEndpointMutation`
@@ -225,6 +239,7 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `network/live.useLive`
     - `primitives/css/badge.Badge`
     - `primitives/css/fill.Fill`
+    - `primitives/css/inline.Inline`
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/text.Text`
     - `primitives/icon-button.IconButton`
@@ -241,8 +256,12 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `VoiceStartButton`
     - `VoiceStartSurface`
 - Server:
-  - Contributes: `ConfigV2.Register` "config"
-  - Uses: `config_v2.ConfigV2`
+  - Contributes:
+    - `ConfigV2.Register` "config"
+    - `report-kind` "voice-mode-failed"
+  - Uses:
+    - `config_v2.ConfigV2`
+    - `reports.ReportKind`
 - Core:
   - Uses:
     - `config_v2.defineConfig`
@@ -266,6 +285,8 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `SpokenIntent`
     - `SpokenQuestion`
     - `Utterance`
+    - `VoiceFailurePart`
+    - `VoiceModeFailedPayload`
     - `VoiceStartAction`
     - `VoiceStartEvent`
     - `VoiceStartState`
@@ -301,12 +322,16 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `UNFINISHED_ENDINGS`
     - `UNFINISHED_PAUSE_MS`
     - `UNSURE_EXPIRES_MS`
+    - `VOICE_FAILURE_LABEL`
     - `VOICE_MODE_RE`
     - `VOICE_MODE_TAG`
     - `VOICE_NOTE_TEMPLATE`
     - `VOICE_NOTE_VARIABLES`
     - `VOICE_START_OFF`
+    - `VoiceFailurePartSchema`
     - `voiceModeConfig`
+    - `voiceModeFailedFingerprint`
+    - `VoiceModeFailedPayloadSchema`
     - `voiceStart`
     - `wantsVoice`
     - `withoutEchoPrefix`

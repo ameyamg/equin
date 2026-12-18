@@ -217,10 +217,14 @@ ends it through the same evidence signal.
   take it (`awaitTypedTurnTaken`: `hasTypedTurn` re-read on each
   `onStatusEvidence`; 60 s bound, then `TypedTurnNotTakenError`), then
   interrupts. A turn queued behind a running one is not waited for.
-- **Rewind** (conversations `rewindConversationAt`): `returnTurnsSince(
-  conversationId, cutMessageAt)` returns every turn sent from the cut on, and
-  `returnTurnByPromptUuid` the cut message itself, by the cut line's uuid (its
-  row predates its own line, so the time cut alone misses it). A cut at an
+- **Rewind** (conversations `rewindConversationAt`): `returnTurnsByPromptUuids`
+  returns every turn whose transcript line the cut removed, by uuid (the cut's
+  `removedSends`: the cut line, every later user line, merged and folded-in
+  sends), and `returnTurnsSince(conversationId, cutMessageAt)` adds the turns
+  sent from the cut on that have no line yet. Never by send time alone: a row
+  predates its own line, and a turn sent while the launch prompt was held
+  predates the launch's line though the CLI wrote it after (2026-12-18, a
+  rewind to the first message left "Chip created ." Sending). A cut at an
   AskUserQuestion answer names a tool result, which no row is. Without it a cut
   turn stayed `accepted` — the agent's newest turn, as far as the ledger knew.
 
@@ -311,6 +315,7 @@ against what a person typed for the task).
     - `resolvePromptSubmit`
     - `returnHeldTurns`
     - `returnTurnByPromptUuid`
+    - `returnTurnsByPromptUuids`
     - `returnTurnsSince`
     - `USER_WORDS_TURN_KINDS`
     - `userTurnSent`

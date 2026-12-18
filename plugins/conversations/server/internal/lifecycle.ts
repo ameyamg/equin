@@ -81,7 +81,7 @@ import {
 } from "@plugins/conversations/plugins/workspace/server";
 import {
   acceptTurn,
-  returnTurnByPromptUuid,
+  returnTurnsByPromptUuids,
   returnTurnsSince,
 } from "@plugins/conversations/plugins/turn-ledger/server";
 import { turnIdKind } from "@plugins/conversations/plugins/turn-ledger/core";
@@ -1321,26 +1321,25 @@ export async function previewRewind(
 }
 
 /**
- * The ledger's half of a cut: every turn sent from the cut message on is no
- * longer in the transcript, so its row is `returned` — otherwise it would
- * still claim to be the agent's latest turn (an echo with nothing to retire it,
- * a submit the status reconciler weighs). Later turns first, by send time; then
- * the cut message itself, by its transcript line's uuid — the row the agent
- * confirmed as that line (the row predates its own line, so the time cut alone
- * misses it), and any send merged into that line. A cut at an AskUserQuestion
- * answer names a tool result, which no turn row is.
+ * The ledger's half of a cut: every turn whose transcript line the cut removed
+ * is no longer in the transcript, so its row is `returned` — otherwise it
+ * would still claim to be the agent's latest turn (an echo "Sending…" with
+ * nothing to retire it, a submit the status reconciler weighs). Named by the
+ * removed lines' uuids (`removedSends`: the cut message, every later user
+ * line, merged and folded-in sends). The time cut adds the turns sent from the
+ * cut on that have no line yet (typed, still queued in the CLI); it is never
+ * the only test, since a turn sent while the launch prompt was held predates
+ * the launch's line though the CLI wrote it after (conv-1797622140-4h44ec,
+ * 2026-12-18: "Chip created ." left Sending after a rewind to the first
+ * message). A cut at an AskUserQuestion answer names a tool result, which no
+ * turn row is.
  */
 async function returnCutTurns(
   conversationId: string,
-  cut: { messageAt: Date | null; mergedSends: readonly string[] },
-  cutUuid: string,
+  cut: { messageAt: Date | null; removedSends: readonly string[] },
 ): Promise<void> {
   if (cut.messageAt) await returnTurnsSince(conversationId, cut.messageAt);
-  // The line's own send, then every send the CLI merged into it — confirmed
-  // under its own uuid, but written nowhere else.
-  for (const uuid of [cutUuid, ...cut.mergedSends]) {
-    await returnTurnByPromptUuid(conversationId, uuid);
-  }
+  await returnTurnsByPromptUuids(conversationId, cut.removedSends);
 }
 
 /**
@@ -1388,7 +1387,7 @@ export async function rewindConversationAt(
   if (!startsOver) {
     await Bun.write(located.path, serializeTranscript(located.cut.keptLines));
   }
-  await returnCutTurns(id, located.cut, userMessageUuid);
+  await returnCutTurns(id, located.cut);
 
   // Stops the agent — a running turn and any background work with it — and
   // marks the row coming up; the new agent, resuming the same session id on

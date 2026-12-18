@@ -66,3 +66,10 @@ export type {
   VoiceStartEvent,
   VoiceStartState,
 } from "./voice-start";
+export {
+  VOICE_FAILURE_LABEL,
+  VoiceFailurePartSchema,
+  VoiceModeFailedPayloadSchema,
+  voiceModeFailedFingerprint,
+} from "./voice-failure";
+export type { VoiceFailurePart, VoiceModeFailedPayload } from "./voice-failure";

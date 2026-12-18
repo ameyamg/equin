@@ -42,6 +42,10 @@ import {
 } from "../internal/use-voice-mode";
 import { useVoiceEffort } from "../internal/use-voice-effort";
 import {
+  useVoiceFailureReport,
+  voiceFailureOf,
+} from "../internal/use-voice-failure-report";
+import {
   registerVoiceBegin,
   showPromptInVoiceMode,
   turnOffVoiceMode,
@@ -186,6 +190,7 @@ export function VoiceModeTakeover({
     onTurn: (turn, voice) => sendRef.current(turn, voice),
   });
   useVoiceEffort(id, on, conversation.status);
+  useVoiceFailureReport(id, on, voiceFailureOf(mode, feed));
 
   const earKind = mode.listening.session.kind;
   useEffect(() => {

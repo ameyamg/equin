@@ -45,6 +45,7 @@ import {
   listHeldTurns,
   resolvePromptSubmit,
   returnTurnByPromptUuid,
+  returnTurnsByPromptUuids,
   returnTurnsSince,
   type AcceptOutcome,
   type LedgerTx,
@@ -550,6 +551,29 @@ describe("returnTurnByPromptUuid", () => {
     expect(await returnTurnByPromptUuid(id, "uuid-theirs", conn)).toBe(null);
     expect(await returnTurnByPromptUuid(id, "uuid-none", conn)).toBe(null);
     expect((await getTurn(sentId(theirs), conn))?.state).toBe("accepted");
+  });
+});
+
+describe("returnTurnsByPromptUuids", () => {
+  test("a rewind returns the turns of the lines it removed, whenever they were sent", async () => {
+    const id = await seedConversation("waiting");
+    const other = await seedConversation("waiting");
+    const kept = await acceptTurn(id, turn("kept"), conn);
+    const cut = await acceptTurn(id, turn("cut"), conn);
+    const theirs = await acceptTurn(other, turn("theirs"), conn);
+    await confirmTurn(id, sentId(kept), "uuid-kept", AT, conn);
+    await confirmTurn(id, sentId(cut), "uuid-cut", AT, conn);
+    await confirmTurn(other, sentId(theirs), "uuid-theirs", AT, conn);
+    const returned = await returnTurnsByPromptUuids(
+      id,
+      ["uuid-cut", "uuid-theirs", "uuid-tool-result"],
+      conn,
+    );
+    expect<string[]>(returned.map((r) => r.id)).toEqual([sentId(cut)]);
+    expect((await getTurn(sentId(cut), conn))?.state).toBe("returned");
+    expect((await getTurn(sentId(kept), conn))?.state).toBe("accepted");
+    expect((await getTurn(sentId(theirs), conn))?.state).toBe("accepted");
+    expect(await returnTurnsByPromptUuids(id, [], conn)).toEqual([]);
   });
 });
 

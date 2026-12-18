@@ -212,6 +212,10 @@ export const CLIENT_REPORT_SOURCES = [
   // list catalog check above. Nothing files it now; kept so existing rows
   // (and reports imported from older builds) still parse.
   "client-missing-companion",
+  // Voice mode lost its voice, its microphone or the reply's stream mid-way
+  // (conversations/conversation-view/voice-mode): the surface says so in
+  // yellow, and this files it.
+  "client-voice-mode",
   "plugin-load",
   "client-storage",
   // A stored entry ANOTHER build's schema wrote that this tab cannot read

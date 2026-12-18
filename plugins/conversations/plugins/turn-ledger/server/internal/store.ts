@@ -798,6 +798,35 @@ export async function hasTypedTurn(
 }
 
 /**
+ * Mark `returned` every turn the agent took as one of these transcript lines —
+ * the sends a rewind cut out (`removedSends`), named by identity, never by a
+ * send time. Lines no row was confirmed as (a tool result, a send from before
+ * the ledger recorded uuids) are skipped. Returns the rows, oldest first.
+ */
+export async function returnTurnsByPromptUuids(
+  conversationId: string,
+  promptUuids: readonly string[],
+  conn: NodePgDatabase = db,
+): Promise<TurnRow[]> {
+  if (promptUuids.length === 0) return [];
+  const cut = await conn
+    .select({ id: _conversationTurns.id })
+    .from(_conversationTurns)
+    .where(
+      and(
+        eq(_conversationTurns.conversationId, conversationId),
+        inArray(_conversationTurns.promptUuid, [...promptUuids]),
+      ),
+    )
+    .orderBy(asc(_conversationTurns.createdAt), asc(_conversationTurns.id));
+  const returned: TurnRow[] = [];
+  for (const { id } of cut) {
+    returned.push(await applyTurnEvent(id, { kind: "returned" }, conn));
+  }
+  return returned;
+}
+
+/**
  * Mark `returned` the turn the agent took as transcript line `promptUuid` —
  * the turn Stop took back out of the session, or the message a rewind cut at.
  * Returns the row, or null when this conversation has no turn with that uuid

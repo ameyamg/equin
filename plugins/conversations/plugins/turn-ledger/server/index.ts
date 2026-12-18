@@ -25,6 +25,7 @@ export {
   hasTurnInFlight,
   hasTypedTurn,
   returnTurnByPromptUuid,
+  returnTurnsByPromptUuids,
   returnTurnsSince,
   USER_WORDS_TURN_KINDS,
 } from "./internal/store";

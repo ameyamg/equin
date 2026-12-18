@@ -39,10 +39,16 @@ export type CutResult =
       /** When the CLI wrote the removed message, or null when its line has no time. */
       messageAt: Date | null;
       /**
-       * The other sends the CLI merged into the removed message's line
-       * (`mergedSendUuids`): they leave with it, though no line names them.
+       * Every send whose transcript line the cut removes, by the uuid the
+       * agent gave it (a turn row's `prompt_uuid`): the removed message's own
+       * line, every user line after it, the sends the CLI merged into one of
+       * those lines (`mergedSendUuids`) and the sends folded into a running
+       * turn (a `queued_command` attachment's `source_uuid`). The turns the
+       * ledger must take back — named by identity, never by comparing a row's
+       * send time with a line's: a turn sent while the launch prompt was still
+       * held is older than the launch's own line, yet the CLI wrote it after.
        */
-      mergedSends: string[];
+      removedSends: string[];
       losses: CutLosses;
     }
   | { ok: false; reason: CutRefusal };
@@ -156,6 +162,30 @@ export function cutTranscriptAt(
     return { ok: false, reason: "not-a-live-user-prompt" };
   }
   return cutAt(rawLines, parsed, active, target, messageText);
+}
+
+/** {@link CutResult}'s `removedSends`: every send written at or after the cut. */
+function removedSendUuids(
+  parsed: readonly ParsedLine[],
+  cutIndex: number,
+): string[] {
+  const sends = new Set<string>();
+  for (const p of parsed) {
+    if (p.index < cutIndex) continue;
+    if (p.obj.type === "user" && p.uuid) {
+      sends.add(p.uuid);
+      for (const uuid of mergedSendUuids(p.obj)) sends.add(uuid);
+    }
+    const attachment = p.obj.attachment as
+      { type?: unknown; source_uuid?: unknown } | undefined;
+    if (
+      p.obj.type === "attachment" &&
+      attachment?.type === "queued_command" &&
+      typeof attachment.source_uuid === "string"
+    )
+      sends.add(attachment.source_uuid);
+  }
+  return [...sends];
 }
 
 function cutAt(
@@ -314,7 +344,7 @@ function cutAt(
     startsOver,
     messageText,
     messageAt: stamp === null ? null : new Date(stamp),
-    mergedSends: mergedSendUuids(target.obj),
+    removedSends: removedSendUuids(parsed, cutIndex),
     losses: { laterUserTurns, lostReports, unreported },
   };
 }

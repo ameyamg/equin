@@ -105,18 +105,29 @@ describe("cutTranscriptAt", () => {
     });
   });
 
-  test("names the sends the CLI merged into the chosen message's line", () => {
+  test("names every send whose line the cut removes", () => {
     const transcript = lines([
       user("u1", null, "first"),
       assistant("a1", "u1", "one"),
       user("u2", "a1", "second\nthird", { mergedSendUuids: ["s3"] }),
+      assistant("a2", "u2", "two"),
+      {
+        type: "attachment",
+        uuid: "q1",
+        parentUuid: "a2",
+        timestamp: at(),
+        attachment: { type: "queued_command", source_uuid: "s4" },
+      },
+      user("u5", "q1", "fifth"),
     ]);
     const merged = cutTranscriptAt(transcript, "u2");
     if (!merged.ok) throw new Error(merged.reason);
-    expect(merged.mergedSends).toEqual(["s3"]);
-    const plain = cutTranscriptAt(transcript, "u1");
-    if (!plain.ok) throw new Error(plain.reason);
-    expect(plain.mergedSends).toEqual([]);
+    expect(merged.removedSends).toEqual(["u2", "s3", "s4", "u5"]);
+    // Back to the first message: every send goes, whatever the clocks say —
+    // a turn queued while the launch was held is older than the launch's line.
+    const first = cutTranscriptAt(transcript, "u1");
+    if (!first.ok) throw new Error(first.reason);
+    expect(first.removedSends).toEqual(["u1", "u2", "s3", "s4", "u5"]);
   });
 
   test("refuses an unknown uuid", () => {
