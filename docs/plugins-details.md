@@ -67427,6 +67427,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `FrameLocation`
               - `FramePickDocument`
               - `InlineFrameAllowance`
+              - `InlineFrameLine`
               - `InlineFrameScheme`
             - Exports (values):
               - `AppFrame`
@@ -67444,15 +67445,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/namespace.namespaceFromHost`
             - Exports (types):
               - `FitInput`
+              - `FitReport`
               - `FrameUrlClass`
             - Exports (values):
               - `classifyFrameUrl`
               - `FIT_HEIGHT_MESSAGE`
               - `FIT_INPUT_MESSAGE`
+              - `FIT_LINE_HIDE_MESSAGE`
               - `FIT_MAX_HEIGHT`
               - `fitDocument`
               - `mintNonce`
-              - `reportedHeight`
+              - `reportedFit`
               - `reportedInput`
           - Cross-plugin:
             - Imported by:

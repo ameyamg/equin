@@ -13,6 +13,7 @@ export type {
   FrameLocation,
   FramePickDocument,
   InlineFrameAllowance,
+  InlineFrameLine,
   InlineFrameScheme,
 } from "./components/frames";
 export { FrameChannelClosedError, FrameChannelError } from "./internal/channel";

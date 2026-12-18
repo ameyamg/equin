@@ -62,6 +62,14 @@ the panel's size motion tweens its width and re-wraps a row). Windowed cases als
 frame for a blank band (viewport inside the rows' region no row covers), and
 `window-wheel-up` wheels up through rows never drawn: the first row on screen
 must move by exactly each wheel step.
+`mail-quoted-open` (`mail/thread-quoted`) presses a message's "…" in a
+thread too short to scroll (`scrollTo: "top"`: the case requires offset 0,
+where the owner has nothing to scroll by, so nothing above the pressed
+element may shrink first), after resting the pointer on it (`dwellMs`: a
+fold trigger warms its content after 100 ms of hover);
+`mail-quoted-open-cold` without the rest and `mail-quoted-scrolled` with
+the pane scrolled (report-1797546289-kp5nv1: −35 px on the user's Chrome,
+−90 to −105 px here before the history became one peeked frame).
 `mail-reload` scrolls the thread (in a 500 px tall window, so it scrolls
 folded), reloads, and requires every painted frame for 1 s after the thread
 shows to be at the saved offset, then the reader's wheel to move it.

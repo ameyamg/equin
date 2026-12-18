@@ -987,10 +987,14 @@ function MessageBody({
           : { kind: "theme", scheme, ink: ink.color, font: ink.font },
     [m.paintsOwnColours, ink, scheme],
   );
-  // The whole body's document, and — with a history — the one cut before it.
-  // A frame's document cannot fold part of itself, so the history unfolds as
-  // a summary/full swap: the cut frame folds away as the whole one unfolds.
-  const docs = useMemo(() => {
+  // The whole body's document. Its quoted history (from `historyAt`) folds
+  // under ONE frame: a peek clamped at the line the frame reports the
+  // history starts at, so "…" only unfolds the frame already laid out. Two
+  // frames swapped (the body cut before it folding away as the whole one
+  // unfolds) shrank first: the whole one is 0 px until its document
+  // reports, ~100 ms after the press, so the "…" under it rose up to 110 px
+  // in a thread too short to scroll (report-1797546289-kp5nv1).
+  const framed = useMemo(() => {
     if (
       m.html === null ||
       origin === null ||
@@ -998,19 +1002,25 @@ function MessageBody({
       images.kind === "loading"
     )
       return null;
-    const docOf = (html: string) =>
-      mailFrameDocument(
-        withInlineImages(
-          html,
-          images.kind === "ready" ? images.srcs : null,
-          m.inlineImages.length,
-        ),
-        servesUrls ? origin : null,
-        page,
+    const resolve = (html: string) =>
+      withInlineImages(
+        html,
+        images.kind === "ready" ? images.srcs : null,
+        m.inlineImages.length,
       );
+    // Resolved in two halves, so the history's start is found in the framed
+    // document: the framing only goes before the body, so the history is its
+    // tail. (An image token sits inside a tag; `historyAt` is a tag's start.)
+    const at = historyAt ?? m.html.length;
+    const history = resolve(m.html.slice(at));
+    const doc = mailFrameDocument(
+      resolve(m.html.slice(0, at)) + history,
+      servesUrls ? origin : null,
+      page,
+    );
     return {
-      whole: docOf(m.html),
-      cut: historyAt === null ? null : docOf(m.html.slice(0, historyAt)),
+      doc,
+      historyLine: historyAt === null ? null : doc.length - history.length,
     };
   }, [
     m.html,
@@ -1021,8 +1031,18 @@ function MessageBody({
     servesUrls,
     page,
   ]);
-  const historyToggle =
-    historyAt === null ? null : (
+  // Where the history starts in the framed document, px from its top: not
+  // known until the frame reports it (null: the peek shows nothing of a body
+  // not laid out yet), `"none"` when the frame lays out nothing after the
+  // line — then there is no history to fold and no "…".
+  const [historyTop, setHistoryTop] = useState<number | "none" | null>(null);
+  // The history is hidden inside the frame (not focusable, found or read)
+  // once the fold rests closed at the line: from its first render, and again
+  // after each fold-away has run. Shown the moment it opens.
+  const [historyRested, setHistoryRested] = useState(true);
+  if (history.open && historyRested) setHistoryRested(false);
+  const historyFolds = historyAt !== null && historyTop !== "none";
+  const historyToggle = !historyFolds ? null : (
       <Cluster>
         <IconButton
           icon={moreIcon}
@@ -1032,7 +1052,7 @@ function MessageBody({
         />
       </Cluster>
     );
-  if (m.html !== null && docs === null) {
+  if (m.html !== null && framed === null) {
     return (
       <>
         {probe}
@@ -1040,12 +1060,22 @@ function MessageBody({
       </>
     );
   }
-  if (docs !== null) {
-    const frame = (html: string) => (
+  if (framed !== null) {
+    const { doc, historyLine } = framed;
+    const frame = (
       <InlineFrame
         title={m.subject === "" ? "Message" : m.subject}
-        html={html}
+        html={doc}
         fit
+        line={
+          historyLine === null
+            ? undefined
+            : {
+                at: historyLine,
+                onTop: setHistoryTop,
+                hidden: !history.open && historyRested,
+              }
+        }
         scheme={page!.kind === "white" ? "light" : scheme}
         allow={["popups", "popups-to-escape-sandbox"]}
         className={cn(
@@ -1057,17 +1087,19 @@ function MessageBody({
     return (
       <Stack gap="xs">
         {probe}
-        {docs.cut === null ? (
-          frame(docs.whole)
+        {historyLine === null || !historyFolds ? (
+          frame
         ) : (
-          <Stack gap="none">
-            <FoldMotion open={!history.open} kind="state">
-              {frame(docs.cut)}
-            </FoldMotion>
-            <FoldMotion {...history.contentProps}>
-              {frame(docs.whole)}
-            </FoldMotion>
-          </Stack>
+          <FoldMotion
+            {...history.contentProps}
+            peek={`${typeof historyTop === "number" ? historyTop : 0}px`}
+            peekEdge="cut"
+            onClosed={() => setHistoryRested(true)}
+            // A white page clamped mid-way keeps its rounded foot.
+            className={page!.kind === "white" ? "rounded-md" : undefined}
+          >
+            {frame}
+          </FoldMotion>
         )}
         {historyToggle}
         {images.kind === "error" ? (

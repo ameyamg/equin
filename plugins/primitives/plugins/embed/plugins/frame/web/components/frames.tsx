@@ -29,7 +29,8 @@ import {
   fitDocument,
   mintNonce,
   reportedInput,
-  reportedHeight,
+  reportedFit,
+  FIT_LINE_HIDE_MESSAGE,
 } from "../../core";
 import {
   connectFrame,
@@ -316,6 +317,25 @@ export type InlineFrameAllowance =
 export type InlineFrameScheme = "light" | "dark";
 
 /**
+ * A line in a fitted document, read as it lays out: `at` is an index into
+ * the frame's `html` where an element starts, and `onTop` hears that line's
+ * top in the document (CSS px) each time it changes — `"none"` when the
+ * parsed document lays out nothing after it — the place a caller clamping
+ * the frame cuts it. `hidden`: everything after the line is hidden
+ * (`visibility: hidden` inside the document: still laid out, so no height
+ * moves, but never painted, focused, found or read) — what a clamp resting
+ * at the line cuts, which clipping alone leaves reachable by Tab and Find.
+ * Mail's quoted history is folded under one frame of the whole body this
+ * way: a peek at that line, so "…" only unfolds — never a second document
+ * whose height is not known yet.
+ */
+export interface InlineFrameLine {
+  at: number;
+  onTop: (top: number | "none") => void;
+  hidden: boolean;
+}
+
+/**
  * An HTML STRING (a host file previewed, a mail body) in an opaque origin: a
  * `srcdoc` sandbox WITHOUT `allow-same-origin`, so whatever it runs can
  * neither read nor reach the app. Scripts and the rest only as `allow` grants
@@ -341,6 +361,8 @@ export function InlineFrame(
           html: string;
           allow?: readonly Exclude<InlineFrameAllowance, "scripts">[];
           fit: true;
+          /** A line whose top the document reports ({@link InlineFrameLine}). */
+          line?: InlineFrameLine;
         }
     ),
 ) {
@@ -360,6 +382,7 @@ function FittedInlineFrame({
   html,
   allow = [],
   fit: _fit,
+  line,
   scheme,
   style,
   ref: outerRef,
@@ -369,15 +392,30 @@ function FittedInlineFrame({
   scheme: InlineFrameScheme;
   allow?: readonly Exclude<InlineFrameAllowance, "scripts">[];
   fit: true;
+  line?: InlineFrameLine;
 }) {
   // A nonce per document: a markup that names one cannot have guessed it.
   // `generation` re-mints it — a new srcdoc — when the frame navigated away.
   const [generation, setGeneration] = useState(0);
+  const lineAt = line?.at;
+  const onLineTop = useLatestRef(line?.onTop);
   const doc = useMemo(
-    () => (generation >= 0 ? fitDocument(html, mintNonce()) : ""),
-    [html, generation],
+    () => (generation >= 0 ? fitDocument(html, mintNonce(), lineAt) : ""),
+    [html, generation, lineAt],
   );
   const frame = useRef<HTMLIFrameElement | null>(null);
+  const lineHidden = line?.hidden ?? false;
+  // The document's hidden state is the parent's word: said again on every
+  // change and on every load (a new srcdoc starts with nothing hidden).
+  const sayHidden = () => {
+    if (lineAt === undefined) return;
+    frame.current?.contentWindow?.postMessage(
+      { type: FIT_LINE_HIDE_MESSAGE, hidden: lineHidden },
+      "*",
+    );
+  };
+  const sayHiddenRef = useLatestRef(sayHidden);
+  useEffect(() => sayHiddenRef.current(), [lineHidden, lineAt, sayHiddenRef]);
   // Loads seen of the current srcdoc: its own is the first; any later one is
   // the frame navigating itself (a link or refresh a caller let through),
   // and a page navigated in would run with this frame's sandbox — so the
@@ -391,9 +429,10 @@ function FittedInlineFrame({
       if (e.source === null || el === null || e.source !== el.contentWindow) {
         return;
       }
-      const h = reportedHeight(e.data);
-      if (h !== null) {
-        setHeight(h);
+      const fit = reportedFit(e.data);
+      if (fit !== null) {
+        setHeight(fit.height);
+        if (fit.line !== null) onLineTop.current?.(fit.line);
         return;
       }
       // Input inside the frame never reaches this document, and the frame
@@ -404,7 +443,7 @@ function FittedInlineFrame({
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [onLineTop]);
   return (
     <iframe
       {...box}
@@ -415,6 +454,7 @@ function FittedInlineFrame({
       }}
       srcDoc={doc}
       onLoad={() => {
+        sayHidden();
         const seen = loads.current;
         if (seen.doc !== doc) {
           loads.current = { doc, count: 1 };

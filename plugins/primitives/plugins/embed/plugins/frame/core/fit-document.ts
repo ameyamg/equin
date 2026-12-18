@@ -8,8 +8,24 @@
 // second one (the caller's, or the markup's) can only narrow it — which is
 // why the caller's own policy must leave `script-src` to this one.
 
-/** The message the reporter posts: the frame document's height, in CSS px. */
+/**
+ * The message the reporter posts: the frame document's height, in CSS px —
+ * and, for a document framed with a marked line ({@link fitDocument}'s
+ * `lineAt`), that line's top in the document, in CSS px (`-1` once the
+ * document is parsed with nothing laid out after the marker).
+ */
 export const FIT_HEIGHT_MESSAGE = "equin-inline-frame-height";
+
+/**
+ * The message the PARENT posts to a document framed with a marked line:
+ * `{ type, hidden }` — whether everything after the line is hidden
+ * (`visibility: hidden`: laid out as before, so no height moves, but never
+ * painted, focused, found by Find or read by a screen reader). A caller
+ * clamping the frame at the line hides what the clamp cuts once it rests
+ * there: clipped alone, a Tab or a Find inside would scroll it into the clamp.
+ * Only a message from the frame's parent counts.
+ */
+export const FIT_LINE_HIDE_MESSAGE = "equin-inline-frame-line-hide";
 
 /** A reported height past this is a lie (a hostile page cannot post one: only the reporter runs) or a runaway layout: clamped. */
 export const FIT_MAX_HEIGHT = 200_000;
@@ -58,8 +74,20 @@ export function mintNonce(): string {
  * under the finger, so its own client coordinates would not — and each
  * scroll key.
  */
-function reporter(): string {
-  return `(function(){var last=-1;function post(){var h=Math.ceil(document.documentElement.getBoundingClientRect().height);if(h===last)return;last=h;parent.postMessage({type:${JSON.stringify(FIT_HEIGHT_MESSAGE)},height:h},"*")}new ResizeObserver(post).observe(document.documentElement);addEventListener("load",post);post();var T=${JSON.stringify(FIT_INPUT_MESSAGE)},o={capture:true,passive:true};function say(m){m.type=T;parent.postMessage(m,"*")}addEventListener("wheel",function(e){if(e.ctrlKey)return;var k=e.deltaMode===1?16:e.deltaMode===2?800:1;say({input:"wheel",dx:e.deltaX*k,dy:e.deltaY*k})},o);function touch(e){var t=e.touches[0];say(t?{input:e.type,x:t.screenX,y:t.screenY,n:e.touches.length}:{input:e.type,n:0})}["touchstart","touchmove","touchend","touchcancel"].forEach(function(t){addEventListener(t,touch,o)});var K=${JSON.stringify(SCROLL_KEYS)};addEventListener("keydown",function(e){if(K.indexOf(e.key)>=0)say({input:"key"})},o)})()`;
+function reporter(nonce: string, line: boolean): string {
+  // The marked line: the top of the first element laid out after the marker
+  // in document order (the parser may close the marker's element first: a
+  // `<p>` left open before a `<blockquote>` keeps the marker as its last
+  // child), -1 once parsed with none; unknown (null) while parsing. And what
+  // follows it hidden on the parent's word (FIT_LINE_HIDE_MESSAGE): every
+  // following sibling of the marker and of each of its ancestors.
+  const lineRead = line
+    ? `var m=document.querySelector(${JSON.stringify(`template[${FIT_LINE_ATTR}="${nonce}"]`)}),l=null;if(m){var w=document.createTreeWalker(document.documentElement,1),n;w.currentNode=m;while((n=w.nextNode())&&n.getClientRects().length===0);l=n?Math.floor(n.getBoundingClientRect().top-r.top):document.readyState==="loading"?null:-1}hide();`
+    : "var l=null;";
+  const lineHide = line
+    ? `var H=false;function hide(){var m=document.querySelector(${JSON.stringify(`template[${FIT_LINE_ATTR}="${nonce}"]`)});for(var e=m;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement)for(var s=e.nextElementSibling;s;s=s.nextElementSibling)if(H)s.setAttribute(${JSON.stringify(FIT_AFTER_ATTR)},"");else s.removeAttribute(${JSON.stringify(FIT_AFTER_ATTR)})}addEventListener("message",function(e){if(e.source!==parent||!e.data||e.data.type!==${JSON.stringify(FIT_LINE_HIDE_MESSAGE)})return;H=e.data.hidden===true;hide()});addEventListener("DOMContentLoaded",function(){post()});`
+    : "";
+  return `(function(){var last="";${lineHide}function post(){var r=document.documentElement.getBoundingClientRect(),h=Math.ceil(r.height);${lineRead}var k=h+"/"+l;if(k===last)return;last=k;parent.postMessage({type:${JSON.stringify(FIT_HEIGHT_MESSAGE)},height:h,line:l},"*")}new ResizeObserver(post).observe(document.documentElement);addEventListener("load",post);post();var T=${JSON.stringify(FIT_INPUT_MESSAGE)},o={capture:true,passive:true};function say(m){m.type=T;parent.postMessage(m,"*")}addEventListener("wheel",function(e){if(e.ctrlKey)return;var k=e.deltaMode===1?16:e.deltaMode===2?800:1;say({input:"wheel",dx:e.deltaX*k,dy:e.deltaY*k})},o);function touch(e){var t=e.touches[0];say(t?{input:e.type,x:t.screenX,y:t.screenY,n:e.touches.length}:{input:e.type,n:0})}["touchstart","touchmove","touchend","touchcancel"].forEach(function(t){addEventListener(t,touch,o)});var K=${JSON.stringify(SCROLL_KEYS)};addEventListener("keydown",function(e){if(K.indexOf(e.key)>=0)say({input:"key"})},o)})()`;
 }
 
 /**
@@ -76,34 +104,78 @@ function reporter(): string {
  * A plain `!important` rule here lost to the markup's own, which came later.
  */
 const FIT_ROOT_STYLE =
-  "@layer equin-fit-root{html,body{height:auto!important;min-height:0!important;max-height:none!important}}";
+  "@layer equin-fit-root{html,body{height:auto!important;min-height:0!important;max-height:none!important}[data-equin-fit-after]{visibility:hidden!important}}";
+
+/** What the reporter marks hidden after the line (styled in FIT_ROOT_STYLE). */
+const FIT_AFTER_ATTR = "data-equin-fit-after";
+
+/**
+ * The marker {@link fitDocument} puts at `lineAt`: a `<template>` (no box, no
+ * content, allowed anywhere — inside a table too) carrying the document's
+ * nonce, so markup that did not see the nonce cannot forge it.
+ */
+const FIT_LINE_ATTR = "data-equin-fit-line";
 
 /**
  * `html` framed to fit: the script policy, the root's sizing
  * ({@link FIT_ROOT_STYLE}) and the reporter placed right after the doctype
  * (keeping standards mode) — the parser opens an implicit `<head>` for them,
  * so they apply before anything the markup carries.
+ *
+ * `lineAt`, an index into `html` where an element starts: the reporter also
+ * reports that element's top in the document (`line`, {@link reportedFit}) —
+ * where a caller clamping the frame cuts it (Mail's quoted history, folded
+ * behind "…" under ONE frame of the whole body) — and hides what follows it
+ * on the parent's word ({@link FIT_LINE_HIDE_MESSAGE}).
  */
-export function fitDocument(html: string, nonce: string): string {
+export function fitDocument(
+  html: string,
+  nonce: string,
+  lineAt?: number,
+): string {
+  if (lineAt !== undefined) {
+    if (!Number.isInteger(lineAt) || lineAt < 0 || lineAt > html.length)
+      throw new Error(`fitDocument: lineAt ${lineAt} is not in the markup`);
+    html =
+      html.slice(0, lineAt) +
+      `<template ${FIT_LINE_ATTR}="${nonce}"></template>` +
+      html.slice(lineAt);
+  }
   const head =
     `<meta http-equiv="Content-Security-Policy" content="script-src 'nonce-${nonce}'">` +
     `<style>${FIT_ROOT_STYLE}</style>` +
-    `<script nonce="${nonce}">${reporter()}</script>`;
+    `<script nonce="${nonce}">${reporter(nonce, lineAt !== undefined)}</script>`;
   const doctype = DOCTYPE.exec(html);
   return doctype
     ? doctype[0] + head + html.slice(doctype[0].length)
     : head + html;
 }
 
-/** The height a message from the frame reports, or null when it is not the reporter's. */
-export function reportedHeight(data: unknown): number | null {
+/**
+ * What a fitted frame's reporter says of its document: its height (CSS px),
+ * and for a document framed with a marked line where that line is — its top
+ * (CSS px, clamped to the height), `"none"` when the parsed document lays out
+ * nothing after the marker, `null` while not known yet (still parsing) or
+ * for a document framed with no line.
+ */
+export interface FitReport {
+  height: number;
+  line: number | "none" | null;
+}
+
+/** What a message from the frame reports, or null when it is not the reporter's. */
+export function reportedFit(data: unknown): FitReport | null {
   if (typeof data !== "object" || data === null) return null;
-  const d = data as { type?: unknown; height?: unknown };
+  const d = data as { type?: unknown; height?: unknown; line?: unknown };
   if (d.type !== FIT_HEIGHT_MESSAGE || typeof d.height !== "number") {
     return null;
   }
   if (!Number.isFinite(d.height) || d.height < 0) return null;
-  return Math.min(Math.ceil(d.height), FIT_MAX_HEIGHT);
+  const height = Math.min(Math.ceil(d.height), FIT_MAX_HEIGHT);
+  if (d.line === null || d.line === undefined) return { height, line: null };
+  if (d.line === -1) return { height, line: "none" };
+  if (typeof d.line !== "number" || !Number.isFinite(d.line)) return null;
+  return { height, line: Math.max(0, Math.min(Math.floor(d.line), height)) };
 }
 
 /** A wheel delta or screen coordinate past this is no gesture: clamped. */

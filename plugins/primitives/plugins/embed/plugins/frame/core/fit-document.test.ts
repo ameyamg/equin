@@ -2,11 +2,12 @@ import { describe, expect, test } from "bun:test";
 import {
   FIT_INPUT_MESSAGE,
   FIT_HEIGHT_MESSAGE,
+  FIT_LINE_HIDE_MESSAGE,
   FIT_MAX_HEIGHT,
   fitDocument,
   mintNonce,
   reportedInput,
-  reportedHeight,
+  reportedFit,
 } from "./fit-document";
 
 describe("fitDocument", () => {
@@ -37,18 +38,78 @@ describe("fitDocument", () => {
   });
 });
 
-describe("reportedHeight", () => {
+describe("fitDocument's marked line", () => {
+  test("a nonce'd marker where the line starts, read by the reporter", () => {
+    const html = "<p>reply</p><blockquote>quoted</blockquote>";
+    const doc = fitDocument(html, "N0nce", html.indexOf("<blockquote"));
+    expect(doc).toContain(
+      `<p>reply</p><template data-equin-fit-line="N0nce"></template><blockquote>`,
+    );
+    // The next element laid out in document order, not the next sibling.
+    expect(doc).toContain("createTreeWalker");
+    expect(doc).toContain("getClientRects");
+  });
+
+  test("what follows the line is hidden on the parent's word, in the root's layer", () => {
+    const doc = fitDocument("<p>a</p><blockquote>q</blockquote>", "n", 8);
+    expect(doc).toContain(FIT_LINE_HIDE_MESSAGE);
+    expect(doc).toContain("e.source!==parent");
+    expect(doc).toContain(
+      "[data-equin-fit-after]{visibility:hidden!important}",
+    );
+  });
+
+  test("no line asked: no marker, the reporter reports none", () => {
+    const doc = fitDocument("<p>x</p>", "n");
+    expect(doc).not.toContain("<template");
+    expect(doc).toContain("var l=null");
+  });
+
+  test("a line outside the markup throws", () => {
+    expect(() => fitDocument("<p>x</p>", "n", 99)).toThrow();
+    expect(() => fitDocument("<p>x</p>", "n", -1)).toThrow();
+  });
+});
+
+describe("reportedFit", () => {
+  const T = FIT_HEIGHT_MESSAGE;
   test("reads the reporter's message only", () => {
-    expect(reportedHeight({ type: FIT_HEIGHT_MESSAGE, height: 12.2 })).toBe(13);
-    expect(reportedHeight({ type: "other", height: 12 })).toBeNull();
-    expect(
-      reportedHeight({ type: FIT_HEIGHT_MESSAGE, height: "1" }),
-    ).toBeNull();
-    expect(reportedHeight({ type: FIT_HEIGHT_MESSAGE, height: -1 })).toBeNull();
-    expect(reportedHeight(null)).toBeNull();
-    expect(
-      reportedHeight({ type: FIT_HEIGHT_MESSAGE, height: FIT_MAX_HEIGHT * 2 }),
-    ).toBe(FIT_MAX_HEIGHT);
+    expect(reportedFit({ type: T, height: 12.2 })).toEqual({
+      height: 13,
+      line: null,
+    });
+    expect(reportedFit({ type: T, height: 12.2, line: null })).toEqual({
+      height: 13,
+      line: null,
+    });
+    expect(reportedFit({ type: "other", height: 12 })).toBeNull();
+    expect(reportedFit({ type: T, height: "1" })).toBeNull();
+    expect(reportedFit({ type: T, height: -1 })).toBeNull();
+    expect(reportedFit(null)).toBeNull();
+    expect(reportedFit({ type: T, height: FIT_MAX_HEIGHT * 2 })).toEqual({
+      height: FIT_MAX_HEIGHT,
+      line: null,
+    });
+  });
+
+  test("the line, clamped to the document", () => {
+    expect(reportedFit({ type: T, height: 400, line: 111.7 })).toEqual({
+      height: 400,
+      line: 111,
+    });
+    expect(reportedFit({ type: T, height: 400, line: 900 })).toEqual({
+      height: 400,
+      line: 400,
+    });
+    expect(reportedFit({ type: T, height: 400, line: -5 })).toEqual({
+      height: 400,
+      line: 0,
+    });
+    expect(reportedFit({ type: T, height: 400, line: "1" })).toBeNull();
+    expect(reportedFit({ type: T, height: 400, line: -1 })).toEqual({
+      height: 400,
+      line: "none",
+    });
   });
 });
 

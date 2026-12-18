@@ -480,4 +480,53 @@ describe("CollapsibleContent fold motion", () => {
     expect(box.hasAttribute("inert")).toBe(false);
     expect(closed).toHaveBeenCalledTimes(1);
   });
+
+  it("a peek's clamp follows a changed peek while it rests closed, before and after a fold", () => {
+    // A line measured inside the content (Mail's history, reported by its
+    // frame): the peek is not known at mount and moves later.
+    function Peek({ at }: { at: string }) {
+      const { triggerProps, contentProps } = useCollapsible();
+      return (
+        <>
+          <button {...triggerProps}>Peek</button>
+          <FoldMotion {...contentProps} peek={at} peekEdge="cut">
+            <div>body</div>
+          </FoldMotion>
+        </>
+      );
+    }
+    const { rerender } = render(<Peek at="0px" />);
+    const box = screen.getByText("body").parentElement!;
+    expect(box.style.maxHeight).toBe("0px");
+    rerender(<Peek at="111px" />);
+    expect(box.style.maxHeight).toBe("111px");
+    // A plain edge: no fade class.
+    expect(box.className).not.toContain("mask-image");
+
+    fireEvent.click(screen.getByText("Peek"));
+    nextFrame();
+    act(() => animations[0]!.onfinish!());
+    fireEvent.click(screen.getByText("Peek"));
+    nextFrame();
+    act(() => animations[1]!.onfinish!());
+    expect(box.style.maxHeight).toBe("111px");
+    // Settled closed after a fold: a new line still moves the clamp.
+    rerender(<Peek at="130px" />);
+    expect(box.style.maxHeight).toBe("130px");
+  });
+
+  it("a peek fades at its foot by default", () => {
+    function Peek() {
+      const { contentProps } = useCollapsible();
+      return (
+        <FoldMotion {...contentProps} peek="4lh">
+          <div>body</div>
+        </FoldMotion>
+      );
+    }
+    render(<Peek />);
+    expect(screen.getByText("body").parentElement!.className).toContain(
+      "mask-image",
+    );
+  });
 });

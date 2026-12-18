@@ -342,6 +342,27 @@ open): the answer changes nothing drawn until the next close. Content that fits 
 (read-only content behind a Show more button) is this fold: a peek in px, its
 button the hook's trigger.
 
+`peekEdge="cut"` drops the fade: a plain edge, for a clamp at a line the
+content marks as an end rather than a preview cut mid-way. A changed `peek`
+moves the clamp at once while the fold rests closed (a fold in flight keeps
+its own far end, and lands on the peek asked for by then): the clamp can be a
+line measured inside the content, known only once it lays out.
+
+**A summary/full swap where the summary is the start of the full content is
+a peek, not two folds.** Mail's quoted history was two fitted frames, the
+body cut before the history folding away as the whole body unfolded. The
+whole frame is 0 px until its document reports its height (~100 ms after the
+press: warmed under `display: none`, a frame lays nothing out), so the pair
+shrank first and the "…" under it rose up to 110 px in a thread too short to
+scroll — nothing for the scroll owner to scroll by
+(report-1797546289-kp5nv1). Now one frame of the whole body, peeked at the
+line its document reports the history starts at (`InlineFrame fit line`), so
+"…" only unfolds what is already laid out. Two folds that swap DIFFERENT
+contents still run on two clocks (an unfold starts gentler than a fold-away),
+so their sum can dip for a frame or two: the code block's summary row, the
+website contact card's form → sent, Mail's header preview line → addresses and
+its folded files row.
+
 ## A head pinned over its fold: `PinnedFold`
 
 A header that pins while its body is open (a Mail message's header, an open

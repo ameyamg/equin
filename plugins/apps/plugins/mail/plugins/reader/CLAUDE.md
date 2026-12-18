@@ -172,7 +172,18 @@ trailing `gmail_quote` / `yahoo_quoted` / `<blockquote>` with nothing drawn
 after it (`html-decode`'s `trailingElementStart`) — a `gmail_quote` holding
 no `<blockquote>` is a forward and stays; in text the trailing `>` lines with
 their "On … wrote:" / "Le … a écrit :" line. Never a body that is only
-history. The thread ends with the caller's `footer` (the
+history. An HTML body is ONE frame of the whole body, folded by a peek
+(`FoldMotion peek peekEdge="cut"`) at the line its document reports the
+history starts at (`InlineFrame fit line`, the history's index found in the
+framed document by resolving the body in two halves); "…" unfolds it. While
+it rests closed the history is hidden inside the frame (`line.hidden`: no
+Tab, Find or screen reader reaches it); a frame that lays out nothing after
+the line draws the whole body with no "…". Never
+two frames swapped: the whole one was 0 px until its document reported, so
+the swap shrank first and "…" rose up to 110 px (report-1797546289-kp5nv1).
+`mail/thread-quoted` (short: the pane does not scroll) and
+`mail/thread-quoted-long` (scrolled) are its exhibits, pressed by
+`anchor-invariant.ts`' `mail-quoted-*` cases. The thread ends with the caller's `footer` (the
 thread pane passes compose's reply box), and the caller's `labels` sit at the
 top of the thread (the thread pane passes the thread's label chips).
 

@@ -274,7 +274,10 @@ export interface FoldMotionProps extends Omit<
    * same element, so nothing remounts and its caret and undo history survive a
    * toggle. Absent: closed content is folded away entirely (and unmounted).
    * With a peek, `warm` and a closed `kind` mean nothing: the content is
-   * always mounted. Read once per fold: a changed `peek` applies at the next.
+   * always mounted. A changed `peek` moves the clamp at once while the fold
+   * rests closed (a line measured inside the content: Mail's quoted history,
+   * clamped where its frame reports it starts); a fold in flight keeps the
+   * one it started with.
    *
    * Whether the content is taller than its peek is measured (its rendered
    * height, on every resize — never guessed from characters or lines): content
@@ -289,6 +292,13 @@ export interface FoldMotionProps extends Omit<
    * (`expandable`'s Show more). Not called without a `peek`.
    */
   onPeekOverflow?: (overflows: boolean) => void;
+  /**
+   * How a closed peek's foot reads: `"fade"` (default) — the content fades
+   * out over its last lines, a preview cut mid-way; `"cut"` — a plain edge,
+   * for a clamp at a line the content itself marks as an end (Mail's body
+   * before its quoted history: the reply is whole, nothing reads as cut).
+   */
+  peekEdge?: "fade" | "cut";
   /**
    * The collapsible region this box is: the token from `contentProps` /
    * `partProps(key)` (spread them, never pass it by hand). The box takes the
@@ -321,6 +331,7 @@ export function FoldMotion({
   onClosed,
   kind = "disclosure",
   peek,
+  peekEdge = "fade",
   onPeekOverflow,
   fold,
   children,
@@ -361,7 +372,10 @@ export function FoldMotion({
   return (
     <div
       {...props}
-      className={cn(peek !== undefined && PEEK_FADE, className)}
+      className={cn(
+        peek !== undefined && peekEdge === "fade" && PEEK_FADE,
+        className,
+      )}
       {...(fold === undefined
         ? {}
         : { id: foldRegionId(fold), role: "region" as const })}
@@ -620,8 +634,9 @@ function useFoldMotion(
         running.current = null;
         if (!motion.opening && peek !== undefined) {
           // Settled at a peek: clamped and clipped, as it rests closed —
-          // unless its content fits the clamp, with nothing to cut.
-          el.style.maxHeight = peek;
+          // unless its content fits the clamp, with nothing to cut. At the
+          // peek asked for now: one changed mid-fold applies as it lands.
+          el.style.maxHeight = peekRef.current ?? peek;
           el.style.overflow = restingOverflow(overflowsRef.current);
           measurePeek()?.();
           onClosedRef.current?.();
@@ -723,12 +738,15 @@ function useFoldMotion(
     endAtUnmount.current = null;
   }, [present]);
 
-  // A peek that starts closed rests at its clamp: capped, its overflow hidden
-  // (not clipped: a caret moving below the clamp scrolls the preview). Inline,
-  // as the tween writes it, so a fold moves it and settles it the same way.
+  // A closed peek rests at its clamp: capped, its overflow hidden (not
+  // clipped: a caret moving below the clamp scrolls the preview). Inline, as
+  // the tween writes it, so a fold moves it and settles it the same way. On
+  // mount closed, and whenever the peek changes while it rests closed — a
+  // fold in flight (or pinned at its first frame) keeps its own far end.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (peek === undefined || motion !== null || open || el === null) return;
+    if (peek === undefined || open || el === null) return;
+    if (running.current !== null || pinned.current) return;
     el.style.maxHeight = peek;
     el.style.overflow = restingOverflow(overflowsRef.current);
   }, [peek, motion, open, overflowsRef]);

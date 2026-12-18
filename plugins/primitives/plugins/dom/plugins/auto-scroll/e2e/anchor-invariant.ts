@@ -98,8 +98,18 @@ interface Case {
   path?: string;
   /** The element the scroller is found in (itself, or its first scrolling descendant). */
   scroller: string;
-  /** Where the scroller is put before the press: its end, or this many px down. */
-  scrollTo: "end" | number;
+  /**
+   * Where the scroller is put before the press: its end, this many px down,
+   * or `top` — left at 0, for a case about a scroller with nothing to
+   * scroll by (it must then be at 0; every other case must be scrolled).
+   */
+  scrollTo: "end" | "top" | number;
+  /**
+   * The pointer rests on the pressed element this long before the press, as
+   * a reader's does: a fold trigger warms its content after 100 ms of hover
+   * (collapsible's `warm`), so the press lands on a warmed fold.
+   */
+  dwellMs?: number;
   /** The element pressed — or, for a `zoom`, the one the wheel is over. */
   press: string;
   /**
@@ -172,6 +182,9 @@ const dvRow = (stage: string, key: string) =>
   `[data-stage="${stage}"] [data-row-key="${key}"]`;
 const header = (id: string) =>
   `[data-mail-message="${id}"] [aria-label$="this message"]`;
+/** A message's quoted-history toggle ("…"), closed. */
+const showQuoted = (id: string) =>
+  `[data-mail-message="${id}"] button[aria-label="Show quoted text"]`;
 
 const CASES: Case[] = [
   {
@@ -206,6 +219,37 @@ const CASES: Case[] = [
     scroller: "[data-mail-thread]",
     scrollTo: 40,
     press: header("msg-3"),
+  },
+  {
+    // The quoted history of an HTML reply unfolded ("…") in a thread that
+    // does not overflow, the scroller at 0 — nothing to scroll by, so
+    // nothing above the button may get shorter first. Red while the history
+    // was two frames swapped, the whole one 0 px until its document reported
+    // (report-1797546289-kp5nv1: −35 px on the user's Chrome, −90 to −105 px
+    // here).
+    name: "mail-quoted-open",
+    exhibit: "mail/thread-quoted",
+    scroller: "[data-mail-thread]",
+    scrollTo: "top",
+    press: showQuoted("msg-2"),
+    dwellMs: 300,
+  },
+  {
+    // The same, pressed without resting on it first (no warm mount).
+    name: "mail-quoted-open-cold",
+    exhibit: "mail/thread-quoted",
+    scroller: "[data-mail-thread]",
+    scrollTo: "top",
+    press: showQuoted("msg-2"),
+  },
+  {
+    // The same reply under long messages, the pane scrolled to its end.
+    name: "mail-quoted-scrolled",
+    exhibit: "mail/thread-quoted-long",
+    scroller: "[data-mail-thread]",
+    scrollTo: "end",
+    press: showQuoted("msg-4"),
+    dwellMs: 300,
   },
   {
     name: "section-end",
@@ -533,10 +577,37 @@ async function tagScroller(page: Page, root: string): Promise<number> {
 /** scrollTop after each notch of the last `wheelTo`, for a failure's note. */
 const wheeled: number[] = [];
 
+/**
+ * What the page saw while `wheelTo` wheeled, for a scroller left unscrolled:
+ * each wheel's target, each scroll event's target and offset, whether the
+ * tagged scroller is still in the document and what is under the pointer —
+ * so a failure says whether the wheel scrolled nothing, scrolled another
+ * element, or was written back (iceberg-open @2x: once in 6 full runs
+ * after a fresh build, scrollTop 0 after the notch, never reproduced since).
+ */
+async function wheelDiagnosis(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const w = window as unknown as {
+      __scroller: HTMLElement;
+      __wheelLog?: string[];
+    };
+    const sc = w.__scroller;
+    const r = sc.getBoundingClientRect();
+    const under = document.elementFromPoint(
+      r.left + r.width / 2,
+      r.top + r.height / 2,
+    );
+    return [
+      `scroller in the document: ${sc.isConnected}; scrollTop ${sc.scrollTop} of ${sc.scrollHeight - sc.clientHeight}; under the pointer: ${under === null ? "nothing" : `${under.tagName.toLowerCase()}.${String(under.className).slice(0, 60)}`} (${under !== null && sc.contains(under) ? "inside" : "outside"} the scroller)`,
+      ...(w.__wheelLog ?? []),
+    ];
+  });
+}
+
 /** Scrolls with the wheel (reader input), over the scroller's centre. */
 async function wheelTo(
   page: Page,
-  to: "end" | number,
+  to: "end" | "top" | number,
   wheelX?: number,
 ): Promise<number> {
   const box = await page.evaluate((wheelX) => {
@@ -549,7 +620,44 @@ async function wheelTo(
     };
   }, wheelX ?? null);
   await page.mouse.move(box.x, box.y);
-  if (to === "end") {
+  // Observed only (passive, capture): read by `wheelDiagnosis` on a failure.
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __scroller: HTMLElement;
+      __wheelLog?: string[];
+    };
+    const log: string[] = [];
+    w.__wheelLog = log;
+    const t0 = performance.now();
+    const at = () => `${Math.round(performance.now() - t0)} ms`;
+    const name = (t: EventTarget | null) =>
+      t === w.__scroller
+        ? "the scroller"
+        : t instanceof Element
+          ? `${t.tagName.toLowerCase()}.${String(t.className).slice(0, 40)}`
+          : String(t);
+    const o = { capture: true, passive: true };
+    addEventListener(
+      "wheel",
+      (e: WheelEvent) => {
+        if (log.length < 60)
+          log.push(`${at()} wheel ${e.deltaY} on ${name(e.target)}`);
+      },
+      o,
+    );
+    addEventListener(
+      "scroll",
+      (e) => {
+        const t = e.target;
+        if (log.length < 60 && t instanceof Element)
+          log.push(`${at()} scroll ${t.scrollTop} on ${name(t)}`);
+      },
+      o,
+    );
+  });
+  if (to === "top") {
+    // Left where it opened.
+  } else if (to === "end") {
     // Until the end stays reached: a long list (a paged DataView) is taller
     // than one wheel, and grows as the reader nears its end.
     for (let i = 0; i < 12; i++) {
@@ -771,6 +879,7 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
     }
     await page.keyboard.up("Control");
   } else {
+    if (c.dwellMs !== undefined) await page.waitForTimeout(c.dwellMs);
     await page.mouse.down();
     await page.mouse.up();
   }
@@ -1074,12 +1183,14 @@ await withBrowser(async (h) => {
       const range = await tagScroller(page, c.scroller);
       const at = await wheelTo(page, c.scrollTo, c.wheelX);
       r.note(`${label}: scroll range ${fmt(range)} px, scrolled to ${fmt(at)}`);
-      // A scroller at 0 tests nothing: the exhibit no longer has the shape.
-      if (at < 1) {
+      // A scroller at 0 tests nothing (the exhibit no longer has the
+      // shape) — but for a case about the top, which must be there.
+      if (c.scrollTo === "top" ? at > 0 : at < 1) {
         r.fail(
-          `${label}: the scroller is scrolled`,
+          `${label}: the scroller is ${c.scrollTo === "top" ? "at its top" : "scrolled"}`,
           `scrollTop ${fmt(at)} (after each notch: ${wheeled.map(fmt).join(", ")})`,
         );
+        for (const line of await wheelDiagnosis(page)) r.note(`  ${line}`);
         continue;
       }
       if (c.wheelUp !== undefined) {

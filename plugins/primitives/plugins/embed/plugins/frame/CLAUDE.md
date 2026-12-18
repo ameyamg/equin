@@ -38,7 +38,20 @@ handlers and `javascript:` URLs stay blocked, so `fit` never takes the
 `scripts` allowance (tsc). A caller's own policy must leave `script-src` to
 this one (a second policy only narrows: its `default-src` would block the
 reporter). A message counts only from the frame's own window, its height
-clamped (`reportedHeight`, `FIT_MAX_HEIGHT`). The height is the root's, so
+clamped (`reportedFit`, `FIT_MAX_HEIGHT`). With `line={{ at, onTop }}`
+(`at` an index into `html` where an element starts) the document also
+reports that line's top: `fitDocument` puts a `<template>` carrying the
+document's nonce there (no box, allowed anywhere, unforgeable by markup that
+never saw the nonce) and the reporter reads, with the height, the top of the
+first element laid out after it in document order (the parser may close the
+marker's element first: a `<p>` left open before a `<blockquote>`) —
+`"none"` once parsed with nothing after it — the place a caller clamping the
+frame cuts it (Mail's quoted history, a peek over one frame of the whole
+body). `line.hidden` hides everything after the line inside the document
+(`visibility: hidden` from the root's layer, on the parent's word:
+`FIT_LINE_HIDE_MESSAGE`, said again on every load): laid out as before, so no
+height moves, but never focused, found by Find or read — clipped alone, a Tab
+or a Find inside would scroll what the clamp cuts into view. The height is the root's, so
 `fitDocument` sizes `html` and `body` by their content (`FIT_ROOT_STYLE`:
 `height:auto`, no min / max) in a cascade layer declared first — an
 `!important` in a layer beats every unlayered `!important`, inline styles
@@ -149,6 +162,7 @@ must be the new one (`./equin start --force`).
     - `FrameLocation`
     - `FramePickDocument`
     - `InlineFrameAllowance`
+    - `InlineFrameLine`
     - `InlineFrameScheme`
   - Exports (values):
     - `AppFrame`
@@ -166,15 +180,17 @@ must be the new one (`./equin start --force`).
     - `infra/namespace.namespaceFromHost`
   - Exports (types):
     - `FitInput`
+    - `FitReport`
     - `FrameUrlClass`
   - Exports (values):
     - `classifyFrameUrl`
     - `FIT_HEIGHT_MESSAGE`
     - `FIT_INPUT_MESSAGE`
+    - `FIT_LINE_HIDE_MESSAGE`
     - `FIT_MAX_HEIGHT`
     - `fitDocument`
     - `mintNonce`
-    - `reportedHeight`
+    - `reportedFit`
     - `reportedInput`
 - Cross-plugin:
   - Imported by:

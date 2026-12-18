@@ -19,4 +19,20 @@ export default [
     widths: [640, 1100],
     load: () => import("./internal/html-thread"),
   }),
+  appExhibit({
+    id: "mail/thread-quoted",
+    label:
+      "Mail thread: a short HTML reply whose quoted history folds behind …",
+    home: mailApp,
+    widths: [640, 1100],
+    load: () => import("./internal/quoted-thread"),
+  }),
+  appExhibit({
+    id: "mail/thread-quoted-long",
+    label:
+      "Mail thread: an HTML reply with folded quoted history under long messages (the pane scrolls)",
+    home: mailApp,
+    widths: [640, 1100],
+    load: () => import("./internal/quoted-thread-long"),
+  }),
 ];
