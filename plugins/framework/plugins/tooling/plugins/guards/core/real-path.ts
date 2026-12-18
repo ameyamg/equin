@@ -1,6 +1,15 @@
 import { basename, dirname, join } from "node:path";
 import { realpathSync } from "@plugins/packages/plugins/timed-fs/core";
 
+/** The realpath failures that mean "resolve the parent instead" (see below). */
+const STEP_UP_CODES = new Set([
+  "ENOENT",
+  "ENOTDIR",
+  "ELOOP",
+  "EACCES",
+  "EPERM",
+]);
+
 /**
  * Where an absolute path really lands: the real path (every symlink followed,
  * the on-disk letter case — APFS is case-insensitive) of its nearest existing
@@ -33,8 +42,14 @@ export function realTargetSync(p: string): string {
       const code = (err as NodeJS.ErrnoException).code;
       // Not there (or a file where a directory was named, or a link loop):
       // nothing below it exists, so step up and resolve the parent.
-      if (code !== "ENOENT" && code !== "ENOTDIR" && code !== "ELOOP")
-        throw err;
+      // Not ours to look into (EACCES: a directory without search permission;
+      // EPERM: a macOS privacy-protected folder such as ~/Downloads the
+      // agent's app was not granted): the kernel refuses this path to the
+      // agent's own commands too — they run as the same user under the same
+      // app — so no write can go through a link below it, and the part below
+      // is judged as spelled. Throwing here crashed the guard and blocked the
+      // call (task-1797603261-r24jvv).
+      if (!STEP_UP_CODES.has(code ?? "")) throw err;
     }
     const parent = dirname(head);
     if (parent === head) return p;
