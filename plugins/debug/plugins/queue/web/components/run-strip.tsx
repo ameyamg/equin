@@ -7,6 +7,7 @@ import {
   STATUS_TONE_TEXT,
 } from "@plugins/primitives/plugins/css/plugins/status-dot/web";
 import { growClass } from "@plugins/primitives/plugins/css/plugins/grow/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
 import { useNow } from "@plugins/primitives/plugins/relative-time/web";
 import { formatDuration } from "@plugins/fields/plugins/duration/core";
 import { formatWhen } from "../internal/format";
@@ -45,7 +46,7 @@ export function RunStrip({
     <DetailSection label="Recent runs of this job" count="oldest → newest">
       <Stack gap="sm">
         {/* eslint-disable-next-line layout/no-adhoc-layout -- a bar chart's baseline: bars stand on the bottom edge (items-end), each height a runtime percentage */}
-        <div className="flex h-14 items-end gap-2xs rounded-md border border-border bg-muted px-xs pt-xs">
+        <div className="flex h-14 items-end rounded-md border border-border bg-muted px-xs pt-xs">
           {bars.map((r) => {
             const height =
               r.durationMs === null
@@ -59,27 +60,54 @@ export function RunStrip({
             ]
               .filter((s) => s !== null)
               .join(" · ");
+            const isCurrent = r.key === current;
+            // Every bar sits in two halos (css/halo): a 1px gap, then a 2px
+            // ring the current bar wears (transparent on the others) — the
+            // bar is 1–12px wide, with no inside to ring. Every bar holds
+            // the same room, so opening another run moves nothing and the
+            // focused bar is not remounted; the room is the bars' spacing.
+            // The column is the bar's height plus that room, the strip's at
+            // most, so the rings stand on the baseline.
             return (
-              <button
+              <div
                 key={r.key}
-                type="button"
-                title={title}
-                aria-label={title}
-                aria-current={r.key === current ? "true" : undefined}
-                {...activationProps(runTarget(r.key))}
-                style={{ height: `${height}%` }}
-                // eslint-disable-next-line ui-kit/no-outside-ring -- the current bar is 4-12px wide: no inside to ring, so it is ringed outside with a gap
-                className={cn(
-                  // Bars share the strip's width, between a hairline and 12px.
-                  growClass(),
-                  "min-w-1 max-w-3 rounded-t-sm opacity-80 hover:opacity-100",
-                  isActive(r)
-                    ? cn(STRIPED, STATUS_TONE_TEXT[meta.tone])
-                    : STATUS_TONE_FILL[meta.tone],
-                  r.key === current &&
-                    "opacity-100 outline outline-2 outline-offset-1 outline-foreground",
-                )}
-              />
+                style={{
+                  height: `min(100%, calc(${height}% + ${2 * RING_ROOM}px))`,
+                }}
+                className={cn(growClass(), "min-w-1.75 max-w-4.5")}
+              >
+                <Halo
+                  spread={2}
+                  shape="square"
+                  className="size-full"
+                  ringClassName={cn(
+                    isCurrent ? "outline-foreground" : "outline-transparent",
+                  )}
+                >
+                  <Halo
+                    spread={1}
+                    shape="square"
+                    className={growClass()}
+                    ringClassName={cn("outline-transparent")}
+                  >
+                    <button
+                      type="button"
+                      title={title}
+                      aria-label={title}
+                      aria-current={isCurrent ? "true" : undefined}
+                      {...activationProps(runTarget(r.key))}
+                      className={cn(
+                        growClass(),
+                        "rounded-t-sm opacity-80 hover:opacity-100",
+                        isCurrent && "opacity-100",
+                        isActive(r)
+                          ? cn(STRIPED, STATUS_TONE_TEXT[meta.tone])
+                          : STATUS_TONE_FILL[meta.tone],
+                      )}
+                    />
+                  </Halo>
+                </Halo>
+              </div>
             );
           })}
         </div>
@@ -105,6 +133,10 @@ export function RunStrip({
     </DetailSection>
   );
 }
+
+/** A bar's ring room on each side, in px: its two halos' spreads (a 1px gap,
+ *  a 2px ring). */
+const RING_ROOM = 3;
 
 // In-flight bars: the status colour, striped so "not finished" reads apart
 // from a finished bar of the same colour. The stripes are drawn in

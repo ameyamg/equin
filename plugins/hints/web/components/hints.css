@@ -74,32 +74,36 @@
 }
 
 /* ---------- halo: rings a target without dimming ---------- */
+/* The piece is two halos (css/halo) round an empty box of the target's size
+   (stage.tsx): the solid ring, then the pulse beyond it. Their corners are
+   the target's radius plus each spread, set by the halos. */
 .hint-halo {
-  border-radius: 14px;
   opacity: 0;
   transition:
     opacity 0.3s,
     left var(--hint-glide),
     top var(--hint-glide),
     width var(--hint-glide),
-    height var(--hint-glide),
-    border-radius var(--hint-glide);
+    height var(--hint-glide);
 }
 .hint-halo[data-on="true"] {
   opacity: 1;
-  animation: hint-halo 1.4s ease-out infinite;
 }
-@keyframes hint-halo {
-  0% {
-    box-shadow:
-      0 0 0 var(--hint-ring, 2px) var(--hint-accent),
-      0 0 0 0 oklch(from var(--hint-accent) l c h / 0.5);
-  }
-  100% {
-    /* outside-ring: the spotlight's pulse; the hints stage keeps every ringed box inside the window (task-1796415278-i1kddc) and draws it over the page in its own layer. */
-    box-shadow:
-      0 0 0 var(--hint-ring, 2px) var(--hint-accent),
-      0 0 0 14px oklch(from var(--hint-accent) l c h / 0);
+.hint-halo-room {
+  transition: border-radius var(--hint-glide);
+}
+.hint-halo-ring {
+  outline-color: var(--hint-accent);
+}
+.hint-halo-pulse {
+  outline-color: oklch(from var(--hint-accent) l c h / 0.5);
+  animation-duration: 1.4s;
+}
+/* Without motion the pulse is not drawn (the halo would hold it at its full
+   spread): the ring alone marks the target. */
+@media (prefers-reduced-motion: reduce) {
+  .hint-halo-pulse {
+    outline-color: transparent;
   }
 }
 

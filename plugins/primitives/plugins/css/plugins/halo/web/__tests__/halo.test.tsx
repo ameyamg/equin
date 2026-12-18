@@ -110,4 +110,25 @@ describe("ringColor", () => {
     const ring = el.lastElementChild as HTMLElement;
     expect(ring.style.outlineColor).toBe("rgb(255, 0, 0)");
   });
+
+  it("rounds its corners by a px child radius, in both forms", () => {
+    const { container } = render(
+      <Halo
+        spread={2}
+        childRadius={{ px: 9 }}
+        ringClassName={cn("outline-primary")}
+      >
+        <span />
+      </Halo>,
+    );
+    const halo = container.firstElementChild as HTMLElement;
+    expect(halo.hasAttribute("data-child-radius")).toBe(false);
+    expect(halo.style.borderRadius).toBe("calc(9px + var(--halo-spread))");
+    const built = haloElement(document.createElement("span"), {
+      spread: 2,
+      childRadius: { px: 9 },
+      ringClassName: cn("outline-primary"),
+    });
+    expect(built.style.borderRadius).toBe(halo.style.borderRadius);
+  });
 });

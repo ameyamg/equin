@@ -45,9 +45,15 @@
 
 /* .segs: one segment per card, green when right first try, yellow when
    shaky, the accent once cleared after a miss. Centred: a cleared segment is a 22px button around
-   its bar, a pending one the bare 6px bar, and both must share one midline. */
-.fc-segs { flex: 1; display: flex; align-items: center; gap: 4px; }
+   its bar, a pending one the bare 6px bar, and both must share one midline.
+   A past card's bar sits in two halos (css/halo, 2px each: the gap, then the
+   ring the looked-at one wears), so every bar keeps 4px of room on each side
+   — the segments touch, and a pending bar keeps the same 4px in its slot, so all
+   bars are one width and stand 8px apart. */
+.fc-segs { flex: 1; display: flex; align-items: center; }
 .fc-segs i { flex: 1; height: 6px; border-radius: 99px; background: var(--muted); transition: background-color 0.3s; }
+.fc-seg-pending { flex: 1; display: flex; }
+.fc-seg-pending i { margin-inline: 4px; }
 .fc-segs i[data-state="ok"] { background: var(--success); }
 .fc-segs i[data-state="again"] { background: var(--primary); }
 .fc-segs i[data-state="shaky"] { background: var(--warning); }
@@ -56,12 +62,12 @@
    the one looked at wears a ring. */
 .fc-segs .fc-seg { flex: 1; height: 22px; padding: 0; display: flex; align-items: center; }
 .fc-segs button.fc-seg { cursor: pointer; }
-.fc-segs .fc-seg i { transition: background-color 0.3s, height 0.12s, box-shadow 0.12s; }
+.fc-seg-halo { flex: 1; }
+.fc-segs .fc-seg i { transition: background-color 0.3s, height 0.12s; }
 .fc-segs button.fc-seg:hover i { height: 10px; }
-.fc-segs button.fc-seg[aria-pressed="true"] i {
-  height: 10px;
-  /* outside-ring: the 10px bar sits inside its 22px segment button, so the 3.5px ring stays within the button's box and the bar never scrolls or clips */
-  box-shadow: 0 0 0 2px var(--background), 0 0 0 3.5px var(--foreground); }
+.fc-segs button.fc-seg[aria-pressed="true"] i { height: 10px; }
+.fc-seg-ring { outline-color: transparent; transition: outline-color 0.12s; }
+.fc-segs button.fc-seg[aria-pressed="true"] .fc-seg-ring { outline-color: var(--foreground); }
 
 /* .back: looking back at a past card — what it was answered, and the way back */
 .fc-lookback { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 13px; color: var(--muted-foreground); animation: fc-fade-in 0.2s; }

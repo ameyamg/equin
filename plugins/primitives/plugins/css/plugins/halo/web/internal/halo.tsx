@@ -5,9 +5,10 @@ import "./halo.css";
 
 /** How far the halo reaches past its child, in px — and so the room the
  *  wrapper reserves on every side. The spreads the repo's halos use (a
- *  line's 1px contrast edge … a map dot's 8px accuracy ring, a hint's 14px
- *  pulse); add one here, with its rule in halo.css, when a halo needs it. */
-export type HaloSpread = 1 | 2 | 3 | 4 | 6 | 8 | 14;
+ *  line's 1px contrast edge … a map dot's 8px accuracy ring, a hint's 12px
+ *  pulse beyond its 2px ring); add one here, with its rule in halo.css, when
+ *  a halo needs it. */
+export type HaloSpread = 1 | 2 | 3 | 4 | 6 | 8 | 12 | 14;
 
 /** The halo's outline:
  *  - `round` — a dot, a knob, a disc, a pill button (`rounded-full`);
@@ -19,9 +20,13 @@ export type HaloSpread = 1 | 2 | 3 | 4 | 6 | 8 | 14;
 export type HaloShape =
   "round" | "square" | "vertical-line" | "horizontal-line";
 
-/** The radius step of a child with corners of its own (a `rounded-2xl` card,
- *  a `rounded-md` button): the theme's `--radius-<step>`. */
-export type HaloChildRadius = "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
+/** The radius of a child with corners of its own: a theme radius step (a
+ *  `rounded-2xl` card, a `rounded-md` button — the theme's
+ *  `--radius-<step>`), or `{ px }` for a radius that is data, not a token
+ *  (the hints stage's empty box, rounded like the target it is placed over,
+ *  measured at run time). */
+export type HaloChildRadius =
+  "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | { px: number };
 
 /** What a halo is — everything but its child and its ring's colour. */
 interface HaloBase {
@@ -102,7 +107,8 @@ export function Halo({
       className={cn("halo", className)}
       data-spread={spread}
       data-shape={shape}
-      data-child-radius={childRadius}
+      data-child-radius={childRadiusStep(childRadius)}
+      style={childRadiusStyle(childRadius)}
     >
       {children}
       <span
@@ -141,7 +147,10 @@ export function haloElement(
   halo.className = cn("halo", className);
   halo.dataset.spread = String(spread);
   halo.dataset.shape = shape;
-  if (childRadius !== undefined) halo.dataset.childRadius = childRadius;
+  const step = childRadiusStep(childRadius);
+  if (step !== undefined) halo.dataset.childRadius = step;
+  const radius = childRadiusStyle(childRadius);
+  if (radius !== undefined) halo.style.borderRadius = radius.borderRadius;
   const ring = document.createElement("span");
   ring.setAttribute("aria-hidden", "true");
   ring.className = cn("halo-ring", ringClassName);
@@ -149,4 +158,22 @@ export function haloElement(
   if (pulse) ring.dataset.pulse = "";
   halo.append(child, ring);
   return halo;
+}
+
+/** A theme step is a `data-child-radius` rule in halo.css; a px radius has
+ *  no rule — it is set on the halo as it is ({@link childRadiusStyle}). */
+function childRadiusStep(
+  childRadius: HaloChildRadius | undefined,
+): Exclude<HaloChildRadius, { px: number }> | undefined {
+  return typeof childRadius === "object" ? undefined : childRadius;
+}
+
+/** A px child radius: the halo's corners are it plus the spread, as a
+ *  theme step's are in halo.css. */
+function childRadiusStyle(
+  childRadius: HaloChildRadius | undefined,
+): { borderRadius: string } | undefined {
+  return typeof childRadius === "object"
+    ? { borderRadius: `calc(${childRadius.px}px + var(--halo-spread))` }
+    : undefined;
 }

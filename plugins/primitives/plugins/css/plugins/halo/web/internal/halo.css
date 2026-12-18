@@ -87,6 +87,7 @@
   .halo[data-spread="4"] { --halo-spread: 4px; }
   .halo[data-spread="6"] { --halo-spread: 6px; }
   .halo[data-spread="8"] { --halo-spread: 8px; }
+  .halo[data-spread="12"] { --halo-spread: 12px; }
   .halo[data-spread="14"] { --halo-spread: 14px; }
 
   .halo-ring {

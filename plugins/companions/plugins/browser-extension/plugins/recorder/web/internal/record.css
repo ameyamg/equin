@@ -136,28 +136,35 @@
   background: none;
 }
 
-/* The round Record button. */
-.rec-go {
+/* The round Record button, in its halo (css/halo): the 3px glow is the
+   halo's ring, in room the halo reserves round the button. The button and
+   its ring scale and fade together, so both live on the halo. */
+.rec-go-halo {
   align-self: center;
+  transition: transform 0.12s;
+}
+.rec-go-halo:has(> .rec-go:hover:not(:disabled)) {
+  transform: scale(1.06);
+}
+.rec-go-halo:has(> .rec-go:disabled) {
+  opacity: 0.45;
+}
+.rec-go-ring {
+  outline-color: color-mix(in srgb, var(--rec-red) 22%, transparent);
+}
+.rec-go {
   width: 30px;
   height: 30px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  flex: none;
   background: var(--rec-red);
-  /* outside-ring: the Record button's 3px halo sits in a panel row padded 6px above, 8px below and --pad-row-x beside, and the rows do not clip (read from the layout: the panel only runs in the installed extension). */
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rec-red) 22%, transparent);
-  transition:
-    transform 0.12s,
-    background 0.12s;
+  transition: background 0.12s;
 }
 .rec-go:hover:not(:disabled) {
   background: color-mix(in srgb, var(--rec-red) 88%, white);
-  transform: scale(1.06);
 }
 .rec-go:disabled {
-  opacity: 0.45;
   cursor: default;
 }
 .rec-go-dot {

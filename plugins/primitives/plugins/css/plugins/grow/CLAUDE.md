@@ -66,6 +66,7 @@ needs an axis, because `min-width: 0` and `min-height: 0` are two properties.
     - `debug/profiling`
     - `debug/queue`
     - `debug/timeline`
+    - `hints`
     - `primitives/css/fill`
     - `primitives/markdown`
     - `primitives/text-editor/pasted-text`

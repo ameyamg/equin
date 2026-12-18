@@ -23,7 +23,7 @@ nothing to vouch for.
 Props:
 
 - `spread` — how far the ring reaches past the child, in px: `1 | 2 | 3 | 4 |
-  6 | 8 | 14` (`HaloSpread`; add a value, with its rule in `halo.css`, when a
+  6 | 8 | 12 | 14` (`HaloSpread`; add a value, with its rule in `halo.css`, when a
   halo needs it — a 3.5px ring rounds to 4).
 - `shape` — `round` (default: `rounded-full`, a dot, a disc, a pill button),
   `square` (a bar, a short line), or `vertical-line` / `horizontal-line` (a
@@ -42,7 +42,9 @@ Props:
 - `pulse` — the ring grows from the child's edge out to `spread` and fades,
   looping; at rest at its full spread under reduced motion.
 - `childRadius` — the child's own radius step (`sm` … `4xl`), when it has
-  corners: the halo's are that plus the spread.
+  corners: the halo's are that plus the spread. `{ px }` for a radius that is
+  data, not a token (the hints stage rounds its halo like the target it is
+  placed over, measured at run time).
 - `className` — where the halo sits in its parent (margin, alignment,
   position). The halo's box is what the parent lays out.
 
@@ -93,7 +95,9 @@ Props:
   with a ring of the page background.
 - **A halo around nothing** (a box placed over its target by coordinates,
   as the hints stage is): give the halo an empty child of the target's size
-  and offset the placement by the spread.
+  and offset the placement by the spread (the hints stage places the outer
+  halo `ring + pulse` further out on every side, sized `2 ×` that larger,
+  and the halos and the empty child fill it).
 
 - **A line the length of its container** (a swipe divider, a resize
   separator): `shape="vertical-line"` (or `horizontal-line`). The halo is then
@@ -146,6 +150,7 @@ A ring is one of three shapes ([`ui-kit` CLAUDE.md](../ui-kit/CLAUDE.md),
     - `haloElement`
 - Cross-plugin:
   - Imported by:
+    - `apps/flashcards/round`
     - `apps/sonata/chord-chart`
     - `apps/sonata/progress/scrubber`
     - `apps/sonata/rich/rhythm-controls`
@@ -156,6 +161,9 @@ A ring is one of three shapes ([`ui-kit` CLAUDE.md](../ui-kit/CLAUDE.md),
     - `apps/website/pages/apps`
     - `apps/website/pages/foundations`
     - `apps/website/pages/story/essay`
+    - `companions/browser-extension/recorder`
+    - `debug/queue`
+    - `hints`
     - `map/google`
     - `media/player`
     - `primitives/css/color-picker`

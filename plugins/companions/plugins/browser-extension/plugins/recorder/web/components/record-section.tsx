@@ -22,6 +22,8 @@ import {
   type TabMeasure,
 } from "@plugins/companions/plugins/browser-extension/core";
 import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
@@ -328,16 +330,22 @@ function RecordRow({
           </Line>
         )}
       </div>
-      <button
-        type="button"
-        className="rec-go"
-        title={refusal ?? "Record  ⌥⇧R"}
-        aria-label="Record"
-        disabled={refusal !== null}
-        onClick={onRecord}
+      <Halo
+        spread={3}
+        className="rec-go-halo"
+        ringClassName={cn("rec-go-ring")}
       >
-        <span className="rec-go-dot" />
-      </button>
+        <button
+          type="button"
+          className="rec-go"
+          title={refusal ?? "Record  ⌥⇧R"}
+          aria-label="Record"
+          disabled={refusal !== null}
+          onClick={onRecord}
+        >
+          <span className="rec-go-dot" />
+        </button>
+      </Halo>
     </div>
   );
 }

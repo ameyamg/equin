@@ -364,18 +364,20 @@ Exhibits: `hints/card`, `hints/caption`, `hints/spotlight`, `hints/welcome`.
     - `Shortcuts.Shortcut` "hints.tour-back (ArrowLeft)"
     - `Shortcuts.Shortcut` "hints.tour-end (Escape)"
     - `Shortcuts.Shortcut` "hints.tour-next (ArrowRight)"
-  - Uses: 35 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/css/ui-kit` ×4
     - `network/live/live-state` ×3
-    - `primitives/css/ui-kit` ×3
     - `primitives/dom/element-size` ×3
     - `primitives/overlay/popup-open` ×3
     - `apps-core/tabs` ×2
+    - `primitives/css/halo` ×2
     - `primitives/dom/in-view` ×2
     - `apps-core.useFocusedAppId`
     - `infra/endpoints.useFetchEndpoint`
     - `network/live.useLive`
     - `primitives/css/coords.Placed`
     - `primitives/css/fill.Fill`
+    - `primitives/css/grow.growClass`
     - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/text.Text`
     - `primitives/css/theme-boundary.Theme`

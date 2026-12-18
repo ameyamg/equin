@@ -8175,7 +8175,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Slots: `roundPane.Actions`
             - Slot contributors: `roundPane.Actions` ← `primitives.pane`
             - Contributes: `Pane.Register` "flashcards-round"
-            - Uses: 32 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md)
+            - Uses: 33 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md)
               - `primitives/pane` ×6
               - `apps/flashcards/ask` ×4
               - `apps/flashcards/selector` ×4
@@ -8185,6 +8185,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/endpoints.useEndpointMutation`
               - `network/live.useLive`
               - `primitives/css/center.Center`
+              - `primitives/css/halo.Halo`
               - `primitives/css/scroll.Scroll`
               - `primitives/dom/render-mode.useMediaQuery`
               - `primitives/link-gesture.linkProps`
@@ -23059,8 +23060,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConfigV2.WebRegister` "recorder"
               - `BrowserExtension.Section` "Record" → `RecordSection`
               - `Apps.App` "Recorder relay" → `RecorderRelayPage`
-            - Uses: 31 symbols — full list in [`plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md`](../plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md)
-              - `primitives/css/ui-kit` ×5
+            - Uses: 33 symbols — full list in [`plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md`](../plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md)
+              - `primitives/css/ui-kit` ×6
               - `companions/browser-extension` ×4
               - `infra/endpoints` ×3
               - `companions/panel` ×2
@@ -23069,6 +23070,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `config_v2.ConfigV2`
               - `network/live.useLive`
               - `primitives/css/center.Center`
+              - `primitives/css/halo.Halo`
               - `primitives/css/line.Line`
               - `primitives/css/ring.Ring`
               - `primitives/css/row.Row`
@@ -35977,7 +35979,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `trigger-actions` "enabled" → `TriggerEnabledAction`
           - `trigger-actions` "delete" → `DeleteTriggerAction`
           - `DebugApp.Sidebar` "Queue"
-        - Uses: 57 symbols — full list in [`plugins/debug/plugins/queue/REFERENCE.md`](../plugins/debug/plugins/queue/REFERENCE.md)
+        - Uses: 58 symbols — full list in [`plugins/debug/plugins/queue/REFERENCE.md`](../plugins/debug/plugins/queue/REFERENCE.md)
           - `primitives/pane` ×8
           - `network/live/live-state` ×6
           - `network/live` ×5
@@ -35996,6 +35998,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/fill.Fill`
           - `primitives/css/grid.Grid`
           - `primitives/css/grow.growClass`
+          - `primitives/css/halo.Halo`
           - `primitives/css/inline.Inline`
           - `primitives/css/line.Line`
           - `primitives/css/scroll.Scroll`
@@ -44111,18 +44114,20 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Shortcuts.Shortcut` "hints.tour-back (ArrowLeft)"
       - `Shortcuts.Shortcut` "hints.tour-end (Escape)"
       - `Shortcuts.Shortcut` "hints.tour-next (ArrowRight)"
-    - Uses: 35 symbols — full list in [`plugins/hints/REFERENCE.md`](../plugins/hints/REFERENCE.md)
+    - Uses: 39 symbols — full list in [`plugins/hints/REFERENCE.md`](../plugins/hints/REFERENCE.md)
+      - `primitives/css/ui-kit` ×4
       - `network/live/live-state` ×3
-      - `primitives/css/ui-kit` ×3
       - `primitives/dom/element-size` ×3
       - `primitives/overlay/popup-open` ×3
       - `apps-core/tabs` ×2
+      - `primitives/css/halo` ×2
       - `primitives/dom/in-view` ×2
       - `apps-core.useFocusedAppId`
       - `infra/endpoints.useFetchEndpoint`
       - `network/live.useLive`
       - `primitives/css/coords.Placed`
       - `primitives/css/fill.Fill`
+      - `primitives/css/grow.growClass`
       - `primitives/css/script-var.defineScriptVar`
       - `primitives/css/text.Text`
       - `primitives/css/theme-boundary.Theme`
@@ -62846,6 +62851,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `debug/profiling`
               - `debug/queue`
               - `debug/timeline`
+              - `hints`
               - `primitives/css/fill`
               - `primitives/markdown`
               - `primitives/text-editor/pasted-text`
@@ -62880,6 +62886,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `haloElement`
           - Cross-plugin:
             - Imported by:
+              - `apps/flashcards/round`
               - `apps/sonata/chord-chart`
               - `apps/sonata/progress/scrubber`
               - `apps/sonata/rich/rhythm-controls`
@@ -62890,6 +62897,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/pages/apps`
               - `apps/website/pages/foundations`
               - `apps/website/pages/story/essay`
+              - `companions/browser-extension/recorder`
+              - `debug/queue`
+              - `hints`
               - `map/google`
               - `media/player`
               - `primitives/css/color-picker`

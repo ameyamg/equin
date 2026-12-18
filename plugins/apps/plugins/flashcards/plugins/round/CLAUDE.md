@@ -118,7 +118,7 @@ screen, then each of New cards / Mix / Rehearse with the miss first.
   - Slots: `roundPane.Actions`
   - Slot contributors: `roundPane.Actions` ← `primitives.pane`
   - Contributes: `Pane.Register` "flashcards-round"
-  - Uses: 32 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×6
     - `apps/flashcards/ask` ×4
     - `apps/flashcards/selector` ×4
@@ -128,6 +128,7 @@ screen, then each of New cards / Mix / Rehearse with the miss first.
     - `infra/endpoints.useEndpointMutation`
     - `network/live.useLive`
     - `primitives/css/center.Center`
+    - `primitives/css/halo.Halo`
     - `primitives/css/scroll.Scroll`
     - `primitives/dom/render-mode.useMediaQuery`
     - `primitives/link-gesture.linkProps`

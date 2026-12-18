@@ -8,6 +8,12 @@ import {
 import { afterLayout } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { Placed } from "@plugins/primitives/plugins/css/plugins/coords/web";
 import {
+  Halo as RoomHalo,
+  type HaloSpread,
+} from "@plugins/primitives/plugins/css/plugins/halo/web";
+import { growClass } from "@plugins/primitives/plugins/css/plugins/grow/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import {
   layoutHeightPx,
   layoutWidthPx,
   useResizeObserver,
@@ -98,7 +104,12 @@ const GLIDE_MS = 450;
  * ({@link ringedBox}): a target flush with the window's edge (the tab strip,
  * the action bar) keeps its whole ring, whoever declared the step or tip.
  */
-const RING_PX = 2;
+const RING_PX = 2 satisfies HaloSpread;
+
+/** How far a halo's pulse reaches beyond its ring line, fading out. Laid out
+ *  round the halo's box (css/halo), so it is drawn in room the halo owns; the
+ *  frame may still cut it at the window's edge (only the line is kept in). */
+const PULSE_PX = 12 satisfies HaloSpread;
 
 /** `GLIDE_MS` for hints.css: read only by `.hint-stage`'s own `--hint-glide`. */
 const hintGlideMsVar = defineScriptVar({
@@ -110,7 +121,7 @@ const hintGlideMsVar = defineScriptVar({
 const hintRingVar = defineScriptVar({
   name: "--hint-ring",
   reach: "subtree",
-  why: "the stage's spotlight (.hint-spot) and halos (.hint-halo) draw their ring line with it",
+  why: "the stage's spotlight (.hint-spot) draws its ring line with it",
 });
 
 /**
@@ -190,21 +201,47 @@ function Spot({ spot, frame }: { spot: StageSpot; frame: Size }) {
   );
 }
 
+/**
+ * A halo the stage draws around a target it does not contain: an empty box of
+ * the target's size, kept inside the frame ({@link ringedBox}), in two halos
+ * (css/halo) — the solid {@link RING_PX} ring, then the pulse fading out
+ * {@link PULSE_PX} beyond it. The halos' room is laid out round the box, so
+ * the piece is placed that much further out on every side.
+ */
 function Halo({ box, frame }: { box: StageBox | null; frame: Size }) {
   const latest = useLatest(box);
   const follow = useFollow(latest?.id ?? null);
   if (latest === null) return null;
   const last = ringedBox(latest, frame);
+  const room = RING_PX + PULSE_PX;
   return (
     <Placed
       decorative
       data-on={box !== null}
       data-follow={follow}
       className="hint-halo"
-      x={{ start: last.rect.x, size: last.rect.width }}
-      y={{ start: last.rect.y, size: last.rect.height }}
-      style={{ borderRadius: last.radius }}
-    />
+      x={{ start: last.rect.x - room, size: last.rect.width + 2 * room }}
+      y={{ start: last.rect.y - room, size: last.rect.height + 2 * room }}
+    >
+      <RoomHalo
+        spread={PULSE_PX}
+        // Only while shown: a hidden halo stays mounted (faded out), and a
+        // shown one starts its pulse from the ring.
+        pulse={box !== null}
+        childRadius={{ px: last.radius + RING_PX }}
+        className="hint-halo-room size-full"
+        ringClassName={cn("hint-halo-pulse")}
+      >
+        <RoomHalo
+          spread={RING_PX}
+          childRadius={{ px: last.radius }}
+          className={cn("hint-halo-room", growClass())}
+          ringClassName={cn("hint-halo-ring")}
+        >
+          <span className={growClass()} />
+        </RoomHalo>
+      </RoomHalo>
+    </Placed>
   );
 }
 

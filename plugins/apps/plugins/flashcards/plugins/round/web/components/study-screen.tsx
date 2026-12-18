@@ -37,6 +37,8 @@ import type {
 } from "@plugins/apps/plugins/flashcards/plugins/selector/web";
 import { useMediaQuery } from "@plugins/primitives/plugins/dom/plugins/render-mode/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { linkProps } from "@plugins/primitives/plugins/link-gesture/web";
 import { PLAIN_GESTURE } from "@plugins/primitives/plugins/link-gesture/core";
 import { useSurfaceShortcuts } from "@plugins/primitives/plugins/shortcuts/web";
@@ -347,13 +349,37 @@ export function StudyScreen({
             >
               {Array.from({ length: total }, (_, i) => {
                 const c = state.cleared[i];
-                if (c === undefined) return <i key={i} />;
+                if (c === undefined)
+                  return (
+                    <span key={i} className="fc-seg-pending">
+                      <i />
+                    </span>
+                  );
+                // The bar in two halos: the gap, then the ring the looked-at
+                // segment wears (transparent on the others, so every past
+                // segment holds the same room and none moves when pressed).
                 const bar = (
-                  <i
-                    data-state={
-                      c.again ? "again" : c.answer === "shaky" ? "shaky" : "ok"
-                    }
-                  />
+                  <Halo
+                    spread={2}
+                    className="fc-seg-halo"
+                    ringClassName={cn("fc-seg-ring")}
+                  >
+                    <Halo
+                      spread={2}
+                      className="fc-seg-halo"
+                      ringClassName={cn("outline-transparent")}
+                    >
+                      <i
+                        data-state={
+                          c.again
+                            ? "again"
+                            : c.answer === "shaky"
+                              ? "shaky"
+                              : "ok"
+                        }
+                      />
+                    </Halo>
+                  </Halo>
                 );
                 // A past card is a button: look back at it, change its answer.
                 return memoryBefore(data, c.seq).kind === "unknown" ? (
