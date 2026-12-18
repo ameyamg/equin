@@ -38,8 +38,8 @@ export function DeveloperMark({
       ) : (
         <Inline
           gap="none"
-          // eslint-disable-next-line ui-kit/no-outside-ring -- a cut-out, not a mark: the ring in the page ground separates the mark from the control it overhangs, so it is outside the box by design
-          className="rounded-full bg-background ring-2 ring-background"
+          // Cut out of the control it overhangs, in the ground it sits on.
+          className="rounded-full bg-chrome-mask cutout-regular"
         >
           {mark}
         </Inline>

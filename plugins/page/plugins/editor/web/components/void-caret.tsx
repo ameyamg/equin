@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { useTreeFocus } from "@plugins/primitives/plugins/dom/plugins/tree-focus/web";
 import { useBlockEditor } from "../block-editor-context";
 import { useSelectionControl } from "../selection-control";
@@ -307,12 +308,25 @@ const InnerCaretContext = createContext<HoldInnerCaret | null>(null);
  * Both are RINGS here, never the host's `bg-accent` tint. A box that claims the
  * cue draws its own surfaces (a table's header fill, its cell borders), and a
  * fill behind them flattens them: `--accent` is `--muted` in the default
- * palette, so a tinted table showed every row as a header. The ring keeps the
- * box square — it hugs the box's own edges.
+ * palette, so a tinted table showed every row as a header. They are
+ * over-content `<Ring>`s, inside the box's edge and over those surfaces (an
+ * outline on the box would paint under its opaque header cells): the caret's
+ * thin one, and the focus ring in its place while focus shows.
  */
-const CLAIMED_CUE =
-  // eslint-disable-next-line ui-kit/no-outside-ring -- the caret cue claimed by a table (ring-3): the table's host sits inside the editor column's padding, outside the table's own scroller (measured in the app at 1400 and 800 wide)
-  "group-aria-[current=true]/caret-host:ring-1 group-aria-[current=true]/caret-host:ring-ring/50 group-focus-visible/caret-host:ring-3 group-focus-visible/caret-host:ring-ring/50";
+function ClaimedCue(): ReactNode {
+  return (
+    <>
+      <Ring
+        weight="thin"
+        className="ring-transparent group-aria-[current=true]/caret-host:not-group-focus-visible/caret-host:ring-ring/50"
+      />
+      <Ring
+        weight="regular"
+        className="ring-transparent group-focus-visible/caret-host:ring-ring/50"
+      />
+    </>
+  );
+}
 
 /**
  * Paint the caret cue on THIS box rather than on the host around the block.
@@ -321,16 +335,16 @@ const CLAIMED_CUE =
  * reading column (`WideBlock`, centered on it) or stops short of it (columns
  * resized narrow), so a cue on the column-wide host shows as a ring cutting
  * through the table, or one leaking past its edge. Put it on the box that IS
- * the content's extent. Returns the class to put on the box; `undefined`
- * outside a caret host (a read-only surface, a `caret: "renderer"` block), where
- * there is no cue.
+ * the content's extent. Returns the cue to render as the box's LAST child (the
+ * box positioned, its corners the cue's); `null` outside a caret host (a
+ * read-only surface, a `caret: "renderer"` block), where there is no cue.
  */
-export function useCaretCueTarget(): string | undefined {
+export function useCaretCue(): ReactNode {
   const cue = useContext(CaretCueContext);
   const claim = cue?.claim;
   useEffect(() => claim?.(), [claim]);
-  if (!cue) return undefined;
-  return cue.inner ? undefined : CLAIMED_CUE;
+  if (!cue || cue.inner) return null;
+  return <ClaimedCue />;
 }
 
 /**
@@ -459,7 +473,7 @@ export function BlockCaretHost({
   const insertParagraphBelow = useInsertParagraphBelow();
   const selection = useSelectionControl();
   const onTab = useVoidTab(blockId, editor);
-  // How many boxes inside paint the cue in the host's place (`useCaretCueTarget`).
+  // How many boxes inside paint the cue in the host's place (`useCaretCue`).
   const [cueClaims, setCueClaims] = useState(0);
   const claimCue = useCallback<ClaimCaretCue>(() => {
     setCueClaims((n) => n + 1);
@@ -598,7 +612,7 @@ export function BlockCaretHost({
             onFocusCapture={treeFocus.onFocusCapture}
         onFocus={onFocus}
           // The cue is the host's own unless a box inside claimed it (see
-          // `useCaretCueTarget`); `group/caret-host` is what the claimer reads.
+            // `useCaretCue`); `group/caret-host` is what the claimer reads.
         className={cn(
             "group/caret-host cursor-default",
               cueClaims > 0 || inner

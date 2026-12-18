@@ -18,6 +18,7 @@ export const CUSTOM_UTILITY_REGISTRY = [
   { classes: ["focus-ring-from"], standalone: true, reason: "Additive box-shadow/outline; no single-value built-in group to conflict with." },
   { classes: ["state-ring", "state-ring-thin"], standalone: true, reason: "Inset outline (width/style/offset), coloured by outline-<colour>; no single-value built-in group to conflict with." },
   { classes: ["state-ring-gap"], standalone: true, reason: "An inset box-shadow under a state-ring; additive." },
+  { classes: ["cutout-thin", "cutout-medium", "cutout-regular", "spotlight"], extend: "shadow" },
   { classes: ["rounded-checkbox", "rounded-squircle", "rounded-card", "rounded-control", "rounded-control-sm", "rounded-control-xs", "rounded-segment-track", "rounded-segment"], extend: "rounded" },
   { classes: ["h-segment"], extend: "h" },
   { classes: ["px-segment"], extend: "px" },

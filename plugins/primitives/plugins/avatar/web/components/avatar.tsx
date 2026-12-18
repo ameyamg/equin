@@ -152,15 +152,15 @@ const GRADIENT_TILE_GEOMETRY: Geometry = {
 const GRADIENT_TILE_RELIEF =
   "shadow-[inset_0_1px_0_oklch(1_0_0/25%),0_10px_20px_-10px_oklch(0_0_0/80%)]";
 
-/** The status dot's cut-out in the surface's ground (with `ring-background`),
+/** The status dot's cut-out in the surface's ground (ui-kit's `cutout-*`),
  *  per disc size: it separates the dot from the disc it overhangs. Kept out of
  *  `Geometry` so the dot's span is the one place it is drawn. A tile's dot sits
  *  inside the tile and carries none. */
 const DOT_CUTOUT: Record<ControlSize, string> = {
-  xs: "ring-1",
-  sm: "ring-2",
-  md: "ring-2",
-  lg: "ring-2",
+  xs: "cutout-thin",
+  sm: "cutout-regular",
+  md: "cutout-regular",
+  lg: "cutout-regular",
 };
 
 const SHAPE_CLASS: Record<AvatarShape, string> = {
@@ -269,13 +269,8 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
       ) : null}
       {statusDot ? (
         <span
-          // eslint-disable-next-line layout/no-adhoc-layout, ui-kit/no-outside-ring -- status dot pinned bottom-right with a per-size overhang that is a share of the avatar box (SIZE_MAP), so it follows a themed box; not on the spacing ramp Pin/outset expresses. Its ring is a cut-out in the surface's ground separating the dot from the disc it overhangs: outside the dot by design, never a state mark
-          className={cn(
-            "absolute rounded-full ring-background",
-            sz.dot,
-            dotCutout,
-            statusDot,
-          )}
+          // eslint-disable-next-line layout/no-adhoc-layout -- status dot pinned bottom-right with a per-size overhang that is a share of the avatar box (SIZE_MAP), so it follows a themed box; not on the spacing ramp Pin/outset expresses
+          className={cn("absolute rounded-full", sz.dot, dotCutout, statusDot)}
           aria-hidden
         />
       ) : null}

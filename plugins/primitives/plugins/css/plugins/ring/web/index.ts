@@ -1,6 +1,6 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 
-export { Ring, type RingProps, type RingWeight } from "./internal/ring";
+export { Ring, type RingProps } from "./internal/ring";
 
 export default {
   description:

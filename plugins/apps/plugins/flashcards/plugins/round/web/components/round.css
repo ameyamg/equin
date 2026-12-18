@@ -76,6 +76,9 @@
 .fc-card {
   position: relative;
   background: var(--card);
+  /* The card is a ground of its own: what is cut out of something on it (the
+     ask bubble's dot) is cut in the card's colour. */
+  --chrome-mask: var(--card);
   color: var(--card-foreground);
   border-radius: 26px;
   box-shadow: var(--shadow-lg);

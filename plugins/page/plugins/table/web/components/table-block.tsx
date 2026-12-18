@@ -15,7 +15,7 @@ import {
   WideBlock,
   selectableText,
   useBlockActivate,
-  useCaretCueTarget,
+  useCaretCue,
   useInnerCaret,
   useSelectionControl,
   type BlockRendererProps,
@@ -295,7 +295,7 @@ export function TableBlock({ block, editor }: BlockRendererProps) {
   // The block-level cue goes on the grid's host, which hugs the table: the
   // `WideBlock` box around it is column-wide even when resized columns make
   // the table narrower, and a cue there leaks past the table's edge.
-  const cue = useCaretCueTarget();
+  const cue = useCaretCue();
 
   const measure = useEventCallback((): TableGeometry | null => {
     const host = hostRef.current;
@@ -596,7 +596,6 @@ export function TableBlock({ block, editor }: BlockRendererProps) {
             // A content-sized table fills the column (`w-full`); a resized
             // (or frozen) one is exactly its columns wide, and so is its host.
             widths !== null && "w-fit max-w-full",
-            cue,
           )}
           onKeyDown={onGridKey}
           onCopy={onGridCopy}
@@ -688,6 +687,9 @@ export function TableBlock({ block, editor }: BlockRendererProps) {
               </tbody>
             </table>
           </Scroll>
+          {/* The block-level caret cue, over the table's surfaces and under
+              its chrome. */}
+          {cue}
           {geometry && shown ? (
             <RangeBox geometry={geometry} bounds={boundsOf(shown)} />
           ) : null}

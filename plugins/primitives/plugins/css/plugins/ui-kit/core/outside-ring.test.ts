@@ -98,7 +98,7 @@ describe("judgeCssRings", () => {
   test("a marker vouches for the one declaration right after it", () => {
     const css = `
 .badge {
-  /* outside-ring: a cut-out in the popover colour */
+  /* outside-ring: the panel floats over the page, where nothing clips it */
   box-shadow: 0 0 0 2px var(--popover);
 }
 .other { box-shadow: 0 0 0 3px red; }

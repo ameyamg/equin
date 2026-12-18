@@ -131,7 +131,7 @@ export {
   useCaretEscape,
   useBlockActivate,
   useInnerCaret,
-  useCaretCueTarget,
+  useCaretCue,
 } from "./components/void-caret";
 export type { VoidCaret, VoidCaretOptions } from "./components/void-caret";
 // The ONE plain-text editing surface a page block may own. A block that holds

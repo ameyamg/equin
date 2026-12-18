@@ -129,6 +129,9 @@ html[data-pip] .mp-fs {
 }
 .mp-gear {
   position: relative;
+  /* The ground the speed badge is cut out of (`cutout-regular`): the
+   * player's glass, which is not a surface publishing one. */
+  --chrome-mask: color-mix(in oklab, var(--popover) 80%, transparent);
 }
 .mp-badge {
   position: absolute;
@@ -136,8 +139,6 @@ html[data-pip] .mp-fs {
   right: -6px;
   padding: 0 4px;
   border-radius: 9999px;
-  /* outside-ring: a cut-out in the popover colour separating the badge from the button it overhangs, not a mark. */
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--popover) 80%, transparent);
   background: var(--primary);
   color: var(--primary-foreground);
   pointer-events: none;

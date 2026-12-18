@@ -51,9 +51,11 @@ const createRule = lintRuleCreator(import.meta.url);
  * No flaw: CSS has outside rings and Tailwind's ring / outline / shadow
  * utilities cannot be taken out of the class language, so the API (the
  * focus-* / state-ring utilities) stays beside them and this guard keeps the
- * raw spellings out. A syntax read cannot tell a cut ring from one nothing
- * clips (a cut-out in the page ground, a floating panel, a glow): those are
- * exempted per site with the reason.
+ * raw spellings out. A cut-out (a badge separated from what it overhangs in
+ * the ground's colour) is the `cutout-*` utility and a scrim around a box is
+ * `spotlight`, both named roles in app.css. A syntax read cannot tell a cut
+ * ring from one nothing clips (a floating panel, a glow): those are exempted
+ * per site with the reason.
  *
  * Passes: zero widths, colour-only tokens, `outline-none` / `outline-hidden`,
  * an outline width with a negative `-outline-offset-*` beside it, a ring with
@@ -205,7 +207,9 @@ export default function buildRule({
           "a component's own box through a prop, never a wrapper around it. A box AROUND other content " +
           "(a drop target round a row, a frame over an image) draws `<Ring>` (css/ring) as its last " +
           "child instead, over its children; a glow around something with no inside (a dot, a knob, a " +
-          "thin line) is `<Halo>` (css/halo), which reserves its spread as layout room. A class constant is judged " +
+          "thin line) is `<Halo>` (css/halo), which reserves its spread as layout room. A badge or dot " +
+          "overhanging what it is cut out of takes `cutout-thin` / `cutout-medium` / `cutout-regular` " +
+          "(a ring in the surface's ground); a box dimming everything around it, `spotlight`. A class constant is judged " +
           "on its own: keep a `ring-inset` / `-outline-offset-*` in the same string as its ring. " +
           "Last resort, for a ring nothing can clip: // eslint-disable-next-line ui-kit/no-outside-ring -- <why nothing clips it>.",
         styleRing:
@@ -213,8 +217,10 @@ export default function buildRule({
           "offset ≥ 0 paint past the border, so a scroller or any clipping ancestor cuts them. Draw it " +
           "inside: `inset 0 0 0 Npx <colour>`, or an outline with a negative `outline-offset` (-N, its " +
           "width) — or, in a class, `state-ring` (focus needs nothing: the base ring); a box around other " +
-          "content draws `<Ring>` (css/ring) over its children, and a glow around something with no inside " +
-          "(a dot, a knob, a thin line) is `<Halo>` (css/halo). " +
+          "content draws `<Ring>` (css/ring) over its children (in a CSS string no component reaches, " +
+          "`overContentRingCss` from css/ring/core), a glow around something with no inside " +
+          "(a dot, a knob, a thin line) is `<Halo>` (css/halo), and a badge cut out of what it overhangs, " +
+          "ui-kit's `cutout-*` class. " +
           "For a ring nothing can clip: in a style object, // eslint-disable-next-line ui-kit/no-outside-ring -- <why nothing clips it>; " +
           "in CSS held in a string, a CSS comment whose text is `outside-ring: <why nothing clips it>` directly before the declaration (it vouches for that one declaration).",
         staleMarker:

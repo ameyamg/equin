@@ -42,7 +42,7 @@ describe("Avatar badge (default presentation)", () => {
     const { container } = render(<Avatar statusDot="bg-success" />);
     const dot = box(container).querySelector("[aria-hidden]");
     expect(dot?.className).toBe(
-      "absolute rounded-full ring-background size-[31.25%] -right-[6.25%] -bottom-[6.25%] ring-2 bg-success",
+      "absolute rounded-full size-[31.25%] -right-[6.25%] -bottom-[6.25%] cutout-regular bg-success",
     );
   });
 

@@ -369,7 +369,7 @@ export function outsideRingsInCss(raw: string): OutsideRing[] {
  * What CSS says over the ONE ring nothing clips, directly above (or before)
  * the declaration that draws it, with only whitespace between:
  *
- *   /* outside-ring: the badge is a cut-out in the popover colour *\/
+ *   /* outside-ring: the panel floats over the page, where nothing clips it *\/
  *   box-shadow: 0 0 0 2px var(--popover);
  *
  * It vouches for that declaration and no other, so a ring added later to the

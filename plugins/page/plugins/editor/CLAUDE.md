@@ -680,13 +680,13 @@ tint as `Row.selected`, distinct from the selection band `bg-primary/15`).
 `page-editor/no-model-focus-ring` forbids a focus/ring/outline class gated on
 `isFocused`.
 
-**A box whose extent is not the host's takes the cue** (`useCaretCueTarget`):
+**A box whose extent is not the host's takes the cue** (`useCaretCue`, rendered as the box's last child):
 a table grows past the column-wide host (`WideBlock`) or stops short of it
 (columns resized narrow), so the host's cue would cut through it or leak past
 it. The box that IS the content's extent claims it (the table's grid host —
 not `WideBlock`, which is never narrower than the column). A claiming box
 paints the same two conditions read off the host's named group
-(`group/caret-host`: `:focus-visible`, `aria-current`), both as RINGS: such a
+(`group/caret-host`: `:focus-visible`, `aria-current`), both as over-content `<Ring>`s: such a
 box draws its own surfaces, and a tint behind them flattens them (`--accent` is
 `--muted` by default — a tinted table showed every row as a header). The host
 paints nothing while claimed.
@@ -2376,7 +2376,7 @@ mint a dangling one.
     - `Editor.TurnInto` ×2
     - `Editor.BlockMenuItem` ← `page.open-as-page`
   - Contributes: `IdKinds.Kind` "block"
-  - Uses: 113 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 114 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/live-state` ×6
     - `primitives/text-editor/caret-trigger` ×5
     - `primitives/undo-redo` ×5
@@ -2413,6 +2413,7 @@ mint a dangling one.
     - `primitives/css/overlay.Overlay`
     - `primitives/css/pin.Pin`
     - `primitives/css/placeholder.Placeholder`
+    - `primitives/css/ring.Ring`
     - `primitives/css/row.Row`
     - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/surface.Surface`
@@ -2542,7 +2543,7 @@ mint a dangling one.
     - `useBlockEditor`
     - `useBlockFeet`
     - `useBlockPlainText`
-    - `useCaretCueTarget`
+    - `useCaretCue`
     - `useCaretEscape`
     - `useEditorScope`
     - `useFormatToolbar`

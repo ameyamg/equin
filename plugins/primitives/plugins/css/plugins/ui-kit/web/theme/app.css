@@ -707,6 +707,48 @@
   box-shadow: inset 0 0 0 3px var(--state-ring-gap, var(--background));
 }
 
+/* The cut-out — a small badge or dot overhanging something (a count on a
+ * bell, a status dot on an avatar, a mark on a tile's corner) is separated
+ * from what it overlaps by a ring in the GROUND it sits on, so it reads as cut
+ * out of it. Not a mark and not an edge: it paints over the neighbour by
+ * design, so it is outside the badge's box and reserves no room. A clipping
+ * ancestor that reaches it cuts the badge with it, so it cannot be cut on its
+ * own. The ground is the surface's own (`--chrome-mask`, which every surface
+ * publishes), never a colour the caller picks: `--chrome-mask` is set by
+ * a ground (a surface, a hand-drawn card), never on the badge. Weights mirror
+ * `<Ring>`'s: thin 1px, medium 1.5px, regular 2px. It sets `box-shadow`
+ * whole (a shadow-group class to twMerge), so a cut-out badge has no
+ * elevation shadow of its own.
+ *
+ * The one place the role is written: its width goes through `--cutout`, which
+ * the outside-ring classifier does not resolve (ui-kit CLAUDE.md, "Rings are
+ * drawn inside the box"). No flaw: a cut-out is outside its box by
+ * definition; naming it is what keeps a feature from spelling a ring. */
+@utility cutout-thin {
+  /* twmerge: extend shadow */
+  --cutout: 1px;
+  box-shadow: 0 0 0 var(--cutout) var(--chrome-mask);
+}
+@utility cutout-medium {
+  /* twmerge: extend shadow */
+  --cutout: 1.5px;
+  box-shadow: 0 0 0 var(--cutout) var(--chrome-mask);
+}
+@utility cutout-regular {
+  /* twmerge: extend shadow */
+  --cutout: 2px;
+  box-shadow: 0 0 0 var(--cutout) var(--chrome-mask);
+}
+
+/* The spotlight — a box that dims everything around it (the image viewer's
+ * minimap: the part on screen bright, the rest under a scrim). A spread far
+ * past any viewport, cropped by whatever clips the box's surroundings: being
+ * cropped is the point. Not a ring: it is a scrim with a hole. */
+@utility spotlight {
+  /* twmerge: extend shadow */
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.45);
+}
+
 /* Checkbox corner — a square-ish shape that stays square under every Shape
  * preset, peer of rounded-none / rounded-full. Caps --radius at 3px rather than
  * freezing a flat literal: it honors a sharp / 0-radius theme (→ hard corner) but

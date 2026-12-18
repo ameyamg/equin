@@ -3,6 +3,7 @@ import { useAppLinkProps } from "@plugins/apps-core/plugins/tabs/web";
 import { WebsiteAppTile } from "@plugins/apps/plugins/website/plugins/app-tiles/web";
 import { Grid } from "@plugins/primitives/plugins/css/plugins/grid/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
+import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -128,6 +129,12 @@ function FeaturedApp({ app }: { app: CatalogApp }) {
           </Text>
         </span>
       </span>
+      {/* The card's focus ring while its link has keyboard focus: over the
+          picture, which would cover a ring on the card itself. */}
+      <Ring
+        weight="regular"
+        className="ring-transparent [.website-shelf-feat:has(>.website-shelf-feat-hit:focus-visible)_&]:ring-primary"
+      />
     </div>
   );
 }

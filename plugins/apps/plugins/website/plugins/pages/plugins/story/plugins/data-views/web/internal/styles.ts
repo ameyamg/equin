@@ -1,3 +1,4 @@
+import { overContentRingCss } from "@plugins/primitives/plugins/css/plugins/ring/core";
 import { STORY_PALETTE_DECLS } from "@plugins/apps/plugins/website/plugins/pages/plugins/story/core";
 
 /* The figures' stylesheet and icons, ported verbatim from the prototype's `claude.js`
@@ -28,7 +29,9 @@ svg{display:block;flex:none}
 
 /* ---------- window ---------- */
 .frame{position:relative;display:grid;grid-template-columns:var(--sbw,268px) minmax(0,1fr);height:640px;border-radius:14px;overflow:hidden;background:var(--bg);
-  /* outside-ring: the Claude window picture's hairline edge: the frame sits in the page column, clear of every edge (measured in the app) */box-shadow:0 0 0 1px rgba(0,0,0,.1),0 22px 50px -24px rgba(0,0,0,.28);transition:grid-template-columns .28s ${EASE}}
+  --ring-over:rgba(0,0,0,.1);box-shadow:0 22px 50px -24px rgba(0,0,0,.28);transition:grid-template-columns .28s ${EASE}}
+/* The window's and a card's hairline edge: drawn inside, over their opaque content (the over-content ring). */
+${overContentRingCss([".frame", ".card"], "thin")}
 .frame.col{--sbw:52px}
 .frame.solo{grid-template-columns:minmax(0,1fr);height:var(--fh,560px)}
 
@@ -94,8 +97,8 @@ box-shadow:inset 0 0 0 1px var(--acc),inset 0 0 0 4px rgba(42,115,198,.14);anima
 
 /* ---------- artifact cards / rows ---------- */
 .ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:18px}
-.card{position:relative;border-radius:14px;background:#fff;/* outside-ring: a card's hairline edge: the cards sit in the grid's gaps (measured in the app) */box-shadow:0 0 0 1px var(--line2);overflow:hidden;transition:box-shadow .18s,transform .18s ${EASE}}
-.card:hover{/* outside-ring: a hovered card's hairline edge: the cards sit in the grid's gaps (measured in the app) */box-shadow:0 0 0 1px rgba(0,0,0,.2),0 4px 14px -6px rgba(0,0,0,.14)}
+.card{position:relative;border-radius:14px;background:#fff;--ring-over:var(--line2);overflow:hidden;transition:box-shadow .18s,transform .18s ${EASE}}
+.card:hover{--ring-over:rgba(0,0,0,.2);box-shadow:0 4px 14px -6px rgba(0,0,0,.14)}
 .cbtn{display:block;width:100%}
 .th{position:relative;height:116px;overflow:hidden;font-size:9px}
 .cf{display:flex;align-items:center;gap:8px;height:60px;padding:0 12px;background:#fcfcfc;border-top:1px solid var(--line)}
@@ -294,7 +297,7 @@ box-shadow:inset 0 0 0 1px var(--acc),inset 0 0 0 4px rgba(42,115,198,.14);anima
   --line:var(--pg-line);--line2:color-mix(in srgb,var(--pg-fg) 12%,transparent);--hov:color-mix(in srgb,var(--pg-fg) 6%,transparent);--sel:color-mix(in srgb,var(--pg-fg) 10%,transparent);
   --sans:var(--font-sans);color-scheme:normal}
 /* one fixed height whatever the view, so switching views never moves the text below; only the records scroll */
-.native .frame.solo{height:340px;background:none;box-shadow:none;border-radius:0;overflow:visible}
+.native .frame.solo{height:340px;background:none;box-shadow:none;--ring-over:transparent;border-radius:0;overflow:visible}
 .native .main{height:100%}
 .native .ms{overflow:visible;height:100%}
 .native .page{max-width:none;padding:0;height:100%;display:flex;flex-direction:column}
@@ -315,7 +318,7 @@ box-shadow:inset 0 0 0 1px var(--acc),inset 0 0 0 4px rgba(42,115,198,.14);anima
 .native .arb .ki{width:22px;height:22px}
 .native .page .gh{margin:14px 0 4px}.native .page .gh:first-child{margin-top:0}
 .native .card{background:color-mix(in srgb,var(--pg-fg) 3%,transparent);border-radius:10px}
-.native .card:hover{/* outside-ring: a hovered native card's hairline edge: the cards sit in the grid's gaps (measured in the app) */box-shadow:0 0 0 1px color-mix(in srgb,var(--pg-fg) 22%,transparent)}
+.native .card:hover{--ring-over:color-mix(in srgb,var(--pg-fg) 22%,transparent)}
 .native .cf{background:none}
 .native .th{background:color-mix(in srgb,var(--pg-fg) 5%,transparent)!important}
 .native .ki{background:color-mix(in srgb,currentColor 20%,transparent)!important}

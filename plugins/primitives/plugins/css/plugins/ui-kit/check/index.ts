@@ -21,8 +21,8 @@ import {
  * unable to write one; this guard keeps them out beside the inside forms
  * (an `inset` shadow, a negative `outline-offset`, `state-ring`; focus
  * needs nothing — app.css's base ring). A syntax read cannot tell a cut ring from one nothing clips
- * (a floating panel, a glow on a free-standing control, a cut-out in the page
- * ground), so the stylesheet vouches for each of those where it is drawn:
+ * (a floating panel, a glow on a free-standing control; a cut-out is the
+ * `cutout-*` class instead), so the stylesheet vouches for each of those where it is drawn:
  * `/* outside-ring: <why nothing clips it> *\/` directly above the
  * declaration (`no-outside-ring-css.scan.ts`). Per declaration, never per
  * file: a ring added later to the same stylesheet is judged on its own
@@ -56,7 +56,8 @@ const check = defineFoldCheck<null, OutsideRingSite[], null>({
         "A zero-blur spread box-shadow and an outline at an offset ≥ 0 paint past the border, so a scroller or any " +
         "clipping ancestor cuts them. Draw the ring inside: `box-shadow: inset 0 0 0 Npx <colour>`, or " +
         "`outline: Npx solid <colour>; outline-offset: -Npx` (or `state-ring` in markup — `<Ring>` from css/ring for a box around other content, drawn over it; `<Halo>` from css/halo for a glow around something with no inside — a dot, a knob, a line, a round button — its colour then an `outline-color` on the class passed as its ringClassName; a focus ring needs nothing — every focused element gets the base ring). " +
-        "When nothing can clip it (a floating panel, a cut-out in the page ground), " +
+        "A badge cut out of what it overhangs is ui-kit's `cutout-*` class on the badge (a ring in the surface's ground), never a hand-written shadow. " +
+        "When nothing can clip it (a floating panel, a glow on a free-standing control), " +
         "say so in a CSS comment directly above the declaration that draws it, its text `outside-ring: <why nothing clips it>` — it vouches " +
         "for that one declaration, never the file. A marker with no outside ring under it is stale: delete it.",
     };

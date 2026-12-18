@@ -26,7 +26,7 @@ import { useReportRowOverhang } from "./row-overhang";
  * box rather than covering only the column under it. It does NOT take the
  * caret cue: this box is never narrower than the column (`min-w-full`), so a
  * cue here leaks past content that is — a table whose columns were resized
- * narrow. The content's own box claims it (`useCaretCueTarget`).
+ * narrow. The content's own box claims it (`useCaretCue`).
  */
 export function WideBlock({
   children,

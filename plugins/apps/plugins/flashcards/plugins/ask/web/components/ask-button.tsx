@@ -51,6 +51,8 @@ export function AskButton({
       }}
     >
       <Icon icon={bubbleIcon} />
+      {/* Cut out of the bubble, in the card's ground. */}
+      {earlier && <span className="fc-ask-dot cutout-regular" aria-hidden />}
     </button>
   );
 }

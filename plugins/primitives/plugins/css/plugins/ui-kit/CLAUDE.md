@@ -161,7 +161,10 @@ around:
    over its children, which a ring on the box itself is not (a positioned
    child filling the box paints over it). Data-view's `DropRing` (a wrapper
    round a row or a section), the cover frame's hairline, the editor token's
-   selection ring and the desktop shelf's thumbnails draw it.
+   selection ring and the desktop shelf's thumbnails draw it, and the page
+   editor's claimed caret cue (`useCaretCue` hands back the node). A CSS
+   string no component reaches (a picture in a shadow root) writes the same
+   layer with `overContentRingCss` (`css/ring/core`).
 3. **Halo** — a glow around something with no inside (a status dot, a knob, a
    thin divider, a round button): `<Halo spread ringClassName="outline-<colour>">`
    from [`css/halo`](../halo/CLAUDE.md), around the thing. Its padding IS the
@@ -176,6 +179,24 @@ around:
    dot, the colour picker's thumb, the resize separator, the swipe divider,
    the media dial's needle and the map's you-are-here dot draw it; the other
    halos are still vouched (below), to be moved onto it.
+
+Two shadows past the box are not rings, and each is a named utility here
+(`app.css`), so no feature writes one:
+
+- **`cutout-thin` / `cutout-medium` / `cutout-regular`** (1 / 1.5 / 2px) — a
+  cut-out: a badge or dot overhanging something (a count on the bell, an
+  avatar's status dot, a mark on a tile's corner) separated from it by a ring
+  in the ground it sits on (`--chrome-mask`, which every surface publishes;
+  a ground that is no surface publishes it on the badge's container, as the
+  media player's gear does; never on the badge itself). Outside the badge and reserving no room, by
+  design: a clip that reaches it cuts the badge with it.
+- **`spotlight`** — a box that dims everything around it (the image viewer's
+  minimap): a scrim with a hole, cropped by whatever clips around it on
+  purpose.
+
+A highlight that must reach past its glyphs without moving them (a token's
+wash) is a background layer of its own (`::before`, negative inset), never a
+spread shadow.
 
 **A floating panel's edge is a border, never a ring.** The edge of a
 popover, menu, sheet or dialog panel is the `overlay` surface level's own 1px

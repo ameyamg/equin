@@ -18498,7 +18498,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - **`layers`** — Landing layers band: 'What is equin?' as three stacked, clickable layers — the technical foundations, the applications built on them (a shelf of apps to try live and every other app's tile), and the vision of one OS-like surface — each opening its own page.
               - Web:
                 - Contributes: `Website.Section` "Layers" → `LayersSection`
-                - Uses: 22 symbols — full list in [`plugins/apps/plugins/website/plugins/landing/plugins/layers/REFERENCE.md`](../plugins/apps/plugins/website/plugins/landing/plugins/layers/REFERENCE.md)
+                - Uses: 23 symbols — full list in [`plugins/apps/plugins/website/plugins/landing/plugins/layers/REFERENCE.md`](../plugins/apps/plugins/website/plugins/landing/plugins/layers/REFERENCE.md)
                   - `apps/website/pages/apps` ×4
                   - `apps/website/shell` ×2
                   - `primitives/pane` ×2
@@ -18512,6 +18512,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/fill.Fill`
                   - `primitives/css/grid.Grid`
                   - `primitives/css/rigid.rigidClass`
+                  - `primitives/css/ring.Ring`
                   - `primitives/css/spacing.Stack`
                   - `primitives/css/text.Text`
                   - `primitives/css/ui-kit.cn`
@@ -23042,7 +23043,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConfigV2.WebRegister` "recorder"
               - `BrowserExtension.Section` "Record" → `RecordSection`
               - `Apps.App` "Recorder relay" → `RecorderRelayPage`
-            - Uses: 30 symbols — full list in [`plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md`](../plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md)
+            - Uses: 31 symbols — full list in [`plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md`](../plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md)
               - `primitives/css/ui-kit` ×5
               - `companions/browser-extension` ×4
               - `infra/endpoints` ×3
@@ -23053,6 +23054,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.useLive`
               - `primitives/css/center.Center`
               - `primitives/css/line.Line`
+              - `primitives/css/ring.Ring`
               - `primitives/css/row.Row`
               - `primitives/css/spacing.Stack`
               - `primitives/css/spinner.Spinner`
@@ -57544,7 +57546,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Editor.TurnInto` ×2
           - `Editor.BlockMenuItem` ← `page.open-as-page`
         - Contributes: `IdKinds.Kind` "block"
-        - Uses: 113 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
+        - Uses: 114 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
           - `network/live/live-state` ×6
           - `primitives/text-editor/caret-trigger` ×5
           - `primitives/undo-redo` ×5
@@ -57581,6 +57583,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/overlay.Overlay`
           - `primitives/css/pin.Pin`
           - `primitives/css/placeholder.Placeholder`
+          - `primitives/css/ring.Ring`
           - `primitives/css/row.Row`
           - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/surface.Surface`
@@ -57710,7 +57713,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useBlockEditor`
           - `useBlockFeet`
           - `useBlockPlainText`
-          - `useCaretCueTarget`
+          - `useCaretCue`
           - `useCaretEscape`
           - `useEditorScope`
           - `useFormatToolbar`
@@ -63329,17 +63332,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `primitives/css/layer.Layer`
               - `primitives/css/ui-kit.cn`
-            - Exports (types):
-              - `RingProps`
-              - `RingWeight`
+            - Exports (types): `RingProps`
             - Exports (values): `Ring`
           - Cross-plugin:
             - Imported by:
               - `apps/deploy/analytics/sessions`
               - `apps/desktop/shelf`
               - `apps/prototypes/canvas`
+              - `apps/website/landing/layers`
+              - `apps/website/pages/story/data-views`
+              - `companions/browser-extension/recorder`
+              - `page/editor`
               - `primitives/data-view`
               - `primitives/text-editor/token-extension/node`
+          - Core:
+            - Exports (types): `RingWeight`
+            - Exports (values):
+              - `overContentRingCss`
+              - `RING_WIDTH`
         - **`row`** — Generic interactive row primitive (list, menu, nav, tree, and collapsible section-header rows) with a sanctioned home so ad-hoc rounded+padded interactive markup routes through one primitive.
           - Web:
             - Uses:

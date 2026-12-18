@@ -528,8 +528,8 @@ function PageItemRow({
           <Pin to="top-left" offset="2xs" outset>
             <Badge
               shape="pill"
-              // eslint-disable-next-line ui-kit/no-outside-ring -- a cut-out, not a mark: the ring in the page ground separates the number badge from the image it overhangs (Pin outset), so it is outside the box by design
-              className={cn(OVERLAY_FILL, "ring-2 ring-background")}
+              // Cut out of the photo it overhangs, in the ground it sits on.
+              className={cn(OVERLAY_FILL, "cutout-regular")}
             >
               {String(item.n)}
             </Badge>

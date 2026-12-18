@@ -34,21 +34,37 @@
 /* The slot under the playhead, and the chord a hold there sustains: the
  * glyphs themselves turn primary and bold, over a faint wash. Colour, weight
  * and paint only — the code role's font is monospaced, so the bold glyphs keep
- * their cell width and nothing after them moves (and the caret stays put). */
-.chord-grid-tokens [data-now] {
+ * their cell width and nothing after them moves (and the caret stays put).
+ *
+ * The wash reaches 2px past the glyphs without moving them: it is a layer of
+ * its own (`::before`, `inset: -2px`) behind the token's glyphs — the token
+ * isolates, so the layer's `z-index: -1` stays inside it. */
+.chord-grid-tokens [data-now],
+.chord-grid-tokens [data-sounding] {
+  position: relative;
+  isolation: isolate;
+}
+.chord-grid-tokens [data-now]::before,
+.chord-grid-tokens [data-sounding]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
   border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+.chord-grid-tokens [data-now] {
   color: var(--primary);
   font-weight: 700;
+}
+.chord-grid-tokens [data-now]::before {
   background: color-mix(in oklab, var(--primary) 14%, transparent);
-  /* outside-ring: not a ring; the spread pads the token's highlight past its glyphs without moving the text, inside the grid's text box. */
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 14%, transparent);
 }
 .chord-grid-tokens [data-sounding] {
-  border-radius: var(--radius-sm);
   color: color-mix(in oklab, var(--primary) 70%, var(--foreground));
+}
+.chord-grid-tokens [data-sounding]::before {
   background: color-mix(in oklab, var(--primary) 8%, transparent);
-  /* outside-ring: not a ring; the spread pads the now-playing token's highlight past its glyphs without moving the text, inside the grid's text box. */
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 8%, transparent);
 }
 
 /* The syntax legend: each example beside what it means. */

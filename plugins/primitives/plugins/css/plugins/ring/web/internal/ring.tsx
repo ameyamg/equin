@@ -1,13 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
+import type { RingWeight } from "@plugins/primitives/plugins/css/plugins/ring/core";
+import { ringClassFault, ringHostFault } from "./ring-rules";
 
-/** The ring's stroke: `hairline` 0.5px (a frame's edge over a picture),
- *  `thin` 1px (a drop target, a cover's hairline), `medium` 1.5px, `regular`
- *  2px (the weight of `state-ring` and the focus ring). */
-export type RingWeight = "hairline" | "thin" | "medium" | "regular";
-
-/** An inset shadow on the layer, not an outline: a shadow anti-aliases a
+/** `RING_WIDTH` (core) as Tailwind classes — literal, so Tailwind sees them.
+ *  An inset shadow on the layer, not an outline: a shadow anti-aliases a
  *  fractional width the way the rings it replaces did, where an outline snaps
  *  to whole device pixels (0.5px would draw as 1px at 1x, 1.5px as 1px). */
 const WEIGHT: Record<RingWeight, string> = {
@@ -22,7 +20,8 @@ export interface RingProps {
   weight: RingWeight;
   /** The ring's colour, as `ring-<colour>` classes — with their state
    *  variants (`group-hover/x:ring-…`) and a `transition-shadow` when it
-   *  changes. Nothing else: the ring's geometry is this primitive's. */
+   *  changes. Nothing else: the ring's geometry is this primitive's, and any
+   *  other class throws at render. */
   className: string;
 }
 
@@ -46,17 +45,41 @@ export interface RingProps {
  * siblings (a pinned header, a sticky toolbar) — it never escapes the box's
  * own stacking.
  *
+ * Its two rules throw when broken (`ring-rules.ts`): a `className` token that
+ * is not a ring colour (at render), and a parent that is not positioned
+ * (when the ring is attached). Its corners are the parent's by construction.
+ *
  * A ring on a box that IS the thing marked (a selected row, an invalid
  * field, a scroller under a drop) is `state-ring(-thin)` + `outline-<colour>`
  * on that box; focus needs nothing (the base ring).
  */
 export function Ring({ weight, className }: RingProps): ReactNode {
+  const fault = ringClassFault(className);
+  if (fault !== undefined)
+    throw new Error(
+      `<Ring className> takes ring colours only (ring-<colour>, its variants, a transition); got \`${fault}\`. The width is \`weight\`; the geometry is the primitive's.`,
+    );
   return (
     <Layer
       as="span"
+      ref={assertPositionedHost}
       aria-hidden
       decorative
       className={cn("rounded-inherit", WEIGHT[weight], className)}
     />
   );
+}
+
+/** The ring's parent must be positioned: read once, when the ring is attached. */
+function assertPositionedHost(el: HTMLElement | null): void {
+  const parent = el?.parentElement;
+  if (!parent) return;
+  const fault = ringHostFault(
+    getComputedStyle(el).position,
+    getComputedStyle(parent),
+  );
+  if (fault !== undefined)
+    throw new Error(
+      `<Ring> must be the child of a positioned box: ${fault} (host: <${parent.tagName.toLowerCase()} class="${parent.className}">).`,
+    );
 }

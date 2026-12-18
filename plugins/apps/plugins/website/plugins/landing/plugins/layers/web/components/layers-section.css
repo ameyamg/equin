@@ -139,12 +139,6 @@
   pointer-events: auto;
 }
 
-.website-shelf-feat:has(.website-shelf-feat-hit:focus-visible) {
-  /* outside-ring: a featured app's focus ring sits inside the applications layer's padding, which no scroller or clip crosses (measured at 1400 and 390 wide); inside, the card's picture would cover it. */
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
 .website-shelf-try:focus-visible,
 .website-shelf-chip:focus-visible {
   outline: 2px solid var(--primary);

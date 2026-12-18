@@ -253,8 +253,7 @@
   overflow: hidden;
   position: relative;
   background: var(--rec-tint-2);
-  /* outside-ring: a saved recording's 0.5px thumbnail edge sits in a padded panel row, more than the ring, and the rows do not clip (read from the layout: the panel only runs in the installed extension). */
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 25%);
+  /* Its edge is a <Ring>, over the picture. */
 }
 .rec-shot img {
   width: 100%;

@@ -21,6 +21,7 @@ import {
   type TabFit,
   type TabMeasure,
 } from "@plugins/companions/plugins/browser-extension/core";
+import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
@@ -509,6 +510,8 @@ function SavedRow({
               <img src={recording.thumbnail} alt="" />
             )}
             <i>{duration}</i>
+            {/* Its 0.5px edge, over the picture. */}
+            <Ring weight="hairline" className="ring-black/25" />
           </span>
         }
         title={recording.path}

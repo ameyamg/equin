@@ -159,7 +159,7 @@ export function ControlPill({
                 onClick={onSettings}
               />
               {!sameRate(rate, 1) && (
-                <Text className="mp-badge text-tag-compact font-bold tabular-nums">
+                <Text className="mp-badge cutout-regular text-tag-compact font-bold tabular-nums">
                   {rateShort(rate)}
                 </Text>
               )}
