@@ -215,6 +215,24 @@ async function sessionGate(
     : "accepted";
 }
 
+/**
+ * Whether a live agent runs the row's own session while that session has no
+ * transcript on disk: started over under its id (see `awaitingTranscript`'s
+ * `reborn`). Asked of every live row whose runtime names its own session —
+ * one `access` per such row per reconcile (~45 a minute on main's sweep).
+ */
+async function ownSessionUnwritten(
+  row: Conversation,
+  liveness: Liveness,
+): Promise<boolean> {
+  if (liveness.kind !== "live") return false;
+  if (row.claudeSessionId === null || row.worktreePath === "") return false;
+  if (liveness.info.claudeSessionId !== row.claudeSessionId) return false;
+  return (
+    (await findTranscriptPath(row.worktreePath, row.claudeSessionId)) === null
+  );
+}
+
 // Conversation id → the session id it was refused ONLY because that session's
 // transcript did not exist yet, and where that transcript is expected. The CLI
 // writes the sessions file (the signal that woke the reconcile) a moment
@@ -223,9 +241,15 @@ async function sessionGate(
 // waited for the turn end or the sweep
 // (research/2026-10-07-conversations-status-shadow-audit-retirement.md, class A).
 // Kept current by every plan of the row (`planFor`); bounded by the active rows.
+//
+// `reborn`: the session is the row's OWN, started over with no file yet (a
+// rewind to the first message, `runtime-sdk`'s unwritten-session start). No
+// id is adopted at its birth, so nothing else would refresh the chain: a
+// transcript room opened meanwhile resolved no file and waits, pending, for
+// `refreshConversationChain` — which the birth now fires.
 const awaitingTranscript = new Map<
   string,
-  { sessionId: string; expectedPath: string }
+  { sessionId: string; expectedPath: string; reborn: boolean }
 >();
 
 /**
@@ -236,13 +260,15 @@ const awaitingTranscript = new Map<
  * Claude Code naming projects dirs differently from `claudeProjectDirName`
  * (then every new conversation lands here).
  */
-function awaitingWritten(written: ReadonlyMap<string, string>): string[] {
-  const out: string[] = [];
+function awaitingWritten(
+  written: ReadonlyMap<string, string>,
+): { conversationId: string; reborn: boolean }[] {
+  const out: { conversationId: string; reborn: boolean }[] = [];
   for (const [conversationId, awaited] of awaitingTranscript) {
     const path = written.get(awaited.sessionId);
     if (path === undefined) continue;
     if (path === awaited.expectedPath) {
-      out.push(conversationId);
+      out.push({ conversationId, reborn: awaited.reborn });
       continue;
     }
     reportForeignSession({
@@ -301,6 +327,20 @@ async function planFor(
     awaitingTranscript.set(row.id, {
       sessionId: candidate,
       expectedPath: claudeTranscriptPath(row.worktreePath, candidate),
+      reborn: false,
+    });
+  } else if (
+    candidate === null &&
+    rowStaysLive &&
+    (await ownSessionUnwritten(row, liveness))
+  ) {
+    awaitingTranscript.set(row.id, {
+      sessionId: row.claudeSessionId!,
+      expectedPath: claudeTranscriptPath(
+        row.worktreePath,
+        row.claudeSessionId!,
+      ),
+      reborn: true,
     });
   } else {
     awaitingTranscript.delete(row.id);
@@ -685,8 +725,15 @@ export async function startStatusReconciler(step: BootStep): Promise<void> {
   // The one state no runtime signal carries: a refused session id's transcript
   // appearing (see `awaitingTranscript`).
   onSessionTranscriptWritten((written) => {
-    const conversationIds = awaitingWritten(written);
-    if (conversationIds.length > 0) onSignal({ conversationIds });
+    const woken = awaitingWritten(written);
+    if (woken.length === 0) return;
+    onSignal({ conversationIds: woken.map((w) => w.conversationId) });
+    for (const { conversationId, reborn } of woken) {
+      if (!reborn) continue;
+      void runTracked("conversations:reborn-session-refresh", () =>
+        refreshConversationChain(conversationId),
+      );
+    }
   });
   // The ledger's evidence moved: a turn just confirmed submitting is working
   // whatever the runtime's last status write said, and a turn entering or

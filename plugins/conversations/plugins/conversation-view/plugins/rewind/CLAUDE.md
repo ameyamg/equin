@@ -65,9 +65,21 @@ the parser sets that with the same predicate the cut validates with
 Going back to the **first** message keeps nothing, so there is nothing to
 resume (`claude --resume` on an empty session fails): the cut answers
 `startsOver`, and the agent starts a fresh session instead — a rewind moves the
-session file to the backups and launches without `--resume` (the new session id
-joins the session chain; the moved one, no longer on disk, drops out of the
-transcript), a fork is a blank conversation in the same worktree.
+session file to the backups and launches without `--resume` **under the same
+session id** (its file is written anew by the next message, so the row's
+session id never names a file the rewind moved away), a fork is a blank
+conversation in the same worktree. Until that next message the session has no
+file, so a resume in between (a close, a hibernation) would ask Claude Code
+for a conversation it does not have: the sdk runtime starts such a session
+over instead (`runtime-sdk`'s `unwritten-session.ts` — its previous launch
+started that id fresh and no transcript is on disk; an account move's
+relaunch asks the same). The file's birth refreshes the conversation's
+transcript rooms (the status reconciler's `reborn` wait), since no new id is
+adopted then; a Stop's owed drop on that session is cleared by the start-over;
+and a start-over finding the file already on disk refuses loudly. Before, the fresh start
+took a new id the row adopted only once its file appeared, and a close and
+resume before the next message died at initialize ("No conversation found
+with session ID", conv-1797608609-5afjap, 2026-12-18).
 
 ## What cannot be brought back (and why there is a dialog)
 

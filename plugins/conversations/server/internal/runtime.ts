@@ -116,6 +116,12 @@ export interface ConversationRuntime {
       effort?: EffortLevel;
       resumeSessionId?: string;
       forkSession?: boolean;
+      /**
+       * Start over under this session id instead of a new one: the
+       * conversation keeps naming one session, so its stored id never points
+       * at a transcript a rewind moved away. Never with `resumeSessionId`.
+       */
+      freshSessionId?: string;
     },
   ): Promise<void>;
   delete(conversationId: string): Promise<void>;

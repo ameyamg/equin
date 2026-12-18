@@ -145,6 +145,26 @@ describe("sdkLaunchOptions", () => {
     });
     expect(fresh.sessionId).toMatch(/^[0-9a-f-]{36}$/);
   });
+
+  test("a session started over keeps its id, without --resume", () => {
+    const o = sdkLaunchOptions({
+      ...base,
+      launch: CHECKOUT,
+      freshSessionId: "sid",
+    });
+    expect(o).toMatchObject({ resume: null, fork: false, sessionId: "sid" });
+  });
+
+  test("a session started over cannot also be resumed", () => {
+    expect(() =>
+      sdkLaunchOptions({
+        ...base,
+        launch: CHECKOUT,
+        freshSessionId: "sid",
+        resumeSessionId: "other",
+      }),
+    ).toThrow(/cannot also resume/);
+  });
 });
 
 describe("rewindRelaunchOptions", () => {

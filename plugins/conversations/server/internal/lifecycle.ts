@@ -861,12 +861,12 @@ type CreateOutcome = { ok: true } | { ok: false; error: unknown };
 async function beginRespawnResume(
   row: Conversation,
   // A rewind to the first message: nothing is left to resume, so the agent
-  // starts a fresh session (a new id the session chain records on launch).
+  // starts that session over, fresh, under the same id (`startOver`).
   {
-    fresh = false,
+    startOver,
     runCreate = (create) => create(),
   }: {
-    fresh?: boolean;
+    startOver?: { sessionId: string };
     /**
      * How the create half runs — a caller that answers before it settles
      * runs it as its own background entry, so its work is not charged to a
@@ -929,7 +929,15 @@ async function beginRespawnResume(
           conversationId: row.id,
         }),
         {
-          ...(fresh ? {} : { resumeSessionId: row.claudeSessionId! }),
+          // Back to the first message the session starts over under its own
+          // id: its file was moved away, so the id is free, and the row keeps
+          // naming the conversation's one session. A new id would leave the
+          // row on the moved one until the new session wrote a line — and a
+          // resume before that asked Claude Code for a session it no longer
+          // had (conv-1797608609-5afjap).
+          ...(startOver
+            ? { freshSessionId: startOver.sessionId }
+            : { resumeSessionId: row.claudeSessionId! }),
           // Not in the transcript: the system prompt is given anew on every
           // spawn, composed now (system-prompt).
           appendSystemPrompt: await spawnSystemPrompt(row.id),
@@ -1019,7 +1027,7 @@ async function beginRespawnResume(
 async function beginBackgroundRespawn(
   row: Conversation,
   {
-    fresh,
+    startOver,
     name,
     failureTitle,
     dedupeKey,
@@ -1027,7 +1035,8 @@ async function beginBackgroundRespawn(
     onFailed,
     action,
   }: {
-    fresh?: boolean;
+    /** Start this session over, fresh, instead of resuming the row's. */
+    startOver?: { sessionId: string };
     /** The failure notification's action (e.g. a Retry); none by default. */
     action?: NotificationAction;
     /** The background entry's name; its settle handling runs as `<name>-settled`. */
@@ -1039,7 +1048,7 @@ async function beginBackgroundRespawn(
   },
 ): Promise<void> {
   const { created } = await beginRespawnResume(row, {
-    fresh,
+    startOver,
     // `onFailed` runs inside the create, so still under its inline-launch
     // hold: the row it restores is never seen settled by a reconcile (or
     // claimed by another launch) in between.
@@ -1374,8 +1383,8 @@ export async function rewindConversationAt(
   const { startsOver } = located.cut;
   await rename(located.path, backupPath);
   // Back to the first message there is nothing to keep: no file, and the agent
-  // starts a fresh session — the moved one drops out of the transcript (a
-  // session with no file on disk is skipped), the new one joins the chain.
+  // starts the same session id over, fresh — its file is written anew by its
+  // first turn.
   if (!startsOver) {
     await Bun.write(located.path, serializeTranscript(located.cut.keptLines));
   }
@@ -1388,7 +1397,7 @@ export async function rewindConversationAt(
   // (2026-11-19: 4.8 s of a 5.5 s rewind): every turn sent meanwhile is held
   // for the new agent, and the conversation shows it coming up.
   await beginBackgroundRespawn(row, {
-    fresh: startsOver,
+    ...(startsOver ? { startOver: { sessionId: located.sessionId } } : {}),
     name: "conversations.rewind-relaunch",
     failureTitle: "Couldn't restart the agent after the rewind",
     dedupeKey: `conversation-rewind-failed:${id}`,

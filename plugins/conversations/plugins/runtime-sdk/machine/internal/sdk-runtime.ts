@@ -17,6 +17,8 @@ import { compactionHookEntry } from "@plugins/conversations/plugins/compaction-c
 import { stopGateHookEntry } from "@plugins/conversations/plugins/stop-gate/machine";
 import { recordReport } from "@plugins/reports/plugins/engine/server";
 import { crashFieldsOf } from "@plugins/packages/plugins/error-subject/core";
+import { exists } from "@plugins/packages/plugins/timed-fs/core";
+import { claudeTranscriptPath } from "@plugins/infra/plugins/paths/server";
 import { noteClaudeCodeFailure } from "@plugins/infra/plugins/claude-cli/plugins/availability/server";
 import {
   type AgentLaunchIntent,
@@ -46,6 +48,7 @@ import {
 } from "./consumer";
 import { agentEventsExist } from "./paths";
 import { rewindAnchorUuid } from "./rewind-anchor";
+import { isUnwrittenFreshSession } from "./unwritten-session";
 import {
   clearPendingRewind,
   readPendingRewind,
@@ -591,10 +594,17 @@ async function moveToLaunchAccount(id: string): Promise<void> {
   const agent = await runningAgentAccount(id);
   if (agent.kind === "not-running") return;
   if ((await nextLaunchAccount()) === agent.account) return;
-  const relaunch = continueRelaunchOptions(
-    await readAgentOptions(id),
+  const previous = await readAgentOptions(id);
+  // A session the agent started fresh that has written nothing yet is started
+  // over again, never resumed: Claude Code has no conversation under it, and a
+  // failed `--resume` here would also leave launch.json naming a resume of it.
+  const relaunch = (await isUnwrittenFreshSession(
+    id,
+    previous.cwd,
     row.sessionId,
-  );
+  ))
+    ? { ...previous, prompt: null }
+    : continueRelaunchOptions(previous, row.sessionId);
   await stopAgent(id);
   await recordLaunchSession(id, relaunch.sessionId);
   await launchAgent(id, relaunch);
@@ -740,10 +750,34 @@ export const sdkRuntime: ConversationRuntime = {
       effort?: EffortLevel;
       resumeSessionId?: string;
       forkSession?: boolean;
+      freshSessionId?: string;
     },
   ): Promise<void> {
     // Idempotent under durable-job retry: a live agent already took the launch.
     if (await this.isRunning(id)) return;
+    // A session this agent last started fresh and that never wrote a line is
+    // started over, not resumed: Claude Code has no conversation under it.
+    const startsOver =
+      opts?.resumeSessionId !== undefined &&
+      !opts.forkSession &&
+      (await isUnwrittenFreshSession(id, cwd, opts.resumeSessionId));
+    const session = startsOver
+      ? { freshSessionId: opts.resumeSessionId }
+      : {
+          resumeSessionId: opts?.resumeSessionId,
+          forkSession: opts?.forkSession,
+          freshSessionId: opts?.freshSessionId,
+        };
+    if (
+      session.freshSessionId !== undefined &&
+      (await exists(claudeTranscriptPath(cwd, session.freshSessionId)))
+    )
+      // No flaw: Claude Code owns the file, and a process stopped after a
+      // rewind moved it could still write one back. A fresh start would then
+      // append to lines nobody chose to keep.
+      throw new Error(
+        `SDK agent ${id}: cannot start session ${session.freshSessionId} over — its transcript is on disk (${claudeTranscriptPath(cwd, session.freshSessionId)})`,
+      );
     const options = sdkLaunchOptions({
       cwd,
       launch,
@@ -753,8 +787,7 @@ export const sdkRuntime: ConversationRuntime = {
       },
       model: opts?.model,
       effort: opts?.effort,
-      resumeSessionId: opts?.resumeSessionId,
-      forkSession: opts?.forkSession,
+      ...session,
       prompt: opts?.prompt,
       appendSystemPrompt: opts?.appendSystemPrompt,
     });
@@ -763,6 +796,20 @@ export const sdkRuntime: ConversationRuntime = {
     // A Stop whose relaunch failed took the turn back without dropping it
     // from the session: this start, resuming that session, owes the drop.
     const pending = await readPendingRewind(id);
+    // That session started over under its own id (a rewind to the first
+    // message): the turn owed a drop is gone with the file, and the session
+    // resumed later is the new one — a drop applied to it would name lines
+    // it does not hold.
+    if (
+      pending !== null &&
+      options.resume === null &&
+      !options.fork &&
+      options.sessionId === pending.sessionId
+    ) {
+      await clearPendingRewind(id);
+      await launchAgent(id, options);
+      return;
+    }
     if (
       pending === null ||
       options.fork ||

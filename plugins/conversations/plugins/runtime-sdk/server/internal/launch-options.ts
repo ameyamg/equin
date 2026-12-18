@@ -37,6 +37,13 @@ export interface SdkLaunchInput {
   effort?: EffortLevel;
   resumeSessionId?: string;
   forkSession?: boolean;
+  /**
+   * A fresh start under this id rather than a new one: the conversation's own
+   * session, started over (a rewind to its first message, or a resume of a
+   * session whose fresh start never wrote its transcript). Never with
+   * `resumeSessionId`.
+   */
+  freshSessionId?: string;
   /** The first turn: its ledger id and text. */
   prompt?: AgentLaunchPrompt;
   appendSystemPrompt?: string;
@@ -93,7 +100,7 @@ export function sdkLaunchOptions(input: SdkLaunchInput): AgentLaunchIntent {
     resumeAt: null,
     resumeDropsTurn: null,
     fork: input.forkSession ?? false,
-    sessionId: launchSessionId(input.resumeSessionId, input.forkSession),
+    sessionId: launchSessionId(input),
     prompt: input.prompt && input.prompt.text.length > 0 ? input.prompt : null,
     appendSystemPrompt: input.appendSystemPrompt || null,
   };
@@ -111,13 +118,25 @@ function launchPermissions(
 }
 
 /**
- * The session a launch runs under: the resumed one, or — a fork or a fresh
- * start — a new id the agent passes the SDK as `sessionId`.
+ * The session a launch runs under: the resumed one; the one a fresh start was
+ * given (`freshSessionId`); or — a fork or any other fresh start — a new id
+ * the agent passes the SDK as `sessionId`.
  */
-function launchSessionId(
-  resumeSessionId: string | undefined,
-  forkSession: boolean | undefined,
-): string {
+function launchSessionId({
+  resumeSessionId,
+  forkSession,
+  freshSessionId,
+}: Pick<
+  SdkLaunchInput,
+  "resumeSessionId" | "forkSession" | "freshSessionId"
+>): string {
+  if (freshSessionId !== undefined) {
+    if (resumeSessionId !== undefined)
+      throw new Error(
+        `launch: a fresh start under session ${freshSessionId} cannot also resume ${resumeSessionId}`,
+      );
+    return freshSessionId;
+  }
   return resumeSessionId && !forkSession
     ? resumeSessionId
     : crypto.randomUUID();
