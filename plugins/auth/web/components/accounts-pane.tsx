@@ -158,7 +158,7 @@ export function AccountsPane(): ReactElement {
   }, [rows]);
 
   return (
-    <PaneChrome pane={accountsPane} layout="flow">
+    <PaneChrome pane={accountsPane} layout="flow" ownScroll>
       <Stack gap="md">
         <Text as="p" variant="caption" tone="muted" className="px-md">
           Tokens and keys are stored encrypted in{" "}

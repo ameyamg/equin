@@ -21,7 +21,7 @@ export const dependenciesPane = Pane.define({
 
 function DependenciesBody() {
   return (
-    <PaneChrome pane={dependenciesPane} layout="fill">
+    <PaneChrome pane={dependenciesPane} layout="fill" ownScroll>
       <DependenciesView />
     </PaneChrome>
   );

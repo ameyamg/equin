@@ -192,7 +192,9 @@ sidebar `<Scroll own>` and the Pages, Mail, Files and conversations
 sidebars' own scrollers: `resize-anchor` stands down on them) and most
 scrollers hosting a DataView (each flipped at its host: `PaneChrome ownScroll`, `<Scroll own>`, `Column
 own`, `Part.Panel own`, and data-view's own band-surface scrollers); since
-stage 2b the Pages editor's panes and the pickers inside a page —
+stage 2b the Pages editor's panes and the pickers inside a page; since
+stage 2c the Settings and Debug panes and the scrollers inside them (not
+the exhibit detail pane and stage, which draw unowned baselines) —
 the list, and what is left, is the plan's "Task 11" inventory. A nested scroller is one box to the owner around it: never its anchor's
 parent, and a press inside it claims the nested scroller. A press is on the control it landed in, never a glyph inside it (a fold chevron's `<svg>` turns as the fold runs); so a control pressed while partly above the top (a link card, a label row) comes down whole, as a header does. A greppable `ownScroll` /
 `own` each, all dropped when the default flips (stage 3).

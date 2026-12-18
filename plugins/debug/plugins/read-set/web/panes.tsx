@@ -19,7 +19,7 @@ export const readSetPane = Pane.define({
 
 function ReadSetBody(): ReactElement {
   return (
-    <PaneChrome pane={readSetPane} layout="flow">
+    <PaneChrome pane={readSetPane} layout="flow" ownScroll>
       <ReadSetView />
     </PaneChrome>
   );

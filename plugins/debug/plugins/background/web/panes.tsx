@@ -31,7 +31,7 @@ function BackgroundBody(): ReactElement {
   const openPane = useOpenPane();
   const open = backgroundEntryPane.useRouteEntry()?.params;
   return (
-    <PaneChrome pane={backgroundPane} layout="fill">
+    <PaneChrome pane={backgroundPane} layout="fill" ownScroll>
       <BackgroundView
         selectedKey={open === undefined ? undefined : backgroundEntryKey(open)}
         linkTo={(e) =>
@@ -73,7 +73,7 @@ export const backgroundEntryPane = Pane.define({
 function BackgroundEntryBody(): ReactElement {
   const { kind, name } = backgroundEntryPane.useParams();
   return (
-    <PaneChrome pane={backgroundEntryPane} layout="flow">
+    <PaneChrome pane={backgroundEntryPane} layout="flow" ownScroll>
       <EntryDetail kind={kind} name={name} />
     </PaneChrome>
   );

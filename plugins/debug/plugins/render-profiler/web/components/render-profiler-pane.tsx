@@ -73,7 +73,7 @@ export function RenderProfilerPane() {
         </Text>
       </Inset>
 
-      <Scroll axis="both" fill>
+      <Scroll own axis="both" fill>
         {report.bridgeMissing ? (
           <Inset pad="md">
             <Placeholder tone="error">

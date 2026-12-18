@@ -349,7 +349,7 @@ export function WorktreeCleanupPanel() {
       )}
 
       {/* Content */}
-      <Scroll axis="both" fill>
+      <Scroll own axis="both" fill>
         <DataView<WorktreeEntry>
           rows={rows}
           fields={fields}

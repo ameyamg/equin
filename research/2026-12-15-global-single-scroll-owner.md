@@ -379,7 +379,7 @@ inside it to it).
 - **2b** Pages editor: done (next section).
 - **2c** Debug panes, config_v2, Settings, auth, google-maps usage, theme
   customizer and pickers, backup, deps, events-test, build panes and
-  popover, projects pr / shell.
+  popover, projects pr / shell: done (stage 2c section).
 - **2d** the rest: conversation view's nominal host, before-after, the
   scrollers not drawn by `<Scroll>` (above). Places' page-overlay panel
   :220 is still unowned.
@@ -447,6 +447,55 @@ medians over four runs of 5 (3 for one): 295/202, 212/145, 177/212, 188/190 ms
 the host's noise. Profiled (`--profile`, the Enters): self time is React's
 commit and the editor's rows on both sides, no owner function among the top
 25, script per run 2270 vs 2297 ms. Not separable from noise on this host.
+
+## Task 11, stage 2c: the Settings and Debug panes (2026-12-18)
+
+### Owned in 2c
+
+Every vertical scroller found under these plugins (79 hosts in 52 files),
+plus three the Debug app draws from other plugins (the exhibits list,
+Recovery, the JSON config field's bounded block), each flipped at the host: `PaneChrome ownScroll` on every pane body (its
+pending / missing / failed bodies too), `<Scroll own>` on every scroller
+inside a pane.
+
+| Area | Hosts |
+|---|---|
+| Debug panes | reports (list, detail), logs (catalog, channel), traces (slow events, detail), slow-ops detail and cluster, queue (list, job, dead, emission, trigger details), background (list, entry), boot profiles (3), Claude CLI calls (list, detail), MCP tools (list, tool), tests (list, health, file), broadcasts, worktree cleanup, render profiler, memory (pane, its list and content), heap snapshot, read set, config orphans, live-state emit and health, health monitor, billing and meter, icons, profiling (pane, op detail, build detail, tab memory), timeline's detail strip |
+| Settings | the Config index, config_v2's nav and detail panes, its invalid / conflict diffs; auth's accounts and account panes, privileged access and grant; the theme customizer pane and the theme gallery's picker list |
+| Others in the stage | backup (pane, run), deps (Dependencies), build (pane, detail, popover's list, deployment chain), projects' home / app / debug panes, events-test view |
+| Debug panes from other plugins | the exhibits list (plugin-meta/exhibits), Recovery (conversations/recover, a bare `<Scroll own>`) |
+| Nested bounded blocks | queue's `CodeBlock` / `JsonBlock` (`<Scroll own as="pre">`, shared by every queue detail), reports' payload, Claude CLI call blocks, the JSON config field's read-only block |
+
+Not flipped, for the supervisor's call (2d): the exhibit detail pane and
+the exhibit stage (`exhibits-pane.tsx` `ExhibitBody` / `ExhibitDetail`'s
+`<Scroll>`, `exhibit-stage.tsx`). They draw any exhibit inline, among them
+the unowned baselines (`-unowned` cost exhibits, unowned fold and masonry
+exhibits) whose compensators find the nearest scroll parent and throw on an
+owned one (`holdScrollRoom`, `keepInPlaceAfter`), and the anchor-invariant
+cases run on the stage: owning it is a decision about the e2e baselines, not
+a flip. Also not flipped: two sideways-only scrollers (`axis="x"`: auto-merge review's
+diff row, browser recordings' run strip — the owner owns a vertical offset
+only). google-maps' usage readout draws no scroller of its own (it sits in
+the Settings pane, now owned). Outside the stage, left for 2d: the Events
+app's root pane and `eventSourceDetailPane`'s pending / missing bodies (its
+found body was owned in 2a).
+
+No compensator ran under any of these hosts (`holdScrollRoom`,
+`keepInPlace(After)`, `restoreScrollOffset`, `KeepAnchorAcross` /
+`useAnchorAcrossResize` beyond the DataViews', which stand down) and none
+of these plugins writes a scroll of its own (no `scrollIntoView`, `focus()`
+that scrolls, `scrollTop`, jump to a row): the lists are DataViews (their
+reveal goes through virtual-rows, already announced); the one log that
+follows its end in scope is the build pane and popover's
+`LiveLogChannel` (`useStickyScroll`, the owner's end mode since task 10),
+now nested in an owned pane. Debug → Logs is a newest-first DataView of
+lines, not a follower. No opt-out.
+
+E2E: queue's `debug/detail-pane` exhibit (a flow body of twelve folding
+section cards with meta grids and bounded code blocks, fixture data), with
+anchor-invariant cases `detail-unfold`, `detail-fold`, `detail-fold-end`,
+`detail-code-press` (a press on a nested owned `<pre>`) and
+`detail-reload`.
 
 ## Risks
 

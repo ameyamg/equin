@@ -16,7 +16,7 @@ export const healthMonitorPane = Pane.define({
 
 function HealthMonitorBody(): ReactElement {
   return (
-    <PaneChrome pane={healthMonitorPane} layout="flow">
+    <PaneChrome pane={healthMonitorPane} layout="flow" ownScroll>
       <HealthMonitorPanel />
     </PaneChrome>
   );

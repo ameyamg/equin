@@ -40,7 +40,7 @@ function TestsBody(): ReactElement {
   const setParams = testsPane.useSetParams();
   const open = testFilePane.useRouteEntry()?.params;
   return (
-    <PaneChrome pane={testsPane} layout="flow">
+    <PaneChrome pane={testsPane} layout="flow" ownScroll>
       <TestsView
         status={asStatus(status)}
         onStatus={(s) => setParams({ status: s })}
@@ -65,7 +65,7 @@ export const testHealthPane = Pane.define({
 
 function TestHealthBody(): ReactElement {
   return (
-    <PaneChrome pane={testHealthPane} layout="flow">
+    <PaneChrome pane={testHealthPane} layout="flow" ownScroll>
       <TestHealth />
     </PaneChrome>
   );
@@ -87,7 +87,7 @@ export const testFilePane = Pane.define({
 function TestFileBody(): ReactElement {
   const { path } = testFilePane.useParams();
   return (
-    <PaneChrome pane={testFilePane} layout="flow">
+    <PaneChrome pane={testFilePane} layout="flow" ownScroll>
       <FileDetail path={path} />
     </PaneChrome>
   );

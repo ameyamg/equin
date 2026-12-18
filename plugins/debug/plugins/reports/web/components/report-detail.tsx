@@ -37,7 +37,7 @@ export function ReportDetail() {
 
   if (read.status === "loading") {
     return (
-      <PaneChrome pane={reportDetailPane} layout="flow">
+      <PaneChrome pane={reportDetailPane} layout="flow" ownScroll>
         <Part.StandIn>
           <PaneMessage>
             <Loading />
@@ -53,7 +53,7 @@ export function ReportDetail() {
     read.status === "error" ? read.stale : read.found ? read.row : undefined;
   if (report === undefined) {
     return (
-      <PaneChrome pane={reportDetailPane} layout="flow">
+      <PaneChrome pane={reportDetailPane} layout="flow" ownScroll>
         <Part.StandIn>
           {read.status === "error" ? (
             <PaneMessage>
@@ -77,7 +77,7 @@ export function ReportDetail() {
   }
 
   return (
-    <PaneChrome pane={reportDetailPane} layout="flow">
+    <PaneChrome pane={reportDetailPane} layout="flow" ownScroll>
       {/* No scroller of its own: the pane's is the one scroll, and a nested
           one would clip the Occurrences table's bleed to the pane edge. */}
       <ControlSizeProvider size="xs">
@@ -145,6 +145,7 @@ export function ReportDetail() {
               Raw data
             </Text>
             <Scroll
+              own
               as="pre"
               axis="both"
               className="rounded-md bg-muted p-sm text-caption"

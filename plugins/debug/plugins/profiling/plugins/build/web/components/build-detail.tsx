@@ -34,7 +34,7 @@ export function BuildProfileDetailBody(): ReactElement {
   );
 
   return (
-    <PaneChrome pane={buildProfileDetailPane} layout="flow">
+    <PaneChrome pane={buildProfileDetailPane} layout="flow" ownScroll>
       {/* The ready arm stands on the pane's `flow` region; a state standing in
           for it is a `Part.StandIn` (a `fill` body), so it pays its own edge. */}
       {foldResource(profile, {

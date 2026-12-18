@@ -58,7 +58,7 @@ function CallsBody(): ReactElement {
   const openPane = useOpenPane();
   const selectedId = claudeCliCallDetailPane.useRouteEntry()?.params.callId;
   return (
-    <PaneChrome pane={claudeCliCallsPane} layout="fill">
+    <PaneChrome pane={claudeCliCallsPane} layout="fill" ownScroll>
       <CallsView
         selectedId={selectedId}
         linkTo={(callId) =>
@@ -75,7 +75,7 @@ function CallDetailBody(): ReactElement {
   // mounted; a failed re-read keeps the row as last seen (`rowOrStale`).
   const call = rowOrStale(useLive(claudeCliCalls, { id: callId }));
   return (
-    <PaneChrome pane={claudeCliCallDetailPane} layout="flow">
+    <PaneChrome pane={claudeCliCallDetailPane} layout="flow" ownScroll>
       {call !== undefined ? (
         <ClaudeCliCallDetail call={call} />
       ) : (

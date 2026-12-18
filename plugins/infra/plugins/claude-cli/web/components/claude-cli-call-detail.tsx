@@ -291,6 +291,7 @@ function TextBlock({
         copy={text}
       />
       <Scroll
+        own
         as="pre"
         className={cn(
           "whitespace-pre-wrap break-words rounded-md border px-md py-sm text-code",

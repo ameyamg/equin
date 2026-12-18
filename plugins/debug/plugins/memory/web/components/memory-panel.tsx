@@ -99,7 +99,7 @@ export function MemoryPanel() {
             Memory files
           </SectionLabel>
         </Stack>
-        <Scroll fill className="py-xs">
+        <Scroll own fill className="py-xs">
           <DataView<MemoryFile>
             storageKey={MEMORY_FILES_VIEW}
             rows={files}
@@ -127,7 +127,7 @@ export function MemoryPanel() {
       </Stack>
 
       {/* Content */}
-      <Scroll fill>
+      <Scroll own fill>
         <MemoryContent listStatus={list.status} selected={selected} />
       </Scroll>
     </Stack>

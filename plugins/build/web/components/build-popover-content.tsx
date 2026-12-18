@@ -208,7 +208,7 @@ function BuildPopoverContentInner({
               otherwise push the panel to full viewport height. Capped just above
               the log view's `h-48` so the two read as a pair rather than as a log
               with a wall of history under it. */}
-          <Scroll axis="y" className="max-h-64">
+          <Scroll own axis="y" className="max-h-64">
             <RunsDataView
               density="compact"
               defaultView="active"

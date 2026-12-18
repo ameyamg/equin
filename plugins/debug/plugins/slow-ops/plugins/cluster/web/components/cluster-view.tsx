@@ -127,7 +127,7 @@ function ClusterFrame({
   children?: ReactNode;
 }): ReactElement {
   return (
-    <Scroll axis="both" className="h-full">
+    <Scroll own axis="both" className="h-full">
       <Stack gap="xl" className="px-md py-md">
         <Stack direction="row" align="center" gap="md">
           <Stack as={Fill} gap="2xs">

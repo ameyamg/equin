@@ -43,7 +43,7 @@ function ExhibitsBody(): ReactElement {
   const openPane = useOpenPane();
   const selected = exhibitPane.useRouteEntry()?.params.id;
   return (
-    <PaneChrome pane={exhibitsPane} layout="fill">
+    <PaneChrome pane={exhibitsPane} layout="fill" ownScroll>
       <ExhibitsList
         selectedId={selected}
         linkTo={(id) => openPane.to(exhibitPane, { id }, { mode: "push" })}

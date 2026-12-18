@@ -53,7 +53,7 @@ function ReportsBody() {
   const selectedId = reportDetailPane.useRouteEntry()?.params.reportId;
 
   return (
-    <PaneChrome pane={reportsPane} layout="fill">
+    <PaneChrome pane={reportsPane} layout="fill" ownScroll>
       <ReportsView
         selectedId={selectedId}
         linkTo={(id) =>

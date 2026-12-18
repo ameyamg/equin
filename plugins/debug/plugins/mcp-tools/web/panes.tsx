@@ -27,7 +27,7 @@ function McpToolsBody(): ReactElement {
   const openPane = useOpenPane();
   const open = mcpToolPane.useRouteEntry()?.params;
   return (
-    <PaneChrome pane={mcpToolsPane} layout="fill">
+    <PaneChrome pane={mcpToolsPane} layout="fill" ownScroll>
       <ToolsView
         selectedName={open?.name}
         linkTo={(t) =>
@@ -62,7 +62,7 @@ export const mcpToolPane = Pane.define({
 function McpToolBody(): ReactElement {
   const { name } = mcpToolPane.useParams();
   return (
-    <PaneChrome pane={mcpToolPane} layout="flow">
+    <PaneChrome pane={mcpToolPane} layout="flow" ownScroll>
       <ToolDetail name={name} />
     </PaneChrome>
   );

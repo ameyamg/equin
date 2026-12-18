@@ -302,7 +302,7 @@ export function EventsTestView() {
   // ── Render ──────────────────────────────────────────────────────────────
 
   return (
-    <Scroll axis="both" className="h-full p-xl">
+    <Scroll own axis="both" className="h-full p-xl">
       <Stack gap="xl" className="mx-auto w-full max-w-3xl">
         <Stack
           as="header"

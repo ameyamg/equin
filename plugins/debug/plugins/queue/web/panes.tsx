@@ -108,7 +108,7 @@ export function QueueTabs(): ReactElement {
 function QueueBody(): ReactElement {
   const tab = parseTab(queuePane.useParams().tab);
   return (
-    <PaneChrome pane={queuePane} layout="fill">
+    <PaneChrome pane={queuePane} layout="fill" ownScroll>
       <TabBody tab={tab} />
     </PaneChrome>
   );
@@ -235,7 +235,7 @@ function JobDetailBody(): ReactElement {
   const { jobRowId } = jobDetailPane.useParams();
   const key = parseJobKey(jobRowId);
   return (
-    <PaneChrome pane={jobDetailPane} layout="flow">
+    <PaneChrome pane={jobDetailPane} layout="flow" ownScroll>
         {key === null ? (
           <Text tone="muted">This job is no longer listed.</Text>
         ) : key.kind === "live" ? (
@@ -401,7 +401,7 @@ function DeadDetailBody(): ReactElement {
   const { deadId } = deadDetailPane.useParams();
   const job = rowOrStale(useLive(deadJobs, { id: deadId }));
   return (
-    <PaneChrome pane={deadDetailPane} layout="flow">
+    <PaneChrome pane={deadDetailPane} layout="flow" ownScroll>
       {job !== undefined ? (
         <DeadJobDetail job={job} />
       ) : (
@@ -446,7 +446,7 @@ function EmissionDetailBody(): ReactElement {
   const emission = rowOrStale(useLive(eventEmissions, { id: emissionId }));
   const triggers = useLive(eventTriggers);
   return (
-    <PaneChrome pane={emissionDetailPane} layout="flow">
+    <PaneChrome pane={emissionDetailPane} layout="flow" ownScroll>
         {emission !== undefined ? (
           <EmissionDetail
             emission={emission}
@@ -511,7 +511,7 @@ function TriggerDetailBody(): ReactElement {
     ready: (rows) => rows.find((t) => t.id === triggerId),
   });
   return (
-    <PaneChrome pane={triggerDetailPane} layout="flow">
+    <PaneChrome pane={triggerDetailPane} layout="flow" ownScroll>
         {trigger !== undefined ? (
           <TriggerDetail trigger={trigger} />
         ) : (

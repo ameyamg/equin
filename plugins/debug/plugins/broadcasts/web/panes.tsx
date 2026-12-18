@@ -18,7 +18,7 @@ export const broadcastsPane = Pane.define({
 
 function BroadcastsBody() {
   return (
-    <PaneChrome pane={broadcastsPane} layout="fill">
+    <PaneChrome pane={broadcastsPane} layout="fill" ownScroll>
       <BroadcastsPanel />
     </PaneChrome>
   );

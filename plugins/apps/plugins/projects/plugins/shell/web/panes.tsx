@@ -61,7 +61,7 @@ export const projectDebugPane = Pane.define({
 function ProjectsDebugBody(): ReactElement {
   const openPane = useOpenPane();
   return (
-    <PaneChrome pane={projectsDebugPane} layout="fill">
+    <PaneChrome pane={projectsDebugPane} layout="fill" ownScroll>
       <DebugProjectsList
         openProject={(project) =>
           openPane.to(
@@ -78,7 +78,7 @@ function ProjectsDebugBody(): ReactElement {
 function ProjectDebugBody(): ReactElement {
   const { project } = projectDebugPane.useParams();
   return (
-    <PaneChrome pane={projectDebugPane} layout="page">
+    <PaneChrome pane={projectDebugPane} layout="page" ownScroll>
       <DebugProjectPage project={project} />
     </PaneChrome>
   );

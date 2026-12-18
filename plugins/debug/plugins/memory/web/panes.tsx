@@ -15,7 +15,7 @@ export const memoryPane = Pane.define({
 
 function MemoryBody() {
   return (
-    <PaneChrome pane={memoryPane} layout="fill">
+    <PaneChrome pane={memoryPane} layout="fill" ownScroll>
       <MemoryPanel />
     </PaneChrome>
   );

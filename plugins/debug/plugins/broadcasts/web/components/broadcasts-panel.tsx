@@ -418,7 +418,7 @@ export function BroadcastsPanel() {
       )}
 
       {/* Entry list */}
-      <Scroll fill>
+      <Scroll own fill>
         <DeleteBroadcastContext.Provider value={deleteRow}>
           <DataView<BroadcastRow>
             storageKey={BROADCASTS_VIEW}

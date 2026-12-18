@@ -26,7 +26,7 @@ export const privilegedAccessPane = Pane.define({
 
 function PrivilegedAccessBody() {
   return (
-    <PaneChrome pane={privilegedAccessPane} layout="flow">
+    <PaneChrome pane={privilegedAccessPane} layout="flow" ownScroll>
       <PrivilegedAccessView />
     </PaneChrome>
   );
@@ -63,7 +63,7 @@ function useGrantTitle({ grantId }: { grantId: string }): string | undefined {
 function PrivilegedGrantBody() {
   const { grantId } = privilegedGrantPane.useParams();
   return (
-    <PaneChrome pane={privilegedGrantPane} layout="flow">
+    <PaneChrome pane={privilegedGrantPane} layout="flow" ownScroll>
       <GrantCard grantId={grantId} />
     </PaneChrome>
   );

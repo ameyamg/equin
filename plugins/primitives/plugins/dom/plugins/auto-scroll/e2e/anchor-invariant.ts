@@ -148,6 +148,12 @@ interface Case {
    * first measured above it, larger than its estimate, must not push it.
    */
   wheelUp?: { steps: number; delta: number };
+  /**
+   * Where the scroller is wheeled to `scrollTo`: this many px from its left
+   * edge, not its centre — for a scroller whose centre holds nested
+   * scrollers (a detail's code blocks), which would take the wheel first.
+   */
+  wheelX?: number;
 }
 
 const MAIL = "mail/thread";
@@ -155,6 +161,11 @@ const STAGE = "row-fold/scroller-folds";
 const WINDOW = "virtual-rows/owned-window";
 const DV = "data-view/owned-list";
 const PAGE = "pages/long-page";
+/** A Debug detail pane's shape (queue's `debug/detail-pane`, stage 2c). */
+const DETAIL = "debug/detail-pane";
+const DETAIL_SCROLLER = "[data-detail-pane]";
+const detailCard = (open: boolean) =>
+  `${DETAIL_SCROLLER} [aria-expanded="${open}"]`;
 /** A block's fold chevron in the page editor (the row's gutter control). */
 const PAGE_CHEVRON = "[data-page-scroller] button.block-gutter-control";
 const dvRow = (stage: string, key: string) =>
@@ -302,6 +313,59 @@ const CASES: Case[] = [
     scrollTo: "end",
     press: `${PAGE_CHEVRON}[aria-label="Collapse"]`,
     onScreen: { below: 0 },
+  },
+  {
+    // A Debug / Settings detail pane (`PaneChrome layout="flow" ownScroll`,
+    // stage 2c): a closed section card opened mid-pane, its meta grid and
+    // bounded code blocks growing below the pressed head. Fixture data.
+    name: "detail-unfold",
+    exhibit: DETAIL,
+    marker: detailCard(false),
+    scroller: DETAIL_SCROLLER,
+    // The card's inset, left of every code block.
+    wheelX: 6,
+    scrollTo: 1500,
+    press: detailCard(false),
+    onScreen: { below: 120 },
+  },
+  {
+    // An open section card closed mid-pane: its body leaves below the head.
+    name: "detail-fold",
+    exhibit: DETAIL,
+    marker: detailCard(true),
+    scroller: DETAIL_SCROLLER,
+    // The card's inset, left of every code block.
+    wheelX: 6,
+    scrollTo: 1500,
+    press: detailCard(true),
+    onScreen: { below: 120 },
+  },
+  {
+    // At the pane's end, an open card closed: the content shrinks at the
+    // end, where an unowned scroller would clamp and slide the head down.
+    name: "detail-fold-end",
+    exhibit: DETAIL,
+    marker: detailCard(true),
+    scroller: DETAIL_SCROLLER,
+    // The card's inset, left of every code block.
+    wheelX: 6,
+    scrollTo: "end",
+    press: detailCard(true),
+    onScreen: { below: 0 },
+  },
+  {
+    // A press on a bounded code block (an owned `<Scroll as="pre">` nested
+    // in the owned pane: one box to the pane's owner, the press claiming
+    // it); neither scroller may move.
+    name: "detail-code-press",
+    exhibit: DETAIL,
+    marker: `${DETAIL_SCROLLER} pre`,
+    scroller: DETAIL_SCROLLER,
+    // The card's inset, left of every code block.
+    wheelX: 6,
+    scrollTo: 1500,
+    press: `${DETAIL_SCROLLER} pre`,
+    onScreen: { below: 120 },
   },
   {
     // ui-kit's own scroller: a popover's panel (OverlayPanel, always owned).
@@ -470,13 +534,20 @@ async function tagScroller(page: Page, root: string): Promise<number> {
 const wheeled: number[] = [];
 
 /** Scrolls with the wheel (reader input), over the scroller's centre. */
-async function wheelTo(page: Page, to: "end" | number): Promise<number> {
-  const box = await page.evaluate(() => {
+async function wheelTo(
+  page: Page,
+  to: "end" | number,
+  wheelX?: number,
+): Promise<number> {
+  const box = await page.evaluate((wheelX) => {
     const r = (
       window as unknown as { __scroller: HTMLElement }
     ).__scroller.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  });
+    return {
+      x: wheelX === null ? r.left + r.width / 2 : r.left + wheelX,
+      y: r.top + r.height / 2,
+    };
+  }, wheelX ?? null);
   await page.mouse.move(box.x, box.y);
   if (to === "end") {
     // Until the end stays reached: a long list (a paged DataView) is taller
@@ -799,6 +870,8 @@ interface ReloadCase {
    */
   height: number;
   scrollTo: number;
+  /** As {@link Case.wheelX}. */
+  wheelX?: number;
 }
 
 const RELOAD_CASES: ReloadCase[] = [
@@ -830,6 +903,18 @@ const RELOAD_CASES: ReloadCase[] = [
     height: 963,
     scrollTo: 2400,
   },
+  {
+    // A Debug detail pane (owned, stage 2c) reopens where the reader left
+    // it; its cards open as they were drawn, fixture data drawn the same.
+    name: "detail-reload",
+    exhibit: DETAIL,
+    scroller: DETAIL_SCROLLER,
+    // The card's inset, left of every code block.
+    wheelX: 6,
+    marker: detailCard(true),
+    height: 963,
+    scrollTo: 2400,
+  },
 ];
 
 interface SettleCase {
@@ -837,6 +922,8 @@ interface SettleCase {
   exhibit: string;
   scroller: string;
   scrollTo: number;
+  /** As {@link Case.wheelX}. */
+  wheelX?: number;
 }
 
 /**
@@ -985,7 +1072,7 @@ await withBrowser(async (h) => {
       });
       for (const sel of c.before ?? []) await clickSettled(page, sel);
       const range = await tagScroller(page, c.scroller);
-      const at = await wheelTo(page, c.scrollTo);
+      const at = await wheelTo(page, c.scrollTo, c.wheelX);
       r.note(`${label}: scroll range ${fmt(range)} px, scrolled to ${fmt(at)}`);
       // A scroller at 0 tests nothing: the exhibit no longer has the shape.
       if (at < 1) {
@@ -1078,7 +1165,7 @@ await withBrowser(async (h) => {
       });
       await page.setViewportSize({ ...VIEWPORT, height: c.height });
       await tagScroller(page, c.scroller);
-      const saved = await wheelTo(page, c.scrollTo);
+      const saved = await wheelTo(page, c.scrollTo, c.wheelX);
       if (saved < 1) {
         r.fail(`${label}: the scroller is scrolled`, `scrollTop ${fmt(saved)}`);
         continue;
@@ -1122,7 +1209,7 @@ await withBrowser(async (h) => {
         settleMs: 1000,
       });
       await tagScroller(page, c.scroller);
-      const at = await wheelTo(page, c.scrollTo);
+      const at = await wheelTo(page, c.scrollTo, c.wheelX);
       if (at < 1) {
         r.fail(`${label}: the scroller is scrolled`, `scrollTop ${fmt(at)}`);
         continue;

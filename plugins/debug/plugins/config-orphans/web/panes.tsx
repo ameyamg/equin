@@ -20,7 +20,7 @@ export const configOrphansPane = Pane.define({
 
 function ConfigOrphansBody() {
   return (
-    <PaneChrome pane={configOrphansPane} layout="fill">
+    <PaneChrome pane={configOrphansPane} layout="fill" ownScroll>
       <ConfigOrphansPanel />
     </PaneChrome>
   );
