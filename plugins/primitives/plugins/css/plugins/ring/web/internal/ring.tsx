@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
+import { afterLayout } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import type { RingWeight } from "@plugins/primitives/plugins/css/plugins/ring/core";
 import { ringClassFault, ringHostFault } from "./ring-rules";
 
@@ -70,16 +71,30 @@ export function Ring({ weight, className }: RingProps): ReactNode {
   );
 }
 
-/** The ring's parent must be positioned: read once, when the ring is attached. */
-function assertPositionedHost(el: HTMLElement | null): void {
-  const parent = el?.parentElement;
-  if (!parent) return;
-  const fault = ringHostFault(
-    getComputedStyle(el).position,
-    getComputedStyle(parent),
+/**
+ * The ring's parent must be positioned: read once, after the layout of the
+ * frame the ring is attached in (`afterLayout`) — never in the ref callback,
+ * where `getComputedStyle` forced a style recalc of the whole dirty document
+ * on React's commit path, once per ring mounted: every windowed row drawing a
+ * cover frame paid it (Jukebox's All songs: ~1.6 ms per wheel notch,
+ * `virtual-rows/e2e/wheel-cost.ts --profile 1`). After layout the styles are
+ * computed and the read is free; a fault still throws, from the phase.
+ */
+function assertPositionedHost(el: HTMLElement | null): (() => void) | void {
+  if (el === null) return;
+  return afterLayout(
+    () => {
+      const parent = el.parentElement;
+      if (!parent) return;
+      const fault = ringHostFault(
+        getComputedStyle(el).position,
+        getComputedStyle(parent),
+      );
+      if (fault !== undefined)
+        throw new Error(
+          `<Ring> must be the child of a positioned box: ${fault} (host: <${parent.tagName.toLowerCase()} class="${parent.className}">).`,
+        );
+    },
+    () => el,
   );
-  if (fault !== undefined)
-    throw new Error(
-      `<Ring> must be the child of a positioned box: ${fault} (host: <${parent.tagName.toLowerCase()} class="${parent.className}">).`,
-    );
 }

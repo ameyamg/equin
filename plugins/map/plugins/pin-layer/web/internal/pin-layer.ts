@@ -12,6 +12,7 @@ import {
 import {
   hitTest,
   placeNames,
+  reachableAtCentres,
   type HitBox,
   type NameCandidate,
 } from "../../core";
@@ -49,6 +50,13 @@ export interface LayerFrame {
   dpr: number;
   /** A point on the surface, CSS px from its top-left. */
   project: (position: LatLng) => { x: number; y: number };
+  /**
+   * What `project` depends on, as a key: two frames with the same camera
+   * place every position at the same point. A frame with the camera, size,
+   * ratio, text style and scene of the last one drawn is that frame again —
+   * nothing is drawn — and positions are projected once per camera.
+   */
+  camera: string;
   tiles: MapTileScheme;
   text: MapTextStyle;
 }
@@ -56,6 +64,14 @@ export interface LayerFrame {
 interface Placed {
   item: SceneItem;
   box: HitBox;
+}
+
+/** An item drawn in the last frame (`PinLayer.onScreen`). */
+export interface OnScreenItem {
+  item: SceneItem;
+  box: HitBox;
+  /** A press at the box's middle lands on this item. */
+  reachable: boolean;
 }
 
 /**
@@ -79,6 +95,26 @@ export class PinLayer {
   >();
   private latest = 0;
   private disposed = false;
+  /** What the last frame drawn was drawn from (`render` skips its repeat). */
+  private drawn: {
+    scene: readonly SceneItem[];
+    camera: string;
+    width: number;
+    height: number;
+    dpr: number;
+    tiles: MapTileScheme;
+    text: MapTextStyle;
+  } | null = null;
+  /** Each position's point under one camera. */
+  private projected: {
+    camera: string;
+    at: Map<LatLng, { x: number; y: number }>;
+  } = { camera: "", at: new Map() };
+  /** `onScreen()`'s answer for the frame it was worked out for. */
+  private listed: {
+    of: readonly Placed[];
+    items: readonly OnScreenItem[];
+  } | null = null;
 
   constructor(
     private readonly painter: PinPainter,
@@ -112,10 +148,39 @@ export class PinLayer {
 
   render(frame: LayerFrame): void {
     const { width, height, dpr } = frame;
+    const drawn = this.drawn;
+    if (
+      drawn !== null &&
+      drawn.scene === this.scene &&
+      drawn.camera === frame.camera &&
+      drawn.width === width &&
+      drawn.height === height &&
+      drawn.dpr === dpr &&
+      drawn.tiles === frame.tiles &&
+      drawn.text === frame.text
+    ) {
+      // The same frame again (a renderer redrawing every overlay because
+      // another one was added — a hovered pin lifted into the DOM): what is
+      // on the surface is already it.
+      return;
+    }
+    // Recorded once the frame is drawn (below): a frame that throws midway
+    // is drawn again — and throws again — on its next ask.
+    this.drawn = null;
+    if (this.projected.camera !== frame.camera)
+      this.projected = { camera: frame.camera, at: new Map() };
+    const projected = this.projected.at;
     this.painter.begin(width, height, dpr);
     const placed: Placed[] = [];
     for (const item of this.scene) {
-      const at = frame.project(item.position);
+      // A pin keeps its position object across scenes: a hover's new scene
+      // projects nothing again (a vector map's projection is ~10 µs a point,
+      // several hundred points per frame).
+      let at = projected.get(item.position);
+      if (at === undefined) {
+        at = frame.project(item.position);
+        projected.set(item.position, at);
+      }
       const { mark } = item;
       const left = at.x - mark.anchor.x;
       const top = at.y - mark.anchor.y;
@@ -183,6 +248,23 @@ export class PinLayer {
       }
     }
     this.placed = placed;
+    this.drawn = {
+      scene: this.scene,
+      camera: frame.camera,
+      width,
+      height,
+      dpr,
+      tiles: frame.tiles,
+      text: frame.text,
+    };
+  }
+
+  /**
+   * The surface lost what was drawn on it (its context was lost and
+   * restored): the next frame is drawn whatever it repeats.
+   */
+  surfaceCleared(): void {
+    this.drawn = null;
   }
 
   /**
@@ -234,9 +316,25 @@ export class PinLayer {
     return this.placed.find((p) => p.item.id === id)?.box ?? null;
   }
 
-  /** Every item drawn last frame, with its box: what is on screen. */
-  onScreen(): readonly { item: SceneItem; box: HitBox }[] {
-    return this.placed;
+  /**
+   * Every item drawn last frame, with its box — what is on screen — and
+   * whether a press at the box's middle lands on it (no item stacked over it
+   * there: `hitTest` at its centre answers it). Worked out once per frame
+   * drawn, for every item together (`reachableAtCentres`).
+   */
+  onScreen(): readonly OnScreenItem[] {
+    if (this.listed?.of !== this.placed) {
+      const reachable = reachableAtCentres(this.placed.map((p) => p.box));
+      this.listed = {
+        of: this.placed,
+        items: this.placed.map(({ item, box }) => ({
+          item,
+          box,
+          reachable: reachable.has(box),
+        })),
+      };
+    }
+    return this.listed.items;
   }
 
   dispose(): void {

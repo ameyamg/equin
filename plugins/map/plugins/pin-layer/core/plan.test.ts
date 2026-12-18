@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
 import type { MapPin } from "@plugins/map/core";
-import { clusterItemId, hitTest, planPins, type PlanInput } from "./plan";
+import {
+  clusterItemId,
+  hitTest,
+  planPins,
+  reachableAtCentres,
+  type HitBox,
+  type PlanInput,
+} from "./plan";
 
 function pin(id: string, x: number, rank?: number): MapPin {
   return {
@@ -122,4 +129,29 @@ test("names: near pins with a label carry it from namesFromZoom on, far pins nev
     namesFromZoom: 16,
   });
   expect(nameOf(far, "a")).toBeUndefined();
+});
+
+test("reachableAtCentres answers what a hit test at each centre answers", () => {
+  // A seeded crowd of overlapping boxes of mixed sizes and tied z's.
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const boxes: HitBox[] = Array.from({ length: 400 }, (_, i) => ({
+    id: `p${i}`,
+    left: Math.floor(rnd() * 600) - 50,
+    top: Math.floor(rnd() * 400) - 50,
+    width: 8 + Math.floor(rnd() * 40),
+    height: 8 + Math.floor(rnd() * 30),
+    z: Math.floor(rnd() * 4),
+  }));
+  const reachable = reachableAtCentres(boxes);
+  for (const b of boxes) {
+    const hit = hitTest(boxes, b.left + b.width / 2, b.top + b.height / 2);
+    expect(reachable.has(b)).toBe(hit === b);
+  }
+  // Both kinds occur, so the comparison means something.
+  expect(reachable.size).toBeGreaterThan(0);
+  expect(reachable.size).toBeLessThan(boxes.length);
 });

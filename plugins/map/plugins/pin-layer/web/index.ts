@@ -1,7 +1,7 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 
 export { PinLayer } from "./internal/pin-layer";
-export type { LayerFrame, SceneItem } from "./internal/pin-layer";
+export type { LayerFrame, OnScreenItem, SceneItem } from "./internal/pin-layer";
 export { createCanvas2dPainter } from "./internal/painter";
 export type { PaintText, PinPainter } from "./internal/painter";
 

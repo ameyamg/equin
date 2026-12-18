@@ -539,6 +539,11 @@ function formatBox(b: Box): string {
 function snapshotObservations(): Map<Observation, Box | null> {
   const boxes = new Map<Observation, Box | null>();
   const depth = shallowestDepth(phaseDelivered ?? []);
+  // Every observation's depth from one walk of the tree they share: the
+  // observed boxes of a page sit in a few subtrees (a list's rows), so a walk
+  // per observation re-read the same ancestors once each — ~0.8 ms of every
+  // deep delivery's commit on a windowed list (Jukebox, a wheel notch).
+  const depths = new Map<Element, number>();
   for (const obs of observations) {
     if (!obs.el.isConnected) {
       // A library observer that drops a detached target without unobserving
@@ -552,7 +557,7 @@ function snapshotObservations(): Map<Observation, Box | null> {
     // The root's broadcast reaches every connected depth below it.
     boxes.set(
       obs,
-      depth > 0 && depthOf(obs.el) <= depth ? boxOf(obs.el) : null,
+      depth > 0 && depthIn(obs.el, depths) <= depth ? boxOf(obs.el) : null,
     );
   }
   return boxes;
@@ -658,6 +663,37 @@ function depthOf(el: Element): number {
     node = root instanceof ShadowRoot ? root.host : null;
   }
   return depth;
+}
+
+/**
+ * {@link depthOf}, sharing `known` — the depths found so far in this one read
+ * of the tree (never kept past it: the tree changes with every commit). The
+ * walk stops at the first ancestor already known, and every element it
+ * passed is recorded.
+ */
+function depthIn(el: Element, known: Map<Element, number>): number {
+  const path: Element[] = [];
+  let node: Element | null = el;
+  let base = 0;
+  while (node !== null && node !== document.documentElement) {
+    const at = known.get(node);
+    if (at !== undefined) {
+      base = at;
+      break;
+    }
+    path.push(node);
+    const parent: Element | null = node.parentElement;
+    if (parent !== null) {
+      node = parent;
+      continue;
+    }
+    const root = node.getRootNode();
+    node = root instanceof ShadowRoot ? root.host : null;
+  }
+  // `path` runs from `el` up: its last element is one below `base`.
+  for (let i = path.length - 1; i >= 0; i--)
+    known.set(path[i]!, base + (path.length - i));
+  return base + path.length;
 }
 
 function drain(): void {

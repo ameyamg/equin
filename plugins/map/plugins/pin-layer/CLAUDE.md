@@ -20,13 +20,24 @@ into the DOM itself. Plan and measurements:
   `z` first, a name kept only where its box overlaps no kept name and no
   other pin's mark.
 - `hitTest(boxes, x, y)` → the topmost box containing the point (ties: the one
-  drawn later).
+  drawn later). `reachableAtCentres(boxes)` → the boxes `hitTest` at their own
+  centre answers, all at once through a grid as coarse as the largest box
+  (one hit test per pin was N × N checks on every scene shown: ~2.4 ms per
+  hover with a few hundred pins).
 
 ## web — `PinLayer` and the painter seam
 
 - `new PinLayer(painter, invalidate, fail)`; `setScene(items, dpr)` with
   `SceneItem { id, position, mark, z, texts, name?, lifted }`; `render(frame)` with
-  `LayerFrame { width, height, dpr, project, tiles, text }`.
+  `LayerFrame { width, height, dpr, project, camera, tiles, text }`.
+- **A frame is drawn once.** `camera` keys what `project` depends on: a
+  position is projected once per camera (a pin keeps its position object
+  across scenes, so a hover's new scene projects nothing again), and a frame
+  whose camera, size, ratio, tiles, text style and scene equal the last one
+  drawn draws nothing — a renderer redrawing every overlay because one was
+  added (Google, when a hovered pin is lifted into the DOM) costs nothing.
+  `onScreen()` lists the last frame's items with `reachable` (a press at the
+  box's middle lands on it), worked out once per frame.
 - **A scene is swapped in whole**: it is held back until every sprite it draws
   is rasterized (`SpriteCache`: the mark's SVG decoded as an image and drawn at
   the device ratio into an `ImageBitmap`, keyed `key@dpr`, so pins that look
@@ -59,6 +70,7 @@ into the DOM itself. Plan and measurements:
     - `map.MapTextStyle`
   - Exports (types):
     - `LayerFrame`
+    - `OnScreenItem`
     - `PaintText`
     - `PinPainter`
     - `SceneItem`
@@ -86,6 +98,7 @@ into the DOM itself. Plan and measurements:
     - `hitTest`
     - `placeNames`
     - `planPins`
+    - `reachableAtCentres`
 - Cross-plugin:
   - Imported by: `map/google`
 

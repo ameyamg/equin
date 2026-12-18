@@ -358,10 +358,10 @@ export function PinCanvas({
     if (host === null || map === null) return;
     const refresh = () => {
       setOnScreen(
-        host.layer.onScreen().map(({ item, box }) => {
+        host.layer.onScreen().map(({ item, box, reachable }) => {
           const m = byId.get(item.id);
           // Where a pointer finds the pin: its box's middle — reachable when
-          // the hit test there answers this pin (not one stacked over it).
+          // a press there lands on this pin (not one stacked over it).
           const x = box.left + box.width / 2;
           const y = box.top + box.height / 2;
           return {
@@ -374,7 +374,7 @@ export function PinCanvas({
                   : `${m.pins.length} pins — zoom in`,
             x: Math.round(x),
             y: Math.round(y),
-            reachable: host.layer.hitTest(x, y)?.id === item.id,
+            reachable,
           };
         }),
       );
@@ -544,12 +544,27 @@ function createCanvasOverlay(
       width,
       height,
       dpr: window.devicePixelRatio,
+      // Everything a container pixel depends on: the camera and the box.
+      camera: [
+        center.lat(),
+        center.lng(),
+        map.getZoom(),
+        map.getHeading() ?? 0,
+        map.getTilt() ?? 0,
+        width,
+        height,
+      ].join(","),
       tiles: GOOGLE_TILES,
       text,
+      // Div pixels less the origin: the container pixel, without the
+      // container's rect Google reads on every `fromLatLngToContainerPixel`
+      // (a `getBoundingClientRect` per pin — ~2.4 ms of each repaint with a
+      // few hundred pins, three repaints per hover). The same point to
+      // 1e-11 px, wrapping included (measured over the whole world).
       project: (position: LatLng) => {
-        const p = projection.fromLatLngToContainerPixel(position);
+        const p = projection.fromLatLngToDivPixel(position);
         if (p === null) throw new Error("Map projection cannot place a pin");
-        return { x: p.x, y: p.y };
+        return { x: p.x - origin.x, y: p.y - origin.y };
       },
     });
   };
@@ -570,6 +585,13 @@ function createCanvasOverlay(
     },
     fail,
   );
+
+  // A restored context is a blank surface: the frame on it must be drawn
+  // again, though nothing it is drawn from changed.
+  canvas.addEventListener("contextrestored", () => {
+    layer.surfaceCleared();
+    schedule();
+  });
 
   const host: CanvasHost = {
     overlay,

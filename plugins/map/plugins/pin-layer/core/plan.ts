@@ -234,3 +234,55 @@ export function hitTest(
   }
   return best;
 }
+
+/**
+ * The boxes a press at their own centre lands on — `hitTest(boxes, centre)`
+ * answering the box itself, for every box at once: a pin no other is stacked
+ * over at its middle (what the map's pin list calls reachable). One hit test
+ * per box was N × N box checks on every scene shown (~2.4 ms per hover with a
+ * few hundred pins on screen); here each centre is tested only against the
+ * boxes sharing its cell of a grid as coarse as the largest box.
+ */
+export function reachableAtCentres(
+  boxes: readonly HitBox[],
+): ReadonlySet<HitBox> {
+  let cell = 1;
+  for (const b of boxes) cell = Math.max(cell, b.width, b.height);
+  const grid = new Map<string, number[]>();
+  const keyOf = (cx: number, cy: number) => `${cx},${cy}`;
+  boxes.forEach((b, i) => {
+    const x0 = Math.floor(b.left / cell);
+    const x1 = Math.floor((b.left + b.width) / cell);
+    const y0 = Math.floor(b.top / cell);
+    const y1 = Math.floor((b.top + b.height) / cell);
+    for (let cx = x0; cx <= x1; cx++)
+      for (let cy = y0; cy <= y1; cy++) {
+        const k = keyOf(cx, cy);
+        const at = grid.get(k);
+        if (at === undefined) grid.set(k, [i]);
+        else at.push(i);
+      }
+  });
+  const out = new Set<HitBox>();
+  boxes.forEach((b, i) => {
+    const x = b.left + b.width / 2;
+    const y = b.top + b.height / 2;
+    // A cell lists its boxes in the order of `boxes`, as `hitTest` walks
+    // them: its tie rule (the later box wins on equal z) is an order rule.
+    const near = grid.get(keyOf(Math.floor(x / cell), Math.floor(y / cell)));
+    let best = -1;
+    for (const j of near ?? []) {
+      const c = boxes[j]!;
+      if (
+        x >= c.left &&
+        x < c.left + c.width &&
+        y >= c.top &&
+        y < c.top + c.height &&
+        (best === -1 || c.z >= boxes[best]!.z)
+      )
+        best = j;
+    }
+    if (best === i) out.add(b);
+  });
+  return out;
+}

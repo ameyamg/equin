@@ -11,7 +11,7 @@
  * Compare per notch, never totals across runs: a loaded host moves them 2–4×.
  *
  *   ./equin run plugins/primitives/plugins/virtual-rows/e2e/wheel-cost.ts \
- *     (--path /jukebox/songs | --url http://equin.localhost:<port>/jukebox/songs) [--runs 3] [--notches 60] [--step 100] [--profile 1] [--top 30]
+ *     (--path /jukebox/songs | --url http://equin.localhost:<port>/jukebox/songs) [--runs 3] [--notches 60] [--step 100] [--gap 16] [--profile 1] [--top 30]
  */
 import type { Page } from "playwright";
 import {
@@ -40,8 +40,12 @@ const PATH = arg("path");
 const RUNS = numArg("runs", 3);
 const NOTCHES = numArg("notches", 60);
 const STEP = numArg("step", 100);
+/** ms between two notches. */
+const GAP = numArg("gap", 16);
 const PROFILE = numArg("profile", 0) === 1;
 const TOP = numArg("top", 30);
+/** Where to write the raw CPU profile (`--profile 1`), for a call-path read. */
+const PROFILE_OUT = arg("profile-out");
 const MARKER = arg("marker") ?? "[data-virtual-key]";
 const WINDOWS = numArg("windows", 0) === 1;
 const RENDERS = numArg("renders", 0) === 1 || arg("why") !== undefined;
@@ -201,7 +205,13 @@ function renderProbe(why: string[]): void {
 
 interface Probe {
   __rafGaps: number[];
-  __mut: { added: number; removed: number; touched: number };
+  __mut: {
+    added: number;
+    removed: number;
+    touched: number;
+    over: number;
+    scrollEnds: number;
+  };
   __mutStart: (sc: Element) => void;
 }
 
@@ -216,8 +226,12 @@ function probe(): void {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-  w.__mut = { added: 0, removed: 0, touched: 0 };
+  w.__mut = { added: 0, removed: 0, touched: 0, over: 0, scrollEnds: 0 };
+  // Hover changes the pointer did not make (it rests; the content moves
+  // under it) and the scroll ends: how often a scroll re-hovers per notch.
+  document.addEventListener("pointerover", () => w.__mut.over++, true);
   w.__mutStart = (sc: Element) => {
+    sc.addEventListener("scrollend", () => w.__mut.scrollEnds++);
     new MutationObserver((records) => {
       const rows = new Set<Element>();
       for (const r of records) {
@@ -449,6 +463,7 @@ await withBrowser(async (h) => {
       const w = window as unknown as Probe;
       w.__rafGaps.length = 0;
       w.__mut.added = w.__mut.removed = w.__mut.touched = 0;
+      w.__mut.over = w.__mut.scrollEnds = 0;
       const c = (window as unknown as { __renders?: Record<string, number> })
         .__renders;
       if (c) for (const k of Object.keys(c)) delete c[k];
@@ -456,7 +471,7 @@ await withBrowser(async (h) => {
     const before = await read();
     for (let i = 0; i < NOTCHES; i++) {
       await page.mouse.wheel(0, STEP);
-      await page.waitForTimeout(16);
+      await page.waitForTimeout(GAP);
     }
     const wheelMs = Date.now() - wheelStart;
     await page.waitForTimeout(400);
@@ -495,7 +510,7 @@ await withBrowser(async (h) => {
         metrics
           .map((m) => `${m.replace("Duration", "")} ${per(m).toFixed(1)}`)
           .join(", ") +
-        ` ms/notch; rows mounted ${probeOut.rows}, added ${(probeOut.mut.added / NOTCHES).toFixed(1)}/notch, removed ${(probeOut.mut.removed / NOTCHES).toFixed(1)}/notch, rows with DOM changes ${(probeOut.mut.touched / NOTCHES).toFixed(1)}/notch`,
+        ` ms/notch; rows mounted ${probeOut.rows}, added ${(probeOut.mut.added / NOTCHES).toFixed(1)}/notch, removed ${(probeOut.mut.removed / NOTCHES).toFixed(1)}/notch, rows with DOM changes ${(probeOut.mut.touched / NOTCHES).toFixed(1)}/notch; pointerover ${(probeOut.mut.over / NOTCHES).toFixed(1)}/notch, scroll ends ${(probeOut.mut.scrollEnds / NOTCHES).toFixed(1)}/notch`,
     );
     console.log(lines.at(-1));
     if (PROFILE) {
@@ -503,6 +518,11 @@ await withBrowser(async (h) => {
         profile: Profile;
       };
       summarize(profile, NOTCHES);
+      if (PROFILE_OUT !== undefined)
+        await Bun.write(
+          `${PROFILE_OUT}.${run + 1}.cpuprofile`,
+          JSON.stringify(profile),
+        );
     }
     await cdp.detach();
     await page.close();

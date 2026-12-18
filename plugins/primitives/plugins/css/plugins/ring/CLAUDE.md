@@ -30,7 +30,10 @@ Its rules cannot be broken silently (`web/internal/ring-rules.ts`):
   `ring-inset`, `ring-offset-*`, any other class — throws at render.
 - **The host is positioned.** When the ring is attached, a parent with
   `position: static` throws: the ring would span the nearest positioned
-  ancestor instead.
+  ancestor instead. Read in the after-layout phase of the frame it is
+  attached in (`dom/after-layout`), where styles are already computed — read
+  in the ref callback, it forced a style recalc per ring mounted (every
+  windowed row with a cover frame: ~1.6 ms per wheel notch on Jukebox).
 - **Its corners are the host's**, by construction (`rounded-inherit`): a host
   with no radius gets a square ring, matching its own box.
 
@@ -76,6 +79,7 @@ A ring is one of three shapes; this plugin is the second
   - Uses:
     - `primitives/css/layer.Layer`
     - `primitives/css/ui-kit.cn`
+    - `primitives/dom/after-layout.afterLayout`
   - Exports (types): `RingProps`
   - Exports (values): `Ring`
 - Cross-plugin:

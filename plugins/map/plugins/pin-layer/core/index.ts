@@ -2,6 +2,7 @@ export {
   clusterItemId,
   hitTest,
   planPins,
+  reachableAtCentres,
   type HitBox,
   type PlanInput,
   type PlannedItem,
