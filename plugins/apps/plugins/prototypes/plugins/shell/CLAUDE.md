@@ -31,7 +31,6 @@ documented with the mockup variable it is.
     - `apps-core.Apps`
     - `layouts/full-pane.FullPane`
     - `primitives/app-shell.AppShellLayout`
-    - `primitives/css/scroll.OwnScrollersBelow`
     - `ui/theme-engine.ThemeEngine`
 - Core:
   - Uses:

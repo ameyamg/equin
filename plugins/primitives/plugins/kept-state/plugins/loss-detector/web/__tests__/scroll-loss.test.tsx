@@ -127,6 +127,9 @@ describe("watchScrollLoss", () => {
     const losses: ScrollLoss[] = [];
     const stop = watchScrollLoss((loss) => losses.push(loss));
 
+    // The reader's wheel: a <Scroll> is owned, and its owner puts back a
+    // scroll no reader input explains.
+    el.dispatchEvent(new WheelEvent("wheel", { deltaY: 600 }));
     el.scrollTop = 600;
     el.dispatchEvent(new Event("scroll"));
     vi.advanceTimersByTime(100);
@@ -136,6 +139,7 @@ describe("watchScrollLoss", () => {
     vi.advanceTimersByTime(1000);
     expect(losses.map((l) => l.offset)).toEqual(["top 600 of 4000"]);
 
+    el.dispatchEvent(new WheelEvent("wheel", { deltaY: 300 }));
     el.scrollTop = 900;
     el.dispatchEvent(new Event("scroll"));
     vi.advanceTimersByTime(1000);

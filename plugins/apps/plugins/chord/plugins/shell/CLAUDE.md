@@ -31,7 +31,6 @@ The Chord app's identity and frame.
     - `music/chord-box.chordColour`
     - `primitives/app-shell.AppShellLayout`
     - `primitives/css/rigid.rigidClass`
-    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/css/ui-kit.cn`
     - `ui/theme-engine.ThemeEngine`
 - Core:

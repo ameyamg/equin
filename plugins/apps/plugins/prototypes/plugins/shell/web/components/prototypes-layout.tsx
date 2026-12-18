@@ -1,4 +1,3 @@
-import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { FullPane } from "@plugins/layouts/plugins/full-pane/web";
 import { AppShellLayout } from "@plugins/primitives/plugins/app-shell/web";
 
@@ -10,10 +9,8 @@ import { AppShellLayout } from "@plugins/primitives/plugins/app-shell/web";
  */
 export function PrototypesLayout() {
   return (
-    <OwnScrollersBelow>
-      <AppShellLayout>
-        <FullPane />
-      </AppShellLayout>
-    </OwnScrollersBelow>
+    <AppShellLayout>
+      <FullPane />
+    </AppShellLayout>
   );
 }

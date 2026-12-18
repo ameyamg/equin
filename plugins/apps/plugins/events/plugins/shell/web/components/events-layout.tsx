@@ -1,4 +1,3 @@
-import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { MillerColumns } from "@plugins/layouts/plugins/miller/web";
 import { AppShellLayout } from "@plugins/primitives/plugins/app-shell/web";
 import { Events } from "../slots";
@@ -15,10 +14,8 @@ import { Events } from "../slots";
  */
 export function EventsLayout() {
   return (
-    <OwnScrollersBelow>
-      <AppShellLayout sidebarSlot={Events.Sidebar}>
-        <MillerColumns />
-      </AppShellLayout>
-    </OwnScrollersBelow>
+    <AppShellLayout sidebarSlot={Events.Sidebar}>
+      <MillerColumns />
+    </AppShellLayout>
   );
 }

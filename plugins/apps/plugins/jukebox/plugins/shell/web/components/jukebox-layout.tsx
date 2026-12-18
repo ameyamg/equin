@@ -1,4 +1,3 @@
-import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { FullPane } from "@plugins/layouts/plugins/full-pane/web";
 import { AppShellLayout } from "@plugins/primitives/plugins/app-shell/web";
 import { JukeboxShell } from "../slots";
@@ -11,13 +10,11 @@ import { JukeboxShell } from "../slots";
  */
 export function JukeboxLayout() {
   return (
-    <OwnScrollersBelow>
-      <AppShellLayout
-        sidebarSlot={JukeboxShell.Sidebar}
-        bottomBarSlot={JukeboxShell.BottomBar}
-      >
-        <FullPane />
-      </AppShellLayout>
-    </OwnScrollersBelow>
+    <AppShellLayout
+      sidebarSlot={JukeboxShell.Sidebar}
+      bottomBarSlot={JukeboxShell.BottomBar}
+    >
+      <FullPane />
+    </AppShellLayout>
   );
 }

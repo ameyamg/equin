@@ -723,7 +723,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `shell.Shell`
               - `ui/logo.Logo`
               - `ui/theme-engine.ThemeEngine`
@@ -1097,7 +1096,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/fill.Fill`
               - `primitives/css/line.Line`
               - `primitives/css/rigid.rigidClass`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/spacing.Stack`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.ControlSizeProvider`
@@ -1581,7 +1579,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `music/chord-box.chordColour`
               - `primitives/app-shell.AppShellLayout`
               - `primitives/css/rigid.rigidClass`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/ui-kit.cn`
               - `ui/theme-engine.ThemeEngine`
           - Core:
@@ -2049,7 +2046,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
             - Exports (values): `DebugApp`
           - Core:
@@ -4425,7 +4421,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
               - `ui/theme-engine.ThemeEngine`
             - Exports (values): `Deploy`
@@ -6625,7 +6620,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
               - `primitives/css/center.Center`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/pane.defineRoute`
@@ -7402,7 +7396,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
               - `ui/icons.Icon`
               - `ui/theme-engine.ThemeEngine`
@@ -8284,7 +8277,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/coords.pct`
               - `primitives/css/coords.Placed`
               - `primitives/css/rigid.rigidClass`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/ui-kit.cn`
               - `ui/theme-engine.ThemeEngine`
           - Core:
@@ -8498,7 +8490,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
               - `primitives/css/column.Column`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/pane.Pane`
@@ -8773,7 +8764,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `ui/theme-engine.ThemeEngine`
           - Core:
             - Uses:
@@ -9131,7 +9121,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/full-pane.FullPane`
               - `layouts/miller.PaneOverlayHost`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `ui/theme-engine.ThemeEngine`
           - Core:
             - Uses:
@@ -9851,7 +9840,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
             - Exports (values): `JukeboxShell`
           - Core:
@@ -9940,7 +9928,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/keyboard-party/party.PartySettingsSheet`
               - `apps/keyboard-party/party.PartyStage`
               - `layouts/miller.PaneOverlayHost`
-              - `primitives/css/scroll.OwnScrollersBelow`
           - Core:
             - Uses:
               - `primitives/pane.defineApp`
@@ -11138,7 +11125,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/compose.ComposeSurface`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
               - `primitives/slot-render.defineWrapperSlot`
               - `ui/theme-engine.ThemeEngine`
@@ -12392,7 +12378,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/app-shell.SidebarStrip`
               - `primitives/css/center.Center`
               - `primitives/css/row.Row`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.cn`
               - `primitives/loading.Loading`
@@ -13103,7 +13088,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/ui-kit.cn`
               - `ui/theme-engine.ThemeEngine`
           - Core:
@@ -13833,7 +13817,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
             - Exports (values): `Studio`
           - Core:
@@ -13990,7 +13973,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Pane.Register` "projects-debug"
               - `Pane.Register` "projects-home"
               - `DebugApp.Sidebar` "Projects"
-            - Uses: 27 symbols — full list in [`plugins/apps/plugins/projects/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/projects/plugins/shell/REFERENCE.md)
+            - Uses: 26 symbols — full list in [`plugins/apps/plugins/projects/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/projects/plugins/shell/REFERENCE.md)
               - `primitives/pane` ×4
               - `network/live/live-state` ×3
               - `primitives/data-view` ×3
@@ -14001,7 +13984,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.useLive`
               - `primitives/app-shell.AppShellLayout`
               - `primitives/css/placeholder.Placeholder`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/spacing.Stack`
               - `primitives/css/surface-parts.Part`
               - `primitives/css/text.Text`
@@ -14781,7 +14763,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `ui/theme-engine.ThemeEngine`
           - Core:
             - Uses:
@@ -15039,7 +15020,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
             - Exports (values): `Settings`
           - Core:
@@ -17197,7 +17177,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/sonata/player.SonataPlayerScope`
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/detail-sections.defineDetailSections`
               - `primitives/detail-sections.DetailSection`
               - `primitives/scope/surface-id.useSurfaceTabId`
@@ -19382,7 +19361,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ThemeEngine.Theme` "equin"
               - `ThemeEngine.SubTheme` "equin document"
               - `ThemeEngine.SubTheme` "equin page heading"
-            - Uses: 40 symbols — full list in [`plugins/apps/plugins/website/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/website/plugins/shell/REFERENCE.md)
+            - Uses: 39 symbols — full list in [`plugins/apps/plugins/website/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/website/plugins/shell/REFERENCE.md)
               - `primitives/pane` ×7
               - `primitives/action-presentation/action-form` ×3
               - `primitives/css/spacing` ×3
@@ -19398,7 +19377,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/coords.Placed`
               - `primitives/css/fill.Fill`
               - `primitives/css/inline.Inline`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/theme-boundary.Theme`
               - `primitives/dom/auto-scroll.findScrollParent`
               - `primitives/dom/page-styles.usePageStylesApplied`
@@ -22830,7 +22808,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `BrowserExtension.Section` "Header" → `CompanionHeader`
           - `BrowserExtension.Section` "Page actions" → `PageActionsSection`
           - `BrowserExtension.Section` "Footer" → `ExtensionFooter`
-        - Uses: 28 symbols — full list in [`plugins/companions/plugins/browser-extension/REFERENCE.md`](../plugins/companions/plugins/browser-extension/REFERENCE.md)
+        - Uses: 27 symbols — full list in [`plugins/companions/plugins/browser-extension/REFERENCE.md`](../plugins/companions/plugins/browser-extension/REFERENCE.md)
           - `companions/panel` ×5
           - `primitives/slot-render` ×3
           - `apps-core.Apps`
@@ -22840,7 +22818,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/center.Center`
           - `primitives/css/line.Line`
           - `primitives/css/row.Row`
-          - `primitives/css/scroll.OwnScrollersBelow`
           - `primitives/css/spacing.Stack`
           - `primitives/css/spinner.Spinner`
           - `primitives/css/surface.Surface`
@@ -23084,7 +23061,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConfigV2.WebRegister` "recorder"
               - `BrowserExtension.Section` "Record" → `RecordSection`
               - `Apps.App` "Recorder relay" → `RecorderRelayPage`
-            - Uses: 34 symbols — full list in [`plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md`](../plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md)
+            - Uses: 33 symbols — full list in [`plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md`](../plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md)
               - `primitives/css/ui-kit` ×6
               - `companions/browser-extension` ×4
               - `infra/endpoints` ×3
@@ -23098,7 +23075,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/line.Line`
               - `primitives/css/ring.Ring`
               - `primitives/css/row.Row`
-              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/spacing.Stack`
               - `primitives/css/spinner.Spinner`
               - `primitives/css/text.Text`
@@ -23205,7 +23181,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `companions/panel.CompanionFooter`
           - `companions/panel.CompanionHeader`
           - `companions/panel.CompanionPanel`
-          - `primitives/css/scroll.OwnScrollersBelow`
           - `primitives/loading.Loading`
           - `primitives/log-channels.clientLog`
           - `primitives/slot-render.defineMountSlot`
@@ -55491,7 +55466,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withDeadline`
     - **`error-subject`** — What an error is about, carried by the error: SubjectError (a shared throw site — the migration runner, the trigger installer — names the one subject it failed for), errorSubject(err) (the subjects along the cause chain plus the innermost class code, ENOENT / SQLSTATE) and crashFieldsOf(err, scope?) — the errorType / stack / scope every crash filer derives from an error, and normalizeMessage(message) — a message as an identity (ids, hashes and numbers stripped), shared by every kind and subject keyed on a failure's text, so a shared throw site's failures land on one report row per cause instead of one for all. Enforced by error-subject/crash-fields-of.
       - Cross-plugin:
-        - Imported by: 43 plugins — full list in [`plugins/packages/plugins/error-subject/REFERENCE.md`](../plugins/packages/plugins/error-subject/REFERENCE.md)
+        - Imported by: 44 plugins — full list in [`plugins/packages/plugins/error-subject/REFERENCE.md`](../plugins/packages/plugins/error-subject/REFERENCE.md)
           - `infra` ×9
           - `apps` ×7
           - `database` ×6
@@ -55502,6 +55477,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network` ×2
           - `companions/browser-extension/recorder`
           - `integrations/github-events`
+          - `primitives/dom/auto-scroll`
           - `tasks/tasks-core`
       - Exemptions:
         - Exempts itself from: `error-subject/crash-fields-of` — `core/internal/error-subject.ts` (sanctioned)
@@ -63576,7 +63552,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `defineScriptVar`
               - `defineScriptVarFamily`
-        - **`scroll`** — Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role. <Scroll own> (or every Scroll under OwnScrollersBelow) is owned by auto-scroll's scroll owner — opt-in while the owner rolls out. A press on a scrollbar never moves the focus (ScrollbarPressKeepsFocus, once per page: an input beside a list keeps the typing through a thumb drag), and a vertical Scroll takes the focus on a press only while a focusable box around it (a popup) would take it instead.
+        - **`scroll`** — Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role. A vertical <Scroll> is owned by auto-scroll's scroll owner, unless declared unowned (its unowned prop, a reason from a closed set). A press on a scrollbar never moves the focus (ScrollbarPressKeepsFocus, once per page: an input beside a list keeps the typing through a thumb drag), and a vertical Scroll takes the focus on a press only while a focusable box around it (a popup) would take it instead.
           - Web:
             - Contributes: `Core.Root` → `ScrollbarPressKeepsFocus`
             - Uses:
@@ -63593,20 +63569,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ScrollProps`
               - `SidewaysMark`
             - Exports (values):
-              - `OwnScrollersBelow`
               - `Scroll`
               - `scrollClasses`
               - `useScrollsSideways`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --space-sm`
-            - Imported by: 141 plugins — full list in [`plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md)
-              - `apps` ×55
+            - Imported by: 116 plugins — full list in [`plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md)
+              - `apps` ×33
               - `conversations` ×31
               - `primitives` ×19
               - `debug` ×9
-              - `companions` ×5
               - `page` ×5
               - `build` ×2
+              - `companions` ×2
               - `config_v2` ×2
               - `infra` ×2
               - `plugin-meta` ×2
@@ -66301,11 +66276,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `AudioContextError`
               - `openAudioContext`
-        - **`auto-scroll`** — The scroll-owning primitive: the one sanctioned home for driving a scroll container. The scroll owner (opt-in while the compensators below are migrated: <Scroll own> renders OwnedScrollRoom, else useScrollOwner(el)): one writer per scroller — its position is state (start / end / anchor / offset) that only reader input and declared navigations change, reconciled once per frame after layout against the anchor's wanted top (what the reader pressed does not move), its end room a first-child marker raised before the write and lowered only by reader scroll, the browser's scroll anchoring off only while it holds a claim; scrollOwnerOf(el) → reveal / actOn / locate / follow / restore, declareLayoutMotion(box) for a tween no event announces, and every compensator throws ScrollOwnedError on an owned scroller, holdScrollRoom included (the fold clock declares its motion instead). Stick-to-bottom streaming (useStickyScroll: the scroll owner's end mode on a <Scroll own>, content growing in an animation followed frame by frame as the owner follows any layout motion; its JumpToBottomButton is the jump-button child, drawn with ui-kit, which this plugin never imports so ui-kit's own scrollers can be owned), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (restoreScrollOffset from a caller's own snapshot; its top on an unowned scroller only — a horizontal { left } (miller's row) is a navigation-class writer and stays), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom, on a scroller not owned yet — a rollout stopgap: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over; on an owned scroller handed to the owner's offset mode) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame), and the pressed-element watch (PressedWatch: every press in a [data-scroller] watched until its motion settles, the element moving in its scroller with no reader scroll input emitted with a per-frame trace into pressedMovedSink).
+        - **`auto-scroll`** — The scroll-owning primitive: the one sanctioned home for driving a scroll container. The scroll owner (every vertical <Scroll> renders OwnedScrollRoom unless declared unowned (its unowned prop, a reason from a closed set); a scroller not drawn by <Scroll> calls useScrollOwner or is declared with unownedScroller): one writer per scroller — its position is state (start / end / anchor / offset) that only reader input and declared navigations change, reconciled once per frame after layout against the anchor's wanted top (what the reader pressed does not move), its end room a first-child marker raised before the write and lowered only by reader scroll, the browser's scroll anchoring off only while it holds a claim; scrollOwnerOf(el) → reveal / actOn / locate / follow / restore, declareLayoutMotion(box) for a tween no event announces, and every compensator throws ScrollOwnedError on an owned scroller, holdScrollRoom included (the fold clock declares its motion instead). Stick-to-bottom streaming (useStickyScroll: the scroll owner's end mode on a <Scroll own>, content growing in an animation followed frame by frame as the owner follows any layout motion; its JumpToBottomButton is the jump-button child, drawn with ui-kit, which this plugin never imports so ui-kit's own scrollers can be owned), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (restoreScrollOffset from a caller's own snapshot; its top on an unowned scroller only — a horizontal { left } (miller's row) is a navigation-class writer and stays), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom, on a scroller not owned yet — a rollout stopgap: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over; on an owned scroller handed to the owner's offset mode) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame), and the pressed-element watch (PressedWatch: every press in a [data-scroller] watched until its motion settles, the element moving in its scroller with no reader scroll input emitted with a per-frame trace into pressedMovedSink), and the unowned-scroller watch (UnownedScrollWatch: a vertical scroller that moves while neither owned nor declared unowned is reported once, an UnownedScrollerError through reportError).
           - Web:
             - Contributes:
               - `Core.Root` → `BrowserHoldRelease`
               - `Core.Root` → `PressedWatch`
+              - `Core.Root` → `UnownedScrollWatch`
             - Uses:
               - `primitives/dom/after-layout.afterLayout`
               - `primitives/dom/after-layout.MutationChanges`

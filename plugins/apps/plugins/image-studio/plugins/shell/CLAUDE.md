@@ -15,7 +15,6 @@ The app (`imageStudioApp`, `/images`, dark by default) and its frame: no sidebar
     - `apps-core.Apps`
     - `layouts/full-pane.FullPane`
     - `primitives/app-shell.AppShellLayout`
-    - `primitives/css/scroll.OwnScrollersBelow`
     - `ui/theme-engine.ThemeEngine`
 - Core:
   - Uses:

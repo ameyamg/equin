@@ -23,7 +23,6 @@
     - `primitives/app-shell.SidebarStrip`
     - `primitives/css/center.Center`
     - `primitives/css/row.Row`
-    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.cn`
     - `primitives/loading.Loading`

@@ -1,4 +1,3 @@
-import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { CompanionPanel } from "@plugins/companions/plugins/panel/web";
 import { MenuBar } from "../slots";
 import { useNativeHost } from "../native-host";
@@ -27,23 +26,17 @@ export function MenuBarPanel() {
   const setPanelHeight = present?.setPanelHeight ?? null;
   const setAttention = present?.setAttention ?? null;
   return (
-    <OwnScrollersBelow>
-      <CompanionPanel
-        sections={MenuBar.Section}
-        style={
-          material === null
-            ? undefined
-            : { borderRadius: material.cornerRadius }
-        }
-        onContentHeight={
-          setPanelHeight === null ? null : (px) => void setPanelHeight(px)
-        }
-        onAttention={
-          setAttention === null ? null : (on) => void setAttention(on)
-        }
-      >
-        <MenuBar.Mount.Mount />
-      </CompanionPanel>
-    </OwnScrollersBelow>
+    <CompanionPanel
+      sections={MenuBar.Section}
+      style={
+        material === null ? undefined : { borderRadius: material.cornerRadius }
+      }
+      onContentHeight={
+        setPanelHeight === null ? null : (px) => void setPanelHeight(px)
+      }
+      onAttention={setAttention === null ? null : (on) => void setAttention(on)}
+    >
+      <MenuBar.Mount.Mount />
+    </CompanionPanel>
   );
 }

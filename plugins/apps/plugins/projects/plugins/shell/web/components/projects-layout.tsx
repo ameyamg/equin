@@ -1,4 +1,3 @@
-import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import type { ReactNode } from "react";
 import { appFamilyMembers } from "@plugins/apps-core/core";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
@@ -27,7 +26,7 @@ const debugIcon = symbol("bug-report");
  * project app's page is the family's members index (`projectAppPane`), the
  * host's bare root its own index (`projectsHomePane`).
  */
-function ProjectsLayoutBody() {
+export function ProjectsLayout() {
   return (
     <AppShellLayout>
       <FullPane />
@@ -156,14 +155,4 @@ function DebugPageLink({ project }: { project: string }) {
 /** A state in place of the page's whole body. */
 function StandIn({ children }: { children: ReactNode }) {
   return <Part.StandIn>{children}</Part.StandIn>;
-}
-
-/** ProjectsLayout, every scroller in it owned by the scroll owner (stage 2d; goes
- * when the default flips, task-1797538775-gp8lt5). */
-export function ProjectsLayout() {
-  return (
-    <OwnScrollersBelow>
-      <ProjectsLayoutBody />
-    </OwnScrollersBelow>
-  );
 }

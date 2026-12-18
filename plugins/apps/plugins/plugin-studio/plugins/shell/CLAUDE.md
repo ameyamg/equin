@@ -21,7 +21,6 @@ App shell for Studio. Registers the /studio app entry and defines Studio.Sidebar
     - `apps-core.Apps`
     - `layouts/miller.MillerColumns`
     - `primitives/app-shell.AppShellLayout`
-    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/slot-render.defineRenderSlot`
   - Exports (values): `Studio`
 - Core:

@@ -1,4 +1,3 @@
-import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { AppShellLayout } from "@plugins/primitives/plugins/app-shell/web";
 import { MillerColumns } from "@plugins/layouts/plugins/miller/web";
 import { Deploy } from "../slots";
@@ -11,10 +10,8 @@ import { Deploy } from "../slots";
  */
 export function DeployLayout() {
   return (
-    <OwnScrollersBelow>
-      <AppShellLayout sidebarSlot={Deploy.Sidebar}>
-        <MillerColumns />
-      </AppShellLayout>
-    </OwnScrollersBelow>
+    <AppShellLayout sidebarSlot={Deploy.Sidebar}>
+      <MillerColumns />
+    </AppShellLayout>
   );
 }

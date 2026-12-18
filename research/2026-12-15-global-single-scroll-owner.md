@@ -604,6 +604,47 @@ on every streamed mutation though it cannot scroll: a cost to drop at stage 3
 when every pane body is owned (skip the look while the scroller has no
 overflow and sits at 0).
 
+### P3 final: owned is the default
+
+- **A vertical `<Scroll>` is owned unless declared unowned.** `own` is no
+  longer read for an owned answer: `own={false}` alone throws (a vertical
+  scroller the owner does not serve says why, `unowned={{ why }}`); with
+  `unowned` it stays unowned. A sideways scroller (`axis="x"`) is never owned.
+- **The per-app `OwnScrollersBelow` providers came out** (P3a, P3b: every app
+  root, the website's pages, the companions' panels, the relay page), and the
+  context with them. What they did not reach is now owned too: the global
+  chrome (popovers' own `<Scroll>`s, the health report, notifications), the
+  desktop mode's windows and launcher. Checked in a browser on this build:
+  `/desktop` with a Files window and the launcher open (5 scrollers, all
+  owned), the health report popover (4, all owned), no console error.
+- **A raw scroller is reported** (`UnownedScrollWatch`, auto-scroll's
+  `Core.Root`): a vertical scroller with neither mark that moves is an
+  `UnownedScrollerError` through `reportError`, once per element. No build
+  step sees a raw `overflow: auto` box in a stylesheet or a library's DOM;
+  this is the loud runtime rung for them (`Compensates for`: the box has no
+  API to declare itself through). Not seen: shadow roots, frames, the
+  document, form controls.
+- **Final inventory**: every vertical scroller is owned, or one of the nine
+  declarations in auto-scroll's CLAUDE.md table (`auto-scroll:unowned-listed`
+  holds the table to the code): `third-party-writer` ×1 (ui-kit's Select
+  list), `never-scrolls` ×1 (an overlay DataView's backdrop),
+  `library-owns-children` ×1 (the text editor's root), `figure` ×1 (the
+  story's figures, in a shadow root), `test-control` ×5 (unowned baselines;
+  masonry/live's goes at stage 3).
+
+What stage 3 (task-1797538775-gp8lt5) must know:
+
+- `own` / `ownScroll` / `own` on the wrappers (`Column`, `PaneScroll`,
+  `PaneChrome`, `Part.Panel`, `WebsiteChrome`) still exist and are now
+  no-ops but for `false`; they go with the compensators.
+- The compensators are dead on every owned scroller; their remaining live
+  callers are the declared unowned scrollers (masonry/live's baseline,
+  `holdScrollRoom` under a declared one).
+- An owned box that never scrolls still reconciles on every mutation inside
+  it (P3b's measure, ~0.16 ms a frame for two owners around a streaming
+  transcript): skip the look while it has no overflow and sits at 0.
+- Touch and momentum on a real phone were not verified by an agent.
+
 ## Risks
 
 - **A missed trigger is silent drift.** Why phase 1 keeps the browser's

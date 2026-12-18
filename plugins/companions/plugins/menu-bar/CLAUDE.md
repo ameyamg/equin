@@ -320,7 +320,6 @@ helper build and reloads the tray onto it
     - `companions/panel.CompanionFooter`
     - `companions/panel.CompanionHeader`
     - `companions/panel.CompanionPanel`
-    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/loading.Loading`
     - `primitives/log-channels.clientLog`
     - `primitives/slot-render.defineMountSlot`

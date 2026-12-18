@@ -187,17 +187,19 @@ whether Chrome moves the focus then.
   scroller the focus (above). Default true.
 - **`own`** — `y` / `both`: auto-scroll's scroll owner owns the scroller
   (`OwnedScrollRoom` rendered as its first child): one writer of its
-  offset, what the reader pressed does not move. Default: true under
-  `OwnScrollersBelow`, else false. Required by `useStickyScroll` (the
-  follower is the owner's end mode). Kept across a reload like any
-  `<Scroll>`: the keep hands the saved offset to the owner (its offset
-  mode). Opt-in while the owner rolls out (`Compensates for: rollout`,
-  plan task 11 drops it); see auto-scroll's CLAUDE.md, "The scroll owner".
+  offset, what the reader pressed does not move. **Default: owned** (task
+  11, stage 2d) — leave it unset. `false` only beside `unowned` (it throws
+  alone: an unowned vertical scroller says why). Required by
+  `useStickyScroll` (the follower is the owner's end mode). Kept across a
+  reload like any `<Scroll>`: the keep hands the saved offset to the owner
+  (its offset mode). The prop goes with the old compensators at stage 3
+  (`Compensates for: rollout`, task-1797538775-gp8lt5); see auto-scroll's
+  CLAUDE.md, "The scroll owner".
 - **`unowned`** — `y` / `both`: `{ why, task? }`, the scroller is declared
   NOT owned by the scroll owner, for a reason from a closed set (auto-scroll's
   owned-mark `UNOWNED_REASONS`: a third-party writer, a box that never
-  scrolls, content that draws its own scroll, an e2e control). Wins over
-  `OwnScrollersBelow`; with `own` or on `axis="x"` it throws. Every
+  scrolls, content that draws its own scroll, an e2e control). The one way
+  a vertical `<Scroll>` is not owned; with `own` or on `axis="x"` it throws. Every
   declaration is listed in auto-scroll's CLAUDE.md, "Declared unowned
   scrollers" (`./equin check auto-scroll:unowned-listed`).
 - **`as`** — host element. Default `div`. **`className`** composes last.
@@ -206,7 +208,7 @@ whether Chrome moves the focus then.
 
 ## Plugin reference
 
-- Description: Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role. <Scroll own> (or every Scroll under OwnScrollersBelow) is owned by auto-scroll's scroll owner — opt-in while the owner rolls out. A press on a scrollbar never moves the focus (ScrollbarPressKeepsFocus, once per page: an input beside a list keeps the typing through a thumb drag), and a vertical Scroll takes the focus on a press only while a focusable box around it (a popup) would take it instead.
+- Description: Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role. A vertical <Scroll> is owned by auto-scroll's scroll owner, unless declared unowned (its unowned prop, a reason from a closed set). A press on a scrollbar never moves the focus (ScrollbarPressKeepsFocus, once per page: an input beside a list keeps the typing through a thumb drag), and a vertical Scroll takes the focus on a press only while a focusable box around it (a popup) would take it instead.
 - Web:
   - Contributes: `Core.Root` → `ScrollbarPressKeepsFocus`
   - Uses:
@@ -223,20 +225,19 @@ whether Chrome moves the focus then.
     - `ScrollProps`
     - `SidewaysMark`
   - Exports (values):
-    - `OwnScrollersBelow`
     - `Scroll`
     - `scrollClasses`
     - `useScrollsSideways`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/density --space-sm`
-  - Imported by: 141 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×55
+  - Imported by: 116 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×33
     - `conversations` ×31
     - `primitives` ×19
     - `debug` ×9
-    - `companions` ×5
     - `page` ×5
     - `build` ×2
+    - `companions` ×2
     - `config_v2` ×2
     - `infra` ×2
     - `plugin-meta` ×2

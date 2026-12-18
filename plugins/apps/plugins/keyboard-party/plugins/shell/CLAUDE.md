@@ -15,7 +15,6 @@
     - `apps/keyboard-party/party.PartySettingsSheet`
     - `apps/keyboard-party/party.PartyStage`
     - `layouts/miller.PaneOverlayHost`
-    - `primitives/css/scroll.OwnScrollersBelow`
 - Core:
   - Uses:
     - `primitives/pane.defineApp`

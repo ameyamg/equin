@@ -1,4 +1,3 @@
-import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { Bar } from "@plugins/primitives/plugins/bar/web";
 import { AppShellBrand } from "@plugins/primitives/plugins/app-shell/web";
 import {
@@ -110,21 +109,11 @@ function BrowserInner() {
  * from the saved tab set); the store is consumed only inside `<BrowserInner/>` (a Provider host cannot read its own
  * store in its body).
  */
-function BrowserLayoutBody() {
+export function BrowserLayout() {
   const saved = useSavedTabs();
   return (
     <BrowserTabsStore.Provider initial={() => initialBrowserTabs(saved)}>
       <BrowserInner />
     </BrowserTabsStore.Provider>
-  );
-}
-
-/** BrowserLayout, every scroller in it owned by the scroll owner (stage 2d; goes
- * when the default flips, task-1797538775-gp8lt5). */
-export function BrowserLayout() {
-  return (
-    <OwnScrollersBelow>
-      <BrowserLayoutBody />
-    </OwnScrollersBelow>
   );
 }

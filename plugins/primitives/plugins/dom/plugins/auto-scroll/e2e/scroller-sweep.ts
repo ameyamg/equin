@@ -2,13 +2,14 @@
  * Every vertical scroller of every app: owned by the scroll owner, declared
  * unowned, or neither — and no app throws for it.
  *
- * Why: the owner became the default app by app (task 11, stage 2d:
- * `OwnScrollersBelow` at each app's root), then for every `<Scroll>`. A
+ * Why: the owner became the default app by app (task 11, stage 2d: a
+ * provider at each app's root), then for every vertical `<Scroll>`. A
  * scroller the owner cannot serve throws at attach (a grid scroller, a
  * declared one, a compensator on an owned scroller), so each app is opened
  * and its errors read; and a vertical scroller that neither the owner owns
  * nor anything declares (`data-scroll-unowned`) is listed — a raw
- * `overflow: auto` box, or a `<Scroll>` outside every provider.
+ * `overflow: auto` box no `<Scroll>` draws (the reader scrolling one reports
+ * an `UnownedScrollerError`; this lists it before anyone scrolls).
  *
  * For each app's root path: the page's errors (any error fails), then every
  * element whose `overflow-y` scrolls, in the document and in open shadow

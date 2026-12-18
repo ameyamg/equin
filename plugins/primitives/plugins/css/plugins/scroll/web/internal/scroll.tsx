@@ -16,14 +16,7 @@ import {
 import { isPhysicalTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import type { ScrollSite } from "../../core";
 import { useInPopupSurface } from "@plugins/primitives/plugins/overlay/plugins/popup-open/web";
-import {
-  createContext,
-  useContext,
-  useMemo,
-  type ReactNode,
-  type Ref,
-  type RefCallback,
-} from "react";
+import { useMemo, type Ref, type RefCallback } from "react";
 import type React from "react";
 import { pressOnScrollbar } from "./scrollbar-press";
 import "./scroll.css";
@@ -206,20 +199,20 @@ export interface ScrollProps extends React.HTMLAttributes<HTMLElement> {
   /**
    * `y` / `both`: the scroll owner owns this scroller (auto-scroll's
    * `OwnedScrollRoom`, its first child): one writer of its offset, what the
-   * reader pressed does not move. Default: what `OwnScrollersBelow` says,
-   * else false. Kept across a reload like any `<Scroll>`: the keep hands the
-   * saved offset to the owner (its offset mode).
+   * reader pressed does not move. Default: owned (task 11, stage 2d). Kept
+   * across a reload like any `<Scroll>`: the keep hands the saved offset to
+   * the owner (its offset mode). `false` only beside `unowned`: a scroller
+   * the owner does not own says why.
    *
-   * Compensates for: rollout — every scroller is owned once the old
-   * compensators are gone (plan task 11); this prop goes then
-   * (task-1797374152-yska1m).
+   * Compensates for: rollout — the old compensators still exist; this prop
+   * goes with them at stage 3 (task-1797538775-gp8lt5).
    */
   own?: boolean;
   /**
    * `y` / `both`: this scroller is declared NOT owned by the scroll owner,
    * for a reason from the closed set (`UNOWNED_REASONS`, auto-scroll's
-   * owned-mark): `unowned={{ why: "test-control" }}`. It wins over
-   * `OwnScrollersBelow`; with `own` it throws. Stamps
+   * owned-mark): `unowned={{ why: "test-control" }}`. The one way a vertical
+   * `<Scroll>` is not owned; with `own` it throws. Stamps
    * `data-scroll-unowned`, and every declaration is listed in auto-scroll's
    * CLAUDE.md (`./equin check auto-scroll:unowned-listed`).
    */
@@ -231,24 +224,6 @@ export interface ScrollProps extends React.HTMLAttributes<HTMLElement> {
    * on an element inside it.
    */
   dangerouslySetInnerHTML?: never;
-}
-
-const OwnScrollers = createContext(false);
-
-/**
- * Every `<Scroll>` below is owned unless it says `own={false}` — for a
- * surface whose scrollers are drawn by code that must not change while the
- * owner is opt-in (an exhibit trying the owner on a real reader).
- *
- * Compensates for: rollout — goes with `own` (plan task 11,
- * task-1797374152-yska1m).
- */
-export function OwnScrollersBelow({
-  children,
-}: {
-  children: ReactNode;
-}): ReactNode {
-  return <OwnScrollers.Provider value={true}>{children}</OwnScrollers.Provider>;
 }
 
 /** Marks a `tabindex` this primitive wrote for a press, to take it back. */
@@ -392,7 +367,6 @@ export function Scroll({
   ...rest
 }: ScrollProps) {
   const bleeds = bleed && axis === "x";
-  const ownBelow = useContext(OwnScrollers);
   if (own === true && axis === "x")
     throw new Error(
       '<Scroll own axis="x">: the scroll owner owns a vertical offset only',
@@ -403,8 +377,15 @@ export function Scroll({
         ? "<Scroll own unowned>: a scroller is owned or declared unowned, not both"
         : '<Scroll unowned axis="x">: the scroll owner owns a vertical offset only — a sideways scroller needs no declaration',
     );
-  // Under OwnScrollersBelow, a sideways scroller (a wide table) stays unowned.
-  const owned = unowned === undefined && (own ?? ownBelow) && axis !== "x";
+  // No flaw: `own` goes at stage 3; until then `false` is spelled only
+  // beside the declaration that says why (an e2e baseline passes both).
+  if (own === false && unowned === undefined && axis !== "x")
+    throw new Error(
+      "<Scroll own={false}>: a vertical scroller the scroll owner does not own is declared — its `unowned` prop, a reason from auto-scroll's UNOWNED_REASONS",
+    );
+  // A sideways scroller (a wide table) is never owned: the owner keeps a
+  // vertical offset.
+  const owned = unowned === undefined && axis !== "x";
   // Owned or not, kept the same way: on an owned scroller the keep hands
   // the saved offset to the owner (its offset mode).
   const { name, instances, transientReason } = keptName(

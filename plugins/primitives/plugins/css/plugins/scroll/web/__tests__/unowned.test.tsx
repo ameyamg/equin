@@ -4,7 +4,7 @@ import {
   unownedScroller,
   useScrollOwner,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
-import { OwnScrollersBelow, Scroll } from "../internal/scroll";
+import { Scroll } from "../internal/scroll";
 
 // A SCROLLER IS OWNED, OR DECLARED UNOWNED FOR A REASON — NEVER BOTH.
 
@@ -14,14 +14,14 @@ const owned = (el: Element | null) => el?.hasAttribute("data-scroll-owned");
 const unowned = (el: Element | null) => el?.getAttribute("data-scroll-unowned");
 
 describe("<Scroll unowned>", () => {
-  it("stamps the reason and stays unowned, under OwnScrollersBelow too", () => {
+  it("stamps the reason and stays unowned; an undeclared vertical scroller is owned", () => {
     const { container } = render(
-      <OwnScrollersBelow>
+      <>
         <Scroll data-testid="a" unowned={{ why: "test-control" }}>
           x
         </Scroll>
         <Scroll data-testid="b">y</Scroll>
-      </OwnScrollersBelow>,
+      </>,
     );
     const [a, b] = container.querySelectorAll("[data-scroller]");
     expect(unowned(a!)).toBe("test-control");
@@ -39,6 +39,29 @@ describe("<Scroll unowned>", () => {
         </Scroll>,
       ),
     ).toThrow(/owned or declared unowned, not both/);
+  });
+
+  it("own={false} alone throws: an unowned vertical scroller says why", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<Scroll own={false}>x</Scroll>)).toThrow(
+      /its `unowned` prop/,
+    );
+  });
+
+  it("own={false} beside its declaration stays unowned (an e2e baseline)", () => {
+    const { container } = render(
+      <Scroll own={false} unowned={{ why: "test-control" }}>
+        x
+      </Scroll>,
+    );
+    const el = container.querySelector("[data-scroller]");
+    expect(owned(el)).toBe(false);
+    expect(unowned(el)).toBe("test-control");
+  });
+
+  it("a sideways scroller is never owned", () => {
+    const { container } = render(<Scroll axis="x">x</Scroll>);
+    expect(owned(container.firstElementChild)).toBe(false);
   });
 
   it("throws on a sideways scroller", () => {

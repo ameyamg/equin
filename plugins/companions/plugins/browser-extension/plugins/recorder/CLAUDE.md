@@ -87,7 +87,7 @@ prototype `proto-1794537939-tuvpg1` ("Record").
     - `ConfigV2.WebRegister` "recorder"
     - `BrowserExtension.Section` "Record" → `RecordSection`
     - `Apps.App` "Recorder relay" → `RecorderRelayPage`
-  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×6
     - `companions/browser-extension` ×4
     - `infra/endpoints` ×3
@@ -101,7 +101,6 @@ prototype `proto-1794537939-tuvpg1` ("Record").
     - `primitives/css/line.Line`
     - `primitives/css/ring.Ring`
     - `primitives/css/row.Row`
-    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/css/spacing.Stack`
     - `primitives/css/spinner.Spinner`
     - `primitives/css/text.Text`

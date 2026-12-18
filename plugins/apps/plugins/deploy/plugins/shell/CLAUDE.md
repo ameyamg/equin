@@ -19,7 +19,6 @@
     - `apps-core.Apps`
     - `layouts/miller.MillerColumns`
     - `primitives/app-shell.AppShellLayout`
-    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/slot-render.defineRenderSlot`
     - `ui/theme-engine.ThemeEngine`
   - Exports (values): `Deploy`
