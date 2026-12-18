@@ -340,6 +340,41 @@ describe("waits on another caller's run", () => {
     expect(runParent).toBe("trigger-span");
   });
 
+  test("a detached run is named by its instance: the coalescer's variant, else a string key", async () => {
+    const variants: (string | undefined)[] = [];
+    const sub = onSlowSpan(
+      (span) => {
+        if (span.label === "coalesce:probe-variant")
+          variants.push(span.detail?.variant);
+      },
+      { thresholdMs: 0 },
+    );
+    try {
+      const named = createCoalescer({
+        name: "probe-variant",
+        variant: "/watched/dir",
+        run: () => tick(),
+      });
+      const unnamed = createCoalescer({
+        name: "probe-variant",
+        run: () => tick(),
+      });
+      const keyed = createKeyedCoalescer<string>({
+        name: "probe-variant",
+        run: () => tick(),
+      });
+      named.trigger();
+      await named.idle();
+      unnamed.trigger();
+      await unnamed.idle();
+      keyed.trigger("/a/key");
+      await keyed.idle("/a/key");
+    } finally {
+      sub.dispose();
+    }
+    expect(variants).toEqual(["/watched/dir", undefined, "/a/key"]);
+  });
+
   test("a sync run a trigger starts still settles inline: a second trigger in the turn runs too", () => {
     const ranUnder: (string | undefined)[] = [];
     const c = createCoalescer({

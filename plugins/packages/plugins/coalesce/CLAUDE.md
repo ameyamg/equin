@@ -1,6 +1,6 @@
 # coalesce
 
-`createCoalescer({ name, run, rootEntry? })` / `createKeyedCoalescer({ name, run, rootEntry? })` — the one way to
+`createCoalescer({ name, run, rootEntry?, variant? })` / `createKeyedCoalescer({ name, run, rootEntry? })` — the one way to
 react to a trigger that can fire faster than its work finishes (a file watch, a
 change feed). Per key: at most **one run in flight and one pending**. A trigger
 while idle starts a run at once; a trigger while running folds into the single
@@ -29,7 +29,8 @@ wait — `inflight`'s starter rule. `name` is required for that reason.
 **A run nobody awaits is its own entry.** A run first asked for by a
 `trigger` (fire-and-forget: no caller waits on it) is not its asker's work, so
 the coalescer starts it as its own `bg coalesce:<name>` entry (variant: the
-key, when a string) through the profiler's `runDetached`: under the asker's
+key, when a string; a single-key coalescer's `variant` option — a watcher's
+folder — so the op-rate report on the label names the busiest instances) through the profiler's `runDetached`: under the asker's
 nearest OPEN entry (a run re-armed from inside a finished one — a timer it
 set — never chains under it), and a sync reaction still settles inline. Its waits and turns (the
 runtime-profiler's turn ledger credits an entry's stretches from its open to

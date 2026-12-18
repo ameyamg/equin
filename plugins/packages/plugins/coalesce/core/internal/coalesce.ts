@@ -114,7 +114,15 @@ export type RootEntry = string | { label: string; variant: string };
  * recompute.trigger(worktree); // from a watcher callback, as often as it likes
  * ```
  */
-export function createKeyedCoalescer<K, E = never>(opts: {
+export function createKeyedCoalescer<K, E = never>(
+  opts: KeyedCoalescerOptions<K, E>,
+): KeyedCoalescer<K, E> {
+  return keyedCoalescer(opts, (key) =>
+    typeof key === "string" ? key : undefined,
+  );
+}
+
+interface KeyedCoalescerOptions<K, E> {
   /**
    * What the reaction is, as the profiler names a wait on it: a caller
    * awaiting a run it did not start (`run` served by a run another caller's
@@ -144,7 +152,17 @@ export function createKeyedCoalescer<K, E = never>(opts: {
    * watcher's folder), so a report on the label can say which one ran.
    */
   rootEntry?: RootEntry;
-}): KeyedCoalescer<K, E> {
+}
+
+/**
+ * The coalescer, with `variantOf` naming the instance a detached run's
+ * `bg coalesce:<name>` span records (its variant, which the op-rate report
+ * lists as the busiest instances).
+ */
+function keyedCoalescer<K, E>(
+  opts: KeyedCoalescerOptions<K, E>,
+  variantOf: (key: K) => string | undefined,
+): KeyedCoalescer<K, E> {
   const slots = new Map<K, Slot<E>>();
   const joinLayer = `coalesce:${opts.name}`;
   /** A run nobody awaits: its own entry, named as a wait on it is. */
@@ -230,13 +248,14 @@ export function createKeyedCoalescer<K, E = never>(opts: {
     let result: unknown;
     try {
       const items = gen.items;
+      const variant = gen.detached ? variantOf(key) : undefined;
       result = gen.inContext(
         gen.detached
           ? () =>
               runDetached(
                 detachedLabel,
                 () => react(key, items),
-                typeof key === "string" ? { variant: key } : undefined,
+                variant === undefined ? undefined : { variant },
               )
           : () => react(key, items),
       );
@@ -335,12 +354,23 @@ export function createCoalescer<E = never>(opts: {
   run: (items: E[]) => Promise<unknown> | void;
   /** See {@link createKeyedCoalescer}'s `rootEntry`. */
   rootEntry?: RootEntry;
+  /**
+   * Which instance this coalescer is (a watcher's folder): the variant its
+   * detached runs' `bg coalesce:<name>` span records, so the op-rate report
+   * on the label names the busiest instances. Without it, every instance's
+   * runs count as one.
+   */
+  variant?: string;
 }): Coalescer<E> {
-  const keyed = createKeyedCoalescer<null, E>({
-    name: opts.name,
-    run: (_key, items) => opts.run(items),
-    rootEntry: opts.rootEntry,
-  });
+  const { variant } = opts;
+  const keyed = keyedCoalescer<null, E>(
+    {
+      name: opts.name,
+      run: (_key, items) => opts.run(items),
+      rootEntry: opts.rootEntry,
+    },
+    () => variant,
+  );
   return {
     trigger: (items) => keyed.trigger(null, items),
     run: (items) => keyed.run(null, items),

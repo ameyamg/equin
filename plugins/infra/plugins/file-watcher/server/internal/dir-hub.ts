@@ -288,6 +288,8 @@ export function createDirWatchHub(starts: DirWatchStarts): DirWatchHub {
       // synchronous, while a slow reaction holds only its own later batches.
       const reaction = createCoalescer<FileChangeEvent>({
         name: "dir-hub.reaction",
+        // Named by the watcher's dir: a burst of reactions says whose.
+        variant: dir,
         run: (events) => (released ? undefined : onChange(events)),
       });
       const listener = (signal: RootSignal) => {
