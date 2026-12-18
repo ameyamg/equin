@@ -28,7 +28,7 @@ import { type TestDb } from "@plugins/database/plugins/db-test-fixture/server/te
 import { createMigratedTestDb } from "@plugins/database/plugins/db-test-fixture/plugins/migrated/server/testing";
 import { FALLBACK_MODEL } from "@plugins/conversations/plugins/model-provider/core";
 import { wrapEventTurn } from "../../core/event-envelope";
-import { turnIdKind } from "../../core/id-kind";
+import { turnIdKind, type TurnId } from "../../core/id-kind";
 import {
   acceptTurn,
   applyTurnEvent,
@@ -36,6 +36,7 @@ import {
   pendingTurnsSince,
   dropTypedTurns,
   failOrphanedTypingTurns,
+  findUserTurnSaying,
   getTurn,
   hasHeldTurns,
   holdIfStarting,
@@ -48,6 +49,8 @@ import {
   type LedgerTx,
   type NewTurn,
 } from "./store";
+import { sweepableTurns } from "./retention";
+import { _conversationTurns } from "./tables";
 
 const AT = new Date("2026-10-18T15:53:10Z");
 
@@ -672,5 +675,78 @@ describe("dropTypedTurns", () => {
     expect((await getTurn(sentId(later), conn))?.state).toBe("typed");
     // A late confirmation still wins.
     expect((await confirm(id, queued)).kind).toBe("confirmed");
+  });
+});
+
+describe("findUserTurnSaying: the user's own words, as written", () => {
+  /** A settled row of `kind` holding `text`, written as the agent got it. */
+  async function row(
+    conversationId: string,
+    kind: string,
+    text: string,
+    state = "accepted",
+  ): Promise<TurnId> {
+    const id = turnIdKind.mint();
+    await t.db.execute(sql`
+      INSERT INTO conversation_turns (id, conversation_id, kind, text, typed_text, state)
+      VALUES (${id}, ${conversationId}, ${kind}, ${text}, ${text}, ${state})
+    `);
+    return id;
+  }
+  const find = (id: string, words: string) =>
+    findUserTurnSaying(id, words, conn);
+
+  test("a user turn holds the words: case and whitespace runs ignored", async () => {
+    const id = await seedConversation("waiting");
+    const turnId = await row(
+      id,
+      "turn",
+      "Please   FILE the\nscroll bug for later.",
+    );
+    expect(await find(id, "file the scroll   bug")).toEqual({ id: turnId });
+  });
+
+  test("an event, an AskUserQuestion answer, a launch, a push-and-exit never count", async () => {
+    const id = await seedConversation("waiting");
+    await row(id, "event", "Brief from your supervisor: file the theme pass");
+    await row(id, "answer", "Answering your questions:\n- Theme pass: No");
+    await row(id, "launch", "Investigate: file the theme pass");
+    await row(id, "push-and-exit", "Push and exit: file the theme pass");
+    expect(await find(id, "file the theme pass")).toBeNull();
+    expect(await find(id, "Theme pass: No")).toBeNull();
+  });
+
+  test("a turn the agent never got, or another conversation's, does not count", async () => {
+    const id = await seedConversation("waiting");
+    const other = await seedConversation("waiting");
+    await row(id, "turn", "file the scroll bug", "returned");
+    await row(other, "turn", "file the scroll bug");
+    expect(await find(id, "file the scroll bug")).toBeNull();
+  });
+
+  test("a quote spanning two turns is not found", async () => {
+    const id = await seedConversation("waiting");
+    await row(id, "turn", "please file");
+    await row(id, "turn", "the scroll bug");
+    expect(await find(id, "please file the scroll bug")).toBeNull();
+  });
+
+  test("retention keeps the user's accepted turns, sweeps the rest settled", async () => {
+    const id = await seedConversation("waiting");
+    const keptTurn = await row(id, "turn", "kept");
+    const launch = await row(id, "launch", "swept launch");
+    const answer = await row(id, "answer", "swept answer");
+    const event = await row(id, "event", "swept event");
+    const returned = await row(id, "turn", "swept returned", "returned");
+    const held = await row(id, "turn", "held stays", "held");
+    const rows = await conn
+      .select({ id: _conversationTurns.id })
+      .from(_conversationTurns)
+      .where(
+        sql`${sweepableTurns} AND ${_conversationTurns.conversationId} = ${id}`,
+      );
+    const swept = new Set(rows.map((r) => r.id));
+    expect(swept).toEqual(new Set([launch, answer, event, returned]));
+    expect(swept.has(keptTurn) || swept.has(held)).toBe(false);
   });
 });

@@ -61,6 +61,7 @@ and idle); `statusOfWord` reads it back, old lines included.
     - `tasks/decisions/ask`
     - `tasks/orchestration/watch`
     - `tasks/outcome-report`
+    - `tasks/task-request`
 - Core:
   - Exports (types):
     - `ReadTree`

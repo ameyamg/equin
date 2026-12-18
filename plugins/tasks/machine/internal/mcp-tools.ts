@@ -7,6 +7,7 @@ import {
   getTask,
   withTaskStatusBatch,
 } from "@plugins/tasks/plugins/tasks-core/server";
+import { db } from "@plugins/database/server";
 import {
   DEFAULT_MODEL_CHOICE,
   ModelChoiceSchema,
@@ -37,6 +38,11 @@ import { getConfig } from "@plugins/config_v2/server";
 import { taskFilingPromptsConfig } from "../../core";
 import { fileToBacklog } from "@plugins/tasks/plugins/background-supervisors/server";
 import { watchTask } from "@plugins/tasks/plugins/orchestration/plugins/watch/server";
+import {
+  recordUserRequest,
+  verifyUserRequest,
+} from "@plugins/tasks/plugins/task-request/server";
+import { UserRequestCitationSchema } from "@plugins/tasks/plugins/task-request/core";
 import { watchChildren } from "@plugins/tasks/plugins/orchestration/plugins/watch/plugins/capabilities/core";
 
 // The real mutations behind `add_task`. The filing policy lives in
@@ -45,7 +51,13 @@ const ports: AddTaskPorts = {
   grant: (conversationId) => grantOf(tasksFile, conversationId),
   getConversation,
   getTask,
-  createTask: (input) => createTask(input),
+  createTask: (input, userRequest) =>
+    db.transaction(async (tx) => {
+      const task = await createTask(input, tx);
+      if (userRequest !== null)
+        await recordUserRequest(task.id, userRequest, tx);
+      return task;
+    }),
   inheritLaunchOptions,
   // Each is ONE transaction, so its edges reach every tab together on commit.
   rewire: rewireDependencies,
@@ -61,9 +73,15 @@ const ports: AddTaskPorts = {
     await watchTask(taskId, { kind: "conversation", conversationId });
   },
   modelCatalog: getModelCatalog,
+  verifyUserRequest,
   filingPrompts: () => getConfig(taskFilingPromptsConfig),
-  async fileToBacklog(filing) {
-    const { taskId, role } = await fileToBacklog(filing);
+  async fileToBacklog(filing, userRequest) {
+    const { taskId, role } = await db.transaction(async (tx) => {
+      const filed = await fileToBacklog(filing, tx);
+      if (userRequest !== null)
+        await recordUserRequest(filed.taskId, userRequest, tx);
+      return filed;
+    });
     return { taskId, role: { id: role.id, name: role.name } };
   },
 };
@@ -126,6 +144,20 @@ Being a follow-up of your work does NOT make a task main — every filed task
 comes after something. An issue you discovered yourself is a sidequest even
 when it feels important; the user can promote it. When unsure, file a
 sidequest.
+
+## user_request — did the USER ask for it?
+
+Who asked is recorded by the tooling, not by your words: every tree line,
+the task's header and its agent's prompt say \`user asked\` only when you
+pass \`user_request\` and the server finds it — the user's own words in THIS
+conversation (\`{ "said": "<their words, verbatim>" }\`, three words or
+more, from a message they typed here — not your task's prompt, a
+supervisor's message, an event, or your question's options), or a
+decision of your task they answered with a pick (\`{ "decision": "D23" }\`). A citation that is not there refuses the
+filing. Without it the task is recorded as filed by you on your own. Never
+write in the title or description that the user asked: the record says it.
+A task relaying an ask from further up the tree (your supervisor's brief, a
+root task the user filed) is yours: the tree already shows where it hangs.
 
 ## start (required) — when does it launch?
 
@@ -261,6 +293,9 @@ nothing unless you name an \`after\`).`,
           "`followup` (default): new task depends on it, its dependents rewired (main) or left alone (sidequest). " +
           "`prerequisite` (main only): it depends on the new task, its deps transfer.",
       ),
+    user_request: UserRequestCitationSchema.optional().describe(
+      'Only when the USER asked for this task: where they did, checked before the task is written and recorded with it. `{ "said": "<the user\'s words, verbatim, 3+ words>" }` — a message the user typed in this conversation (not your task\'s prompt); `{ "decision": "dec-…" | "D23" }` — a decision of your task the user answered with a pick. Absent: recorded as filed by you on your own.',
+    ),
     background_supervisor: z
       .string()
       .min(1)

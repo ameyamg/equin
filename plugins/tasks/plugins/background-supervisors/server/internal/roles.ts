@@ -512,9 +512,12 @@ export interface BacklogFiling {
  */
 export async function fileToBacklog(
   filing: BacklogFiling,
+  /** A transaction to join (the caller writes beside the task — add_task's
+   * user request); absent, one of its own. */
+  exec?: DbExecutor,
 ): Promise<{ taskId: string; role: BackgroundSupervisor }> {
   const role = await resolveFilingRole(filing.supervisor);
-  const taskId = await db.transaction((tx) =>
+  const insert = (tx: DbExecutor) =>
     insertBacklogTask(
       {
         role,
@@ -526,8 +529,10 @@ export async function fileToBacklog(
         filedFromTaskId: filing.fromTaskId,
       },
       tx,
-    ),
-  );
+    );
+  const taskId = await (exec === undefined
+    ? db.transaction((tx) => insert(tx))
+    : insert(exec));
   return { taskId, role };
 }
 

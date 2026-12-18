@@ -7,7 +7,7 @@
 - Description: Top section of the task detail pane: editable title, status chip, hold/drop buttons, track (main | sidequest, click to switch), author, the page it was filed from, and timestamps. Launch configuration (auto-start, preprompt, thinking mode) lives in the Prompt card, not here.
 - Web:
   - Contributes: `TaskDetailSlots.Section` "Task" → `TaskHeader`
-  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `tasks/task-detail` ×3
     - `network/live/live-state` ×2
     - `primitives/css/text` ×2
@@ -22,6 +22,7 @@
     - `tasks/background-supervisors/pane.TaskSupervisorControl`
     - `tasks/task-mandate/manage-grant.TaskManageGrantControl`
     - `tasks/task-mandate.TaskMandateControl`
+    - `tasks/task-request.WhoAskedRow`
     - `tasks/task-source-url.TaskSourceUrlRow`
     - `tasks/task-status.StatusSignal`
     - `tasks/task-track.TaskTrackControl`

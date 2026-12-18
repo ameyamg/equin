@@ -144,6 +144,7 @@ Design: `research/2026-11-12-conversations-system-prompt-sections.md`.
     - `tasks`
     - `tasks/background-supervisors`
     - `tasks/orchestration/mandate`
+    - `tasks/task-request`
     - `tasks/task-source-url`
 - Server:
   - Exports (types): `SystemPromptSection`

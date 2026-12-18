@@ -1,6 +1,6 @@
 {
-  "id": "fbf8d124-ab5e-42c7-9820-c005d1551f4d",
-  "prevId": "29783dab-5145-4a1a-8ea1-b5b9da995da7",
+  "id": "5402f871-c28a-48b8-a4e8-62546c180e01",
+  "prevId": "fbf8d124-ab5e-42c7-9820-c005d1551f4d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -25448,6 +25448,71 @@
         "tasks_ext_preprompt_parent_id_tasks_id_fk": {
           "name": "tasks_ext_preprompt_parent_id_tasks_id_fk",
           "tableFrom": "tasks_ext_preprompt",
+          "tableTo": "tasks",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.tasks_ext_user_request": {
+      "name": "tasks_ext_user_request",
+      "schema": "",
+      "columns": {
+        "parent_id": {
+          "name": "parent_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "evidence": {
+          "name": "evidence",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "words": {
+          "name": "words",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "tasks_ext_user_request_parent_id_tasks_id_fk": {
+          "name": "tasks_ext_user_request_parent_id_tasks_id_fk",
+          "tableFrom": "tasks_ext_user_request",
           "tableTo": "tasks",
           "columnsFrom": [
             "parent_id"

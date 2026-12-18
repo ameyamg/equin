@@ -23384,8 +23384,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`config_v2`** — Reactive useConfig hook for reading typed JSONC config in the browser. Typed JSONC config handles for server plugins: the registry over the user-layer store (the ConfigStore host service) and the committed layer (ConfigGitLayer), its live values and the scope routes.
   - Web:
     - Slots: `ConfigV2.WebRegister`
-    - Slot contributors: 124 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×124
+    - Slot contributors: 125 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×125
     - Uses:
       - `infra/endpoints.useEndpointMutation`
       - `network/live.useLive`
@@ -23659,11 +23659,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 188 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+    - Imported by: 189 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
       - `apps` ×57
       - `conversations` ×19
       - `debug` ×18
-      - `tasks` ×14
+      - `tasks` ×15
       - `backup` ×12
       - `ui` ×11
       - `config_v2` ×9
@@ -24046,6 +24046,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/orchestration/watch`
           - `tasks/outcome-report`
           - `tasks/task-mandate/manage-grant`
+          - `tasks/task-request`
           - `tasks/task-source-url`
     - **`settings`** — Settings UI for config_v2: two-pane nav + detail surface for viewing and editing typed config fields. Surfaced inside the Settings app. HTTP endpoints for setting and resetting config_v2 field values, and the Config task category the conflict-resolution agent files under.
       - Web:
@@ -31322,6 +31323,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks`
           - `tasks/background-supervisors`
           - `tasks/orchestration/mandate`
+          - `tasks/task-request`
           - `tasks/task-source-url`
       - Server:
         - Exports (types): `SystemPromptSection`
@@ -31586,7 +31588,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/decisions/ask`
       - Exemptions:
         - Exempts itself from: `boundaries/no-platform-api` — `server/internal/chain-signature.ts`, `server/internal/find-transcript-path.ts`, `server/internal/session-writes.ts`, `server/internal/watcher.ts` (debt)
-    - **`turn-ledger`** — Registers the turn id kind (turn) with the web id registry — the server barrel registers the same kind. The turn ledger's backend: the conversation_turns table (one row per turn sent to an agent, its state moved only by applyTurnEvent's pure transition), the accept that holds a turn while its conversation starts, confirmTurn (the agent's confirmation that it took a turn, applied to that row by the turn id it echoed, with the transcript line's uuid; resolvePromptSubmit is its temporary equality-matched fallback for an agent started before turn ids), Stop's and rewind's returnTurnByPromptUuid (the turn taken back, by its transcript line), the turn-ledger.turns live collection, the conversation.userTurnSent event (emitted once the agent confirmed a user's turn) and the 7-day retention sweep of settled rows.
+    - **`turn-ledger`** — Registers the turn id kind (turn) with the web id registry — the server barrel registers the same kind. The turn ledger's backend: the conversation_turns table (one row per turn sent to an agent, its state moved only by applyTurnEvent's pure transition), the accept that holds a turn while its conversation starts, confirmTurn (the agent's confirmation that it took a turn, applied to that row by the turn id it echoed, with the transcript line's uuid; resolvePromptSubmit is its temporary equality-matched fallback for an agent started before turn ids), Stop's and rewind's returnTurnByPromptUuid (the turn taken back, by its transcript line), the turn-ledger.turns live collection, the conversation.userTurnSent event (emitted once the agent confirmed a user's turn) findUserTurnSaying (the newest turn in which the user wrote given words — what a claim that the user asked is checked against) and the 7-day retention sweep of settled rows, which keeps the user's own accepted turns.
       - Web:
         - Contributes: `IdKinds.Kind` "turn"
         - Uses: `ids.IdKinds`
@@ -31624,6 +31626,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `applyTurnEvent`
           - `confirmTurn`
           - `dropTypedTurns`
+          - `findUserTurnSaying`
           - `getTurn`
           - `hasHeldTurns`
           - `hasTurnInFlight`
@@ -31638,6 +31641,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `returnHeldTurns`
           - `returnTurnByPromptUuid`
           - `returnTurnsSince`
+          - `USER_WORDS_TURN_KINDS`
           - `userTurnSent`
         - Register:
           - `defineTriggerEvent('conversation.userTurnSent')`
@@ -31698,6 +31702,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/orchestration/watch`
           - `tasks/outcome-report`
           - `tasks/proposals`
+          - `tasks/task-request`
           - `tasks/task-title`
       - Exemptions:
         - Exempts itself from: `ids:pk-declared` — `server/internal/tables-user-turn-sent-event.ts` (debt)
@@ -32336,9 +32341,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 243 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+    - Imported by: 244 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
       - `apps` ×75
-      - `tasks` ×26
+      - `tasks` ×27
       - `conversations` ×24
       - `infra` ×19
       - `debug` ×16
@@ -39382,10 +39387,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-caption`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-caption`
-            - Imported by: 60 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
+            - Imported by: 61 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
               - `apps` ×18
               - `conversations` ×9
-              - `tasks` ×8
+              - `tasks` ×9
               - `debug` ×5
               - `infra` ×5
               - `page` ×4
@@ -40431,10 +40436,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textField`
               - `textSample`
           - Cross-plugin:
-            - Imported by: 142 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
+            - Imported by: 143 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
               - `apps` ×46
               - `conversations` ×26
-              - `tasks` ×18
+              - `tasks` ×19
               - `infra` ×8
               - `page` ×8
               - `primitives` ×6
@@ -41999,11 +42004,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `webListFacts`
           - `whenReplaySettled`
       - Cross-plugin:
-        - Imported by: 147 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
+        - Imported by: 148 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
           - `infra` ×28
           - `apps` ×21
           - `debug` ×17
-          - `tasks` ×15
+          - `tasks` ×16
           - `conversations` ×14
           - `database` ×10
           - `reports` ×6
@@ -46701,9 +46706,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `defineExtensionShape`
           - `EXTENSION_TIMESTAMPS`
       - Cross-plugin:
-        - Imported by: 53 plugins — full list in [`plugins/infra/plugins/entity-extensions/REFERENCE.md`](../plugins/infra/plugins/entity-extensions/REFERENCE.md)
+        - Imported by: 54 plugins — full list in [`plugins/infra/plugins/entity-extensions/REFERENCE.md`](../plugins/infra/plugins/entity-extensions/REFERENCE.md)
           - `apps` ×21
-          - `tasks` ×15
+          - `tasks` ×16
           - `conversations` ×14
           - `page` ×3
       - Exemptions:
@@ -54327,10 +54332,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 434 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 435 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×132
           - `conversations` ×78
-          - `tasks` ×38
+          - `tasks` ×39
           - `debug` ×37
           - `infra` ×26
           - `active-data` ×15
@@ -62850,12 +62855,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 221 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+            - Imported by: 222 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
               - `apps` ×72
               - `primitives` ×36
               - `conversations` ×29
               - `debug` ×19
-              - `tasks` ×12
+              - `tasks` ×13
               - `page` ×11
               - `ui` ×9
               - `infra` ×4
@@ -63721,14 +63726,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 528 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 529 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×142
               - `conversations` ×85
               - `primitives` ×63
               - `debug` ×39
               - `ui` ×33
               - `page` ×26
-              - `tasks` ×21
+              - `tasks` ×22
               - `plugin-meta` ×16
               - `fields` ×15
               - `auth` ×10
@@ -64088,13 +64093,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×41
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 508 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 509 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×147
               - `conversations` ×91
               - `primitives` ×53
               - `debug` ×40
               - `page` ×26
-              - `tasks` ×22
+              - `tasks` ×23
               - `ui` ×19
               - `plugin-meta` ×15
               - `fields` ×13
@@ -77737,7 +77742,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --line-height-title`
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/spend-detail.tsx` (debt)
-    - **`decisions`** — Agent decisions, web half: registers the dec and dex id kinds, and the pieces every decision surface shares — DecisionCard (one decision in full: label, state pill, new mark, lineage, question, outcome or Split into, markdown body, one-sentence options with a muted Recommended, the latest exchange with earlier ones folded), decisionPresentation (the pill a state wears) and useMarkDecisionSeen; answering — the drafted answers (decisionDrafts: one browser-only kept work entry keyed by decision, shared by every surface; useDecisionDrafts' part(id) and submit), each agent's section sent on its own the moment all its open decisions are answered (useSendAnsweredSection: a pick, Enter in the note, Got it), DecisionCard answered in place given a draft (options pick, a note or a question, Got it on an FYI, Close on a finished agent's decision, which says its answer will be kept, not sent), SubmitBar — the one sticky Submit (⌘↵) sending every drafted answer, N of M answered, how many go to agents and how many are only kept — and TaskDecisionsPanel, one task's decisions as the conversation tray and the page block draw them (a header folding it, open rows expanding inline into their card, a collapsed N closed row, the Submit scoped to the task; given a side pane's toggle, an icon opening the decisions beside, the panel folding to its header while they are) and TaskDecisions, the same decisions unframed for a pane; the row fields every decision list shares (the state dot, the drafted answer). The surfaces (the inbox, the conversation tray, the page block) are its sub-plugins. Agent decisions, the record: the decisions table (one per question an agent asks the user, owned by its task, labelled D<n>, in state decision / action / fyi / other / closed with an outcome) and its append-only thread (decision_exchanges: answers, questions and the agent's replies, notes); each decision's thread facts materialized per decision (decision_exchange_facts), from which the decisions.list window derives the inbox tab (needs / answered / fyi / closed) and the new mark; decisions.exchanges, one decision's thread; the decision history source (every edit a version, the closed version pinned before a reopen); and the open_decision / update_decision / list_decisions MCP tools, granted by decisions.open — a supervisor's root only (update_decision edits a decision's question, body and option texts with Edit-style old_string/new_string edits, or rewrites a field whole; a closed decision accepts only notes and replies unless the call reopens it), and read_decision (any agent: one decision of any task in full — body, options, thread — by its id, or a label of the caller's task; what a page's <task-decisions> excerpt points to and what an agent reads before editing); POST /api/decisions/:decisionId/seen stamps seen_at when the user opens one; the decision.closed trigger event, emitted in the transaction of every close (update_decision's, and an answer's).
+    - **`decisions`** — Agent decisions, web half: registers the dec and dex id kinds, and the pieces every decision surface shares — DecisionCard (one decision in full: label, state pill, new mark, lineage, question, outcome or Split into, markdown body, one-sentence options with a muted Recommended, the latest exchange with earlier ones folded), decisionPresentation (the pill a state wears) and useMarkDecisionSeen; answering — the drafted answers (decisionDrafts: one browser-only kept work entry keyed by decision, shared by every surface; useDecisionDrafts' part(id) and submit), each agent's section sent on its own the moment all its open decisions are answered (useSendAnsweredSection: a pick, Enter in the note, Got it), DecisionCard answered in place given a draft (options pick, a note or a question, Got it on an FYI, Close on a finished agent's decision, which says its answer will be kept, not sent), SubmitBar — the one sticky Submit (⌘↵) sending every drafted answer, N of M answered, how many go to agents and how many are only kept — and TaskDecisionsPanel, one task's decisions as the conversation tray and the page block draw them (a header folding it, open rows expanding inline into their card, a collapsed N closed row, the Submit scoped to the task; given a side pane's toggle, an icon opening the decisions beside, the panel folding to its header while they are) and TaskDecisions, the same decisions unframed for a pane; the row fields every decision list shares (the state dot, the drafted answer). The surfaces (the inbox, the conversation tray, the page block) are its sub-plugins. Agent decisions, the record: the decisions table (one per question an agent asks the user, owned by its task, labelled D<n>, in state decision / action / fyi / other / closed with an outcome) and its append-only thread (decision_exchanges: answers, questions and the agent's replies, notes); each decision's thread facts materialized per decision (decision_exchange_facts), from which the decisions.list window derives the inbox tab (needs / answered / fyi / closed) and the new mark; decisions.exchanges, one decision's thread; the decision history source (every edit a version, the closed version pinned before a reopen); and the open_decision / update_decision / list_decisions MCP tools, granted by decisions.open — a supervisor's root only (update_decision edits a decision's question, body and option texts with Edit-style old_string/new_string edits, or rewrites a field whole; a closed decision accepts only notes and replies unless the call reopens it), and read_decision (any agent: one decision of any task in full — body, options, thread — by its id, or a label of the caller's task; what a page's <task-decisions> excerpt points to and what an agent reads before editing); POST /api/decisions/:decisionId/seen stamps seen_at when the user opens one; the decision.closed trigger event, emitted in the transaction of every close (update_decision's, and an answer's); the DecisionAnswers source (task-request): the user's latest answer to a decision of a task, what `add_task`'s `user_request.decision` cites.
       - Web:
         - Slots:
           - `DecisionCardSlots.AboveAnswer`
@@ -77826,15 +77831,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `derived-table` "decision_exchange_facts"
           - `mandateCapability` "decisions.open"
           - `attachments.link` "decisions"
+          - `task-request.decision-answers` "decisions"
           - `conversations.stop-gate` "decisions.owed"
           - `exitCleanPrecondition` "decisions.unsettled"
-        - Uses: 21 symbols — full list in [`plugins/tasks/plugins/decisions/REFERENCE.md`](../plugins/tasks/plugins/decisions/REFERENCE.md)
+        - Uses: 23 symbols — full list in [`plugins/tasks/plugins/decisions/REFERENCE.md`](../plugins/tasks/plugins/decisions/REFERENCE.md)
           - `database` ×2
           - `history/engine` ×2
           - `infra/endpoints` ×2
           - `infra/entities` ×2
           - `network/live` ×2
           - `tasks/orchestration/mandate` ×2
+          - `tasks/task-request` ×2
           - `tasks/tasks-core` ×2
           - `database/derived-tables.DerivedTable`
           - `database/sql-projection.parsed`
@@ -78690,6 +78697,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks/decisions/ask`
               - `tasks/orchestration/watch`
               - `tasks/outcome-report`
+              - `tasks/task-request`
           - Core:
             - Exports (types):
               - `ReadTree`
@@ -79527,7 +79535,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`task-header`** — Top section of the task detail pane: editable title, status chip, hold/drop buttons, track (main | sidequest, click to switch), author, the page it was filed from, and timestamps. Launch configuration (auto-start, preprompt, thinking mode) lives in the Prompt card, not here.
       - Web:
         - Contributes: `TaskDetailSlots.Section` "Task" → `TaskHeader`
-        - Uses: 23 symbols — full list in [`plugins/tasks/plugins/task-header/REFERENCE.md`](../plugins/tasks/plugins/task-header/REFERENCE.md)
+        - Uses: 24 symbols — full list in [`plugins/tasks/plugins/task-header/REFERENCE.md`](../plugins/tasks/plugins/task-header/REFERENCE.md)
           - `tasks/task-detail` ×3
           - `network/live/live-state` ×2
           - `primitives/css/text` ×2
@@ -79542,6 +79550,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/background-supervisors/pane.TaskSupervisorControl`
           - `tasks/task-mandate/manage-grant.TaskManageGrantControl`
           - `tasks/task-mandate.TaskMandateControl`
+          - `tasks/task-request.WhoAskedRow`
           - `tasks/task-source-url.TaskSourceUrlRow`
           - `tasks/task-status.StatusSignal`
           - `tasks/task-track.TaskTrackControl`
@@ -79826,6 +79835,73 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `deleteTaskPreprompt`
           - `putTaskPreprompt`
           - `TaskPrepromptSchema`
+    - **`task-request`** — Reads back who asked for a task: the task header's Who asked row (WhoAskedRow) — for a task an agent filed, You with the words of yours it cited, or the agent when it cited none; registers the Who asked instructions config (Settings → Config). Who asked for a task, as a recorded fact rather than the filing agent's words. Owns the tasks_ext_user_request side-table: the user request an agent cited when filing (`add_task`'s `user_request`) — a turn the user wrote in the filing conversation that holds the quoted words, or a decision of the filer's task the user answered (looked up through the DecisionAnswers contribution, which the owner of decisions provides) — checked by verifyUserRequest before the task is written and recorded with the user's words. Served as task-user-requests (by task id); every tree line says who asked (`user filed`, `user asked`, `agent-filed` — the who-asked digest annotation); and a task an agent filed tells its own agents who asked (the `who-asked` system-prompt section, its words the Who asked instructions config).
+      - Web:
+        - Contributes: `ConfigV2.WebRegister` "agent-instructions"
+        - Uses:
+          - `config_v2.ConfigV2`
+          - `network/live.useLive`
+          - `primitives/css/fill.Fill`
+          - `primitives/css/spacing.Stack`
+          - `primitives/css/text.SectionLabel`
+          - `primitives/css/text.Text`
+        - Exports (values): `WhoAskedRow`
+      - Server:
+        - Contributes:
+          - `ConfigV2.Register` "agent-instructions"
+          - `resource.declare` "task-user-requests:rows"
+          - `treeDigestAnnotation` "who-asked"
+          - `conversations.system-prompt.section` "who-asked"
+        - Uses:
+          - `config_v2.ConfigV2`
+          - `config_v2/prompts.renderConfigPrompt`
+          - `conversations/system-prompt.SystemPrompt`
+          - `conversations/turn-ledger.findUserTurnSaying`
+          - `database.db`
+          - `infra/entity-extensions.defineExtension`
+          - `network/live.serveCollection`
+          - `tasks/orchestration/tree-digest.TreeDigest`
+          - `tasks/tasks-core._tasks`
+          - `tasks/tasks-core.getConversation`
+          - `tasks/tasks-core.getTask`
+        - DB schema: `plugins/tasks/plugins/task-request/server/internal/tables.ts`
+        - Entity extension of: `tasks/tasks-core` (table `tasks_ext_user_request`)
+        - Exports (types):
+          - `DecisionAnswerLookup`
+          - `DecisionAnswerSource`
+          - `VerifiedUserRequest`
+        - Exports (values):
+          - `DecisionAnswers`
+          - `recordUserRequest`
+          - `tasksUserRequest`
+          - `verifyUserRequest`
+        - Resources: `task-user-requests:rows` (keyed, point)
+      - Core:
+        - Uses:
+          - `config_v2.defineConfig`
+          - `config_v2/prompts.promptField`
+          - `fields/json/config.jsonField`
+          - `fields/text/config.textField`
+          - `infra/entity-extensions.defineExtensionShape`
+          - `network/live.liveCollection`
+        - Exports (types):
+          - `UserRequestCitation`
+          - `UserRequestEvidence`
+          - `WhoAsked`
+        - Exports (values):
+          - `SAID_MIN_WORDS`
+          - `taskUserRequests`
+          - `taskUserRequestShape`
+          - `UserRequestCitationSchema`
+          - `UserRequestEvidenceSchema`
+          - `WHO_ASKED_WORDS`
+          - `whoAsked`
+          - `whoAskedPromptsConfig`
+      - Cross-plugin:
+        - Imported by:
+          - `tasks`
+          - `tasks/decisions`
+          - `tasks/task-header`
     - **`task-source-url`** — Reads back the page a task was filed from: by attempt (useAttemptSourceUrl), and by task as the task header's read-only Filed from row (TaskSourceUrlRow); registers the Source page instructions config (Settings → Config). Owns the tasks_ext_source_url side-table: the page a task was filed from (the draft form files the draft page's URL with every task), stored as data rather than as prompt text: handed to the task's agents as the `source-page` system-prompt section at every spawn (its words the Source page instructions config), and read back by attempt (falling back to the url of the first <ui-context> in the task's prompt).
       - Web:
         - Contributes: `ConfigV2.WebRegister` "agent-instructions"
@@ -80705,9 +80781,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TrackFilingGrantSchema`
           - `TRAILER_LOG_FORMAT`
       - Cross-plugin:
-        - Imported by: 144 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+        - Imported by: 145 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
           - `conversations` ×57
-          - `tasks` ×47
+          - `tasks` ×48
           - `apps` ×6
           - `debug` ×6
           - `active-data` ×5
@@ -80755,6 +80831,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/task-track` (table `tasks_ext_track`)
           - `tasks/task-triage` (table `tasks_ext_triage`)
           - `tasks/task-triage` (table `tasks_ext_triage_note`)
+          - `tasks/task-request` (table `tasks_ext_user_request`)
           - `conversations/workspace/launch-option` (table `tasks_ext_workspace`)
       - Exemptions:
         - Exempts itself from:

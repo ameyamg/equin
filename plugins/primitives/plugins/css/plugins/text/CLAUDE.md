@@ -298,13 +298,13 @@ placement to reconcile them; they never needed reconciling.
     - `ui/tokens/type-scale` ×41
     - `ui/tokens/color-palette` ×6
     - `ui/tokens/font-family` ×2
-  - Imported by: 508 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 509 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×147
     - `conversations` ×91
     - `primitives` ×53
     - `debug` ×40
     - `page` ×26
-    - `tasks` ×22
+    - `tasks` ×23
     - `ui` ×19
     - `plugin-meta` ×15
     - `fields` ×13

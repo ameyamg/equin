@@ -65,6 +65,10 @@ function makeStore(
   /** Tasks filed into a role's backlog. */
   const backlog: Array<{ id: string; supervisor: string; fromTaskId: string }> =
     [];
+  /** What the user wrote in CONV (the turn ledger's user turns). */
+  const userTurns = ["Please file the scroll bug for later."];
+  /** taskId → the user words recorded for it. */
+  const requests = new Map<string, string>();
 
   const graph: DependencyGraph = {
     add: async (a, b) => {
@@ -90,8 +94,9 @@ function makeStore(
     grant: async (id) => (id === CONV ? grant : null),
     getConversation: async (id) => (id === CONV ? { taskId: T } : null),
     getTask: async (id) => (tasks.has(id) ? { id } : null),
-    createTask: async (input) => {
+    createTask: async (input, userRequest) => {
       const id = `new-${++seq}`;
+      if (userRequest !== null) requests.set(id, userRequest.words);
       tasks.add(id);
       titles.set(input.title ?? "", id);
       if (input.mandate) mandates.set(id, input.mandate.id);
@@ -116,14 +121,28 @@ function makeStore(
       watches.push([taskId, conversationId]);
     },
     modelCatalog: () => catalog,
+    verifyUserRequest: async (citation, filer) => {
+      if (!("said" in citation)) throw new Error("no decisions here");
+      if (
+        filer.conversationId !== CONV ||
+        !userTurns.some((t) => t.includes(citation.said))
+      )
+        throw new Error("`user_request.said`: no message the user wrote");
+      return {
+        conversationId: filer.conversationId,
+        evidence: { kind: "turn", turnId: "turn-1" },
+        words: citation.said,
+      };
+    },
     filingPrompts: () => taskFilingPromptsConfig.defaults,
-    fileToBacklog: async (filing) => {
+    fileToBacklog: async (filing, userRequest) => {
       if (filing.supervisor !== "srole-1")
         throw new Error(
           `No listed background supervisor "${filing.supervisor}"`,
         );
       const id = `backlog-${++seq}`;
       tasks.add(id);
+      if (userRequest !== null) requests.set(id, userRequest.words);
       backlog.push({ id, ...filing });
       return { taskId: id, role: { id: "srole-1", name: "Harness" } };
     },
@@ -153,10 +172,66 @@ function makeStore(
     settled,
     backlog,
     mandates,
+    requests,
     file,
     fileBacklog,
   };
 }
+
+describe("add_task filing: who asked", () => {
+  test("a cited user request is checked, then recorded with the task", async () => {
+    const s = makeStore();
+    const r = await s.file({
+      title: "Scroll bug",
+      track: "sidequest",
+      user_request: { said: "file the scroll bug" },
+    });
+    expect(s.requests.get(r.task_id)).toBe("file the scroll bug");
+    expect(r.who_asked).toContain("user's request");
+  });
+
+  test("a citation the user never wrote refuses the filing: nothing is written", async () => {
+    const s = makeStore();
+    const before = new Set(s.tasks);
+    expect(
+      s.file({
+        title: "Theme pass",
+        track: "main",
+        user_request: { said: "the user asked for this" },
+      }),
+    ).rejects.toThrow("no message the user wrote");
+    expect(s.tasks).toEqual(before);
+    expect(s.requests.size).toBe(0);
+  });
+
+  test("no citation: recorded as the agent's own", async () => {
+    const s = makeStore();
+    const r = await s.file({ title: "Cleanup", track: "sidequest" });
+    expect(s.requests.size).toBe(0);
+    expect(r.who_asked).toContain("Recorded as yours");
+  });
+
+  test("a backlog filing checks and records a citation too", async () => {
+    const s = makeStore(BASELINE_MODELS, { ...INTERACTIVE, backlog: true });
+    const r = await s.fileBacklog({
+      title: "Scroll bug",
+      track: "sidequest",
+      background_supervisor: "srole-1",
+      user_request: { said: "the scroll bug" },
+    });
+    expect(s.requests.get(r.task_id)).toBe("the scroll bug");
+    const before = new Set(s.tasks);
+    expect(
+      s.fileBacklog({
+        title: "Other",
+        track: "sidequest",
+        background_supervisor: "srole-1",
+        user_request: { said: "never said this" },
+      }),
+    ).rejects.toThrow("no message the user wrote");
+    expect(s.tasks).toEqual(before);
+  });
+});
 
 describe("add_task filing: main track vs sidequest", () => {
   test("mixed filing: sidequests hang off T in parallel, the main chain takes T's place", async () => {

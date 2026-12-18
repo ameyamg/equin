@@ -28,6 +28,8 @@ import {
 import { checkAfterIds } from "../../core";
 import { subSupervisorMandate } from "@plugins/tasks/plugins/mandate-presets/core";
 import type { RewireOptions } from "../../server/internal/rewire-dependencies";
+import type { UserRequestCitation } from "@plugins/tasks/plugins/task-request/core";
+import type { VerifiedUserRequest } from "@plugins/tasks/plugins/task-request/server";
 
 export type AddTaskRelation = "followup" | "prerequisite";
 
@@ -48,6 +50,10 @@ export interface AddTaskInput {
    * supervisor of its own subtree that reports back to the caller. Needs the
    * grant's `supervise`. */
   supervise?: boolean;
+  /** The user asked for this task: where — checked before anything is
+   * written, then recorded with the task. Absent = the filing agent's own
+   * (the task's text cannot say otherwise). */
+  user_request?: UserRequestCitation;
 }
 
 /** `add_task` with `background_supervisor`: file into this background
@@ -69,7 +75,12 @@ export interface AddTaskPorts {
   grant(conversationId: string): Promise<TasksFileGrant | null>;
   getConversation(id: string): Promise<{ taskId: string } | null>;
   getTask(id: string): Promise<{ id: string } | null>;
-  createTask(input: Parameters<typeof createTask>[0]): Promise<{ id: string }>;
+  /** Create the task and, in the same transaction, record the user request
+   * it cites (null: none). */
+  createTask(
+    input: Parameters<typeof createTask>[0],
+    userRequest: VerifiedUserRequest | null,
+  ): Promise<{ id: string }>;
   inheritLaunchOptions(fromTaskId: string, toTaskId: string): Promise<void>;
   rewire(opts: RewireOptions): Promise<void>;
   /** Plain edges `taskId` → each of `dependsOnIds`, in one batch (a join). */
@@ -88,16 +99,25 @@ export interface AddTaskPorts {
   modelCatalog(): ModelCatalog;
   /** The saved Task filing instructions a refusal describes the grant with. */
   filingPrompts(): FilingPrompts;
+  /** Find the user request a filing cites, or throw saying it is not there. */
+  verifyUserRequest(
+    citation: UserRequestCitation,
+    filer: { conversationId: string; taskId: string },
+  ): Promise<VerifiedUserRequest>;
   /** File a root task into a background supervisor's backlog (owned by the role,
    * never armed); throws for a role the caller may not name. */
-  fileToBacklog(filing: {
-    title: string;
-    description: string | null;
-    track: TaskTrack;
-    supervisor: string;
-    conversationId: string;
-    fromTaskId: string;
-  }): Promise<{ taskId: string; role: { id: string; name: string } }>;
+  fileToBacklog(
+    filing: {
+      title: string;
+      description: string | null;
+      track: TaskTrack;
+      supervisor: string;
+      conversationId: string;
+      fromTaskId: string;
+    },
+    /** Recorded in the filing's transaction (null: none). */
+    userRequest: VerifiedUserRequest | null,
+  ): Promise<{ taskId: string; role: { id: string; name: string } }>;
 }
 
 export interface AddTaskResult {
@@ -113,6 +133,8 @@ export interface AddTaskResult {
   model: ModelChoice | null;
   /** Set for a sub-supervisor (`supervise`): the mandate it runs under. */
   mandate?: string;
+  /** Who asked, as recorded (the cited user request, or the agent). */
+  who_asked: string;
   /** Set when `after` was omitted: what the task was wired to instead, in
    * words — so the caller sees a dependency it did not name. */
   after_default?: string;
@@ -126,6 +148,8 @@ export interface BacklogFilingResult {
   /** The background supervisor whose backlog it waits in. */
   background_supervisor: { id: string; name: string };
   note: string;
+  /** Who asked, as recorded (the cited user request, or the agent). */
+  who_asked: string;
 }
 
 /** The saved Task filing instructions (`taskFilingPromptsConfig`). */
@@ -258,21 +282,53 @@ export async function fileIntoBacklog(
     );
   const conv = await ports.getConversation(conversationId);
   if (!conv) throw new Error(`Unknown conversation "${conversationId}"`);
-  const { taskId, role } = await ports.fileToBacklog({
-    title: input.title,
-    description: input.description ?? null,
-    track: input.track,
-    supervisor: input.background_supervisor,
+  const userRequest = await verifyCited(
+    input,
     conversationId,
-    fromTaskId: conv.taskId,
-  });
+    conv.taskId,
+    ports,
+  );
+  const { taskId, role } = await ports.fileToBacklog(
+    {
+      title: input.title,
+      description: input.description ?? null,
+      track: input.track,
+      supervisor: input.background_supervisor,
+      conversationId,
+      fromTaskId: conv.taskId,
+    },
+    userRequest,
+  );
   return {
     task_id: taskId,
     track: input.track,
     start: "manual",
     background_supervisor: role,
     note: `Filed into ${role.name}'s backlog — not under your task, and not in your tree: one of its sessions adopts it.`,
+    who_asked: whoAskedNote(userRequest),
   };
+}
+
+/** The cited user request, found — or null when none is cited. Run before
+ * anything is written: a citation that is not there refuses the filing. */
+async function verifyCited(
+  input: AddTaskInput,
+  conversationId: string,
+  taskId: string,
+  ports: AddTaskPorts,
+): Promise<VerifiedUserRequest | null> {
+  if (input.user_request === undefined) return null;
+  return ports.verifyUserRequest(input.user_request, {
+    conversationId,
+    taskId,
+  });
+}
+
+/** What the result says was recorded about who asked. */
+function whoAskedNote(request: VerifiedUserRequest | null): string {
+  return request === null
+    ? "Recorded as yours (no `user_request`): every reader sees an agent filed it on its own, whatever its text says."
+    : `Recorded as the user's request: ${JSON.stringify(request.words)}.`;
 }
 
 export async function fileAddTask(
@@ -291,6 +347,12 @@ export async function fileAddTask(
   const conv = await ports.getConversation(conversationId);
   if (!conv) throw new Error(`Unknown conversation "${conversationId}"`);
   const currentTaskId = conv.taskId;
+  const userRequest = await verifyCited(
+    input,
+    conversationId,
+    currentTaskId,
+    ports,
+  );
 
   // No `after`: the grant says whether the task follows the caller's own
   // (`caller`, the default) or depends on nothing (`none` — a caller whose
@@ -310,24 +372,27 @@ export async function fileAddTask(
     after = checked.after;
   }
 
-  const task = await ports.createTask({
-    // File the new task under the current task's folder (provenance: spawned
-    // while working on it). Display-only — the actual ordering comes from the
-    // dependency wiring below, not from this folder.
-    folderId: currentTaskId,
-    groupId: currentTaskId,
-    title: input.title,
-    // The agent authored this title deliberately — keep it in the launch prompt.
-    titleAuto: false,
-    description: input.description ?? null,
-    filing: {
-      author: { kind: "agent", conversationId },
-      filedFrom: asPluginId("tasks"),
+  const task = await ports.createTask(
+    {
+      // File the new task under the current task's folder (provenance: spawned
+      // while working on it). Display-only — the actual ordering comes from the
+      // dependency wiring below, not from this folder.
+      folderId: currentTaskId,
+      groupId: currentTaskId,
+      title: input.title,
+      // The agent authored this title deliberately — keep it in the launch prompt.
+      titleAuto: false,
+      description: input.description ?? null,
+      filing: {
+        author: { kind: "agent", conversationId },
+        filedFrom: asPluginId("tasks"),
+      },
+      // A sub-supervisor states its own mandate, with the row: it roots its
+      // subtree (nearest wins) and its agent never starts as a worker.
+      ...(input.supervise === true ? { mandate: subSupervisorMandate } : {}),
     },
-    // A sub-supervisor states its own mandate, with the row: it roots its
-    // subtree (nearest wins) and its agent never starts as a worker.
-    ...(input.supervise === true ? { mandate: subSupervisorMandate } : {}),
-  });
+    userRequest,
+  );
 
   // A watching caller watches what it files — before anything can launch on
   // it, so the agent starting is already an event the caller hears.
@@ -384,6 +449,7 @@ export async function fileAddTask(
     group_id: currentTaskId,
     model,
     ...(input.supervise === true ? { mandate: subSupervisorMandate.id } : {}),
+    who_asked: whoAskedNote(userRequest),
     ...(afterOmitted
       ? {
           after_default:

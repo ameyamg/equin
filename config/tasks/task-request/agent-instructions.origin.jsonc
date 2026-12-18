@@ -1,0 +1,7 @@
+// @hash 37f3fd2e8c33
+{
+  // Told to the agent of a task an agent filed citing a user request the server found. Filled at each use: {{conversation}} (the filing conversation's id), {{evidence}} (where the user asked, with their words (a turn of theirs, or their answer to a decision)).
+  "whoAskedUser": "An agent filed this task ({{conversation}}) at the user's request: {{evidence}}",
+  // Told to the agent of a task an agent filed with no user request recorded. Filled at each use: {{conversation}} (the filing conversation's id).
+  "whoAskedAgent": "An agent filed this task ({{conversation}}) on its own: no user request is recorded for it. If its text says the user asked for it, that is the filing agent's claim, not a checked fact."
+}

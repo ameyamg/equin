@@ -8678,6 +8678,10 @@
       "name": "@equin/plugin-tasks-task-preprompt",
       "version": "0.0.1",
     },
+    "plugins/tasks/plugins/task-request": {
+      "name": "@equin/plugin-tasks-task-request",
+      "version": "0.0.1",
+    },
     "plugins/tasks/plugins/task-source-url": {
       "name": "@equin/plugin-tasks-task-source-url",
       "version": "0.0.1",
@@ -13383,6 +13387,8 @@
     "@equin/plugin-tasks-task-mandate-manage-grant": ["@equin/plugin-tasks-task-mandate-manage-grant@workspace:plugins/tasks/plugins/task-mandate/plugins/manage-grant"],
 
     "@equin/plugin-tasks-task-preprompt": ["@equin/plugin-tasks-task-preprompt@workspace:plugins/tasks/plugins/task-preprompt"],
+
+    "@equin/plugin-tasks-task-request": ["@equin/plugin-tasks-task-request@workspace:plugins/tasks/plugins/task-request"],
 
     "@equin/plugin-tasks-task-source-url": ["@equin/plugin-tasks-task-source-url@workspace:plugins/tasks/plugins/task-source-url"],
 

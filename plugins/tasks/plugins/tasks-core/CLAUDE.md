@@ -860,9 +860,9 @@ serves them.
     - `TrackFilingGrantSchema`
     - `TRAILER_LOG_FORMAT`
 - Cross-plugin:
-  - Imported by: 144 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 145 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×57
-    - `tasks` ×47
+    - `tasks` ×48
     - `apps` ×6
     - `debug` ×6
     - `active-data` ×5
@@ -910,6 +910,7 @@ serves them.
     - `tasks/task-track` (table `tasks_ext_track`)
     - `tasks/task-triage` (table `tasks_ext_triage`)
     - `tasks/task-triage` (table `tasks_ext_triage_note`)
+    - `tasks/task-request` (table `tasks_ext_user_request`)
     - `conversations/workspace/launch-option` (table `tasks_ext_workspace`)
 - Exemptions:
   - Exempts itself from:

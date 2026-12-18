@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  desc,
   eq,
   gte,
   inArray,
@@ -9,6 +10,7 @@ import {
   max,
   min,
   notInArray,
+  sql,
 } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { db } from "@plugins/database/server";
@@ -469,6 +471,52 @@ export async function latestPersonTurnAt(
       ),
     );
   return row?.at ?? null;
+}
+
+/**
+ * The kinds of turn that hold the user's own words, as written: a message
+ * (`turn`). Never `answer` (an AskUserQuestion answer: the agent's header and
+ * option labels around the pick), `launch` (the prompt a conversation was
+ * launched with — a person's typed words on a Home prompt, but an app template
+ * around a report on Investigate or a saved agent's stored prompt, and the
+ * row does not say which), `push-and-exit` (a configured prompt the user only
+ * clicked), `event` or `compact`. The one mislabel of
+ * {@link PERSON_TURN_KINDS} applies: the sdk runtime's auto-resume is a `turn`
+ * whose text the app wrote (`resumeTurnText`).
+ */
+export const USER_WORDS_TURN_KINDS = [
+  "turn",
+] as const satisfies readonly TurnKind[];
+
+/**
+ * The newest turn of this conversation in which the user wrote `words` — the
+ * evidence a claim that "the user asked" points to (tasks/task-request).
+ * Matched case-insensitively as a substring, every whitespace run read as one
+ * space on both sides. Only turns the agent got (`accepted`) of
+ * {@link USER_WORDS_TURN_KINDS}. Null when none says it. The retention sweep
+ * keeps exactly these rows, so a long conversation's first ask is still found.
+ */
+export async function findUserTurnSaying(
+  conversationId: string,
+  words: string,
+  conn: Pick<NodePgDatabase, "select"> = db,
+): Promise<{ id: TurnId } | null> {
+  const needle = words.replace(/\s+/g, " ").trim();
+  if (needle === "") throw new Error("findUserTurnSaying: empty words");
+  const [row] = await conn
+    .select({ id: _conversationTurns.id })
+    .from(_conversationTurns)
+    .where(
+      and(
+        eq(_conversationTurns.conversationId, conversationId),
+        inArray(_conversationTurns.kind, [...USER_WORDS_TURN_KINDS]),
+        eq(_conversationTurns.state, "accepted"),
+        sql`strpos(lower(regexp_replace(${_conversationTurns.text}, '\\s+', ' ', 'g')), lower(${needle})) > 0`,
+      ),
+    )
+    .orderBy(desc(_conversationTurns.createdAt))
+    .limit(1);
+  return row ?? null;
 }
 
 /**

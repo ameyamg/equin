@@ -37,6 +37,9 @@ export const AddTaskInputSchema = z.looseObject({
   supervisor: z.string().optional(),
   /** Calls made before start modes existed. */
   autostart: z.string().nullable().optional(),
+  /** The user request the filing cited (checked by the server: a call it
+   *  refused has an error result). Loose: only its presence is drawn. */
+  user_request: z.unknown().optional(),
 });
 type AddTaskInput = z.infer<typeof AddTaskInputSchema>;
 
@@ -84,6 +87,15 @@ export function AddTaskToolView({ event, input }: ToolViewProps<AddTaskInput>) {
       <Badge variant="muted" className={rigidClass()} tooltip={track.hint}>
         {track.label}
       </Badge>
+      {input.user_request !== undefined && taskId ? (
+        <Badge
+          variant="muted"
+          className={rigidClass()}
+          tooltip="Filed citing a request of the user's, which the server found and recorded"
+        >
+          user asked
+        </Badge>
+      ) : null}
       {backgroundSupervisor ? (
         // A backlog task is never armed: one of its sessions adopts it.
         <BackgroundSupervisorBadge
