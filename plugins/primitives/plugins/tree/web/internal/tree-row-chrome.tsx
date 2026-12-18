@@ -55,7 +55,10 @@ type TreeRowChromeBase = {
    * style: the icon shows at rest and the expand/collapse chevron reveals on
    * row hover in the *same* box. When omitted, the chevron slot renders on its
    * own as before. Which rows get a chevron is the disclosure variant's call
-   * (the default merged one: rows with children only).
+   * (the default merged one: rows with children only). A glyph sized
+   * `size-tree-icon` (density `treeIconSize`, default 16px) follows the
+   * theme; the row does not size it itself (a row may pass an avatar or a
+   * status mark), so the class is the caller's to wear.
    */
   icon?: ReactNode;
   /** Editable wrappers inject DnD state classes (dragging, drop-target ring). */
@@ -187,11 +190,13 @@ export function TreeRowChrome({
       // context the pinned action cluster anchors to — the chevron/disclosure
       // reveal keeps reading `group/tree-row`.
       className={cn(
-        // Row height, cell gap, lead inset and per-depth indent are density
-        // tokens (`treeRowH`, `treeRowGap`, `treeRowPadStart`, `treeIndent`),
-        // so a theme owns a tree's rhythm.
+        // Row height, cell gap, lead and end insets and per-depth indent are
+        // density tokens (`treeRowH`, `treeRowGap`, `treeRowPadStart`,
+        // `treeRowPadEnd`, `treeIndent`), and its ink color-palette's
+        // `treeRowForeground` (default: the ink it sits in), so a theme owns
+        // a tree's rhythm and tone.
         TREE_ROW_GROUP,
-        "min-h-tree-row gap-tree-row rounded-nav-row px-xs py-xs text-body",
+        "min-h-tree-row gap-tree-row rounded-nav-row px-tree-row py-xs text-body text-tree-row-foreground",
         // A press-and-drag across rows is a row gesture (a selection, a
         // drag), never a text selection; an inline editor inside the row is a
         // form control and keeps its own.

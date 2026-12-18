@@ -35,6 +35,33 @@ node in a sidebar, reorder's `HeaderBox`: "Views", "More").
   pick itself — text web imports ui-kit — so it keeps `text-label`, the
   fallback a bare use draws.
 
+A nav row (ui-kit `SidebarMenuButton`, which the app-shell nav row draws):
+
+- Box: `sidebarRowHeight`, `sidebarRowPadX`, `sidebarRowPadY`
+  (`py-sidebar-row`, default `var(--space-sm)`), icon `sidebarIconSize` /
+  `sidebarIconGap`. Its corners are shape's `radiusNavRow` (`rounded-nav-row`,
+  default the `rounded-md` step), shared with view-list and tree rows.
+- The current row's weight: `sidebarActiveEmphasis`, a `PICK_EMPHASES` name
+  (default `medium`, the weight it was always forced to; `role` keeps the
+  row's own rung weight, so the current row differs only by its fill and ink —
+  sidebar-palette `sidebarActive` / `sidebarActiveForeground`). Read by a
+  container style query per name (ui-kit `SIDEBAR_ACTIVE_EMPHASIS_CLASS`); an
+  engine without style queries draws `medium`.
+
+A pane section head's box (`SidebarGroupLabel`): `sidebarHeadingHeight` (a
+length, padding included — the icon rail folds the head away by a negative
+margin of it; default `2rem`) and `sidebarHeadingPad` (a `padding` shorthand,
+default `0 var(--space-sm)`). A mock head that is a bare 13px line, 18px above,
+6px below and 10px in is `calc(13px + 24px)` + `18px 10px 6px`. Its ink, and a
+nav group head's, is sidebar-palette `sidebarHeadingForeground` (default
+`initial`: each keeps its own — the sidebar text at 70% for a pane section's,
+`groupForeground` for a nav group's).
+
+A tree in the sidebar (a tag tree) is the tree primitive's row, themed by the
+tree's own tokens, not this group's: ink color-palette `treeRowForeground`,
+end inset density `treeRowPadEnd`, icon density `treeIconSize`, height
+`treeRowH`, gap `treeRowGap` (see `primitives/tree`).
+
 A nav row's count (app-shell `SidebarCount`, what a row's `trail` draws for
 "Inbox 12") is themed here and in sidebar-palette:
 

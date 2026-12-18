@@ -202,6 +202,14 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
     default: "var(--border)",
     label: "Tree indent guide",
   },
+  // A tree row's text (`TreeRowChrome`, a selected row aside). Default
+  // `currentColor`: the ink of what the tree sits in, as it always was; a
+  // theme whose tree rows are quieter than the nav rows above them (a
+  // sidebar's tag tree in the faint ink) sets it.
+  treeRowForeground: {
+    default: "currentColor",
+    label: "Tree row text",
+  },
   // A quiet group head's text (`SectionHeaderRow`'s `group` form, a control
   // panel's group heading). Default = the muted text it always wore.
   groupForeground: {

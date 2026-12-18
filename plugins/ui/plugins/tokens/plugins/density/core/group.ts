@@ -240,6 +240,12 @@ export const densityGroup = defineTokenGroup("density", {
   // between its cells. Defaults = the 4px lead and `xs` gap it always had.
   treeRowPadStart: { default: "4px", label: "Tree row lead inset" },
   treeRowGap: { default: "var(--space-xs)", label: "Tree row gap" },
+  // A tree row's trailing inset (`px-tree-row`, after its label and hover
+  // actions) and its icon's size (`size-tree-icon`, worn by the glyph a row
+  // passes as its `icon`). Defaults = the `xs` inset and the 16px
+  // (`size-4`) glyph they always had.
+  treeRowPadEnd: { default: "var(--space-xs)", label: "Tree row end inset" },
+  treeIconSize: { default: "1rem", label: "Tree icon size" },
   // How much of each depth level's indent moves the row's PILL (its hover /
   // selected fill) rather than only its content. Default `0px`: every pill
   // spans the full width and only its content indents; at `--tree-indent` a

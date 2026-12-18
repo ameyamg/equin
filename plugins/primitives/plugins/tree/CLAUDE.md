@@ -231,6 +231,15 @@ any menu open inside it. Consequences to keep in mind:
   secondary cells, which read `text-row-meta` (= `--row-meta`, else muted).
 - The placeholder row indents by the `--tree-indent` token like its siblings
   (it used to hard-code 16px, the token's default).
+- **The row's ink** is color-palette `treeRowForeground` (`text-tree-row-foreground`,
+  default `currentColor`: the ink the tree sits in), so a sidebar's tag tree can
+  be quieter than the nav rows above it. Its **trailing inset** is density
+  `treeRowPadEnd` (`px-tree-row`, default `xs`). A glyph a row passes as its
+  `icon` follows density `treeIconSize` (default 16px) when the caller sizes it
+  `size-tree-icon` — opt-in, since the row does not size its icon (the Jukebox
+  tag tree wears it; trees passing `size-4` still draw 16px whatever the theme).
+  The icon-to-label gap is `treeRowGap`; `treeIndent` derives from it, so a
+  theme that moves the gap but not the indent sets `treeIndent` too.
 - **The row's geometry is density tokens**, read in one place
   (`web/internal/tree-indent.ts`): `treeRowPadStart` (the lead inset before the
   icon slot, default 4px), `treeRowGap` (between cells, default `xs`),
@@ -465,9 +474,9 @@ the row as drawn, a search's forced-open rows included.
     - `treeKeyMove`
     - `treeLineKey`
 - Cross-plugin:
-  - Uses tokens: 24 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/density` ×10
-    - `ui/tokens/color-palette` ×7
+  - Uses tokens: 26 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/density` ×11
+    - `ui/tokens/color-palette` ×8
     - `ui/tokens/type-scale` ×4
     - `ui/tokens/shape` ×3
   - Imported by:

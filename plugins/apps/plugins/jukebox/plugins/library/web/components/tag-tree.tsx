@@ -389,7 +389,10 @@ function TreeLineRow({
         <TreeRowChrome
           {...chrome}
           icon={
-            <Icon icon={tagIcon} className="size-4 text-muted-foreground" />
+            <Icon
+              icon={tagIcon}
+              className="size-tree-icon text-muted-foreground"
+            />
           }
           actions={<ShuffleTag tagId={node.tag.id} name={node.tag.name} />}
         >
@@ -420,7 +423,7 @@ function TreeLineRow({
           icon={
             <Icon
               icon={node.hidden > 0 ? moreIcon : fewerIcon}
-              className="size-4 text-muted-foreground"
+              className="size-tree-icon text-muted-foreground"
             />
           }
         >
@@ -446,13 +449,16 @@ function Count({ n }: { n: number }): ReactNode {
 
 function ArtistAvatar({ cover }: { cover: string | null }): ReactNode {
   return cover === null ? (
-    <Icon icon={symbol("person")} className="size-4 text-muted-foreground" />
+    <Icon
+      icon={symbol("person")}
+      className="size-tree-icon text-muted-foreground"
+    />
   ) : (
     <img
       src={youtubeThumbnailUrl(cover, "default")}
       alt=""
       loading="lazy"
-      className={cn("size-4 rounded-full object-cover", rigidClass())}
+      className={cn("size-tree-icon rounded-full object-cover", rigidClass())}
     />
   );
 }

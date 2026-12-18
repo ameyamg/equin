@@ -9,11 +9,9 @@ if the rounded ends need more room. For a pill segmented track, also set
 IconButton `shape="pill"`. Chips are pills already.
 
 These tokens reach buttons, ButtonGroup segments and track segments.
-**Sidebar rows don't read them**:
-- a `SidebarMenuButton` row is `rounded-md`, from `radius`, which moves
-  everything else too. It has no token of its own, so pill menu rows need one
-  added here;
-- a view list's or tree's row is `radiusNavRow`.
+**Sidebar rows don't read them**: a nav row (`SidebarMenuButton`), a view
+list's row and a tree's row are all `radiusNavRow` (`rounded-nav-row`,
+default the `rounded-md` step), so pill menu rows set that.
 
 ## Cover and float roles
 

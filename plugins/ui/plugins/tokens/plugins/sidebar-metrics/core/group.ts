@@ -39,6 +39,24 @@ export const sidebarMetricsGroup = defineTokenGroup("sidebar-metrics", {
     default: "var(--space-sm)",
     label: "Sidebar row padding X",
   },
+  // A nav row's block padding (`py-sidebar-row`). Default = the density
+  // ramp's `sm` step it always had; the row's height (`sidebarRowHeight`)
+  // still sets its box, so this moves only where the label sits in it.
+  sidebarRowPadY: {
+    default: "var(--space-sm)",
+    label: "Sidebar row padding Y",
+  },
+  // The current nav row's weight (`data-active`), picked by name as the
+  // heads' is (`PICK_EMPHASES`: a shared weight, never a number). Default
+  // `medium`, the weight it was always forced to; `role` keeps the row's
+  // own rung weight, so the current row differs only by its fill and ink.
+  // Read by a container style query (ui-kit `SIDEBAR_ACTIVE_EMPHASIS_CLASS`):
+  // an engine without style queries draws `medium`.
+  sidebarActiveEmphasis: {
+    default: "medium",
+    label: "Sidebar current row emphasis",
+    values: PICK_EMPHASES,
+  },
   sidebarIconSize: { default: "1rem", label: "Sidebar icon size" },
   sidebarIconGap: { default: "var(--space-sm)", label: "Sidebar icon gap" },
   // The inset under the sidebar's last item (`h-sidebar-end`). Default 0:
@@ -72,6 +90,21 @@ export const sidebarMetricsGroup = defineTokenGroup("sidebar-metrics", {
   sidebarHeadingTracking: {
     default: "initial",
     label: "Sidebar heading tracking",
+  },
+  // A pane section head's box (ui-kit `SidebarGroupLabel`: "Tags", "Sites"):
+  // its height — a LENGTH, padding included (the icon rail folds the head
+  // away by a negative margin of this height) — and its padding (a `padding`
+  // shorthand). Defaults = the `h-8` / `px-sm` box it always drew. A mock
+  // whose heads are a bare 13px line with 18px above and 6px below, 10px in,
+  // is `calc(13px + 24px)` + `18px 10px 6px`. A nav group's head ("Views")
+  // keeps its row's box.
+  sidebarHeadingHeight: {
+    default: "2rem",
+    label: "Sidebar heading height",
+  },
+  sidebarHeadingPad: {
+    default: "0 var(--space-sm)",
+    label: "Sidebar heading padding",
   },
   // A section heading's type, picked (`SIDEBAR_HEADING_PICKS`): its rung,
   // its weight (`role` = the rung's own) and its family (`role` = the rung's

@@ -114,6 +114,7 @@ export type ColorTokenRef =
   | "--thread-card-border"
   | "--toolbar-foreground"
   | "--tree-guide"
+  | "--tree-row-foreground"
   | "--warning"
   | "--warning-foreground"
   | "--warning-solid"

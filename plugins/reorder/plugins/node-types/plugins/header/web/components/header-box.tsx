@@ -67,7 +67,7 @@ export function HeaderBox({
         <SidebarRailRule />
         {/* A sidebar section head like a pane section's: the theme's
             sidebar heading pick (unset, the `group` rung it always drew),
-            case and tracking. The pick's scope sits on the menu, the head's
+            case, tracking and ink. The pick's scope sits on the menu, the head's
             parent, which the style-query fallback reads. */}
         <SidebarMenu style={rolePickScope(SIDEBAR_HEADING_PICKS.group)}>
           <SectionHeaderRow
@@ -75,6 +75,9 @@ export function HeaderBox({
             className={cn(
               rolePickClass(SIDEBAR_HEADING_PICKS.group.fallback),
               SIDEBAR_HEADING_CLASS,
+              // The theme's head ink (sidebar-palette
+              // `sidebarHeadingForeground`); unset, the group head's own.
+              "text-sidebar-group-heading",
             )}
             disclosure="trailing"
             trigger={triggerControlProps}

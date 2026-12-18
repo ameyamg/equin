@@ -733,10 +733,15 @@ function SidebarGroupLabel({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
-        // eslint-disable-next-line spacing/no-adhoc-spacing -- KEPT: -mt-8 only in icon-collapsed mode pulls the h-8 label out of flow (animated via transition-[margin]) so the rail closes up; variant-conditional on a group data attribute, not expressible as container gap/padding
+        // The head's box and ink are the theme's (sidebar-metrics
+        // `sidebarHeadingHeight` / `sidebarHeadingPad`, sidebar-palette
+        // `sidebarHeadingForeground`); defaults = the `h-8 px-sm` box at
+        // 70% of the sidebar text it always drew. In icon-collapsed mode a
+        // negative margin of that height pulls it out of flow (animated)
+        // so the rail closes up.
         className: cn(
           SIDEBAR_HEADING_CLASS,
-          "flex h-8 shrink-0 items-center rounded-md px-sm text-label text-sidebar-foreground/70 transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-ring [&>svg]:size-4 [&>svg]:shrink-0",
+          "flex h-sidebar-heading shrink-0 items-center rounded-md p-sidebar-heading text-label text-sidebar-heading transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:mt-sidebar-heading-fold group-data-[collapsible=icon]:opacity-0 focus-ring [&>svg]:size-4 [&>svg]:shrink-0",
           className,
         ),
       },
@@ -818,8 +823,38 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
   );
 }
 
+/**
+ * The current nav row's weight (sidebar-metrics `sidebarActiveEmphasis`, a
+ * name from text core's `PICK_EMPHASES`), one literal container style query
+ * per emphasis — CSS cannot build a var name from a value, and Tailwind sees
+ * only literal classes — over the `medium` the row always wore, which is also
+ * what an engine without style queries draws. `role` keeps the size's own
+ * rung weight, so it is drawn per size (`sidebarMenuButtonVariants`'s
+ * `size`); `parent` takes the weight the row sits in.
+ *
+ * Keyed by the emphasis names (ui-kit cannot import text core: text web
+ * imports ui-kit). text's `web/__tests__/sidebar-active-emphasis.test.ts` holds the
+ * keys equal to `PICK_EMPHASES`, so a new emphasis fails until it is drawn.
+ */
+export const SIDEBAR_ACTIVE_EMPHASIS_CLASS = {
+  role: "",
+  normal:
+    "data-active:[@container_style(--sidebar-active-emphasis:normal)]:font-normal",
+  medium: "data-active:font-medium",
+  semibold:
+    "data-active:[@container_style(--sidebar-active-emphasis:semibold)]:font-semibold",
+  bold: "data-active:[@container_style(--sidebar-active-emphasis:bold)]:font-bold",
+  parent:
+    "data-active:[@container_style(--sidebar-active-emphasis:parent)]:[font-weight:inherit]",
+  control:
+    "data-active:[@container_style(--sidebar-active-emphasis:control)]:font-control",
+} as const;
+const SIDEBAR_ACTIVE_EMPHASIS_CLASSES = Object.values(
+  SIDEBAR_ACTIVE_EMPHASIS_CLASS,
+).join(" ");
+
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button group/menu-button flex w-full items-center gap-sidebar-icon overflow-hidden rounded-md px-sidebar-row py-sm text-left transition-[width,height,padding] [[data-sidebar=menu-item]:has([data-sidebar=menu-action])_&]:pr-2xl group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-sm! rail:[&>*:not(:first-child)]:sr-only hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-ring active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-active data-active:font-medium data-active:text-sidebar-active-foreground [&_svg]:size-sidebar-icon [&_svg]:shrink-0 [&>span:last-child]:truncate",
+  "peer/menu-button group/menu-button flex w-full items-center gap-sidebar-icon overflow-hidden rounded-nav-row px-sidebar-row py-sidebar-row text-left transition-[width,height,padding] [[data-sidebar=menu-item]:has([data-sidebar=menu-action])_&]:pr-2xl group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-sm! rail:[&>*:not(:first-child)]:sr-only hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-ring active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-active data-active:text-sidebar-active-foreground [&_svg]:size-sidebar-icon [&_svg]:shrink-0 [&>span:last-child]:truncate",
   {
     variants: {
       variant: {
@@ -828,9 +863,12 @@ const sidebarMenuButtonVariants = cva(
           "bg-background shadow-[inset_0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[inset_0_0_0_1px_hsl(var(--sidebar-accent))]",
       },
       size: {
-        default: "h-sidebar-row text-label",
-        sm: "h-7 text-caption",
-        lg: "h-12 text-body group-data-[collapsible=icon]:p-none!",
+        // Each size's `role` emphasis (`SIDEBAR_ACTIVE_EMPHASIS_CLASS`): the
+        // current row at its rung's own weight.
+        default:
+          "h-sidebar-row text-label data-active:[@container_style(--sidebar-active-emphasis:role)]:font-label",
+        sm: "h-7 text-caption data-active:[@container_style(--sidebar-active-emphasis:role)]:font-normal",
+        lg: "h-12 text-body group-data-[collapsible=icon]:p-none! data-active:[@container_style(--sidebar-active-emphasis:role)]:font-normal",
       },
     },
     defaultVariants: {
@@ -861,6 +899,7 @@ function SidebarMenuButton({
         {
           className: cn(
             sidebarMenuButtonVariants({ variant, size }),
+            SIDEBAR_ACTIVE_EMPHASIS_CLASSES,
             className,
           ),
         },

@@ -9446,6 +9446,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/density --tree-icon-size`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
             - Imported by:
@@ -64484,16 +64485,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 454 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 461 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×115
-              - `ui/tokens/density` ×104
-              - `ui/tokens/color-palette` ×74
+              - `ui/tokens/density` ×106
+              - `ui/tokens/color-palette` ×75
               - `ui/tokens/type-scale` ×56
+              - `ui/tokens/sidebar-metrics` ×19
               - `ui/tokens/shape` ×18
               - `ui/tokens/overlay` ×17
-              - `ui/tokens/sidebar-metrics` ×16
+              - `ui/tokens/sidebar-palette` ×14
               - `ui/tokens/shadow` ×13
-              - `ui/tokens/sidebar-palette` ×13
               - `ui/tokens/categorical` ×11
               - `ui/tokens/material` ×7
               - `ui/tokens/chart` ×5
@@ -64571,6 +64572,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ROOT_SCHEME_SELECTORS`
               - `subThemeScope`
               - `themeScopeSelectors`
+          - Test helpers:
+            - Web: `@plugins/primitives/plugins/css/plugins/ui-kit/web/testing`
+              - `SIDEBAR_ACTIVE_EMPHASIS_CLASS` — The current nav row's weight (sidebar-metrics `sidebarActiveEmphasis`, a name from text core's `PICK_EMPHASES`), one literal container style query per emphasis — CSS cannot build a var name from a value, and Tailwind sees only literal classes — over the `medium` the row always wore, which is also what an engine without style queries draws. `role` keeps the size's own rung weight, so it is drawn per size (`sidebarMenuButtonVariants`'s `size`); `parent` takes the weight the row sits in.
         - **`viewport-overlay`** — Viewport-filling overlay primitive: self-portals to document.body + z-layer + theme-scope so fixed inset-0 fills the real viewport, never a transformed ancestor. Also owns the runtime auditor for the same invariant — the containing-block + stacking-context ancestor walk (assertViewportEscape / useViewportEscape), which reports the two ways a fixed box silently stops being viewport-relative.
           - Web:
             - Uses:
@@ -72500,9 +72504,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `treeKeyMove`
           - `treeLineKey`
       - Cross-plugin:
-        - Uses tokens: 24 vars — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
-          - `ui/tokens/density` ×10
-          - `ui/tokens/color-palette` ×7
+        - Uses tokens: 26 vars — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
+          - `ui/tokens/density` ×11
+          - `ui/tokens/color-palette` ×8
           - `ui/tokens/type-scale` ×4
           - `ui/tokens/shape` ×3
         - Imported by:
@@ -73337,11 +73341,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --group-foreground`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/density --space-2xs`
               - `ui/tokens/density --space-xs`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
+              - `ui/tokens/sidebar-palette --sidebar-heading-foreground`
         - **`overflow`** — Overflow reorder node type: a container whose authored members all relocate behind one ⋯ panel, via AdaptiveBar.Collapsed — each rendering the form it declared, so a plain action becomes a labelled row and a richer widget stays itself, one live instance either way. In edit mode it is a labelled inline box so the bucket stays draggable. Owns the label payload schema.
           - Web:
             - Contributes: `ReorderNodes.NodeType` "overflow"
@@ -82682,8 +82688,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 384 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×89
+            - Tokens used by: 385 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×90
               - `primitives` ×76
               - `conversations` ×51
               - `ui` ×30
@@ -83306,6 +83312,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/app-shell`
               - `primitives/css/theme-boundary`
               - `primitives/css/ui-kit`
+              - `reorder/node-types/header`
             - Imported by:
               - `apps-core/chrome-theme`
               - `apps/agent-manager/shell`

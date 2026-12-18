@@ -357,6 +357,9 @@
        whose default is that same muted tier. */
     --color-row-meta: var(--row-meta, var(--muted-foreground));
     --color-group-foreground: var(--group-foreground);
+    /* A tree row's text (`TreeRowChrome`; color-palette `treeRowForeground`,
+       default `currentColor`: the ink it sits in). */
+    --color-tree-row-foreground: var(--tree-row-foreground);
     --color-pane-title-foreground: var(--pane-title-foreground);
     --color-popover-border: var(--popover-border);
     /* A segmented control's track and selected segment (`css/toggle-chip`). */
@@ -413,6 +416,12 @@
     --color-sidebar-icon: var(--sidebar-icon);
     --color-sidebar-count: var(--sidebar-count);
     --color-sidebar-count-foreground: var(--sidebar-count-foreground);
+    /* A section head's ink (sidebar-palette `sidebarHeadingForeground`). Unset
+       (`initial`, the default), each head keeps its own: a pane section's the
+       sidebar text at 70% (the `text-sidebar-foreground/70` it always was), a
+       nav group's `--group-foreground`. */
+    --color-sidebar-heading: var(--sidebar-heading-foreground, color-mix(in oklab, var(--sidebar-foreground) 70%, transparent));
+    --color-sidebar-group-heading: var(--sidebar-heading-foreground, var(--group-foreground));
     --color-chart-1: var(--chart-1);
     --color-chart-2: var(--chart-2);
     --color-chart-3: var(--chart-3);
@@ -1481,6 +1490,16 @@
 @utility size-sidebar-icon { width: var(--sidebar-icon-size); height: var(--sidebar-icon-size); } /* twmerge: extend size */
 @utility gap-sidebar-icon { gap: var(--sidebar-icon-gap); } /* twmerge: extend gap */
 @utility h-sidebar-end { height: var(--sidebar-end-pad); } /* twmerge: extend h */
+/* A nav row's block padding (sidebar-metrics `sidebarRowPadY`, default the
+ * `sm` step the row's `py-sm` always was). */
+@utility py-sidebar-row { padding-block: var(--sidebar-row-pad-y); } /* twmerge: extend py */
+/* A pane section head's box (ui-kit `SidebarGroupLabel`; sidebar-metrics
+ * `sidebarHeadingHeight` / `sidebarHeadingPad`, defaults the `h-8` / `px-sm`
+ * it always drew), and the icon rail's fold of it: a negative margin of that
+ * height pulls the head out of flow (animated) so the rail closes up. */
+@utility h-sidebar-heading { height: var(--sidebar-heading-height); } /* twmerge: extend h */
+@utility p-sidebar-heading { padding: var(--sidebar-heading-pad); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; --part-out-edge-end: 0px; --part-owed-end: 0px; } /* twmerge: extend p */
+@utility mt-sidebar-heading-fold { margin-top: calc(-1 * var(--sidebar-heading-height)); } /* twmerge: standalone -- the icon rail's fold of a pane section head, on a group variant; no other margin class sits beside it on the head. */
 /* A nav row's count's box (app-shell `SidebarCount`; sidebar-metrics
  * `sidebarCountHeight` / `sidebarCountPad`, defaults auto / 0: the bare number). */
 @utility h-sidebar-count { height: var(--sidebar-count-height); } /* twmerge: extend h */
@@ -1795,6 +1814,13 @@
 /* The gap between a tree row's cells (`TreeRowChrome`) — density `treeRowGap`,
  * default the `xs` step. */
 @utility gap-tree-row { gap: var(--tree-row-gap); } /* twmerge: extend gap */
+/* A tree row's inline padding (`TreeRowChrome`): the `xs` start the row's
+ * indent style overrides, and the trailing inset — density `treeRowPadEnd`,
+ * default the `xs` step (the `px-xs` it always had). */
+@utility px-tree-row { padding-inline: var(--space-xs) var(--tree-row-pad-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; --part-out-edge-end: 0px; --part-owed-end: 0px; } /* twmerge: extend px */
+/* The glyph a tree row passes as its `icon` — density `treeIconSize`, default
+ * `1rem` (the `size-4` it always was). */
+@utility size-tree-icon { width: var(--tree-icon-size); height: var(--tree-icon-size); } /* twmerge: extend size */
 /* A tree row's chevron box (the column disclosure, an icon-less row's chevron,
  * a leaf's reserved space) — density `treeChevronW`, default `1.25rem`. */
 @utility w-tree-chevron { width: var(--tree-chevron-w); } /* twmerge: extend w */

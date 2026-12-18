@@ -49,6 +49,15 @@ export const sidebarPaletteGroup = defineTokenGroup("sidebar-palette", {
     default: "var(--sidebar-accent-foreground)",
     label: "Sidebar current row text",
   },
+  // Every section head's text (a pane section's, `SidebarGroupLabel`; a nav
+  // group's, reorder's header node). Unset (`initial`, the default), each
+  // keeps the ink it always wore: the sidebar text at 70% for a pane
+  // section's, `groupForeground` for a nav group's. A theme with faint heads
+  // sets one colour for both.
+  sidebarHeadingForeground: {
+    default: "initial",
+    label: "Sidebar heading text",
+  },
   // The nav icons' colour at rest. `currentColor` (the default) paints them in
   // the row's text colour, as they always were; a theme can quiet them. A
   // hovered or active row paints its icon in its own text colour either way.
