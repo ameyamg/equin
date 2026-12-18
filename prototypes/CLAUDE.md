@@ -96,56 +96,63 @@ A theme is one way to close a difference, never the whole job.
    Each `✗` row of step 5 names what sets the app's value: `→ token --x
    (group "g", file)` is a theme setting; `…, but set here by the app's own
    CSS` is a hand override to remove; `computed from`, `no token` or `no
-   <prop> declared` is one the theme does not reach yet. Read the named
-   group's CLAUDE.md, or look across [`ui/tokens`](../plugins/ui/plugins/tokens/CLAUDE.md).
-   Often missed:
-   - `sidebar-palette`: `sidebarActive`, `sidebarCount*` (a sidebar count's
-     fill and text; `sidebarCountAttention*` for the one highlighted count,
-     an inbox's pill), `sidebarBrandTile` / `sidebarBrandTileForeground` (the
-     brand's filled tile behind the app mark)
-   - `sidebar-metrics`: `sidebarHeading*` (case, tracking, role, emphasis,
-     family), `sidebarCount*` (a count's type pick, height, padding — and
-     `sidebarCountAttention*`; every nav row, pane section and tag-tree count
-     is data the row draws, see app-shell's `nav-count`),
-     `sidebarBrandTileSize` / `sidebarBrandTileRadius` / `sidebarBrandMarkSize`
-     (the brand tile and its glyph), `sidebarBrandName*` (the app name's type
-     pick)
-   - `type-scale`: `*Headline` for page titles, `lineHeightBase`
-   - `chart`: the palette (`chart-1` … `chart-5`; `chart-1` is every
-     one-series chart's colour — charts never follow the accent)
-   - `data-view`: `listTitle`, `listSlotGap`; a mock's ruled toolbar
-     (`.dv-bar { border-bottom }`) is `toolbarRuleBottom` / `toolbarRuleInk`
-     (its padding `toolbarPadTop` / `toolbarPadBottom`, `toolbarGap`); its
-     search box `searchHeight`, `searchBorder` (a line colour; `transparent`
-     by default), `searchFill`, `searchRadius`, `searchWidth`, `searchInk`,
-     `searchPlaceholderInk`, `searchTextStart`; a group header's room above
-     and under it `groupHeaderPadTop` / `groupHeaderPadBottom` (a tag's
-     colour dot before the label comes from the tag's own colour)
-   - a date shown as "Oct 2025" (not "3d ago"): the field's `display:
-     "month-year"` in the list's `FieldPresentation.Register` (or
-     `fieldOverrides`), never a hand-written `cell` — each field type's
-     cell lists the display forms it draws (`DataViewSlots.Cell({ displays
-     })`; date: `month-year`, `date`)
-   - `density`: every `md` row's `padRowX/Y`, `rowGap`, `coverThumbW/H`
-     (a sub-theme around one list when only it is dense; a
-     dense media row: thumbnail · title over subtitle · tags · date is
-     these plus the list's `stackedTrailing: "slots"`, [list § One or two
-     lines](../plugins/primitives/plugins/data-view/plugins/list/CLAUDE.md#one-or-two-lines-optionslines))
-   - `shape`: [pill buttons](../plugins/ui/plugins/tokens/plugins/shape/CLAUDE.md#pill-buttons),
-     `radiusNavRow`
-   - `surface-parts`: `Part.Card wash`; a denser card beside roomy ones (a
-     grid of small tiles under a hero card) is `Part.Card inset="compact"`,
-     its distances the theme's `partCardCompact*` (inset, head padding and
-     floor, body bottom, gap) — never a hand padding or a sub-theme
-   - an app bottom bar's (a player band's) fill, padding and rule:
-     color-palette `bottomBar`, density `bottomBarPadX` / `bottomBarPadY`,
-     and `bottomBarRuleTop` / `bottomBarRuleBottom` (a band ruled off the
+   <prop> declared` is one the theme does not reach yet — unless the drawing
+   component takes it from its caller (a prop, an entry field). Read the
+   named group's CLAUDE.md, or look across
+   [`ui/tokens`](../plugins/ui/plugins/tokens/CLAUDE.md). Often missed:
+   - **Brand**: the glyph is the `Apps.App` entry's `mark`
+     ([`app-launcher`](../plugins/apps-core/plugins/app-launcher/CLAUDE.md));
+     the tile around it and the name: `sidebarBrandTile*`,
+     `sidebarBrandMarkSize`, `sidebarBrandName*`
+     ([`sidebar-metrics`](../plugins/ui/plugins/tokens/plugins/sidebar-metrics/CLAUDE.md),
+     [`sidebar-palette`](../plugins/ui/plugins/tokens/plugins/sidebar-palette/CLAUDE.md)).
+   - **Sidebar**: nav rows `radiusNavRow` (shape), `sidebarRowPadY`, the
+     current row `sidebarActive` / `sidebarActiveEmphasis`; section heads
+     `sidebarHeading*` (sidebar-metrics, -palette); tree rows `treeRowPadEnd`, `treeRowForeground`,
+     `treeIconSize` ([`tree`](../plugins/primitives/plugins/tree/CLAUDE.md)).
+     A count is data the row draws (`count`, tone `attention` for an inbox's
+     pill), styled by `sidebarCount*` / `sidebarCountAttention*`
+     ([`nav-count`](../plugins/primitives/plugins/app-shell/plugins/nav-count/CLAUDE.md)).
+   - **Pane title**: density `chromePaneTitleRole` / `…Emphasis` /
+     `…Family`, color-palette `paneTitleForeground`
+     ([`density`](../plugins/ui/plugins/tokens/plugins/density/CLAUDE.md),
+     [`color-palette`](../plugins/ui/plugins/tokens/plugins/color-palette/CLAUDE.md)).
+   - **Type**: `*Headline` for page titles, `lineHeightBase`, the heading
+     roles' `fontWeight*` and `letterSpacing*`, `letterSpacingEyebrow`,
+     `fontWeightControlFilled`
+     ([`type-scale`](../plugins/ui/plugins/tokens/plugins/type-scale/CLAUDE.md));
+     a bold label is `<Text strong>`, never a weight class
+     ([`text`](../plugins/primitives/plugins/css/plugins/text/CLAUDE.md)).
+   - **Lists**: `listTitle`, `listSlotGap`, a ruled toolbar
+     `toolbarRule*` / `toolbarPad*`, the search box `search*` (its
+     `searchBorder` is `transparent` by default), group headers
+     `groupHeaderPadTop` / `…Bottom` (a tag's dot is the tag's own colour)
+     ([`data-view` tokens](../plugins/ui/plugins/tokens/plugins/data-view/CLAUDE.md));
+     rows `padRowX/Y`, `rowGap`, `coverThumbW/H` (density; a sub-theme when
+     only one list is dense), a dense media row adds `stackedTrailing:
+     "slots"` ([list § One or two lines](../plugins/primitives/plugins/data-view/plugins/list/CLAUDE.md#one-or-two-lines-optionslines)).
+   - **Dates**: "Oct 2025" is the field's `display: "month-year"` (its
+     `FieldPresentation.Register` or `fieldOverrides`), never a hand `cell`;
+     each type's cell lists the displays it draws
+     ([`date/table`](../plugins/fields/plugins/date/plugins/table/CLAUDE.md)).
+   - **Cards**: a framed box is `Part.Card`, never a hand border and
+     padding; `wash` for its fill, `inset="compact"` (`partCardCompact*`)
+     for a denser one beside roomy ones, never a sub-theme
+     ([`surface-parts`](../plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md)).
+   - **On/off**: a picked chip (a filter, a tag) is `<ToggleChip active>`
+     in its variant (`solid`, `ghost`, `tinted`, `outline`)
+     ([`toggle-chip`](../plugins/primitives/plugins/css/plugins/toggle-chip/CLAUDE.md));
+     an on/off button is `<Button pressed>` / `<IconButton pressed>`, never
+     `aria-pressed`; its look color-palette `pressed` / `pressedForeground` /
+     `pressedBorder`
+     ([`ui-kit`](../plugins/primitives/plugins/css/plugins/ui-kit/CLAUDE.md#a-toggle-button-is-pressed-never-aria-pressed)).
+   - **Elsewhere**: [pill buttons](../plugins/ui/plugins/tokens/plugins/shape/CLAUDE.md#pill-buttons);
+     the [chart](../plugins/ui/plugins/tokens/plugins/chart/CLAUDE.md)
+     palette (`chart-1` is every one-series chart's colour, never the
+     accent); an app bottom bar's fill color-palette `bottomBar`, density
+     `bottomBarPadX/Y` and `bottomBarRuleTop` / `…Bottom` (ruled off the
      content above: `1px` / `0px`)
-   - an on/off toggle (a mock's `.on` pill): `<Button pressed>` /
-     `<IconButton pressed>` — never `aria-pressed`, which the types refuse —
-     and color-palette `pressed` / `pressedForeground` / `pressedBorder`
-     for its look (an accent label and outline: `pressedForeground` and
-     `pressedBorder` the accent, `pressed` the button's own fill)
+     ([`bottomBarSlot`](../plugins/primitives/plugins/app-shell/CLAUDE.md#a-bar-for-the-whole-app-bottombarslot)).
 4. **Shared parts before app CSS.** Cards, galleries, strips, hover controls,
    tinted boxes: surface-parts' [§ Shared content
    first](../plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md#shared-content-first);
@@ -168,6 +175,8 @@ A theme is one way to close a difference, never the whole job.
      --name proto-… --metrics <app>/e2e/<proto>.parts.json --fail-on-metrics \
      --color-scheme light --out "$EQUIN_SCRATCH/<proto>-light"
    ```
+   Every part the run names unmapped is a value left off the mock, not out
+   of scope: map it, or declare it `leftOff` with its task (step 7).
    What it measures and fails on:
    [`compare`](../plugins/apps/plugins/prototypes/plugins/compare/CLAUDE.md)
    (states, `skipScenes`, Part metrics, coverage, `appOnly`). Hover states it
@@ -188,11 +197,11 @@ A theme is one way to close a difference, never the whole job.
      (`background_supervisor: "srole-1794590912-980ltp"`, `start:
      "manual"`). Never route around it by editing the mock.
    - Your report lists every value this run leaves off the mock (part,
-     property, mock vs app) with the task filed for it. Those are this run's
-     own: another task, open or done, never covers them. A part you do not
-     map is left off whole: declare it in the mapping's `leftOff` with its
-     task. The run's closing block lists every unmapped part, `leftOff` part
-     and token group left at its defaults: your report covers each line.
+     property, mock vs app) with the task filed for it; another task, open
+     or done, never covers them. An unmapped part is left off whole: map it,
+     or declare it in the mapping's `leftOff` with its task. The run's
+     closing block lists every unmapped part, `leftOff` part and token group
+     left at its defaults; your report covers each line.
 
 ## Metadata (in `<head>`)
 
