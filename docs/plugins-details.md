@@ -54202,10 +54202,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useLive`
           - `useLiveReader`
       - Server:
-        - Uses: 46 symbols — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Uses: 47 symbols — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `network/live/query-resource` ×41
           - `database/sql-column` ×3
-          - `network/live/filter` ×2
+          - `network/live/filter` ×3
         - Exports (types):
           - `AllCollectionSpecs`
           - `AllWhereColumns`
@@ -54766,6 +54766,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/data-view`
               - `shell/notifications`
           - Server:
+            - Exports (types): `SideRowTarget`
             - Exports (values):
               - `filterSql`
               - `readingKeySql`

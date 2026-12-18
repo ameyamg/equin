@@ -10,6 +10,7 @@ import {
 import {
   filterSql,
   readingKeySql,
+  type SideRowTarget,
 } from "@plugins/network/plugins/live/plugins/filter/server";
 import type {
   ResourceParams,
@@ -1051,8 +1052,18 @@ export function compileCollection<
     ...(collection.filterable as unknown as Filterable),
     ...Object.assign({}, ...handles.map((h) => h.wireFilterable)),
   };
-  const targets: Record<string, SQL> = Object.fromEntries(
-    filterable.map((name) => [name, sql`${bound.get(name)!}`]),
+  // A column of an extension's side row (an exposed field) is a side-row
+  // target: its clauses render as EXISTS / NOT EXISTS over the side row,
+  // which Postgres estimates from the rows that join (`SideRowTarget`).
+  const targets: Record<string, SQL | SideRowTarget> = Object.fromEntries(
+    filterable.map((name) => {
+      const read = bound.get(name)!;
+      const side = joins.sideRow(read);
+      return [
+        name,
+        side === undefined ? sql`${read}` : { read: sql`${read}`, ...side },
+      ];
+    }),
   );
   const filterWhere = (filter: Filter | undefined): SQL | undefined =>
     filterSql(filter, targets, filterDecl);
@@ -1111,7 +1122,7 @@ export function compileCollection<
     if (filter === undefined) return undefined;
     const extra = [...filterColumns(filter)].filter((c) => !(c in targets));
     if (extra.length === 0) return filterWhere(filter);
-    const t: Record<string, SQL> = { ...targets };
+    const t: Record<string, SQL | SideRowTarget> = { ...targets };
     const decl: Record<string, Filterable[string]> = { ...filterDecl };
     for (const name of extra) {
       const col =

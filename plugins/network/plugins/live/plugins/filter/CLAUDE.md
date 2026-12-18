@@ -115,6 +115,7 @@ renderOpSql("contains", "text", sql`${t.title}`, "abc");    // one op
     - `primitives/data-view`
     - `shell/notifications`
 - Server:
+  - Exports (types): `SideRowTarget`
   - Exports (values):
     - `filterSql`
     - `readingKeySql`

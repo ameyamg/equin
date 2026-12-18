@@ -263,6 +263,11 @@ const conversationsEntity = defineEntity(conversationsEntityRef, {
     // Backs the All-conversations DataView's default keyset (createdAt DESC, id
     // ASC tiebreaker) so the global list pages index-only at scale.
     index("conversations_created_id_idx").on(t.createdAt, t.id),
+    // Backs the ended conversations' window (conversations-gone: `endedAt
+    // DESC NULLS LAST, id ASC` — the keyset's exact order), so its first page
+    // reads the newest ended rows off the index instead of sorting every
+    // ended conversation (9.4k on main, 2026-12-18, report-1797551867-hgnt0j).
+    index("conversations_ended_id_idx").on(t.endedAt.desc().nullsLast(), t.id),
     // Which conversation a written transcript belongs to: the live session id
     // (the chain's floor) looked up from a transcript-write event's session id
     // (conversations/usage).

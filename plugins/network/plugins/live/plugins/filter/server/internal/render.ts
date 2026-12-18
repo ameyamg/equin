@@ -1,9 +1,10 @@
-import { sql, type SQL } from "drizzle-orm";
+import { is, SQL, sql } from "drizzle-orm";
 import {
   filterDomains,
   getFilterOp,
   opAllowsDomain,
   opTemplate,
+  testClause,
   type Filter,
   type FilterDomainId,
   type Filterable,
@@ -107,13 +108,33 @@ export function renderOpSql(
 }
 
 /**
+ * A column read off an OPTIONAL side row (a LEFT-joined 1:1 extension): its
+ * rendered read, what a host with no side row reads, and how to say "the
+ * host's side row satisfies `pred`" (`EXISTS (…)`). A clause over it renders
+ * as that EXISTS — or, when the clause matches the absent value, `NOT EXISTS`
+ * of a side row it does not match — never as a predicate over the joined
+ * column: Postgres estimates that one from the side table's own statistics,
+ * blind to the NULLs the join adds for hosts with no side row (an `isEmpty`
+ * read 1 row where 11,919 matched, report-1797551867-hgnt0j), while a semi /
+ * anti join is estimated from the rows that do join. Same rows either way:
+ * the host matches iff (no side row and the clause holds of `absent`) or (its
+ * side row's read satisfies the clause).
+ */
+export interface SideRowTarget {
+  readonly read: SQL;
+  readonly absent: string | number | boolean | null;
+  readonly exists: (pred: SQL) => SQL;
+}
+
+/**
  * A (decoded) filter as one SQL predicate; `undefined` for the absent filter.
  * `targets` maps every column the filter may name to its RENDERED SQL
- * (`sql\`${table.col}\``); a column missing from it throws.
+ * (`sql\`${table.col}\``), or a `SideRowTarget` for a column of an optional
+ * side row; a column missing from it throws.
  */
 export function filterSql<F extends Filterable>(
   filter: Filter<F> | undefined,
-  targets: Readonly<Record<keyof F & string, SQL>>,
+  targets: Readonly<Record<keyof F & string, SQL | SideRowTarget>>,
   filterable: F,
 ): SQL | undefined {
   const walk = (f: Filter): SQL => {
@@ -126,11 +147,20 @@ export function filterSql<F extends Filterable>(
     if (!Object.hasOwn(filterable, f.column)) {
       throw new Error(`filter: "${f.column}" is not a filterable column`);
     }
-    const target = (targets as Readonly<Record<string, SQL>>)[f.column];
+    const target = (targets as Readonly<Record<string, SQL | SideRowTarget>>)[
+      f.column
+    ];
     if (target === undefined || !Object.hasOwn(targets, f.column)) {
       throw new Error(`filter: "${f.column}" has no SQL target`);
     }
-    return renderOpSql(f.op, filterable[f.column]!.domain, target, f.operand);
+    const domain = filterable[f.column]!.domain;
+    if (is(target, SQL)) {
+      return renderOpSql(f.op, domain, target, f.operand);
+    }
+    const pred = renderOpSql(f.op, domain, target.read, f.operand);
+    return testClause(target.absent, f, filterable)
+      ? sql`(NOT ${target.exists(sql`(${pred}) IS NOT TRUE`)})`
+      : target.exists(pred);
   };
   return filter === undefined ? undefined : walk(filter as Filter);
 }

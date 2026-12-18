@@ -272,7 +272,16 @@ export function planGroupArm<
       const relations = new Set<string>(
         joins.closure([...read].filter((r) => r !== BASE_RELATION)),
       );
-      if (read.has(BASE_RELATION)) relations.add(BASE_RELATION);
+      // The host's own id never moves, so a conjunct reading only it of the
+      // base (a side row's EXISTS correlated on it — `JoinPlan.sideRow`) is
+      // as independent of base writes as a join keyed by it.
+      const readsBase = joins
+        .columnsIn([c])
+        .some(
+          ([relation, column]) =>
+            relation === BASE_RELATION && column !== spec.hostPk?.name,
+        );
+      if (readsBase) relations.add(BASE_RELATION);
       const tables = new Set([...relations].map(tableOf));
       for (const j of joins.joins) {
         if (!relations.has(j.alias)) continue;

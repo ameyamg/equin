@@ -1909,10 +1909,10 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `useLive`
     - `useLiveReader`
 - Server:
-  - Uses: 46 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 47 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/query-resource` ×41
     - `database/sql-column` ×3
-    - `network/live/filter` ×2
+    - `network/live/filter` ×3
   - Exports (types):
     - `AllCollectionSpecs`
     - `AllWhereColumns`

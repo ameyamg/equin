@@ -1,6 +1,6 @@
 {
-  "id": "ab5f0f3c-b76c-4c24-9147-739cb9e0696b",
-  "prevId": "abe8ddd8-af70-447c-8d13-d116804a050f",
+  "id": "ff3b25a9-a407-4112-9f1a-8aa814cd2ba3",
+  "prevId": "ab5f0f3c-b76c-4c24-9147-739cb9e0696b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -26544,6 +26544,27 @@
               "expression": "created_at",
               "isExpression": false,
               "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "conversations_ended_id_idx": {
+          "name": "conversations_ended_id_idx",
+          "columns": [
+            {
+              "expression": "ended_at",
+              "isExpression": false,
+              "asc": false,
               "nulls": "last"
             },
             {

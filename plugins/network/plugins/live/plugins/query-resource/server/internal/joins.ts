@@ -193,6 +193,14 @@ export interface CompiledJoin {
   on: SQL;
 }
 
+/** A column of an extension's side row, as `JoinPlan.sideRow` reads it. */
+export interface SideRow {
+  /** What a host with no side row reads: NULL, or the literal it COALESCEs to. */
+  readonly absent: string | number | boolean | null;
+  /** `EXISTS` of the host's side row satisfying `pred` (over this plan's rendered columns). */
+  exists(pred: SQL): SQL;
+}
+
 /** A relation ("base" or a join alias) and a column of it, by DB name. */
 export type RelationColumn = readonly [relation: string, column: string];
 
@@ -316,6 +324,26 @@ export interface JoinPlan {
    * plan registered).
    */
   canBeNull(col: ReadColumn): boolean;
+  /**
+   * A read of a column of an EXTENSION join's side row (`render` of
+   * `j.<alias>.<col>`, raw or defaulted), as a predicate is best stated over
+   * it: what a host with no side row reads (`absent`), and `exists(pred)` —
+   * `EXISTS (SELECT 1 FROM <side table> "<alias>" WHERE <the join's own
+   * condition> AND <pred>)`, `pred` written over the same rendered columns,
+   * which inside it name the host's side row. `undefined` for any other read
+   * (a base or lookup column, an expression, an aggregate) and for a side
+   * column whose missing-row read is a SQL expression (a materialized
+   * aggregate's `ifNone`: no value to test in memory).
+   *
+   * Why: a predicate over a LEFT-joined column (`"th"."x" IS NULL`) is
+   * estimated by Postgres from the side table's own statistics, blind to the
+   * NULLs the join adds for every host with no side row — `side_chat_of IS
+   * NULL` read 1 row where 11,919 matched, and the conversations-gone window
+   * nested-looped every other join over all 9,371 rows before its LIMIT 30
+   * (0.5–0.75 s, report-1797551867-hgnt0j). Stated as EXISTS / NOT EXISTS it
+   * is a semi / anti join, estimated from the rows that do join.
+   */
+  sideRow(read: ReadColumn): SideRow | undefined;
   /**
    * Every (relation, column) a SQL fragment, a column, or a projection reads.
    * An aggregate is read through its declared `reads`; with `{ direct: true }`
@@ -477,15 +505,44 @@ function missingRowRead(
   key: string,
   col: PgColumn,
 ): SQL | undefined {
+  const missing = missingRowValue(spec, key, col);
+  switch (missing.kind) {
+    case "null":
+      return undefined;
+    // A constant expression (a materialized aggregate's `ifNone`), as is.
+    case "sql":
+      return missing.sql;
+    case "declared":
+      return sql`${sql.param(missing.value)}`;
+    case "column-default":
+      return sql`${sql.param(missing.value, col)}`;
+  }
+}
+
+/**
+ * What an extension column reads where the side row is missing, as a VALUE
+ * where it is one — the one decision `missingRowRead` renders: NULL, the
+ * declared `absent` literal, the column's literal DB default, or a constant
+ * SQL expression (no value a caller can test in memory).
+ */
+function missingRowValue(
+  spec: ExtensionJoin,
+  key: string,
+  col: PgColumn,
+):
+  | { kind: "null" }
+  | { kind: "declared" | "column-default"; value: string | number | boolean }
+  | { kind: "sql"; sql: SQL } {
   if (spec.absent !== undefined && Object.hasOwn(spec.absent, key)) {
     const value = spec.absent[key]!;
-    if (value === null) return undefined;
-    // A constant expression (a materialized aggregate's `ifNone`), as is.
-    if (is(value, SQL)) return value;
-    return sql`${sql.param(value)}`;
+    if (value === null) return { kind: "null" };
+    if (is(value, SQL)) return { kind: "sql", sql: value };
+    return { kind: "declared", value };
   }
   const fallback = literalDefault(col);
-  return fallback === undefined ? undefined : sql`${sql.param(fallback, col)}`;
+  return fallback === undefined
+    ? { kind: "null" }
+    : { kind: "column-default", value: fallback };
 }
 
 /**
@@ -1539,6 +1596,39 @@ function compilePlan(
       return rendered;
     },
     renderAggregate,
+    sideRow: (read) => {
+      if (isComputed(read)) return undefined;
+      const col = columnOf(read);
+      if (!isJoinedColumn(col)) return undefined;
+      const join = byAlias.get(getTableName(col.table));
+      if (join === undefined || join.spec.kind !== "extension") {
+        return undefined;
+      }
+      const spec = join.spec;
+      const entry = Object.entries(
+        getTableColumns(join.table) as Record<string, PgColumn>,
+      ).find(([, c]) => c.name === col.name);
+      if (entry === undefined) return undefined;
+      const missing = missingRowValue(spec, entry[0], entry[1]);
+      if (missing.kind === "sql") return undefined;
+      const absent = missing.kind === "null" ? null : missing.value;
+      // The side table under the join's own alias: `pred` and the join's
+      // condition name it by that alias, so inside the subquery they read the
+      // host's side row, and every walk (`columnsIn`, routes, gates) sees the
+      // same relation the LEFT join reads.
+      // Named by identifiers, never `${join.table}`: interpolating the table would read as an undeclared relation to the provenance walk. Its schema rides along, so a pgSchema side table is read where the outer join reads it.
+      const { schema, name } = getTableConfig(join.table);
+      const table =
+        schema === undefined
+          ? sql.identifier(name)
+          : sql`${sql.identifier(schema)}.${sql.identifier(name)}`;
+      const from = sql`${table} ${sql.identifier(join.alias)}`;
+      return {
+        absent,
+        exists: (pred) =>
+          sql`EXISTS (SELECT 1 FROM ${from} WHERE ${join.on} AND ${pred})`,
+      };
+    },
     canBeNull: (col) => {
       if (!is(col, SQL)) {
         return !(col as PgColumn).notNull || outer(relationOf(col));

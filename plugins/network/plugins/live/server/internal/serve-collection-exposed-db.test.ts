@@ -100,6 +100,18 @@ const starred = defineExtension(
   }),
 );
 
+// No declared default, like the thread host's `sideChatOf`: a task with no
+// side row reads NULL.
+const host = defineExtension(
+  tasks,
+  "host",
+  defineExtensionShape({
+    key: "taskId",
+    fields: { host: textField({ label: "Host" }) },
+    exposes: { parent: tasksRef, name: "host", fields: { host: {} } },
+  }),
+);
+
 const ownerJoins = [
   {
     kind: "lookup",
@@ -167,7 +179,10 @@ beforeAll(async () => {
          created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
        INSERT INTO xpdb_tasks_ext_track (parent_id, track) VALUES ('t1', 'sidequest');
        INSERT INTO xpdb_tasks_ext_starred (parent_id) VALUES ('t2');
-       INSERT INTO xpdb_conversations_ext_usage (parent_id, cost) VALUES ('c1', 7), ('c2', 7);`,
+       INSERT INTO xpdb_conversations_ext_usage (parent_id, cost) VALUES ('c1', 7), ('c2', 7);
+       CREATE TABLE xpdb_tasks_ext_host (parent_id text PRIMARY KEY, host text NOT NULL,
+         created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+       INSERT INTO xpdb_tasks_ext_host (parent_id, host) VALUES ('t1', 'apps.x'), ('t2', '  ');`,
     ),
   );
 });
@@ -280,5 +295,77 @@ describe("exposed columns on a real database", () => {
     expect(rows.map((r) => [r.id, r[LIVE_COLUMNS_KEY]])).toEqual([
       ["c2", { xpdb_tasks_ext_starred: { starred: "yes" } }],
     ]);
+  });
+});
+
+// A clause over an exposed column renders as EXISTS / NOT EXISTS over the
+// side row (`JoinPlan.sideRow`, filter's `SideRowTarget`), so Postgres
+// estimates it from the rows that join (report-1797551867-hgnt0j). It must
+// keep exactly the rows the plain predicate over the LEFT-joined column kept:
+// a host with no side row reads the absent value (NULL, or the declared
+// default), one with a side row its stored value — a blank one included.
+//   c1: track sidequest, cost 7,        host "apps.x"
+//   c2: track main (no row), cost 7,    host "  " (blank: empty)
+//   c3: track main (no row), cost 0 (no row), host — (no row: NULL)
+describe("a filter over an exposed column, rendered over the side row", () => {
+  const HOST = "xpdb_tasks_ext_host.host";
+  const hostColumns = [...columns, exposedColumns(host.exposure)];
+  const cases: [string, unknown, string[]][] = [
+    ["host is empty", { [HOST]: { isEmpty: true } }, ["c2", "c3"]],
+    ["host is not empty", { [HOST]: { isNotEmpty: true } }, ["c1"]],
+    ["host eq", { [HOST]: "apps.x" }, ["c1"]],
+    ["host ne", { [HOST]: { ne: "apps.x" } }, ["c2", "c3"]],
+    ["host contains", { [HOST]: { contains: "apps" } }, ["c1"]],
+    ["host not contains", { [HOST]: { notContains: "apps" } }, ["c2", "c3"]],
+    ["track eq its default", { [TRACK]: "main" }, ["c2", "c3"]],
+    ["track ne its default", { [TRACK]: { ne: "main" } }, ["c1"]],
+    ["track is empty", { [TRACK]: { isEmpty: true } }, []],
+    ["cost gt", { [COST]: { gt: 0 } }, ["c1", "c2"]],
+    ["cost eq its default", { [COST]: 0 }, ["c3"]],
+    ["cost ne its default", { [COST]: { ne: 0 } }, ["c1", "c2"]],
+    [
+      "an or across two side rows",
+      {
+        or: [
+          { column: HOST, op: "eq", operand: "apps.x" },
+          { column: COST, op: "eq", operand: 0 },
+        ],
+      },
+      ["c1", "c3"],
+    ],
+    [
+      "an and across a side row and an absent default",
+      { [HOST]: { isEmpty: true }, [COST]: { gt: 0 } },
+      ["c2"],
+    ],
+  ];
+  const specs = () =>
+    compileCollection(
+      list,
+      { from: conversations, joins: ownerJoins, db: db as unknown as QueryDb },
+      [],
+      [track, usage, host],
+    );
+
+  for (const [label, where, ids] of cases) {
+    test(`${label}: the window keeps exactly ${JSON.stringify(ids)}`, async () => {
+      const window = compileWindowQuery(list.window, specs().window).serverOpts;
+      const rows = (await window.loader(
+        list.window.window.encode({ where, columns: hostColumns } as never),
+      )) as Record<string, unknown>[];
+      expect(rows.map((r) => r.id as string).sort()).toEqual(ids);
+    });
+  }
+
+  test("a grouping under a side-row filter counts the same rows", async () => {
+    expect(
+      await specs().groups.loader(
+        list.groups.groups.encode({
+          groupBy: TRACK as never,
+          where: { [HOST]: { isEmpty: true } } as never,
+          columns: hostColumns,
+        }),
+      ),
+    ).toEqual([{ value: "main", count: 2 }]);
   });
 });
