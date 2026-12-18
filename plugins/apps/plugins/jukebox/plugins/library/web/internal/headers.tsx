@@ -26,6 +26,7 @@ import { usePlayScope } from "./play";
 import { useSongScope, useViewPlaylistQuery } from "./song-scope";
 
 const shuffleIcon = symbol("shuffle");
+const randomSongIcon = symbol("casino");
 const playIcon = symbol("play-arrow");
 const noteIcon = symbol("music-note");
 
@@ -117,7 +118,8 @@ export function Mosaic({
 }
 
 /**
- * The tag's header: its path, its cover, its counts, and Shuffle — no
+ * The tag's header: its path, its cover, its counts, Shuffle and Random
+ * song (one of its songs, queued alone) — no
  * sub-tags (the sidebar lists them). Drawn as its song view's title: its
  * Shuffle, like every header's Play / Shuffle, plays what the view shows
  * (`useViewPlaylistQuery`).
@@ -162,11 +164,21 @@ export function TagHeader({
       <Button
         disabled={songs === 0}
         onClick={() =>
-          play({ query: playlistQuery(), name, link, shuffle: true })
+          play({ query: playlistQuery(), name, link, mode: "shuffled" })
         }
       >
         <Icon icon={shuffleIcon} />
         Shuffle
+      </Button>
+      <Button
+        variant="outline"
+        disabled={songs === 0}
+        onClick={() =>
+          play({ query: playlistQuery(), name, link, mode: "one-random" })
+        }
+      >
+        <Icon icon={randomSongIcon} />
+        Random song
       </Button>
     </ScopeHeader>
   );
@@ -229,7 +241,7 @@ export function ArtistHeader({
         variant="outline"
         disabled={songs === 0}
         onClick={() =>
-          play({ query: playlistQuery(), name, link, shuffle: true })
+          play({ query: playlistQuery(), name, link, mode: "shuffled" })
         }
       >
         <Icon icon={shuffleIcon} />
@@ -294,7 +306,7 @@ export function SavedViewHeader({
             variant="outline"
             disabled={songs === 0}
             onClick={() =>
-              play({ query: playlistQuery(), name, link, shuffle: true })
+              play({ query: playlistQuery(), name, link, mode: "shuffled" })
             }
           >
             <Icon icon={shuffleIcon} />

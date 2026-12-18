@@ -287,7 +287,7 @@ function Heatmap({
                                     },
                                     name: `${name} in ${when}`,
                                     link: here,
-                                    shuffle: true,
+                                    mode: "shuffled",
                                   })
                                 }
                               />

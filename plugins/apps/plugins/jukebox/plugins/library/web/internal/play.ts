@@ -17,11 +17,17 @@ export interface PlayRequest {
    * only when no view shows them.
    */
   link: LinkTarget | null;
-  /** Shuffled, or in the query's order. */
-  shuffle?: boolean;
+  /**
+   * What the queue gets: every song in the query's order (the default),
+   * every song shuffled, or one song picked at random — the queue then
+   * holds just it.
+   */
+  mode?: PlayMode;
   /** Start at this song (in order: from it on); absent, at the first. */
   startSongId?: string;
 }
+
+export type PlayMode = "in-order" | "shuffled" | "one-random";
 
 /**
  * Plays a scope: reads its playlist (`jukebox.playlist` — every playable
@@ -34,16 +40,14 @@ export function usePlayScope(): (request: PlayRequest) => Promise<void> {
   const player = useJukeboxPlayer();
   const { playList } = player;
   return useCallback(
-    async ({ query, name, link, shuffle = false, startSongId }) => {
+    async ({ query, name, link, mode = "in-order", startSongId }) => {
       const answer = await read(jukeboxPlaylist, query);
       if (answer.status !== "ready") {
         throw new Error(
           `jukebox.playlist answered ${answer.status} for ${name}: it declares no refusal`,
         );
       }
-      const songs = shuffle
-        ? shuffled(answer.data.songs)
-        : [...answer.data.songs];
+      const songs = pick(answer.data.songs, mode);
       // Said, never a silent no-op: the pressed button shows the failure.
       if (songs.length === 0) {
         throw new Error(`Nothing in ${name} plays on YouTube`);
@@ -61,6 +65,19 @@ export function usePlayScope(): (request: PlayRequest) => Promise<void> {
     },
     [read, playList],
   );
+}
+
+function pick<T>(items: readonly T[], mode: PlayMode): T[] {
+  switch (mode) {
+    case "in-order":
+      return [...items];
+    case "shuffled":
+      return shuffled(items);
+    case "one-random":
+      return items.length === 0
+        ? []
+        : [items[Math.floor(Math.random() * items.length)]!];
+  }
 }
 
 /** A uniformly shuffled copy (Fisher–Yates). */

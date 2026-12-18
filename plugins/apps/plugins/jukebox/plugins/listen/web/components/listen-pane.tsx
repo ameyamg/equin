@@ -137,7 +137,7 @@ function Hero({
               query: { scope: { kind: "all" } },
               name: "Everything",
               link: here,
-              shuffle: true,
+              mode: "shuffled",
             })
           }
         >
@@ -158,7 +158,7 @@ function Hero({
               },
               name: "Rediscover",
               link: here,
-              shuffle: true,
+              mode: "shuffled",
             })
           }
         >
@@ -250,7 +250,7 @@ function Station({
               query: { scope: { kind: "tag", tagId: tag.id } },
               name: tag.name,
               link: tagLink(tag.id),
-              shuffle: true,
+              mode: "shuffled",
             })
           }
         />

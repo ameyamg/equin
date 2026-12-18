@@ -31,7 +31,7 @@ import {
 } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import { useJukeboxTags } from "@plugins/apps/plugins/jukebox/plugins/library-core/web";
 import { artistPane, tagPane, useLibraryLinks } from "../internal/panes";
-import { usePlayScope } from "../internal/play";
+import { usePlayScope, type PlayMode } from "../internal/play";
 import { useLibraryReads } from "../internal/library-reads";
 
 /** How many artists a tag lists before "N more artists". */
@@ -39,6 +39,7 @@ const ARTIST_CAP = 6;
 
 const tagIcon = symbol("label");
 const shuffleIcon = symbol("shuffle");
+const randomSongIcon = symbol("casino");
 const moreIcon = symbol("expand-more");
 const fewerIcon = symbol("expand-less");
 
@@ -48,8 +49,9 @@ const fewerIcon = symbol("expand-less");
  * sub-tags, the most-played first. An artist with a single song is left out,
  * at most six are listed, then "N more artists" lists them all ("Show
  * fewer" folds them back); the open artist is always listed. A tag opens its
- * songs (its sub-tags' included), an artist its songs; ▶ on hover shuffles
- * the tag.
+ * songs (its sub-tags' included), an artist its songs; on hover a tag
+ * offers Shuffle (queues all its songs, shuffled) and Play a random song
+ * (queues one of them alone).
  */
 export function TagTreeRegion(): ReactNode {
   const reads = useLibraryReads();
@@ -394,7 +396,7 @@ function TreeLineRow({
               className="size-tree-icon text-muted-foreground"
             />
           }
-          actions={<ShuffleTag tagId={node.tag.id} name={node.tag.name} />}
+          actions={<PlayTagActions tagId={node.tag.id} name={node.tag.name} />}
         >
           <Fill as={Line} className="rail:sr-only">
             <Text className="truncate">{node.tag.name}</Text>
@@ -463,7 +465,8 @@ function ArtistAvatar({ cover }: { cover: string | null }): ReactNode {
   );
 }
 
-function ShuffleTag({
+/** A tag row's hover actions: Shuffle its songs, or play one of them at random. */
+function PlayTagActions({
   tagId,
   name,
 }: {
@@ -472,18 +475,25 @@ function ShuffleTag({
 }): ReactNode {
   const play = usePlayScope();
   const { tagLink } = useLibraryLinks();
+  const playTag = (mode: PlayMode) =>
+    play({
+      query: { scope: { kind: "tag", tagId: tagId as JukeboxTag["id"] } },
+      name,
+      link: tagLink(tagId),
+      mode,
+    });
   return (
-    <IconButton
-      icon={shuffleIcon}
-      label={`Shuffle ${name}`}
-      onClick={() =>
-        play({
-          query: { scope: { kind: "tag", tagId: tagId as JukeboxTag["id"] } },
-          name,
-          link: tagLink(tagId),
-          shuffle: true,
-        })
-      }
-    />
+    <>
+      <IconButton
+        icon={randomSongIcon}
+        label={`Play a random song from ${name}`}
+        onClick={() => playTag("one-random")}
+      />
+      <IconButton
+        icon={shuffleIcon}
+        label={`Shuffle ${name}`}
+        onClick={() => playTag("shuffled")}
+      />
+    </>
   );
 }
