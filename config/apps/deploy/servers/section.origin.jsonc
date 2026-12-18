@@ -1,4 +1,4 @@
-// @hash 83b9ffc219f1
+// @hash 953847a1bfc8
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,6 +7,7 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
+    "apps.deploy.box-access.audit:agent-access",
     "apps.deploy.deployments:deployments",
     "apps.deploy.health:status",
     "apps.deploy.servers:identity",

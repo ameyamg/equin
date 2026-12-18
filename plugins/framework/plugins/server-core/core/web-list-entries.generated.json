@@ -168,6 +168,7 @@
   {"list":"apps.deploy.servers.deploy-servers.actions","plugin":"primitives.pane","fact":{"cell":"yield","component":{"$code":true},"id":"title"}},
   {"list":"apps.deploy.servers.item-actions","plugin":"apps.deploy.servers","fact":{"component":{"$code":true},"id":"open-console"}},
   {"list":"apps.deploy.servers.meta","plugin":"apps.deploy.health","fact":{"component":{"$code":true},"id":"platform"}},
+  {"list":"apps.deploy.servers.section","plugin":"apps.deploy.box-access.audit","fact":{"column":"main","component":{"$code":true},"icon":{"kind":"symbol","name":"terminal"},"id":"agent-access","label":"Agent access","useDefaultOpen":{"$code":true}}},
   {"list":"apps.deploy.servers.section","plugin":"apps.deploy.deployments","fact":{"column":"main","component":{"$code":true},"id":"deployments","label":"Sites on this server","useDefaultOpen":{"$code":true}}},
   {"list":"apps.deploy.servers.section","plugin":"apps.deploy.health","fact":{"column":"side","component":{"$code":true},"id":"status","label":"Health","useDefaultOpen":{"$code":true}}},
   {"list":"apps.deploy.servers.section","plugin":"apps.deploy.servers","fact":{"column":"main","component":{"$code":true},"id":"identity","label":"Connection","useDefaultOpen":{"$code":true}}},

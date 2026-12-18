@@ -2766,19 +2766,23 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `paths:no-hardcoded-paths` — `core/internal/window-gate.ts`, `core/internal/window-scripts.ts` (sanctioned)
               - `python/no-system-python` — `core/internal/window-gate.ts` (sanctioned)
           - Plugins:
-            - **`audit`** — Agent access tab of a site's page: every command agents ran on the site's box — as the read-only account equin-inspect (tier 1) and inside the tier-2 / tier-3 windows the user opened with a passkey (equin-window: each command, its end, its site-sql queries, the gate's refusals) — read back from the box's own journal with the inspect key when the tab opens and on Refresh (no local copy) — a DataView newest first: started, command, tier, window (the grant's pgr- chip, opening its card in Settings → Privileged access), conversation (a chip; this tab's own reads, no conversation and raw ssh named in words), outcome, written by, duration, output size; a By window view groups tier-2/3 commands by grant — under the server's name and when it was read; a typed sentence when the audit cannot be read (no pinned host key, no inspect key yet, SSH failing). Serves deploy.box-access.audit: a deployment's box audit read from the box's own journal (journalctl -t equin-inspect -t equin-window, the newest 1000 entries) over SSH as equin-inspect with the server's inspect key, when a reader asks (a snapshot value: on mount and on Refresh) — each start entry paired with its run's end and queries, every entry's writer checked against the account its scripts write as (flagged, never dropped); every state the user fixes elsewhere (no pinned host key, no inspect key yet, SSH failing, an unreadable answer) a typed unreadable answer.
+            - **`audit`** — Agent access tab of a site's page, and the same record as an Agent access section of a server's page (shut by default; how a server that hosts no site, enrolled with ./equin box enroll, is read): every command agents ran on the server's box — as the read-only account equin-inspect (tier 1) and inside the tier-2 / tier-3 windows the user opened with a passkey (equin-window: each command, its end, its site-sql queries, the gate's refusals) — read back from the box's own journal with the inspect key when the tab opens and on Refresh (no local copy) — a DataView newest first: started, command, tier, window (the grant's pgr- chip, opening its card in Settings → Privileged access), conversation (a chip; this tab's own reads, no conversation and raw ssh named in words), outcome, written by, duration, output size; a By window view groups tier-2/3 commands by grant — under the server's name and when it was read; a typed sentence when the audit cannot be read (no pinned host key, no inspect key yet, SSH failing). Serves deploy.box-access.audit: a server's box audit (keyed by server — a site's tab passes its deployment's server; a server that hosts no site is read the same way) read from the box's own journal (journalctl -t equin-inspect -t equin-window, the newest 1000 entries) over SSH as equin-inspect with the server's inspect key, when a reader asks (a snapshot value: on mount and on Refresh) — each start entry paired with its run's end and queries, every entry's writer checked against the account its scripts write as (flagged, never dropped); every state the user fixes elsewhere (no pinned host key, no inspect key yet, SSH failing, an unreadable answer) a typed unreadable answer.
               - Web:
                 - Contributes:
                   - `SiteTabs.View` "Agent access" → `AgentAccessTab`
+                  - `ServerDetail.Section` "Agent access" → `ServerAgentAccessSection`
                   - `FieldPresentation.Register` "collection:deploy.box-access.audit-command"
                 - Uses:
                   - `active-data/id-chip.IdChip`
                   - `apps/deploy/deployments.SiteCard`
                   - `apps/deploy/deployments.SiteCardBody`
                   - `apps/deploy/deployments.SiteTabs`
+                  - `apps/deploy/servers.ServerDetail`
                   - `network/live.FieldPresentation`
+                  - `network/live.LiveSnapshotResult`
                   - `network/live.useLive`
                   - `network/live/live-state.ResourceErrorInline`
+                  - `primitives/css/fill.Fill`
                   - `primitives/css/spacing.Stack`
                   - `primitives/css/text.Text`
                   - `primitives/css/ui-kit.Button`
@@ -3120,7 +3124,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/deploy/deploy-history/investigate-failure`
                   - `apps/deploy/remote-deploy/site-live`
                   - `apps/deploy/site-messages/inbox`
-        - **`box-os`** — The health report's server OS rows: one per registered server ("<server> · OS"), from its last probe — a pending reboot judged against the box's weekly reboot window — critical once the window fired (2 h ago or more) without the box rebooting, info while the window that fired waits on apt or a deploy, ok (its date said) while the window is scheduled and has not had its turn, and with no scheduled window critical over 30 days and attention over 8, saying why nothing will reboot it; critical for a release within 30 days of (or past) the end of standard support; attention for security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 180 days or updates unreadable; ok while each is still in its grace (said in the summary: the box's own daily or weekly cycle clears it, and a box gets security updates most days, so anything louder would keep the dot off green for good); ok when the box is up to date (other updates waiting named in the summary); unknown, saying why, when unreadable (no inspect key, no pinned host key, SSH failing); not-applicable when never checked here (only main runs the check, so a worktree's or a demo's dot never greys for it); a reading over a day old keeps its verdict and says its age; absent for a demo's stand-in. Expanded: every fact the probe read (the reboot window's next and last firing, and the last apt session's installs, included), Check now, and Maintain now — after a confirm naming the downtime, the server's own maintenance as a deploy run (the maintain verb on its oldest site: apt's daily units, the reboot window, the site's health gate), blocked while any run holds the server, its deploy-channel tail while it runs and its outcome (a failure in the CLI's words) after; the facts are re-read when it ends. Owns the deploy_servers_ext_os side-table: each server's last OS probe — read over SSH as equin-inspect with the server's inspect key (one audited command: /etc/os-release, the running kernel and boot time, /var/run/reboot-required and its birth time, the reboot window's timer (loaded, running, next and last firing), the release's end of standard support from the box's distro-info table, apt's last list refresh (Ubuntu's update-success-stamp, else lists/partial), apt list --upgradable split into security and other, apt-cache policy caddy) or why it could not be read — with when each waiting security update (by package) and Caddy behind were first seen. deploy-box-os.check probes every server every six hours on main (the box sends no change signal); POST /api/deploy/servers/:id/os-check probes one now, and a maintenance run (the deployments' maintain verb) ending re-probes its server (deploy-box-os.check-server); one server failing never skips the others. The probe also reads apt's history: the newest session that installed or upgraded packages. A problem past its grace (a reboot the window failed to take, or with no scheduled window one pending 8 days, security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 30 days or past) files a box-os-behind report per server and problem.
+        - **`box-os`** — The health report's server OS rows: one per registered server ("<server> · OS"), from its last probe — a pending reboot judged against the box's weekly reboot window — critical once the window fired (2 h ago or more) without the box rebooting, info while the window that fired waits on apt or a deploy, ok (its date said) while the window is scheduled and has not had its turn, and with no scheduled window critical over 30 days and attention over 8, saying why nothing will reboot it; critical for a release within 30 days of (or past) the end of standard support; attention for security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 180 days or updates unreadable; ok while each is still in its grace (said in the summary: the box's own daily or weekly cycle clears it, and a box gets security updates most days, so anything louder would keep the dot off green for good); ok when the box is up to date (other updates waiting named in the summary); unknown, saying why, when unreadable (no inspect key, no pinned host key, SSH failing); not-applicable when never checked here (only main runs the check, so a worktree's or a demo's dot never greys for it); a reading over a day old keeps its verdict and says its age; absent for a demo's stand-in. A server no site deploys to (box access only, `./equin box enroll`; the scope is stored with each probe) is not judged by what only a deploy installs: no Caddy-behind, a pending reboot judged by its age alone and saying nothing of equin's reboots it, its unreadable states naming enroll. Expanded: every fact the probe read (the reboot window's next and last firing, and the last apt session's installs, included), Check now, and Maintain now — after a confirm naming the downtime, the server's own maintenance as a deploy run (the maintain verb on its oldest site: apt's daily units, the reboot window, the site's health gate), blocked while any run holds the server, its deploy-channel tail while it runs and its outcome (a failure in the CLI's words) after; the facts are re-read when it ends. Owns the deploy_servers_ext_os side-table: each server's last OS probe — read over SSH as equin-inspect with the server's inspect key (one audited command: /etc/os-release, the running kernel and boot time, /var/run/reboot-required and its birth time, the reboot window's timer (loaded, running, next and last firing), the release's end of standard support from the box's distro-info table, apt's last list refresh (Ubuntu's update-success-stamp, else lists/partial), apt list --upgradable split into security and other, apt-cache policy caddy) or why it could not be read — with when each waiting security update (by package) and Caddy behind were first seen. deploy-box-os.check probes every server every six hours on main (the box sends no change signal); POST /api/deploy/servers/:id/os-check probes one now, and a maintenance run (the deployments' maintain verb) ending re-probes its server (deploy-box-os.check-server); one server failing never skips the others. The probe also reads apt's history: the newest session that installed or upgraded packages. A problem past its grace (a reboot the window failed to take, or with no scheduled window one pending 8 days, security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 30 days or past) files a box-os-behind report per server and problem (its scope — a server a site deploys to, or one with box access only — read from the registry at each probe, so a server with no site gets no Caddy-behind and a remedy that names no deploy).
           - Web:
             - Contributes: `HealthReport.Row` "Server OS" → `BoxOsDetail`
             - Uses:
@@ -3198,6 +3202,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `BoxOsRead`
               - `BoxOsReportPayload`
               - `BoxOsRow`
+              - `BoxOsScope`
               - `BoxOsSince`
               - `RebootProgress`
             - Exports (values):
@@ -3207,9 +3212,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `BOX_OS_PACKAGE_NAMES_MAX`
               - `BOX_OS_PROBE_COMMAND`
               - `BOX_OS_PROBLEM_KINDS`
-              - `BOX_OS_REMEDY`
               - `BOX_OS_REPORT_KIND`
               - `BOX_OS_REPORT_TAG`
+              - `BOX_OS_SCOPES`
               - `BOX_OS_THRESHOLDS`
               - `BOX_OS_UNREADABLE_REASONS`
               - `BOX_REBOOT_WINDOW`
@@ -3219,7 +3224,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `BoxOsFactsSchema`
               - `BoxOsProbeParseError`
               - `boxOsProblems`
+              - `boxOsReadCommand`
               - `BoxOsReadSchema`
+              - `boxOsRemedy`
               - `boxOsReportFingerprint`
               - `BoxOsReportPayloadSchema`
               - `boxOsReportSummary`
@@ -4244,6 +4251,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `serversRootPane.Actions`
               - `serverDetailPane.Actions`
             - Slot contributors:
+              - `ServerDetail.Section` ← `apps.deploy.box-access.audit`
               - `ServerDetail.Section` ← `apps.deploy.deployments`
               - `ServerDetail.Section` ← `apps.deploy.health`
               - `ServerDetail.Section` ← `apps.deploy.servers`
@@ -63085,8 +63093,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 224 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
-              - `apps` ×73
+            - Imported by: 225 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+              - `apps` ×74
               - `primitives` ×37
               - `conversations` ×29
               - `debug` ×19

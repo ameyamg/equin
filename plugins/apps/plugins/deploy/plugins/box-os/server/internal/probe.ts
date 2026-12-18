@@ -3,6 +3,7 @@ import { db } from "@plugins/database/server";
 import { sshRun } from "@plugins/infra/plugins/ssh/server";
 import { recordReport } from "@plugins/reports/plugins/engine/server";
 import { _deployServers } from "@plugins/apps/plugins/deploy/plugins/servers/server";
+import { _deployDeployments } from "@plugins/apps/plugins/deploy/plugins/deployments/server";
 import { deployServerIdKind } from "@plugins/apps/plugins/deploy/plugins/servers/core";
 import { serverHealth } from "@plugins/apps/plugins/deploy/plugins/health/server";
 import {
@@ -26,6 +27,7 @@ import {
   parseBoxOsProbe,
   type BoxOsRead,
   type BoxOsReportPayload,
+  type BoxOsScope,
 } from "../../core";
 import { boxOs } from "./tables";
 
@@ -45,24 +47,47 @@ const unreadable = (
 type ServerRow = typeof _deployServers.$inferSelect;
 
 /**
+ * What equin installed on a server's box, from the registry: a box any site
+ * deploys to is converged; one with none has box access only (`./equin box
+ * enroll`).
+ */
+async function serverScope(serverId: string): Promise<BoxOsScope> {
+  const [site] = await db
+    .select({ id: _deployDeployments.id })
+    .from(_deployDeployments)
+    .where(eq(_deployDeployments.serverId, serverId))
+    .limit(1);
+  return site === undefined ? "no-site" : "hosts-site";
+}
+
+/**
  * Read one server's OS over SSH as `equin-inspect`, with the server's inspect
  * key and its pinned host key — the read-only account agents investigate
  * with, never the deploy key. One audited command. Every state the user fixes
  * elsewhere is a typed `unreadable` answer.
  */
-async function readServerOs(server: ServerRow): Promise<BoxOsRead> {
+async function readServerOs(
+  server: ServerRow,
+  scope: BoxOsScope,
+): Promise<BoxOsRead> {
+  // Who installs box access: a deploy of a site, else the user's enroll.
+  const enroll = `\`./equin box enroll ${server.name}\``;
   const health = await serverHealth.get(server.id);
   if (health?.hostKeyLine == null) {
     return unreadable(
       "host-unpinned",
-      `No pinned SSH host key yet: run "Verify connection" on server "${server.name}".`,
+      scope === "hosts-site"
+        ? `No pinned SSH host key yet: run "Verify connection" on server "${server.name}".`
+        : `No pinned SSH host key yet: ${enroll} pins it.`,
     );
   }
   const key = await readInspectKey(server.id);
   if (key.kind === "missing") {
     return unreadable(
       "no-inspect-key",
-      `No inspect key yet: the next deploy of a site on "${server.name}" installs it.`,
+      scope === "hosts-site"
+        ? `No inspect key yet: the next deploy of a site on "${server.name}" installs it.`
+        : `No inspect key yet: ${enroll} installs it.`,
     );
   }
   const result = await withBoxSshSession(() =>
@@ -88,7 +113,7 @@ async function readServerOs(server: ServerRow): Promise<BoxOsRead> {
     return unreadable(
       "ssh-failed",
       result.kind === "auth"
-        ? `${INSPECT_ACCOUNT} on "${server.name}" does not accept the inspect key yet: the next deploy installs it.`
+        ? `${INSPECT_ACCOUNT} on "${server.name}" does not accept the inspect key yet: ${scope === "hosts-site" ? "the next deploy installs it" : `${enroll} installs it`}.`
         : `SSH to "${server.name}" as ${INSPECT_ACCOUNT} failed: ${result.message}`,
       result.kind,
     );
@@ -101,7 +126,7 @@ async function readServerOs(server: ServerRow): Promise<BoxOsRead> {
     );
   }
   try {
-    return { kind: "read", facts: parseBoxOsProbe(result.stdout) };
+    return { kind: "read", facts: parseBoxOsProbe(result.stdout), scope };
   } catch (err) {
     if (err instanceof BoxOsProbeParseError) {
       return unreadable(
@@ -127,12 +152,13 @@ export async function checkServerOs(
     .where(eq(_deployServers.id, deployServerIdKind.key(serverId)));
   if (!server) return "not-found";
 
+  const scope = await serverScope(server.id);
   const read: BoxOsRead = (await standInServerIds()).has(server.id)
     ? unreadable(
         "stand-in",
         `Server "${server.name}" stands in for a demo: it has no box.`,
       )
-    : await readServerOs(server);
+    : await readServerOs(server, scope);
 
   const now = new Date();
   const prev = await boxOs.get(server.id);
@@ -156,7 +182,12 @@ export async function checkServerOs(
   });
 
   if (read.kind === "read") {
-    for (const problem of boxOsProblems(read.facts, since, now.getTime())) {
+    for (const problem of boxOsProblems(
+      read.facts,
+      since,
+      now.getTime(),
+      read.scope,
+    )) {
       if (problem.level === "ok" || problem.level === "info") continue;
       // A release ending in months is a plan, shown on the row; reported
       // only once urgent, so the bell does not ring for half a year.
@@ -170,6 +201,7 @@ export async function checkServerOs(
         text: problem.text,
         os: read.facts.os.prettyName,
         kernel: read.facts.kernel,
+        scope: read.scope,
       };
       await recordReport({
         kind: BOX_OS_REPORT_KIND,

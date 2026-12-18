@@ -1,8 +1,13 @@
 import { useMemo, type ReactNode } from "react";
-import { useLive, FieldPresentation } from "@plugins/network/plugins/live/web";
+import {
+  useLive,
+  FieldPresentation,
+  type LiveSnapshotResult,
+} from "@plugins/network/plugins/live/web";
 import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { RelativeTime } from "@plugins/primitives/plugins/relative-time/web";
@@ -15,6 +20,8 @@ import {
   SiteCard,
   SiteCardBody,
 } from "@plugins/apps/plugins/deploy/plugins/deployments/web";
+import { deployments } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
+import type { Server } from "@plugins/apps/plugins/deploy/plugins/servers/web";
 import {
   AGENT_ACCESS_TAB_ATTRIBUTION,
   AUDIT_NO_SESSION,
@@ -121,14 +128,35 @@ export const auditCommandPresentation = FieldPresentation.Register({
  * inside the tier-2 / tier-3 windows the user opened (`--tier 2|3`, each row
  * linked to its grant), read back from the box's own journal with the inspect
  * key when the tab opens and on Refresh. The box is the record: nothing is
- * copied here.
+ * copied here. The record is the server's: this tab reads its site's server.
  */
 export function AgentAccessTab({
   deploymentId,
 }: {
   deploymentId: string;
 }): ReactNode {
-  const audit = useLive(agentAccessAudit, { deploymentId });
+  const deployment = useLive(deployments, { id: deploymentId });
+  if (deployment.status === "loading") {
+    return <Loading variant="rows" count={4} label="Reading the site…" />;
+  }
+  if (deployment.status === "error") {
+    return (
+      <ResourceErrorInline
+        variant="block"
+        subject="the site"
+        error={deployment.error}
+        refetch={deployment.refetch}
+      />
+    );
+  }
+  if (!deployment.found) {
+    return <Text tone="muted">{`No deployment ${deploymentId}.`}</Text>;
+  }
+  return <SiteAgentAccess serverId={deployment.row.serverId} />;
+}
+
+function SiteAgentAccess({ serverId }: { serverId: string }): ReactNode {
+  const audit = useLive(agentAccessAudit, { serverId });
   return (
     <SiteCard
       title="Agent access"
@@ -145,27 +173,69 @@ export function AgentAccessTab({
           passkey — from the server's own audit (journald), with every query
           they ran.
         </Text>
-        {audit.status === "loading" ? (
-          <Loading
-            variant="rows"
-            count={4}
-            label="Reading the server's audit…"
-          />
-        ) : audit.status === "error" ? (
-          <ResourceErrorInline
-            variant="block"
-            subject="this site's agent access audit"
-            error={audit.error}
-            refetch={audit.refetch}
-          />
-        ) : audit.data.kind === "unreadable" ? (
-          <Text tone="muted">{audit.data.message}</Text>
-        ) : (
-          <AgentAccessAuditList audit={audit.data} />
-        )}
+        <AuditState audit={audit} subject="this site's agent access audit" />
       </SiteCardBody>
     </SiteCard>
   );
+}
+
+/**
+ * The **Agent access** section of a server's page: the same record as a
+ * site's tab, read by server — so a machine that hosts no site (enrolled with
+ * `./equin box enroll`) has a place where it is read. Its Refresh is in the
+ * body, not the header: the section reads the box only while it is open.
+ */
+export function ServerAgentAccessSection({
+  server,
+}: {
+  server: Server;
+}): ReactNode {
+  const audit = useLive(agentAccessAudit, { serverId: server.id });
+  return (
+    <Stack gap="sm">
+      <Stack direction="row" align="center" gap="md">
+        <Fill>
+          <Text variant="caption" tone="muted">
+            Commands agents ran on this server — read-only as equin-inspect, and
+            inside the site and root windows you opened with a passkey — from
+            the server's own audit (journald), with every query they ran.
+          </Text>
+        </Fill>
+        <Button variant="outline" onClick={() => audit.refresh()}>
+          Refresh
+        </Button>
+      </Stack>
+      <AuditState audit={audit} subject="this server's agent access audit" />
+    </Stack>
+  );
+}
+
+function AuditState({
+  audit,
+  subject,
+}: {
+  audit: LiveSnapshotResult<AgentAccessAudit>;
+  subject: string;
+}): ReactNode {
+  if (audit.status === "loading") {
+    return (
+      <Loading variant="rows" count={4} label="Reading the server's audit…" />
+    );
+  }
+  if (audit.status === "error") {
+    return (
+      <ResourceErrorInline
+        variant="block"
+        subject={subject}
+        error={audit.error}
+        refetch={audit.refetch}
+      />
+    );
+  }
+  if (audit.data.kind === "unreadable") {
+    return <Text tone="muted">{audit.data.message}</Text>;
+  }
+  return <AgentAccessAuditList audit={audit.data} />;
 }
 
 function ReadLine({

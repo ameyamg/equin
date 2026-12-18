@@ -17,7 +17,9 @@ import {
  * `not-applicable` (only main runs the check — a worktree or a demo never
  * does, and must not grey its dot for it); a probe older than
  * `readStaleMs` keeps its verdict and says how old it is (a worktree's
- * fork of main's row is a real reading, dated).
+ * fork of main's row is a real reading, dated). A read is judged against
+ * the scope stored with it: a server that hosts no site is not judged by
+ * what only a deploy installs.
  */
 export function boxOsStatus(
   row: BoxOsRow | undefined,
@@ -44,6 +46,7 @@ export function boxOsStatus(
       caddySince: row.caddySince?.getTime() ?? null,
     },
     now,
+    read.scope,
   );
   const other =
     read.facts.updates.kind === "read" && read.facts.updates.otherCount > 0

@@ -26,6 +26,7 @@ import {
   oldestSecuritySeen,
   type BoxOsFacts,
   type BoxOsRow,
+  type BoxOsScope,
 } from "../../core";
 import { boxOsStatus } from "../internal/status";
 import { Maintenance } from "./maintenance";
@@ -77,7 +78,15 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Facts({ row, facts }: { row: BoxOsRow; facts: BoxOsFacts }) {
+function Facts({
+  row,
+  facts,
+  scope,
+}: {
+  row: BoxOsRow;
+  facts: BoxOsFacts;
+  scope: BoxOsScope;
+}) {
   const fmt = useDateFormatter();
   const day = (ms: number) => fmt.date(ms);
   const { reboot, updates, caddy, support, rebootWindow, lastInstall } = facts;
@@ -100,7 +109,9 @@ function Facts({ row, facts }: { row: BoxOsRow; facts: BoxOsFacts }) {
         {rebootWindow.kind === "not-read"
           ? "Not read yet"
           : rebootWindow.kind === "absent"
-            ? "Not installed (a deploy installs it)"
+            ? scope === "hosts-site"
+              ? "Not installed (a deploy installs it)"
+              : "None (no site: no deploy keeps one)"
             : !rebootWindow.scheduled || rebootWindow.nextAt === null
               ? "Installed, not scheduled"
               : `Next ${day(rebootWindow.nextAt)}${rebootWindow.lastRanAt === null ? "" : ` · last fired ${day(rebootWindow.lastRanAt)}`}`}
@@ -181,7 +192,11 @@ export function BoxOsDetail({ rowKey }: SetItemProps) {
           {os.row.read.message}
         </Text>
       ) : (
-        <Facts row={os.row} facts={os.row.read.facts} />
+        <Facts
+          row={os.row}
+          facts={os.row.read.facts}
+          scope={os.row.read.scope}
+        />
       )}
       <Line className="gap-sm">
         <Text variant="caption" tone="faint">

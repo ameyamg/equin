@@ -18,7 +18,7 @@ const checkedAt = new Date(facts.readAt);
 const row = (over: Partial<BoxOsRow> = {}): BoxOsRow => ({
   serverId: "srv-1",
   checkedAt,
-  read: { kind: "read", facts },
+  read: { kind: "read", facts, scope: "hosts-site" },
   securitySeen: Object.fromEntries(
     (facts.updates.kind === "read" ? facts.updates.security : []).map((p) => [
       p,
@@ -61,6 +61,26 @@ describe("boxOsStatus", () => {
     ).toEqual({ state: "unknown", summary: "No inspect key yet" });
   });
 
+  test("a server that hosts no site is not judged by what a deploy installs", () => {
+    expect(
+      boxOsStatus(
+        row({
+          read: {
+            kind: "read",
+            facts: { ...facts, rebootWindow: { kind: "absent" } },
+            scope: "no-site",
+          },
+        }),
+        facts.readAt,
+      ),
+    ).toEqual({
+      state: "critical",
+      causedBy: ownFailure,
+      summary:
+        "Reboot pending for 122 days (8 kernel updates, libc6): nothing of equin's reboots a server that hosts no site · 7 security updates waiting · 67 other updates waiting",
+    });
+  });
+
   test("a demo's stand-in draws no row", () => {
     expect(
       boxOsStatus(
@@ -94,7 +114,10 @@ describe("boxOsStatus", () => {
       },
     };
     expect(
-      boxOsStatus(row({ read: { kind: "read", facts: clean } }), facts.readAt),
+      boxOsStatus(
+        row({ read: { kind: "read", facts: clean, scope: "hosts-site" } }),
+        facts.readAt,
+      ),
     ).toEqual({ state: "ok", summary: "Ubuntu 24.04.4 LTS up to date" });
   });
 
@@ -117,7 +140,7 @@ describe("boxOsStatus", () => {
     expect(
       boxOsStatus(
         row({
-          read: { kind: "read", facts: fresh },
+          read: { kind: "read", facts: fresh, scope: "hosts-site" },
           securitySeen: { libc6: facts.readAt - 5 * 3600_000 },
         }),
         facts.readAt,

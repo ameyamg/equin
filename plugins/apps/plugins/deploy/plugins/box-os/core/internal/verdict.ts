@@ -1,4 +1,4 @@
-import type { BoxOsFacts } from "./facts";
+import type { BoxOsFacts, BoxOsScope } from "./facts";
 import { BOX_REBOOT_WINDOW_PERIOD_MS } from "./reboot-window";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -136,11 +136,13 @@ function utcMinute(ms: number): string {
  *   long after its updates waits for its first window, not a report);
  * - no scheduled window (absent, stopped, or not read by an older probe):
  *   nothing will reboot the box — the age thresholds decide, and the text
- *   says why nothing will.
+ *   says why nothing will (on a server that hosts no site, no deploy ever
+ *   installs one: its owner reboots it).
  */
 function rebootVerdict(
   facts: BoxOsFacts,
   reboot: NonNullable<BoxOsFacts["reboot"]>,
+  scope: BoxOsScope,
 ): BoxOsProblem {
   const t = BOX_OS_THRESHOLDS;
   const asked = reboot.since ?? reboot.lastAskedAt;
@@ -174,7 +176,9 @@ function rebootVerdict(
   }
   const why =
     w.kind === "absent"
-      ? ": no reboot window on the box (a deploy installs it)"
+      ? scope === "hosts-site"
+        ? ": no reboot window on the box (a deploy installs it)"
+        : ": nothing of equin's reboots a server that hosts no site"
       : w.kind === "installed"
         ? ": the reboot window's timer is not running"
         : "";
@@ -192,19 +196,22 @@ function rebootVerdict(
 
 /**
  * Every condition the box is behind on, worst first. Pure: `now` is this
- * computer's clock, `since` the first-seen times the store kept.
+ * computer's clock, `since` the first-seen times the store kept, `scope`
+ * what equin installed on the box ({@link BoxOsScope}).
  */
 export function boxOsProblems(
   facts: BoxOsFacts,
   since: BoxOsSince,
   now: number,
+  scope: BoxOsScope,
 ): BoxOsProblem[] {
   const t = BOX_OS_THRESHOLDS;
   const problems: BoxOsProblem[] = [];
   // The box's clock dates what the box dates; the span is measured on it too.
   const boxNow = facts.readAt;
 
-  if (facts.reboot !== null) problems.push(rebootVerdict(facts, facts.reboot));
+  if (facts.reboot !== null)
+    problems.push(rebootVerdict(facts, facts.reboot, scope));
 
   if (facts.updates.kind === "unreadable") {
     problems.push({
@@ -236,7 +243,10 @@ export function boxOsProblems(
     });
   }
 
+  // Caddy is converge's (its repository, its update origin) only on a box a
+  // site deploys to; one found elsewhere is its owner's to keep.
   if (
+    scope === "hosts-site" &&
     facts.caddy.kind === "installed" &&
     facts.caddy.installed !== facts.caddy.candidate
   ) {

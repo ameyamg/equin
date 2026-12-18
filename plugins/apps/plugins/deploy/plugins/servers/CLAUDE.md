@@ -70,6 +70,7 @@ every private key to recover it is gone).
     - `serversRootPane.Actions`
     - `serverDetailPane.Actions`
   - Slot contributors:
+    - `ServerDetail.Section` ← `apps.deploy.box-access.audit`
     - `ServerDetail.Section` ← `apps.deploy.deployments`
     - `ServerDetail.Section` ← `apps.deploy.health`
     - `ServerDetail.Section` ← `apps.deploy.servers`

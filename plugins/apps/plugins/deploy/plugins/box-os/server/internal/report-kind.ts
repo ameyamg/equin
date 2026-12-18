@@ -1,9 +1,10 @@
 import { ReportKind, type ReportRow } from "@plugins/reports/server";
 import {
-  BOX_OS_REMEDY,
   BOX_OS_REPORT_KIND,
   BOX_OS_REPORT_TAG,
   BoxOsReportPayloadSchema,
+  boxOsReadCommand,
+  boxOsRemedy,
   boxOsReportFingerprint,
   boxOsReportSummary,
 } from "../../core";
@@ -18,7 +19,7 @@ export const boxOsReportKind = ReportKind({
   fingerprint: boxOsReportFingerprint,
   meta: {
     tag: BOX_OS_REPORT_TAG,
-    notif: "A deployed server's OS is falling behind",
+    notif: "A server's OS is falling behind",
     variant: "error",
     category: "error",
     notifCooldownMs: COOLDOWN_MS,
@@ -30,9 +31,9 @@ export const boxOsReportKind = ReportKind({
       description: [
         `**${boxOsReportSummary(d)}** (${d.os}, kernel ${d.kernel}; ${d.level}).`,
         "",
-        BOX_OS_REMEDY[d.problem],
+        boxOsRemedy(d),
         "",
-        "The health report's row for this server shows every fact the last probe read; its Check now probes again. Read the box with `./equin box run` (read-only); changing it needs a box window (`request_box_window`).",
+        `The health report's row for this server shows every fact the last probe read; its Check now probes again. Read the box with \`${boxOsReadCommand(d)}\` (read-only); changing it needs a box window (\`request_box_window\`).`,
       ].join("\n"),
     };
   },

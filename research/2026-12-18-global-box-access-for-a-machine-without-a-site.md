@@ -292,3 +292,35 @@ The differences are in spelling and in where code sits:
 
 Still unverified, because nothing ran on the machine: everything under "Unverified
 until implementation" above. The enroll run is the proof of each.
+
+## As built (Task B)
+
+- **The record is read by server.** `deploy.box-access.audit` takes `serverId`
+  (was `deploymentId`; the `deployment-missing` reason is gone). A site's Agent access
+  tab reads its deployment's row and passes its server, so its content is unchanged.
+  The server page gains an **Agent access** section (main column, shut by default:
+  its body reads the box over SSH, itself an audited command, so it runs only when
+  opened; Refresh sits in the body for the same reason). Its unreadable sentences
+  name `./equin box enroll <name>` for a server no site deploys to, and the deploy /
+  Verify connection for one that hosts a site.
+- **The OS verdict takes the server's scope** (`BoxOsScope`: `hosts-site` | `no-site`,
+  a required argument of `boxOsProblems`), read from the registry at each probe (does
+  any deployment name the server now) and stored with the read, so the health row,
+  its facts and the report agree; never guessed from what the probe found. A server
+  whose sites were all removed is `no-site` too (nothing of converge's is kept up on
+  it); a site added to an enrolled server is judged as one at its next probe. For `no-site`: no `caddy-behind` (a Caddy found
+  there is its owner's); a pending reboot is judged by age alone (8 days attention,
+  30 critical, as for any box with no scheduled window) and says "nothing of equin's
+  reboots a server that hosts no site"; the facts say "Reboot window: None"; the
+  `box-os-behind` report carries the scope (default `hosts-site` for older reports)
+  and its remedies name no deploy and read the box with `./equin box run --server <id>`;
+  the security-updates and lists-stale remedies say the owner's apt setup governs
+  (enroll installs no update policy). Security updates, stale lists, unreadable
+  updates and end of support are still judged as on any box.
+- **Not confirmed on the machine** (it is not enrolled yet): what its probe actually
+  reads — whether `apt list --upgradable` / `distro-info` / `update-success-stamp`
+  answer there as on the Ubuntu server (a non-Ubuntu or desktop install may make
+  `support` unknown or `lists-stale` fire), and whether its security updates are
+  installed by an unattended-upgrades it runs (a machine without one would show
+  `security-updates` attention after 2 days, which is then true but its remedy
+  assumes unattended-upgrades).

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BoxOsProbeParseError, parseBoxOsProbe } from "./probe";
 import { boxOsProblems, nextSince } from "./verdict";
+import { boxOsRemedy, type BoxOsReportPayload } from "./report";
 
 // The probe's real answer from the public server (Ubuntu 24.04, 2026-12-08):
 // booted 2026-07-31, a reboot asked for since 2026-08-08 (8 kernels, libc), 74 upgradable (7
@@ -125,7 +126,7 @@ describe("boxOsProblems", () => {
     const now = facts.readAt;
     const none = { securitySeen: {}, caddySince: null };
     const reboot = (rebootWindow: (typeof facts)["rebootWindow"]) =>
-      boxOsProblems({ ...facts, rebootWindow }, none, now).find(
+      boxOsProblems({ ...facts, rebootWindow }, none, now, "hosts-site").find(
         (p) => p.kind === "reboot-pending",
       )!;
 
@@ -196,10 +197,52 @@ describe("boxOsProblems", () => {
     });
   });
 
+  describe("a server that hosts no site (box access only)", () => {
+    const now = facts.readAt;
+    const behind = {
+      securitySeen: { zstd: now - 3 * DAY },
+      caddySince: now - 8 * DAY,
+    };
+    const problems = boxOsProblems(
+      { ...facts, rebootWindow: { kind: "absent" } },
+      behind,
+      now,
+      "no-site",
+    );
+
+    test("a pending reboot is judged by its age, and names no deploy", () => {
+      expect(problems.find((p) => p.kind === "reboot-pending")).toEqual({
+        kind: "reboot-pending",
+        level: "critical",
+        text: "Reboot pending for 122 days (8 kernel updates, libc6): nothing of equin's reboots a server that hosts no site",
+      });
+    });
+
+    test("Caddy is the owner's: never behind", () => {
+      expect(problems.map((p) => p.kind)).not.toContain("caddy-behind");
+    });
+
+    test("apt lag and support apply as on any box", () => {
+      expect(problems.find((p) => p.kind === "security-updates")?.level).toBe(
+        "attention",
+      );
+      const ending = boxOsProblems(
+        {
+          ...facts,
+          support: { kind: "known", endsOn: "2026-12-20", release: "x" },
+        },
+        { securitySeen: {}, caddySince: null },
+        now,
+        "no-site",
+      ).find((p) => p.kind === "support-ending");
+      expect(ending?.level).toBe("critical");
+    });
+  });
+
   test("the public server today: reboot critical, the rest still in grace", () => {
     const now = facts.readAt;
     const since = nextSince(facts, null, now);
-    const problems = boxOsProblems(facts, since, now);
+    const problems = boxOsProblems(facts, since, now, "hosts-site");
     expect(problems.map((p) => [p.kind, p.level])).toEqual([
       ["reboot-pending", "critical"],
       ["security-updates", "ok"],
@@ -219,6 +262,7 @@ describe("boxOsProblems", () => {
         caddySince: now - 8 * DAY,
       },
       now,
+      "hosts-site",
     );
     expect(
       problems.filter((p) => p.level === "attention").map((p) => p.kind),
@@ -241,7 +285,7 @@ describe("boxOsProblems", () => {
     const since = nextSince(onlyParted, prev, now);
     expect(since.securitySeen).toEqual({ parted: now });
     expect(
-      boxOsProblems(onlyParted, since, now).find(
+      boxOsProblems(onlyParted, since, now, "hosts-site").find(
         (p) => p.kind === "security-updates",
       )?.level,
     ).toBe("ok");
@@ -275,9 +319,12 @@ describe("boxOsProblems", () => {
       support: { kind: "known" as const, endsOn: "2027-04-01", release: "x" },
     };
     expect(
-      boxOsProblems(stale, { securitySeen: {}, caddySince: null }, 0).map(
-        (p) => [p.kind, p.level],
-      ),
+      boxOsProblems(
+        stale,
+        { securitySeen: {}, caddySince: null },
+        0,
+        "hosts-site",
+      ).map((p) => [p.kind, p.level]),
     ).toEqual([
       ["lists-stale", "attention"],
       ["support-ending", "attention"],
@@ -292,6 +339,7 @@ describe("boxOsProblems", () => {
         { ...facts, support: { kind: "known", endsOn, release: "x" } },
         { securitySeen: {}, caddySince: null },
         0,
+        "hosts-site",
       ).find((p) => p.kind === "support-ending")?.level;
     expect(level("2027-01-01")).toBe("critical");
     expect(level("2026-01-01")).toBe("critical");
@@ -348,5 +396,36 @@ describe("the last install", () => {
         "End-Date: 2026-12-04  06:40:39",
       ]),
     ).toEqual({ kind: "none" });
+  });
+});
+
+describe("boxOsRemedy", () => {
+  const payload = (over: Partial<BoxOsReportPayload>): BoxOsReportPayload => ({
+    serverId: "srv-1",
+    serverName: "ms-a2",
+    problem: "reboot-pending",
+    level: "critical",
+    text: "",
+    os: "Ubuntu",
+    kernel: "6.8",
+    scope: "hosts-site",
+    ...over,
+  });
+
+  test("a server that hosts no site is told of no deploy, and read by itself", () => {
+    for (const problem of [
+      "reboot-pending",
+      "security-updates",
+      "lists-stale",
+    ] as const) {
+      const text = boxOsRemedy(payload({ problem, scope: "no-site" }));
+      expect(text).not.toContain("deploy the site");
+      expect(text).not.toContain("20auto-upgrades");
+      expect(text).toContain("./equin box run --server srv-1");
+    }
+  });
+
+  test("a site's server keeps its deploy remedy", () => {
+    expect(boxOsRemedy(payload({}))).toContain("deploy the site once");
   });
 });

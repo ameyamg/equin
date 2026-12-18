@@ -1,4 +1,4 @@
-// @hash 83b9ffc219f1
+// @hash 953847a1bfc8
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -11,7 +11,9 @@
 //
 //   main: deployments (what this server serves — the reason anyone opens the
 //         page, so it leads), identity (the record: name / host / user / port /
-//         console), danger-zone (Delete, last).
+//         console), agent-access (what agents ran on the box — shut by
+//         default, it reads the box when opened; the only place a server that
+//         hosts no site has its record), danger-zone (Delete, last).
 //   side: status (liveness, qualifying everything else), ssh-setup (the key
 //         flow — converge and ship refuse until a probe succeeds, so it sits
 //         beside the sites from the first read).
@@ -22,6 +24,7 @@
   "items": [
     "apps.deploy.deployments:deployments",
     "apps.deploy.servers:identity",
+    "apps.deploy.box-access.audit:agent-access",
     "apps.deploy.health:status",
     "apps.deploy.ssh-setup:ssh-setup",
     "apps.deploy.servers:danger-zone"

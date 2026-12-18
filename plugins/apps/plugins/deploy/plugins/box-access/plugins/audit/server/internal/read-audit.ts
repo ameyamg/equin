@@ -3,7 +3,6 @@ import { db } from "@plugins/database/server";
 import { serveValue } from "@plugins/network/plugins/live/server";
 import { sshRun } from "@plugins/infra/plugins/ssh/server";
 import { _deployDeployments } from "@plugins/apps/plugins/deploy/plugins/deployments/server";
-import { deploymentIdKind } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
 import { _deployServers } from "@plugins/apps/plugins/deploy/plugins/servers/server";
 import { deployServerIdKind } from "@plugins/apps/plugins/deploy/plugins/servers/core";
 import { serverHealth } from "@plugins/apps/plugins/deploy/plugins/health/server";
@@ -37,52 +36,63 @@ const unreadable = (
 ): Unreadable => ({ kind: "unreadable", reason, sshFailure, message });
 
 /**
- * Read a deployment's box audit back from the box itself, as the account it
+ * Read a server's box audit back from the box itself, as the account it
  * audits (`equin-inspect`, with the server's inspect key — never the deploy
  * key, design §5). The read is itself one audited command, attributed to
  * {@link AGENT_ACCESS_TAB_ATTRIBUTION}. Every state the user fixes elsewhere
  * (no key yet, an unverified server, SSH down) is a typed `unreadable` answer.
+ *
+ * Keyed by server: the journal is the machine's, whether a site's deploy or
+ * `./equin box enroll` installed its box access.
  */
 export async function readAgentAccessAudit(
-  deploymentId: string,
+  serverId: string,
 ): Promise<AgentAccessAudit> {
-  const [deployment] = await db
-    .select({ serverId: _deployDeployments.serverId })
-    .from(_deployDeployments)
-    .where(eq(_deployDeployments.id, deploymentIdKind.key(deploymentId)));
-  if (!deployment) {
-    return unreadable("deployment-missing", `No deployment ${deploymentId}.`);
-  }
   const [server] = await db
     .select()
     .from(_deployServers)
-    .where(eq(_deployServers.id, deployServerIdKind.key(deployment.serverId)));
+    .where(eq(_deployServers.id, deployServerIdKind.key(serverId)));
   if (!server) {
     return unreadable(
       "server-missing",
-      `The deployment names server ${deployment.serverId}, which is not registered.`,
+      `Server ${serverId} is not registered.`,
     );
   }
-  if ((await standInServerIds()).has(deployment.serverId)) {
+  if ((await standInServerIds()).has(serverId)) {
     return unreadable(
       "stand-in",
       `Server "${server.name}" stands in for this instance (a demo): it has no ${INSPECT_ACCOUNT} account to read.`,
     );
   }
+  // Who installs the inspect account and its key: every deploy of a site on
+  // the server, else (a server hosting no site) the user's `./equin box enroll`.
+  const hostsSite =
+    (
+      await db
+        .select({ id: _deployDeployments.id })
+        .from(_deployDeployments)
+        .where(eq(_deployDeployments.serverId, server.id))
+        .limit(1)
+    ).length > 0;
+  const installedBy = hostsSite
+    ? "the next deploy of a site on it installs it"
+    : `\`./equin box enroll ${server.name}\` installs it`;
   // Same rule as deploy and `./equin box`: connect only to the pinned host key.
-  const health = await serverHealth.get(deployment.serverId);
+  const health = await serverHealth.get(serverId);
   if (health?.hostKeyLine == null) {
     return unreadable(
       "host-unpinned",
-      `Server "${server.name}" has no pinned SSH host key yet — run "Verify connection" on it.`,
+      hostsSite
+        ? `Server "${server.name}" has no pinned SSH host key yet — run "Verify connection" on it.`
+        : `Server "${server.name}" has no pinned SSH host key yet — \`./equin box enroll ${server.name}\` pins it.`,
     );
   }
   const knownHostsLine = health.hostKeyLine;
-  const key = await readInspectKey(deployment.serverId);
+  const key = await readInspectKey(serverId);
   if (key.kind === "missing") {
     return unreadable(
       "no-inspect-key",
-      `Server "${server.name}" has no inspect key yet: the next deploy of a site on it mints and installs it.`,
+      `Server "${server.name}" has no inspect key yet: ${installedBy}.`,
     );
   }
 
@@ -109,7 +119,7 @@ export async function readAgentAccessAudit(
     return unreadable(
       "ssh-failed",
       result.kind === "auth"
-        ? `${INSPECT_ACCOUNT} on "${server.name}" does not accept the inspect key yet: the next deploy installs it.`
+        ? `${INSPECT_ACCOUNT} on "${server.name}" does not accept the inspect key yet: ${installedBy}.`
         : `SSH to "${server.name}" as ${INSPECT_ACCOUNT} failed: ${result.message}`,
       result.kind,
     );
@@ -156,5 +166,5 @@ export const agentAccessAuditServed = serveValue(agentAccessAudit, {
         "the box's journal is the record and sends no change signal to this computer; read over SSH when the tab opens and on its Refresh",
     },
   },
-  loader: ({ deploymentId }) => readAgentAccessAudit(deploymentId),
+  loader: ({ serverId }) => readAgentAccessAudit(serverId),
 });

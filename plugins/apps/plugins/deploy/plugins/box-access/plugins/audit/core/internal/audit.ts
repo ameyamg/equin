@@ -129,7 +129,6 @@ export type AuditCommand = z.infer<typeof AuditCommandSchema>;
 
 /** Why the box's audit could not be read. */
 export const AUDIT_UNREADABLE_REASONS = [
-  "deployment-missing",
   "stand-in",
   "server-missing",
   "host-unpinned",
@@ -163,15 +162,17 @@ export const AgentAccessAuditSchema = z.discriminatedUnion("kind", [
 export type AgentAccessAudit = z.infer<typeof AgentAccessAuditSchema>;
 
 /**
- * The commands agents ran on a deployment's box as `equin-inspect`, read from
- * the box's journal itself when a reader asks — on mount and on the tab's
- * Refresh (`refresh()`). The box is the record (design §4): no local copy
+ * The commands agents ran on a server's box — as `equin-inspect` and inside
+ * the windows the user opened — read from the box's journal itself when a
+ * reader asks: on mount and on Refresh (`refresh()`). Keyed by server, not by
+ * site: the journal is the machine's, and a server enrolled with `./equin box
+ * enroll` hosts no site at all (a site's tab passes its deployment's server). The box is the record (design §4): no local copy
  * that could disagree with it, and no change signal reaches this computer
  * from the box's journal, so nothing is pushed.
  */
 export const agentAccessAudit = liveValue("deploy.box-access.audit", {
   schema: AgentAccessAuditSchema,
-  params: ["deploymentId"],
+  params: ["serverId"],
   load: "snapshot",
 });
 

@@ -158,9 +158,31 @@ export const BOX_OS_UNREADABLE_REASONS = [
   "probe-failed",
 ] as const;
 
+/**
+ * What a server's box is judged against — read from the registry when it is
+ * probed (does any site deploy to it now), never guessed from what the probe
+ * found, and stored with the read so the row, its facts and its report agree:
+ * - `hosts-site`: every deploy of a site converges it — the weekly reboot
+ *   window, the update policy (unattended-upgrades taking `-updates` and
+ *   Caddy's origin) and Caddy itself are equin's, so their absence or lag is
+ *   a fault;
+ * - `no-site`: box access only (`./equin box enroll`, a home machine), or a
+ *   server whose sites were all removed: no deploy keeps anything of
+ *   converge's on it, so nothing it would install is expected. The OS facts
+ *   (a pending reboot, apt lag, end of support) still apply; the apt setup,
+ *   Caddy and rebooting are the owner's.
+ */
+export const BOX_OS_SCOPES = ["hosts-site", "no-site"] as const;
+export type BoxOsScope = (typeof BOX_OS_SCOPES)[number];
+
 /** One probe's outcome, as stored. */
 export const BoxOsReadSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("read"), facts: BoxOsFactsSchema }),
+  z.object({
+    kind: z.literal("read"),
+    facts: BoxOsFactsSchema,
+    /** Probes stored before the scope was recorded were all of servers hosting a site. */
+    scope: z.enum(BOX_OS_SCOPES).default("hosts-site"),
+  }),
   z.object({
     kind: z.literal("unreadable"),
     reason: z.enum(BOX_OS_UNREADABLE_REASONS),

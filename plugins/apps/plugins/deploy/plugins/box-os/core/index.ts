@@ -1,11 +1,12 @@
 export {
   APT_SESSION_GAP_MS,
   BOX_OS_PACKAGE_NAMES_MAX,
+  BOX_OS_SCOPES,
   BOX_OS_UNREADABLE_REASONS,
   BoxOsFactsSchema,
   BoxOsReadSchema,
 } from "./internal/facts";
-export type { BoxOsFacts, BoxOsRead } from "./internal/facts";
+export type { BoxOsFacts, BoxOsRead, BoxOsScope } from "./internal/facts";
 export {
   BOX_OS_PROBE_COMMAND,
   BoxOsProbeParseError,
@@ -34,7 +35,8 @@ export {
 } from "./internal/resources";
 export type { BoxOsRow } from "./internal/resources";
 export {
-  BOX_OS_REMEDY,
+  boxOsReadCommand,
+  boxOsRemedy,
   BOX_OS_REPORT_KIND,
   BOX_OS_REPORT_TAG,
   BoxOsReportPayloadSchema,
