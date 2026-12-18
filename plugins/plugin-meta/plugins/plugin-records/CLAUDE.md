@@ -180,6 +180,14 @@ a pass computes only the records no checkout has made yet.
   multi-GB file (~0.5 ms on a loaded host, mostly I/O wait) and a check pass
   asks ~32k: in-process they held the one thread every check shares 10–15 s.
   A put stays synchronous (held until `flush`).
+- **An opened store holds its process's resources until `close()`.**
+  `openRecordStore()` returns an `OpenRecordStore`: its connection, its reader
+  threads (a JS heap each) and every record it read live until `close()`
+  (flush, terminate the readers, close, drop what it read; a use after
+  throws). A process that ends soon may leave it open; one that goes on
+  waiting closes it first — the push's test gate does, and before it did, a
+  push held ~80 MB more through its whole wait for the push mutex (135 MB
+  against 57 MB after the gate's digests, measured).
 - **A key is read once per process.** A record is a pure function of its
   key, so the store keeps what it read and never asks SQLite for that key
   again (a no-change build re-read ~37k keys: the facet records for both
@@ -472,6 +480,7 @@ its docblock records — and then lowered as readily as raised.
     - `packages/thread-pool.createThreadPool`
     - `packages/thread-pool.serveThreadPool`
   - Exports (types):
+    - `OpenRecordStore`
     - `ReclaimResult`
     - `RecordDisagreement`
     - `RecordVerification`

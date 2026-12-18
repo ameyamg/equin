@@ -189,11 +189,13 @@ a cap would let exactly the wide changes through untested.
   - Uses:
     - `debug/tests/failing-report.KnownTestReport`
     - `debug/tests/failing-report.readKnownTestReports`
+    - `framework/cli/test/main-standing.listTestRunOpIds`
     - `framework/cli/test/main-standing.mainSlug`
     - `framework/cli/test/main-standing.readTestRunRecords`
     - `framework/cli/test/main-standing.standingLines`
     - `framework/cli/test/main-standing.standingOnMain`
     - `plugin-meta/plugin-records.openRecordStore`
+    - `plugin-meta/plugin-records.OpenRecordStore`
   - Exports (types): `TestGateResult`
   - Exports (values): `runTestGate`
 - Cross-plugin:

@@ -9,8 +9,16 @@ are not). Design: `research/2026-11-23-global-broken-test-ownership.md`.
   host — the file's verdicts at the merge base's digest (any checkout, by
   majority, `not-loaded` ignored), else main's own newest — plus
   `describeJudgement` and `isProvingPass` (a pass that ran ≥ 1 case).
-- `cli`: `readTestRunRecords` (the host-global `test-runs` dir),
-  `mergeBaseDigests` (git objects, never the working tree), and
+- `cli`: `readTestRunRecords({ paths, notIn?, slug?, treeHash? })` (the
+  host-global `test-runs` dir) and `listTestRunOpIds` (its listing only).
+  A reader names the test files it judges and each record comes back holding
+  only their entries, read 16 at a time: the dir is ~5,000 records, 0.5 GB of
+  JSON, and read whole and held it cost every push's test gate a 2–2.8 GB
+  footprint for its whole test run (7 GB at a re-read), six queued pushes
+  ~16 GB on 2026-12-18 (task-1797594114-2b3h5r). Scoped, ~30–50 MB live;
+  the parse's garbage is returned within seconds. `notIn` is decided from file
+  names, so "the runs since this listing" reads only the new records.
+  Also `mergeBaseDigests` (git objects, never the working tree), and
   `standingOnMain` / `standingLines`: each failing file's judgement with main's
   `test-failing` report and its task if any (`debug/tests/failing-report`'s
   `readKnownTestReports`). Main's reports unreadable is said beside the
@@ -35,7 +43,9 @@ recorded as evidence.
     - `FailingFile`
     - `Standing`
     - `StandingResult`
+    - `TestRunQuery`
   - Exports (values):
+    - `listTestRunOpIds`
     - `mainSlug`
     - `mergeBaseDigests`
     - `readTestRunRecords`

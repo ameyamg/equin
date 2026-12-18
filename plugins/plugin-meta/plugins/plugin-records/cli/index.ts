@@ -3,7 +3,7 @@ export {
   reclaimRecordStore,
   serveRecordReads,
 } from "./internal/sqlite-store";
-export type { ReclaimResult } from "./internal/sqlite-store";
+export type { OpenRecordStore, ReclaimResult } from "./internal/sqlite-store";
 export {
   describeVerification,
   verificationPassed,

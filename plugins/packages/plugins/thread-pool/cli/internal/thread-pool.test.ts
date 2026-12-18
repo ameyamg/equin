@@ -103,6 +103,52 @@ describe("createThreadPool", () => {
     expect(await outcome(pool.run(3))).toMatch(/^rejected: .*closed/);
   });
 
+  test("close lets each worker finish its own work (onClose) before ending it", async () => {
+    const marker = join(dir, "closed-marker");
+    const file = workerModule(
+      "on-close",
+      `import { writeFileSync } from "node:fs";
+      serveThreadPool(async (n: number) => n, {
+        // Work the worker started on its own: still running when close() comes.
+        onClose: () =>
+          new Promise<void>((resolve) =>
+            setTimeout(() => {
+              writeFileSync(${JSON.stringify(marker)}, "done");
+              resolve();
+            }, 50),
+          ),
+      });`,
+    );
+    const pool = createThreadPool<number, number>({
+      url: file,
+      size: 1,
+      name: "test-on-close",
+    });
+    expect(await pool.run(1)).toBe(1);
+    await pool.close();
+    expect(await Bun.file(marker).text()).toBe("done");
+  });
+
+  test("a failing onClose makes close reject, once the worker has ended", async () => {
+    const file = workerModule(
+      "on-close-throws",
+      `serveThreadPool(async (n: number) => n, {
+        onClose: async () => {
+          throw new Error("refresh failed");
+        },
+      });`,
+    );
+    const pool = createThreadPool<number, number>({
+      url: file,
+      size: 1,
+      name: "test-on-close-throws",
+    });
+    expect(await pool.run(1)).toBe(1);
+    expect(await outcome(pool.close())).toMatch(
+      /^rejected: .*test-on-close-throws.*refresh failed/s,
+    );
+  });
+
   test("size must be a positive integer", () => {
     expect(() =>
       createThreadPool({ url: echo, size: 0, name: "test-size" }),

@@ -15,7 +15,15 @@ thread, and a cold frontend build used ~1.7 of 6 cores.
   worker's message and stack; a dying worker rejects the request it held and is
   replaced on the next one. Never retried.
 - **Never keeps its process alive:** idle workers are `unref`-ed; `close()`
-  terminates them and rejects what is still queued.
+  rejects what is still queued or running and ends every worker.
+- **A worker finishes its own work before it ends:** `serveThreadPool(handle,
+  { onClose })` — `close()` asks each worker to run `onClose` (work it started
+  on its own, no request awaiting it) and terminates it only once that settled;
+  an `onClose` that throws makes `close()` reject, after every worker ended. A
+  terminated thread's file descriptors are the process's: the record store's
+  readers refresh last-read days in writes not awaited by any read, holding
+  the store's writer-line flock, which a reader ended mid-write would leave held
+  until the process exits (found in review, task-1797594114-2b3h5r).
 - **Admission is the caller's:** the pool bounds threads, not host CPU. A build
   wraps each `run` in its host grant (`grant.run`), so the pool never runs more
   than the grant holds.

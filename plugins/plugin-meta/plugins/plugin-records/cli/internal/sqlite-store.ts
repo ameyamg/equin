@@ -679,17 +679,34 @@ interface ReadRequest {
  * a connection of its own per store file, opened on first use.
  */
 export function serveRecordReads(): void {
-  const readers = new Map<string, (req: ReadRequest) => [string, string][]>();
+  const readers = new Map<string, RecordReader>();
   // Async, so a throw (a busy store, a bad row) rejects that request with its
   // own stack instead of killing the thread.
-  serveThreadPool<ReadRequest, [string, string][]>(async (req) => {
-    let read = readers.get(req.path);
-    if (!read) readers.set(req.path, (read = recordReader(req.path)));
-    return read(req);
-  });
+  serveThreadPool<ReadRequest, [string, string][]>(
+    async (req) => {
+      let reader = readers.get(req.path);
+      if (!reader) readers.set(req.path, (reader = recordReader(req.path)));
+      return reader.read(req);
+    },
+    // The store closing: finish the last-read refreshes (each a write holding
+    // the store's writer-line ticket) before the thread is terminated — a
+    // thread ended mid-write leaves that ticket, and the SQLite lock, held
+    // until the process exits.
+    {
+      onClose: async () => {
+        for (const reader of readers.values()) await reader.close();
+      },
+    },
+  );
 }
 
-function recordReader(path: string): (req: ReadRequest) => [string, string][] {
+interface RecordReader {
+  read(req: ReadRequest): [string, string][];
+  /** Await the refresh in flight (and what it folded in), then close. */
+  close(): Promise<void>;
+}
+
+function recordReader(path: string): RecordReader {
   const db = openDatabase(path);
   const line = writerLine(path);
   const select = (n: number) =>
@@ -709,9 +726,8 @@ function recordReader(path: string): (req: ReadRequest) => [string, string][] {
   // the reads found meanwhile: a pass's ~64 read batches are a handful of
   // writes, never a ticket each in the writer line.
   let stale: { tbl: RecordTable; key: Uint8Array; day: number }[] = [];
-  let refreshing = false;
+  let refreshing: Promise<void> | null = null;
   const refresh = async (): Promise<void> => {
-    refreshing = true;
     while (stale.length > 0) {
       const rows = stale;
       stale = [];
@@ -730,9 +746,8 @@ function recordReader(path: string): (req: ReadRequest) => [string, string][] {
           `[plugin-records] ${outcome.records} last-read days not refreshed (${outcome.reason}: ${outcome.error})`,
         );
     }
-    refreshing = false;
   };
-  return ({ tbl, keys, day }) => {
+  const read = ({ tbl, keys, day }: ReadRequest): [string, string][] => {
     const found: [string, string][] = [];
     for (const row of RecordRows.parse(
       select(keys.length).all(tbl, ...keys.map(keyBytes)),
@@ -746,12 +761,38 @@ function recordReader(path: string): (req: ReadRequest) => [string, string][] {
     // awaited: the answer never waits in the writer line. A refresh lost (a
     // busy store, or the process gone first) only lets the reclaim take the
     // row a day early, to be computed again.
-    if (stale.length > 0 && !refreshing) void refresh();
+    if (stale.length > 0 && refreshing === null)
+      refreshing = refresh().finally(() => {
+        refreshing = null;
+      });
     return found;
+  };
+  return {
+    read,
+    async close() {
+      await refreshing;
+      db.close();
+    },
   };
 }
 
-export function openRecordStore(opts?: StoreOptions): RecordStore {
+/**
+ * The shared store, opened: a {@link RecordStore} that holds this process's
+ * resources — its SQLite connection, its reader threads (each a JS heap and a
+ * connection of its own) and every record it read — until `close()`. A store
+ * left open keeps them for the life of the process: a push's test gate held
+ * them through the whole wait for the push mutex (task-1797594114-2b3h5r).
+ */
+export interface OpenRecordStore extends RecordStore {
+  /**
+   * Flush what is held (its outcome, as `flush`'s), then free the store:
+   * terminate the reader threads, close the connection, drop what it read.
+   * A use after it throws.
+   */
+  close(): Promise<RecordFlushOutcome>;
+}
+
+export function openRecordStore(opts?: StoreOptions): OpenRecordStore {
   const path = storePath(opts);
   // Opened here first: a fresh file is created (and its schema made) before
   // any reader thread opens it.
@@ -929,15 +970,21 @@ export function openRecordStore(opts?: StoreOptions): RecordStore {
       }
     });
   };
-  openStores.add(() => {
+  const unwritten = (): number => {
     let n = countOf(pending);
     for (const held of writing) n += countOf(held);
     return n;
-  });
+  };
+  openStores.add(unwritten);
+  let closed = false;
+  const assertOpen = (): void => {
+    if (closed) throw new Error(`[plugin-records] store ${path} is closed`);
+  };
 
   return {
     environment: `bun ${Bun.version} ${process.platform}-${process.arch}`,
     async getMany(table, keys) {
+      assertOpen();
       const tbl = tableId(table);
       const out = new Map<string, string>();
       // A record put but not yet flushed answers from where it is held, one
@@ -987,6 +1034,7 @@ export function openRecordStore(opts?: StoreOptions): RecordStore {
       return out;
     },
     putMany(table, entries) {
+      assertOpen();
       const tbl = tableId(table);
       let held = pending.get(tbl);
       if (!held) pending.set(tbl, (held = new Map()));
@@ -1001,5 +1049,15 @@ export function openRecordStore(opts?: StoreOptions): RecordStore {
       if (pendingBytes >= FLUSH_BYTES) void flush();
     },
     flush,
+    async close() {
+      assertOpen();
+      const outcome = await flush();
+      closed = true;
+      openStores.delete(unwritten);
+      known.clear();
+      await readers.close();
+      db.close();
+      return outcome;
+    },
   };
 }

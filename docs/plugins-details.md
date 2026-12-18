@@ -41332,11 +41332,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Uses:
                   - `debug/tests/failing-report.KnownTestReport`
                   - `debug/tests/failing-report.readKnownTestReports`
+                  - `framework/cli/test/main-standing.listTestRunOpIds`
                   - `framework/cli/test/main-standing.mainSlug`
                   - `framework/cli/test/main-standing.readTestRunRecords`
                   - `framework/cli/test/main-standing.standingLines`
                   - `framework/cli/test/main-standing.standingOnMain`
                   - `plugin-meta/plugin-records.openRecordStore`
+                  - `plugin-meta/plugin-records.OpenRecordStore`
                 - Exports (types): `TestGateResult`
                 - Exports (values): `runTestGate`
               - Cross-plugin:
@@ -41487,7 +41489,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `FailingFile`
                   - `Standing`
                   - `StandingResult`
+                  - `TestRunQuery`
                 - Exports (values):
+                  - `listTestRunOpIds`
                   - `mainSlug`
                   - `mergeBaseDigests`
                   - `readTestRunRecords`
@@ -61037,6 +61041,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `packages/thread-pool.createThreadPool`
           - `packages/thread-pool.serveThreadPool`
         - Exports (types):
+          - `OpenRecordStore`
           - `ReclaimResult`
           - `RecordDisagreement`
           - `RecordVerification`

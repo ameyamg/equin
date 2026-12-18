@@ -13,20 +13,34 @@
 // with the worker's message and stack; a worker that dies (an uncaught error,
 // a non-zero exit) rejects the request it held and is replaced on the next
 // one. An idle pool is `unref`-ed, so it never keeps its process alive;
-// `close()` terminates every worker.
+// `close()` ends every worker — each first runs its own `onClose` (work it
+// started on its own, such as a write holding a cross-process lock), then is
+// terminated: a terminated thread's file descriptors are the process's, so a
+// lock one held mid-write would stay held until the process exits.
 
 import { Worker, isMainThread, parentPort } from "node:worker_threads";
 
 export interface ThreadPool<Req, Rep> {
   run(request: Req): Promise<Rep>;
-  /** Terminate every worker; requests still queued reject. */
+  /**
+   * End every worker, each after its `onClose` settled (see
+   * `serveThreadPool`); requests still queued or running reject.
+   */
   close(): Promise<void>;
 }
 
-type Envelope<T> = { id: number; payload: T };
+type Envelope<T> = { kind: "run"; id: number; payload: T } | { kind: "close" };
 type Reply<Rep> =
-  | { id: number; ok: true; value: Rep }
-  | { id: number; ok: false; message: string; stack: string | undefined };
+  | { kind: "reply"; id: number; ok: true; value: Rep }
+  | {
+      kind: "reply";
+      id: number;
+      ok: false;
+      message: string;
+      stack: string | undefined;
+    }
+  /** `onClose` settled: `error` when it threw (its stack). */
+  | { kind: "closed"; error: string | null };
 
 interface Slot {
   worker: Worker;
@@ -35,6 +49,8 @@ interface Slot {
     resolve: (v: unknown) => void;
     reject: (e: Error) => void;
   } | null;
+  /** Set while `close()` waits for this worker's `closed`. */
+  closing: ((error: string | null) => void) | null;
 }
 
 export function createThreadPool<Req, Rep>(opts: {
@@ -61,8 +77,16 @@ export function createThreadPool<Req, Rep>(opts: {
   let closed = false;
 
   const spawn = (): Slot => {
-    const slot: Slot = { worker: new Worker(opts.url), busy: null };
+    const slot: Slot = {
+      worker: new Worker(opts.url),
+      busy: null,
+      closing: null,
+    };
     slot.worker.on("message", (reply: Reply<Rep>) => {
+      if (reply.kind === "closed") {
+        slot.closing?.(reply.error);
+        return;
+      }
       const busy = slot.busy;
       if (!busy || busy.id !== reply.id) {
         throw new Error(
@@ -94,6 +118,8 @@ export function createThreadPool<Req, Rep>(opts: {
       ),
     );
     slot.worker.on("exit", (code) => {
+      // A worker gone while `close()` waits for it has nothing left to end.
+      slot.closing?.(null);
       if (slots.includes(slot))
         die(
           new Error(
@@ -114,6 +140,7 @@ export function createThreadPool<Req, Rep>(opts: {
       slot.busy = { id: job.id, resolve: job.resolve, reject: job.reject };
       slot.worker.ref();
       slot.worker.postMessage({
+        kind: "run",
         id: job.id,
         payload: job.request,
       } satisfies Envelope<Req>);
@@ -142,17 +169,37 @@ export function createThreadPool<Req, Rep>(opts: {
       const all = slots.splice(0);
       for (const s of all)
         s.busy?.reject(new Error(`thread pool ${opts.name} closed`));
-      await Promise.all(all.map((s) => s.worker.terminate()));
+      const failed = await Promise.all(
+        all.map(async (s) => {
+          s.worker.ref();
+          const error = await new Promise<string | null>((resolve) => {
+            s.closing = resolve;
+            s.worker.postMessage({ kind: "close" } satisfies Envelope<Req>);
+          });
+          await s.worker.terminate();
+          return error;
+        }),
+      );
+      const errors = failed.filter((e) => e !== null);
+      // Every worker is ended first: a failing onClose leaves no thread.
+      if (errors.length > 0)
+        throw new Error(
+          `thread pool ${opts.name}: onClose failed in ${errors.length} worker(s):\n${errors.join("\n")}`,
+        );
     },
   };
 }
 
 /**
  * The worker half: answer each request with `handle`'s result, one at a time
- * (the pool sends a worker its next request only once it replied).
+ * (the pool sends a worker its next request only once it replied). `onClose`
+ * runs when the pool closes, before the thread is terminated: the place to
+ * finish work the worker started on its own (a write not awaited by any
+ * request) — a thread terminated mid-write leaves its locks held.
  */
 export function serveThreadPool<Req, Rep>(
   handle: (request: Req) => Promise<Rep>,
+  opts: { onClose?: () => Promise<void> } = {},
 ): void {
   if (isMainThread || !parentPort) {
     throw new Error(
@@ -161,15 +208,38 @@ export function serveThreadPool<Req, Rep>(
   }
   const port = parentPort;
   port.on("message", (envelope: Envelope<Req>) => {
+    if (envelope.kind === "close") {
+      // Its failure goes back to `close()`, which throws it once every
+      // worker has ended.
+      // Through a promise, so a synchronous throw is reported too.
+      Promise.resolve()
+        .then(() => opts.onClose?.())
+        .then(
+          () =>
+            port.postMessage({
+              kind: "closed",
+              error: null,
+            } satisfies Reply<Rep>),
+          (err: unknown) =>
+            port.postMessage({
+              kind: "closed",
+              error:
+                err instanceof Error ? (err.stack ?? err.message) : String(err),
+            } satisfies Reply<Rep>),
+        );
+      return;
+    }
     handle(envelope.payload).then(
       (value) =>
         port.postMessage({
+          kind: "reply",
           id: envelope.id,
           ok: true,
           value,
         } satisfies Reply<Rep>),
       (err: unknown) =>
         port.postMessage({
+          kind: "reply",
           id: envelope.id,
           ok: false,
           message: err instanceof Error ? err.message : String(err),

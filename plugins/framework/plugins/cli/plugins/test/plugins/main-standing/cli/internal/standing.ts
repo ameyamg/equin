@@ -32,9 +32,11 @@ export function mainSlug(): string {
   return namespaceFor(MAIN_COMPOSITION_ID, { kind: "main" });
 }
 
-/** Every harvested verdict on this host, indexed for the judgement. */
-export async function readVerdictIndex(): Promise<VerdictIndex> {
-  return buildVerdictIndex(await readTestRunRecords(), mainSlug());
+/** Every harvested verdict on this host about `paths`, indexed for the judgement. */
+export async function readVerdictIndex(
+  paths: readonly string[],
+): Promise<VerdictIndex> {
+  return buildVerdictIndex(await readTestRunRecords({ paths }), mainSlug());
 }
 
 /** One file that failed, as the caller's run saw it. */
@@ -83,7 +85,7 @@ export async function standingOnMain(
   if (failing.length === 0) return { standings: [], reportsError: null };
   const paths = failing.map((f) => f.path);
   const [index, base] = await Promise.all([
-    opts.index ?? readVerdictIndex(),
+    opts.index ?? readVerdictIndex(paths),
     opts.baseDigests ?? mergeBaseDigests(root, paths),
   ]);
   let reports = new Map<string, KnownTestReport>();
@@ -125,12 +127,16 @@ export async function mergeBaseDigests(
   const snap = await commitSnapshot(root, r.stdout.trim());
   const atBase = new Set(testFilesOf(snap));
   const store = openRecordStore();
-  const digests = await testDigests(
-    snap,
-    store,
-    paths.filter((p) => atBase.has(p)),
-  );
-  await store.flush();
+  let digests: Awaited<ReturnType<typeof testDigests>>;
+  try {
+    digests = await testDigests(
+      snap,
+      store,
+      paths.filter((p) => atBase.has(p)),
+    );
+  } finally {
+    await store.close();
+  }
   return new Map([...digests].map(([path, d]) => [path, d.digest]));
 }
 

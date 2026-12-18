@@ -11,7 +11,10 @@ import {
   spawnPassthrough,
 } from "@plugins/infra/plugins/spawn/core";
 import { envEntries } from "@plugins/infra/plugins/launcher/plugins/env-names/core";
-import { openRecordStore } from "@plugins/plugin-meta/plugins/plugin-records/cli";
+import {
+  openRecordStore,
+  type OpenRecordStore,
+} from "@plugins/plugin-meta/plugins/plugin-records/cli";
 import {
   testDigests,
   testFilesOf,
@@ -28,12 +31,12 @@ import {
   type VerdictIndex,
 } from "@plugins/framework/plugins/cli/plugins/test/plugins/main-standing/core";
 import {
+  listTestRunOpIds,
   mainSlug as mainNamespace,
   readTestRunRecords,
   standingLines,
   standingOnMain,
 } from "@plugins/framework/plugins/cli/plugins/test/plugins/main-standing/cli";
-import type { TestRunRecord } from "@plugins/framework/plugins/cli/plugins/test/plugins/record/core";
 import { checkoutNamespace } from "@plugins/infra/plugins/paths/core";
 import {
   readKnownTestReports,
@@ -190,25 +193,25 @@ async function rerunAtCommit(
       const wanted = new Set(casesOf(f));
       const out: BaseReruns = { runs: 0, failedCases: false };
       for (let i = 0; i < runsOf(f); i++) {
-        const before = opIdsOf(await readTestRunRecords());
+        const before = await listTestRunOpIds();
         const r = await runTests(dir, [f]);
         if (!r.ran) return r;
-        const v = (await readTestRunRecords())
-          .filter((rec) => rec.slug === slug && !before.has(rec.opId))
-          .flatMap((rec) => {
-            const file = rec.files.find((x) => x.path === f);
-            return file === undefined
-              ? []
-              : [
-                  {
-                    outcome: file.outcome,
-                    cases: file.cases,
-                    failed: rec.failures
-                      .filter((x) => x.path === f)
-                      .map((x) => x.caseId),
-                  },
-                ];
-          })[0];
+        const v = (
+          await readTestRunRecords({ paths: [f], notIn: before, slug })
+        ).flatMap((rec) => {
+          const file = rec.files.find((x) => x.path === f);
+          return file === undefined
+            ? []
+            : [
+                {
+                  outcome: file.outcome,
+                  cases: file.cases,
+                  failed: rec.failures
+                    .filter((x) => x.path === f)
+                    .map((x) => x.caseId),
+                },
+              ];
+        })[0];
         // Nothing learned (no verdict, or a pass that ran no case).
         if (v === undefined || v.outcome === "not-loaded") continue;
         if (v.outcome === "passed" && v.cases === 0) continue;
@@ -233,25 +236,23 @@ interface BaseReruns {
 }
 
 /**
- * The verdicts the runs since `before` recorded at exactly HEAD's tree: a run
- * the gate's `./equin test` led, or the identical in-flight run it joined
- * (whose leader writes the record). A run on any other tree — the checkout
- * edited mid-run, whose harvest is skipped anyway — is not this code's.
+ * The verdicts on `paths` the runs since `before` recorded at exactly HEAD's
+ * tree: a run the gate's `./equin test` led, or the identical in-flight run it
+ * joined (whose leader writes the record). A run on any other tree — the
+ * checkout edited mid-run, whose harvest is skipped anyway — is not this
+ * code's.
  */
 async function newRunsAt(
   headTree: string,
   before: ReadonlySet<string>,
   mainSlug: string,
+  paths: readonly string[],
 ): Promise<VerdictIndex> {
-  const records = await readTestRunRecords();
   return buildVerdictIndex(
-    records.filter((r) => r.treeHash === headTree && !before.has(r.opId)),
+    await readTestRunRecords({ paths, notIn: before, treeHash: headTree }),
     mainSlug,
   );
 }
-
-const opIdsOf = (records: readonly TestRunRecord[]): Set<string> =>
-  new Set(records.map((r) => r.opId));
 
 /** One failing file, judged, with its failing cases at HEAD. */
 interface Failing {
@@ -316,7 +317,25 @@ export async function runTestGate(root: AppPath): Promise<TestGateResult> {
   }
   const headTree = await git(root, ["rev-parse", "HEAD^{tree}"]);
 
+  // Closed as the gate ends, whatever it decided: open, its reader threads and
+  // what it read stay for the life of the push — its whole wait for the mutex
+  // included.
   const store = openRecordStore();
+  try {
+    return await judge(root, t0, mergeBase, headTree, store);
+  } finally {
+    await store.close();
+  }
+}
+
+/** The gate past its preconditions: HEAD's tree is clean and ahead of main. */
+async function judge(
+  root: AppPath,
+  t0: number,
+  mergeBase: string,
+  headTree: string,
+  store: OpenRecordStore,
+): Promise<TestGateResult> {
   const [headSnap, baseSnap] = await Promise.all([
     repoSnapshotNow(root),
     commitSnapshot(root, mergeBase),
@@ -333,8 +352,13 @@ export async function runTestGate(root: AppPath): Promise<TestGateResult> {
   if (affected.length === 0) return { ok: true };
 
   const mainSlug = mainNamespace();
-  let records = await readTestRunRecords();
-  const known = buildVerdictIndex(records, mainSlug);
+  // Listed before the verdicts are read: a run finishing in between is then
+  // both known here and found again as new after the batch — never neither.
+  const beforeBatch = await listTestRunOpIds();
+  const known = buildVerdictIndex(
+    await readTestRunRecords({ paths: affected }),
+    mainSlug,
+  );
   const toRun = affected.filter((f) => {
     const newest = known
       .at(f, head.get(f)!)
@@ -371,7 +395,7 @@ export async function runTestGate(root: AppPath): Promise<TestGateResult> {
   }
   const first = await runTests(root, toRun);
   if (!first.ran) return refuseUnrun(first.why);
-  const firstRun = await newRunsAt(headTree, opIdsOf(records), mainSlug);
+  const firstRun = await newRunsAt(headTree, beforeBatch, mainSlug, toRun);
   const missing: string[] = [];
   const failing: Failing[] = [];
   for (const f of toRun) {
@@ -421,7 +445,7 @@ export async function runTestGate(root: AppPath): Promise<TestGateResult> {
     // another checkout's run finishing meanwhile (a flaky failure at the base,
     // main's idle runner) is not the evidence this run was made to be.
     const fresh = buildVerdictIndex(
-      (await readTestRunRecords()).filter((r) => r.slug === atBase.slug),
+      await readTestRunRecords({ paths: unsettledFiles, slug: atBase.slug }),
       mainSlug,
     );
     for (const f of unsettled) {
@@ -463,10 +487,10 @@ export async function runTestGate(root: AppPath): Promise<TestGateResult> {
       `\nTest gate: ${suspects.length} file(s) failed that did not already fail on main — running each again on its own to confirm.`,
     );
   for (const s of suspects) {
-    records = await readTestRunRecords();
+    const before = await listTestRunOpIds();
     const again = await runTests(root, [s.file]);
     if (!again.ran) return refuseUnrun(again.why);
-    const alone = (await newRunsAt(headTree, opIdsOf(records), mainSlug)).at(
+    const alone = (await newRunsAt(headTree, before, mainSlug, [s.file])).at(
       s.file,
       head.get(s.file)!,
     )[0];
@@ -503,10 +527,10 @@ export async function runTestGate(root: AppPath): Promise<TestGateResult> {
       );
       const repeated = { failed: 2, runs: 2, known: evidence };
       for (let i = 0; i < INTERMITTENT_RERUNS; i++) {
-        records = await readTestRunRecords();
+        const before = await listTestRunOpIds();
         const again = await runTests(root, [c.file]);
         if (!again.ran) return refuseUnrun(again.why);
-        const v = (await newRunsAt(headTree, opIdsOf(records), mainSlug)).at(
+        const v = (await newRunsAt(headTree, before, mainSlug, [c.file])).at(
           c.file,
           head.get(c.file)!,
         )[0];
@@ -770,7 +794,10 @@ async function knownIntermittenceOf(
   } catch (err) {
     reportsError = err instanceof Error ? err.message : String(err);
   }
-  const index = buildVerdictIndex(await readTestRunRecords(), mainSlug);
+  const index = buildVerdictIndex(
+    await readTestRunRecords({ paths: files }),
+    mainSlug,
+  );
   const byFile = new Map<string, Intermittence[]>();
   for (const { file: f, headCases } of failing) {
     const digest = base.get(f);
