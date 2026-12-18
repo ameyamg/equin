@@ -21,6 +21,7 @@ import { useToast } from "@plugins/shell/plugins/notifications/web";
 import {
   approveGrant,
   bootstrapApprover,
+  boxWindowPlace,
   canonicalJson,
   closeGrant,
   denyGrant,
@@ -85,7 +86,9 @@ function subjectOf(grant: PrivilegedGrantRow): string {
     case "main.write":
       return "change main";
     case "box.window":
-      return scoped.tier === 3
+      return scoped.site === null
+        ? `run commands as root on ${boxWindowPlace(grant)}`
+        : scoped.tier === 3
         ? `run commands as root on ${scoped.site}'s server`
         : `run commands as the run user of ${scoped.site} (database writes, restarts)`;
     case "account.write":

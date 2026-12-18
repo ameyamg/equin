@@ -362,6 +362,96 @@ timeout --kill-after=5 ${L.sqlTimeoutSec} "$PSQL" -X -h "$(dirname "\${socks[0]}
 `;
 }
 
+const SSH_KEY_LINE_RE = /^ssh-ed25519 [A-Za-z0-9+/=]+( [^\n]*)?$/;
+
+/** What tier 3 needs on a box, whatever it hosts. */
+export interface WindowBaseOptions {
+  serverId: string;
+  /** The tier-3 key's line; its comment marks the line the install owns in root's file. */
+  rootOpPublicKey: string;
+  rootOpComment: string;
+  approvers: readonly BoxApprover[];
+  /** The unexpired approver changes main had applied, read with `approvers`. */
+  consumedApproverChanges: readonly ConsumedApproverChange[];
+}
+
+/**
+ * The install of tier 3, the half that needs no site: the box's id, main's
+ * approver passkeys (and the changes they already reflect), the gate,
+ * `window-shell`, and root's tier-3 key line. Two runs of text, in the order
+ * converge writes them, with a site's parts between. Needs `put` / `staged`.
+ *
+ * Root's `authorized_keys` is edited, never replaced: every line but the one
+ * ending in the tier-3 key's comment is kept as it is (a deploy key, the
+ * owner's own key).
+ */
+function windowBaseParts(opts: WindowBaseOptions): {
+  gate: string;
+  rootKey: string;
+} {
+  if (!SSH_KEY_LINE_RE.test(opts.rootOpPublicKey))
+    throw new Error(
+      "windowBaseParts: the tier-3 public key is not one ssh-ed25519 line",
+    );
+  if (!/^[A-Za-z0-9_-]+$/.test(opts.serverId))
+    throw new Error(
+      `windowBaseParts: server id ${JSON.stringify(opts.serverId)}`,
+    );
+  if (
+    !/^[A-Za-z0-9_.-]+$/.test(opts.rootOpComment) ||
+    !opts.rootOpPublicKey.endsWith(` ${opts.rootOpComment}`)
+  )
+    throw new Error(
+      "windowBaseParts: the tier-3 key must end in its one-token comment",
+    );
+  const rootLine = rootKeyLine(opts.rootOpPublicKey);
+  return {
+    gate: `install -d -m 755 -o root -g root /etc/equin ${sq(BOX_ACCESS_LIB_DIR)}
+install -d -m 700 -o root -g root ${sq(WINDOW_STATE_DIR)}
+printf '%s\\n' ${sq(opts.serverId)} > "$(staged ${sq(BOX_ID_PATH)})"
+if put ${sq(BOX_ID_PATH)} 644 root:root; then echo "[~] wrote ${BOX_ID_PATH}"; else echo "[=] ${BOX_ID_PATH}"; fi
+${boxApproversConvergeSh({ approvers: opts.approvers, consumed: opts.consumedApproverChanges })}cat > "$(staged ${sq(WINDOW_GATE_PATH)})" <<'WINDOW_GATE_EOF'
+${windowGateScript()}WINDOW_GATE_EOF
+if put ${sq(WINDOW_GATE_PATH)} 755 root:root; then echo "[~] wrote ${WINDOW_GATE_PATH}"; else echo "[=] ${WINDOW_GATE_PATH}"; fi
+cat > "$(staged ${sq(WINDOW_SHELL_PATH)})" <<'WINDOW_SHELL_EOF'
+${windowShellScript()}WINDOW_SHELL_EOF
+if put ${sq(WINDOW_SHELL_PATH)} 755 root:root; then echo "[~] wrote ${WINDOW_SHELL_PATH}"; else echo "[=] ${WINDOW_SHELL_PATH}"; fi
+`,
+    rootKey: `# Root's tier-3 line: every other line of root's authorized_keys is kept
+# byte for byte (the deploy key logs in through one of them).
+ROOT_KEYS=/root/.ssh/authorized_keys
+install -d -m 700 -o root -g root /root/.ssh
+{
+  [ -f "$ROOT_KEYS" ] && grep -v -- ${sq(` ${opts.rootOpComment}`)}'$' "$ROOT_KEYS" || true
+  printf '%s\\n' ${sq(rootLine)}
+} > "$(staged "$ROOT_KEYS")"
+if [ -f "$ROOT_KEYS" ] && [ "$(grep -vc -- ${sq(` ${opts.rootOpComment}`)}'$' "$ROOT_KEYS")" != "$(grep -vc -- ${sq(` ${opts.rootOpComment}`)}'$' "$(staged "$ROOT_KEYS")")" ]; then
+  echo "converge: rewriting $ROOT_KEYS would change a line it does not own; refusing" >&2
+  exit 1
+fi
+if put "$ROOT_KEYS" 600 root:root; then echo "[~] wrote root's tier-3 key"; else echo "[=] root's tier-3 key"; fi
+`,
+  };
+}
+
+/**
+ * Tier 3 on a box that hosts no site (`./equin box enroll`): the base alone.
+ * No tier-2 account (tier 2 is a site's run user), no `site-sql`.
+ */
+export function windowBaseConvergeSh(opts: WindowBaseOptions): string {
+  const base = windowBaseParts(opts);
+  return (
+    `# ── 3. Agent root windows (tier 3, apps/deploy/box-access): root's tier-3 key,
+#       forced into window-shell, which runs nothing without a window the user
+#       signed with a passkey (window-gate verifies it, as root, against
+#       ${BOX_APPROVERS_PATH}). No site on this box: no tier 2.
+` +
+    base.gate +
+    "\n" +
+    base.rootKey
+  );
+}
+
 /**
  * The converge step installing tiers 2 and 3 for one composition (after tier
  * 1's, so `put` / `staged`, `$C`, `$RUN_USER` and `$UNIT` are in scope).
@@ -386,29 +476,15 @@ export function windowAccessConvergeSh(opts: {
   installRoot: string;
   postgres: ReleasePostgres;
 }): string {
-  for (const [what, k] of [
-    ["tier-2", opts.sitePublicKey],
-    ["tier-3", opts.rootOpPublicKey],
-  ] as const) {
-    if (!/^ssh-ed25519 [A-Za-z0-9+/=]+( [^\n]*)?$/.test(k))
-      throw new Error(
-        `windowAccessConvergeSh: the ${what} public key is not one ssh-ed25519 line`,
-      );
-  }
-  if (!/^[A-Za-z0-9_-]+$/.test(opts.serverId))
+  if (!SSH_KEY_LINE_RE.test(opts.sitePublicKey))
     throw new Error(
-      `windowAccessConvergeSh: server id ${JSON.stringify(opts.serverId)}`,
-    );
-  if (
-    !/^[A-Za-z0-9_.-]+$/.test(opts.rootOpComment) ||
-    !opts.rootOpPublicKey.endsWith(` ${opts.rootOpComment}`)
-  )
-    throw new Error(
-      "windowAccessConvergeSh: the tier-3 key must end in its one-token comment",
+      "windowAccessConvergeSh: the tier-2 public key is not one ssh-ed25519 line",
     );
   const account = siteAccount(opts.site);
-  const { siteLine, rootLine } = windowKeyLines(opts);
-  return `# ── 12. Agent windows (tiers 2 and 3, apps/deploy/box-access): ${account} (this
+  const { siteLine } = windowKeyLines(opts);
+  const base = windowBaseParts(opts);
+  return (
+    `# ── 12. Agent windows (tiers 2 and 3, apps/deploy/box-access): ${account} (this
 #       site's run user through sudo, no other site's) and root's tier-3 key,
 #       both forced into window-shell, which runs nothing without a window the
 #       user signed with a passkey (window-gate verifies it, as root, against
@@ -439,17 +515,9 @@ for u in "$SITE_USER" "$RUN_USER"; do
   done
 done
 
-install -d -m 755 -o root -g root /etc/equin ${sq(BOX_ACCESS_LIB_DIR)}
-install -d -m 700 -o root -g root ${sq(WINDOW_STATE_DIR)}
-printf '%s\\n' ${sq(opts.serverId)} > "$(staged ${sq(BOX_ID_PATH)})"
-if put ${sq(BOX_ID_PATH)} 644 root:root; then echo "[~] wrote ${BOX_ID_PATH}"; else echo "[=] ${BOX_ID_PATH}"; fi
-${boxApproversConvergeSh({ approvers: opts.approvers, consumed: opts.consumedApproverChanges })}cat > "$(staged ${sq(WINDOW_GATE_PATH)})" <<'WINDOW_GATE_EOF'
-${windowGateScript()}WINDOW_GATE_EOF
-if put ${sq(WINDOW_GATE_PATH)} 755 root:root; then echo "[~] wrote ${WINDOW_GATE_PATH}"; else echo "[=] ${WINDOW_GATE_PATH}"; fi
-cat > "$(staged ${sq(WINDOW_SHELL_PATH)})" <<'WINDOW_SHELL_EOF'
-${windowShellScript()}WINDOW_SHELL_EOF
-if put ${sq(WINDOW_SHELL_PATH)} 755 root:root; then echo "[~] wrote ${WINDOW_SHELL_PATH}"; else echo "[=] ${WINDOW_SHELL_PATH}"; fi
-cat > "$(staged ${sq(SITE_SQL_PATH)})" <<'SITE_SQL_EOF'
+` +
+    base.gate +
+    `cat > "$(staged ${sq(SITE_SQL_PATH)})" <<'SITE_SQL_EOF'
 ${siteSqlScript({ installRoot: opts.installRoot, postgres: opts.postgres })}SITE_SQL_EOF
 if put ${sq(SITE_SQL_PATH)} 755 root:root; then echo "[~] wrote ${SITE_SQL_PATH}"; else echo "[=] ${SITE_SQL_PATH}"; fi
 
@@ -467,20 +535,14 @@ sudoers_put "/etc/sudoers.d/$SITE_USER" \\
   "$SITE_USER ALL=($RUN_USER) NOPASSWD: ALL" \\
   "$SITE_USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart $UNIT, /usr/bin/systemctl stop $UNIT, /usr/bin/systemctl start $UNIT, /usr/bin/systemctl restart \${UNIT%.service}, /usr/bin/systemctl stop \${UNIT%.service}, /usr/bin/systemctl start \${UNIT%.service}"
 
-# Root's tier-3 line: every other line of root's authorized_keys is kept
-# byte for byte (the deploy key logs in through one of them).
-ROOT_KEYS=/root/.ssh/authorized_keys
-install -d -m 700 -o root -g root /root/.ssh
-{
-  [ -f "$ROOT_KEYS" ] && grep -v -- ${sq(` ${opts.rootOpComment}`)}'$' "$ROOT_KEYS" || true
-  printf '%s\\n' ${sq(rootLine)}
-} > "$(staged "$ROOT_KEYS")"
-if [ -f "$ROOT_KEYS" ] && [ "$(grep -vc -- ${sq(` ${opts.rootOpComment}`)}'$' "$ROOT_KEYS")" != "$(grep -vc -- ${sq(` ${opts.rootOpComment}`)}'$' "$(staged "$ROOT_KEYS")")" ]; then
-  echo "converge: rewriting $ROOT_KEYS would change a line it does not own; refusing" >&2
-  exit 1
-fi
-if put "$ROOT_KEYS" 600 root:root; then echo "[~] wrote root's tier-3 key"; else echo "[=] root's tier-3 key"; fi
-`;
+` +
+    base.rootKey
+  );
+}
+
+/** Root's tier-3 `authorized_keys` line, behind its forced command. */
+function rootKeyLine(rootOpPublicKey: string): string {
+  return `restrict,command="${WINDOW_SHELL_PATH} 3" ${rootOpPublicKey}`;
 }
 
 /** Both keys' `authorized_keys` lines, each behind its forced command. */
@@ -491,7 +553,7 @@ function windowKeyLines(opts: {
 }): { siteLine: string; rootLine: string } {
   return {
     siteLine: `restrict,command="${WINDOW_SHELL_PATH} 2 ${opts.site}" ${opts.sitePublicKey}`,
-    rootLine: `restrict,command="${WINDOW_SHELL_PATH} 3" ${opts.rootOpPublicKey}`,
+    rootLine: rootKeyLine(opts.rootOpPublicKey),
   };
 }
 
@@ -537,32 +599,23 @@ export function windowSelfTestSh(opts: {
   rootOpPublicKey: string;
 }): string {
   const { siteLine, rootLine } = windowKeyLines(opts);
-  const forged = btoa(
-    JSON.stringify({
-      statement: "{}",
-      credentialId: "x",
-      clientDataJSON: "e30",
-      authenticatorData: "AA",
-      signature: "AA",
-    }),
-  );
-  const cmd = btoa("echo window-selftest-ran");
-  // sshd's view of the probe: the forced command with the client's request in
-  // SSH_ORIGINAL_COMMAND, as the key's account. Words of must_refuse's argv.
-  const probe = (tier: 2 | 3, request: string): string =>
-    `env SSH_ORIGINAL_COMMAND=${sq(request)} ${tier === 3 ? `${sq(WINDOW_SHELL_PATH)} 3` : `runuser -u "$SITE_USER" -- ${sq(WINDOW_SHELL_PATH)} 2 "$C"`}`;
-  return `# ── 13. Self-test: no window, no command (tiers 2 and 3).
+  const forged = FORGED_AUTH_B64;
+  const cmd = SELFTEST_COMMAND_B64;
+  const probe = windowProbe;
+  const base = windowSelfTestBaseParts(rootLine, probe);
+  return (
+    `# ── 13. Self-test: no window, no command (tiers 2 and 3).
 : "\${SITE_USER:?step 12 sets it}" "\${RUN_USER:?}" "\${C:?}"
-window_fail=0
-${MUST_REFUSE_SH}# The keys land only behind their forced command (sshd runs it whatever the
-# client asks): the exact lines, or the probes below prove nothing.
-grep -Fxq ${sq(siteLine)} "/home/$SITE_USER/.ssh/authorized_keys" || { echo "[!!] $SITE_USER's key is not exactly its forced-command line" >&2; window_fail=1; }
-grep -Fxq ${sq(rootLine)} /root/.ssh/authorized_keys || { echo "[!!] root's tier-3 key is not exactly its forced-command line" >&2; window_fail=1; }
-must_refuse "tier 2 without a window" ${probe(2, "echo window-selftest-ran")}
+` +
+    base.open +
+    `grep -Fxq ${sq(siteLine)} "/home/$SITE_USER/.ssh/authorized_keys" || { echo "[!!] $SITE_USER's key is not exactly its forced-command line" >&2; window_fail=1; }
+` +
+    base.rootKey +
+    `must_refuse "tier 2 without a window" ${probe(2, "echo window-selftest-ran")}
 must_refuse "tier 2 with a forged window" ${probe(2, `w1 converge-selftest pgr-selftest ${cmd} ${forged}`)}
-must_refuse "tier 3 without a window" ${probe(3, "echo window-selftest-ran")}
-must_refuse "tier 3 with a forged window" ${probe(3, `w1 converge-selftest pgr-selftest ${cmd} ${forged}`)}
-if runuser -u "$SITE_USER" -- sudo -n /bin/true 2>/dev/null; then
+` +
+    base.probes +
+    `if runuser -u "$SITE_USER" -- sudo -n /bin/true 2>/dev/null; then
   echo "[!!] $SITE_USER can sudo as root beyond its lines — the box is not as designed" >&2
   window_fail=1
 fi
@@ -584,10 +637,79 @@ for other in $(getent passwd | cut -d: -f1 | grep '^svc-' || true); do
     window_fail=1
   fi
 done
-if [ "$window_fail" -ne 0 ]; then
+` +
+    base.verdict +
+    `echo "[=] tiers 2 and 3: nothing runs without a signed window"
+`
+  );
+}
+
+/** A forged window: an auth whose statement is `{}`. */
+const FORGED_AUTH_B64 = btoa(
+  JSON.stringify({
+    statement: "{}",
+    credentialId: "x",
+    clientDataJSON: "e30",
+    authenticatorData: "AA",
+    signature: "AA",
+  }),
+);
+const SELFTEST_COMMAND_B64 = btoa("echo window-selftest-ran");
+
+/**
+ * sshd's view of a self-test probe: the forced command with the client's
+ * request in SSH_ORIGINAL_COMMAND, as the key's account. Words of
+ * `must_refuse`'s argv.
+ */
+function windowProbe(tier: 2 | 3, request: string): string {
+  return `env SSH_ORIGINAL_COMMAND=${sq(request)} ${tier === 3 ? `${sq(WINDOW_SHELL_PATH)} 3` : `runuser -u "$SITE_USER" -- ${sq(WINDOW_SHELL_PATH)} 2 "$C"`}`;
+}
+
+/** The window self-test's pieces that need no site: tier 3's. */
+function windowSelfTestBaseParts(
+  rootLine: string,
+  probe: typeof windowProbe,
+): { open: string; rootKey: string; probes: string; verdict: string } {
+  const forged = FORGED_AUTH_B64;
+  const cmd = SELFTEST_COMMAND_B64;
+  return {
+    open: `window_fail=0
+${MUST_REFUSE_SH}# The keys land only behind their forced command (sshd runs it whatever the
+# client asks): the exact lines, or the probes below prove nothing.
+`,
+    rootKey: `grep -Fxq ${sq(rootLine)} /root/.ssh/authorized_keys || { echo "[!!] root's tier-3 key is not exactly its forced-command line" >&2; window_fail=1; }
+`,
+    probes: `must_refuse "tier 3 without a window" ${probe(3, "echo window-selftest-ran")}
+must_refuse "tier 3 with a forged window" ${probe(3, `w1 converge-selftest pgr-selftest ${cmd} ${forged}`)}
+`,
+    verdict: `if [ "$window_fail" -ne 0 ]; then
   echo "converge: the window self-test failed (above)" >&2
   exit 1
 fi
-echo "[=] tiers 2 and 3: nothing runs without a signed window"
-`;
+`,
+  };
+}
+
+/**
+ * The self-test of tier 3 on a box with no site (`./equin box enroll`):
+ * root's key sits behind its forced command, and without a window, or with a
+ * forged one, it runs nothing.
+ */
+export function windowBaseSelfTestSh(opts: {
+  rootOpPublicKey: string;
+}): string {
+  const base = windowSelfTestBaseParts(
+    rootKeyLine(opts.rootOpPublicKey),
+    windowProbe,
+  );
+  return (
+    `# ── 4. Self-test: no window, no command (tier 3).
+` +
+    base.open +
+    base.rootKey +
+    base.probes +
+    base.verdict +
+    `echo "[=] tier 3: nothing runs without a signed window"
+`
+  );
 }

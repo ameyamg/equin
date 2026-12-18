@@ -130,7 +130,9 @@
   - Uses tokens:
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --spacing`
-  - Imported by: `framework/cli/deploy`
+  - Imported by:
+    - `framework/cli/box`
+    - `framework/cli/deploy`
   - Endpoint callers:
     - `deploy-requests`
     - `inbox`

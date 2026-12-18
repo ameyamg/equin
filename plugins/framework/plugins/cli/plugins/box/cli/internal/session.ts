@@ -1,6 +1,7 @@
 /**
- * One inspect session: resolve the site to its server and the server's inspect
- * key, send the command, hand back what it printed and its exit code.
+ * One box session: resolve the site (or the server itself, for a machine that
+ * hosts no site) to its server and the server's key for the tier, send the
+ * command, hand back what it printed and its exit code.
  *
  * Everything resolves against MAIN's namespace, whatever checkout runs this:
  * the deployments and servers registry is main's (a worktree's DB is a fork
@@ -8,7 +9,7 @@
  * investigate as well as main can.
  */
 import { writeFileSync } from "node:fs";
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import {
   MAIN_WORKTREE_NAME,
@@ -50,6 +51,7 @@ import {
   type BoxTier,
 } from "@plugins/apps/plugins/deploy/plugins/box-access/server";
 import { readBoxWindow } from "@plugins/auth/plugins/privileged-access/server";
+import { boxWindowPlace } from "@plugins/auth/plugins/privileged-access/core";
 
 /** A refusal: the reason, printed, and a non-zero exit. */
 export class BoxRefusal extends Error {}
@@ -93,26 +95,91 @@ async function resolveSite(site: string | undefined): Promise<Deployment> {
   );
 }
 
+let secretsProvided: Promise<string> | null = null;
+
+/**
+ * The secrets store, provided once per process as the checkout this CLI was
+ * invoked from; answers that checkout's namespace.
+ */
+export function provideCheckoutSecrets(): Promise<string> {
+  // As the checkout it was invoked from, never as main: the inspect key is
+  // `readable` (every checkout's agents use it), so no claim to be main is
+  // needed — and a worktree's CLI claiming main would be handed main's
+  // main-only secrets too.
+  secretsProvided ??= (async () => {
+    const namespace = await checkoutNamespace(REPO_ROOT);
+    provideHostServicesUnbooted([
+      SecretStore.provide(centralSecretStoreFor(namespace)),
+    ]);
+    return namespace;
+  })();
+  return secretsProvided;
+}
+
 export interface InspectResult {
   stdout: string;
   stderr: string;
   exitCode: number;
 }
 
+type ServerRow = typeof _deployServers.$inferSelect;
+
+/** The registered server `--server` names: by id, or by name (nobody types an `srv-…` id). */
+async function resolveServer(
+  db: ReturnType<typeof drizzle>,
+  ref: string,
+): Promise<ServerRow> {
+  const rows = await db
+    .select()
+    .from(_deployServers)
+    .where(
+      or(
+        eq(_deployServers.id, deployServerIdKind.key(ref)),
+        eq(_deployServers.name, ref),
+      ),
+    );
+  if (rows.length === 1) return rows[0]!;
+  if (rows.length > 1)
+    throw new BoxRefusal(
+      `"${ref}" matches ${rows.length} servers (${rows.map((r) => r.id).join(", ")}): pass the id.`,
+    );
+  const all = await db
+    .select({ id: _deployServers.id, name: _deployServers.name })
+    .from(_deployServers);
+  throw new BoxRefusal(
+    `no server "${ref}" in the servers registry. Registered: ${all.map((r) => `${r.name} (${r.id})`).join(", ") || "none"}. A machine that hosts no site is registered by the user running ./equin box enroll.`,
+  );
+}
+
 /**
- * Run one command on the site's box as {@link INSPECT_ACCOUNT}. Throws
- * {@link BoxRefusal} for every state the caller fixes elsewhere (no key yet,
- * an unverified server, SSH failing).
+ * Run one command on a box: a site's (`site`, or the only deployed one), or
+ * a server's own (`server`: a machine that may host no site — tiers 1 and 3;
+ * tier 2 is a site's run user). Tier 1 runs as {@link INSPECT_ACCOUNT}.
+ * Throws {@link BoxRefusal} for every state the caller fixes elsewhere (no
+ * key yet, an unverified server, SSH failing).
  */
 export async function runOnBox(opts: {
   site: string | undefined;
+  /** The server itself, by name or id, instead of a site. */
+  server: string | undefined;
   /** 1 (read-only, default), or 2 / 3 inside a window the user opened. */
   tier: BoxTier;
-  /** The command, given the site's composition id. */
-  command: (compositionId: string) => string;
+  /** The command, given the site's composition id (null: addressed by server). */
+  command: (compositionId: string | null) => string;
   stdin?: string;
 }): Promise<InspectResult> {
-  const deployment = await resolveSite(opts.site);
+  if (opts.site !== undefined && opts.server !== undefined)
+    throw new BoxRefusal(
+      "pass --site (a deployed site's box) or --server (the server itself), not both",
+    );
+  if (opts.server !== undefined && opts.tier === 2)
+    throw new BoxRefusal(
+      "tier 2 is a site's run user: pass --site. A server addressed by itself has tiers 1 (read-only) and 3 (root).",
+    );
+  // One target: the server, and the site when the box was addressed by one.
+  const deployment =
+    opts.server === undefined ? await resolveSite(opts.site) : null;
+  const site = deployment?.compositionId ?? null;
 
   const conversationId = readEnv("CONVERSATION_ID");
   if (
@@ -133,16 +200,28 @@ export async function runOnBox(opts: {
   const { server, health, window } = await (async () => {
     try {
       const db = drizzle(pool);
-      const [s] = await db
-        .select()
-        .from(_deployServers)
-        .where(
-          eq(_deployServers.id, deployServerIdKind.key(deployment.serverId)),
+      const s =
+        deployment === null
+          ? await resolveServer(db, opts.server ?? "")
+          : (
+              await db
+                .select()
+                .from(_deployServers)
+                .where(
+                  eq(
+                    _deployServers.id,
+                    deployServerIdKind.key(deployment.serverId),
+                  ),
+                )
+            )[0];
+      if (!s)
+        throw new BoxRefusal(
+          `deployment ${deployment?.id ?? "?"} names server ${deployment?.serverId ?? "?"}, which is not registered`,
         );
       const [h] = await db
         .select()
         .from(serverHealth.table)
-        .where(eq(serverHealth.table.serverId, deployment.serverId));
+        .where(eq(serverHealth.table.serverId, s.id));
       // A window is main's record (privileged_grants), read where the
       // server is: the box verifies what it holds, this only finds it.
       const w =
@@ -150,8 +229,8 @@ export async function runOnBox(opts: {
           ? null
           : await readBoxWindow(db, {
               conversationId,
-              serverId: deployment.serverId,
-              site: deployment.compositionId,
+              serverId: s.id,
+              site,
               tier: opts.tier,
             });
       return { server: s, health: h, window: w };
@@ -159,47 +238,46 @@ export async function runOnBox(opts: {
       await pool.end();
     }
   })();
-  if (!server) {
-    throw new BoxRefusal(
-      `deployment ${deployment.id} names server ${deployment.serverId}, which is not registered`,
-    );
-  }
-  // Same rule as deploy: connect only to the host key the probe pinned.
+  // What installs this box's keys and pins its host key: a site's deploy, or
+  // (a server with no site) the user's one enrollment.
+  const installer =
+    deployment === null
+      ? `the user enrolls it once from their own terminal: ./equin box enroll ${server.name} --host ${server.host} --user <their login>`
+      : `the next deploy (converge) of "${deployment.compositionId}" installs it`;
+  // Same rule as deploy: connect only to the host key that was pinned.
   if (health?.hostKeyLine == null) {
     throw new BoxRefusal(
-      `server "${server.name}" has no pinned SSH host key — run "Verify connection" on it in the Deploy app.`,
+      deployment === null
+        ? `server "${server.name}" has no pinned SSH host key — ${installer}.`
+        : `server "${server.name}" has no pinned SSH host key — run "Verify connection" on it in the Deploy app.`,
     );
   }
 
-  // As the checkout it was invoked from, never as main: the inspect key is
-  // `readable` (every checkout's agents use it), so no claim to be main is
-  // needed — and a worktree's CLI claiming main would be handed main's
-  // main-only secrets too.
-  provideHostServicesUnbooted([
-    SecretStore.provide(
-      centralSecretStoreFor(await checkoutNamespace(REPO_ROOT)),
-    ),
-  ]);
+  await provideCheckoutSecrets();
   const key = await readTierKey(opts.tier, server.id);
   if (key.kind === "missing") {
     throw new BoxRefusal(
-      `server "${server.name}" has no tier-${opts.tier} key yet: it is minted and installed by the next deploy (converge) of "${deployment.compositionId}".`,
+      `server "${server.name}" has no tier-${opts.tier} key yet: ${installer}.`,
     );
   }
 
-  const command = opts.command(deployment.compositionId);
-  const ask = `request_box_window({ site: "${deployment.compositionId}", tier: ${opts.tier}, reason })`;
+  const command = opts.command(site);
+  const where = site === null ? server.name : `${site}'s box`;
+  const ask =
+    site === null
+      ? `request_box_window({ server: "${server.id}", tier: ${opts.tier}, reason })`
+      : `request_box_window({ site: "${site}", tier: ${opts.tier}, reason })`;
   let request: string;
   if (opts.tier === 1) {
     request = encodeInspectRequest({ conversationId, command });
   } else {
     if (window === null || window.kind === "none")
       throw new BoxRefusal(
-        `${NO_WINDOW}: you hold no open tier-${opts.tier} window on ${deployment.compositionId}'s box. Ask the user for one with the MCP tool ${ask}, then end your turn.`,
+        `${NO_WINDOW}: you hold no open tier-${opts.tier} window on ${where}. Ask the user for one with the MCP tool ${ask}, then end your turn.`,
       );
     if (window.kind === "other")
       throw new BoxRefusal(
-        `${NO_WINDOW}: your box window ${window.grant.id} is ${window.grant.state} for tier ${window.grant.boxTier} on ${window.grant.boxSite}${window.grant.state === "requested" ? " (waiting for the user: end your turn)" : ""}. Hand it back with release_box_window and ask with ${ask}.`,
+        `${NO_WINDOW}: your box window ${window.grant.id} is ${window.grant.state} for tier ${window.grant.boxTier} on ${boxWindowPlace(window.grant)}${window.grant.state === "requested" ? " (waiting for the user: end your turn)" : ""}. Hand it back with release_box_window and ask with ${ask}.`,
       );
     const auth: WindowAuth = {
       statement: window.statement,
@@ -217,7 +295,7 @@ export async function runOnBox(opts: {
     opts.tier === 1
       ? INSPECT_ACCOUNT
       : opts.tier === 2
-        ? siteAccount(deployment.compositionId)
+        ? siteAccount(site ?? "")
         : "root";
   const limitSec =
     opts.tier === 1 ? INSPECT_LIMITS.timeoutSec : WINDOW_LIMITS.timeoutSec;
@@ -237,7 +315,7 @@ export async function runOnBox(opts: {
   if (!result.ok) {
     const hint =
       result.kind === "auth"
-        ? ` — ${user} does not accept this key yet: the next deploy (converge) of "${deployment.compositionId}" installs it.`
+        ? ` — ${user} does not accept this key yet: ${installer}.`
         : "";
     throw new BoxRefusal(
       `SSH to ${server.name} as ${user} failed (${result.kind}): ${result.message}${hint}\n${result.stderr}`,

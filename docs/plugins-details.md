@@ -2703,13 +2703,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/secrets.defineSecretNamespace`
             - Exports (types):
               - `BoxApprover`
+              - `BoxBaseOptions`
               - `ConsumedApproverChange`
               - `ReleasePostgres`
               - `WindowAuth`
             - Exports (values):
               - `BOX_ACCESS_LIB_DIR`
               - `BOX_APPROVERS_PATH`
+              - `BOX_BASE_SUMMARY`
               - `BOX_ID_PATH`
+              - `boxBaseScript`
               - `encodeApproversChange`
               - `encodeInspectRequest`
               - `encodeWindowClose`
@@ -2736,6 +2739,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `inspectSliceDropIn`
               - `inspectSqlScript`
               - `NO_WINDOW`
+              - `PUT_HELPER_SH`
               - `ROOT_OP_KEY_NAMESPACE`
               - `SITE_ACCOUNT_PREFIX`
               - `SITE_KEY_NAMESPACE`
@@ -3242,7 +3246,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/density --space-sm`
               - `ui/tokens/shape --spacing`
-            - Imported by: `framework/cli/deploy`
+            - Imported by:
+              - `framework/cli/box`
+              - `framework/cli/deploy`
             - Endpoint callers:
               - `deploy-requests`
               - `inbox`
@@ -21328,6 +21334,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auditFields`
           - `bootstrapApprover`
           - `BOX_WINDOW_TIERS`
+          - `boxWindowPlace`
           - `BoxWindowStatementSchema`
           - `canonicalJson`
           - `changeApprovers`
@@ -40993,9 +41000,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `repo-walk-safety/no-adhoc-repo-walk` — `cli/ensure-deps.ts` (sanctioned)
           - Core:
             - Exports (values): `INSTALL_VERB`
-        - **`box`** — `./equin box run|sql` — investigate a deployed site's box as the agents' read-only account (equin-inspect, apps/deploy/box-access): any shell command, or SQL as the read-only database role; every command audited on the box. Never the deploy key.
+        - **`box`** — `./equin box run|sql|enroll` — investigate a deployed site's box, or with --server a machine that hosts no site, as the agents' read-only account (equin-inspect, apps/deploy/box-access): any shell command, or SQL as the read-only database role; every command audited on the box. --tier 2|3 inside a window the user signed. `box enroll` installs the site-free box base on a machine the user owns, through the user's own ssh and sudo. Never the deploy key.
           - Cli:
-            - Exports (types): `BoxOptions`
+            - Exports (types):
+              - `BoxEnrollOptions`
+              - `BoxOptions`
         - **`build`** — `./equin build` — the deploy command: codegen, migrations, web dist and backend restart for this checkout, or a composition's hermetic artifact set.
           - Cli:
             - Uses: 78 symbols — full list in [`plugins/framework/plugins/cli/plugins/build/REFERENCE.md`](../plugins/framework/plugins/cli/plugins/build/REFERENCE.md)
@@ -50962,9 +50971,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `spawnToFile`
           - `watchChildKills`
       - Cross-plugin:
-        - Imported by: 130 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
+        - Imported by: 131 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
           - `infra` ×37
-          - `framework` ×34
+          - `framework` ×35
           - `apps` ×15
           - `database` ×7
           - `debug` ×5
@@ -73098,6 +73107,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `apps/plugin-studio/compositions/release/release-info`
       - `apps/plugin-studio/compositions/release/release-logs`
       - `auth/apple-signing`
+      - `framework/cli/box`
       - `framework/cli/deploy`
       - `framework/cli/release`
       - `integrations/github-events/runs-arm`

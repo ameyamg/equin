@@ -99,10 +99,25 @@ export const GRANT_CLOSE_REASONS = [
 ] as const;
 export type GrantCloseReason = (typeof GRANT_CLOSE_REASONS)[number];
 
-/** A grant in a few words, as its id chip reads it: "Main write", "Tier 2 on <site>", "Live writes to google". */
+/**
+ * Where a box window is, as the user reads it: its site when it names one,
+ * else the server (its name as the registry held it when the window was
+ * asked; the id for a grant from before the name was recorded).
+ */
+export function boxWindowPlace(grant: {
+  boxSite: string | null;
+  boxServerName: string | null;
+  boxServerId: string | null;
+}): string {
+  return grant.boxSite ?? grant.boxServerName ?? grant.boxServerId ?? "?";
+}
+
+/** A grant in a few words, as its id chip reads it: "Main write", "Tier 2 on <site>", "Tier 3 on <server>", "Live writes to google". */
 export function grantTitle(grant: {
   kind: GrantKind;
   boxSite: string | null;
+  boxServerName: string | null;
+  boxServerId: string | null;
   boxTier: number | null;
   providerId: string | null;
 }): string {
@@ -110,7 +125,7 @@ export function grantTitle(grant: {
     case "main.write":
       return "Main write";
     case "box.window":
-      return `Tier ${grant.boxTier ?? "?"} on ${grant.boxSite ?? "?"}`;
+      return `Tier ${grant.boxTier ?? "?"} on ${boxWindowPlace(grant)}`;
     case "account.write":
       return `Live writes to ${grant.providerId ?? "?"}`;
   }
@@ -165,7 +180,7 @@ export const grantFields = {
   denyNote: nullable(textField({ label: "Note" })),
   /** A `box.window`'s server (`deploy_servers.id`): the box that verifies it. */
   boxServerId: nullable(textField({ label: "Server" })),
-  /** A `box.window`'s site (its composition), as the agent named it. */
+  /** A `box.window`'s site (its composition), as the agent named it. Null on a tier-3 window asked by server (a machine that hosts no site). */
   boxSite: nullable(textField({ label: "Site" })),
   /** A `box.window`'s tier: 2 (the site's run user) or 3 (root). */
   boxTier: nullable(intField({ label: "Tier", filterable: false })),
@@ -189,6 +204,15 @@ export const grantFields = {
   providerId: nullable(textField({ label: "Account" })),
   writes: intField({ label: "Writes", filterable: false }),
   lastWriteAt: nullable(dateField({ label: "Last write", filterable: false })),
+  /**
+   * A `box.window`'s server by name, as the servers registry held it when the
+   * window was asked — resolved by `request_box_window`, never supplied by the
+   * agent. Display only (the signed statement names the server's id): what
+   * the card says for a window on a server with no site. Null on other kinds
+   * and on a grant from before it was recorded. Last: field order is column
+   * order.
+   */
+  boxServerName: nullable(textField({ label: "Server name" })),
 } satisfies FieldsRecord;
 
 export const privilegedGrantsEntityRef = entityRef(
@@ -204,6 +228,7 @@ export const privilegedGrants = liveCollection("privileged-access.grants", {
   pick: [
     "kind",
     "boxServerId",
+    "boxServerName",
     "boxSite",
     "boxTier",
     "conversationId",

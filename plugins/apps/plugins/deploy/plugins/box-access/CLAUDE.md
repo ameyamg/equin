@@ -1,7 +1,9 @@
 # box-access
 
-Agent access to a deployed site's box (its server). Design:
-[`research/2026-11-25-global-box-investigation-access.md`](../../../../../../research/2026-11-25-global-box-investigation-access.md).
+Agent access to a deployed site's box (its server), and to a machine that
+hosts no site. Design:
+[`research/2026-11-25-global-box-investigation-access.md`](../../../../../../research/2026-11-25-global-box-investigation-access.md),
+[`research/2026-12-18-global-box-access-for-a-machine-without-a-site.md`](../../../../../../research/2026-12-18-global-box-access-for-a-machine-without-a-site.md).
 Tier 1 is **read-only** and always open. Tiers 2 (site) and 3 (root) are
 **windows** the user opens with a passkey (Touch ID, or the Mac password):
 `auth/privileged-access`'s grant kind `box.window`, verified by the box itself.
@@ -10,6 +12,84 @@ Tier 1 is **read-only** and always open. Tiers 2 (site) and 3 (root) are
 (`framework/cli/box`). **Changing it: `request_box_window({ site, tier, reason })`,
 then `./equin box run --tier 2|3 …` / `./equin box sql --tier 2 …`.** Never the
 deploy key.
+
+## A server with no site
+
+A machine the user owns that hosts no deployment (a home server) has the same
+tiers 1 and 3, addressed **by server**: `./equin box run --server <name|id> …`
+(tier 1), `request_box_window({ server, tier: 3, reason })` then
+`./equin box run --tier 3 --server <name|id> …`. Tier 2 is a site's run user:
+it needs `site` (`box sql` too). Exactly one of `site` / `server` is given.
+
+- **The window names the server, not a site.** Its statement's scope has **no
+  `site` key** (canonical JSON holds no null: `{ server, tier: 3, taskId,
+  notAfter }`); the grant keeps `boxSite` null and `boxServerName` (the name
+  when it was asked), and every sentence the user reads says "run commands as
+  root on `<server>`". The gate accepts an absent `site` at tier 3 only, and
+  records and journals the window's site as `-` (`NO_SITE`): a siteless
+  record never matches a site's, nor the reverse. A `site` key that is
+  present must still be a slug (null, a number: refused). A box whose gate
+  predates this refuses a siteless statement ("names no site") and keeps
+  accepting site-addressed ones.
+- **The box base** (`boxBaseScript`, core): the site-free half of what
+  converge installs, from the same generators — tier 1 (`inspectBaseConvergeSh`:
+  the two accounts, `inspect-shell` / `-sandbox` / `-run`, the sudoers line,
+  the slice, polkit, cron/at deny) and tier 3 (`windowBaseConvergeSh`: box-id,
+  approvers and consumed changes, the gate, `window-shell`, root's key line),
+  each followed by its self-test (`inspectBaseSelfTestSh`,
+  `windowBaseSelfTestSh`). No tier 2, database, run user, Caddy or firewall.
+  It first **refuses before changing anything** when the machine lacks what
+  the install stands on, naming it (`enroll: …`): not root, no systemd, no
+  cgroup v2, a missing command, `visudo -cqf` not working or refusing the
+  account's sudoers line (Ubuntu 26.04 ships `sudo-rs`), no
+  `@includedir /etc/sudoers.d`, sshd's `PermitRootLogin no` (it says to set
+  `forced-commands-only`), `PubkeyAuthentication no`, or an sshd config
+  `sshd -T` cannot read back (asked per account, `-C user=…`, so a
+  `Match User` block counts). sudo-rs's own `/etc/sudoers-rs` is the file
+  checked when it exists. After the first probe ran at all (the generators'
+  own control, a `converge:` line when it cannot), the self-test runs a
+  command through `inspect-shell` and prints what it printed when tier 1
+  does not work (`enroll: tier 1 does not work on this machine`); its two
+  whole-host scans for sandbox leaks skip network mounts (a site's converge
+  scans as it always did). A failure after the install started leaves what
+  was written. The caller holds the box's deploy lock
+  (`flock -o /run/equin-box.lock`).
+- **Converge is the same generators.** `inspectAccessConvergeSh`,
+  `inspectSelfTestSh`, `windowAccessConvergeSh` and `windowSelfTestSh`
+  interleave the base parts with the site's (`inspectSiteParts`: `inspect-sql`,
+  its sudoers line, the ACLs; the tier-2 account, `site-sql`) in the order
+  they always had: the split changed no byte of a site's converge script.
+  `PUT_HELPER_SH` (the `put` / `staged` helpers both scripts write files
+  through) lives here in core.
+- **Enrolling: `./equin box enroll <name> --host <address> --user <login>`**
+  (`framework/cli/box`). The **user** runs it once, in their own terminal,
+  from main's checkout: it registers the server (no deploy key, ever: no
+  standing root login; a server that already holds one is refused — converge
+  owns its box access and its host-key pin), mints the tier-1 and tier-3 keys, generates the base
+  script from main's approvers (refused while main has no primary passkey),
+  copies and runs it through the user's own `scp` / `ssh -t … sudo` (their
+  key's passphrase and their password go to those programs' prompts; equin
+  reads neither; it refuses to run without a terminal or outside main's
+  checkout — an accident guard, like the rest: what actually stops an agent
+  is the passphrase and the sudo password it does not have), then checks from
+  the Mac: the host key is pinned from the line the user's own `known_hosts`
+  holds (a host presenting another key fails the pin; learned on first use
+  only when their file has none, and it says so), a tier-1 command runs, and
+  root's key answers `no-window` (a command that RAN is reported as danger).
+  The health row it writes carries the pin and the platform, and no
+  `checkedPublicKey` (the server has no deploy key to verify).
+- **Updating later: `./equin box enroll <name>`** (no `--user`), by an agent
+  inside an open tier-3 window on that server: the same script, sent on stdin
+  and run as root under the lock, so an update is one Touch ID approval. The
+  gate journals a command, not its stdin: the command carries the script's
+  sha256 and runs nothing else (`sha256sum -c`), so the journal names which
+  script ran. (Any tier-3 command may read its stdin; root is root.)
+- What an agent is told to type names the server by **id**
+  (`--server srv-…`, the opened turn's `server="…"`): a registry name may
+  hold a space or a quote. Sentences use the name.
+- Not built yet (task B of the design): the Agent access record of a server
+  with no site has no page, and `box-os`'s probes still judge such a server
+  by what only a deploy installs.
 
 ## Tiers 2 and 3: windows
 
@@ -29,7 +109,8 @@ needs a composition name of at most 21 (converge refuses a longer one).
 **Opening one.** The agent calls `request_box_window` (MCP, main only; one box
 window per conversation; 60 min default, 12 h cap). The grant's card (in the
 transcript, the bell, Settings → Privileged access) shows it; **Approve** signs
-the `box.window` statement (`scope: { server, site, tier, taskId, notAfter }`)
+the `box.window` statement (`scope: { server, site, tier, taskId, notAfter }`;
+no `site` for a server-addressed root window)
 with a primary passkey — never a click, even before main has a passkey (the
 first Approve makes one). Main checks the signature too, then stores the
 statement and the assertion on the grant (`statement`, `assertion`) and wakes
@@ -48,7 +129,8 @@ gate re-verifies the signature on **every** command, against
 1. the credential is a `primary` with the statement's rpId;
 2. `kind = box.window`, `uses = window`, `v = 1`, the request's grant id;
 3. `scope.server` is `/etc/equin/box-id`, `scope.tier` the key's tier,
-   `scope.site` the account's site (tier 2; tier 3 records the statement's),
+   `scope.site` the account's site (tier 2; tier 3 records the statement's,
+   or `-` when it names none),
    and `requestedBy.conversationId` the request's conversation;
 4. `issuedAt` at most 5 min ahead, `expiresAt` in the future, at most 12 h after
    `issuedAt`, and `scope.notAfter = expiresAt`;
@@ -441,13 +523,16 @@ lines still show the sessions.
     - `infra/secrets.defineSecretNamespace`
   - Exports (types):
     - `BoxApprover`
+    - `BoxBaseOptions`
     - `ConsumedApproverChange`
     - `ReleasePostgres`
     - `WindowAuth`
   - Exports (values):
     - `BOX_ACCESS_LIB_DIR`
     - `BOX_APPROVERS_PATH`
+    - `BOX_BASE_SUMMARY`
     - `BOX_ID_PATH`
+    - `boxBaseScript`
     - `encodeApproversChange`
     - `encodeInspectRequest`
     - `encodeWindowClose`
@@ -474,6 +559,7 @@ lines still show the sessions.
     - `inspectSliceDropIn`
     - `inspectSqlScript`
     - `NO_WINDOW`
+    - `PUT_HELPER_SH`
     - `ROOT_OP_KEY_NAMESPACE`
     - `SITE_ACCOUNT_PREFIX`
     - `SITE_KEY_NAMESPACE`

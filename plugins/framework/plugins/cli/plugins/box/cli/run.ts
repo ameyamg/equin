@@ -8,6 +8,7 @@ const run: CliAction<[string], BoxOptions> = (command, opts) =>
     emit(
       await runOnBox({
         site: opts.site,
+        server: opts.server,
         tier: parseTier(opts.tier, [1, 2, 3]),
         command: () => command,
       }),

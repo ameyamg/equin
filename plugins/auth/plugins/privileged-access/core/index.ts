@@ -52,6 +52,7 @@ export {
   accountWindowsChanged,
   accountWindowsHere,
   GRANT_STATES,
+  boxWindowPlace,
   grantTitle,
   GRANT_CLOSE_REASONS,
   APPROVAL_METHODS,

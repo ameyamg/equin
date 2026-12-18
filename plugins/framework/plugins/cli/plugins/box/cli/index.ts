@@ -1,16 +1,21 @@
 /**
- * `./equin box run|sql` — look at a deployed site's box (its server) as the
- * agents' read-only account, `equin-inspect` (apps/deploy/box-access): logs,
- * files, processes, config, and the database through a read-only role. Any
- * command; the account's permissions are what refuse a change, and the box
- * records every command in journald. Never the deploy key.
+ * `./equin box run|sql|enroll` — look at a deployed site's box (its server)
+ * as the agents' read-only account, `equin-inspect` (apps/deploy/box-access):
+ * logs, files, processes, config, and the database through a read-only role.
+ * Any command; the account's permissions are what refuse a change, and the
+ * box records every command in journald. Never the deploy key.
  *
- * Design: `research/2026-11-25-global-box-investigation-access.md`.
+ * `--server` addresses a server itself (a machine that hosts no site): tiers
+ * 1 and 3. `enroll` installs box access on such a machine.
+ *
+ * Design: `research/2026-11-25-global-box-investigation-access.md`,
+ * `research/2026-12-18-global-box-access-for-a-machine-without-a-site.md`.
  */
 import { defineCliCommand } from "@plugins/framework/plugins/cli/core";
 
 export interface BoxOptions {
   site?: string;
+  server?: string;
   out?: string;
   tier?: string;
 }
@@ -19,6 +24,11 @@ const siteOption = {
   flags: "--site <composition>",
   description:
     "The deployed site (its composition, e.g. website). Default: the only deployment with a hostname.",
+};
+const serverOption = {
+  flags: "--server <name|id>",
+  description:
+    "The server itself instead of a site (a machine that hosts none, enrolled with `box enroll`): tiers 1 and 3 only.",
 };
 const outOption = {
   flags: "--out <file>",
@@ -32,10 +42,16 @@ const tierOption = {
     "1 (default): read-only as equin-inspect. 2: as the site's equin-site-<site> (sudo -u svc-<site>, restart the site's unit). 3: as root. Tiers 2 and 3 run only inside a window the user opened: ask with the MCP tool request_box_window.",
 };
 
+export interface BoxEnrollOptions {
+  host?: string;
+  user?: string;
+  port?: string;
+}
+
 export default defineCliCommand({
   name: "box",
   description:
-    "Investigate a deployed site's server read-only (as equin-inspect): any shell command, or SQL as a read-only role. Audited on the box. --tier 2|3 changes it, inside a window the user opened (request_box_window).",
+    "Investigate a deployed site's server (or, with --server, a machine that hosts no site) read-only as equin-inspect: any shell command, or SQL as a read-only role. Audited on the box. --tier 2|3 changes it, inside a window the user opened (request_box_window). `enroll` installs it on a machine with no site.",
   subcommands: [
     defineCliCommand<[string], BoxOptions>({
       name: "run",
@@ -47,7 +63,7 @@ export default defineCliCommand({
           description: "The shell command, as ONE quoted argument",
         },
       ],
-      options: [siteOption, outOption, tierOption],
+      options: [siteOption, serverOption, outOption, tierOption],
       run: () => import("./run"),
     }),
     defineCliCommand<[string], BoxOptions>({
@@ -62,6 +78,11 @@ export default defineCliCommand({
       ],
       options: [
         siteOption,
+        // Declared so it is refused in words, not as an unknown option.
+        {
+          flags: "--server <name|id>",
+          description: "Refused: a server addressed by itself has no database.",
+        },
         outOption,
         {
           flags: "--tier <n>",
@@ -70,6 +91,34 @@ export default defineCliCommand({
         },
       ],
       run: () => import("./sql"),
+    }),
+    defineCliCommand<[string], BoxEnrollOptions>({
+      name: "enroll",
+      description:
+        "Install box access on a machine that hosts no site: the read-only account (tier 1) and root's window gate (tier 3). With --user: the USER's own first enrollment, in their terminal, from main's checkout (their ssh and sudo ask for the passphrase and password; no deploy key is made). Without: re-run the install as root inside your open tier-3 window.",
+      arguments: [
+        {
+          name: "<name>",
+          description: "The server's name in the registry (e.g. ms-a2)",
+        },
+      ],
+      options: [
+        {
+          flags: "--host <address>",
+          description:
+            "The machine's address (needed the first time; with --user).",
+        },
+        {
+          flags: "--user <login>",
+          description:
+            "Your own login on the machine, with sudo. Its presence selects the terminal enrollment.",
+        },
+        {
+          flags: "--port <n>",
+          description: "sshd's port (default 22; with --user).",
+        },
+      ],
+      run: () => import("./enroll"),
     }),
   ],
 });

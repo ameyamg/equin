@@ -7,6 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
+  existsSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -111,7 +112,10 @@ async function signed(
   over: {
     tier?: 2 | 3;
     server?: string;
-    site?: string;
+    /** null: a window on the server itself (tier 3), its scope without a site key. */
+    site?: string | null;
+    /** Sign the statement with its scope's site key removed, whatever the tier (main never builds a tier-2 one so). */
+    dropSite?: boolean;
     conv?: string;
     minutes?: number;
     issuedAt?: number;
@@ -121,8 +125,7 @@ async function signed(
     tamper?: (statement: string) => string;
   } = {},
 ): Promise<string> {
-  const statement = canonicalJson(
-    windowStatement(
+  const built = windowStatement(
       {
         kind: "box.window",
         id: GRANT,
@@ -131,12 +134,16 @@ async function signed(
         reason: "restart the site after a stuck migration",
         minutes: over.minutes ?? 60,
         server: over.server ?? SERVER,
-        site: over.site ?? "website",
+      site: over.site === undefined ? "website" : over.site,
         tier: over.tier ?? 2,
       },
       new Date(over.issuedAt ?? NOW),
-      { origin: ORIGIN, rpId: RP_ID },
-    ),
+    { origin: ORIGIN, rpId: RP_ID },
+  );
+  if (built.kind !== "box.window") throw new Error(built.kind);
+  const { site: _site, ...siteless } = built.scope;
+  const statement = canonicalJson(
+    over.dropSite ? { ...built, scope: siteless } : built,
   );
   return encodeWindowRequest({
     conversationId: CONV,
@@ -479,6 +486,74 @@ describe("window-gate", () => {
     expect(out.stderr).toContain("tier 3 on website");
     const closed = await gate(T3, `close ${GRANT}\n`);
     expect(closed.stderr).not.toContain("would end");
+  });
+
+  test("a tier-3 window on a server with no site opens, runs and closes; its site is recorded as -", async () => {
+    resetState();
+    const req = await signed({ tier: 3, site: null });
+    const first = await gate(T3, checkLine(req));
+    expect(first.code).toBe(0);
+    expect(first.stdout).toStartWith("ok 2026-12-08T11:00:00Z ");
+    expect(first.stderr).toContain(
+      `window ${GRANT} opened: tier 3 on this server for ${CONV}`,
+    );
+    expect(
+      readFileSync(join(dir, "windows", GRANT), "utf8")
+        .trim()
+        .split(" "),
+    ).toEqual(["open", String(NOW / 1000 + 3600), "3", CONV, "-"]);
+    // Runs again under the same record, then closes for good.
+    const again = await gate(T3, checkLine(req));
+    expect(again.code).toBe(0);
+    expect(again.stderr).toContain(`tier 3 - ${GRANT} ${CONV}: `);
+    expect(again.stderr).not.toContain("opened");
+    const closed = await gate(T3, `close ${GRANT}\n`);
+    expect(closed.code).toBe(0);
+    expect(closed.stderr).toContain(`window ${GRANT} closed`);
+    expect(closed.stderr).not.toContain("would end");
+    const replay = await gate(T3, checkLine(req));
+    expect(replay.code).toBe(3);
+    expect(replay.stderr).toContain("is closed");
+  });
+
+  test("a siteless window is tier 3's alone: tier 2 still needs its site", async () => {
+    resetState();
+    // A tier-3 statement with no site, sent through a site's tier-2 account.
+    const root = await gate(
+      T2,
+      checkLine(await signed({ tier: 3, site: null })),
+    );
+    expect(root.code).toBe(3);
+    expect(root.stderr).toContain("opens tier 3, not 2");
+    // A (validly signed) tier-2 statement naming no site.
+    const noSite = await gate(T2, checkLine(await signed({ dropSite: true })));
+    expect(noSite.code).toBe(3);
+    expect(noSite.stderr).toContain(
+      "no-window: the statement names no site: a tier-2 window is one site's",
+    );
+    // A site that is no slug is still refused at tier 3 ("-" included).
+    for (const bad of ['"site":"-"', '"site":""', '"site":null']) {
+      const out = await gate(
+        T3,
+        checkLine(
+          await signed({
+            tier: 3,
+            tamper: (st) => st.replace('"site":"website"', bad),
+          }),
+        ),
+      );
+      expect(out.code).toBe(3);
+      expect(out.stderr).toContain("the statement names no site");
+    }
+    expect(existsSync(join(dir, "windows", GRANT))).toBe(false);
+    // A window opened with no site is not the same window as one about a site.
+    const bare = await signed({ tier: 3, site: null });
+    expect((await gate(T3, checkLine(bare))).code).toBe(0);
+    const other = await gate(T3, checkLine(await signed({ tier: 3 })));
+    expect(other.code).toBe(3);
+    expect(other.stderr).toContain(
+      "was opened for another tier, site or conversation",
+    );
   });
 
   test("refuses a call it was not built for", async () => {

@@ -40,6 +40,9 @@ export {
   windowAccessConvergeSh,
   windowSelfTestSh,
 } from "./internal/window-scripts";
+export { PUT_HELPER_SH } from "./internal/put-helper";
+export { BOX_BASE_SUMMARY, boxBaseScript } from "./internal/base-script";
+export type { BoxBaseOptions } from "./internal/base-script";
 export type {
   BoxApprover,
   ConsumedApproverChange,

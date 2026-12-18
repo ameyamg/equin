@@ -46,7 +46,9 @@ import {
  * base64url. What is checked is the shared design's verifier list
  * (research/2026-11-27-global-main-write-gate-privileged-access.md, "The
  * signed statement") plus this box's scope: its id, the tier, the site (tier
- * 2), the conversation, and the grant id seen at most once as an opening.
+ * 2; a tier-3 statement names the site it is about, or none — a server that
+ * hosts no site), the conversation, and the grant id seen at most once as an
+ * opening.
  *
  * Every entry it journals carries the **run id** of the \`window-shell\` that
  * called it (\`WINDOW_RUN\`, \`<boot id>-<pid>-<start time>\` — the spelling
@@ -108,6 +110,10 @@ RP_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]+$")
 # The issuedAt (epoch seconds) of the last approvers.change this box applied.
 APPROVERS_APPLIED = ${JSON.stringify(APPROVERS_APPLIED_FILE)}
 SITE_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+# The site of a tier-3 window whose statement names none (a window on the
+# server itself), in its record and its journal entries: what window-shell
+# writes for tier 3's absent site too.
+NO_SITE = "-"
 B64URL_RE = re.compile(r"^[A-Za-z0-9_-]*$")
 TIME_RE = re.compile(r"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$")
 # A test points these at a scratch tree and a fixed clock; on the box they are
@@ -362,7 +368,9 @@ def verify(tier, site, conv, grant, auth_b64):
     """The window's statement, checked; its expiry (epoch seconds) and site.
 
     Tier 2's site is its account's (sudo fixes it): the statement must name
-    it. Tier 3 is root on the whole box: its site is the statement's, recorded.
+    it. Tier 3 is root on the whole box: its site is the statement's, recorded
+    — or none at all (the scope has no site key: a window on the server
+    itself, one that may host no site), recorded as "-".
     """
     decoded = decode_auth(auth_b64, "the window")
     s = decoded[2]
@@ -380,10 +388,17 @@ def verify(tier, site, conv, grant, auth_b64):
         raise Refused("the statement opens a window on another server, not " + box_id)
     if type(scope.get("tier")) is not int or scope.get("tier") != tier:
         raise Refused("the statement opens tier " + str(scope.get("tier")) + ", not " + str(tier))
-    if not isinstance(scope.get("site"), str) or not SITE_RE.fullmatch(scope.get("site")):
-        raise Refused("the statement names no site")
-    if site is not None and scope.get("site") != site:
-        raise Refused("the statement opens a window on " + scope.get("site") + ", not " + site)
+    if "site" in scope:
+        if not isinstance(scope["site"], str) or not SITE_RE.fullmatch(scope["site"]):
+            raise Refused("the statement names no site")
+        st_site = scope["site"]
+    elif tier == 3:
+        # Never a site's name: SITE_RE matches no "-".
+        st_site = NO_SITE
+    else:
+        raise Refused("the statement names no site: a tier-" + str(tier) + " window is one site's")
+    if site is not None and st_site != site:
+        raise Refused("the statement opens a window on " + st_site + ", not " + site)
     by = s.get("requestedBy")
     if not isinstance(by, dict) or by.get("conversationId") != conv:
         raise Refused("the window was granted to another conversation")
@@ -398,7 +413,7 @@ def verify(tier, site, conv, grant, auth_b64):
     if expires <= t:
         raise Refused("the window ran out at " + s.get("expiresAt"))
     verify_assertion(decoded, ["primary"])
-    return expires, scope["site"]
+    return expires, st_site
 
 
 def record_path(grant):
@@ -495,7 +510,7 @@ def check(tier, site, conv, grant, auth_b64, cmd_b64):
         # an open record always has its timer.
         schedule_expiry(tier, grant, expires)
         write_record(grant, ["open", expires, tier, conv, site])
-        journal("window " + grant + " opened: tier " + str(tier) + " on " + site + " for " + conv + " until " + str(expires),
+        journal("window " + grant + " opened: tier " + str(tier) + " on " + ("this server" if site == NO_SITE else site) + " for " + conv + " until " + str(expires),
                 {"GRANT": grant, "EVENT": "open", "TIER": tier, "SITE": site, "CONVERSATION": conv, "EXPIRES": expires})
     journal("tier " + str(tier) + " " + site + " " + grant + " " + conv + ": " + cmd.decode("utf-8", "replace")[:500].replace("\\t", " "),
             {"GRANT": grant, "EVENT": "command", "TIER": tier, "SITE": site, "CONVERSATION": conv,

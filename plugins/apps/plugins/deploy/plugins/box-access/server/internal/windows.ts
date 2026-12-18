@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@plugins/database/server";
 import { Mcp } from "@plugins/infra/plugins/mcp/server";
@@ -27,6 +27,8 @@ import {
   requestGrant,
 } from "@plugins/auth/plugins/privileged-access/server";
 import { _deployDeployments } from "@plugins/apps/plugins/deploy/plugins/deployments/server";
+import { _deployServers } from "@plugins/apps/plugins/deploy/plugins/servers/server";
+import { deployServerIdKind } from "@plugins/apps/plugins/deploy/plugins/servers/core";
 import { encodeWindowClose } from "../../core";
 import { tier3Target } from "./tier3-target";
 
@@ -35,29 +37,128 @@ export const RELEASE_BOX_WINDOW_TOOL = "release_box_window";
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
+/** What a window request resolved to: the server, and the site when it was asked by site. */
+type WindowPlace =
+  | { kind: "found"; serverId: string; serverName: string; site: string | null }
+  | { kind: "refused"; message: string };
+
 /**
- * Ask the user for a window on a deployed site's box at tier 2 (the site's
- * run user) or 3 (root). The grant is auth/privileged-access's `box.window`;
- * the box verifies the user's signature itself (window-gate). The answer
- * leads with `grant_id: pgr-…`, which the transcript's card reads.
+ * Where a request's window is. By site: its one deployment's server. By
+ * server (a name or an `srv-…` id from the servers registry): that server
+ * itself, with no site — tier 3 only, since tier 2 is a site's run user. The
+ * server's name is read from the registry here, never taken from the agent:
+ * it is what the card the user signs under says.
+ */
+async function resolveWindowPlace(args: {
+  site: string | undefined;
+  server: string | undefined;
+  tier: 2 | 3;
+}): Promise<WindowPlace> {
+  if ((args.site === undefined) === (args.server === undefined))
+    return {
+      kind: "refused",
+      message:
+        "name exactly one of site (a deployed site) and server (a machine in the servers registry).",
+    };
+  if (args.server !== undefined) {
+    if (args.tier !== 3)
+      return {
+        kind: "refused",
+        message: `tier ${args.tier} is a site's run user: name the site. A window asked by server is tier 3 (root).`,
+      };
+    const servers = await db
+      .select({ id: _deployServers.id, name: _deployServers.name })
+      .from(_deployServers)
+      .where(
+        or(
+          eq(_deployServers.id, deployServerIdKind.key(args.server)),
+          eq(_deployServers.name, args.server),
+        ),
+      );
+    if (servers.length !== 1)
+      return {
+        kind: "refused",
+        message:
+          servers.length === 0
+            ? `no server "${args.server}" in the servers registry. A machine with no site is registered by the user running \`./equin box enroll\`.`
+            : `"${args.server}" matches ${servers.length} servers (${servers.map((s) => s.id).join(", ")}): pass the id.`,
+      };
+    const server = servers[0]!;
+    return {
+      kind: "found",
+      serverId: server.id,
+      serverName: server.name,
+      site: null,
+    };
+  }
+  const deployments = await db
+    .select({
+      compositionId: _deployDeployments.compositionId,
+      serverId: _deployDeployments.serverId,
+    })
+    .from(_deployDeployments)
+    .where(eq(_deployDeployments.compositionId, args.site ?? ""));
+  if (deployments.length !== 1)
+    return {
+      kind: "refused",
+      message:
+        deployments.length === 0
+          ? `no deployment of "${args.site}".`
+          : `"${args.site}" is deployed on ${deployments.length} servers; box windows by site need it on one.`,
+    };
+  const deployment = deployments[0]!;
+  const [server] = await db
+    .select({ name: _deployServers.name })
+    .from(_deployServers)
+    .where(eq(_deployServers.id, deployServerIdKind.key(deployment.serverId)));
+  if (server === undefined)
+    return {
+      kind: "refused",
+      message: `"${args.site}" is deployed on ${deployment.serverId}, which is not in the servers registry.`,
+    };
+  return {
+    kind: "found",
+    serverId: deployment.serverId,
+    serverName: server.name,
+    site: deployment.compositionId,
+  };
+}
+
+/**
+ * Ask the user for a window on a box: a deployed site's, at tier 2 (the
+ * site's run user) or 3 (root), or a server's own at tier 3 (a machine that
+ * hosts no site). The grant is auth/privileged-access's `box.window`; the box
+ * verifies the user's signature itself (window-gate). The answer leads with
+ * `grant_id: pgr-…`, which the transcript's card reads.
  */
 export const requestBoxWindowTool = Mcp.tool({
   name: REQUEST_BOX_WINDOW_TOOL,
-  description: `Ask the user for a window to CHANGE a deployed site's box (its server). Reading needs none: \`./equin box run|sql\` (tier 1, read-only) works at any time.
+  description: `Ask the user for a window to CHANGE a box: a deployed site's server (name the site), or a machine of the user's that hosts no site (name the server; tier 3 only). Reading needs none: \`./equin box run|sql\` (tier 1, read-only) works at any time.
 
 - tier 2: run commands as the site's own account equin-site-<site>, which may \`sudo -u svc-<site> …\` (the site's run user: its files, its database through \`./equin box sql --tier 2\`) and \`sudo systemctl restart|stop|start equin@<site>.service\`. Nothing as another site, nothing else as root.
 - tier 3: run commands as root. Ask for it only when tier 2 cannot do it.
 
-The user approves with a passkey (Touch ID); the box itself checks the signature and records every command. Once approved you are woken: then run \`./equin box run --tier <n> --site <site> '<command>'\`. Reproduce on your own build first; a box window is for what only the deployed site can show or needs.
+The user approves with a passkey (Touch ID); the box itself checks the signature and records every command. Once approved you are woken: then run \`./equin box run --tier <n> --site <site> '<command>'\` (or \`--tier 3 --server <server>\` for a window asked by server: root, no TTY, 600 s per command). Reproduce on your own build first; a box window is for what only the deployed site can show or needs.
 
 After calling it, END YOUR TURN: you are woken when the user answers. One box window per conversation at a time. Call ${RELEASE_BOX_WINDOW_TOOL} as soon as you are done; the window also closes when your session ends, when its time runs out, or when the user closes it.`,
   inputSchema: {
     site: z
       .string()
-      .describe("The deployed site (its composition, e.g. website)."),
+      .optional()
+      .describe(
+        "The deployed site (its composition, e.g. website). Exactly one of site and server.",
+      ),
+    server: z
+      .string()
+      .optional()
+      .describe(
+        "A machine in the servers registry that hosts no site, by name or srv-… id (tier 3 only). Exactly one of site and server.",
+      ),
     tier: z
       .union([z.literal(2), z.literal(3)])
-      .describe("2 = the site's run user (DB writes, restarts); 3 = root."),
+      .describe(
+        "2 = the site's run user (DB writes, restarts; needs site); 3 = root.",
+      ),
     reason: z
       .string()
       .max(GRANT_REASON_MAX)
@@ -88,20 +189,19 @@ After calling it, END YOUR TURN: you are woken when the user answers. One box wi
       return text(
         `Refused: ${conversationId} works on no task of this instance, so nobody could deliver the window to it.`,
       );
-    const deployments = await db
-      .select({
-        compositionId: _deployDeployments.compositionId,
-        serverId: _deployDeployments.serverId,
-      })
-      .from(_deployDeployments)
-      .where(eq(_deployDeployments.compositionId, args.site));
-    if (deployments.length !== 1)
-      return text(
-        deployments.length === 0
-          ? `Refused: no deployment of "${args.site}".`
-          : `Refused: "${args.site}" is deployed on ${deployments.length} servers; box windows by server are not supported yet.`,
-      );
-    const deployment = deployments[0]!;
+    const place = await resolveWindowPlace({
+      site: args.site,
+      server: args.server,
+      tier: args.tier,
+    });
+    if (place.kind === "refused") return text(`Refused: ${place.message}`);
+    const where =
+      place.site === null ? place.serverName : `${place.site}'s box`;
+    const flag =
+      place.site === null
+        ? // The id: a registry name may hold a space or a quote.
+          `--server ${place.serverId}`
+        : `--site ${place.site}`;
     const out = await requestGrant(db, {
       conversationId: conversationIdKind.parse(conversationId),
       taskId: taskIdKind.parse(attempt.taskId),
@@ -110,8 +210,9 @@ After calling it, END YOUR TURN: you are woken when the user answers. One box wi
       now: new Date(),
       ask: {
         kind: "box.window",
-        serverId: deployment.serverId,
-        site: deployment.compositionId,
+        serverId: place.serverId,
+        serverName: place.serverName,
+        site: place.site,
         tier: args.tier,
       },
     });
@@ -119,11 +220,11 @@ After calling it, END YOUR TURN: you are woken when the user answers. One box wi
     const g = out.grant;
     if (out.kind === "already")
       return text(
-        `grant_id: ${g.id}\nYou already have this window ${g.state === "open" ? "open: run ./equin box run --tier " + String(g.boxTier) + " --site " + String(g.boxSite) : "waiting for the user. End your turn; you are woken when the user answers."}`,
+        `grant_id: ${g.id}\nYou already have this window ${g.state === "open" ? "open: run ./equin box run --tier " + String(g.boxTier) + " " + flag : "waiting for the user. End your turn; you are woken when the user answers."}`,
       );
     await notifyGrantRequested(g);
     return text(
-      `grant_id: ${g.id}\nAsked the user for ${g.minutes} min of tier ${args.tier} on ${args.site}'s box. END YOUR TURN now: you are woken when the user approves (or told when they deny).`,
+      `grant_id: ${g.id}\nAsked the user for ${g.minutes} min of tier ${args.tier} on ${where}. END YOUR TURN now: you are woken when the user approves (or told when they deny).`,
     );
   },
 });
@@ -161,7 +262,7 @@ export const releaseBoxWindowTool = Mcp.tool({
 export const closeBoxWindowJob = defineJob({
   name: "box-access.window-close",
   description:
-    "Tells a site's box that a tier-2 / tier-3 window closed on main (released, session ended, expired, closed by the user), so the box refuses it at once.",
+    "Tells a box that a tier-2 / tier-3 window closed on main (released, session ended, expired, closed by the user), so the box refuses it at once.",
   hold: "instant",
   input: z.object({}),
   dedup: "none",

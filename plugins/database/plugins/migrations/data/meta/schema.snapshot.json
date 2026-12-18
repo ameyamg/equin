@@ -1,6 +1,6 @@
 {
-  "id": "800d386a-bcb6-4a6a-aa04-65d2c74467c1",
-  "prevId": "5402f871-c28a-48b8-a4e8-62546c180e01",
+  "id": "abe8ddd8-af70-447c-8d13-d116804a050f",
+  "prevId": "800d386a-bcb6-4a6a-aa04-65d2c74467c1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11684,6 +11684,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "box_server_name": {
+          "name": "box_server_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -11783,7 +11789,7 @@
         },
         "privileged_grants_box_scope_iff_box_window": {
           "name": "privileged_grants_box_scope_iff_box_window",
-          "value": "(\"privileged_grants\".\"kind\" = 'box.window') = COALESCE(\"privileged_grants\".\"box_server_id\" IS NOT NULL AND \"privileged_grants\".\"box_site\" IS NOT NULL AND \"privileged_grants\".\"box_tier\" IN (2, 3), false)"
+          "value": "(\"privileged_grants\".\"kind\" = 'box.window') = COALESCE(\"privileged_grants\".\"box_server_id\" IS NOT NULL AND \"privileged_grants\".\"box_tier\" IN (2, 3) AND (\"privileged_grants\".\"box_tier\" = 3 OR \"privileged_grants\".\"box_site\" IS NOT NULL), false)\n        AND (\"privileged_grants\".\"kind\" = 'box.window' OR (\"privileged_grants\".\"box_site\" IS NULL AND \"privileged_grants\".\"box_server_name\" IS NULL))"
         },
         "privileged_grants_account_write_has_no_token": {
           "name": "privileged_grants_account_write_has_no_token",

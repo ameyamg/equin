@@ -30,8 +30,8 @@ import {
 } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
 import { envName } from "@plugins/infra/plugins/launcher/plugins/env-names/core";
 import { HOST_ONLY_PREFIX } from "@plugins/apps/plugins/deploy/plugins/analytics/plugins/host-only/core";
+import { PUT_HELPER_SH } from "@plugins/apps/plugins/deploy/plugins/box-access/core";
 import {
-  PUT_HELPER_SH,
   RESTART_GATE_SH,
   DEPLOY_KEY_OPTIONS,
   LEGACY_DEPLOY_KEY_OPTIONS,

@@ -5,7 +5,7 @@ import {
   latestAgentConversation,
 } from "@plugins/tasks/plugins/orchestration/plugins/message/server";
 import type { GrantRecord, OpenedWindow } from "../../server";
-import { grantForStatement } from "../../core";
+import { boxWindowPlace, grantForStatement } from "../../core";
 
 /** A line about a grant typed into the agent that asked, or why it could not be. */
 export type Told =
@@ -71,7 +71,9 @@ function unlocks(grant: GrantRecord): string {
   const scoped = grantForStatement(grant);
   switch (scoped.kind) {
     case "box.window":
-      return `a window on ${scoped.site}'s box`;
+      return scoped.site === null
+        ? `a root window on ${boxWindowPlace(grant)}`
+        : `a window on ${scoped.site}'s box`;
     case "account.write":
       return `live writes to your ${scoped.providerId} account from your worktree`;
     case "main.write":
@@ -84,6 +86,18 @@ export function openedText(grant: GrantRecord, opened: OpenedWindow): string {
   const scoped = grantForStatement(grant);
   if (scoped.kind === "box.window") {
     const { tier, site } = scoped;
+    if (site === null) {
+      const server = boxWindowPlace(grant);
+      // The id in what a shell or a parser reads (a registry name may hold a
+      // space or a quote); the name in the sentences.
+      return `<box-window grant="${grant.id}" state="open" server="${scoped.server}" tier="${tier}" until="${until}">
+The user approved your root window on ${server} (${grant.reason}).
+Run commands in it until ${until}:
+  ./equin box run --tier ${tier} --server ${scoped.server} '<command>'
+Tier 3 runs as root: no TTY, 600 s per command. The machine verifies the window itself and records every command.
+Call release_box_window the moment you are done.
+</box-window>`;
+    }
     return `<box-window grant="${grant.id}" state="open" site="${site}" tier="${tier}" until="${until}">
 The user approved your window on ${site}'s box (${grant.reason}).
 Run commands in it until ${until}:
@@ -126,7 +140,7 @@ export function closedByUserText(grant: GrantRecord): string {
   const scoped = grantForStatement(grant);
   const what =
     scoped.kind === "box.window"
-      ? `your window on ${scoped.site}'s box: it runs no more commands`
+      ? `your ${scoped.site === null ? `root window on ${boxWindowPlace(grant)}` : `window on ${scoped.site}'s box`}: it runs no more commands`
       : scoped.kind === "account.write"
         ? `your live writes to their ${scoped.providerId} account: your worktree only reads it again`
         : "your window to main: its token no longer writes there";

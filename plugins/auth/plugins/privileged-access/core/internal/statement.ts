@@ -160,6 +160,11 @@ export type BoxWindowTier = (typeof BOX_WINDOW_TIERS)[number];
  * itself verifies it (apps/deploy/box-access's `window-gate`), so every field
  * it checks is here — the server it opens (`scope.server`, the box's own id),
  * the tier, and the conversation whose commands may run under it.
+ *
+ * `scope.site` is the site the window is about. A tier-2 window always names
+ * one (it is that site's run user). A tier-3 window is root on the whole
+ * server: it names the site it was asked for, or none — a server that hosts no
+ * site. "None" is the key's absence (a statement holds no null).
  */
 export const BoxWindowStatementSchema = z.strictObject({
   v: z.literal(1),
@@ -175,13 +180,17 @@ export const BoxWindowStatementSchema = z.strictObject({
     conversationId: z.string(),
     taskId: z.string(),
   }),
-  scope: z.strictObject({
-    server: z.string(),
-    site: z.string(),
-    tier: z.union([z.literal(2), z.literal(3)]),
-    taskId: z.string(),
-    notAfter: time,
-  }),
+  scope: z
+    .strictObject({
+      server: z.string(),
+      site: z.string().optional(),
+      tier: z.union([z.literal(2), z.literal(3)]),
+      taskId: z.string(),
+      notAfter: time,
+    })
+    .refine((s) => s.tier === 3 || s.site !== undefined, {
+      message: "a tier-2 window names its site",
+    }),
 });
 export type BoxWindowStatement = z.infer<typeof BoxWindowStatementSchema>;
 
@@ -232,9 +241,14 @@ export function boxWindowStatement(args: {
   origin: string;
   rpId: string;
   server: string;
-  site: string;
+  /** The site the window is about; null for a tier-3 window on a server with no site. */
+  site: string | null;
   tier: BoxWindowTier;
 }): BoxWindowStatement {
+  if (args.site === null && args.tier !== 3)
+    throw new Error(
+      `boxWindowStatement: a tier-${args.tier} window names its site`,
+    );
   const expiresAt = statementTime(
     new Date(args.issuedAt.getTime() + args.minutes * 60_000),
   );
@@ -251,7 +265,7 @@ export function boxWindowStatement(args: {
     requestedBy: { conversationId: args.conversationId, taskId: args.taskId },
     scope: {
       server: args.server,
-      site: args.site,
+      ...(args.site === null ? {} : { site: args.site }),
       tier: args.tier,
       taskId: args.taskId,
       notAfter: expiresAt,
@@ -307,7 +321,13 @@ export type GrantForStatement = {
   minutes: number;
 } & (
   | { kind: "main.write" }
-  | { kind: "box.window"; server: string; site: string; tier: BoxWindowTier }
+  | {
+      kind: "box.window";
+      server: string;
+      /** Null: a tier-3 window on a server that hosts no site. */
+      site: string | null;
+      tier: BoxWindowTier;
+    }
   | { kind: "account.write"; checkout: string; providerId: string }
 );
 
@@ -387,11 +407,11 @@ export function grantForStatement(row: {
       const tier = row.boxTier;
       if (
         row.boxServerId === null ||
-        row.boxSite === null ||
-        (tier !== 2 && tier !== 3)
+        (tier !== 2 && tier !== 3) ||
+        (tier === 2 && row.boxSite === null)
       )
         throw new Error(
-          `grant ${row.id}: a box.window without its server, site or tier`,
+          `grant ${row.id}: a box.window without its server or tier, or a tier-2 one without its site`,
         );
       return {
         ...base,

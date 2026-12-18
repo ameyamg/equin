@@ -15,6 +15,7 @@ import { sha256Hex } from "@plugins/packages/plugins/string-hash/core";
 import { MAIN_WORKTREE_NAME } from "@plugins/infra/plugins/namespace/core";
 import {
   ACCOUNT_WINDOWS_MAX,
+  boxWindowPlace,
   GATE_ROW_ID,
   GRANT_REASON_MAX,
   grantForStatement,
@@ -97,7 +98,15 @@ export type RequestOutcome =
 /** What a request asks for: writes to main, a window on a box at a tier, or live writes to one account from one checkout. */
 export type GrantAsk =
   | { kind: "main.write" }
-  | { kind: "box.window"; serverId: string; site: string; tier: BoxWindowTier }
+  | {
+      kind: "box.window";
+      serverId: string;
+      /** The server's name in the registry, read by the tool that asks (never the agent's word). */
+      serverName: string;
+      /** The site the window is about; null for tier 3 on a server asked by itself (it may host no site). */
+      site: string | null;
+      tier: BoxWindowTier;
+    }
   | { kind: "account.write"; checkout: string; providerId: string };
 
 /** What a grant is about, in words: the line the agent, the bell and the audit read. */
@@ -107,7 +116,9 @@ export function grantSubject(grant: GrantRecord): string {
     case "main.write":
       return "change main";
     case "box.window":
-      return `run commands on ${scoped.site}'s box as tier ${scoped.tier} (${scoped.tier === 3 ? "root" : "the site's run user"})`;
+      return scoped.site === null
+        ? `run commands as root on ${boxWindowPlace(grant)} (tier 3)`
+        : `run commands on ${scoped.site}'s box as tier ${scoped.tier} (${scoped.tier === 3 ? "root" : "the site's run user"})`;
     case "account.write":
       return `write live to the user's ${scoped.providerId} account from ${scoped.checkout}`;
   }
@@ -166,6 +177,11 @@ export async function requestGrant(
           "main is the user's own app and already writes to their accounts: an account window is for an agent checkout.",
       };
   }
+  if (ask.kind === "box.window" && ask.site === null && ask.tier !== 3)
+    return {
+      kind: "refused",
+      message: `tier ${ask.tier} is a site's run user: name the site.`,
+    };
   const [live] = await exec
     .select()
     .from(_privilegedGrants)
@@ -204,7 +220,12 @@ export async function requestGrant(
       id: privilegedGrantIdKind.mint(),
       kind: ask.kind,
       ...(ask.kind === "box.window"
-        ? { boxServerId: ask.serverId, boxSite: ask.site, boxTier: ask.tier }
+        ? {
+            boxServerId: ask.serverId,
+            boxServerName: ask.serverName,
+            boxSite: ask.site,
+            boxTier: ask.tier,
+          }
         : {}),
       ...(ask.kind === "account.write"
         ? { checkout: ask.checkout, providerId: ask.providerId }
@@ -392,15 +413,16 @@ export async function decideMainWrite(
 }
 
 /**
- * A conversation's box window on `site` (of `serverId`) at `tier`, as `./equin box`
- * sends it to the box: open (its statement and assertion), or why not.
+ * A conversation's box window on `serverId` at `tier` — about `site`, or
+ * about the server itself (`site: null`, tier 3) — as `./equin box` sends it
+ * to the box: open (its statement and assertion), or why not.
  */
 export async function readBoxWindow(
   exec: DbExecutor,
   args: {
     conversationId: string;
     serverId: string;
-    site: string;
+    site: string | null;
     tier: BoxWindowTier;
   },
 ): Promise<

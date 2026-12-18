@@ -183,7 +183,15 @@ a worktree starts empty, its passkeys made for its own host.
   `request_box_window` (box-access owns the tool, `requestGrant` here records
   it; one per conversation and kind — the live-grant index is on
   `(conversationId, kind)`). Its scope is columns (`boxServerId`, `boxSite`,
-  `boxTier`; a CHECK holds them iff the kind). Approving needs a passkey
+  `boxTier`, `boxServerName`; a CHECK holds them iff the kind). A window is
+  on a **server**; its site is optional at tier 3 only (a machine that hosts
+  no site): `boxSite` is then null, the statement's scope has no `site` key
+  (`boxWindowStatement` omits it — canonical JSON holds no null — and the
+  schema refuses a tier-2 scope without one, as do `requestGrant`,
+  `grantForStatement` and the CHECK), and `boxServerName` (the server's name
+  when it was asked) is what `boxWindowPlace` / `grantTitle` /
+  `grantSubject` and the card show: "run commands as root on `<server>`".
+  Approving needs a passkey
   signature, never a click; main stores the `assertion` beside the
   `statement` (no token) and the box verifies both itself. Every close emits
   `privilegedAccess.grantClosed` (`{ grantId, kind, reason, wasOpen }`), which
@@ -412,6 +420,7 @@ handler).
     - `auditFields`
     - `bootstrapApprover`
     - `BOX_WINDOW_TIERS`
+    - `boxWindowPlace`
     - `BoxWindowStatementSchema`
     - `canonicalJson`
     - `changeApprovers`

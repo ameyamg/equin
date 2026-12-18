@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 import {
   AccountWriteStatementSchema,
   ApproversChangeStatementSchema,
+  BoxWindowStatementSchema,
+  boxWindowStatement,
+  grantForStatement,
   canonicalJson,
   mainWriteStatement,
   windowStatement,
@@ -112,5 +115,61 @@ describe("ApproversChangeStatementSchema", () => {
       expect(
         ApproversChangeStatementSchema.safeParse(change(bad)).success,
       ).toBe(false);
+  });
+});
+
+describe("boxWindowStatement", () => {
+  const base = {
+    grantId: "pgr-1",
+    conversationId: "conv-1",
+    taskId: "task-1",
+    reason: "install updates",
+    minutes: 30,
+    issuedAt: new Date("2026-12-18T10:00:00Z"),
+    origin: "http://equin.localhost:8700",
+    rpId: "equin.localhost",
+    server: "srv-1",
+  };
+  test("a window about a site signs the site, as before", () => {
+    const s = boxWindowStatement({ ...base, site: "website", tier: 3 });
+    expect(canonicalJson(s)).toContain(
+      '"scope":{"notAfter":"2026-12-18T10:30:00Z","server":"srv-1","site":"website","taskId":"task-1","tier":3}',
+    );
+    expect(BoxWindowStatementSchema.parse(s)).toEqual(s);
+  });
+  test("a root window on a server with no site signs no site key", () => {
+    const s = boxWindowStatement({ ...base, site: null, tier: 3 });
+    expect(canonicalJson(s)).toContain(
+      '"scope":{"notAfter":"2026-12-18T10:30:00Z","server":"srv-1","taskId":"task-1","tier":3}',
+    );
+    expect(BoxWindowStatementSchema.parse(s)).toEqual(s);
+  });
+  test("tier 2 always names its site", () => {
+    expect(() => boxWindowStatement({ ...base, site: null, tier: 2 })).toThrow(
+      /names its site/,
+    );
+    const s = boxWindowStatement({ ...base, site: "website", tier: 2 });
+    const { site: _site, ...scope } = s.scope;
+    expect(BoxWindowStatementSchema.safeParse({ ...s, scope }).success).toBe(
+      false,
+    );
+    const row = {
+      id: "pgr-1",
+      kind: "box.window" as const,
+      conversationId: "conv-1",
+      taskId: "task-1",
+      reason: "r",
+      minutes: 30,
+      boxServerId: "srv-1",
+      boxSite: null,
+      checkout: null,
+      providerId: null,
+    };
+    expect(() => grantForStatement({ ...row, boxTier: 2 })).toThrow(/tier-2/);
+    expect(grantForStatement({ ...row, boxTier: 3 })).toMatchObject({
+      server: "srv-1",
+      site: null,
+      tier: 3,
+    });
   });
 });

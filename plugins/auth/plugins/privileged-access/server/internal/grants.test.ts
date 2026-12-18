@@ -21,6 +21,7 @@ import {
 import {
   canonicalJson,
   grantForStatement,
+  grantTitle,
   statementTime,
   windowStatement,
   type ApproversChangeStatement,
@@ -39,6 +40,7 @@ import {
   closeConversationGrants,
   decideAccountWrite,
   decideMainWrite,
+  grantSubject,
   openAccountWindows,
   readBoxWindow,
   readGrant,
@@ -378,6 +380,7 @@ describe("box windows", () => {
   const box: Extract<GrantAsk, { kind: "box.window" }> = {
     kind: "box.window",
     serverId: "srv-1",
+    serverName: "box-one",
     site: "website",
     tier: 2,
   };
@@ -476,6 +479,82 @@ describe("box windows", () => {
             conversationId: conv,
             serverId: "srv-1",
             site: "website",
+            tier: 3,
+          })
+        ).kind,
+      ).toBe("other");
+    });
+  });
+
+  test("a root window on a server with no site: named by the server, signed without a site; tier 2 still needs its site", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const refused = await ask(tx, { site: null, tier: 2 });
+      expect(refused).toMatchObject({ kind: "refused" });
+      if (refused.kind !== "refused") throw new Error(refused.kind);
+      expect(refused.message).toContain("name the site");
+      const asked = await ask(tx, {
+        serverId: "srv-home",
+        serverName: "ms-a2",
+        site: null,
+        tier: 3,
+      });
+      if (asked.kind !== "requested") throw new Error(asked.kind);
+      const g = asked.grant;
+      expect(g).toMatchObject({
+        boxServerId: "srv-home",
+        boxServerName: "ms-a2",
+        boxSite: null,
+        boxTier: 3,
+      });
+      expect(grantSubject(g)).toBe("run commands as root on ms-a2 (tier 3)");
+      expect(grantTitle(g)).toBe("Tier 3 on ms-a2");
+      const built = windowStatement(grantForStatement(g), NOW, SITE);
+      if (built.kind !== "box.window") throw new Error(built.kind);
+      // No site key at all: a statement holds no null.
+      expect(Object.keys(built.scope).sort()).toEqual([
+        "notAfter",
+        "server",
+        "taskId",
+        "tier",
+      ]);
+      const statement = canonicalJson(built);
+      const signer = await enrol(tx);
+      const out = await approveGrant(
+        tx,
+        g.id,
+        { statement, proof: await signer(statement) },
+        SITE,
+        NOW,
+        delivered,
+      );
+      expect(out.kind).toBe("opened");
+      expect(
+        (
+          await readBoxWindow(tx, {
+            conversationId: conv,
+            serverId: "srv-home",
+            site: null,
+            tier: 3,
+          })
+        ).kind,
+      ).toBe("open");
+      // Not a window about a site of that server, nor on another server.
+      expect(
+        (
+          await readBoxWindow(tx, {
+            conversationId: conv,
+            serverId: "srv-home",
+            site: "website",
+            tier: 3,
+          })
+        ).kind,
+      ).toBe("other");
+      expect(
+        (
+          await readBoxWindow(tx, {
+            conversationId: conv,
+            serverId: "srv-1",
+            site: null,
             tier: 3,
           })
         ).kind,

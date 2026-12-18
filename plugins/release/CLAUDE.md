@@ -550,6 +550,7 @@ remote is built here.
     - `apps/plugin-studio/compositions/release/release-info`
     - `apps/plugin-studio/compositions/release/release-logs`
     - `auth/apple-signing`
+    - `framework/cli/box`
     - `framework/cli/deploy`
     - `framework/cli/release`
     - `integrations/github-events/runs-arm`

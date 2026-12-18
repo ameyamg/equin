@@ -9,8 +9,9 @@ import { GrantCard } from "@plugins/auth/plugins/privileged-access/web";
 export const RequestMainWriteInputSchema = z.looseObject({
   reason: z.string(),
   minutes: z.number().optional(),
-  /** request_box_window's: the site and tier it asks for. */
+  /** request_box_window's: the site, or the server (one that hosts no site), and the tier it asks for. */
   site: z.string().optional(),
+  server: z.string().optional(),
   tier: z.number().optional(),
 });
 type RequestMainWriteInput = z.infer<typeof RequestMainWriteInputSchema>;
@@ -37,7 +38,10 @@ export function RequestMainWriteView({
         <Text as="span">
           {input.tier === undefined
             ? "Asks to change main"
-            : `Asks for a tier ${input.tier} window on ${input.site ?? "the site"}'s box`}
+            : input.site === undefined && input.server !== undefined
+              ? // The agent's own words for the server: the card below names the registered one.
+                `Asks for a tier ${input.tier} window on server "${input.server}"`
+              : `Asks for a tier ${input.tier} window on ${input.site ?? "the site"}'s box`}
           : {input.reason}
         </Text>
       }

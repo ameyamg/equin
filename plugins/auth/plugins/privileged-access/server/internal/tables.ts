@@ -73,10 +73,13 @@ const grants = defineEntity(privilegedGrantsEntityRef, {
       sql`${t.state} <> 'open' OR (${t.expiresAt} IS NOT NULL AND CASE ${t.kind} WHEN 'main.write' THEN ${t.tokenSha256} IS NOT NULL ELSE ${t.assertion} IS NOT NULL END)`,
     ),
     // A box window names its box and tier; nothing else does (COALESCE: a
-    // NULL tier must fail the CHECK, not pass it as unknown).
+    // NULL tier must fail the CHECK, not pass it as unknown). Tier 2 is a
+    // site's run user, so it names its site; tier 3 (root on the server) may
+    // name none: a server that hosts no site.
     check(
       "privileged_grants_box_scope_iff_box_window",
-      sql`(${t.kind} = 'box.window') = COALESCE(${t.boxServerId} IS NOT NULL AND ${t.boxSite} IS NOT NULL AND ${t.boxTier} IN (2, 3), false)`,
+      sql`(${t.kind} = 'box.window') = COALESCE(${t.boxServerId} IS NOT NULL AND ${t.boxTier} IN (2, 3) AND (${t.boxTier} = 3 OR ${t.boxSite} IS NOT NULL), false)
+        AND (${t.kind} = 'box.window' OR (${t.boxSite} IS NULL AND ${t.boxServerName} IS NULL))`,
     ),
     // An account window hands no token: central asks main per write.
     check(
