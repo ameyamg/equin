@@ -34,20 +34,22 @@ type FloatingActionItem = Parameters<
 
 export function PromptEditor(
   props: TextEditorText & {
-  onSubmit?: () => void;
-  submitMode?: "enter" | "cmd-enter" | "none";
-  placeholder?: string;
-  disabled?: boolean;
-  autoFocus?: boolean;
-  className?: string;
-  minRows?: number;
-  maxHeight?: string;
-  namespace?: string;
-  onError?: (msg: string) => void;
-  insertRef?: React.MutableRefObject<((text: string) => void) | null>;
-  /** The conversation's workspace: gates each action's `requires`. */
-  workspace: WorkspaceKindState;
-}) {
+    onSubmit?: () => void;
+    submitMode?: "enter" | "cmd-enter" | "none";
+    placeholder?: string;
+    disabled?: boolean;
+    autoFocus?: boolean;
+    className?: string;
+    minRows?: number;
+    maxHeight?: string;
+    namespace?: string;
+    onError?: (msg: string) => void;
+    insertRef?: React.MutableRefObject<((text: string) => void) | null>;
+    replaceRef?: React.MutableRefObject<((text: string) => void) | null>;
+    /** The conversation's workspace: gates each action's `requires`. */
+    workspace: WorkspaceKindState;
+  },
+) {
   const { workspace, ...editorProps } = props;
   return (
     <TextEditor

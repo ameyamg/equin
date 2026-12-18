@@ -97,18 +97,7 @@ export function applyMarkdownToEditor(
   editor.update(
     () => {
       const carried = $captureCaret(extensions);
-      const root = $getRoot();
-      root.clear();
-      // One paragraph per source line — a token that spans lines (a pasted
-      // block) is one node inside the line it starts on.
-      for (const line of $tokenizedTextLines(markdown, extensions)) {
-        const para = $createParagraphNode();
-        for (const node of line) para.append(node);
-        root.append(para);
-      }
-      if (root.getChildrenSize() === 0) {
-        root.append($createParagraphNode());
-      }
+      $rebuildFromMarkdown(markdown, extensions);
       if (!focused) {
         // An unfocused editor keeps NO caret. One left in its state is
         // written to the DOM by the next update that is not tagged to skip
@@ -211,6 +200,34 @@ function $rawOffsetOfPoint(
     within += rawNodeLength(children[i]!, extensions);
   }
   return base + within;
+}
+
+// The whole document rebuilt from `markdown`: one paragraph per source line —
+// a token that spans lines (a pasted block) is one node inside the line it
+// starts on. Leaves the selection to the caller. Must run inside an
+// `editor.update()`.
+function $rebuildFromMarkdown(
+  markdown: string,
+  extensions: readonly NodeExtension[],
+): void {
+  const root = $getRoot();
+  root.clear();
+  for (const line of $tokenizedTextLines(markdown, extensions)) {
+    const para = $createParagraphNode();
+    for (const node of line) para.append(node);
+    root.append(para);
+  }
+  if (root.getChildrenSize() === 0) root.append($createParagraphNode());
+}
+
+// Replace the whole document with a raw markdown text, the caret at its end —
+// where a draft handed back is continued. Must run inside an `editor.update()`.
+export function $replaceWithMarkdown(
+  markdown: string,
+  extensions: readonly NodeExtension[] = getNodeExtensions(),
+): void {
+  $rebuildFromMarkdown(markdown, extensions);
+  $getRoot().selectEnd();
 }
 
 // Insert a raw markdown snippet at the caret, deserialized through the node

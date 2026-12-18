@@ -128,6 +128,7 @@ rename throws before anything has changed.
   - Uses:
     - `conversations.useConversationById`
     - `conversations/conversation-view.conversationPane`
+    - `conversations/conversation-view.usePromptComposer`
     - `conversations/conversation-view/jsonl-viewer/row-actions.JsonlRowActions`
     - `conversations/conversation-view/jsonl-viewer/row-actions.rowAction`
     - `conversations/conversation-view/jsonl-viewer/row-actions.RowAction`

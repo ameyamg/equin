@@ -221,6 +221,21 @@ try {
       { timeoutMs: 30_000 },
     );
     r.ok("the removed message is back in the prompt editor", draft.ok);
+    // The clicked button leaves with the message, so the focus must go to the
+    // prompt — else it falls to the page, and Ctrl+A selects the whole page.
+    const editor = page.locator('[contenteditable="true"]').last();
+    r.ok(
+      "the prompt editor holds the focus",
+      await editor.evaluate((el) => el.contains(document.activeElement)),
+    );
+    await page.keyboard.press("ControlOrMeta+A");
+    const selected = await page.evaluate(
+      () => document.getSelection()?.toString() ?? "",
+    );
+    r.ok(
+      `Ctrl+A selects the prompt's text only (${JSON.stringify(selected)})`,
+      selected.trim() === (await editor.innerText()).trim(),
+    );
   });
   const after = await waitFor(
     () => userRows(conv.id),

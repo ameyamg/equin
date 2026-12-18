@@ -65,6 +65,8 @@ export type ThreadComposerViewProps = TextEditorText & {
   namespace: string;
   /** Receives the editor's insert-at-caret handle once it is mounted. */
   insertRef?: MutableRefObject<((text: string) => void) | null>;
+  /** Receives the editor's replace-the-draft handle once it is mounted. */
+  replaceRef?: MutableRefObject<((text: string) => void) | null>;
 };
 
 /** The thread's prompt line: a slim editor and one trailing Send / Stop button. */
@@ -76,6 +78,7 @@ export function ThreadComposerView({
   busy = false,
   namespace,
   insertRef,
+  replaceRef,
   ...text
 }: ThreadComposerViewProps) {
   const value = resolveTextKeep(text.keep)?.value ?? text.value ?? "";
@@ -97,6 +100,7 @@ export function ThreadComposerView({
           maxHeight="8rem"
           namespace={namespace}
           {...(insertRef ? { insertRef } : {})}
+          {...(replaceRef ? { replaceRef } : {})}
         />
       </Fill>
       {onStop ? (
@@ -272,7 +276,19 @@ export function ThreadComposer({
       throw new Error("Thread editor insert handle is not mounted");
     insertNow(text);
   }, []);
-  useRegisterPromptComposer({ insert, send: sendText, canSend: !disabled });
+  const replaceRef = useRef<((text: string) => void) | null>(null);
+  const replace = useCallback((text: string) => {
+    const replaceNow = replaceRef.current;
+    if (!replaceNow)
+      throw new Error("Thread editor replace handle is not mounted");
+    replaceNow(text);
+  }, []);
+  useRegisterPromptComposer({
+    insert,
+    replace,
+    send: sendText,
+    canSend: !disabled,
+  });
 
   const working = turnRunning || status === "starting";
   return (
@@ -295,6 +311,7 @@ export function ThreadComposer({
       busy={resumePending || stopPending}
       namespace={`agent-thread-${id}`}
       insertRef={insertRef}
+      replaceRef={replaceRef}
     />
   );
 }

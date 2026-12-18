@@ -32,6 +32,7 @@ import {
   $selectMarkdownRange,
 } from "../internal/markdown";
 import { useInsertMarkdown } from "../internal/use-insert-markdown";
+import { useReplaceMarkdown } from "../internal/use-replace-markdown";
 import { ProvisionalTextPlugin } from "../internal/provisional-text";
 import {
   resolveTextKeep,
@@ -89,6 +90,9 @@ export interface TextEditorOptions {
   namespace?: string;
   onError?: (msg: string) => void;
   insertRef?: React.MutableRefObject<((text: string) => void) | null>;
+  /** Receives the editor's replace-the-whole-draft handle (`useReplaceMarkdown`:
+   *  caret at the end, focused) once it is mounted. */
+  replaceRef?: React.MutableRefObject<((text: string) => void) | null>;
   // Character range [start, end] in the raw `value` to select on mount.
   // Used to open the editor with a span pre-selected (e.g. drag-select-to-edit).
   initialSelection?: { start: number; end: number } | null;
@@ -113,6 +117,7 @@ export function TextEditor({
   namespace = "text-editor",
   onError,
   insertRef,
+  replaceRef,
   initialSelection,
   bottomSlot,
 }: TextEditorProps) {
@@ -179,6 +184,7 @@ export function TextEditor({
         <TokenBoundaryPlugin extensions={extensions} />
         <EnterKeyPlugin onSubmit={onSubmit ?? null} submitMode={submitMode} />
         {insertRef && <InsertPlugin insertRef={insertRef} />}
+        {replaceRef && <ReplacePlugin replaceRef={replaceRef} />}
         <ProvisionalTextPlugin />
         <HistoryPlugin />
         <RootUnownedPlugin />
@@ -201,6 +207,23 @@ function InsertPlugin({
       insertRef.current = null;
     };
   }, [insert, insertRef]);
+  return null;
+}
+
+// Imperative replace handle: publishes the editor's own replace (see
+// `useReplaceMarkdown`) to a caller outside the composer.
+function ReplacePlugin({
+  replaceRef,
+}: {
+  replaceRef: React.MutableRefObject<((text: string) => void) | null>;
+}) {
+  const replace = useReplaceMarkdown();
+  useEffect(() => {
+    replaceRef.current = replace;
+    return () => {
+      replaceRef.current = null;
+    };
+  }, [replace, replaceRef]);
   return null;
 }
 

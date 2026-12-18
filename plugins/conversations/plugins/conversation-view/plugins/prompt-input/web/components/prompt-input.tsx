@@ -73,7 +73,19 @@ export function PromptInput({
     },
     [conversation.id, disabled, sendConversationTurn],
   );
-  useRegisterPromptComposer({ insert, send: sendText, canSend: !disabled });
+  const replaceRef = useRef<((text: string) => void) | null>(null);
+  const replace = useCallback((text: string) => {
+    const replaceNow = replaceRef.current;
+    if (!replaceNow)
+      throw new Error("Prompt editor replace handle is not mounted");
+    replaceNow(text);
+  }, []);
+  useRegisterPromptComposer({
+    insert,
+    replace,
+    send: sendText,
+    canSend: !disabled,
+  });
 
   // Latest-draft ref so the send handler doesn't capture stale state.
   const draftRef = useLatestRef(draft);
@@ -132,6 +144,7 @@ export function PromptInput({
         })
       }
       insertRef={insertRef}
+      replaceRef={replaceRef}
       workspace={workspace}
     />
   );

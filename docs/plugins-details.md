@@ -29537,6 +29537,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `conversations.useConversationById`
               - `conversations/conversation-view.conversationPane`
+              - `conversations/conversation-view.usePromptComposer`
               - `conversations/conversation-view/jsonl-viewer/row-actions.JsonlRowActions`
               - `conversations/conversation-view/jsonl-viewer/row-actions.rowAction`
               - `conversations/conversation-view/jsonl-viewer/row-actions.RowAction`

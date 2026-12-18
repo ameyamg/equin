@@ -3,7 +3,10 @@ import {
   type RowAction,
 } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/row-actions/web";
 import type { JsonlEvent } from "@plugins/conversations/plugins/transcript-source/core";
-import { conversationPane } from "@plugins/conversations/plugins/conversation-view/web";
+import {
+  conversationPane,
+  usePromptComposer,
+} from "@plugins/conversations/plugins/conversation-view/web";
 import { useSetConversationPromptDraft } from "@plugins/conversations/plugins/conversation-view/plugins/prompt-input/web";
 import { draftFromSentTurn } from "@plugins/primitives/plugins/text-editor/plugins/inline-chip/web";
 import { useGoBackToMessage, type RewindMode } from "../hooks/use-go-back";
@@ -28,13 +31,21 @@ function useGoBackAction(
 ): RowAction | null {
   const { convId } = conversationPane.useParams();
   const setConversationPromptDraft = useSetConversationPromptDraft();
+  const composer = usePromptComposer();
   const { available, busy, run } = useGoBackToMessage({
     convId,
     uuid: event.kind === "user-text" ? event.uuid : undefined,
     // The message as the user wrote it: a token the code added to the turn
-    // (`sentOnly`) does not come back with it.
-    onBack: (id, text) =>
-      setConversationPromptDraft(id, draftFromSentTurn(text)),
+    // (`sentOnly`) does not come back with it. Rewound here, it goes into this
+    // pane's prompt through the editor, which takes the focus with the caret
+    // at its end — the row's button the user clicked leaves with the message,
+    // and the focus would fall to the page (Ctrl+A then selected the whole
+    // page). A fork's lands in the new conversation's stored draft.
+    onBack: (id, text) => {
+      const draft = draftFromSentTurn(text);
+      if (id === convId && composer) composer.replace(draft);
+      else setConversationPromptDraft(id, draft);
+    },
   });
 
   if (!available) return null;

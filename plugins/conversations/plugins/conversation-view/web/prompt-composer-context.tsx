@@ -17,6 +17,11 @@ import {
 export interface PromptComposer {
   /** Insert markdown at the prompt's caret (its end when it has none) and focus it. */
   insert: (text: string) => void;
+  /**
+   * Replace the whole draft with `text`, the caret at its end, and focus the
+   * prompt — text handed back to be rewritten (a rewound message).
+   */
+  replace: (text: string) => void;
   /** Send `text` as a turn of its own, leaving the draft untouched. */
   send: (text: string) => void;
   /** Whether the conversation accepts a turn right now — the prompt's own gate. */
@@ -42,18 +47,19 @@ export function usePromptComposer(): PromptComposer | null {
 }
 
 /**
- * Publish THE prompt of this pane. Pass stable `insert` / `send` callbacks: the
- * registration is replaced whenever one of the three fields changes.
+ * Publish THE prompt of this pane. Pass stable `insert` / `replace` / `send` callbacks:
+ * the registration is replaced whenever one of the fields changes.
  */
 export function useRegisterPromptComposer({
   insert,
+  replace,
   send,
   canSend,
 }: PromptComposer): void {
   const setComposer = useContext(Ctx)?.setComposer;
   useEffect(() => {
     if (!setComposer) return;
-    setComposer({ insert, send, canSend });
+    setComposer({ insert, replace, send, canSend });
     return () => setComposer(null);
-  }, [setComposer, insert, send, canSend]);
+  }, [setComposer, insert, replace, send, canSend]);
 }
