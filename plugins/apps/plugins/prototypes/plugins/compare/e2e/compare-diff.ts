@@ -297,7 +297,11 @@ interface RunState {
 
 // Validated before the browser launches: an unknown part, an undeclared `when`
 // option or a mapping for another prototype refuses the run outright.
-const loadFor = (scene: Scene | null): LoadedMapping | undefined =>
+const declaredStates: { name: string; scene: Scene | null }[] = [
+  { name: START_STATE, scene: null },
+  ...meta.scenes.map((s) => ({ name: s.name, scene: s })),
+];
+const loadFor = (state: string | null): LoadedMapping | undefined =>
   metricsPath === undefined
     ? undefined
     : loadMapping(
@@ -305,16 +309,12 @@ const loadFor = (scene: Scene | null): LoadedMapping | undefined =>
         name,
         meta.options,
         picks,
-        meta.scenes,
-        scene?.name ?? null,
+        declaredStates.map((s) => s.name),
+        state,
       );
-const declaredStates: { name: string; scene: Scene | null }[] = [
-  { name: START_STATE, scene: null },
-  ...meta.scenes.map((s) => ({ name: s.name, scene: s })),
-];
 /** The declared states the mapping says it does not measure, with why. */
 const skipped = new Map(
-  (loadFor(null)?.skipScenes ?? []).map((s) => [s.scene, s.note]),
+  (loadFor(START_STATE)?.skipScenes ?? []).map((s) => [s.scene, s.note]),
 );
 const wanted = onlyScene
   ? [{ name: onlyScene.name, scene: onlyScene }]
@@ -322,7 +322,7 @@ const wanted = onlyScene
 const states: RunState[] = wanted.map((s) => ({
   ...s,
   out: wanted.length === 1 ? out : `${out}-${s.name}`,
-  mapping: loadFor(s.scene),
+  mapping: loadFor(s.name),
 }));
 if (states.length === 0) {
   usage(
@@ -1047,8 +1047,8 @@ async function runViews(
     return;
   }
   const { context } = await h.session({ colorScheme });
-  const mapping0 =
-    states.find((s) => s.name === START_STATE)?.mapping ?? loadFor(null);
+  // One exclude list for every state explored: only the entries no `scene` scopes.
+  const mapping0 = loadFor(null);
   const views = await exploreViews(
     context,
     mockDoc.size,

@@ -42,7 +42,6 @@ import { z } from "zod";
 import { usage } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import { waitForNetworkIdle } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/core";
 import { compareChildren, type ChildReading } from "./children";
-import { START_STATE } from "./views";
 import {
   coverageInPage,
   installPageKit,
@@ -72,7 +71,6 @@ import {
 import type {
   OptionPicks,
   PrototypeOption,
-  PrototypeScene,
 } from "@plugins/apps/plugins/prototypes/plugins/files/core";
 
 /** Every part name a mapping may use: DataView's closed set + the pane's two. */
@@ -246,7 +244,7 @@ const EntrySchema = z
     appNth: z.number().int().min(0).optional(),
     /** Only measured when the mock's picks are these (`{ "layout": "list" }`). */
     when: z.record(z.string(), z.string()).optional(),
-    /** Only measured when the run opens the mock on this declared scene (`--scene`). */
+    /** Only measured in this declared state of the mock: a scene's name, or `start` for the page with no scene. */
     scene: z.string().min(1).optional(),
     /** Measure while hovered. */
     hover: z.boolean().optional(),
@@ -291,7 +289,7 @@ const SetupStepSchema = z.union([
     .object({
       /** Only run under these mock picks (`{ "layout": "list" }`). */
       when: SetupWhen,
-      /** Only run when the mock is opened on this scene (`--scene`). */
+      /** Only run in this declared state: a scene, or `start` (the page with no scene). */
       scene: z.string().min(1).optional(),
       /** CSS selector, in the app's document; must match exactly one element. */
       click: z.string().min(1),
@@ -321,7 +319,7 @@ const SampleContentSchema = z
     app: z.string().min(1).optional(),
     /** Only under these mock picks. */
     when: SetupWhen,
-    /** Only on this scene (`--scene`). */
+    /** Only in this declared state: a scene, or `start`. */
     scene: z.string().min(1).optional(),
     /** Why this is sample content: printed beside the count it takes out, on every run. */
     note: z.string().min(1),
@@ -334,7 +332,7 @@ const AppOnlySchema = z
     app: z.string().min(1),
     /** Only under these mock picks. */
     when: SetupWhen,
-    /** Only on this scene (`--scene`). */
+    /** Only in this declared state: a scene, or `start`. */
     scene: z.string().min(1).optional(),
     /** Why the mock does not draw it: printed as a difference on every run. */
     note: z.string().min(1),
@@ -351,7 +349,7 @@ const MockOnlySchema = z
     mock: z.string().min(1),
     /** Only under these mock picks. */
     when: SetupWhen,
-    /** Only on this scene (`--scene`). */
+    /** Only in this declared state: a scene, or `start`. */
     scene: z.string().min(1).optional(),
     /** Why the app does not draw it: printed as a difference on every run. */
     note: z.string().min(1),
@@ -486,17 +484,23 @@ export function appSelectorOf(e: MappingEntry): string {
 /**
  * Read and validate a mapping file against this run: the prototype it names,
  * the options its `when` filters use (declared names and values only), the
- * scenes its `scene` filters name (declared ones only), and unique row keys.
- * Returns the entries whose `when` matches the effective picks (`--options`
- * over the page's defaults) and whose `scene`, if any, is the run's.
+ * states its `scene` filters name (declared ones only: `start` or a scene),
+ * and unique row keys. Returns the entries whose `when` matches the effective
+ * picks (`--options` over the page's defaults) and whose `scene`, if any, is
+ * the state measured.
  */
 export function loadMapping(
   path: string,
   proto: string,
   options: readonly PrototypeOption[],
   picks: OptionPicks,
-  scenes: readonly PrototypeScene[],
-  scene: string | null,
+  /** Every declared state of the mock: `start`, then each scene's name. */
+  states: readonly string[],
+  /**
+   * The state measured, one of `states` — or null for only the entries no
+   * `scene` scopes, the ones that hold in every state.
+   */
+  state: string | null,
 ): LoadedMapping {
   let json: unknown;
   try {
@@ -531,14 +535,12 @@ export function loadMapping(
     onScene: string | undefined,
   ): boolean =>
     Object.entries(when ?? {}).every(([n, v]) => effective[n] === v) &&
-    (onScene === undefined || onScene === scene);
+    (onScene === undefined || onScene === state);
   const sceneProblems = (at: string, s: string | undefined): string[] =>
-    s === undefined || scenes.some((x) => x.name === s)
+    s === undefined || states.includes(s)
       ? []
       : [
-          `${at}.scene: the prototype declares no scene "${s}" (${
-            scenes.map((x) => x.name).join(", ") || "it declares none"
-          })`,
+          `${at}.scene: the prototype declares no state "${s}" (${states.join(", ")})`,
         ];
   const appSetup: AppSetupStep[] = [];
   (mapping.appSetup ?? []).forEach((st, i) => {
@@ -616,9 +618,7 @@ export function loadMapping(
   });
   const skipScenes = mapping.skipScenes ?? [];
   skipScenes.forEach((s, i) => {
-    if (s.scene !== START_STATE) {
-      problems.push(...sceneProblems(`skipScenes.${i}`, s.scene));
-    }
+    problems.push(...sceneProblems(`skipScenes.${i}`, s.scene));
   });
   if (problems.length > 0) {
     usage(`--metrics ${path}:\n  ${problems.join("\n  ")}`);

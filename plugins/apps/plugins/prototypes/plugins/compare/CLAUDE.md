@@ -133,7 +133,10 @@ A mapping that does not measure some declared states (another mapping's —
 one mock, two panes — or a state the user decided the app does not have)
 names them in `skipScenes` (`{ "scene": "<name>" | "start", "note" }`): they
 are not opened, and each is printed as `NOT MEASURED, skipped by the
-mapping` with its note on every run. A declared scene no `appSetup` step
+mapping` with its note on every run. Every `scene` in a mapping (a part's,
+`appSetup`'s, `sampleContent`'s, `appOnly`'s, `mockOnly`'s, `skipScenes`')
+names a declared state the same way: a scene's name, or `start` for the page
+with no scene — so a part only the start draws is `"scene": "start"`. A declared scene no `appSetup` step
 applies to is compared in the state the app opens in, and the run says so.
 A state the run cannot measure (the mock not on its scene, a setup click
 matching nothing, the counterpart not resolving) fails under its own
@@ -251,8 +254,8 @@ Beside `part` / `slot`, `app` replaces their default selector (the active
 segment: `[data-slot="segmented-control-item"][aria-checked="true"]`). The
 rest: `mock` (selector), `nth` / `appNth`, `when` (only
 measured under these mock picks — `{ "layout": "list" }`; names and values
-must be declared options), `scene` (only measured on that run's `--scene`; a
-declared scene), `hover` with `hoverTarget` / `appHoverTarget`
+must be declared options), `scene` (only measured in that declared state: a
+scene, or `start`), `hover` with `hoverTarget` / `appHoverTarget`
 (the closest ancestor to hover — a selector, or a part name on the app
 side), `props` (properties or the groups `box`, `padding`, `gap`, `type`,
 `border` (the four widths, style, colour, radius), `border-width`, `paint`,
@@ -265,7 +268,7 @@ placeholders) and reads `none` when none is left; `border-radius` is the
 effective one, clamped to min(width, height)/2, so any pill compares equal.
 
 An optional top-level `appSetup` (names and values in `when` must be declared
-options; a step's `scene` must be a declared scene) runs the steps matching
+options; a step's `scene` must be a declared state: a scene, or `start`) runs the steps matching
 the effective picks and scene IN THE APP, in order,
 after the settle and the picks check and before the measurement and the pixel
 capture (also under `--metrics-only`), so both see the same state. A step is

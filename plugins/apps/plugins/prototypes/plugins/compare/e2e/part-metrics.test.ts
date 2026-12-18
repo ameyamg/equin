@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { appSelectorOf, normalizeBoxShadow } from "./part-metrics";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { appSelectorOf, loadMapping, normalizeBoxShadow } from "./part-metrics";
 import { familyKey } from "./values";
 
 const REAL =
@@ -55,5 +58,31 @@ describe("appSelectorOf", () => {
         app: '[data-slot="segmented-control-item"][aria-checked="true"]',
       }),
     ).toBe('[data-slot="segmented-control-item"][aria-checked="true"]');
+  });
+});
+
+describe("loadMapping scene", () => {
+  const dir = mkdtempSync(join(tmpdir(), "part-metrics-"));
+  const path = join(dir, "mapping.json");
+  writeFileSync(
+    path,
+    JSON.stringify({
+      proto: "proto-x",
+      skipScenes: [{ scene: "detail", note: "another pane's" }],
+      parts: [
+        { label: "hero", mock: ".hero", app: ".hero", scene: "start" },
+        { label: "menu", mock: ".menu", app: ".menu", scene: "menu" },
+        { label: "bar", mock: ".bar", app: ".bar" },
+      ],
+    }),
+  );
+  const states = ["start", "menu", "detail"];
+  const keys = (state: string): string[] =>
+    loadMapping(path, "proto-x", [], {}, states, state).targets.map(
+      (t) => t.key,
+    );
+  test("the start is named like any scene", () => {
+    expect(keys("start")).toEqual(["hero", "bar"]);
+    expect(keys("menu")).toEqual(["menu", "bar"]);
   });
 });
