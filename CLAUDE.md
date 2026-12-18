@@ -25,6 +25,7 @@ How the vision unfolds: [`docs/vision.md`](docs/vision.md).
 ## Workflow
 
 1. Design first for most features: the project `plan` skill (never `EnterPlanMode`).
+   - **Work that needs several tasks → supervisor mode.** If your task splits into several large independent parts, or into more work than fits in one context before compaction loses it, call `become_supervisor` (with the parts as its reason) and run each part as a child task — don't do it all yourself or file the parts as follow-ups. Work you can finish in this conversation stays yours.
 2. Edit in your worktree.
 3. `./equin build` — migrations, frontend, server, gateway registration.
    - Run it with `run_in_background: true` and **end your turn**; it re-invokes you on exit (~10 min).

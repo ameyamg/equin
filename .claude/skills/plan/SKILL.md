@@ -72,9 +72,12 @@ Goal: Write your final plan to the plan file (the only file you can edit).
 - Name the critical files to be modified. For changes that repeat a pattern across many files, describe the pattern once and list a few representative paths — do not enumerate every file or line number
 - Reference existing functions and utilities you found that should be reused, with their file paths
 - Include a verification section describing how to test the changes end-to-end (run the code, use MCP tools, run tests)
+- Size the work: if the plan needs several tasks (large independent parts, or more than fits in one context before compaction loses it), split it into those tasks in the plan, one section each, and say that you will switch to supervisor mode to run them
 
 ### Phase 5: Present Plan for Approval
 At the very end of your turn, once you have asked the user questions and are happy with your final plan file - you should present the plan to the user and ask for approval.
+If the approved plan splits into several tasks, call `become_supervisor` (its reason: the parts and why one context is not enough) before implementing, and run each part as a child task (`add_task`) rather than implementing it all yourself.
+
 This is critical - your turn should only end with either using the AskUserQuestion tool OR presenting your final plan. Do not stop unless it's for these 2 reasons.
 
 **Important:** Use AskUserQuestion ONLY to clarify requirements or choose between approaches. Do NOT ask about plan approval in any other way - no text questions, no AskUserQuestion. Phrases like "Is this plan okay?", "Should I proceed?", "How does this plan look?", "Any changes before we start?" should only be used when presenting the final plan.
