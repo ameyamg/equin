@@ -12,6 +12,16 @@ Read layout where the browser already computed it.
   `about` is a getter for the element(s) the read measures, asked only if the
   phase loops: the loop error names them (see *How*). Pass it whenever the
   read has an element.
+- `layoutRead(read, about?)` → `{ queue(), cancel(), state }` — the same
+  read as a handle, queued at most once at a time: for a reader triggered
+  many times a frame (a scroll owner, a mutation watch). `state` is
+  `queued`, `writing` (read, its write not run yet — later in the same
+  pass) or `idle`, kept HERE: every queued read is settled — run, cancelled,
+  or dropped by a phase that gave up on a loop — so no caller keeps an "is my
+  read queued" flag that a dropped read leaves set forever (the scroll
+  owner, the mutation watch, element-size's scroller placement and
+  virtual-rows' unbounded refresh each kept one; task-1797581097-hmd0wf).
+  Called from its own read, `queue()` queues it for the next pass.
 - `runAsAfterLayout(fn, delivered)` — run a `ResizeObserver` callback as part
   of the phase: reads queued by what it commits run at its end, same frame.
   `delivered` is the callback's entry targets: their shallowest depth bounds
@@ -52,6 +62,9 @@ Read layout where the browser already computed it.
   `PressedWatch`, its e2e samplers). See *Painted frames*.
 - Under jsdom (its user agent says so) reads run at once, where they are
   queued: there is no layout to wait for, and nothing a read could force.
+  A test whose subject depends on WHEN reads run takes `manualPhase()` from
+  `web/testing`: reads queue, and `runPhase()` runs this module's own drain
+  (passes, writes after reads, the loop guard; `MAX_PASSES` beside it).
 
 ## Painted frames
 
@@ -125,8 +138,15 @@ queued it ("`row-actions.tsx:480` queued by `useX (…)`") — a stack taken
 only in a phase's last 3 passes, so a phase that settles pays nothing for it.
 Both, because one element is measured by many readers (a slot's item box)
 and a frame names a hook, not which instance.
-A read that throws does not cost the rest of the batch its turn: every read
-runs, then the failures are rethrown (one error, or an `AggregateError`).
+What is still queued at that point is **dropped**, and settled so: a
+`layoutRead` handle reads `idle` and queues again at its owner's next
+trigger. The error is uncaught (it leaves a `ResizeObserver` callback), so
+the reports pipeline files it with those names.
+A read that throws does not cost the rest of the phase its turn: every read
+runs, every later pass too (the reads its commit queued), then the failures
+are rethrown together (one error, or an `AggregateError`). Reads a throw
+outside the drain left queued (an observer's callback, a held-back
+response) run at the next frame, never stranded.
 
 ## Commits inside a delivery
 
@@ -212,7 +232,7 @@ next frame is painted), and through `after-layout/e2e` auto-scroll's
 
 ## Plugin reference
 
-- Description: Read layout where the browser already computed it: afterLayout(read) runs `read` once the current frame is styled and laid out, before it paints (a ResizeObserver delivery), batched with every other read of that frame — reads first, then the writes they return, then one React commit (flushSync) — so a layout or style read never forces a synchronous recalc on React's commit path, and a write never sits between two reads. runAsAfterLayout(fn, delivered) lets a ResizeObserver callback join the phase; commitInPhase(update) is its one way to commit before paint — whatever that commit resizes at or above the delivery (which the browser could only deliver a frame late, with a 'ResizeObserver loop' error) is answered in the same phase through the observer's onHeldBack, and its observation restarted at the next frame; observeInPhase(observer, el, onHeldBack?) starts and keeps an observation where the browser can deliver it — at once, or (a target the running delivery can no longer reach) at the next frame — and arms the root trigger with one started outside a phase, so its first callback shares the root's broadcast. A library's own observer (floating-ui's autoUpdate) is kept the same way: the page's ResizeObserver is replaced so its observe() joins the set. element-size and layout-host read through it. watchPaintedFrames(measure, onFrame) hands onFrame every painted frame: measure reads it inside its rendering step, after the step's last ResizeObserver callback (after-layout's writes included), and onFrame gets that value in a task after the paint — never a read of whatever a React commit or timer changed since; its core installer is injected as is by e2e scripts (after-layout/e2e), so the detector and the tests read painted frames one way (auto-scroll's pressed-element watch, its e2e samplers). watchMutations(target, init, onChange) is the one MutationObserver of app code: a delivery only holds its records, and onChange runs once per frame in the after-layout phase with every change since ("overflow" past 2,000 held records), so no subtree watch walks or reads style per delivery (lint no-raw-mutation-observer).
+- Description: Read layout where the browser already computed it: afterLayout(read) runs `read` once the current frame is styled and laid out, before it paints (a ResizeObserver delivery), batched with every other read of that frame — reads first, then the writes they return, then one React commit (flushSync) — so a layout or style read never forces a synchronous recalc on React's commit path, and a write never sits between two reads. layoutRead(read) is the same read as a handle queued at most once at a time, whose state (queued / writing / idle) the primitive keeps — every exit settles it, a read the loop guard dropped included — so no caller keeps an 'is my read queued' flag that outlives a dropped read. runAsAfterLayout(fn, delivered) lets a ResizeObserver callback join the phase; commitInPhase(update) is its one way to commit before paint — whatever that commit resizes at or above the delivery (which the browser could only deliver a frame late, with a 'ResizeObserver loop' error) is answered in the same phase through the observer's onHeldBack, and its observation restarted at the next frame; observeInPhase(observer, el, onHeldBack?) starts and keeps an observation where the browser can deliver it — at once, or (a target the running delivery can no longer reach) at the next frame — and arms the root trigger with one started outside a phase, so its first callback shares the root's broadcast. A library's own observer (floating-ui's autoUpdate) is kept the same way: the page's ResizeObserver is replaced so its observe() joins the set. element-size and layout-host read through it. watchPaintedFrames(measure, onFrame) hands onFrame every painted frame: measure reads it inside its rendering step, after the step's last ResizeObserver callback (after-layout's writes included), and onFrame gets that value in a task after the paint — never a read of whatever a React commit or timer changed since; its core installer is injected as is by e2e scripts (after-layout/e2e), so the detector and the tests read painted frames one way (auto-scroll's pressed-element watch, its e2e samplers). watchMutations(target, init, onChange) is the one MutationObserver of app code: a delivery only holds its records, and onChange runs once per frame in the after-layout phase with every change since ("overflow" past 2,000 held records), so no subtree watch walks or reads style per delivery (lint no-raw-mutation-observer).
 - Cross-plugin:
   - Imported by: 22 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives` ×16
@@ -229,10 +249,12 @@ next frame is painted), and through `after-layout/e2e` auto-scroll's
   - Exports (types):
     - `AfterLayoutRead`
     - `AfterLayoutSubject`
+    - `LayoutRead`
     - `MutationChanges`
   - Exports (values):
     - `afterLayout`
     - `commitInPhase`
+    - `layoutRead`
     - `observeInPhase`
     - `runAsAfterLayout`
     - `watchMutations`
@@ -242,5 +264,9 @@ next frame is painted), and through `after-layout/e2e` auto-scroll's
     - `PaintedFrames`
     - `PaintedFramesScope`
   - Exports (values): `installPaintedFrames`
+- Test helpers:
+  - Web: `@plugins/primitives/plugins/dom/plugins/after-layout/web/testing`
+    - `manualPhase` — Under jsdom, queue reads as a browser does and run the phase on demand — this module's own drain (passes, writes after reads, the loop guard and what it drops), not a test's copy of it.
+    - `MAX_PASSES` — Passes one phase may take before it is a loop: each pass's commit may mount readers that queue the next.
 
 <!-- AUTOGENERATED:END -->

@@ -209,9 +209,13 @@ the move. An owner whose scroller holds one still pending (its read queued or it
 write not run) reads in the phase's next pass (before paint), after that
 owner's write, and keeps only what it could not (a shrink at 0) — whichever
 was queued first (a fold's declared motion queues the inner owner first).
-An inner owner whose read did not run for 3 passes in a row had it dropped
-by a phase that threw: it is reset, loudly, rather than hold every owner
-around it; an owner whose read throws is no longer pending. Mail's thread, too short to scroll,
+Whether an owner is pending is its read handle's state (after-layout's
+`layoutRead`), never a flag of the owner's: a read that ran, threw, or was
+dropped by a phase that gave up on a loop leaves it idle, so nothing waits
+on a read that will never run and the owner's next trigger queues again
+(task-1797581097-hmd0wf: a dropped read used to leave the owner's own
+`queued` flag set, and that scroller was never corrected again;
+`nested-owners.test.tsx`). Mail's thread, too short to scroll,
 in the owned exhibit stage: the stage scrolled 430 px for a 228 px unfold the
 thread's owner kept too, and "…" went up 157–219 px whenever both read
 in one pass (`mail-quoted-open-cold`, 3 runs in 10 at 2x; task-1797551499-4s1a4k;
@@ -930,7 +934,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `Core.Root` → `PressedWatch`
     - `Core.Root` → `UnownedScrollWatch`
   - Uses:
-    - `primitives/dom/after-layout.afterLayout`
+    - `primitives/dom/after-layout.layoutRead`
     - `primitives/dom/after-layout.MutationChanges`
     - `primitives/dom/after-layout.watchMutations`
     - `primitives/dom/after-layout.watchPaintedFrames`

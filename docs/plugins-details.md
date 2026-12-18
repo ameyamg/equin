@@ -63215,6 +63215,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/script-var.defineScriptVar`
               - `primitives/dom/after-layout.afterLayout`
               - `primitives/dom/after-layout.AfterLayoutRead`
+              - `primitives/dom/after-layout.layoutRead`
               - `primitives/dom/after-layout.watchMutations`
               - `primitives/dom/element-size.useResizeObserver`
               - `primitives/dom/element-size.useResizeObserverSet`
@@ -66230,7 +66231,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/before-after`
     - **`dom`** — How do I read and drive the real DOM, and where is the one place allowed to do it? — the guarded selection read (dom-selection), element measurement (element-size), on-screen detection (in-view), scroll ownership (auto-scroll), the wasted-scroll bounce (overscroll-hint), reveal-on-activation (scroll-reveal), and copying what an element stands for (copy-source-text).
       - Plugins:
-        - **`after-layout`** — Read layout where the browser already computed it: afterLayout(read) runs `read` once the current frame is styled and laid out, before it paints (a ResizeObserver delivery), batched with every other read of that frame — reads first, then the writes they return, then one React commit (flushSync) — so a layout or style read never forces a synchronous recalc on React's commit path, and a write never sits between two reads. runAsAfterLayout(fn, delivered) lets a ResizeObserver callback join the phase; commitInPhase(update) is its one way to commit before paint — whatever that commit resizes at or above the delivery (which the browser could only deliver a frame late, with a 'ResizeObserver loop' error) is answered in the same phase through the observer's onHeldBack, and its observation restarted at the next frame; observeInPhase(observer, el, onHeldBack?) starts and keeps an observation where the browser can deliver it — at once, or (a target the running delivery can no longer reach) at the next frame — and arms the root trigger with one started outside a phase, so its first callback shares the root's broadcast. A library's own observer (floating-ui's autoUpdate) is kept the same way: the page's ResizeObserver is replaced so its observe() joins the set. element-size and layout-host read through it. watchPaintedFrames(measure, onFrame) hands onFrame every painted frame: measure reads it inside its rendering step, after the step's last ResizeObserver callback (after-layout's writes included), and onFrame gets that value in a task after the paint — never a read of whatever a React commit or timer changed since; its core installer is injected as is by e2e scripts (after-layout/e2e), so the detector and the tests read painted frames one way (auto-scroll's pressed-element watch, its e2e samplers). watchMutations(target, init, onChange) is the one MutationObserver of app code: a delivery only holds its records, and onChange runs once per frame in the after-layout phase with every change since ("overflow" past 2,000 held records), so no subtree watch walks or reads style per delivery (lint no-raw-mutation-observer).
+        - **`after-layout`** — Read layout where the browser already computed it: afterLayout(read) runs `read` once the current frame is styled and laid out, before it paints (a ResizeObserver delivery), batched with every other read of that frame — reads first, then the writes they return, then one React commit (flushSync) — so a layout or style read never forces a synchronous recalc on React's commit path, and a write never sits between two reads. layoutRead(read) is the same read as a handle queued at most once at a time, whose state (queued / writing / idle) the primitive keeps — every exit settles it, a read the loop guard dropped included — so no caller keeps an 'is my read queued' flag that outlives a dropped read. runAsAfterLayout(fn, delivered) lets a ResizeObserver callback join the phase; commitInPhase(update) is its one way to commit before paint — whatever that commit resizes at or above the delivery (which the browser could only deliver a frame late, with a 'ResizeObserver loop' error) is answered in the same phase through the observer's onHeldBack, and its observation restarted at the next frame; observeInPhase(observer, el, onHeldBack?) starts and keeps an observation where the browser can deliver it — at once, or (a target the running delivery can no longer reach) at the next frame — and arms the root trigger with one started outside a phase, so its first callback shares the root's broadcast. A library's own observer (floating-ui's autoUpdate) is kept the same way: the page's ResizeObserver is replaced so its observe() joins the set. element-size and layout-host read through it. watchPaintedFrames(measure, onFrame) hands onFrame every painted frame: measure reads it inside its rendering step, after the step's last ResizeObserver callback (after-layout's writes included), and onFrame gets that value in a task after the paint — never a read of whatever a React commit or timer changed since; its core installer is injected as is by e2e scripts (after-layout/e2e), so the detector and the tests read painted frames one way (auto-scroll's pressed-element watch, its e2e samplers). watchMutations(target, init, onChange) is the one MutationObserver of app code: a delivery only holds its records, and onChange runs once per frame in the after-layout phase with every change since ("overflow" past 2,000 held records), so no subtree watch walks or reads style per delivery (lint no-raw-mutation-observer).
           - Cross-plugin:
             - Imported by: 22 plugins — full list in [`plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md)
               - `primitives` ×16
@@ -66247,10 +66248,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `AfterLayoutRead`
               - `AfterLayoutSubject`
+              - `LayoutRead`
               - `MutationChanges`
             - Exports (values):
               - `afterLayout`
               - `commitInPhase`
+              - `layoutRead`
               - `observeInPhase`
               - `runAsAfterLayout`
               - `watchMutations`
@@ -66260,6 +66263,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PaintedFrames`
               - `PaintedFramesScope`
             - Exports (values): `installPaintedFrames`
+          - Test helpers:
+            - Web: `@plugins/primitives/plugins/dom/plugins/after-layout/web/testing`
+              - `manualPhase` — Under jsdom, queue reads as a browser does and run the phase on demand — this module's own drain (passes, writes after reads, the loop guard and what it drops), not a test's copy of it.
+              - `MAX_PASSES` — Passes one phase may take before it is a loop: each pass's commit may mount readers that queue the next.
         - **`audio-context`** — An AudioContext with one owner of its resume and close: openAudioContext(options?) builds the context and answers an OwnedAudioContext — ctx (an AudioGraphContext: the context typed without resume / suspend / close, for building the graph), requestResume() → running | closed (closed by this owner while the resume was pending — the teardown of a page left before any gesture, never a crash) and close() (once; a second call is a no-op). Any other rejection, an InvalidStateError on a context the owner did not close included, throws an AudioContextError carrying the caller's stack. Its lint rule (no-raw-audio-context) sends every other new AudioContext and raw .resume() promise here.
           - Cross-plugin:
             - Imported by:
@@ -66288,7 +66295,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Core.Root` → `PressedWatch`
               - `Core.Root` → `UnownedScrollWatch`
             - Uses:
-              - `primitives/dom/after-layout.afterLayout`
+              - `primitives/dom/after-layout.layoutRead`
               - `primitives/dom/after-layout.MutationChanges`
               - `primitives/dom/after-layout.watchMutations`
               - `primitives/dom/after-layout.watchPaintedFrames`
@@ -66563,6 +66570,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/after-layout.AfterLayoutRead`
               - `primitives/dom/after-layout.AfterLayoutSubject`
               - `primitives/dom/after-layout.commitInPhase`
+              - `primitives/dom/after-layout.layoutRead`
+              - `primitives/dom/after-layout.LayoutRead`
               - `primitives/dom/after-layout.observeInPhase`
               - `primitives/dom/after-layout.runAsAfterLayout`
               - `primitives/dom/after-layout.watchMutations`

@@ -16,37 +16,17 @@
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AfterLayoutRead } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import { manualPhase } from "@plugins/primitives/plugins/dom/plugins/after-layout/web/testing";
 import { OwnedScrollRoom } from "../scroll-owner";
 
 /**
  * After-layout reads wait for the frame (`frames()`), as in a browser: under
  * jsdom they run at once, where they are queued — inside a scroll event's
- * dispatch, which would hide a read made at the event.
+ * dispatch, which would hide a read made at the event. The module's own
+ * drain, run when the test says.
  */
-const layoutReads: { read: AfterLayoutRead; live: boolean }[] = [];
-vi.mock(
-  "@plugins/primitives/plugins/dom/plugins/after-layout/web",
-  async (load) => ({
-    ...(await load<object>()),
-    afterLayout: (read: AfterLayoutRead) => {
-      const entry = { read, live: true };
-      layoutReads.push(entry);
-      return () => {
-        entry.live = false;
-      };
-    },
-  }),
-);
-
-function runLayoutReads(): void {
-  for (let pass = 0; layoutReads.length > 0; pass++) {
-    if (pass > 20) throw new Error("after-layout reads keep queueing");
-    const batch = layoutReads.splice(0);
-    const writes = batch.flatMap((e) => (e.live ? [e.read()] : []));
-    for (const w of writes) if (typeof w === "function") w();
-  }
-}
+let manual: ReturnType<typeof manualPhase>;
+const runLayoutReads = (): void => manual.runPhase();
 
 class DrivenResizeObserver {
   static all = new Set<DrivenResizeObserver>();
@@ -95,6 +75,7 @@ function markerOffset(): number {
 }
 
 beforeEach(() => {
+  manual = manualPhase();
   vi.stubGlobal("ResizeObserver", DrivenResizeObserver);
   scroller = document.createElement("div");
   top = 0;
@@ -137,7 +118,7 @@ afterEach(() => {
   HTMLElement.prototype.getBoundingClientRect = realRect;
   vi.unstubAllGlobals();
   DrivenResizeObserver.all.clear();
-  layoutReads.length = 0;
+  manual.restore();
   document.body.replaceChildren();
 });
 

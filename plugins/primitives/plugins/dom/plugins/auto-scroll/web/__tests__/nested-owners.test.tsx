@@ -1,40 +1,22 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AfterLayoutRead } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterLayout } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import {
+  manualPhase,
+  MAX_PASSES,
+} from "@plugins/primitives/plugins/dom/plugins/after-layout/web/testing";
 
 /**
  * The after-layout phase as the browser runs it, which jsdom does not (its
  * reads run at once, where they are queued): every read queued for the
  * frame runs in a pass — all its reads, THEN the writes they returned — and
  * a read queued during a pass runs in the next one, still before paint.
- * Two owners reading in one pass read the same layout.
+ * Two owners reading in one pass read the same layout. The module's own
+ * drain, run when the test says (`phase()`).
  */
-let pending: AfterLayoutRead[] = [];
-vi.mock(
-  "@plugins/primitives/plugins/dom/plugins/after-layout/web",
-  async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    afterLayout: (read: AfterLayoutRead) => {
-      let live = true;
-      pending.push(() => (live ? read() : undefined));
-      return () => {
-        live = false;
-      };
-    },
-  }),
-);
-
-/** Runs the frame's phase: pass after pass until nothing is queued. */
-function phase(): void {
-  for (let pass = 0; pending.length > 0; pass++) {
-    if (pass > 20) throw new Error("the phase does not settle");
-    const batch = pending;
-    pending = [];
-    const writes = batch.map((read) => read()).filter((w) => w !== undefined);
-    for (const write of writes) write();
-  }
-}
+let manual: ReturnType<typeof manualPhase>;
+const phase = (): void => manual.runPhase();
 
 const { declareLayoutMotion, OwnedScrollRoom } =
   await import("../scroll-owner");
@@ -91,7 +73,7 @@ function screenTop(el: Element): number {
 }
 
 beforeEach(() => {
-  pending = [];
+  manual = manualPhase();
   outer = document.createElement("div");
   mockScroller(outer);
   outer.dataset.end = String(VIEW);
@@ -111,6 +93,7 @@ afterEach(() => {
   act(() => root.unmount());
   HTMLElement.prototype.getBoundingClientRect = realRect;
   document.body.replaceChildren();
+  manual.restore();
 });
 
 /**
@@ -229,5 +212,69 @@ describe("nested owned scrollers", () => {
     expect(m.button.getBoundingClientRect().top).toBe(100);
     expect(m.thread.scrollTop).toBe(0);
     expect(outer.scrollTop).toBe(50);
+  });
+});
+
+/**
+ * A phase that loops: a read re-queues itself every pass until after-layout
+ * gives up at MAX_PASSES and drops whatever is queued then. `atLast` runs in
+ * the last pass that still runs, so what it queues is dropped.
+ */
+function loopingPhase(atLast: () => void): void {
+  let pass = 0;
+  const loop = (): void => {
+    pass++;
+    if (pass === MAX_PASSES) atLast();
+    afterLayout(loop);
+  };
+  afterLayout(loop);
+  expect(phase).toThrow(/after 50 passes .* dropped/);
+}
+
+describe("an owner whose read a looping phase dropped", () => {
+  // task-1797581097-hmd0wf: the owner kept its own "my read is queued" flag,
+  // which only the read running cleared; a dropped read left it set, and
+  // every later trigger returned early — that scroller was never corrected
+  // again until the page reloaded.
+  it("corrects again at its next trigger (one owner)", async () => {
+    const m = await mountPressed({ spacer: 100, block: 100, outerTop: 100 });
+    const spacer = outer.querySelector<HTMLElement>('[data-y="0"]')!;
+    let motion: { end(): void } | null = null;
+    act(() =>
+      loopingPhase(() => {
+        // Queues the stage's owner only: the spacer is not in the thread.
+        motion = declareLayoutMotion(spacer);
+      }),
+    );
+    act(() => motion!.end());
+    // The next trigger: the block above the pressed button shrinks, the
+    // thread at 0 — the stage's owner keeps it.
+    resize(m, 50);
+    await act(async () => {
+      await Promise.resolve();
+      phase();
+    });
+    expect(m.button.getBoundingClientRect().top).toBe(100);
+    expect(outer.scrollTop).toBe(50);
+  });
+
+  it("corrects again at its next trigger (two nested owners, both dropped)", async () => {
+    const m = await mountPressed({ spacer: 0, block: 100, outerTop: 0 });
+    let motion: { end(): void } | null = null;
+    act(() =>
+      loopingPhase(() => {
+        // Walks up from the block: queues the thread's owner and the stage's.
+        motion = declareLayoutMotion(m.block);
+      }),
+    );
+    act(() => motion!.end());
+    resize(m, 328);
+    await act(async () => {
+      await Promise.resolve();
+      phase();
+    });
+    expect(m.button.getBoundingClientRect().top).toBe(100);
+    expect(m.thread.scrollTop).toBe(228);
+    expect(outer.scrollTop).toBe(0);
   });
 });

@@ -1,4 +1,4 @@
-import { afterLayout, type AfterLayoutRead } from "./after-layout";
+import { layoutRead, type AfterLayoutRead } from "./after-layout";
 
 /**
  * What changed under a watched node since the last run: the records, or
@@ -39,17 +39,18 @@ export function watchMutations(
 ): () => void {
   let held: MutationRecord[] = [];
   let overflowed = false;
-  // A flag, not afterLayout's cancel: under jsdom the read runs at once and
-  // its cancel comes back after it already ran.
-  let queued = false;
-  let cancel = (): void => {};
-  const run: AfterLayoutRead = () => {
-    queued = false;
-    const changes: MutationChanges = overflowed ? "overflow" : held;
-    held = [];
-    overflowed = false;
-    return onChange(changes);
-  };
+  // Queued at most once, by the handle: a read the phase dropped on a loop
+  // leaves it idle, so the next delivery queues again with every record held
+  // since (a flag of our own stayed set and the watch never ran again).
+  const read = layoutRead(
+    () => {
+      const changes: MutationChanges = overflowed ? "overflow" : held;
+      held = [];
+      overflowed = false;
+      return onChange(changes);
+    },
+    () => (target instanceof Element ? target : null),
+  );
   const observer = new MutationObserver((records) => {
     if (!overflowed) {
       if (held.length + records.length > MAX_HELD_RECORDS) {
@@ -59,17 +60,12 @@ export function watchMutations(
         for (const r of records) held.push(r);
       }
     }
-    if (queued) return;
-    queued = true;
-    cancel = afterLayout(run, () =>
-      target instanceof Element ? target : null,
-    );
+    read.queue();
   });
   observer.observe(target, init);
   return () => {
     observer.disconnect();
-    cancel();
-    queued = false;
+    read.cancel();
     held = [];
   };
 }

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import {
-  afterLayout,
+  layoutRead,
   watchMutations,
 } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { useResizeObserverSet } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
@@ -268,7 +268,9 @@ export function useFlowMotion(
     // layout recalc of the whole new subtree inside the click (139 ms of
     // `flowItems` in report-1796753241-dkazgn). After layout it is free, and
     // still before the first paint, so nothing is drawn unrecorded.
-    const cancelRecord = afterLayout(
+    // A handle, so a first record a looping phase dropped is queued again
+    // by the next change instead of leaving the flow unrecorded for good.
+    const recordRead = layoutRead(
       () => {
         if (f.el !== el) return;
         f.items = flowItems(el, f.boxes);
@@ -278,18 +280,25 @@ export function useFlowMotion(
       },
       () => el,
     );
+    recordRead.queue();
     // Once per frame, after layout: the item walk reads computed style and
     // every position, free there; per delivery it forced a recalc each time.
     const stopMutations = watchMutations(
       el,
       { childList: true, subtree: true },
-      (changes) =>
-        changes === "overflow" || changes.some((r) => f.boxes.has(r.target))
+      (changes) => {
+        if (!f.recorded) {
+          recordRead.queue();
+          return undefined;
+        }
+        return changes === "overflow" ||
+          changes.some((r) => f.boxes.has(r.target))
           ? onFlowChange(f)
-          : undefined,
+          : undefined;
+      },
     );
     f.stopMutations = () => {
-      cancelRecord();
+      recordRead.cancel();
       stopMutations();
     };
   });

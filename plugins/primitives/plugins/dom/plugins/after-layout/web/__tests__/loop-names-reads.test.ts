@@ -61,7 +61,7 @@ describe("afterLayout's loop error", () => {
       // Both halves: the element alone (a slot's item box) is the subject of
       // many readers (report-1796430664-d5vkzl), the frame alone of many
       // instances.
-      /after 50 passes.*still queued: row-actions\.tsx:480 queued by .*loop-names-reads\.test\.ts:\d+:\d+\)?$/,
+      /after 50 passes.*still queued, dropped: row-actions\.tsx:480 queued by .*loop-names-reads\.test\.ts:\d+:\d+\)?$/,
     );
   });
 
@@ -72,7 +72,7 @@ describe("afterLayout's loop error", () => {
     }
     queueTheLoop();
     expect(deliverRoot).toThrow(
-      /still queued: .*queueTheLoop.*\(loop-names-reads\.test\.ts:\d+:\d+\)$/,
+      /still queued, dropped: .*queueTheLoop.*\(loop-names-reads\.test\.ts:\d+:\d+\)$/,
     );
   });
 

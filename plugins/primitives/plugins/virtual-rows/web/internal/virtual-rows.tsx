@@ -35,8 +35,8 @@ import {
   type ScrollOwner,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import {
-  afterLayout,
   commitInPhase,
+  layoutRead,
   runAsAfterLayout,
 } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
@@ -1015,17 +1015,15 @@ export function useVirtualRows<T>({
       ...clippingAncestors(scrollEl),
       window,
     ];
-    let pending: (() => void) | null = null;
-    const onMove = () => {
-      if (pending !== null) return;
-      pending = afterLayout(
-        () => {
-          pending = null;
-          latestRefreshSpan.current();
-        },
-        () => scrollEl,
-      );
-    };
+    // Queued at most once by the handle, which a read dropped by a looping
+    // phase leaves idle: the next move queues again.
+    const refresh = layoutRead(
+      () => {
+        latestRefreshSpan.current();
+      },
+      () => scrollEl,
+    );
+    const onMove = () => refresh.queue();
     for (const target of targets)
       target.addEventListener("scroll", onMove, { passive: true });
     window.addEventListener("resize", onMove, { passive: true });
@@ -1033,7 +1031,7 @@ export function useVirtualRows<T>({
       for (const target of targets)
         target.removeEventListener("scroll", onMove);
       window.removeEventListener("resize", onMove);
-      pending?.();
+      refresh.cancel();
     };
   }, [scrollEl, unbounded, latestRefreshSpan]);
   const allItems = virtualizer.getVirtualItems();

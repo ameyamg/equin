@@ -224,6 +224,7 @@ Design: [`research/2026-10-25-global-surface-motion.md`](../../../../../../resea
     - `primitives/css/script-var.defineScriptVar`
     - `primitives/dom/after-layout.afterLayout`
     - `primitives/dom/after-layout.AfterLayoutRead`
+    - `primitives/dom/after-layout.layoutRead`
     - `primitives/dom/after-layout.watchMutations`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/element-size.useResizeObserverSet`

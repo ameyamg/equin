@@ -186,6 +186,8 @@ different need, extend the primitive rather than allowlisting a copy.
     - `primitives/dom/after-layout.AfterLayoutRead`
     - `primitives/dom/after-layout.AfterLayoutSubject`
     - `primitives/dom/after-layout.commitInPhase`
+    - `primitives/dom/after-layout.layoutRead`
+    - `primitives/dom/after-layout.LayoutRead`
     - `primitives/dom/after-layout.observeInPhase`
     - `primitives/dom/after-layout.runAsAfterLayout`
     - `primitives/dom/after-layout.watchMutations`

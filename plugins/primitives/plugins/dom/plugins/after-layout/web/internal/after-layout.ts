@@ -13,7 +13,15 @@ export type AfterLayoutRead = () => void | (() => void);
 
 interface Entry {
   read: AfterLayoutRead;
-  live: boolean;
+  /**
+   * Where the read stands, every exit settled: `queued` until its pass runs
+   * it, `writing` from its read to the end of the write it returned (in the
+   * same pass), then `done`; `cancelled` by its owner; `dropped` when the
+   * phase gave up on a loop ({@link MAX_PASSES}) — never left `queued`, so a
+   * {@link layoutRead} handle never reads as queued for a read that will
+   * never run.
+   */
+  state: EntryState;
   /** What the read is about — the elements it measures — named by the loop
    * error (see {@link AfterLayoutSubject}). */
   about: AfterLayoutSubject | undefined;
@@ -22,6 +30,8 @@ interface Entry {
    * names who queued each read beside what it measures. */
   origin: string | null;
 }
+
+type EntryState = "queued" | "writing" | "done" | "cancelled" | "dropped";
 
 /**
  * The elements a read measures, asked only when a phase loops: the loop error
@@ -39,7 +49,7 @@ export type AfterLayoutSubject = () =>
  * cap means a read keeps re-queueing itself, which would otherwise freeze the
  * frame forever.
  */
-const MAX_PASSES = 50;
+export const MAX_PASSES = 50;
 
 /**
  * The passes before {@link MAX_PASSES} whose queued reads record where they
@@ -189,8 +199,34 @@ interface PassTrace {
  * where they are queued — the synchronous measure a test asserts right after
  * render. Not a fallback: there is no "after layout" in such a document.
  */
-const atOnce =
+let atOnce =
   typeof navigator !== "undefined" && navigator.userAgent.includes("jsdom");
+
+/** Set by {@link manualPhase}: reads queue, and only the test runs them. */
+let manual = false;
+
+/**
+ * Under jsdom, queue reads as a browser does and run the phase on demand —
+ * this module's own drain (passes, writes after reads, the loop guard and
+ * what it drops), not a test's copy of it. For a test whose subject depends
+ * on WHEN its reads run (two owners reading in one pass, a read dropped by a
+ * loop). Returns the phase runner and the restore.
+ */
+export function manualPhase(): { runPhase: () => void; restore: () => void } {
+  const was = atOnce;
+  atOnce = false;
+  manual = true;
+  return {
+    runPhase: () => runAsAfterLayout(noop, [document.documentElement]),
+    restore: () => {
+      atOnce = was;
+      manual = false;
+      // Settled, so a handle that outlives the test queues again.
+      for (const e of pending) if (e.state === "queued") e.state = "cancelled";
+      pending = [];
+    },
+  };
+}
 
 /**
  * Run `read` once the browser has styled and laid out the current frame, and
@@ -219,18 +255,87 @@ export function afterLayout(
     read()?.();
     return noop;
   }
+  const entry = enqueue(read, about, traceStack());
+  return () => {
+    if (entry.state === "queued") entry.state = "cancelled";
+  };
+}
+
+/**
+ * One reader's read, queued at most once at a time: {@link afterLayout} with
+ * the "is my read queued?" bookkeeping kept HERE, where the read's fate is
+ * known — so no caller keeps a flag of its own. A caller's flag outlived a
+ * read the phase dropped on a loop: set when queued, cleared only by the read
+ * running, it stayed set and its owner never queued again (a scroll owner
+ * that never corrected its scroller again, a mutation watch that never
+ * delivered again; task-1797581097-hmd0wf).
+ *
+ * - `queue()` queues the read unless it is queued already (one read per
+ *   pass, however many triggers). Called from the read itself, it queues the
+ *   read again for the next pass.
+ * - `state`: `queued` (it will run), `writing` (it ran and the write it
+ *   returned has not run yet — later in the same pass), else `idle`: never
+ *   queued, ran, cancelled, or dropped by a phase that gave up — every exit
+ *   settles it, so the next `queue()` always queues.
+ * - `cancel()`: a queued read does not run (an effect's cleanup); the handle
+ *   stays usable.
+ */
+export interface LayoutRead {
+  queue(): void;
+  cancel(): void;
+  readonly state: "idle" | "queued" | "writing";
+}
+
+export function layoutRead(
+  read: AfterLayoutRead,
+  about?: AfterLayoutSubject,
+): LayoutRead {
+  let current: Entry | null = null;
+  return {
+    queue() {
+      if (current?.state === "queued") return;
+      if (atOnce) {
+        current = { read, state: "writing", about, origin: null };
+        const entry = current;
+        try {
+          read()?.();
+        } finally {
+          if (entry.state === "writing") entry.state = "done";
+        }
+        return;
+      }
+      current = enqueue(read, about, traceStack());
+    },
+    cancel() {
+      if (current?.state === "queued") current.state = "cancelled";
+    },
+    get state() {
+      const s = current?.state;
+      return s === "queued" || s === "writing" ? s : "idle";
+    },
+  };
+}
+
+/** The stack of a public entry point, taken only while the phase records
+ * where reads were queued (see {@link queuedAt}). */
+function traceStack(): string | undefined | null {
+  return tracing || settleTrace !== null ? new Error().stack : null;
+}
+
+function enqueue(
+  read: AfterLayoutRead,
+  about: AfterLayoutSubject | undefined,
+  stack: string | undefined | null,
+): Entry {
   const entry: Entry = {
     read,
-    live: true,
+    state: "queued",
     about,
-    origin:
-      tracing || settleTrace !== null ? queuedAt(new Error().stack) : null,
+    origin: stack === null ? null : queuedAt(stack),
   };
   pending.push(entry);
   if (!inPhase) schedulePhase();
-  return () => {
-    entry.live = false;
-  };
+  return entry;
 }
 
 /**
@@ -258,7 +363,22 @@ export function runAsAfterLayout(
     inPhase = false;
     phaseDelivered = null;
     snapshot = null;
+    // Reads a throw left queued (the callback's own, or a held-back
+    // response's, before its drain): run at the next frame, never stranded
+    // in a queue no phase is scheduled for — and never in this step, where
+    // a throw each phase would spin microtasks forever.
+    if (pending.length > 0) scheduleStranded();
   }
+}
+
+let strandedFrame = false;
+function scheduleStranded(): void {
+  if (strandedFrame) return;
+  strandedFrame = true;
+  requestAnimationFrame(() => {
+    strandedFrame = false;
+    if (pending.length > 0 && !inPhase) schedulePhase();
+  });
 }
 
 /**
@@ -701,32 +821,56 @@ function drain(): void {
     unobserveNative(trigger, document.documentElement);
     armed = false;
   }
+  // A read's throw neither ends the drain nor strands the reads its pass's
+  // commit queued: every pass runs, then the failures are rethrown together.
+  const errors: unknown[] = [];
   try {
     for (let pass = 0; pending.length > 0; pass++) {
       if (pass >= MAX_PASSES) {
         const looping = pending;
         pending = [];
-        throw new Error(
-          `afterLayout: still queueing reads after ${MAX_PASSES} passes in one frame — a read re-queues itself through the commit it causes; still queued: ${describeOrigins(looping)}`,
+        const named = describeOrigins(looping);
+        // Settled as dropped: a handle reads idle and queues again at its
+        // owner's next trigger, instead of waiting for a read that never runs.
+        for (const e of looping) if (e.state === "queued") e.state = "dropped";
+        errors.unshift(
+          new Error(
+            `afterLayout: still queueing reads after ${MAX_PASSES} passes in one frame — a read re-queues itself through the commit it causes; still queued, dropped: ${named}`,
+          ),
         );
+        break;
       }
       tracing = pass >= MAX_PASSES - TRACED_PASSES;
-      drainPass();
+      errors.push(...drainPass());
     }
   } finally {
     tracing = false;
   }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1)
+    // Headed by the first (the loop error when there is one): a report keeps
+    // the head of a message, and a generic one would name nothing.
+    throw new AggregateError(
+      errors,
+      `${messageOf(errors[0])} (+${errors.length - 1} more thrown in the same phase)`,
+    );
 }
 
-/** Run one batch of the queued reads (see {@link drain}). */
-function drainPass(): void {
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/** Run one batch of the queued reads (see {@link drain}); returns what they
+ * threw. */
+function drainPass(): unknown[] {
   const batch = pending;
   pending = [];
   if (settleTrace !== null)
-    for (const entry of batch) if (entry.live) settleTrace.reads.push(entry);
+    for (const entry of batch)
+      if (entry.state === "queued") settleTrace.reads.push(entry);
   // One reader's throw must not cost every other reader of the frame its
   // measure: each runs on its own, and the failures are rethrown after the
-  // batch has committed — loudly, as an uncaught error naming them all.
+  // drain — loudly, as an uncaught error naming them all.
   const errors: unknown[] = [];
   const attempt = (fn: () => void): void => {
     try {
@@ -736,23 +880,33 @@ function drainPass(): void {
     }
   };
   commitInPhase(() => {
-    const writes: (() => void)[] = [];
+    const writes: [Entry, () => void][] = [];
     for (const entry of batch) {
-      if (!entry.live) continue;
+      if (entry.state !== "queued") continue;
+      entry.state = "writing";
       attempt(() => {
-        const write = entry.read();
-        if (write) writes.push(write);
+        try {
+          const write = entry.read();
+          if (write) writes.push([entry, write]);
+        } finally {
+          if (writes[writes.length - 1]?.[0] !== entry) entry.state = "done";
+        }
       });
     }
-    for (const write of writes) attempt(write);
+    for (const [entry, write] of writes)
+      attempt(() => {
+        try {
+          write();
+        } finally {
+          entry.state = "done";
+        }
+      });
   });
-  if (errors.length === 1) throw errors[0];
-  if (errors.length > 1)
-    throw new AggregateError(errors, "afterLayout: several reads threw");
+  return errors;
 }
 
 /**
- * The caller's frame of a stack taken in {@link afterLayout}: the first line
+ * The caller's frame of a stack taken by {@link traceStack}: the first line
  * past this module's own frames — the hook or effect that queued the read.
  */
 function queuedAt(stack: string | undefined): string {
@@ -760,8 +914,9 @@ function queuedAt(stack: string | undefined): string {
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l.startsWith("at ") || l.includes("@"));
-  // Frame 0 is afterLayout itself; the queuer is the next.
-  const caller = frames[1] ?? frames[0] ?? "unknown";
+  // Frame 0 is traceStack, 1 the public entry point (afterLayout, a
+  // handle's queue); the queuer is the next.
+  const caller = frames[2] ?? frames[1] ?? "unknown";
   // A page's own origin says nothing (the chunk path after it is the build's
   // artifact, which does); a file path keeps only its file name.
   return caller
@@ -810,7 +965,7 @@ function subjectOf(entry: Entry): string | null {
 function describeOrigins(entries: readonly Entry[]): string {
   const counts = new Map<string, number>();
   for (const e of entries) {
-    if (!e.live) continue;
+    if (e.state !== "queued") continue;
     const o = readLabel(e);
     counts.set(o, (counts.get(o) ?? 0) + 1);
   }
@@ -834,6 +989,7 @@ function describeOrigins(entries: readonly Entry[]): string {
  * inside the step.
  */
 function schedulePhase(): void {
+  if (manual) return;
   if (delivery === null) {
     arm();
     return;
@@ -848,7 +1004,7 @@ function schedulePhase(): void {
 }
 
 function arm(): void {
-  if (armed) return;
+  if (armed || manual) return;
   armed = true;
   trigger ??= new ResizeObserver(() =>
     runAsAfterLayout(noop, [document.documentElement]),

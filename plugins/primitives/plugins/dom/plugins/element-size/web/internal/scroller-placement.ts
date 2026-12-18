@@ -1,10 +1,11 @@
 import { useLayoutEffect } from "react";
 import {
-  afterLayout,
+  layoutRead,
   observeInPhase,
   runAsAfterLayout,
   watchMutations,
   type AfterLayoutRead,
+  type LayoutRead,
 } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import {
   useEventCallback,
@@ -89,9 +90,9 @@ interface Tracker {
   watched: Map<Node, () => void>;
   /** The boxes must be collected again before the next measure. */
   stale: boolean;
-  /** A refresh is queued in this frame's after-layout phase. */
-  queued: boolean;
-  cancelQueued: () => void;
+  /** The refresh queued in this frame's after-layout phase, at most once
+   * (the handle knows whether it is queued, a dropped one included). */
+  refreshRead: LayoutRead;
   /** The refresh a resize asks for, at the next frame. */
   nextFrame: { schedule: () => void; cancel: () => void };
 }
@@ -119,8 +120,13 @@ function joinTracker(scroller: Element, region: Region): () => void {
       observed: new Map(),
       watched: new Map(),
       stale: true,
-      queued: false,
-      cancelQueued: () => {},
+      refreshRead: layoutRead(
+        () => {
+          if (trackers.get(made.scroller) !== made) return undefined;
+          return refresh(made);
+        },
+        () => regionElements(made),
+      ),
       nextFrame: {
         schedule: () => {},
         cancel: () => {},
@@ -143,7 +149,7 @@ function joinTracker(scroller: Element, region: Region): () => void {
       owner.stale = true;
       return;
     }
-    owner.cancelQueued();
+    owner.refreshRead.cancel();
     owner.nextFrame.cancel();
     for (const stop of owner.watched.values()) stop();
     for (const release of owner.observed.values()) release();
@@ -162,18 +168,8 @@ function regionElements(tracker: Tracker): Element[] {
 }
 
 function queueRefresh(tracker: Tracker): void {
-  if (tracker.queued) return;
-  tracker.queued = true;
-  // Under jsdom the read runs at once, and the cancel handed back is a no-op.
-  tracker.cancelQueued = afterLayout(
-    () => {
-      tracker.queued = false;
-      tracker.cancelQueued = () => {};
-      if (trackers.get(tracker.scroller) !== tracker) return undefined;
-      return refresh(tracker);
-    },
-    () => regionElements(tracker),
-  );
+  // Under jsdom the read runs at once.
+  tracker.refreshRead.queue();
 }
 
 /** Collect the boxes when stale, then measure every region. */
