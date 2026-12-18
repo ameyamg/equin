@@ -37,6 +37,7 @@ export type SharedPart =
   | "primitives/css/grid"
   | "primitives/css/grow"
   | "primitives/css/grow-relay"
+  | "primitives/css/halo"
   | "primitives/css/inline"
   | "primitives/css/layer"
   | "primitives/css/layout-harness"

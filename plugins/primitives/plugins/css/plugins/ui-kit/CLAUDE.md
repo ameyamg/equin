@@ -161,7 +161,15 @@ around:
    round a row or a section), the cover frame's hairline, the editor token's
    selection ring and the desktop shelf's thumbnails draw it.
 3. **Halo** — a glow around something with no inside (a status dot, a knob, a
-   thin divider): no primitive yet; still vouched (below).
+   thin divider, a round button): `<Halo spread ringClassName="outline-<colour>">`
+   from [`css/halo`](../halo/CLAUDE.md), around the thing. Its padding IS the
+   spread, so the glow is laid out like content and a scroller or neighbour
+   cannot cut it without visibly cutting the thing; the ring is drawn inside
+   that padding. Only the spread is reserved — a blur glow beyond it is light,
+   not a ring, and stays the child's own shadow; a pulse reserves its farthest
+   reach (`pulse`). A ring kept in a stylesheet moves to `outline-color` on the
+   class passed as `ringClassName`. The health report's dot draws it; the
+   other halos are still vouched (below), to be moved onto it.
 
 Floating-panel edges are the other vouched kind left. The vouched rings, by
 shape, are listed in
@@ -879,9 +887,9 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `ui/tokens/chart` ×5
     - `ui/tokens/font-family` ×4
     - `ui/tokens/scrollbar --scrollbar-color`
-  - Imported by: 536 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 537 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×146
-    - `primitives` ×120
+    - `primitives` ×121
     - `conversations` ×55
     - `page` ×27
     - `debug` ×26

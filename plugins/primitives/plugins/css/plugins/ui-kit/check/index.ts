@@ -55,8 +55,8 @@ const check = defineFoldCheck<null, OutsideRingSite[], null>({
       hint:
         "A zero-blur spread box-shadow and an outline at an offset ≥ 0 paint past the border, so a scroller or any " +
         "clipping ancestor cuts them. Draw the ring inside: `box-shadow: inset 0 0 0 Npx <colour>`, or " +
-        "`outline: Npx solid <colour>; outline-offset: -Npx` (or `state-ring` in markup — `<Ring>` from css/ring for a box around other content, drawn over it; a focus ring needs nothing — every focused element gets the base ring). " +
-        "When nothing can clip it (a floating panel, a glow on a free-standing control, a cut-out in the page ground), " +
+        "`outline: Npx solid <colour>; outline-offset: -Npx` (or `state-ring` in markup — `<Ring>` from css/ring for a box around other content, drawn over it; `<Halo>` from css/halo for a glow around something with no inside — a dot, a knob, a line, a round button — its colour then an `outline-color` on the class passed as its ringClassName; a focus ring needs nothing — every focused element gets the base ring). " +
+        "When nothing can clip it (a floating panel, a cut-out in the page ground), " +
         "say so in a CSS comment directly above the declaration that draws it, its text `outside-ring: <why nothing clips it>` — it vouches " +
         "for that one declaration, never the file. A marker with no outside ring under it is stale: delete it.",
     };

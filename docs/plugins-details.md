@@ -62834,6 +62834,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `GrowRelay`
               - `useRequestGrow`
+        - **`halo`** — The halo: <Halo spread> is a glow around something with no inside (a status dot, a knob, a thin line, a round button) that owns the room it is painted in — its spread is the wrapper's own padding, and the ring is drawn inside that wrapper, so a scroller or a neighbour cannot cut the glow without visibly cutting the thing it surrounds.
+          - Web:
+            - Uses: `primitives/css/ui-kit.cn`
+            - Exports (types):
+              - `HaloProps`
+              - `HaloShape`
+              - `HaloSpread`
+            - Exports (values): `Halo`
+          - Cross-plugin:
+            - Imported by: `shell/health-report`
         - **`icon-auto`** — icon-auto slot-icon sizing convention: the icon-auto @utility (em-based, in app.css) plus the no-adhoc-slot-icon-size lint rule.
         - **`inline`** — Inline-level flow layout primitive: <Inline gap> lays out a baseline-aligned inline-flex row for chips/icons that sit inline in a text run. The inline-level sibling of Stack, delegating to Stack.
           - Web:
@@ -64296,9 +64306,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 536 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Imported by: 537 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `apps` ×146
-              - `primitives` ×120
+              - `primitives` ×121
               - `conversations` ×55
               - `page` ×27
               - `debug` ×26
@@ -75234,7 +75244,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `HealthReport.Row` ×26
           - `HealthReport.Cause` ← `infra.health.internet`
         - Contributes: `ActionBar.Lead` → `HealthReportButton`
-        - Uses: 42 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+        - Uses: 43 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `primitives/slot-render` ×7
           - `primitives/collapsible` ×4
           - `network/live/live-state` ×3
@@ -75248,6 +75258,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/action-presentation.PanelActionRow`
           - `primitives/css/center.Center`
           - `primitives/css/fill.Fill`
+          - `primitives/css/halo.Halo`
           - `primitives/css/line.Line`
           - `primitives/css/rigid.rigidClass`
           - `primitives/css/row.Row`

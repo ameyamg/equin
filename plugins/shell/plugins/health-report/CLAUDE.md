@@ -298,7 +298,7 @@ probes, is mounted per page.
     - `HealthReport.Row` ×26
     - `HealthReport.Cause` ← `infra.health.internet`
   - Contributes: `ActionBar.Lead` → `HealthReportButton`
-  - Uses: 42 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 43 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/slot-render` ×7
     - `primitives/collapsible` ×4
     - `network/live/live-state` ×3
@@ -312,6 +312,7 @@ probes, is mounted per page.
     - `primitives/action-presentation.PanelActionRow`
     - `primitives/css/center.Center`
     - `primitives/css/fill.Fill`
+    - `primitives/css/halo.Halo`
     - `primitives/css/line.Line`
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/row.Row`

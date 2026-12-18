@@ -7034,6 +7034,10 @@
       "name": "@equin/plugin-primitives-css-grow-relay",
       "version": "0.0.1",
     },
+    "plugins/primitives/plugins/css/plugins/halo": {
+      "name": "@equin/plugin-primitives-css-halo",
+      "version": "0.0.1",
+    },
     "plugins/primitives/plugins/css/plugins/icon-auto": {
       "name": "@equin/plugin-primitives-css-icon-auto",
       "version": "0.0.1",
@@ -12606,6 +12610,8 @@
     "@equin/plugin-primitives-css-grow": ["@equin/plugin-primitives-css-grow@workspace:plugins/primitives/plugins/css/plugins/grow"],
 
     "@equin/plugin-primitives-css-grow-relay": ["@equin/plugin-primitives-css-grow-relay@workspace:plugins/primitives/plugins/css/plugins/grow-relay"],
+
+    "@equin/plugin-primitives-css-halo": ["@equin/plugin-primitives-css-halo@workspace:plugins/primitives/plugins/css/plugins/halo"],
 
     "@equin/plugin-primitives-css-icon-auto": ["@equin/plugin-primitives-css-icon-auto@workspace:plugins/primitives/plugins/css/plugins/icon-auto"],
 

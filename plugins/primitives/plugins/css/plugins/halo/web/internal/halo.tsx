@@ -1,0 +1,78 @@
+import type { ReactNode } from "react";
+import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import "./halo.css";
+
+/** How far the halo reaches past its child, in px — and so the room the
+ *  wrapper reserves on every side. The spreads the repo's halos use (a
+ *  line's 1px contrast edge … a map dot's 8px accuracy ring, a hint's 14px
+ *  pulse); add one here, with its rule in halo.css, when a halo needs it. */
+export type HaloSpread = 1 | 2 | 3 | 4 | 6 | 8 | 14;
+
+/** The halo's outline: `round` (a dot, a knob, a disc, a pill button —
+ *  `rounded-full`) or `square` (a line, a bar). */
+export type HaloShape = "round" | "square";
+
+export interface HaloProps {
+  /** How far the ring reaches past the child (and the room reserved for it). */
+  spread: HaloSpread;
+  /** `round` (default) or `square`. */
+  shape?: HaloShape;
+  /** The ring's colour: `outline-<colour>` classes with their state variants
+   *  (`group-hover/x:outline-…`) and a transition / animation of that colour
+   *  or the ring's opacity — or a stylesheet's own class setting
+   *  `outline-color`. Nothing else: the ring's geometry is this primitive's. */
+  ringClassName: ClassName;
+  /** The ring pulses: grows from the child's edge out to `spread` and fades,
+   *  over and over (at rest at its full spread under reduced motion). */
+  pulse?: boolean;
+  /** Where the halo sits in its parent (a margin, an alignment, a position):
+   *  the halo's box is what its parent lays out — the child is inside it. */
+  className?: string;
+  /** What the halo surrounds: one element with no inside of its own (a dot,
+   *  a knob, a line, a round button), laid out in flow. */
+  children: ReactNode;
+}
+
+/**
+ * A glow around something with no inside — a status dot, a playhead knob, a
+ * thin divider, a round play button — that owns the room it is painted in.
+ *
+ * The halo is a wrapper around its child whose padding IS the spread: the
+ * glow is laid out like content, so a parent that cuts it (a scroller, an
+ * `overflow: hidden` bar) or a neighbour that covers it does so visibly — the
+ * same way it would cut the child — instead of silently truncating a ring
+ * that overflowed into room the parent gave to someone else. The ring itself
+ * is drawn inside the wrapper (an outline pulled back by the spread on a
+ * click-through layer filling it), from the child's edge to the wrapper's.
+ *
+ * Only the spread is reserved. A blur glow (`0 0 16px …`) is light, not a
+ * ring: keep it as the child's own `shadow-[…]` (a blurred shadow is not an
+ * outside ring); where something cuts it, it fades out there.
+ *
+ * A ring around a box that holds content is `<Ring>` (css/ring); a ring on a
+ * box that IS what is marked is `state-ring` + `outline-<colour>`.
+ */
+export function Halo({
+  spread,
+  shape = "round",
+  ringClassName,
+  pulse = false,
+  className,
+  children,
+}: HaloProps): ReactNode {
+  return (
+    <span
+      className={cn("halo", className)}
+      data-spread={spread}
+      data-shape={shape}
+    >
+      {children}
+      <span
+        aria-hidden
+        className={cn("halo-ring", ringClassName)}
+        data-pulse={pulse ? "" : undefined}
+      />
+    </span>
+  );
+}

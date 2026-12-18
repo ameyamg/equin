@@ -204,7 +204,8 @@ export default function buildRule({
           "drawn inside the box (`state-ring-gap` for a gap before the fill), on the box the user sees — " +
           "a component's own box through a prop, never a wrapper around it. A box AROUND other content " +
           "(a drop target round a row, a frame over an image) draws `<Ring>` (css/ring) as its last " +
-          "child instead, over its children. A class constant is judged " +
+          "child instead, over its children; a glow around something with no inside (a dot, a knob, a " +
+          "thin line) is `<Halo>` (css/halo), which reserves its spread as layout room. A class constant is judged " +
           "on its own: keep a `ring-inset` / `-outline-offset-*` in the same string as its ring. " +
           "Last resort, for a ring nothing can clip: // eslint-disable-next-line ui-kit/no-outside-ring -- <why nothing clips it>.",
         styleRing:
@@ -212,7 +213,8 @@ export default function buildRule({
           "offset ≥ 0 paint past the border, so a scroller or any clipping ancestor cuts them. Draw it " +
           "inside: `inset 0 0 0 Npx <colour>`, or an outline with a negative `outline-offset` (-N, its " +
           "width) — or, in a class, `state-ring` (focus needs nothing: the base ring); a box around other " +
-          "content draws `<Ring>` (css/ring) over its children. " +
+          "content draws `<Ring>` (css/ring) over its children, and a glow around something with no inside " +
+          "(a dot, a knob, a thin line) is `<Halo>` (css/halo). " +
           "For a ring nothing can clip: in a style object, // eslint-disable-next-line ui-kit/no-outside-ring -- <why nothing clips it>; " +
           "in CSS held in a string, a CSS comment whose text is `outside-ring: <why nothing clips it>` directly before the declaration (it vouches for that one declaration).",
         staleMarker:

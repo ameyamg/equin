@@ -1,0 +1,76 @@
+/*
+ * The halo's geometry (<Halo>, halo.tsx). The wrapper reserves the halo's
+ * spread as its own padding, so the room the glow is painted in is the
+ * wrapper's box — a scroller or a neighbour that cuts it cuts the wrapper,
+ * which is laid out like any other content, instead of a ring that overflows
+ * into room someone else owns. The ring is an outline on a layer filling the
+ * wrapper, pulled back inside it by the spread: it starts at the child's edge
+ * and ends at the wrapper's, so it is drawn inside the box that reserved it.
+ *
+ * Colour is not here: the ring layer's `outline-color` comes from the class
+ * the caller passes (`outline-<colour>`, or a stylesheet's own class).
+ *
+ * In the base layer, so a utility the caller passes wins over it: the halo's
+ * placement (`className` — a position, `flex` / `w-full` to fill a cell, a
+ * radius) and the ring's colour (`ringClassName`) beat the defaults here
+ * (inline-flex, shrink-wrapped, relative, round). An unlayered rule would beat
+ * every utility whatever its specificity.
+ */
+@layer base {
+  .halo {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    vertical-align: middle;
+    padding: var(--halo-spread);
+    border-radius: 9999px;
+  }
+
+  .halo[data-shape="square"] {
+    border-radius: 0;
+  }
+
+  .halo[data-spread="1"] { --halo-spread: 1px; }
+  .halo[data-spread="2"] { --halo-spread: 2px; }
+  .halo[data-spread="3"] { --halo-spread: 3px; }
+  .halo[data-spread="4"] { --halo-spread: 4px; }
+  .halo[data-spread="6"] { --halo-spread: 6px; }
+  .halo[data-spread="8"] { --halo-spread: 8px; }
+  .halo[data-spread="14"] { --halo-spread: 14px; }
+
+  .halo-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    outline-style: solid;
+    outline-width: var(--halo-spread);
+    outline-offset: calc(-1 * var(--halo-spread));
+  }
+
+  /*
+   * A pulse grows from the child's edge out to the reserved spread and fades,
+   * so it never leaves the room the wrapper holds. Reduced motion keeps the
+   * ring at rest, at its full spread.
+   */
+  .halo-ring[data-pulse] {
+    animation: halo-pulse 1.6s ease-out infinite;
+  }
+
+  @keyframes halo-pulse {
+    from {
+      outline-width: 0;
+      opacity: 1;
+    }
+    to {
+      outline-width: var(--halo-spread);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .halo-ring[data-pulse] {
+      animation: none;
+    }
+  }
+}

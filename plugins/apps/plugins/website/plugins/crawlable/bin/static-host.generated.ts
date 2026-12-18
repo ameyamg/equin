@@ -201,6 +201,7 @@ export const staticHosts: Record<string, StaticHost> = {
       "primitives/plugins/css/plugins/grid",
       "primitives/plugins/css/plugins/grow",
       "primitives/plugins/css/plugins/grow-relay",
+      "primitives/plugins/css/plugins/halo",
       "primitives/plugins/css/plugins/inline",
       "primitives/plugins/css/plugins/layer",
       "primitives/plugins/css/plugins/line",

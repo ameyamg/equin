@@ -100,6 +100,7 @@ const NOT_A_LAYOUT_MECHANIC: Record<string, string> = {
   placeholder: "muted loading/empty text — a leaf",
   "radio-group": "a form control + its own lint rule",
   ring: "a state mark drawn over a box's content (the over-content ring) — it paints, it arranges no boxes; the no-outside-ring lint names it where rings are written",
+  halo: "a glow drawn around a dot, a knob or a line — it pads its one child by the glow's spread so the glow owns its room, but arranges no boxes; the no-outside-ring lint names it where rings are written",
   radius: "a token standard (corner radius) + its own lint rule",
   resizable:
     "a third-party control (react-resizable-panels: a user-draggable split) in the ui-kit look, used by one surface — its own plugin so the package loads only where it is drawn; the layout it holds is still composed with the advertised primitives",
