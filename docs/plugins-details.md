@@ -29793,8 +29793,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Conversation.PromptTakeover` → `VoiceModeTakeover`
               - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
               - `ConfigV2.WebRegister` "config"
-            - Uses: 44 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
-              - `media/speech` ×8
+            - Uses: 45 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
+              - `media/speech` ×9
               - `primitives/css/ui-kit` ×8
               - `conversations/conversation-view` ×4
               - `primitives/text-editor` ×3
@@ -53577,7 +53577,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
           - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
           - `css:no-hand-built-shape:hover-reveal` — `web/internal/media-player.css` (debt)
-    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. Registers the preferred voice per language (speechVoiceConfig) for Settings → Config.
+    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
       - Web:
         - Contributes: `ConfigV2.WebRegister` "config"
         - Uses:
@@ -53592,6 +53592,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/latest-ref.useLatestRef`
           - `primitives/networking.useOneShotWebSocket`
         - Exports (types):
+          - `PreferredPace`
           - `PreferredVoice`
           - `SpeakingNow`
           - `SpeakSessionState`
@@ -53601,6 +53602,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SpokenSentence`
         - Exports (values):
           - `SpeechSettleAbandonedError`
+          - `usePreferredPace`
           - `usePreferredVoice`
           - `useSpeakSession`
           - `useSpeechSession`
@@ -53622,6 +53624,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SpeechErrorKind`
           - `SpeechHostOpen`
           - `SpeechOpen`
+          - `SpeechPace`
           - `SpeechVoice`
           - `TranscribeClientMessage`
           - `TranscribeEngine`
@@ -53632,11 +53635,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PHONON_EN_DEFAULT_VOICE`
           - `PHONON_EN_ENGINE`
           - `PHONON_EN_MODEL_DEP_ID`
+          - `speakableBreak`
           - `speakableSentences`
           - `SpeakClientMessageSchema`
           - `speakEngine`
           - `SpeakHostMessageSchema`
           - `SPEECH_ENGINES`
+          - `SPEECH_PACES`
           - `SPEECH_PROTOCOL`
           - `SPEECH_PYTHON_DEP_ID`
           - `SPEECH_SAMPLE_RATE`
@@ -53647,6 +53652,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SpeechErrorKindSchema`
           - `SpeechHostOpenSchema`
           - `SpeechOpenSchema`
+          - `speechPace`
+          - `speechPaceLabel`
           - `speechVoice`
           - `speechVoiceConfig`
           - `speechVoicesFor`

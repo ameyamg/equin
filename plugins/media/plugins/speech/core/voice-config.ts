@@ -3,6 +3,7 @@ import {
   enumField,
   type EnumFieldDef,
 } from "@plugins/fields/plugins/enum/plugins/config/core";
+import { speechPaceField } from "./pace-config";
 import { PHONON_EN_DEFAULT_VOICE, SPEECH_VOICES } from "./voices";
 
 const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
@@ -27,13 +28,16 @@ function preferredVoiceField(language: string): EnumFieldDef {
 }
 
 /**
- * The user's preferred voice per language (Settings → Config → Voices): one
- * field per language of the catalogue, keyed by its BCP 47 primary subtag,
- * its options that language's voices. Derived from `SPEECH_VOICES`, so a new
- * voice or language needs no edit here.
+ * How replies are read aloud (Settings → Config): the user's preferred voice
+ * per language — one field per language of the catalogue, keyed by its BCP 47
+ * primary subtag (2–3 letters), its options that language's voices, derived
+ * from `SPEECH_VOICES` so a new voice or language needs no edit here — and
+ * `pace`, the speaking pace of every voice (`speechPaceField`).
  */
-export const speechVoiceConfig = defineConfig({
-  fields: Object.fromEntries(
+const fields: Record<string, EnumFieldDef> & { pace: EnumFieldDef } = {
+  ...Object.fromEntries(
     LANGUAGES.map((language) => [language, preferredVoiceField(language)]),
   ),
-});
+  pace: speechPaceField,
+};
+export const speechVoiceConfig = defineConfig({ fields });

@@ -8,7 +8,7 @@ import { Part } from "@plugins/primitives/plugins/css/plugins/surface-parts/web"
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { transient } from "@plugins/primitives/plugins/kept-state/core";
 import { PHONON_EN_DEFAULT_VOICE, speakableSentences } from "../../core";
-import { useSpeakSession, useSpeechSetup } from "../../web";
+import { usePreferredPace, useSpeakSession, useSpeechSetup } from "../../web";
 
 const SAMPLE = `Sure, I'm looking at the build now. It failed on the type check.
 
@@ -40,8 +40,10 @@ export default function SpeakExhibit() {
   const [lastStop, setLastStop] = useState<string | null>(null);
   const pressedAt = useRef<number | null>(null);
   const streamTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const preferredPace = usePreferredPace();
   const session = useSpeakSession({
     voice: voice.id,
+    pace: preferredPace.kind === "ready" ? preferredPace.pace : 1,
     onStarted(_sentence, inMs) {
       const at = pressedAt.current;
       if (at === null) return;

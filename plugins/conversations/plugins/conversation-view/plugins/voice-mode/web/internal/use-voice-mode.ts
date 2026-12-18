@@ -6,9 +6,11 @@ import {
 } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/assistant-text/web";
 import {
   PHONON_EN_DEFAULT_VOICE,
+  type SpeechPace,
   type SpeechVoice,
 } from "@plugins/media/plugins/speech/core";
 import {
+  usePreferredPace,
   usePreferredVoice,
   useSpeakSession,
   useSpeechSetup,
@@ -61,6 +63,10 @@ export interface OpenQuestion {
 export interface VoiceMode {
   voice: SpeechVoice;
   pickVoice: (id: string) => void;
+  /** The pace replies are played at (the setting; 1 until it is known). */
+  pace: SpeechPace;
+  /** Makes `pace` the setting: heard from the next sentence on. */
+  pickPace: (pace: SpeechPace) => void;
   /** Both engines' setup: the voice's, then the ear's (the first not ready). */
   setup: SpeechSetup;
   /** The voice's own setup and the ear's, for the setup rows. */
@@ -125,8 +131,15 @@ export function useVoiceMode({
     preferred.kind === "ready" ? preferred.voice : PHONON_EN_DEFAULT_VOICE;
   const voiceId = voice.id;
   const speechSetup = useSpeechSetup(voice.engine);
+  // The pace: a setting too. Not known yet → no session opens (as for the
+  // voice), so the stand-in 1 is never heard.
+  const preferredPace = usePreferredPace();
+  const pace = preferredPace.kind === "ready" ? preferredPace.pace : 1;
   const voiceSetup: { setup: SpeechSetup; install: () => void } = {
-    setup: preferred.kind === "ready" ? speechSetup.setup : { kind: "loading" },
+    setup:
+      preferred.kind === "ready" && preferredPace.kind === "ready"
+        ? speechSetup.setup
+        : { kind: "loading" },
     install: speechSetup.install,
   };
   const [said, setSaid] = useState<readonly SaidSentence[]>([]);
@@ -144,6 +157,7 @@ export function useVoiceMode({
 
   const speak = useSpeakSession({
     voice: voiceId,
+    pace,
     onStarted(sentence, inMs) {
       setLostSinceSpoken(false);
       const at = saidAtRef.current.get(sentence.id);
@@ -411,6 +425,12 @@ export function useVoiceMode({
   return {
     voice,
     pickVoice,
+    pace,
+    pickPace: (next) => {
+      if (preferredPace.kind === "ready" && next !== pace) {
+        preferredPace.pick(next);
+      }
+    },
     setup,
     setups: { voice: voiceSetup.setup, ear: listening.setup },
     install,
@@ -436,6 +456,7 @@ function readingMarks(
     text: string;
     playedMs: number;
     durationMs: number | null;
+    pace: number;
   } | null,
 ): { messageId: string; marks: readonly ReadAloudMark[] } | null {
   if (!reading) return null;
@@ -467,7 +488,7 @@ function readingMarks(
   return { messageId: reading.messageId, marks };
 }
 
-/** Speaking rate used while a sentence's length is not known yet (ms per character). */
+/** Speaking rate used while a sentence's length is not known yet (ms per character, at pace 1). */
 const MS_PER_CHAR = 65;
 
 /** The words of the playing sentence heard so far, by the share of it played. */
@@ -475,8 +496,10 @@ export function spokenPart(now: {
   text: string;
   playedMs: number;
   durationMs: number | null;
+  pace: number;
 }): string {
-  const total = now.durationMs ?? now.text.length * MS_PER_CHAR;
+  // Both heard time: at a pace, the estimate shrinks as the audio does.
+  const total = now.durationMs ?? (now.text.length * MS_PER_CHAR) / now.pace;
   const share = total > 0 ? Math.min(1, now.playedMs / total) : 0;
   const words = now.text.split(/\s+/).filter(Boolean);
   return words.slice(0, Math.round(words.length * share)).join(" ");

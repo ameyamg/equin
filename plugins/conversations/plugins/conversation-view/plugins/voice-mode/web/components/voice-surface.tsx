@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import { speechVoicesFor } from "@plugins/media/plugins/speech/core";
+import {
+  SPEECH_PACES,
+  speechPace,
+  speechPaceLabel,
+  speechVoicesFor,
+} from "@plugins/media/plugins/speech/core";
 import type { SpeechSetup } from "@plugins/media/plugins/speech/web";
 import {
   Button,
@@ -296,8 +301,9 @@ const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
 
 /**
  * The voice pill: the voices of the reply's language, by accent, each with
- * its gender (the agent's wording follows it). A pick is the user's setting —
- * it holds across reloads — and the new voice introduces itself.
+ * its gender (the agent's wording follows it), then the pace they are played
+ * at. A pick is the user's setting — it holds across reloads; a new voice
+ * introduces itself, a new pace is heard from the next sentence on.
  */
 function VoicePicker({ mode }: { mode: VoiceMode }) {
   const voices = speechVoicesFor(mode.voice.language);
@@ -308,6 +314,11 @@ function VoicePicker({ mode }: { mode: VoiceMode }) {
         render={<Button variant="outline" aria-label="Voice" tooltip="Voice" />}
       >
         {mode.voice.label}
+        {mode.pace !== 1 && (
+          <Text variant="caption" tone="faint">
+            {speechPaceLabel(mode.pace)}
+          </Text>
+        )}
         <Icon icon={chevronIcon} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
@@ -332,6 +343,18 @@ function VoicePicker({ mode }: { mode: VoiceMode }) {
                 ))}
             </DropdownMenuSection>
           ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuRadioGroup
+          value={String(mode.pace)}
+          onValueChange={(value: string) => mode.pickPace(speechPace(value))}
+        >
+          <DropdownMenuSection label="Pace">
+            {SPEECH_PACES.map((p) => (
+              <DropdownMenuRadioItem key={p} value={String(p)}>
+                {speechPaceLabel(p)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuSection>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

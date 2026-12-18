@@ -203,3 +203,13 @@ function clean(text: string): string | null {
     .trim();
   return /[\p{L}\p{N}]/u.test(said) ? said : null;
 }
+
+/**
+ * How a said piece ends, for the pause after it: a `clause` (it ends on `,`
+ * `;` `:` or a dash — the short first clause `speakableSentences` cuts, so
+ * the voice can start early) runs on after a breath; anything else is a
+ * `sentence` (a heading or list item without a full stop included).
+ */
+export function speakableBreak(said: string): "clause" | "sentence" {
+  return /(?:[,;:]|\s[-–—])\s*$/.test(said) ? "clause" : "sentence";
+}

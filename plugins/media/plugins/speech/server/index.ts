@@ -4,6 +4,6 @@ import { speechVoiceConfig } from "../core";
 
 export default {
   description:
-    "Registers the preferred voice per language (speechVoiceConfig) for Settings → Config.",
+    "Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.",
   contributions: [ConfigV2.Register({ descriptor: speechVoiceConfig })],
 } satisfies ServerPluginDefinition;

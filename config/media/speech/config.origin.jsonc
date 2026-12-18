@@ -1,6 +1,9 @@
-// @hash b3a4ff32ee15
+// @hash 6c32c61f21bc
 {
   // The voice replies in English are read aloud in (voice mode). Also picked from the voice surface's voice menu.
   // Allowed values: "phonon-en-hadley", "phonon-en-everly", "phonon-en-harper", "phonon-en-preston", "phonon-en-trevor", "phonon-en-miles", "phonon-en-bryony", "phonon-en-maeve", "phonon-en-tilly", "phonon-en-reuben", "phonon-en-edwin", "phonon-en-hugh"
-  "en": "phonon-en-reuben"
+  "en": "phonon-en-reuben",
+  // How fast replies are read aloud (voice mode), the voice's pitch kept. Also picked from the voice surface's voice menu.
+  // Allowed values: "0.8", "0.9", "1", "1.1", "1.2", "1.35", "1.5"
+  "pace": "1"
 }

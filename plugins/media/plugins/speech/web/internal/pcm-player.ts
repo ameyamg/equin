@@ -1,4 +1,5 @@
 import type { AudioGraphContext } from "@plugins/primitives/plugins/dom/plugins/audio-context/web";
+import { TimeStretcher } from "./time-stretch";
 
 /**
  * Plays utterances of streamed PCM as they arrive, one after another, and
@@ -6,9 +7,15 @@ import type { AudioGraphContext } from "@plugins/primitives/plugins/dom/plugins/
  * context's clock right behind the one before (sample-exact, gapless), so no
  * worklet and no timer drives playback.
  *
- * - **Gap**: a short silence ({@link PlayerOptions.gapMs}) between two
- *   utterances — the voice does not reliably pause at a full stop (stage 0),
- *   so the pause between sentences is the player's.
+ * - **Pause**: the silence after an utterance is the player's, by how it
+ *   ends ({@link PlayerOptions.pauseMs}: a clause runs on sooner than a
+ *   sentence). The voice's own trailing silence is dropped by the host, and
+ *   it does not reliably pause at a full stop (stage 0).
+ * - **Pace** ({@link PcmPlayer.setPace}): speech is played `pace` times
+ *   faster, its pitch kept (`TimeStretcher`), and the pauses divided alike.
+ *   An utterance keeps the pace it started being heard at; a change re-paces
+ *   every utterance not heard yet, so it is heard from the next one on.
+ *   Every duration the player reports is heard time, at the pace played.
  * - **Stall**: an utterance starts once it has {@link PlayerOptions.prebufferMs}
  *   buffered (or is complete). If it runs dry mid-way (the voice generates
  *   slower than real time: a starved CPU), it waits until it has twice as
@@ -20,8 +27,10 @@ import type { AudioGraphContext } from "@plugins/primitives/plugins/dom/plugins/
  */
 export interface PlayerOptions {
   sampleRate: number;
-  /** Silence between two utterances. */
-  gapMs: number;
+  /** Silence after an utterance, by how it ends (at pace 1). */
+  pauseMs: Readonly<Record<UtteranceBreak, number>>;
+  /** The pace to play at until {@link PcmPlayer.setPace}. */
+  pace: number;
   /** Audio an utterance holds before it starts playing. */
   prebufferMs: number;
   /** Dry for this long with audio still owed: stalled. */
@@ -30,15 +39,22 @@ export interface PlayerOptions {
   onChange: () => void;
   /**
    * An utterance's first frame is scheduled: it is heard in `inMs` (the
-   * gap after the one before it, or a few ms).
+   * pause after the one before it, or a few ms). Once per utterance, even
+   * when a pace change schedules it again.
    */
   onStarted: (id: string, inMs: number) => void;
   /** An utterance played to its end. */
   onPlayed: (id: string) => void;
 }
 
+/** How an utterance ends: a clause runs on after a breath, a sentence after a pause. */
+export type UtteranceBreak = "clause" | "sentence";
+
 export const PLAYER_DEFAULTS = {
-  gapMs: 250,
+  // Measured 2026-12-18 with the host's trailing silence dropped: the voice
+  // leaves ~130 ms of its own before each sentence, so these give ~250 ms
+  // after a clause and ~530 ms between sentences (it was ~1.05 s, both).
+  pauseMs: { clause: 120, sentence: 400 },
   prebufferMs: 160,
   stallMs: 300,
 } as const;
@@ -51,10 +67,12 @@ const LEAD_S = 0.02;
 /** The utterance playing now. */
 export interface PlayerNow {
   id: string;
-  /** How much of it was heard, as of its last finished frame. */
+  /** How much of it was heard, as of its last finished frame (at the pace it plays). */
   playedMs: number;
-  /** Its whole length, once the voice has made all of it. */
+  /** Its whole length as heard, once the voice has made all of it. */
   durationMs: number | null;
+  /** The pace it plays at. */
+  pace: number;
 }
 
 export interface PlayerSnapshot {
@@ -86,16 +104,39 @@ interface Scheduled {
 
 interface Utterance {
   id: string;
-  /** Frames received and not scheduled yet. */
+  brk: UtteranceBreak;
+  /** Every frame the voice made of it, as made (a pace change replays them). */
+  frames: Float32Array<ArrayBuffer>[];
+  /** Frames not fed to the stretcher yet, and their length (as made). */
   pending: Float32Array<ArrayBuffer>[];
   pendingMs: number;
+  /** Set once it is first scheduled: it plays at this one's pace. */
+  stretcher: TimeStretcher | null;
+  /** The stretcher was flushed: everything of it is scheduled. */
+  flushed: boolean;
+  /** What it was first scheduled behind (restored if it is re-paced). */
+  behind: Tail | null;
+  /** `onStarted` was called. */
+  announced: boolean;
   scheduled: Scheduled[];
+  /** Heard ms, of frames that ended. */
   playedMs: number;
-  totalMs: number;
+  /** Heard ms scheduled so far. */
+  outMs: number;
+  /** Made ms (at pace 1). */
+  madeMs: number;
   /** The voice made all of it. */
   complete: boolean;
-  /** Buffered audio it needs before it (re)starts. */
+  /** Buffered audio (as made) it needs before it (re)starts. */
   needMs: number;
+}
+
+/** What the next utterance is scheduled behind. */
+interface Tail {
+  /** Context time the last scheduled audio ends at (or a stop happened). */
+  end: number;
+  /** How the utterance it ends ended: the pause owed after it. */
+  brk: UtteranceBreak;
 }
 
 function started(u: Utterance): boolean {
@@ -103,13 +144,17 @@ function started(u: Utterance): boolean {
 }
 
 function isEmpty(u: Utterance): boolean {
-  return u.complete && u.totalMs === 0;
+  return u.complete && u.madeMs === 0;
+}
+
+function done(u: Utterance): boolean {
+  return u.complete && u.pending.length === 0 && (u.flushed || isEmpty(u));
 }
 
 export class PcmPlayer {
   private readonly queue: Utterance[] = [];
-  /** Context time the last scheduled frame ends at (or a stop happened). */
-  private cursor = Number.NEGATIVE_INFINITY;
+  private tail: Tail = { end: Number.NEGATIVE_INFINITY, brk: "sentence" };
+  private pace: number;
   private stalled = false;
   private stallTimer: ReturnType<typeof setTimeout> | null = null;
   private closed = false;
@@ -117,21 +162,62 @@ export class PcmPlayer {
   constructor(
     private readonly ctx: PlayerContext,
     private readonly opts: PlayerOptions,
-  ) {}
+  ) {
+    this.pace = opts.pace;
+  }
 
-  /** `id` was said: it plays after every utterance said before it. */
-  expect(id: string): void {
+  /**
+   * `id` was said: it plays after every utterance said before it, and
+   * `brk` (how it ends) sets the pause after it.
+   */
+  expect(id: string, brk: UtteranceBreak): void {
     this.queue.push({
       id,
+      brk,
+      frames: [],
       pending: [],
       pendingMs: 0,
+      stretcher: null,
+      flushed: false,
+      behind: null,
+      announced: false,
       scheduled: [],
       playedMs: 0,
-      totalMs: 0,
+      outMs: 0,
+      madeMs: 0,
       complete: false,
       needMs: this.opts.prebufferMs,
     });
     this.settle();
+  }
+
+  /**
+   * Plays at `pace` from the next utterance on: the one being heard keeps
+   * its pace; every one after it — scheduled or not — is played again from
+   * its frames at the new one.
+   */
+  setPace(pace: number): void {
+    if (pace === this.pace) return;
+    this.pace = pace;
+    const now = this.ctx.currentTime;
+    let restored: Tail | null = null;
+    for (const u of this.queue) {
+      const heard =
+        u.playedMs > 0 || u.scheduled.some((s) => s.start <= now + LEAD_S / 2);
+      if (heard || u.stretcher === null) continue;
+      for (const s of u.scheduled) this.silence(s.source);
+      restored ??= u.behind;
+      u.scheduled = [];
+      u.stretcher = null;
+      u.flushed = false;
+      u.behind = null;
+      u.outMs = 0;
+      u.pending = [...u.frames];
+      u.pendingMs = u.madeMs;
+    }
+    if (restored) this.tail = restored;
+    this.pump();
+    this.opts.onChange();
   }
 
   /** A frame of `id`'s audio (s16le samples). */
@@ -141,9 +227,10 @@ export class PcmPlayer {
     const samples = new Float32Array(pcm.length);
     for (let i = 0; i < pcm.length; i++) samples[i] = (pcm[i] ?? 0) / 32768;
     const ms = (samples.length / this.opts.sampleRate) * 1000;
+    u.frames.push(samples);
     u.pending.push(samples);
     u.pendingMs += ms;
-    u.totalMs += ms;
+    u.madeMs += ms;
     this.pump();
   }
 
@@ -160,7 +247,8 @@ export class PcmPlayer {
       now: playing && {
         id: playing.id,
         playedMs: playing.playedMs,
-        durationMs: playing.complete ? playing.totalMs : null,
+        durationMs: playing.flushed ? playing.outMs : null,
+        pace: playing.stretcher?.pace ?? this.pace,
       },
       waiting: this.queue.filter((u) => u !== playing).map((u) => u.id),
       stalled: this.stalled,
@@ -183,7 +271,7 @@ export class PcmPlayer {
       if (cut === null && heard > 0) cut = { id: u.id, playedMs: heard };
       else dropped.push(u.id);
     }
-    this.cursor = now;
+    this.tail = { end: now, brk: "sentence" };
     this.setStalled(false);
     this.opts.onChange();
     return { cut, dropped };
@@ -217,35 +305,49 @@ export class PcmPlayer {
       this.queue.shift();
       this.opts.onPlayed(head.id);
     }
-    for (const u of this.queue) {
+    // Over a copy: scheduling an utterance can finish it (splice it out).
+    for (const u of [...this.queue]) {
+      if (isEmpty(u)) continue;
+      const owed = u.pending.length > 0 || (u.complete && !u.flushed);
       const playingOn = u.scheduled.length > 0;
-      if (
-        u.pending.length > 0 &&
-        (u.complete || playingOn || u.pendingMs >= u.needMs)
-      ) {
+      if (owed && (u.complete || playingOn || u.pendingMs >= u.needMs)) {
         this.schedule(u);
       }
       // A later utterance waits for this one to be wholly scheduled.
-      if (!u.complete || u.pending.length > 0) break;
+      if (!done(u)) break;
     }
     this.settle();
   }
 
   private schedule(u: Utterance): void {
     const now = this.ctx.currentTime;
-    const first = u.scheduled.length === 0 && u.playedMs === 0;
+    const first = u.stretcher === null;
     let at: number;
     if (first) {
-      // Behind the utterance before it, after the gap.
-      at = Math.max(this.cursor + this.opts.gapMs / 1000, now + LEAD_S);
-    } else if (this.cursor < now + LEAD_S / 2) {
+      // Behind the utterance before it, after its pause.
+      const pauseS = this.opts.pauseMs[this.tail.brk] / 1000 / this.pace;
+      at = Math.max(this.tail.end + pauseS, now + LEAD_S);
+      u.behind = this.tail;
+      u.stretcher = new TimeStretcher(this.pace, this.opts.sampleRate);
+    } else if (u.scheduled.length === 0 && this.tail.end < now + LEAD_S / 2) {
       // Ran dry mid-utterance: resume now.
       at = now + LEAD_S;
     } else {
-      at = this.cursor;
+      at = this.tail.end;
     }
-    if (first) this.opts.onStarted(u.id, Math.max(0, (at - now) * 1000));
-    for (const samples of u.pending.splice(0)) {
+    const stretcher = u.stretcher!;
+    const out = u.pending.splice(0).map((frame) => stretcher.push(frame));
+    u.pendingMs = 0;
+    if (u.complete) {
+      out.push(stretcher.flush());
+      u.flushed = true;
+    }
+    if (first && !u.announced) {
+      u.announced = true;
+      this.opts.onStarted(u.id, Math.max(0, (at - now) * 1000));
+    }
+    for (const samples of out) {
+      if (samples.length === 0) continue;
       const buffer = this.ctx.createBuffer(
         1,
         samples.length,
@@ -260,12 +362,19 @@ export class PcmPlayer {
       source.onended = () => this.ended(u, entry);
       source.start(at);
       u.scheduled.push(entry);
+      u.outMs += ms;
       at += ms / 1000;
     }
-    u.pendingMs = 0;
-    this.cursor = at;
+    this.tail = { end: at, brk: u.brk };
+    if (u.flushed && u.scheduled.length === 0) this.finish(u);
     this.setStalled(false);
     this.opts.onChange();
+  }
+
+  /** Everything of `u` was heard. */
+  private finish(u: Utterance): void {
+    this.queue.splice(this.queue.indexOf(u), 1);
+    this.opts.onPlayed(u.id);
   }
 
   private ended(u: Utterance, entry: Scheduled): void {
@@ -274,9 +383,8 @@ export class PcmPlayer {
     if (i < 0 || this.closed) return;
     u.scheduled.splice(i, 1);
     u.playedMs += entry.ms;
-    if (u.complete && u.scheduled.length === 0 && u.pending.length === 0) {
-      this.queue.splice(this.queue.indexOf(u), 1);
-      this.opts.onPlayed(u.id);
+    if (done(u) && u.scheduled.length === 0) {
+      this.finish(u);
     } else if (u.scheduled.length === 0) {
       // Dry mid-utterance: wait for more next time.
       u.needMs = Math.min(

@@ -80,11 +80,12 @@ describe("speech voices", () => {
 });
 
 describe("the preferred-voice setting", () => {
-  it("has one field per language the catalogue speaks, its options that language's voices", () => {
+  it("has one field per language the catalogue speaks, its options that language's voices, and the pace", () => {
     const languages = [...new Set(SPEECH_VOICES.map((v) => v.language))];
     expect(Object.keys(speechVoiceConfig.fields).sort()).toEqual(
-      languages.sort(),
+      [...languages, "pace"].sort(),
     );
+    expect(speechVoiceConfig.fields.pace.defaultValue).toBe("1");
     for (const language of languages) {
       const field = speechVoiceConfig.fields[language]!;
       expect(field.options.map((o) => o.value)).toEqual(

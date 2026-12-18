@@ -47,4 +47,6 @@ export {
 } from "./voices";
 export type { SpeechVoice } from "./voices";
 export { speechVoiceConfig } from "./voice-config";
-export { speakableSentences } from "./speakable";
+export { speakableBreak, speakableSentences } from "./speakable";
+export { SPEECH_PACES, speechPace, speechPaceLabel } from "./pace-config";
+export type { SpeechPace } from "./pace-config";

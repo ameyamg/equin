@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { speakableSentences } from "./speakable";
+import { speakableBreak, speakableSentences } from "./speakable";
 
 const all = (md: string) => speakableSentences(md, { closed: true });
 const sofar = (md: string) => speakableSentences(md, { closed: false });
@@ -117,5 +117,19 @@ describe("speakableSentences", () => {
       const part = sofar(text.slice(0, n));
       expect(part).toEqual(whole.slice(0, part.length));
     }
+  });
+});
+
+describe("speakableBreak", () => {
+  it("tells the short first clause from a sentence", () => {
+    const [first, second] = all(
+      "I looked at the build log, and the failure is a missing migration.",
+    );
+    expect(first).toBe("I looked at the build log,");
+    expect(speakableBreak(first!)).toBe("clause");
+    expect(speakableBreak(second!)).toBe("sentence");
+    expect(speakableBreak("Not a full stop either —")).toBe("clause");
+    expect(speakableBreak("What I found")).toBe("sentence");
+    expect(speakableBreak("Should I push it?")).toBe("sentence");
   });
 });

@@ -92,12 +92,16 @@ afterEach(() => {
 function mount() {
   const played: string[] = [];
   const hook = renderHook(
-    () =>
+    ({ pace }: { pace: number }) =>
       useSpeakSession({
         voice: "phonon-en-reuben",
+        pace,
         onPlayed: (s) => played.push(s.text),
       }),
-    { wrapper: transportWrapper(testTransport()) },
+    {
+      wrapper: transportWrapper(testTransport()),
+      initialProps: { pace: 1 },
+    },
   );
   return { hook, played };
 }
@@ -169,6 +173,7 @@ describe("useSpeakSession", () => {
       text: "Sure, I'm on it.",
       playedMs: 0,
       durationMs: 160,
+      pace: 1,
     });
     expect(state.kind === "ready" && state.waiting).toEqual([
       { id: b, text: "It failed." },
@@ -292,5 +297,37 @@ describe("useSpeakSession", () => {
       error: "needs-setup",
       message: "Phonon is not set up.",
     });
+  });
+
+  it("a new pace is heard from the next sentence on, and positions are heard time", () => {
+    const { hook } = mount();
+    const { ws, audio } = ready(hook);
+    let a = "";
+    let b = "";
+    act(() => {
+      a = hook.result.current.say("The first one.");
+      b = hook.result.current.say("The second one.");
+    });
+    act(() => {
+      ws.json({ t: "started", id: a });
+      for (let i = 0; i < 5; i++) ws.audio(frame(80, RATE));
+      ws.json({ t: "spoken", id: a });
+      ws.json({ t: "started", id: b });
+      for (let i = 0; i < 6; i++) ws.audio(frame(80, RATE));
+      ws.json({ t: "spoken", id: b });
+    });
+    act(() => audio.advance(100));
+    hook.rerender({ pace: 1.5 });
+    // a plays on at its pace…
+    const state = hook.result.current.state;
+    expect(state.kind === "ready" && state.now).toMatchObject({
+      id: a,
+      durationMs: 400,
+    });
+    // …and b, heard next, at the new one: 480 ms of voice in 320 ms.
+    act(() => audio.advance(400 + 250));
+    const next = hook.result.current.state;
+    expect(next.kind === "ready" && next.now?.id).toBe(b);
+    expect(next.kind === "ready" && next.now?.durationMs).toBeCloseTo(320, 0);
   });
 });

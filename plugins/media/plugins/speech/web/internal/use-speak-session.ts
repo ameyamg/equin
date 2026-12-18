@@ -9,6 +9,7 @@ import {
   SPEECH_PROTOCOL,
   SPEECH_WS_PATH,
   SpeakHostMessageSchema,
+  speakableBreak,
   speechVoice,
   voiceEngine,
   type SpeakClientMessage,
@@ -25,10 +26,16 @@ export interface SpokenSentence {
 
 /** The sentence playing now, and how far. */
 export interface SpeakingNow extends SpokenSentence {
-  /** How much of it was heard (updated as each ~80 ms frame ends). */
+  /**
+   * How much of it was heard (updated as each ~80 ms frame ends), in heard
+   * time at the pace it plays: map it to the text by its ratio to
+   * `durationMs`, never by a rate of speech.
+   */
   playedMs: number;
-  /** Its whole length, once the voice has made all of it. */
+  /** Its whole length as heard, once the voice has made all of it and it is scheduled. */
   durationMs: number | null;
+  /** The pace it plays at (a sentence keeps the pace it started at). */
+  pace: number;
 }
 
 /** Where one speak session is. */
@@ -97,10 +104,14 @@ const OPEN = new Set<SpeakSessionState["kind"]>([
  * connected before `start()`. One-shot like dictation: a lost socket is an
  * error, never a silent new session.
  *
- * Switching voice is a new session (`voice` is read by `start()`).
+ * Switching voice is a new session (`voice` is read by `start()`). `pace`
+ * (`SPEECH_PACES`; 1 is the voice's own) is not: a change is heard from the
+ * next sentence on.
  */
 export function useSpeakSession(opts: {
   voice: string;
+  /** How much faster than its own the voice is played, its pitch kept. */
+  pace: number;
   /**
    * A sentence starts playing: heard in `inMs` (the pause after the
    * sentence before it, or a few ms when nothing was playing).
@@ -253,6 +264,7 @@ export function useSpeakSession(opts: {
     const player = new PcmPlayer(audio.ctx, {
       sampleRate,
       ...PLAYER_DEFAULTS,
+      pace: optsRef.current.pace,
       onChange: publish,
       onStarted: (id, inMs) => {
         const text = textsRef.current.get(id);
@@ -266,7 +278,9 @@ export function useSpeakSession(opts: {
       },
     });
     playerRef.current = player;
-    for (const id of unplayedRef.current.splice(0)) player.expect(id);
+    for (const id of unplayedRef.current.splice(0)) {
+      player.expect(id, speakableBreak(textsRef.current.get(id) ?? ""));
+    }
     if (kindRef.current === "starting" || kindRef.current === "warming") {
       setPhase({ kind: "ready" });
     }
@@ -278,6 +292,11 @@ export function useSpeakSession(opts: {
     },
     [],
   );
+
+  // A new pace is heard from the next sentence on.
+  useEffect(() => {
+    playerRef.current?.setPace(opts.pace);
+  }, [opts.pace]);
 
   function start(): void {
     if (OPEN.has(kindRef.current)) return;
@@ -304,7 +323,7 @@ export function useSpeakSession(opts: {
     const id = `s${++nextIdRef.current}`;
     textsRef.current.set(id, text);
     send({ t: "say", id, text });
-    if (playerRef.current) playerRef.current.expect(id);
+    if (playerRef.current) playerRef.current.expect(id, speakableBreak(text));
     else unplayedRef.current.push(id);
     publish();
     return id;

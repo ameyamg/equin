@@ -173,20 +173,50 @@ count of what it said.
 
 ## Playback: `useSpeakSession`
 
-`useSpeakSession({ voice, onStarted?, onPlayed? })` → `{ state, start, say,
-stop, end }`. `start()` in the user's gesture; `say(text)` → id, allowed from
-`start()` on (queued until the socket opens); `stop()` → `{ cut: { id, text,
-playedMs } | null, dropped }` (what was heard, synchronously) and the session
-stays open; `end()` says the rest, then goes idle. State: `idle` · `starting`
-· `warming` · `ready` / `ending` `{ now: { id, text, playedMs, durationMs |
-null } | null, waiting, stalled }` · `error`.
+`useSpeakSession({ voice, pace, onStarted?, onPlayed? })` → `{ state, start,
+say, stop, end }`. `start()` in the user's gesture; `say(text)` → id, allowed
+from `start()` on (queued until the socket opens); `stop()` → `{ cut: { id,
+text, playedMs } | null, dropped }` (what was heard, synchronously) and the
+session stays open; `end()` says the rest, then goes idle. State: `idle` ·
+`starting` · `warming` · `ready` / `ending` `{ now: { id, text, playedMs,
+durationMs | null } | null, waiting, stalled }` · `error`. **`playedMs` and
+`durationMs` are heard time, at the pace the sentence plays**: map a position
+to the text by their ratio, never by a rate of speech.
 
 The player (`web/internal/pcm-player.ts`) schedules each frame on the audio
-clock right behind the one before (no worklet, no timer), leaves 250 ms
-between sentences (Phonon does not reliably pause at a full stop; an
-ellipsis or a dash it does), starts a sentence once 160 ms is buffered,
-and on running dry mid-sentence waits for twice as much before playing on.
-`stalled` turns true after 300 ms dry with a sentence still owed.
+clock right behind the one before (no worklet, no timer), starts a sentence
+once 160 ms is buffered, and on running dry mid-sentence waits for twice as
+much before playing on. `stalled` turns true after 300 ms dry with a sentence
+still owed.
+
+## Pace
+
+Measured 2026-12-18 (`research/2026-12-18-media-voice-pace.md`): the voices
+speak at 232–278 wpm while speaking, but were heard at 159–174 wpm — a
+third of what was heard was silence, ~1.05 s between every two sentences:
+Phonon raises its end-of-speech flag ~0.4 s late and makes 3–5 more 80 ms
+frames (0.7 s of digital silence), then the player added 250 ms. The model
+has no pace control of its own (none in `generate()`; resampling the voice
+prompt's latents moved the rate by noise only). So, at each cause:
+
+- **The host drops the trailing silence** (`engines/phonon.py`
+  `without_trailing_silence`: a frame under −55 dBFS RMS is held until a
+  voiced one follows, dropped at the end; a voiced frame is never delayed).
+- **The pause is the player's, by how the sentence ends**
+  (`speakableBreak(text)`: `clause` 120 ms — the short first clause — or
+  `sentence` 400 ms; with the voice's own ~130 ms lead-in, ~0.25 / ~0.53 s).
+  At pace 1 that is 196–223 wpm as heard (Reuben 173 → 212).
+- **A pace setting** (`speechVoiceConfig.pace`, `SPEECH_PACES` 0.8–1.5, default 1;
+  Settings → Config and the voice surface's voice menu; `usePreferredPace()`):
+  the page plays speech `pace` times faster through WSOLA
+  (`web/internal/time-stretch.ts`: 21 ms Hann windows half-overlapped, each
+  nudged ±5 ms to line up with the last — the pitch is kept, nothing is
+  resampled; identity at 1) and divides the pauses by it. It costs a few ms
+  of page CPU per 80 ms frame, only off pace 1, and no first-audio latency
+  (its ~30 ms lookahead is inside the 160 ms prebuffer). Past 1.5× syllables
+  blur, hence the cap. A sentence keeps the pace it started being heard at;
+  a change re-plays every sentence not heard yet from its frames
+  (`PcmPlayer.setPace`), since the host generates far ahead of playback.
 
 ## Checking the host by hand
 
@@ -210,7 +240,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
 
 ## Plugin reference
 
-- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. Registers the preferred voice per language (speechVoiceConfig) for Settings → Config.
+- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
 - Web:
   - Contributes: `ConfigV2.WebRegister` "config"
   - Uses:
@@ -225,6 +255,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `primitives/latest-ref.useLatestRef`
     - `primitives/networking.useOneShotWebSocket`
   - Exports (types):
+    - `PreferredPace`
     - `PreferredVoice`
     - `SpeakingNow`
     - `SpeakSessionState`
@@ -234,6 +265,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `SpokenSentence`
   - Exports (values):
     - `SpeechSettleAbandonedError`
+    - `usePreferredPace`
     - `usePreferredVoice`
     - `useSpeakSession`
     - `useSpeechSession`
@@ -255,6 +287,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `SpeechErrorKind`
     - `SpeechHostOpen`
     - `SpeechOpen`
+    - `SpeechPace`
     - `SpeechVoice`
     - `TranscribeClientMessage`
     - `TranscribeEngine`
@@ -265,11 +298,13 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `PHONON_EN_DEFAULT_VOICE`
     - `PHONON_EN_ENGINE`
     - `PHONON_EN_MODEL_DEP_ID`
+    - `speakableBreak`
     - `speakableSentences`
     - `SpeakClientMessageSchema`
     - `speakEngine`
     - `SpeakHostMessageSchema`
     - `SPEECH_ENGINES`
+    - `SPEECH_PACES`
     - `SPEECH_PROTOCOL`
     - `SPEECH_PYTHON_DEP_ID`
     - `SPEECH_SAMPLE_RATE`
@@ -280,6 +315,8 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `SpeechErrorKindSchema`
     - `SpeechHostOpenSchema`
     - `SpeechOpenSchema`
+    - `speechPace`
+    - `speechPaceLabel`
     - `speechVoice`
     - `speechVoiceConfig`
     - `speechVoicesFor`
