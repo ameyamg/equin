@@ -265,9 +265,11 @@ export async function foldFilesCached<C extends FoldContext, F>(
     contextText,
     String(limits.inlineLimit),
   );
+  const parentOf = new Map<TreeNode, DirNode>();
   const keyOf = (node: TreeNode): string => {
     if (node.kind === "file")
       return (node.key = recordKey(base, node.rel, repo.blobOf(node.rel)));
+    for (const m of node.members) parentOf.set(m, node);
     return (node.key = recordKey(base, node.path, ...node.members.map(keyOf)));
   };
   keyOf(root);
@@ -300,8 +302,15 @@ export async function foldFilesCached<C extends FoldContext, F>(
   // a value under a whole one is read only when a sibling is edited, so it
   // can go unread past the reclaim's window). Each is folded again as if it
   // had missed, which writes its value back; another pass of the loop then
-  // runs with it, so a gap costs its own subtree, never a cold fold.
+  // runs with it, so a gap costs its own subtree, never a cold fold. Its
+  // ancestors are forced with it: the lookup is top-down, so a node under an
+  // ancestor whose record still hits would never be reached, and the pass
+  // would find the same gap again, forever.
   const forced = new Set<TreeNode>();
+  const force = (node: TreeNode): void => {
+    for (let n: TreeNode | undefined = node; n; n = parentOf.get(n))
+      forced.add(n);
+  };
 
   for (;;) {
     const refs = new Map<TreeNode, ValueRef>();
@@ -362,13 +371,17 @@ export async function foldFilesCached<C extends FoldContext, F>(
       for (const m of dir.members) {
         const ref = refs.get(m);
         if (ref === undefined) continue;
-        need.set(ref, [...(need.get(ref) ?? []), m]);
+        // Appended in place: most of a check's files fold to one value (no
+        // finding), so this list grows to the whole selection — copying it
+        // per member was quadratic, seconds of one held thread on a cold pass.
+        const holders = need.get(ref);
+        if (holders) holders.push(m);
+        else need.set(ref, [m]);
       }
     }
     const lostMembers = await readBodies(need.keys());
     if (lostMembers.size > 0) {
-      for (const ref of lostMembers)
-        for (const m of need.get(ref)!) forced.add(m);
+      for (const ref of lostMembers) for (const m of need.get(ref)!) force(m);
       continue;
     }
     for (const dir of missedDirs) {
@@ -411,7 +424,7 @@ export async function foldFilesCached<C extends FoldContext, F>(
       pending = below;
     }
     if (lostNodes.length > 0) {
-      for (const node of lostNodes) forced.add(node);
+      for (const node of lostNodes) force(node);
       continue;
     }
 

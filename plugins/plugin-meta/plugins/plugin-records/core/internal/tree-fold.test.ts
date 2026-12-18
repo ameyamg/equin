@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { RepoSnapshot } from "@plugins/framework/plugins/tooling/core";
 import { asAppPath } from "@plugins/infra/plugins/host-fs/plugins/user-path/core";
-import { gitBlobId } from "./keys";
+import { gitBlobId, recordKey } from "./keys";
 import { NO_OUTSIDE_FILES } from "./module-graph";
 import { createMemoryRecordStore, type RecordStore } from "./store";
 import { foldFilesCached, type FileFold, type FoldLimits } from "./tree-fold";
@@ -341,5 +341,46 @@ describe("foldFilesCached", () => {
     const { value } = await run(reclaimed, files, undefined, SMALL);
     expect(value).toBe((await run(createMemoryRecordStore(), files)).value);
     expect(gone.size).toBe(0);
+  });
+  test("a value under a list reclaimed, with nothing edited on its path, is folded again once", async () => {
+    const files = fixture();
+    const inner = counting(createMemoryRecordStore());
+    await run(inner, files, undefined, SMALL);
+    // A whole value a list names: the answer reads it on every pass, through
+    // ancestors whose node records all still hit.
+    const listed = new Set(
+      inner
+        .written()
+        .filter(([, v]) => v.startsWith("+"))
+        .flatMap(([, v]) => v.slice(1).split(" "))
+        .map((ref) => recordKey("fold-value", ref)),
+    );
+    const victim = inner
+      .written()
+      .find(([k, v]) => v.startsWith("=") && listed.has(k));
+    expect(victim).toBeDefined();
+    const gone = new Set([victim![0]]);
+    let reads = 0;
+    const reclaimed: RecordStore = {
+      ...inner,
+      environment: inner.environment,
+      getMany: async (t, keys) => {
+        // Before the fix the pass looked for the same gap forever.
+        if (++reads > 100)
+          throw new Error("the fold keeps looking for a value");
+        const got = await inner.getMany(t, keys);
+        for (const k of gone) got.delete(k);
+        return got;
+      },
+      putMany: (t, e) => {
+        for (const [k] of e) gone.delete(k);
+        inner.putMany(t, e);
+      },
+      flush: () => inner.flush(),
+    };
+    const { value, scanned } = await run(reclaimed, files, undefined, SMALL);
+    expect(value).toBe((await run(createMemoryRecordStore(), files)).value);
+    expect(gone.size).toBe(0);
+    expect(scanned.length).toBeLessThanOrEqual(1);
   });
 });
