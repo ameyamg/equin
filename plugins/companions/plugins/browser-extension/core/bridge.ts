@@ -82,6 +82,9 @@ export const PopupTraceEventSchema = z.object({
     "rejection",
     "close-call",
     "reload-call",
+    // This popup was opened by the worker after a self-update reload closed
+    // the one the person opened (or the worker's refused attempt before it).
+    "reopened",
     "set-height",
   ]),
   detail: z.string(),

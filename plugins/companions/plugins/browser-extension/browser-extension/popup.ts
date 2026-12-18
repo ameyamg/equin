@@ -38,6 +38,7 @@ import { measureTab } from "./measure";
 import { readMobileView } from "./mobile-view";
 import type { MobileViewCommand } from "../core/mobile-view";
 import { reloadIfStale } from "./self-update";
+import { takeReopenOutcome } from "./reopen";
 import {
   record,
   startPopupTrace,
@@ -144,6 +145,12 @@ window.addEventListener("message", (event) => {
 // After the bridge: a stale manifest reloads the extension (closing this
 // popup) — once per build, decided here alone.
 reloadIfStale();
+
+// A popup the worker opened after that reload says so in its trace (as does
+// one that follows an attempt Chrome refused).
+void takeReopenOutcome().then((outcome) => {
+  if (outcome !== null) record("reopened", outcome);
+});
 
 /**
  * The tab the popup is about. Opened from the toolbar the popup is no tab, so

@@ -139,6 +139,9 @@ export interface ChromeApi {
     setBadgeBackgroundColor(opts: { color: string }): Promise<void>;
     setBadgeTextColor?(opts: { color: string }): Promise<void>;
     setTitle(opts: { title: string }): Promise<void>;
+    /** Open the toolbar popup, as a click on the button does. Rejects when
+     *  no browser window has focus. */
+    openPopup(): Promise<void>;
   };
   commands?: {
     onCommand: ChromeEvent<(command: string, tab?: ChromeTab) => void>;

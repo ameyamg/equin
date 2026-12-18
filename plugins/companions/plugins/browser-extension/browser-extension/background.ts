@@ -59,6 +59,7 @@ import {
 import { measureTab } from "./measure";
 import { sizeWindow } from "./window-size";
 import { installMobileView } from "./mobile-view";
+import { reopenIfAsked } from "./reopen";
 import { wallNow } from "@plugins/packages/plugins/deadline/core";
 
 /** The running session's facts, beside its state. */
@@ -601,3 +602,7 @@ void serial(async () => {
     new Error("The recording was interrupted: Chrome stopped the recorder."),
   );
 });
+
+// A popup that reloaded the extension to update it (`self-update.ts`) was
+// closed by that reload: open it again.
+void reopenIfAsked();

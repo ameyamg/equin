@@ -9,18 +9,24 @@
  * when the served digest differed from the popup's; on 2026-11-29 it did so
  * with the shell current on disk and in Chrome, closing the popup at open.)
  *
+ * The reload closes the popup the person just opened, so the popup first asks
+ * for it to be opened again (`reopen.ts`): the worker the reload starts opens
+ * it. One click still shows one popup, on the new build.
+ *
  * Asked once per (loaded manifest, build) pair: if reloading does not bring
  * the manifest on disk in (an extension loaded from another folder), asking
  * again would close the popup on every open.
  */
 import { chrome, runsThisBuild, SHELL_BUILD } from "./chrome-api";
 import { record } from "./popup-trace";
+import { askReopen } from "./reopen";
 
 /** The last pair a reload was asked for, `<loaded manifest>→<build>`. */
 const ATTEMPT_KEY = "equin.self-update.attempt";
 
 /** Reload the extension when Chrome runs an older manifest than this build's
- *  (it closes the popup; the next open runs the whole new shell). */
+ *  (it closes the popup; the reloaded worker opens it again, on the whole new
+ *  shell). */
 export function reloadIfStale(): void {
   if (runsThisBuild()) return;
   const loaded = chrome.runtime.getManifest().version_name ?? "(none)";
@@ -34,5 +40,8 @@ export function reloadIfStale(): void {
     "reload-call",
     `stale manifest ${loaded.slice(0, 12)} → build ${SHELL_BUILD.slice(0, 12)}`,
   );
-  chrome.runtime.reload();
+  // The reload whatever became of the request: a popup left stale is worse
+  // than one the person opens again (a failed request still surfaces, as the
+  // trace's rejection).
+  void askReopen().finally(() => chrome.runtime.reload());
 }

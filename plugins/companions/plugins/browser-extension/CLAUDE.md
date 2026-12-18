@@ -60,7 +60,7 @@ Chrome closes a popup on its own (focus loss, an extension reload) and the
 page inside dies before it can log why. So the shell traces each popup's
 lifecycle (`browser-extension/popup-trace.ts`: open, frame load, hello,
 heights, focus / blur with `hasFocus`, visibility, pagehide, errors, close
-and reload calls) into the extension origin's own `localStorage`,
+and reload calls, a reopen after a reload) into the extension origin's own `localStorage`,
 synchronously, and the next popup hands it to the page (`lastPopupTrace`,
 capability `trace`), which logs one line on the `browser-extension` channel
 (`web/internal/shell-update.tsx`). A popup that closed on open is explained
@@ -189,6 +189,17 @@ stamp it (Chrome's raw `sendMessage` is not in the typed API), and a receiver
 refuses another build's message in words before its schema reads it.
 `errorText` never hands the panel zod's raw issue list.
 `e2e/build-skew-probe.ts` loads one build and writes the next over it on disk.
+
+**The reload closes the popup, so the worker opens it again.** Before it
+reloads, the popup leaves a request in `chrome.storage.local`
+(`browser-extension/reopen.ts`); the worker the reload starts takes it and
+calls `chrome.action.openPopup()` (a request older than 10 s, or another
+build's, is dropped: the worker restarts often and must not open a popup
+nobody asked for). One click shows one popup, ~300 ms later than usual. The
+reopened popup's trace carries a `reopened` event (or Chrome's refusal, when
+no window had focus). Without this the first click after every build that
+changed the shell showed nothing (8 times in 18 days before 2026-12-18).
+`e2e/reload-reopen-probe.ts` runs the real reload.
 
 The backend serves `browser-extension.shell` (the digest) from a watch on the
 digest file, for Settings; the panel only logs a served digest other than its
