@@ -5,8 +5,22 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/sticky/web";
 import { PIN_HEAD_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { FoldMotion, type FoldMotionProps } from "./collapsible";
+import { FoldSwap, type FoldSwapProps } from "./fold-swap";
 
-export interface PinnedFoldProps extends Omit<FoldMotionProps, "children"> {
+/**
+ * The body folds away under the head (a `FoldMotion`), or — given `closed`,
+ * what stands for it folded (a folded message's files row) — swaps with it
+ * on one clock (a `FoldSwap`).
+ */
+type PinnedBody =
+  | (Omit<FoldMotionProps, "children"> & { closed?: undefined })
+  | (Omit<FoldSwapProps, "children" | "closed"> & {
+      closed: NonNullable<ReactNode> | null;
+    });
+
+export type PinnedFoldProps = PinnedBody & PinnedFoldOwn;
+
+interface PinnedFoldOwn {
   /**
    * The line the body hangs from (a message's header, an open row): pinned
    * to the scroller's edge while the body is open — its body scrolling under
@@ -36,17 +50,31 @@ export interface PinnedFoldProps extends Omit<FoldMotionProps, "children"> {
  * where it is about to pin. On a scroller not owned yet, the old hold hangs
  * from it (rollout, `startFold`'s `unownedHold`, task-1797374169-4kx109).
  */
-export function PinnedFold({
-  head,
-  pin,
-  open,
-  onClosed,
-  children,
-  ...fold
-}: PinnedFoldProps): ReactNode {
+export function PinnedFold(props: PinnedFoldProps): ReactNode {
+  const { head, pin, open, onClosed } = props;
   // Pinned while open, and until the fold-away has run.
   const [pinned, setPinned] = useState(open);
   if (open && !pinned) setPinned(true);
+  const closedRan = () => {
+    setPinned(false);
+    onClosed?.();
+  };
+  let body: ReactNode;
+  if (props.closed === undefined) {
+    const { head: _h, pin: _p, onClosed: _c, children, ...fold } = props;
+    body = (
+      <FoldMotion {...fold} onClosed={closedRan}>
+        {children}
+      </FoldMotion>
+    );
+  } else {
+    const { head: _h, pin: _p, onClosed: _c, children, ...swap } = props;
+    body = (
+      <FoldSwap {...swap} onClosed={closedRan}>
+        {children}
+      </FoldSwap>
+    );
+  }
   return (
     <>
       {/* Marked pinned or not: a press on a folded head partly above the
@@ -55,16 +83,7 @@ export function PinnedFold({
       <Sticky {...pin} active={pinned} {...{ [PIN_HEAD_ATTR]: "" }}>
         {head}
       </Sticky>
-      <FoldMotion
-        {...fold}
-        open={open}
-        onClosed={() => {
-          setPinned(false);
-          onClosed?.();
-        }}
-      >
-        {children}
-      </FoldMotion>
+      {body}
     </>
   );
 }

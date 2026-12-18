@@ -52,10 +52,10 @@ check's report to lint time; a gate it does not follow (another component, a
 derived local, an early `if (!open) return`) is the fold check's. A
 conditional INSIDE the trigger (a chevron or label swap on the element
 spreading the trigger bag, or `CollapsibleTrigger`) is the trigger's own
-chrome and passes. A summary/full swap is two folds
-(`<FoldMotion {...contentProps}>` + `<FoldMotion open={!open}>`); a one-way
-inline "+N more" in a wrapping chip row is not a disclosure and stays a plain
-slice.
+chrome and passes. A summary/full swap is ONE `FoldSwap`
+(`<FoldSwap {...contentProps} closed={summary}>{full}</FoldSwap>`, below),
+never two folds; a one-way inline "+N more" in a wrapping chip row is not a
+disclosure and stays a plain slice.
 
 **The limit every guard shares**: a toggle on a plain boolean (`useState`)
 that reports its state nowhere — no trigger bag, no `aria-expanded` — is
@@ -329,7 +329,7 @@ text block: folded, its first lines are still the textarea; no remount, so the
 caret and undo history survive a toggle). Closed, the clamp's overflow is
 `hidden`, not `clip`, so a caret moving below it scrolls the preview. Without
 `peek`, closed content is folded away and unmounted; a summary/full swap of
-two different contents is still two folds. The fold check sees a peek like any
+two different contents is a `FoldSwap` (below). The fold check sees a peek like any
 fold (mounted closed, it sees the flip).
 
 Whether the content is taller than its peek is measured (its own boxes'
@@ -357,11 +357,65 @@ shrank first and the "…" under it rose up to 110 px in a thread too short to
 scroll — nothing for the scroll owner to scroll by
 (report-1797546289-kp5nv1). Now one frame of the whole body, peeked at the
 line its document reports the history starts at (`InlineFrame fit line`), so
-"…" only unfolds what is already laid out. Two folds that swap DIFFERENT
-contents still run on two clocks (an unfold starts gentler than a fold-away),
-so their sum can dip for a frame or two: the code block's summary row, the
-website contact card's form → sent, Mail's header preview line → addresses and
-its folded files row.
+"…" only unfolds what is already laid out.
+
+## A swap of two contents: `FoldSwap`
+
+`<FoldSwap {...contentProps} closed={summary}>{full}</FoldSwap>` shows one of
+two DIFFERENT contents in one place — a summary row ↔ the code, a teaser
+button ↔ the form it grows into, a preview line ↔ the addresses, a form →
+"sent". **One box, one clock**: in the flipping commit the box is locked at
+the outgoing content's height (min- and max-height, so a flex parent cannot
+size it either), the outgoing side is laid over the incoming one (absolute,
+from the box's top) and the incoming one starts transparent; the next frame
+(`startFold`, as every fold) reads the incoming content's own height and
+tweens the lock there, the two fades on the same timing; at the end the lock
+goes and the outgoing side is unmounted. So the layout moves monotonically
+from one height to the other and never gets shorter than both on the way.
+
+It replaced two folds side by side (`<FoldMotion open={!open}>` +
+`<FoldMotion {...contentProps}>`), which ran on two clocks: an unfold starts
+gentler than a fold-away, so their sum dipped for a frame or two, and an
+incoming content that sizes itself late (a fitted frame, 0 px until its
+document reports) made it dip by the whole outgoing height. With the scroller
+at 0 the scroll owner has nothing to scroll by, so what the reader pressed
+below the pair moved (report-1797546289-kp5nv1; task-1797562584-w9plzd:
+`anchor-invariant.ts`' `swap-*` cases on the `collapsible/fold-swaps`
+exhibit, red at −0.7 to −5.4 px with two folds). `collapsible/no-fold-pair`
+refuses two folds side by side on different open states (a guard: `Compensates
+for:` `FoldMotion` takes any `open`, so a pair can still be written across
+components), and `kind="state"` exists only on `FoldSwap`, so the usual mark
+of a swapped-in state is a type error on a `FoldMotion`.
+
+- **Not known yet is held, not read as 0.** Content that sizes itself late
+  says so with `element-size`'s `SIZE_PENDING_ATTR` (a fitted `InlineFrame`
+  carries it until its document reports): while the incoming side holds one,
+  the box stays at the outgoing height with nothing fading, and the tween
+  starts once the size is known — heard by the incoming side's size or by
+  the mark going (a frame reporting 0 changes no size), under reduced motion
+  too. Only a LAID-OUT pending box holds: one under a nested closed fold
+  (`display: none`) reports nothing until shown (the fit reporter posts no
+  height while its viewport has no width — that 0 was read as a size and the
+  warmed swap shrank to nothing first). Late growth after the start restarts
+  the tween and its fades from the frame they are at, as an unfold follows
+  its content.
+- **Its props** are `FoldMotion`'s bag (`open`, `warm`, `fold`: spread
+  `contentProps`) plus `closed`, `kind`, `onOpened` / `onClosed`. The region's
+  id and role go on the open content's box, so the trigger's `aria-controls`
+  names the full content. The trigger may sit inside the closed side (the
+  code block's summary row, the contact card's "Get in touch").
+- **A `PinnedFold` takes `closed`** too: Mail's message body swaps with its
+  folded files row under the pinned header.
+- `closed={null}` is a plain unfold, for a site whose loading branch swaps
+  and whose loaded branch must keep the same fold instance (the Flashcards
+  deck card).
+- At rest only the shown side is mounted (the open one also while `warm`);
+  the leaving side draws what it last drew shown, so an owner may drop it in
+  the swapping commit.
+
+Sites: the code block (`page/code-block`), the website contact card (button
+↔ form, form → sent), Mail's message (preview line ↔ addresses, body ↔ files
+row) and the Flashcards deck card.
 
 ## A head pinned over its fold: `PinnedFold`
 
@@ -402,11 +456,12 @@ background.
   rendered, under the `hidden` attribute, so a robot reads its text. React 19
   writes `hidden` only as a boolean (`hidden=""`, never `until-found`); the
   snapshot is hidden whole anyway, so the text is what counts.
-- **…unless the fold swaps states, not content** (`FoldMotion kind="state"`):
-  a form and the confirmation that replaces it once sent, say. A closed state
-  does not exist yet — "Message sent" before anything was — so a static render
-  leaves it out, as a live page does. The default, `"disclosure"`, is content
-  a reader opens.
+- **…unless a swap swaps states, not content** (`FoldSwap kind="state"`):
+  a form and the confirmation that replaces it once sent, say. The state the
+  flow is not in does not exist yet — "Message sent" before anything was — so
+  a static render leaves it out, as a live page does. The default,
+  `"disclosure"`, writes the hidden open content, hidden. A swap's closed side
+  is never written while open.
 
 The clock costs no frame — its callback runs before the very next paint — so a
 fold that starts late is waiting on the commit's own work. Measure before
@@ -426,22 +481,15 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
 
 - Description: Accessible collapsible primitive with controlled/uncontrolled support and a built-in chevron indicator. Compound components for standard layouts; useCollapsible hook for custom triggers.
 - Web:
-  - Uses:
+  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/dom/auto-scroll` ×6
+    - `primitives/dom/element-size` ×4
+    - `primitives/css/sticky` ×2
+    - `primitives/css/ui-kit` ×2
+    - `primitives/kept-state` ×2
     - `primitives/css/motion.prefersReducedMotion`
-    - `primitives/css/sticky.Sticky`
-    - `primitives/css/sticky.StickyProps`
-    - `primitives/css/ui-kit.cn`
-    - `primitives/css/ui-kit.SingleLineProvider`
-    - `primitives/dom/auto-scroll.declareLayoutMotion`
-    - `primitives/dom/auto-scroll.findScrollParent`
-    - `primitives/dom/auto-scroll.holdScrollRoom`
-    - `primitives/dom/auto-scroll.PIN_HEAD_ATTR`
-    - `primitives/dom/auto-scroll.ScrollParentUnknownError`
-    - `primitives/dom/auto-scroll.ScrollRoomHold`
-    - `primitives/dom/element-size.useResizeObserver`
-    - `primitives/dom/element-size.useResizeObserverSet`
-    - `primitives/kept-state.defineKept`
-    - `primitives/kept-state.useKept`
+    - `primitives/dom/after-layout.watchMutations`
+    - `primitives/dom/box-presence.generatesBox`
     - `primitives/latest-ref.useLatestRef`
     - `ui/icons.Icon`
   - Exports (types):
@@ -457,6 +505,7 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `CollapsibleWarmHandlers`
     - `ExpandAllButtonProps`
     - `FoldMotionProps`
+    - `FoldSwapProps`
     - `FoldToken`
     - `PinnedFoldProps`
     - `UnanimatedDisclosureCause`
@@ -474,6 +523,7 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
     - `CollapsibleTrigger`
     - `ExpandAllButton`
     - `FoldMotion`
+    - `FoldSwap`
     - `PinnedFold`
     - `startFold`
     - `unanimatedDisclosureSink`

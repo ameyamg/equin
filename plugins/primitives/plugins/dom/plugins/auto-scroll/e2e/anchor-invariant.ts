@@ -168,6 +168,7 @@ interface Case {
 
 const MAIL = "mail/thread";
 const STAGE = "row-fold/scroller-folds";
+const SWAPS = "collapsible/fold-swaps";
 const WINDOW = "virtual-rows/owned-window";
 const DV = "data-view/owned-list";
 const PAGE = "pages/long-page";
@@ -251,6 +252,26 @@ const CASES: Case[] = [
     press: showQuoted("msg-4"),
     dwellMs: 300,
   },
+  // A swap of two different contents of one shape, its toggle under it, in
+  // a scroller with nothing to scroll by (`collapsible/fold-swaps`): the
+  // toggle stays only if the swap never makes the layout shorter on the
+  // way. Red while a swap was two folds on two clocks (an unfold starts
+  // gentler than a fold-away; a fitted frame is 0 px until its document
+  // reports), task-1797562584-w9plzd.
+  ...(["swap-line", "swap-frame"] as const).flatMap((stage): Case[] => {
+    const at = {
+      exhibit: SWAPS,
+      scroller: `[data-stage="${stage}"]`,
+      scrollTo: "top" as const,
+      press: `[data-press="${stage}"]`,
+    };
+    return [
+      { name: `${stage}-open`, ...at },
+      // Pressed after resting on it: the full content warmed first.
+      { name: `${stage}-open-warm`, ...at, dwellMs: 300 },
+      { name: `${stage}-close`, ...at, before: [at.press] },
+    ];
+  }),
   {
     name: "section-end",
     exhibit: STAGE,

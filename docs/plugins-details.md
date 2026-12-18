@@ -10988,12 +10988,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `Pane.Register` "mail-attachment"
               - `mail-attachment.actions` "renderer-tabs" → `MailAttachmentTabs`
-            - Uses: 59 symbols — full list in [`plugins/apps/plugins/mail/plugins/reader/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/reader/REFERENCE.md)
+            - Uses: 60 symbols — full list in [`plugins/apps/plugins/mail/plugins/reader/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/reader/REFERENCE.md)
               - `primitives/pane` ×7
               - `network/live/live-state` ×5
               - `primitives/file-viewer` ×5
+              - `primitives/collapsible` ×4
               - `primitives/css/ui-kit` ×4
-              - `primitives/collapsible` ×3
               - `primitives/css/spacing` ×3
               - `infra/endpoints` ×2
               - `primitives/css/rigid` ×2
@@ -62141,22 +62141,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `yDocFromLexical`
     - **`collapsible`** — Accessible collapsible primitive with controlled/uncontrolled support and a built-in chevron indicator. Compound components for standard layouts; useCollapsible hook for custom triggers.
       - Web:
-        - Uses:
+        - Uses: 21 symbols — full list in [`plugins/primitives/plugins/collapsible/REFERENCE.md`](../plugins/primitives/plugins/collapsible/REFERENCE.md)
+          - `primitives/dom/auto-scroll` ×6
+          - `primitives/dom/element-size` ×4
+          - `primitives/css/sticky` ×2
+          - `primitives/css/ui-kit` ×2
+          - `primitives/kept-state` ×2
           - `primitives/css/motion.prefersReducedMotion`
-          - `primitives/css/sticky.Sticky`
-          - `primitives/css/sticky.StickyProps`
-          - `primitives/css/ui-kit.cn`
-          - `primitives/css/ui-kit.SingleLineProvider`
-          - `primitives/dom/auto-scroll.declareLayoutMotion`
-          - `primitives/dom/auto-scroll.findScrollParent`
-          - `primitives/dom/auto-scroll.holdScrollRoom`
-          - `primitives/dom/auto-scroll.PIN_HEAD_ATTR`
-          - `primitives/dom/auto-scroll.ScrollParentUnknownError`
-          - `primitives/dom/auto-scroll.ScrollRoomHold`
-          - `primitives/dom/element-size.useResizeObserver`
-          - `primitives/dom/element-size.useResizeObserverSet`
-          - `primitives/kept-state.defineKept`
-          - `primitives/kept-state.useKept`
+          - `primitives/dom/after-layout.watchMutations`
+          - `primitives/dom/box-presence.generatesBox`
           - `primitives/latest-ref.useLatestRef`
           - `ui/icons.Icon`
         - Exports (types):
@@ -62172,6 +62165,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CollapsibleWarmHandlers`
           - `ExpandAllButtonProps`
           - `FoldMotionProps`
+          - `FoldSwapProps`
           - `FoldToken`
           - `PinnedFoldProps`
           - `UnanimatedDisclosureCause`
@@ -62189,6 +62183,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CollapsibleTrigger`
           - `ExpandAllButton`
           - `FoldMotion`
+          - `FoldSwap`
           - `PinnedFold`
           - `startFold`
           - `unanimatedDisclosureSink`
@@ -66253,8 +66248,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Plugins:
         - **`after-layout`** — Read layout where the browser already computed it: afterLayout(read) runs `read` once the current frame is styled and laid out, before it paints (a ResizeObserver delivery), batched with every other read of that frame — reads first, then the writes they return, then one React commit (flushSync) — so a layout or style read never forces a synchronous recalc on React's commit path, and a write never sits between two reads. runAsAfterLayout(fn, delivered) lets a ResizeObserver callback join the phase; commitInPhase(update) is its one way to commit before paint — whatever that commit resizes at or above the delivery (which the browser could only deliver a frame late, with a 'ResizeObserver loop' error) is answered in the same phase through the observer's onHeldBack, and its observation restarted at the next frame; observeInPhase(observer, el, onHeldBack?) starts and keeps an observation where the browser can deliver it — at once, or (a target the running delivery can no longer reach) at the next frame — and arms the root trigger with one started outside a phase, so its first callback shares the root's broadcast. A library's own observer (floating-ui's autoUpdate) is kept the same way: the page's ResizeObserver is replaced so its observe() joins the set. element-size and layout-host read through it. watchPaintedFrames(measure, onFrame) hands onFrame every painted frame: measure reads it inside its rendering step, after the step's last ResizeObserver callback (after-layout's writes included), and onFrame gets that value in a task after the paint — never a read of whatever a React commit or timer changed since; its core installer is injected as is by e2e scripts (after-layout/e2e), so the detector and the tests read painted frames one way (auto-scroll's pressed-element watch, its e2e samplers). watchMutations(target, init, onChange) is the one MutationObserver of app code: a delivery only holds its records, and onChange runs once per frame in the after-layout phase with every change since ("overflow" past 2,000 held records), so no subtree watch walks or reads style per delivery (lint no-raw-mutation-observer).
           - Cross-plugin:
-            - Imported by: 21 plugins — full list in [`plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md)
-              - `primitives` ×15
+            - Imported by: 22 plugins — full list in [`plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md)
+              - `primitives` ×16
               - `reorder` ×2
               - `apps/pages/page-tree`
               - `hints`
@@ -66489,6 +66484,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `hints`
               - `primitives/adaptive-bar`
+              - `primitives/collapsible`
               - `primitives/css/layout-harness`
               - `primitives/css/ui-kit`
               - `primitives/dom/auto-scroll`
@@ -66598,7 +66594,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Exemptions:
             - Exempts itself from: `element-fullscreen/no-raw-request-fullscreen` — `web/internal/fullscreen-support.ts` (sanctioned)
             - Exempted by: `primitives/dom/element-fullscreen` (0 debt)
-        - **`element-size`** — Element-size ResizeObserver idiom as a primitive: useElementSize(select) reactively measures an element's layout size, projected by select onto what the caller reads and committed only when that projection changes (callback ref; the observer's own border-box size, so a transform never freezes a wrong value; its first delivery shares the after-layout root's broadcast, so the commit it makes may change layout at any depth), useResizeObserver(target, onResize, {debounce, deps}) is the substrate (its observed set re-resolved through target whenever an observed element is detached or its parent's child list changes, so a getter naming DOM the caller does not own never keeps watching a replaced box), useResizeObserverSet(onResize) observes a changing set of elements (windowed rows) through one observer, and useScrollerPlacement(region, scroller, onMove, content) runs onMove whenever a box deciding where region sits in scroller resizes or is replaced — every region of one scroller sharing one observer over the union of their boxes — initial measure after layout and before paint (dom/after-layout: no forced recalc on the commit path), resize callbacks debounced into the next frame's after-layout phase (never its animation callbacks, which run before its style/layout), every observation started through after-layout's observeInPhase and every commit made through its commitInPhase (an observation is never held back into a 'ResizeObserver loop', and what a commit inside a delivery resizes above it is answered in the same phase), auto cleanup. The single sanctioned home for the hand-rolled ResizeObserver-for-size idiom. layoutWidthPx(el) / layoutHeightPx(el) / clientWidthPx(el) / inlineInsetPx(el) read a box's layout width, height, padding-box width (less a scrollbar) and horizontal padding+border, fractional and untransformed — the widths a measure reads; its lint rule no-rounded-width-in-measure refuses offsetWidth / clientWidth in a useResizeObserver / useResizeObserverSet callback or an afterLayout read (each rounds its box on its own, so a fit decision summing them can flip every pass).
+        - **`element-size`** — Element-size ResizeObserver idiom as a primitive: useElementSize(select) reactively measures an element's layout size, projected by select onto what the caller reads and committed only when that projection changes (callback ref; the observer's own border-box size, so a transform never freezes a wrong value; its first delivery shares the after-layout root's broadcast, so the commit it makes may change layout at any depth), useResizeObserver(target, onResize, {debounce, deps}) is the substrate (its observed set re-resolved through target whenever an observed element is detached or its parent's child list changes, so a getter naming DOM the caller does not own never keeps watching a replaced box), useResizeObserverSet(onResize) observes a changing set of elements (windowed rows) through one observer, and useScrollerPlacement(region, scroller, onMove, content) runs onMove whenever a box deciding where region sits in scroller resizes or is replaced — every region of one scroller sharing one observer over the union of their boxes — initial measure after layout and before paint (dom/after-layout: no forced recalc on the commit path), resize callbacks debounced into the next frame's after-layout phase (never its animation callbacks, which run before its style/layout), every observation started through after-layout's observeInPhase and every commit made through its commitInPhase (an observation is never held back into a 'ResizeObserver loop', and what a commit inside a delivery resizes above it is answered in the same phase), auto cleanup. The single sanctioned home for the hand-rolled ResizeObserver-for-size idiom. layoutWidthPx(el) / layoutHeightPx(el) / clientWidthPx(el) / inlineInsetPx(el) read a box's layout width, height, padding-box width (less a scrollbar) and horizontal padding+border, fractional and untransformed — the widths a measure reads; SIZE_PENDING_ATTR / pendingSizesIn(el): a box that sizes itself late (a fitted InlineFrame before its document reports) marks itself pending, so what moves layout towards it holds instead of reading 0; its lint rule no-rounded-width-in-measure refuses offsetWidth / clientWidth in a useResizeObserver / useResizeObserverSet callback or an afterLayout read (each rounds its box on its own, so a fit decision summing them can flip every pass).
           - Web:
             - Uses:
               - `primitives/dom/after-layout.afterLayout`
@@ -66619,13 +66615,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `layoutHeightPx`
               - `layoutWidthPx`
               - `lengthPx`
+              - `pendingSizesIn`
+              - `SIZE_PENDING_ATTR`
               - `useElementSize`
               - `useResizeObserver`
               - `useResizeObserverSet`
               - `useScrollerPlacement`
           - Cross-plugin:
-            - Imported by: 57 plugins — full list in [`plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md)
-              - `primitives` ×29
+            - Imported by: 58 plugins — full list in [`plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md)
+              - `primitives` ×30
               - `apps` ×18
               - `shell` ×2
               - `active-data/go`
@@ -67462,6 +67460,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/endpoints.useAssetSrc`
               - `infra/launcher/gateway-port.usePagePort`
               - `primitives/dom/auto-scroll/reader-input.announceFrameInput`
+              - `primitives/dom/element-size.SIZE_PENDING_ATTR`
               - `primitives/latest-ref.useLatestRef`
               - `primitives/networking.useTransport`
               - `primitives/ui-context.PickableFrame`

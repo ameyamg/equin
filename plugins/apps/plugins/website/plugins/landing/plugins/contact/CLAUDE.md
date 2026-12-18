@@ -13,10 +13,11 @@ Prototype `proto-1788797350-gqju`, variant `contact: expand`.
   or keyboard focus just past the full stop, placed outside the text's box so
   it takes no room at rest (`mail-address.tsx`). The address itself is the
   shell's `CONTACT_EMAIL` (`shell/core/site.ts`).
-- **"Get in touch" grows the card into the form, in place** — the button folds
-  away as the form folds in (two `FoldMotion`s from `primitives/collapsible`,
-  so only the card's bottom edge moves; no bespoke height animation). Once the
-  form has settled (`FoldMotion`'s `onOpened`) the page scrolls just enough to
+- **"Get in touch" grows the card into the form, in place** — the button swaps
+  with the form (one `FoldSwap` from `primitives/collapsible`: one height
+  tween, so only the card's bottom edge moves, and only one way; no bespoke
+  height animation), and the form with its "sent" note the same way
+  (`kind="state"`). Once the form has settled (`onOpened`) the page scrolls just enough to
   bring Send into view (`revealElement`, `block: "nearest"`).
 - **The form** (`contact-reach.tsx`): a message and an email, Cancel and Send.
   Send is enabled only for a message and a valid address — the server's own

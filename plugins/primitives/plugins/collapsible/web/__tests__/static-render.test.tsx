@@ -7,6 +7,7 @@ import {
   CollapsibleTrigger,
   FoldMotion,
 } from "../internal/collapsible";
+import { FoldSwap } from "../internal/fold-swap";
 
 // vitest runs each file in its own module registry, so this declaration — once
 // per process, by design — reaches no other suite.
@@ -43,19 +44,42 @@ describe("a closed collapsible in a static render", () => {
     expect(open).not.toContain("hidden");
   });
 
-  it("a closed state fold is left out, as live; an open one is written", () => {
+  it("a swap writes its shown side, and its hidden open side hidden", () => {
     const closed = renderToStaticMarkup(
-      <FoldMotion open={false} kind="state">
-        Message sent
-      </FoldMotion>,
+      <FoldSwap open={false} closed="the summary">
+        the full text
+      </FoldSwap>,
     );
-    expect(closed).toBe("");
+    expect(closed).toContain("the summary");
+    const full = new DOMParser()
+      .parseFromString(closed, "text/html")
+      .querySelector('[data-swap-side="open"]');
+    expect(full?.textContent).toBe("the full text");
+    expect(full?.hasAttribute("hidden")).toBe(true);
     const open = renderToStaticMarkup(
-      <FoldMotion open={true} kind="state">
-        The form
-      </FoldMotion>,
+      <FoldSwap open={true} closed="the summary">
+        the full text
+      </FoldSwap>,
     );
-    expect(open).toContain("The form");
+    expect(open).toContain("the full text");
+    expect(open).not.toContain("the summary");
     expect(open).not.toContain("hidden");
+  });
+
+  it("a state swap leaves the state the flow is not in out, as live", () => {
+    const composing = renderToStaticMarkup(
+      <FoldSwap open={false} kind="state" closed="The form">
+        Message sent
+      </FoldSwap>,
+    );
+    expect(composing).toContain("The form");
+    expect(composing).not.toContain("Message sent");
+    const sent = renderToStaticMarkup(
+      <FoldSwap open={true} kind="state" closed="The form">
+        Message sent
+      </FoldSwap>,
+    );
+    expect(sent).toContain("Message sent");
+    expect(sent).not.toContain("The form");
   });
 });

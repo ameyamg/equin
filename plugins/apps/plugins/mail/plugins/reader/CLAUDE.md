@@ -140,10 +140,12 @@ pane: compose's sends on their way, in place of the draft each mirrors).
 A folded message is the open
 one's header (the same 32px avatar, name and time, its first line where the
 addresses go), so opening it adds the body under a header that does not move.
-Both are one component (`Message`, `folded`): opening and folding tween with
-the collapsible primitive's `FoldMotion` — the body unfolds and folds away
-under the header, whose second line crossfades between the message's first
-line and its addresses.
+Both are one component (`Message`, `folded`): opening and folding are two
+swaps of the collapsible primitive's `FoldSwap`, each on one clock — the body
+with the folded files row under the header (`PinnedFold closed`), and the
+header's second line between the message's first line and its addresses. A
+body whose frame has not reported its height yet holds the files row's height
+until it has (`SIZE_PENDING_ATTR`), never shrinking first.
 An open message's header is pinned (`Sticky`, masked with the pane's card
 tone) while its body scrolls under it, until the next message pushes it away.
 
@@ -152,8 +154,8 @@ owner; task-1797374169-4kx109): what the reader pressed does not move. A
 header pressed to open or fold its message stays where it was pressed, the
 body unfolding under it or folding away into it; a header pressed partly
 above the pane comes down once to where it pins. No fold here says what to
-keep — opening a message also closes its header's preview line (a
-`FoldMotion`), which the old per-fold hold took for a shrink and anchored
+keep — opening a message also closes its header's preview line (then a
+`FoldMotion`, now one side of a `FoldSwap`), which the old per-fold hold took for a shrink and anchored
 wrongly, so the body unfolded out of view (bug 2 of 2026-12-15). Not kept
 across a page reload while owned: the owner's offset mode is plan task 10
 (task-1797374198-sf7e7t).
@@ -243,12 +245,12 @@ the painted body, prefetched vs cold.
   - Contributes:
     - `Pane.Register` "mail-attachment"
     - `mail-attachment.actions` "renderer-tabs" → `MailAttachmentTabs`
-  - Uses: 59 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 60 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×7
     - `network/live/live-state` ×5
     - `primitives/file-viewer` ×5
+    - `primitives/collapsible` ×4
     - `primitives/css/ui-kit` ×4
-    - `primitives/collapsible` ×3
     - `primitives/css/spacing` ×3
     - `infra/endpoints` ×2
     - `primitives/css/rigid` ×2

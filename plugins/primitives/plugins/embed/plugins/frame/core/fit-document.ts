@@ -67,7 +67,12 @@ export function mintNonce(): string {
  * The reporter, as source: the root element's laid-out height — its content,
  * not the viewport (the frame is sized to what it reports, so the viewport's
  * height would only ever confirm itself) — posted on every resize and once
- * loaded (late images). It also says what the reader does inside the
+ * loaded (late images) — but never while the frame is laid out nowhere (a
+ * frame mounted under `display: none`, warmed before its fold opens: its
+ * viewport has no width and its document measures 0, which is no height).
+ * It reports once shown, the root's width changing. Read as a size, that 0
+ * cleared the frame's pending size and a swap towards it shrank to nothing
+ * first (task-1797562584-w9plzd). It also says what the reader does inside the
  * document ({@link FIT_INPUT_MESSAGE}): each wheel with its deltas in px
  * (a pinch-zoom wheel, `ctrlKey`, is none), each touch event with the first
  * finger's place on the SCREEN — the document moves with the page scrolling
@@ -87,7 +92,7 @@ function reporter(nonce: string, line: boolean): string {
   const lineHide = line
     ? `var H=false;function hide(){var m=document.querySelector(${JSON.stringify(`template[${FIT_LINE_ATTR}="${nonce}"]`)});for(var e=m;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement)for(var s=e.nextElementSibling;s;s=s.nextElementSibling)if(H)s.setAttribute(${JSON.stringify(FIT_AFTER_ATTR)},"");else s.removeAttribute(${JSON.stringify(FIT_AFTER_ATTR)})}addEventListener("message",function(e){if(e.source!==parent||!e.data||e.data.type!==${JSON.stringify(FIT_LINE_HIDE_MESSAGE)})return;H=e.data.hidden===true;hide()});addEventListener("DOMContentLoaded",function(){post()});`
     : "";
-  return `(function(){var last="";${lineHide}function post(){var r=document.documentElement.getBoundingClientRect(),h=Math.ceil(r.height);${lineRead}var k=h+"/"+l;if(k===last)return;last=k;parent.postMessage({type:${JSON.stringify(FIT_HEIGHT_MESSAGE)},height:h,line:l},"*")}new ResizeObserver(post).observe(document.documentElement);addEventListener("load",post);post();var T=${JSON.stringify(FIT_INPUT_MESSAGE)},o={capture:true,passive:true};function say(m){m.type=T;parent.postMessage(m,"*")}addEventListener("wheel",function(e){if(e.ctrlKey)return;var k=e.deltaMode===1?16:e.deltaMode===2?800:1;say({input:"wheel",dx:e.deltaX*k,dy:e.deltaY*k})},o);function touch(e){var t=e.touches[0];say(t?{input:e.type,x:t.screenX,y:t.screenY,n:e.touches.length}:{input:e.type,n:0})}["touchstart","touchmove","touchend","touchcancel"].forEach(function(t){addEventListener(t,touch,o)});var K=${JSON.stringify(SCROLL_KEYS)};addEventListener("keydown",function(e){if(K.indexOf(e.key)>=0)say({input:"key"})},o)})()`;
+  return `(function(){var last="";${lineHide}function post(){if(!innerWidth)return;var r=document.documentElement.getBoundingClientRect(),h=Math.ceil(r.height);${lineRead}var k=h+"/"+l;if(k===last)return;last=k;parent.postMessage({type:${JSON.stringify(FIT_HEIGHT_MESSAGE)},height:h,line:l},"*")}new ResizeObserver(post).observe(document.documentElement);addEventListener("load",post);post();var T=${JSON.stringify(FIT_INPUT_MESSAGE)},o={capture:true,passive:true};function say(m){m.type=T;parent.postMessage(m,"*")}addEventListener("wheel",function(e){if(e.ctrlKey)return;var k=e.deltaMode===1?16:e.deltaMode===2?800:1;say({input:"wheel",dx:e.deltaX*k,dy:e.deltaY*k})},o);function touch(e){var t=e.touches[0];say(t?{input:e.type,x:t.screenX,y:t.screenY,n:e.touches.length}:{input:e.type,n:0})}["touchstart","touchmove","touchend","touchcancel"].forEach(function(t){addEventListener(t,touch,o)});var K=${JSON.stringify(SCROLL_KEYS)};addEventListener("keydown",function(e){if(K.indexOf(e.key)>=0)say({input:"key"})},o)})()`;
 }
 
 /**

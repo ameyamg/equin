@@ -34,6 +34,7 @@ suites went red. So the read has one home:
   - Imported by:
     - `hints`
     - `primitives/adaptive-bar`
+    - `primitives/collapsible`
     - `primitives/css/layout-harness`
     - `primitives/css/ui-kit`
     - `primitives/dom/auto-scroll`

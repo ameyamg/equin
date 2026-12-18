@@ -71,6 +71,7 @@ import {
 import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 import {
   FoldMotion,
+  FoldSwap,
   useCollapsible,
   PinnedFold,
 } from "@plugins/primitives/plugins/collapsible/web";
@@ -431,9 +432,9 @@ function Avatar({ who }: { who: ReaderMessage["from"] }): ReactNode {
  *
  * Folded, it is the same header — avatar, name and time — with the message's
  * first line where the addresses go, and its files under it (aligned with the
- * name). Opening and folding tween (`FoldMotion`): the body unfolds under a
- * header that does not move, and the header's second line crossfades between
- * the first line and the addresses.
+ * name). Opening and folding swap on one clock each (`FoldSwap`): the body
+ * and the files row under a header that does not move, and the header's
+ * second line between the first line and the addresses.
  */
 export function Message({
   threadId,
@@ -568,14 +569,18 @@ export function Message({
             </Fill>
             {time}
           </Line>
-          <FoldMotion open={folded} kind="state">
-            <Line>
-              <Text variant="caption" tone="faint" className="truncate">
-                {m.preview}
-              </Text>
-            </Line>
-          </FoldMotion>
-          <FoldMotion open={!folded}>
+          {/* Folded, the preview line; open, the addresses: one swap, so the
+              header never gets shorter than both on the way. */}
+          <FoldSwap
+            open={!folded}
+            closed={
+              <Line>
+                <Text variant="caption" tone="faint" className="truncate">
+                  {m.preview}
+                </Text>
+              </Line>
+            }
+          >
             <Stack gap="none">
               <Line className="gap-xs">
                 {m.from !== null && named ? (
@@ -625,7 +630,7 @@ export function Message({
                 </RowIsland>
               </FoldMotion>
             </Stack>
-          </FoldMotion>
+          </FoldSwap>
         </Stack>
       </Fill>
     </Row>
@@ -645,6 +650,21 @@ export function Message({
         {...body.contentProps}
         pin={{ mask: true }}
         head={<Inset t="md">{header}</Inset>}
+        // Folded: its files under the header, aligned with the name — what
+        // the body swaps with, on one clock.
+        closed={
+          <Inset t={hasFiles ? "sm" : undefined} b="sm">
+            {hasFiles ? (
+              // The avatar's width, so the files line up with the name.
+              <Line className="gap-smd">
+                <Rigid aria-hidden className="w-8" />
+                <Fill>
+                  <MessageFiles threadId={threadId} message={m} />
+                </Fill>
+              </Line>
+            ) : null}
+          </Inset>
+        }
       >
         <Inset t="md">
           <Stack gap="md">
@@ -663,20 +683,6 @@ export function Message({
           </Stack>
         </Inset>
       </PinnedFold>
-      {/* Folded: its files under the header, aligned with the name. */}
-      <FoldMotion open={folded} kind="state">
-        <Inset t={hasFiles ? "sm" : undefined} b="sm">
-          {hasFiles ? (
-            // The avatar's width, so the files line up with the name.
-            <Line className="gap-smd">
-              <Rigid aria-hidden className="w-8" />
-              <Fill>
-                <MessageFiles threadId={threadId} message={m} />
-              </Fill>
-            </Line>
-          ) : null}
-        </Inset>
-      </FoldMotion>
     </Inset>
   );
 }
@@ -1043,15 +1049,15 @@ function MessageBody({
   if (history.open && historyRested) setHistoryRested(false);
   const historyFolds = historyAt !== null && historyTop !== "none";
   const historyToggle = !historyFolds ? null : (
-      <Cluster>
-        <IconButton
-          icon={moreIcon}
-          label={history.open ? "Hide quoted text" : "Show quoted text"}
-          variant="outline"
-          {...history.triggerControlProps}
-        />
-      </Cluster>
-    );
+    <Cluster>
+      <IconButton
+        icon={moreIcon}
+        label={history.open ? "Hide quoted text" : "Show quoted text"}
+        variant="outline"
+        {...history.triggerControlProps}
+      />
+    </Cluster>
+  );
   if (m.html !== null && framed === null) {
     return (
       <>

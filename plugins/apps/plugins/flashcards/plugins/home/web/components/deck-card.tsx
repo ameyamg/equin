@@ -23,7 +23,7 @@ import {
   ResourceErrorInline,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
 import {
-  FoldMotion,
+  FoldSwap,
   useCollapsible,
   type UseCollapsibleReturn,
 } from "@plugins/primitives/plugins/collapsible/web";
@@ -96,13 +96,14 @@ export function DeckCard({
             summary={null}
           />
         </div>
-        {/* In the known strip's place while closed: the other half of the
-            swap, folding the other way. Same position as the strip, so the
-            content fold below keeps its instance when the detail lands. */}
-        <FoldMotion open={!open}>{state}</FoldMotion>
-        <FoldMotion {...fold.contentProps}>
+        {/* The known strip's place: empty until the detail lands. */}
+        {null}
+        {/* Closed, the state shows where the known strip goes; open, in the
+            body — one swap. The same fold (type and place) as the loaded
+            card's, so it keeps its instance when the detail lands. */}
+        <FoldSwap {...fold.contentProps} closed={state}>
           <div className="fc-deck-body">{state}</div>
-        </FoldMotion>
+        </FoldSwap>
       </div>
     );
   }
@@ -162,7 +163,8 @@ export function DeckCard({
         )}
       </div>
       <KnownStrip progress={progress} />
-      <FoldMotion {...fold.contentProps}>
+      {/* A swap with nothing closed: the loading card's fold, kept. */}
+      <FoldSwap {...fold.contentProps} closed={null}>
         <div className="fc-deck-body">
           <DeckSelector
             deck={deck}
@@ -192,7 +194,7 @@ export function DeckCard({
             />
           </div>
         </div>
-      </FoldMotion>
+      </FoldSwap>
     </div>
   );
 }

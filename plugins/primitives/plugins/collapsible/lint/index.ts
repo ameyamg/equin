@@ -1,5 +1,6 @@
 import noAdhocDisclosureTrigger from "./no-adhoc-disclosure-trigger";
 import noUnanimatedDisclosure from "./no-unanimated-disclosure";
+import noFoldPair from "./no-fold-pair";
 import type { LintContribution } from "@plugins/framework/plugins/tooling/plugins/lint/core";
 
 /**
@@ -21,11 +22,16 @@ import type { LintContribution } from "@plugins/framework/plugins/tooling/plugin
  * comes only from the primitive that folds its content (`useCollapsible`'s
  * trigger bags, `useRowFold().disclosure(key)`). A popup (`aria-haspopup`,
  * `role="combobox"`) passes. The owners self-exempt per file, `sanctioned`.
+ *
+ * `no-fold-pair` rejects two folds side by side on different open states:
+ * a swap of two contents, which on two clocks dips below both ends — it is
+ * ONE `FoldSwap` (or a `PinnedFold` with `closed`).
  */
 export default {
   name: "collapsible",
   rules: {
     "no-adhoc-disclosure-trigger": noAdhocDisclosureTrigger,
     "no-unanimated-disclosure": noUnanimatedDisclosure,
+    "no-fold-pair": noFoldPair,
   },
 } satisfies LintContribution;

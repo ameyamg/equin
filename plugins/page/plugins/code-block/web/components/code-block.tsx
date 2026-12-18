@@ -49,7 +49,7 @@ import {
 } from "@plugins/primitives/plugins/syntax-highlight/plugins/code-preview/web";
 import { ViewSwitcher } from "@plugins/primitives/plugins/view-switcher/web";
 import {
-  FoldMotion,
+  FoldSwap,
   useCollapsible,
 } from "@plugins/primitives/plugins/collapsible/web";
 
@@ -144,7 +144,6 @@ export function CodeBlock({ block, isFocused, editor }: BlockRendererProps) {
     // focused: it must not mount (hidden) under a resting pointer.
     warm: false,
   });
-  const collapsed = !fold.open;
 
   // The block's own plain-text surface. `useBlockPlainText` owns the draft, the
   // SYNCHRONOUS undo entry per keystroke, the debounced row write, the void-caret
@@ -235,45 +234,46 @@ export function CodeBlock({ block, isFocused, editor }: BlockRendererProps) {
         {/* Folded: one summary row, laid out as a one-line code block (the
             same padding and code line) so the editor's gutter chevron — the
             one fold control every block shares — seats on it. */}
-        <FoldMotion open={collapsed} kind="state">
-          <Stack direction="row" align="center" gap="xs" className="pr-xs">
-            <button
-              {...fold.triggerProps}
-              aria-label={`Expand ${summaryLabel} code`}
-              className={cn(
-                fillClasses("x"),
-                "py-md pl-md text-left text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground",
-              )}
-            >
-              <Stack as="span" direction="row" align="center" gap="sm">
-                <span className={cn(rigidClass(), "text-foreground")}>
-                  {summaryLabel}
-                </span>
-                <span className={rigidClass()}>
-                  · {summary.lines} {summary.lines === 1 ? "line" : "lines"}
-                </span>
-                {summary.first ? (
-                  <span
-                    className={cn(
-                      fillClasses("x"),
-                      textVariantClass("code"),
-                      "truncate",
-                    )}
-                  >
-                    {summary.first}
+        <FoldSwap
+          {...fold.contentProps}
+          closed={
+            <Stack direction="row" align="center" gap="xs" className="pr-xs">
+              <button
+                {...fold.triggerProps}
+                aria-label={`Expand ${summaryLabel} code`}
+                className={cn(
+                  fillClasses("x"),
+                  "py-md pl-md text-left text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground",
+                )}
+              >
+                <Stack as="span" direction="row" align="center" gap="sm">
+                  <span className={cn(rigidClass(), "text-foreground")}>
+                    {summaryLabel}
                   </span>
-                ) : null}
-              </Stack>
-            </button>
-            <CopyButton
-              text={code}
-              tooltip="Copy code"
-              className={cn(rigidClass(), hoverRevealTarget)}
-            />
-          </Stack>
-        </FoldMotion>
-
-        <FoldMotion {...fold.contentProps}>
+                  <span className={rigidClass()}>
+                    · {summary.lines} {summary.lines === 1 ? "line" : "lines"}
+                  </span>
+                  {summary.first ? (
+                    <span
+                      className={cn(
+                        fillClasses("x"),
+                        textVariantClass("code"),
+                        "truncate",
+                      )}
+                    >
+                      {summary.first}
+                    </span>
+                  ) : null}
+                </Stack>
+              </button>
+              <CopyButton
+                text={code}
+                tooltip="Copy code"
+                className={cn(rigidClass(), hoverRevealTarget)}
+              />
+            </Stack>
+          }
+        >
           {/* Hover/focus toolbar: language picker + copy. */}
           <Pin to="top-right" offset="xs" layer="raised">
             <Stack
@@ -408,7 +408,7 @@ export function CodeBlock({ block, isFocused, editor }: BlockRendererProps) {
               </div>
             )
           ) : null}
-        </FoldMotion>
+        </FoldSwap>
       </Clip>
     </Inset>
   );

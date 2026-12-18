@@ -258,14 +258,6 @@ export interface FoldMotionProps extends Omit<
    */
   onClosed?: () => void;
   /**
-   * What the closed content is. `"disclosure"` (default): content a reader
-   * opens — so a static render, which nothing can open, writes it into the
-   * markup, hidden. `"state"`: one state of a flow the fold swaps between (a
-   * form and the confirmation that replaces it once sent) — closed, it does
-   * not exist yet, so a static render leaves it out, as a live page does.
-   */
-  kind?: "disclosure" | "state";
-  /**
    * Closed, the content stays drawn and live, clamped to this height (a CSS
    * length, e.g. `"4.6lh"`) and fading out at its foot: a preview that is the
    * content itself, not a copy of it. A clamped editor folds this way — closed,
@@ -273,7 +265,7 @@ export interface FoldMotionProps extends Omit<
    * unfold and fold-away tween the clamp to the full height and back on the
    * same element, so nothing remounts and its caret and undo history survive a
    * toggle. Absent: closed content is folded away entirely (and unmounted).
-   * With a peek, `warm` and a closed `kind` mean nothing: the content is
+   * With a peek, `warm` means nothing: the content is
    * always mounted. A changed `peek` moves the clamp at once while the fold
    * rests closed (a line measured inside the content: Mail's quoted history,
    * clamped where its frame reports it starts); a fold in flight keeps the
@@ -329,7 +321,6 @@ export function FoldMotion({
   warm = false,
   onOpened,
   onClosed,
-  kind = "disclosure",
   peek,
   peekEdge = "fade",
   onPeekOverflow,
@@ -364,9 +355,10 @@ export function FoldMotion({
   const drawn =
     open || !present || peek !== undefined ? children : openChildren;
   // A static render (HTML for robots, never hydrated) has no click to open a
-  // fold with, so a closed disclosure's content is written into the markup,
-  // hidden. A closed state is not content: it is left out, as live.
-  const staticRender = renderMode() === "static" && kind === "disclosure";
+  // fold with, so a closed fold's content is written into the markup,
+  // hidden. (A state that does not exist yet is the other side of a
+  // `FoldSwap kind="state"`, never a fold.)
+  const staticRender = renderMode() === "static";
   // Warm and closed: the same element, so opening keeps the mounted children.
   if (!present && !warm && !staticRender) return null;
   return (

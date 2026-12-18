@@ -39,6 +39,9 @@ export type {
   UnanimatedDisclosureFault,
 } from "./internal/fold-check";
 
+export { FoldSwap } from "./internal/fold-swap";
+export type { FoldSwapProps } from "./internal/fold-swap";
+
 export { PinnedFold } from "./internal/pinned-fold";
 export type { PinnedFoldProps } from "./internal/pinned-fold";
 

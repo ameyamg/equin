@@ -153,6 +153,7 @@ must be the new one (`./equin start --force`).
     - `infra/endpoints.useAssetSrc`
     - `infra/launcher/gateway-port.usePagePort`
     - `primitives/dom/auto-scroll/reader-input.announceFrameInput`
+    - `primitives/dom/element-size.SIZE_PENDING_ATTR`
     - `primitives/latest-ref.useLatestRef`
     - `primitives/networking.useTransport`
     - `primitives/ui-context.PickableFrame`

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
-  FoldMotion,
+  FoldSwap,
   useCollapsible,
 } from "@plugins/primitives/plugins/collapsible/web";
 import { currentRoutePath } from "@plugins/primitives/plugins/pane/web";
@@ -80,8 +80,8 @@ function revealAction(el: HTMLElement | null): void {
 
 /**
  * "Get in touch", and the message form it grows into — in place, inside the
- * card. The button folds away as the form folds in (two `FoldMotion`s, so only
- * the card's bottom edge moves), and once the form has settled the page
+ * card. The button swaps with the form (one `FoldSwap`, so only the card's
+ * bottom edge moves, and only one way), and once the form has settled the page
  * scrolls just enough to bring Send into view.
  *
  * The draft survives Cancel / Esc; a message is never lost silently — a
@@ -211,18 +211,21 @@ export function ContactReach() {
 
   return (
     <div className="w-full">
-      <FoldMotion open={!open}>
-        <Button
-          ref={triggerRef}
-          variant="secondary"
-          className="font-semibold"
-          {...reach.triggerControlProps}
-        >
-          Get in touch
-          <WebsiteArrow />
-        </Button>
-      </FoldMotion>
-      <FoldMotion {...reach.contentProps} onOpened={revealSend}>
+      <FoldSwap
+        {...reach.contentProps}
+        onOpened={revealSend}
+        closed={
+          <Button
+            ref={triggerRef}
+            variant="secondary"
+            className="font-semibold"
+            {...reach.triggerControlProps}
+          >
+            Get in touch
+            <WebsiteArrow />
+          </Button>
+        }
+      >
         {/* Not a native submit: Send and ⌘↵ both go through the Button's
             click, so both pend it. */}
         <form
@@ -235,104 +238,107 @@ export function ContactReach() {
           {/* The form and its confirmation are two states of one flow, not
               content a reader opens: a static render writes only the one
               the flow is in. */}
-          <FoldMotion open={phase.kind === "compose"} kind="state">
-            <Stack gap="sm">
-              <Textarea
-                ref={messageRef}
-                name="message"
-                aria-label="Message"
-                placeholder="What would you like to talk about?"
-                rows={5}
-                keep={keptField(kept, "message")}
-              />
-              <Input
-                type="email"
-                name="email"
-                aria-label="Your email"
-                autoComplete="email"
-                placeholder="Your email, so we can reply"
-                keep={keptField(kept, "email")}
-              />
-              {/* The honeypot: invisible, unreachable by keyboard, hidden from
-                  assistive tech. Only a bot filling every input finds it. */}
-              <div aria-hidden className="sr-only">
-                <Input
-                  bare
-                  keep={transient("honeypot: only a bot fills it")}
-                  type="text"
-                  name="website"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={honeypot}
-                  onChange={(e) => setHoneypot(e.target.value)}
+          <FoldSwap
+            open={phase.kind === "sent"}
+            kind="state"
+            closed={
+              <Stack gap="sm">
+                <Textarea
+                  ref={messageRef}
+                  name="message"
+                  aria-label="Message"
+                  placeholder="What would you like to talk about?"
+                  rows={5}
+                  keep={keptField(kept, "message")}
                 />
-              </div>
-              {notice && (
-                <Text
-                  as="p"
-                  variant="caption"
-                  tone={notice.kind === "error" ? "destructive" : "muted"}
-                  role="alert"
-                >
-                  {notice.kind === "rate-limited"
-                    ? `You've sent several messages in a short while. Please try again in ${retryWaitText(notice.retryAfterS)}.`
-                    : notice.message}
-                </Text>
-              )}
-              <Stack direction="row" gap="lg" align="center">
-                {/* The sanctioned native checkbox (see fields/bool filter);
-                    the label takes the row's slack, so the buttons stay at
-                    its end. */}
-                <Stack
-                  as="label"
-                  direction="row"
-                  gap="sm"
-                  align="center"
-                  className={cn(fillClasses("x"), "select-none")}
-                >
-                  <input
-                    type="checkbox"
-                    name="updates"
-                    checked={wantsUpdates}
-                    onChange={(e) => setWantsUpdates(e.target.checked)}
-                    className={cn(rigidClass(), "accent-primary size-4")}
+                <Input
+                  type="email"
+                  name="email"
+                  aria-label="Your email"
+                  autoComplete="email"
+                  placeholder="Your email, so we can reply"
+                  keep={keptField(kept, "email")}
+                />
+                {/* The honeypot: invisible, unreachable by keyboard, hidden from
+                    assistive tech. Only a bot filling every input finds it. */}
+                <div aria-hidden className="sr-only">
+                  <Input
+                    bare
+                    keep={transient("honeypot: only a bot fills it")}
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
                   />
-                  <Text variant="caption" tone="muted">
-                    Send me product updates and news
+                </div>
+                {notice && (
+                  <Text
+                    as="p"
+                    variant="caption"
+                    tone={notice.kind === "error" ? "destructive" : "muted"}
+                    role="alert"
+                  >
+                    {notice.kind === "rate-limited"
+                      ? `You've sent several messages in a short while. Please try again in ${retryWaitText(notice.retryAfterS)}.`
+                      : notice.message}
                   </Text>
+                )}
+                <Stack direction="row" gap="lg" align="center">
+                  {/* The sanctioned native checkbox (see fields/bool filter);
+                      the label takes the row's slack, so the buttons stay at
+                      its end. */}
+                  <Stack
+                    as="label"
+                    direction="row"
+                    gap="sm"
+                    align="center"
+                    className={cn(fillClasses("x"), "select-none")}
+                  >
+                    <input
+                      type="checkbox"
+                      name="updates"
+                      checked={wantsUpdates}
+                      onChange={(e) => setWantsUpdates(e.target.checked)}
+                      className={cn(rigidClass(), "accent-primary size-4")}
+                    />
+                    <Text variant="caption" tone="muted">
+                      Send me product updates and news
+                    </Text>
+                  </Stack>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-foreground"
+                    onClick={close}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    ref={sendRef}
+                    type="button"
+                    variant="secondary"
+                    // Revealing Send also brings the card's bottom padding up.
+                    className="scroll-mb-12 font-semibold"
+                    disabled={!ready}
+                    onClick={send}
+                  >
+                    Send
+                    <WebsiteArrow />
+                  </Button>
                 </Stack>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-foreground"
-                  onClick={close}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  ref={sendRef}
-                  type="button"
-                  variant="secondary"
-                  // Revealing Send also brings the card's bottom padding up.
-                  className="scroll-mb-12 font-semibold"
-                  disabled={!ready}
-                  onClick={send}
-                >
-                  Send
-                  <WebsiteArrow />
-                </Button>
               </Stack>
-            </Stack>
-          </FoldMotion>
-          <FoldMotion open={phase.kind === "sent"} kind="state">
+            }
+          >
             <SentNote
               replyTo={sentTo}
               updates={updates}
               onAnother={sendAnother}
             />
-          </FoldMotion>
+          </FoldSwap>
         </form>
-      </FoldMotion>
+      </FoldSwap>
     </div>
   );
 }

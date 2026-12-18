@@ -48,6 +48,7 @@ import {
 } from "@plugins/primitives/plugins/ui-context/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { announceFrameInput } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
+import { SIZE_PENDING_ATTR } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 
 // THE ONE FILE that renders an <iframe>. Every frame in the app is one of the
 // components below, and the `frame/no-raw-frame` lint rejects an <iframe> (or
@@ -464,6 +465,9 @@ function FittedInlineFrame({
         setGeneration((g) => g + 1);
       }}
       scrolling="no"
+      // Not known until the document reports: a fold or swap moving towards
+      // this frame holds instead of reading its 0 px as its size.
+      {...{ [SIZE_PENDING_ATTR]: height === null ? "" : undefined }}
       style={{ ...style, colorScheme: scheme, height: height ?? 0 }}
       sandbox={["scripts", ...allow].map((a) => `allow-${a}`).join(" ")}
     />
