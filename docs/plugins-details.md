@@ -41347,6 +41347,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Imported by: `framework/cli/push`
               - Core:
                 - Exports (types):
+                  - `CaseSuspicion`
                   - `Intermittence`
                   - `MainReport`
                 - Exports (values):
@@ -41355,6 +41356,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `flakedAtOtherCode`
                   - `INTERMITTENT_RERUNS`
                   - `knownIntermittence`
+                  - `reproducesSuspect`
         - **`regen-generated`** — `./equin regen-generated` — the repo-tree half of build's codegen standalone (registries, barrels, plugin docs, manifests, config origins), for the post-rebase normalize step in `push`.
           - Cli:
             - Uses: `plugin-meta/plugin-records.openRecordStore`

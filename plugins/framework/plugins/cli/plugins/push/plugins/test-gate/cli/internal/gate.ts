@@ -51,6 +51,8 @@ import {
   flakedAtOtherCode,
   INTERMITTENT_RERUNS,
   knownIntermittence,
+  reproducesSuspect,
+  type CaseSuspicion,
   type Intermittence,
 } from "../../core";
 
@@ -258,12 +260,16 @@ async function newRunsAt(
 interface Failing {
   file: string;
   headCases: readonly string[];
+  /** How many cases the batch run at HEAD ran. */
+  headCaseCount: number;
   judgement: FailureJudgement;
   /**
    * Cases failing here that the merge-base run the gate made did not see fail
    * (the file failed there too) — set when that is what made it a suspect.
    */
   casesOnlyHere?: readonly string[];
+  /** Set with {@link casesOnlyHere}: what the runs at HEAD are judged on. */
+  suspicion?: CaseSuspicion;
   /**
    * The recorded passes at the merge base's digest that the gate's own run
    * there contradicted (it failed) — set when the file was settled as
@@ -407,6 +413,7 @@ async function judge(
       failing.push({
         file: f,
         headCases: v.failedCaseIds,
+        headCaseCount: v.cases,
         judgement: judgeFailure(f, base.get(f), v.failedCaseIds, known),
       });
   }
@@ -467,8 +474,13 @@ async function judge(
       else if (
         f.judgement.kind === "pre-existing" &&
         f.judgement.newCases.length > 0
-      )
+      ) {
         f.casesOnlyHere = f.judgement.newCases;
+        f.suspicion = {
+          baseFailing: f.judgement.evidence.flatMap((v) => v.failedCaseIds),
+          cases: f.headCaseCount,
+        };
+      }
     }
   }
   const settled = failing.filter((j) => !unknownAtBase.includes(j.file));
@@ -496,7 +508,7 @@ async function judge(
     )[0];
     if (alone === undefined || alone.outcome === "not-loaded")
       missing.push(s.file);
-    else if (alone.outcome === "passed") batchOnly.push(s);
+    else if (!reproducesSuspect(alone, s.suspicion)) batchOnly.push(s);
     else confirmed.push(s);
   }
 
@@ -539,7 +551,9 @@ async function judge(
         if (v === undefined || v.outcome === "not-loaded") continue;
         if (v.outcome === "passed" && !isProvingPass(v)) continue;
         repeated.runs++;
-        if (v.outcome === "passed") break;
+        // A case suspect passes when it fails only cases the base fails
+        // too — the base's reruns below count only the suspect cases.
+        if (!reproducesSuspect(v, c.suspicion)) break;
         repeated.failed++;
       }
       c.repeated = repeated;
@@ -612,12 +626,28 @@ async function judge(
     // Judged on every record so far — the merge-base run's included — so
     // its lines say what the gate decided.
     await printPreExisting(root, preExisting, base);
-  if (batchOnly.length > 0)
+  const leaked = batchOnly.filter((b) => b.suspicion === undefined);
+  const casesGone = batchOnly.filter((b) => b.suspicion !== undefined);
+  if (leaked.length > 0)
     console.error(
       [
         "WARNING — failed in the batch but passed on its own: another file's state leaks into it. Not blocking, but",
         "if this change made a file leak state (a registry, a global, an env var), it breaks every batched run on main:",
-        ...batchOnly.map((b) => `  ${b.file}`),
+        ...leaked.map((b) => `  ${b.file}`),
+        "",
+      ].join("\n"),
+    );
+  if (casesGone.length > 0)
+    console.error(
+      [
+        "WARNING — failed cases in the batch that the merge base was not seen failing, but on its own failed only cases the base fails too",
+        "(a flake, or another file's state leaking into it). Not blocking:",
+        ...casesGone.map((b) =>
+          [
+            `  ${b.file}`,
+            ...b.casesOnlyHere!.slice(0, 10).map((k) => `    ${k}`),
+          ].join("\n"),
+        ),
         "",
       ].join("\n"),
     );
@@ -631,7 +661,9 @@ async function judge(
           [
             i.repeated!.base?.failed === true
               ? `  ${i.file} — failed all ${i.repeated!.runs} runs here, and fails at the merge base too (${i.repeated!.base.runs} run(s) there, the last failing a case that fails here)`
-              : `  ${i.file} — failed ${i.repeated!.failed} of ${i.repeated!.runs} runs here`,
+              : i.suspicion === undefined
+                ? `  ${i.file} — failed ${i.repeated!.failed} of ${i.repeated!.runs} runs here`
+                : `  ${i.file} — ${i.repeated!.failed} of ${i.repeated!.runs} runs here failed a case the merge base was not seen failing (the others failed only cases it fails too)`,
             ...i.repeated!.known.map((k) => `    ${describeIntermittence(k)}`),
             ...newFlakeCases(i).map(
               (k) => `    a case no recorded run elsewhere saw fail: ${k}`,
