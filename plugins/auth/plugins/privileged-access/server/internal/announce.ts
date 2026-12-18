@@ -20,8 +20,10 @@ import type { GrantRecord } from "./grants";
  * a tab subscribes.
  *
  * A backend that is not running (its checkout is building, or gone) cannot be
- * told and needs not be: it reads main's answer when it next serves the
- * banner. Every other failure is thrown.
+ * told and needs not be: it boots holding nothing and reads main's answer when
+ * it first serves the banner. A running backend holds main's last answer until
+ * it is told (machine/internal/account-windows-here.ts), so a change must be
+ * announced as soon as it is committed. Every other failure is thrown.
  */
 export async function announceAccountWindow(grant: GrantRecord): Promise<void> {
   if (grant.kind !== "account.write" || grant.checkout === null) return;

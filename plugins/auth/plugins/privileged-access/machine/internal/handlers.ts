@@ -23,21 +23,30 @@ export const handleApproveGrant = implementMachine(
   approveGrantEndpoint,
   async ({ params, body, req }) => {
     requireUserBrowser(req);
-    const out = await refusedAs409(() =>
-      approveGrant(db, params.grantId, body, expectedSite(), new Date(), {
-        scheduleExpiry: async (grant, expiresAt) => {
-          await expireWindowJob.enqueue(
-            { grantId: grant.id },
-            { runAt: expiresAt },
-          );
-        },
-        deliver: (grant, opened) => tellAgent(grant, openedText(grant, opened)),
-      }),
-    );
-    // Opened, or closed again at once: the checkout's banner reads it either way.
-    const grant = await readGrant(db, params.grantId);
-    if (grant !== null) announceAccountWindows([grant]);
-    return out;
+    try {
+      return await refusedAs409(() =>
+        approveGrant(db, params.grantId, body, expectedSite(), new Date(), {
+          scheduleExpiry: async (grant, expiresAt) => {
+            await expireWindowJob.enqueue(
+              { grantId: grant.id },
+              { runAt: expiresAt },
+            );
+          },
+          deliver: (grant, opened) => {
+            // Announced as soon as it is open, before the (slow) telling: the
+            // checkout's backend holds main's answer until main announces, so
+            // a main that died while telling would leave its banner off.
+            announceAccountWindows([grant]);
+            return tellAgent(grant, openedText(grant, opened));
+          },
+        }),
+      );
+    } finally {
+      // Closed again at once (not delivered, or the telling threw), or refused:
+      // the checkout's banner reads where the grant stands now either way.
+      const grant = await readGrant(db, params.grantId);
+      if (grant !== null) announceAccountWindows([grant]);
+    }
   },
 );
 
