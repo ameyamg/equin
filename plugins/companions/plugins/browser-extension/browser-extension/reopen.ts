@@ -44,14 +44,16 @@ const OutcomeSchema = z.object({
 });
 
 /**
- * Ask for the popup to be opened again once the extension has reloaded. Under
- * a manifest from before the `storage` permission there is nowhere to leave
- * the request: the reload then closes the popup as it always did.
+ * Ask for the popup to be opened again once the extension has reloaded onto
+ * `build` (the popup's own; the build on disk, when the worker reloads to
+ * apply a held update — `held-update.ts`). Under a manifest from before the
+ * `storage` permission there is nowhere to leave the request: the reload
+ * then closes the popup as it always did.
  */
-export async function askReopen(): Promise<void> {
+export async function askReopen(build: string): Promise<void> {
   await chrome.storage?.local.set({
     [REQUEST_KEY]: {
-      build: SHELL_BUILD,
+      build,
       askedAt: wallNow("expiry"),
     } satisfies z.infer<typeof RequestSchema>,
   });

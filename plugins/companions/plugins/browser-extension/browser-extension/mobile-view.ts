@@ -189,9 +189,19 @@ async function moveBack(tabId: number): Promise<void> {
   await chrome.windows.update(restore.windowId, { focused: true });
 }
 
-async function off(tabId: number): Promise<void> {
+/** Turn the tab's Mobile view off and move it back. */
+export async function mobileViewOff(tabId: number): Promise<void> {
   await setPageMobileView(tabId, false);
   await moveBack(tabId);
+}
+
+/** The tabs Mobile view moved into a phone window, by their restore records
+ *  (what an extension reload would lose). */
+export async function mobileViewTabs(): Promise<number[]> {
+  const prefix = mobileViewRestoreKey(0).slice(0, -1);
+  return Object.keys(await permitted("storage").session.get(null))
+    .filter((key) => key.startsWith(prefix))
+    .map((key) => Number(key.slice(prefix.length)));
 }
 
 /**
@@ -206,7 +216,7 @@ export function installMobileView(
     (m) => messageType(m) === "mobile-view.set",
     async (message) => {
       const cmd = MobileViewCommandSchema.parse(message);
-      await serial(() => (cmd.on ? on(cmd.tabId) : off(cmd.tabId)));
+      await serial(() => (cmd.on ? on(cmd.tabId) : mobileViewOff(cmd.tabId)));
       return { ok: true };
     },
   );

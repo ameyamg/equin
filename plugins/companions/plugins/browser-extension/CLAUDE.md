@@ -201,6 +201,22 @@ no window had focus). Without this the first click after every build that
 changed the shell showed nothing (8 times in 18 days before 2026-12-18).
 `e2e/reload-reopen-probe.ts` runs the real reload.
 
+**The reload waits for the worker's live work.** A reload ends the worker
+and the offscreen recorder and empties `chrome.storage.session`: a recording
+in progress would be lost, a tab in Mobile view would lose where it stood.
+So the worker publishes what a reload would end after each step of its queue
+(`browser-extension/held-update.ts`); a popup that finds a stale manifest
+while the worker holds any of it leaves its update waiting (trace event
+`reload-held`) instead of reloading, and the worker reloads the extension
+itself once it holds nothing — the recording stopped (⌥⇧R, the tab closing,
+the popup's Stop), the tab out of Mobile view — opening the popup again if
+one was open. Meanwhile the two builds refuse each other's messages, so the
+popup ends what is held through a release request (its Stop, its Mobile
+view off); anything else it refuses in words. Every reload carries the
+recorder's state (the saved recording's row) across, read back by the new
+worker. These keys are read by two builds at once: a frozen contract.
+`e2e/held-update-probe.ts` runs it with a Mobile view hold.
+
 The backend serves `browser-extension.shell` (the digest) from a watch on the
 digest file, for Settings; the panel only logs a served digest other than its
 popup's (`web/internal/shell-update.tsx`), it never acts on one. Each open is recorded

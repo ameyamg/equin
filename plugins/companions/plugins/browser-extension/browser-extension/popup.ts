@@ -37,7 +37,8 @@ import {
 import { measureTab } from "./measure";
 import { readMobileView } from "./mobile-view";
 import type { MobileViewCommand } from "../core/mobile-view";
-import { reloadIfStale } from "./self-update";
+import { updateIfStale } from "./self-update";
+import { askRelease, heldText } from "./held-update";
 import { takeReopenOutcome } from "./reopen";
 import {
   record,
@@ -143,8 +144,9 @@ window.addEventListener("message", (event) => {
 });
 
 // After the bridge: a stale manifest reloads the extension (closing this
-// popup) — once per build, decided here alone.
-reloadIfStale();
+// popup) — once per build, decided here alone — or, while the worker holds a
+// recording or a tab in Mobile view, leaves the update waiting for it.
+const selfUpdate = updateIfStale();
 
 // A popup the worker opened after that reload says so in its trace (as does
 // one that follows an attempt Chrome refused).
@@ -188,7 +190,33 @@ const hostInfo: ExtensionHostInfo = {
 
 // ── The recorder: commands go to the worker, state comes back by push ──────
 
-async function toWorker(command: WorkerCommand): Promise<void> {
+/**
+ * While the update waits (`held-update.ts`), the worker runs the older build
+ * and refuses this one's messages: the popup can only end what it holds — a
+ * stop, Mobile view off — through a release request; anything else is
+ * refused in words. `true`: the command was handled so.
+ */
+async function servedWhileHeld(
+  command: WorkerCommand | MobileViewCommand,
+): Promise<boolean> {
+  if (runsThisBuild()) return false;
+  const update = await selfUpdate;
+  if (update.kind !== "held") return false;
+  if (command.type === "recorder.stop") {
+    await askRelease({ kind: "recording" });
+    return true;
+  }
+  if (command.type === "mobile-view.set" && !command.on) {
+    await askRelease({ kind: "mobile-view", tabId: command.tabId });
+    return true;
+  }
+  throw new Error(heldText(update.holds));
+}
+
+async function toWorker(
+  command: WorkerCommand | MobileViewCommand,
+): Promise<void> {
+  if (await servedWhileHeld(command)) return;
   const reply = WorkerReplySchema.parse(await sendToExtension(command));
   if (!reply.ok) throw new Error(reply.error);
 }
@@ -317,8 +345,7 @@ async function answer(call: BridgeCall, port: MessagePort): Promise<unknown> {
         tabId: (await aboutTab()).id,
         on: call.params.on,
       };
-      const reply = WorkerReplySchema.parse(await sendToExtension(command));
-      if (!reply.ok) throw new Error(reply.error);
+      await toWorker(command);
       return null;
     }
   }

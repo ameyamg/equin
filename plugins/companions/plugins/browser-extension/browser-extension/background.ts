@@ -24,6 +24,7 @@ import {
   OffscreenReplySchema,
   clockOf,
   recordedMs,
+  RecorderStateSchema,
   WorkerCommandSchema,
   type ContentCommand,
   type OffscreenCommand,
@@ -54,11 +55,17 @@ import {
 import {
   readRecorderOptions,
   readRecorderState,
+  STATE_KEY,
   writeRecorderState,
 } from "./recorder-store";
 import { measureTab } from "./measure";
 import { sizeWindow } from "./window-size";
-import { installMobileView } from "./mobile-view";
+import {
+  installMobileView,
+  mobileViewOff,
+  mobileViewTabs,
+} from "./mobile-view";
+import { installHeldUpdate, takeCarried, type Release } from "./held-update";
 import { reopenIfAsked } from "./reopen";
 import { wallNow } from "@plugins/packages/plugins/deadline/core";
 
@@ -201,16 +208,24 @@ async function restoreWindow(session: Session): Promise<void> {
 /**
  * Every command and event runs one at a time, in arrival order: ⌥⇧R pressed
  * twice, or the tab closing while Stop is clicked, must not run two stops
- * against one recording.
+ * against one recording. After each step the held update settles
+ * (`held-update.ts`): what a reload would end is published, and an update
+ * left waiting for it is applied once nothing is held.
  */
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(work: () => Promise<T>): Promise<T> {
   const run = queue.then(work);
   // The queue goes on whatever one step did; the step's caller hears it.
-  queue = run.then(
-    () => undefined,
-    () => undefined,
-  );
+  queue = run
+    .then(
+      () => undefined,
+      () => undefined,
+    )
+    .then(settleHeldUpdate)
+    .catch((err: unknown) => {
+      // The queue goes on; the failure is the worker's console's to show.
+      reportError(err);
+    });
   return run;
 }
 
@@ -496,6 +511,33 @@ async function command(cmd: WorkerCommand): Promise<void> {
 
 // ── Listeners (registered at the top level, as MV3 requires) ────────────────
 
+/** What a reload of the extension would end now, in words. */
+async function holds(): Promise<string[]> {
+  const held: string[] = [];
+  const state = await readRecorderState();
+  if (state.kind !== "idle") held.push("a recording");
+  const tabs = (await mobileViewTabs()).length;
+  if (tabs > 0)
+    held.push(
+      tabs === 1 ? "a tab in Mobile view" : `${tabs} tabs in Mobile view`,
+    );
+  return held;
+}
+
+/** The popup, on a newer build, asks to end what holds its update. */
+async function release(end: Release): Promise<void> {
+  if (end.kind === "mobile-view") return mobileViewOff(end.tabId);
+  // Starting or saving: it ends by itself.
+  if ((await readRecorderState()).kind === "recording") await stop("user");
+}
+
+const settleHeldUpdate = installHeldUpdate({
+  holds,
+  release,
+  carry: [STATE_KEY],
+  serial,
+});
+
 onMessageAsync(
   (m) => messageType(m)?.startsWith("recorder.") === true,
   async (message): Promise<WorkerReply> => {
@@ -596,12 +638,40 @@ chrome.tabs.onUpdated.addListener((tabId, change) => {
 // offscreen recorder is gone (Chrome was quit, the extension reloaded) can
 // never finish: say so rather than stay "recording" for good.
 void serial(async () => {
+  await restoreCarried();
   const state = await readRecorderState();
   if (state.kind === "idle" || (await hasOffscreen())) return;
   await fail(
     new Error("The recording was interrupted: Chrome stopped the recorder."),
   );
 });
+
+/**
+ * The recorder's state as the reload that started this worker found it
+ * (`held-update.ts`): the saved recording's row survives the update. It may be
+ * the older build's: one this build cannot read is said so, never dropped.
+ */
+async function restoreCarried(): Promise<void> {
+  const carried = (await takeCarried())[STATE_KEY];
+  if (carried === undefined) return;
+  const state = RecorderStateSchema.safeParse(carried);
+  await setState(
+    state.success
+      ? state.data
+      : {
+          kind: "idle",
+          last: {
+            kind: "failed",
+            error: `The extension updated, and the new build could not read what the previous one kept of the last recording (${state.error.issues
+              .map(
+                (issue) =>
+                  `${issue.path.join(".") || "the state"}: ${issue.message}`,
+              )
+              .join("; ")}).`,
+          },
+        },
+  );
+}
 
 // A popup that reloaded the extension to update it (`self-update.ts`) was
 // closed by that reload: open it again.

@@ -82,6 +82,9 @@ export const PopupTraceEventSchema = z.object({
     "rejection",
     "close-call",
     "reload-call",
+    // Chrome runs an older build whose worker holds live work (a recording,
+    // a tab in Mobile view): the self-update waits for it to end.
+    "reload-held",
     // This popup was opened by the worker after a self-update reload closed
     // the one the person opened (or the worker's refused attempt before it).
     "reopened",
