@@ -57,17 +57,22 @@ export function combine(
 }
 
 /**
- * Whether `engineId`'s dependencies are installed, pushed live (`deps.states`),
- * and `install()` — the user's opt-in — asking for every one, which marks
- * them kept (infra/deps keeps them installed across upgrades). The install
- * runs in infra/deps' job; this only reads its progress.
+ * Whether the dependencies of `engineIds` (one engine, or several a caller
+ * uses together — voice mode's ear hears with one and judges turns with
+ * another) are installed, pushed live (`deps.states`), and `install()` — the
+ * user's opt-in — asking for every one, which marks them kept (infra/deps
+ * keeps them installed across upgrades). The install runs in infra/deps'
+ * job; this only reads its progress.
  */
-export function useSpeechSetup(engineId: string): {
+export function useSpeechSetup(engineIds: string | readonly string[]): {
   setup: SpeechSetup;
   install: () => void;
 } {
-  const engine = speechEngine(engineId);
-  const deps = speechEngineDeps(engine);
+  const engines = (typeof engineIds === "string" ? [engineIds] : engineIds).map(
+    speechEngine,
+  );
+  const deps = [...new Set(engines.flatMap(speechEngineDeps))];
+  const sizeHint = engines.map((e) => e.sizeHint).join(" + ");
   const result = useLive(depsStates);
   const mutation = useEndpointMutation(installDepEndpoint);
   const setup = foldResource(result, {
@@ -77,8 +82,7 @@ export function useSpeechSetup(engineId: string): {
       kind: "failed",
       message: err instanceof Error ? err.message : String(err),
     }),
-    ready: (rows): SpeechSetup =>
-      combine(rows, { deps, sizeHint: engine.sizeHint }),
+    ready: (rows): SpeechSetup => combine(rows, { deps, sizeHint }),
   });
   const rows = foldResource(result, {
     loading: () => null,

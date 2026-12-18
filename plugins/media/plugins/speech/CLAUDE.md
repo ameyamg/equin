@@ -1,7 +1,8 @@
 # speech
 
-The local speech host: on-device speech-to-text (Parakeet TDT v3) and
-text-to-speech (Phonon 31M English), both on MLX — the plumbing of the
+The local speech host: on-device speech-to-text (Parakeet TDT v3),
+text-to-speech (Phonon 31M English) and end-of-turn detection (Smart Turn
+v3.2), all on MLX — the plumbing of the
 conversation voice mode. Plans: `research/2026-12-10-primitives-local-voice-input-v2.md`
 (the host), `research/2026-12-17-conversations-voice-mode.md` (voice mode;
 this plugin is its stages 1–2).
@@ -12,7 +13,8 @@ Nothing here costs an install that never opts in:
 
 - **Dependencies** (`deps/`): `speech-python` (a uv env, ≈470 MB: mlx,
   parakeet-mlx, mlx-audio, websockets) and one sha256-pinned model download
-  per engine (`speech-parakeet-v3` 2.5 GB, `speech-phonon-31m-en` 103 MB) are
+  per engine (`speech-parakeet-v3` 2.5 GB, `speech-phonon-31m-en` 103 MB,
+  `speech-smart-turn-v3` 32 MB) are
   infra/deps declarations — installed only by `useSpeechSetup(engine).install()`,
   which the user's Set up press calls. That install marks them **kept**
   (infra/deps): an upgrade that moves one (a `uv.lock` bump, a new `uv`) is
@@ -56,17 +58,25 @@ player's stall handling below is the bound around what remains.
 
 ## The wire
 
-`core/protocol.ts` (`SPEECH_PROTOCOL` 3), spoken end to end — page ⇄ relay
+`core/protocol.ts` (`SPEECH_PROTOCOL` 4), spoken end to end — page ⇄ relay
 (`machine/internal/relay.ts`) ⇄ host (`python/equin_speech/server.py`,
 WebSocket over the host's Unix socket). The first client message is `open`
 (`SpeechOpen`); its `capability` decides the rest.
 
 - **transcribe** — client: `open { protocol, capability: "transcribe",
-  engine }`, then binary 16 kHz mono s16le PCM frames, `settle` any number of
-  times, then `finish`. Host: `warming` / `ready`, `partial { text }`
+  engine, turn? }`, then binary 16 kHz mono s16le PCM frames, `settle` (and,
+  with a `turn` engine, `judge { from }`) any number of times, then
+  `finish`. Host: `warming` / `ready`, `partial { text }`
   (replaced by the next), `final { text }` (appended, never revised),
   `settled` (answers each `settle`, in order, once its finals are sent; the
-  stream stays open), `done` (answers `finish`), `error { kind, message }`.
+  stream stays open), `judged { complete }` (answers each `judge`, in
+  order), `done` (answers `finish`), `error { kind, message }`.
+  **`judge`** asks the turn engine whether the turn — the audio from sample
+  `from` (counted from the session's first sample sent) to the last sent
+  before it, at most its last 8 s (the host keeps a ring of them) — sounds
+  finished: `complete` is the model's chance, 0–1. `useSpeechSession({ turn
+  })` names the engine; `judge(from)` resolves with the chance; `onVoice(at)`
+  says where each voiced frame starts, in those samples.
   **`settle`** is for a caller that decides a pause ends a turn: everything
   heard so far becomes `final` at once (the engine's ~2 s draft decoded
   against silence) instead of after 2 s more audio or `finish`.
@@ -96,8 +106,9 @@ WebSocket over the host's Unix socket). The first client message is `open`
   another `started`, frame or `spoken` after its `stopped`.
 - The relay passes everything through but `open`: it sends the host
   `SpeechHostOpen` — the same plus `modelDir` (the engine's installed model
-  folder) and, for speak, `engine` and `engineVoice` (the voice's engine and
-  its name for it). It speaks only `error`: no host to reach, an unknown
+  folder), for a transcribe session naming a turn engine its
+  `turnModelDir`, and for speak, `engine` and `engineVoice` (the voice's
+  engine and its name for it). It speaks only `error`: no host to reach, an unknown
   engine or voice, or the host's socket closed with a code other than 1000
   (the host died mid-session).
 - **One-shot.** The page's socket is `useOneShotWebSocket`
@@ -110,7 +121,8 @@ Bump `SPEECH_PROTOCOL` on any change; the host refuses another.
 ## Engines and voices
 
 Engines are a closed list, plain data in `core/engines.ts`: id, `capability`
-(the `open` it serves), `model` (its model files' infra/deps id), size, and
+(the `open` it serves; `turn`: never a session of its own, named by a
+transcribe session's `open`), `model` (its model files' infra/deps id), size, and
 for a speak engine its output `sampleRate` (the page builds its playback
 context at that rate inside the user's gesture, before the host answers;
 `ready` must agree). Every engine runs in the one Python env;
@@ -242,6 +254,16 @@ From `python/`, against the `speech-python` env:
 - In the app: Debug → Exhibits → `speech/speak` says a markdown text, all at
   once or streamed, with Stop and the first sentence's latency.
 
+**Smart Turn on MLX.** Pipecat ships Smart Turn v3.2 (BSD-2-Clause, 23
+languages, French included) as ONNX only, and onnxruntime has no wheel for
+the host's Python (3.15). `engines/smart_turn.py` re-builds the network (a
+Whisper-Tiny encoder, attention pooling, a small classifier) on MLX and reads
+its weights straight out of the pinned fp32 ONNX file with a small protobuf
+reader — no new package. Checked against onnxruntime on 78 turn windows:
+largest difference 0.014, same verdict on every one; ~10 ms per judgement
+(`research/2026-12-18-conversations-voice-mode-turn-end/`, `port.py` and
+`ref.py`). `selftest --turn-model-dir <dir> --judge-at <s>` checks the wire.
+
 Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
 `unsupported`.
 
@@ -249,7 +271,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
 
 ## Plugin reference
 
-- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; duck(on) turns it down while a caller decides whether the user is talking; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
+- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, with a turn engine judge(from) answers whether the turn since that sample sounds finished (Smart Turn, on-device), stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; duck(on) turns it down while a caller decides whether the user is talking; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
 - Web:
   - Contributes: `ConfigV2.WebRegister` "config"
   - Uses:
@@ -301,6 +323,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `TranscribeClientMessage`
     - `TranscribeEngine`
     - `TranscribeHostMessage`
+    - `TurnEngine`
     - `VoiceGate`
   - Exports (values):
     - `FLOOR_RISE_DB_PER_S`
@@ -312,6 +335,8 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `PHONON_EN_DEFAULT_VOICE`
     - `PHONON_EN_ENGINE`
     - `PHONON_EN_MODEL_DEP_ID`
+    - `SMART_TURN_ENGINE`
+    - `SMART_TURN_MODEL_DEP_ID`
     - `speakableBreak`
     - `speakableSentences`
     - `SpeakClientMessageSchema`
@@ -336,6 +361,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `speechVoicesFor`
     - `TranscribeClientMessageSchema`
     - `TranscribeHostMessageSchema`
+    - `turnEngine`
     - `VOICE_OVER_FLOOR`
     - `VOICE_RMS_MIN`
     - `voiceEngine`

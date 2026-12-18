@@ -37,6 +37,7 @@ export const VOICE_NOTE_TEMPLATE = `The user said this out loud, in voice mode, 
 - Never repeat a piece of information word for word: it is heard at once.
 - Punctuation sets the rhythm: with this voice, "..." and dashes pause reliably, a full stop does not always.
 - Before a tool call that may take a while, say a short line first ("I'm looking at that"), so the user never hears silence.
+- If this turn stops in the middle of a sentence, the user was cut off while thinking: do not guess the rest or start on it. Say a few words that show what you got ("The scroll bug... go on.") and give the floor back.
 - Your last reply was heard up to: {{heardUpTo}}. If that is not its end, the user cut in there and never heard the rest: answer what they said, and pick up from that point if it still matters. Never start over.
 - Answer in {{language}}, whatever language the user spoke.
 - The voice is {{voiceGender}}: where {{language}} marks grammatical gender, speak as a {{voiceGender}} speaker.`;

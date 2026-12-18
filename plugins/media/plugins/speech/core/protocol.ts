@@ -14,7 +14,8 @@ import { z } from "zod";
  *
  * - `transcribe`: binary client messages are audio — 16 kHz mono signed
  *   16-bit little-endian PCM — and `settle` at any point, until `finish`,
- *   after which the host sends its last `final` and `done`.
+ *   after which the host sends its last `final` and `done`. A session that
+ *   names a `turn` engine may also send `judge`, answered by `judged`.
  * - `speak`: the client sends `say` (one sentence each), `stop` and `finish`;
  *   binary host messages are the audio of the sentence between its `started`
  *   and its `spoken` — mono s16le at `ready`'s `sampleRate`.
@@ -22,7 +23,7 @@ import { z } from "zod";
 export const SPEECH_WS_PATH = "/ws/media/speech";
 
 /** Bump on any change below; the relay and host must speak the same one. */
-export const SPEECH_PROTOCOL = 3;
+export const SPEECH_PROTOCOL = 4;
 
 /** The sample rate every transcribed audio frame is sent at. */
 export const SPEECH_SAMPLE_RATE = 16_000;
@@ -32,6 +33,8 @@ const TranscribeOpen = z.object({
   protocol: z.literal(SPEECH_PROTOCOL),
   capability: z.literal("transcribe"),
   engine: z.string().min(1),
+  /** A turn engine (`core/engines.ts`) that answers this session's `judge`. */
+  turn: z.string().min(1).optional(),
 });
 
 /** A speak session names a voice (`core/voices.ts`); the relay finds its engine. */
@@ -57,7 +60,11 @@ export type SpeechOpen = z.infer<typeof SpeechOpenSchema>;
  * started is served without a restart.
  */
 export const SpeechHostOpenSchema = z.discriminatedUnion("capability", [
-  TranscribeOpen.extend({ modelDir: z.string().min(1) }),
+  TranscribeOpen.extend({
+    modelDir: z.string().min(1),
+    /** The turn engine's model folder, when the page named one. */
+    turnModelDir: z.string().min(1).optional(),
+  }),
   SpeakOpen.extend({
     engine: z.string().min(1),
     engineVoice: z.string().min(1),
@@ -98,6 +105,13 @@ export const TranscribeClientMessageSchema = z.discriminatedUnion("t", [
    * turn and must not wait for, or lose, the last words.
    */
   z.object({ t: z.literal("settle") }),
+  /**
+   * Does the turn sound finished? The turn is the audio from sample `from`
+   * (counted from the session's first sample sent) to the last sent before
+   * this message — at most its last 8 s. Answered by `judged`, in order.
+   * Only in a session whose `open` named a `turn` engine.
+   */
+  z.object({ t: z.literal("judge"), from: z.number().int().nonnegative() }),
   /** No more audio: flush, send the last `final`, then `done`. */
   z.object({ t: z.literal("finish") }),
 ]);
@@ -115,6 +129,8 @@ export const TranscribeHostMessageSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("final"), text: z.string() }),
   /** Answer to `settle`, in order: every `final` it settled has been sent. */
   z.object({ t: z.literal("settled") }),
+  /** Answer to `judge`, in order: the chance (0–1) the turn is finished. */
+  z.object({ t: z.literal("judged"), complete: z.number().min(0).max(1) }),
   /** Answer to `finish`: every `final` has been sent. */
   Done,
   ErrorMessage,

@@ -378,6 +378,13 @@ asserts on the speak socket's frames and the player's state), an
 AnalyserNode, a WAV written to `$EQUIN_SCRATCH` — never by playing it. The
 shell half is the `speakers` guard (`afplay`, `say` without `-o`, `ffplay`, …).
 
+That fake output has a catch: a context whose output stays all zeros (a
+capture worklet pulled by its destination) is moved to a slower clock after
+~30 s — a 100 ms frame every ~310 ms, so a WAV fed as the microphone arrived
+late and torn after its first half-minute. A session with a `microphone`
+keeps every context that connects to its destination humming at −120 dBFS
+(`fake-microphone.ts`), so captures keep real time.
+
 ## `--attach`: run inside the agent's browser session
 
 `--attach <ticket>` (the ticket from the `browser_attach` MCP tool) makes

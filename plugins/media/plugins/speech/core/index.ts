@@ -26,17 +26,21 @@ export {
   PARAKEET_MODEL_DEP_ID,
   PHONON_EN_ENGINE,
   PHONON_EN_MODEL_DEP_ID,
+  SMART_TURN_ENGINE,
+  SMART_TURN_MODEL_DEP_ID,
   SPEECH_ENGINES,
   SPEECH_PYTHON_DEP_ID,
   speakEngine,
   speechEngine,
   speechEngineDeps,
+  turnEngine,
 } from "./engines";
 export type {
   SpeakEngine,
   SpeechCapability,
   SpeechEngine,
   TranscribeEngine,
+  TurnEngine,
 } from "./engines";
 export {
   PHONON_EN_DEFAULT_VOICE,

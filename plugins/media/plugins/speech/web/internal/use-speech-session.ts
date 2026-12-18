@@ -73,7 +73,13 @@ interface PendingSettle {
   reject: (err: Error) => void;
 }
 
-/** Thrown to a `settle()` whose session ended before it settled. */
+/** A `judge()` waiting for its `judged`. */
+interface PendingJudge {
+  resolve: (complete: number) => void;
+  reject: (err: Error) => void;
+}
+
+/** Thrown to a `settle()` or `judge()` whose session ended before it was answered. */
 export class SpeechSettleAbandonedError extends Error {}
 
 /**
@@ -82,13 +88,17 @@ export class SpeechSettleAbandonedError extends Error {}
  * `onFinal`, `stop()` closes the microphone and waits for the last words.
  * `settle()` makes everything said so far final while the session goes on:
  * it resolves once those finals were handed to `onFinal` (rejects with
- * `SpeechSettleAbandonedError` if the session ends first). Nothing is loaded
+ * `SpeechSettleAbandonedError` if the session ends first). With a `turn`
+ * engine, `judge(from)` asks whether the turn since sample `from` sounds
+ * finished (see `onVoice`'s `at`). Nothing is loaded
  * or connected until `start()`. The session is one-shot: a socket lost
  * before `done` is an error, never a silent new session.
  */
 export function useSpeechSession(opts: {
   engine: string;
   onFinal: (text: string) => void;
+  /** A turn engine (`core/engines.ts`): the session can then `judge`. Read at `start()`. */
+  turn?: string;
   /**
    * While true, the microphone reaches the host as silence: the session, its
    * clock and its pending words go on (silence settles them), but nothing
@@ -100,13 +110,26 @@ export function useSpeechSession(opts: {
    * Called for each captured frame that carries voice — its level well
    * above the room's floor (`core/voice-gate.ts`) — never while `muted`. For a caller that decides a
    * pause ends a turn: the engine's draft trails the voice by a second or
-   * two, so a pause in the TEXT is no pause in the speech.
+   * two, so a pause in the TEXT is no pause in the speech. `at` is where the
+   * frame starts in the session's audio, in samples — what `judge` takes.
    */
-  onVoice?: () => void;
+  onVoice?: (at: number) => void;
+  /**
+   * Called with each new draft (`partial`), in order with `onFinal` and
+   * with what `settle` / `judge` resolve — for a caller whose decision reads
+   * the draft (the state's `partial` reaches it a render later, after a
+   * `settled` that came behind it).
+   */
+  onPartial?: (text: string) => void;
 }): {
   state: SpeechSessionState;
   start: () => void;
   settle: () => Promise<void>;
+  /**
+   * The turn engine's verdict on the audio from sample `from` to now: the
+   * chance (0–1) the speaker has finished. Only with `turn`.
+   */
+  judge: (from: number) => Promise<number>;
   stop: () => void;
 } {
   const [state, setState] = useState<SpeechSessionState>({ kind: "idle" });
@@ -116,10 +139,17 @@ export function useSpeechSession(opts: {
   // is released at once.
   const generationRef = useRef(0);
   const settlesRef = useRef<PendingSettle[]>([]);
+  const judgesRef = useRef<PendingJudge[]>([]);
+  // Samples sent this session: the position `onVoice` and `judge` count in,
+  // the same count as the host's.
+  const sentRef = useRef(0);
 
   function abandonSettles(why: string): void {
     for (const s of settlesRef.current.splice(0)) {
       s.reject(new SpeechSettleAbandonedError(why));
+    }
+    for (const j of judgesRef.current.splice(0)) {
+      j.reject(new SpeechSettleAbandonedError(why));
     }
   }
 
@@ -146,11 +176,13 @@ export function useSpeechSession(opts: {
       );
     },
     onOpen(socket) {
+      const { engine, turn } = optsRef.current;
       const open: SpeechOpen = {
         t: "open",
         protocol: SPEECH_PROTOCOL,
         capability: "transcribe",
-        engine: optsRef.current.engine,
+        engine,
+        ...(turn === undefined ? {} : { turn }),
       };
       socket.send(JSON.stringify(open));
     },
@@ -171,6 +203,7 @@ export function useSpeechSession(opts: {
           );
           break;
         case "partial":
+          optsRef.current.onPartial?.(msg.text);
           setState((s) =>
             s.kind === "listening" || s.kind === "finishing"
               ? { ...s, partial: msg.text }
@@ -191,6 +224,14 @@ export function useSpeechSession(opts: {
             throw new Error("useSpeechSession: `settled` with no settle asked");
           }
           settle.resolve();
+          break;
+        }
+        case "judged": {
+          const judge = judgesRef.current.shift();
+          if (!judge) {
+            throw new Error("useSpeechSession: `judged` with no judge asked");
+          }
+          judge.resolve(msg.complete);
           break;
         }
         case "done":
@@ -252,8 +293,11 @@ export function useSpeechSession(opts: {
       gate = step.gate;
       // Silence of the same length, so the host's clock runs on.
       if (optsRef.current.muted) pcm.fill(0);
-      else if (step.voice) optsRef.current.onVoice?.();
-      ws.current?.send(pcm.buffer as ArrayBuffer);
+      else if (step.voice) optsRef.current.onVoice?.(sentRef.current);
+      const socket = ws.current;
+      if (!socket) return;
+      socket.send(pcm.buffer as ArrayBuffer);
+      sentRef.current += pcm.length;
     };
     context.createMediaStreamSource(stream).connect(node);
     // Pulled by the destination so it runs; it writes no output (silence).
@@ -263,6 +307,7 @@ export function useSpeechSession(opts: {
   function start(): void {
     if (ACTIVE.has(state.kind)) return;
     const generation = ++generationRef.current;
+    sentRef.current = 0;
     setState({ kind: "starting" });
     // Built and resumed inside the click: a context made after the
     // microphone prompt would have lost the gesture and stay suspended.
@@ -322,5 +367,28 @@ export function useSpeechSession(opts: {
     });
   }
 
-  return { state, start, settle, stop };
+  function judge(from: number): Promise<number> {
+    if (optsRef.current.turn === undefined)
+      throw new Error("useSpeechSession: `judge` needs a `turn` engine");
+    if (!ACTIVE.has(state.kind) || state.kind === "finishing") {
+      return Promise.reject(
+        new SpeechSettleAbandonedError(`No session to judge (${state.kind}).`),
+      );
+    }
+    const socket = ws.current;
+    if (!socket)
+      throw new Error("useSpeechSession: an active session has no socket");
+    const start = Math.round(from);
+    if (start < 0 || start > sentRef.current)
+      throw new Error(
+        `useSpeechSession: judge from sample ${start}, outside the ${sentRef.current} sent`,
+      );
+    const message: TranscribeClientMessage = { t: "judge", from: start };
+    socket.send(JSON.stringify(message));
+    return new Promise((resolve, reject) => {
+      judgesRef.current.push({ resolve, reject });
+    });
+  }
+
+  return { state, start, settle, judge, stop };
 }

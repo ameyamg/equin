@@ -10,4 +10,12 @@ export default [
     widths: [720],
     load: () => import("./internal/scripted"),
   }),
+  // The ear alone (no voice, no agent): `e2e/turn-end-wav.ts` measures where
+  // a recorded WAV's turns end.
+  appExhibit({
+    id: "voice-mode/ear",
+    label: "Voice mode (the ear alone)",
+    widths: [720],
+    load: () => import("./internal/ear"),
+  }),
 ];

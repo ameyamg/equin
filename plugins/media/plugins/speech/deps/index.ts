@@ -5,6 +5,7 @@ import type { Dep } from "@plugins/infra/plugins/deps/deps";
 import type { DownloadSource } from "@plugins/infra/plugins/deps/plugins/download/deps";
 import { parakeetModelDep } from "./internal/parakeet-model";
 import { phononModelDep } from "./internal/phonon-model";
+import { smartTurnModelDep } from "./internal/smart-turn-model";
 import { speechPythonDep } from "./internal/speech-python";
 
 export { speechPythonDep } from "./internal/speech-python";
@@ -16,6 +17,7 @@ export { speechPythonDep } from "./internal/speech-python";
 export const speechModelDeps: readonly Dep<DownloadSource>[] = [
   parakeetModelDep,
   phononModelDep,
+  smartTurnModelDep,
 ];
 
 export default [speechPythonDep, ...speechModelDeps];

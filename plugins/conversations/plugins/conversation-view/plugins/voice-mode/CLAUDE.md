@@ -31,15 +31,25 @@ its voices, dictation and playback are `media/speech`'s.
 
 - The microphone opens with the voice (Parakeet, `LISTEN_ENGINE`), in the
   same press (`use-voice-listening.ts`).
-- **The end of a turn is the pure `listen` reducer** (`core/turn-end.ts`):
-  a pause of `END_OF_TURN_PAUSE_MS` with no voice (the speech session's
-  `onVoice`: `media/speech`'s voice gate) asks the engine to `settle`
-  (its draft decoded to the end), and the settled text is sent —
-  unless it ends on a filler or a word that leaves the sentence open
-  (`UNFINISHED_ENDINGS`, per language, all checked: the engine names no
-  language), which is held, drawn with dots, until the user goes on or
-  stays silent `HELD_PAUSE_MS` (3 s), then sent. The pause is never read
-  off the text: the engine's draft trails the voice by a second or two.
+- **The end of a turn is the pure `listen` reducer** (`core/turn-end.ts`;
+  design and measurements:
+  `research/2026-12-18-conversations-voice-mode-turn-end.md`). A pause of
+  `TURN_CHECK_PAUSE_MS` (300 ms) with no voice (the speech session's
+  `onVoice`: `media/speech`'s voice gate) asks the turn engine (Smart Turn
+  v3.2, `TURN_ENGINE`) whether the turn's audio — from its first voiced
+  frame, minus 500 ms, at most its last 8 s — sounds finished
+  (`useSpeechSession().judge`). Finished (≥ `FINISHED_THRESHOLD`): the
+  engine's draft is settled (so the ending is intact) and sent, unless its
+  words end on a filler, an open word or a comma (`UNFINISHED_ENDINGS`, per
+  language, all checked: the engine names no language). Otherwise the turn
+  is **unfinished**: the floor stays the user's ("Go on" with dots on the
+  surface; "Sending" once judged finished), their voice brings it back to
+  `hearing`, and the next pause judges the whole turn again. An unfinished
+  turn is sent as it is after `UNFINISHED_PAUSE_MS` (3 s) with no voice:
+  the bound on any wait (plus the settle). Only the VOICE moves the phase
+  back: the engine's words trail it by a second or two.
+- Voice mode's ear needs both engines set up (`EAR_ENGINES`: Parakeet and
+  Smart Turn); a machine set up before needs the 32 MB model (Update).
 
 - The surface's mute is the **microphone's** mute (the same silence).
 - **The sent turn** is the words plus a `<voice-mode language="…">` token
@@ -126,7 +136,7 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
   turn with its note; the title derived from the words only); turns said
   while it launches are queued; the **hand-over** happens when the
   conversation's ear is open AND this ear is quiet (no turn heard or held,
-  and no voice for `END_OF_TURN_PAUSE_MS` — `useVoiceListening`'s `voiced`:
+  and no voice for `QUIET_EAR_MS` — `useVoiceListening`'s `voiced`:
   the engine's words trail the voice by a second or two, so a user who just
   started talking has none yet), so no turn is cut between two microphones. The queued turns are sent by
   the takeover, in order, once.
@@ -157,6 +167,11 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
 
 - `./equin test plugins/conversations/plugins/conversation-view/plugins/voice-mode`
   — the reader, the end of a turn, the token, the question's speech.
+- `e2e/turn-end-wav.ts` (manual) — the `voice-mode/ear` exhibit (the ear
+  alone) on the real engines, a WAV as the microphone (nothing played):
+  every turn it sends, timed; with `--manifest`, each clip scored (a
+  hesitation cut, or the time from its end to its turn sent). The corpus
+  and its scripts: `research/2026-12-18-conversations-voice-mode-turn-end/`.
 - `e2e/scripted-reply.ts` — the `voice-mode/scripted` exhibit with the
   speech host stubbed (the harness's scripted microphone, voiced while the
   script's words are said; nothing is played): a held "and so" not sent, the
@@ -180,7 +195,7 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
 
 ## Plugin reference
 
-- Description: Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause — the engine's draft settled first so the ending is intact, an ending on a filler ('uh', 'and so', 'euh') held as unfinished — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). A turn held on a filler goes after a 3 s pause. The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
+- Description: Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause and an on-device turn model (Smart Turn v3.2) judges from the audio that they sound finished — the engine's draft settled first so the ending is intact; a turn that sounds unfinished (the model's verdict, or an ending on a filler: 'uh', 'and so', 'euh') keeps the floor ('Go on', still listening) and is sent as it is after 3 s of silence — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
 - Web:
   - Contributes:
     - `Core.Root` → `VoiceStartHost`
@@ -255,13 +270,12 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `bargeText`
     - `classifyOverlap`
     - `ECHO_SHARE`
-    - `END_OF_TURN_PAUSE_MS`
     - `endsUnfinished`
+    - `FINISHED_THRESHOLD`
     - `formatSpokenTurn`
     - `HEARD_QUOTE_WORDS`
     - `heardText`
     - `heardUpTo`
-    - `HELD_PAUSE_MS`
     - `IMAGINED`
     - `isStopCommand`
     - `judgeOverlap`
@@ -270,6 +284,7 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `passReading`
     - `questionSentences`
     - `QUIET`
+    - `QUIET_EAR_MS`
     - `readStep`
     - `spokenIntent`
     - `spokenPart`
@@ -277,7 +292,9 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `startReading`
     - `STOP_PHRASES`
     - `stripSpokenTurn`
+    - `TURN_CHECK_PAUSE_MS`
     - `UNFINISHED_ENDINGS`
+    - `UNFINISHED_PAUSE_MS`
     - `UNSURE_EXPIRES_MS`
     - `VOICE_MODE_RE`
     - `VOICE_MODE_TAG`
@@ -286,6 +303,7 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `VOICE_START_OFF`
     - `voiceModeConfig`
     - `voiceStart`
+    - `wantsVoice`
     - `withoutEchoPrefix`
     - `wordsOf`
 - Cross-plugin:

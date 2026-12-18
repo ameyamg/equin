@@ -54,6 +54,34 @@ export async function installFakeMicrophone(
       const media = navigator.mediaDevices as MediaDevices | undefined;
       if (!media) return;
       const real = media.getUserMedia.bind(media);
+      // A capture keeps real time past 30 s. A context whose output is all
+      // zeros — a capture worklet pulled by its destination, writing
+      // nothing — is moved by Chromium to a slower clock after ~30 s of
+      // silence when its output is the fake one `--disable-audio-output`
+      // gives (measured 2026-12-18: a 100 ms frame every ~310 ms from 30 s
+      // on, so a WAV's words arrived late and torn). So every context the
+      // page connects to its destination also plays a constant 1e-6
+      // (−120 dBFS) into it: never silent, never heard (the output is
+      // fake). No flaw: the page's audio output is the browser's, not ours.
+      const hummed = new WeakSet<BaseAudioContext>();
+      const connect = AudioNode.prototype.connect as (
+        this: AudioNode,
+        ...args: unknown[]
+      ) => AudioNode;
+      AudioNode.prototype.connect = function (
+        this: AudioNode,
+        ...args: unknown[]
+      ) {
+        const to = args[0];
+        if (to instanceof AudioDestinationNode && !hummed.has(this.context)) {
+          hummed.add(this.context);
+          const hum = this.context.createConstantSource();
+          hum.offset.value = 1e-6;
+          connect.call(hum, to);
+          hum.start();
+        }
+        return connect.apply(this, args);
+      } as typeof AudioNode.prototype.connect;
       // A scripted microphone's voices: every capture's gain, set together.
       const voices: GainNode[] = [];
       let speaking = false;

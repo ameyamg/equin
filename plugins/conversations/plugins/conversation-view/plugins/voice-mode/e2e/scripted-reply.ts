@@ -1,7 +1,8 @@
 /**
  * Voice mode, end to end over a scripted conversation: a spoken turn is sent
  * once, ending intact and with its `<voice-mode>` note; an utterance ending
- * on a filler is held, not sent; the reply is said sentence by sentence —
+ * on a filler is held, not sent; one the turn model judges unfinished waits
+ * for the rest, and is sent as it is after the unfinished pause; the reply is said sentence by sentence —
  * never the reply on screen when it turned on, never code or a table, each
  * sentence once — and an open question is said with its options.
  *
@@ -13,7 +14,8 @@
  *   silence and `spoken`. Every `say` is recorded.
  * - transcribe: `warming`, `ready`, then the script's own `partial` /
  *   `final` words; each `settle` is answered with the draft made final and
- *   `settled`, as the engine does. The microphone is the harness's scripted
+ *   `settled`, as the engine does; each `judge` with the script's verdict
+ *   (finished, unless a case says otherwise). The microphone is the harness's scripted
  *   one: it carries voice while the script's words are said, then silence —
  *   the pause that ends a turn is the voice's.
  *
@@ -34,6 +36,7 @@ import {
   withBrowser,
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import { waitFor } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/core";
+import { UNFINISHED_PAUSE_MS } from "../core";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
 
 export const e2e = {
@@ -74,6 +77,9 @@ await withBrowser(
     /** The engine's draft: made final by the next settle. */
     let draft = "";
     let settles = 0;
+    /** What the turn model answers each `judge`: the chance the turn is finished. */
+    let verdict = 0.9;
+    let judges = 0;
     await page.routeWebSocket(/\/ws\/media\/speech/, (ws) => {
       ws.onMessage((message) => {
         if (typeof message !== "string") return; // microphone audio
@@ -92,6 +98,9 @@ await withBrowser(
           } else {
             ws.send(JSON.stringify({ t: "ready", sampleRate: SAMPLE_RATE }));
           }
+        } else if (m.t === "judge") {
+          judges += 1;
+          ws.send(JSON.stringify({ t: "judged", complete: verdict }));
         } else if (m.t === "settle") {
           settles += 1;
           if (draft) ws.send(JSON.stringify({ t: "final", text: draft }));
@@ -120,7 +129,8 @@ await withBrowser(
       finalAfter: number,
     ): Promise<number> => {
       if (ear === null) throw new Error("no transcribe session is open");
-      let said = "";
+      // The engine's draft goes on: words not settled yet are never dropped.
+      let said = draft;
       // The voice first: an engine's draft always trails it.
       const voiceAt = performance.now();
       await fakeMicSpeaks(page, true);
@@ -170,7 +180,7 @@ await withBrowser(
     await hear(["Run", "the", "build,", "and", "so"], 3);
     const held = await waitFor(
       async () => await state.innerText(),
-      (t) => t.includes("turn: holding"),
+      (t) => t.includes("turn: unfinished"),
       { timeoutMs: 5_000 },
     );
     r.ok(
@@ -365,6 +375,68 @@ await withBrowser(
     });
     r.ok("…and the agent's turn", stopped.ok, (await intentList()).join(", "));
     r.eq("'stop' is not sent as a turn", await sent.count(), sentBeforeStop);
+
+    // ── A turn the model judges unfinished (a silent hesitation) ────────
+    // Said at once from here, so no voice plays over what follows.
+    framesPerSentence = 1;
+    await page.waitForTimeout(2_000);
+    verdict = 0.1;
+    const judgesBefore = judges;
+    const settlesBeforeHesitation = settles;
+    const sentBeforeHesitation = await sent.count();
+    await hear(["I", "want", "you", "to", "look"], 3);
+    const waiting = await waitFor(
+      async () => await state.innerText(),
+      (t) => t.includes("turn: unfinished"),
+      { timeoutMs: 3_000 },
+    );
+    r.ok(
+      "a turn the model judges unfinished waits",
+      waiting.ok && judges > judgesBefore,
+      `${await state.innerText()} · ${judges - judgesBefore} judges`,
+    );
+    await page.waitForTimeout(1_500);
+    r.eq(
+      "…not sent during the hesitation",
+      await sent.count(),
+      sentBeforeHesitation,
+    );
+    r.eq("…and nothing settled for it", settles, settlesBeforeHesitation);
+    verdict = 0.9;
+    await hear(["at", "the", "logs."], 2);
+    const went = await waitFor(
+      async () => await sent.count(),
+      (n) => n > sentBeforeHesitation,
+      { timeoutMs: 5_000 },
+    );
+    r.ok("once it goes on and ends, it is sent", went.ok);
+    r.ok(
+      "…whole, as one turn",
+      (await sent.nth(sentBeforeHesitation).innerText()).startsWith(
+        "I want you to look at the logs.",
+      ),
+      (await sent.nth(sentBeforeHesitation).innerText()).slice(0, 60),
+    );
+
+    // ── Unfinished, then silence: sent as it is, after the bound ───────
+    await page.waitForTimeout(2_000);
+    verdict = 0.1;
+    const sentBeforeTrail = await sent.count();
+    await hear(["Never", "mind", "the"], 2);
+    const quietAt = performance.now();
+    const trailed = await waitFor(
+      async () => await sent.count(),
+      (n) => n > sentBeforeTrail,
+      { timeoutMs: UNFINISHED_PAUSE_MS + 3_000 },
+    );
+    const waitedMs = performance.now() - quietAt;
+    r.ok(
+      `an unfinished turn with no voice after it is sent after ${UNFINISHED_PAUSE_MS} ms`,
+      trailed.ok &&
+        waitedMs >= UNFINISHED_PAUSE_MS - 300 &&
+        waitedMs < UNFINISHED_PAUSE_MS + 2_000,
+      `sent ${Math.round(waitedMs)} ms after the voice`,
+    );
   },
   { microphone: "scripted" },
 );

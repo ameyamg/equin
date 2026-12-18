@@ -10,6 +10,7 @@ import {
   testTransport,
   transportWrapper,
 } from "@plugins/primitives/plugins/networking/web/testing";
+import { SPEECH_PROTOCOL } from "../../core";
 import { FakeAudio, frame } from "./fake-audio";
 
 const audios: FakeAudio[] = [];
@@ -126,7 +127,7 @@ describe("useSpeakSession", () => {
     expect(audio.sampleRate).toBe(RATE);
     expect(ws.messages()[0]).toEqual({
       t: "open",
-      protocol: 3,
+      protocol: SPEECH_PROTOCOL,
       capability: "speak",
       voice: "phonon-en-reuben",
     });

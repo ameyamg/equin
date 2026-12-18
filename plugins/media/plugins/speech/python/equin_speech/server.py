@@ -1,5 +1,5 @@
 """The speech host: one WebSocket per session over a Unix socket, speaking
-`core/protocol.ts` (SPEECH_PROTOCOL 3).
+`core/protocol.ts` (SPEECH_PROTOCOL 4).
 
     python -m equin_speech.server --socket <path> [--idle-exit-s 600]
 
@@ -7,7 +7,9 @@ Serves every engine in `engines.ENGINES`: a session's `open` names the engine
 and the folder its model is installed in, and the engine is loaded by the
 first session naming that folder — so an engine installed after the host
 started is served without a restart. A session's `capability` picks its loop:
-`transcribe` (audio in, text out) or `speak` (sentences in, audio out).
+`transcribe` (audio in, text out) or `speak` (sentences in, audio out). A
+transcribe session may also name a `turn` engine: it then answers `judge`
+(is the turn in the audio so far finished?) from the audio it already holds.
 
 Runs at the interactive scheduling tier (`priority.py`): someone is waiting
 on every frame.
@@ -43,7 +45,7 @@ from websockets.exceptions import ConnectionClosed
 from . import priority
 from .engines import ENGINES, Update
 
-PROTOCOL = 3
+PROTOCOL = 4
 SAMPLE_RATE = 16_000
 #: Audio gathered before a step runs: at most one partial per this much.
 STEP_SAMPLES = SAMPLE_RATE * 3 // 10
@@ -96,10 +98,50 @@ class EngineSlot:
             return self._model
 
 
+#: Audio a transcribe session keeps for `judge`: the turn model's window.
+JUDGE_WINDOW_SAMPLES = SAMPLE_RATE * 8
+
+class AudioTail:
+    """The last `size` samples a session received, in a ring, and how many it
+    received in all."""
+
+    def __init__(self, size: int) -> None:
+        self._ring = np.zeros(size, dtype=np.float32)
+        self.received = 0
+
+    def add(self, pcm: np.ndarray) -> None:
+        size = self._ring.size
+        # Only the last `size` samples are kept: the ones before are counted.
+        self.received += max(0, pcm.size - size)
+        pcm = pcm[-size:]
+        at = self.received % size
+        first = min(pcm.size, size - at)
+        self._ring[at : at + first] = pcm[:first]
+        self._ring[: pcm.size - first] = pcm[first:]
+        self.received += pcm.size
+
+    def since(self, start: int) -> np.ndarray:
+        """The samples from `start` (a count since the first) to the last
+        received, at most `size` of them."""
+        n = min(self.received - start, self.received, self._ring.size)
+        end = self.received % self._ring.size
+        if n <= end:
+            return self._ring[end - n : end].copy()
+        return np.concatenate((self._ring[self._ring.size - (n - end) :], self._ring[:end]))
+
+
 # Sentinels the reader hands the processor.
 SETTLE = object()
 FINISH = object()
 CLOSED = object()
+
+
+@dataclass(frozen=True)
+class Judge:
+    """A `judge`: the turn from sample `start` of the session's audio to the
+    last sample sent before it."""
+
+    start: int
 
 
 @dataclass(frozen=True)
@@ -135,6 +177,8 @@ class Opened:
     slot: "EngineSlot"
     #: speak: the engine's name for the session's voice.
     engine_voice: str | None
+    #: transcribe: the turn engine that answers `judge`, if one was named.
+    turn: "EngineSlot | None" = None
 
 
 class Host:
@@ -186,7 +230,7 @@ class Host:
             loop = self._speak(ws, opened, queue, control)
         else:
             reader = asyncio.create_task(self._read(ws, queue))
-            loop = self._process(ws, opened.slot, queue)
+            loop = self._process(ws, opened, queue)
         try:
             await loop
         except ConnectionClosed:
@@ -234,11 +278,25 @@ class Host:
         model_dir = msg.get("modelDir")
         if not isinstance(model_dir, str) or not model_dir:
             raise SessionError("`open` names no `modelDir`")
+        slot = self._slot(engine_id, module, model_dir)
+        turn = None
+        turn_id = msg.get("turn") if capability == "transcribe" else None
+        if turn_id is not None:
+            turn_module = ENGINES.get(turn_id) if isinstance(turn_id, str) else None
+            if turn_module is None or turn_module.CAPABILITY != "turn":
+                raise SessionError(f"no turn engine {turn_id!r}")
+            turn_dir = msg.get("turnModelDir")
+            if not isinstance(turn_dir, str) or not turn_dir:
+                raise SessionError("`open` names a `turn` engine but no `turnModelDir`")
+            turn = self._slot(turn_id, turn_module, turn_dir)
+        return Opened(capability, slot, engine_voice, turn)
+
+    def _slot(self, engine_id: str, module: ModuleType, model_dir: str) -> EngineSlot:
         slot = self._engines.get(engine_id)
         if slot is None or slot.model_dir != Path(model_dir):
             slot = EngineSlot(engine_id, module, Path(model_dir))
             self._engines[engine_id] = slot
-        return Opened(capability, slot, engine_voice)
+        return slot
 
     async def _read(self, ws: ServerConnection, queue: asyncio.Queue[Any]) -> None:
         """Hands every client message to the processor as soon as it lands,
@@ -263,6 +321,13 @@ class Host:
                 if isinstance(msg, dict) and msg.get("t") == "settle":
                     queue.put_nowait(SETTLE)
                     continue
+                if isinstance(msg, dict) and msg.get("t") == "judge":
+                    start = msg.get("from")
+                    if not isinstance(start, int) or isinstance(start, bool) or start < 0:
+                        queue.put_nowait(SessionError(f"a `judge` needs a sample `from`, got {start!r}"))
+                        return
+                    queue.put_nowait(Judge(start))
+                    continue
                 if isinstance(msg, dict) and msg.get("t") == "finish":
                     queue.put_nowait(FINISH)
                     return
@@ -273,17 +338,33 @@ class Host:
         queue.put_nowait(CLOSED)
 
     async def _process(
-        self, ws: ServerConnection, slot: EngineSlot, queue: asyncio.Queue[Any]
+        self, ws: ServerConnection, opened: Opened, queue: asyncio.Queue[Any]
     ) -> None:
-        if not slot.loaded:
+        slot, turn_slot = opened.slot, opened.turn
+        if not slot.loaded or (turn_slot is not None and not turn_slot.loaded):
             await self._send(ws, {"t": "warming"})
         model = await slot.model()
+        turn_model = await turn_slot.model() if turn_slot is not None else None
         await self._send(ws, {"t": "ready"})
         stream = await slot.run(model.open_stream)
 
         pending: list[bytes] = []
         pending_bytes = 0
         partial = ""
+        # The audio a `judge` looks at: its `from` counts from the session's
+        # first sample.
+        tail = AudioTail(JUDGE_WINDOW_SAMPLES)
+
+        async def judge(item: Judge) -> None:
+            if turn_slot is None or turn_model is None:
+                raise SessionError("`judge` in a session that named no `turn` engine")
+            if item.start > tail.received:
+                raise SessionError(
+                    f"`judge` from sample {item.start}, past the {tail.received} received"
+                )
+            audio = tail.since(item.start)
+            complete = await turn_slot.run(turn_model.complete, audio)
+            await self._send(ws, {"t": "judged", "complete": complete})
 
         async def feed() -> None:
             nonlocal pending_bytes, partial
@@ -312,11 +393,14 @@ class Host:
                 elif item is CLOSED:
                     log("session: closed before `finish`")
                     return
+                elif isinstance(item, Judge):
+                    await judge(item)
                 elif isinstance(item, SessionError):
                     raise item
                 else:
                     pending.append(item)
                     pending_bytes += len(item)
+                    tail.add(np.frombuffer(item, dtype="<i2").astype(np.float32) / 32768.0)
             if pending_bytes >= STEP_SAMPLES * 2:
                 await feed()
 

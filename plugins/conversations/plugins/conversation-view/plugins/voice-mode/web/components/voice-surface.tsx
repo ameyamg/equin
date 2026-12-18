@@ -180,16 +180,24 @@ export function voiceLine(
   return { tone: "listening", who: "Listening", caption: null };
 }
 
-/** The user's turn as it is heard (their words, or held with dots), or null while they are quiet. */
+/**
+ * The user's turn as it is heard, or null while they are quiet: their words
+ * while they talk; "Go on" with dots while it sounds unfinished (the floor is
+ * still theirs — sent after a few seconds of silence); "Sending" once it was
+ * judged finished and is being settled to be sent.
+ */
 export function heardLine(phase: ListenPhase, heard: string): VoiceLine | null {
-  if (phase === "holding") {
+  if (phase === "unfinished") {
     return {
       tone: "hold",
-      who: "You",
+      who: "Go on",
       caption: (
         <>
           {heard}{" "}
-          <span data-voice-dots="" aria-label="still listening">
+          <span
+            data-voice-dots=""
+            aria-label="still listening: it sounds unfinished"
+          >
             <i />
             <i />
             <i />
@@ -198,7 +206,10 @@ export function heardLine(phase: ListenPhase, heard: string): VoiceLine | null {
       ),
     };
   }
-  if ((phase === "hearing" || phase === "settling") && heard) {
+  if (phase === "settling" && heard) {
+    return { tone: "you", who: "Sending", caption: <>{heard}</> };
+  }
+  if ((phase === "hearing" || phase === "judging") && heard) {
     // The last word is still being made out: faint until it settles.
     const cut = heard.lastIndexOf(" ") + 1;
     return {

@@ -132,7 +132,7 @@ async def speak_run(
             json.dumps(
                 {
                     "t": "open",
-                    "protocol": 3,
+                    "protocol": 4,
                     "capability": "speak",
                     "voice": "selftest",
                     "engine": "phonon",

@@ -81,32 +81,39 @@ let host: Host | null = null;
 const retiring = new Set<Host>();
 
 /**
- * Ready a session on `engine`: this backend's host listening (started when
- * there is none) and the folder the engine's model is installed in, which
- * the session's `open` hands the host.
+ * Ready a session on `engines` (the session's engine, then any it names
+ * beside it — a transcribe session's turn engine): this backend's host
+ * listening (started when there is none) and the folder each engine's model
+ * is installed in, in the same order, which the session's `open` hands the
+ * host.
  */
 export async function prepareSpeechSession(
-  engine: SpeechEngine,
-): Promise<{ modelDir: string; socketPath: string }> {
+  engines: readonly [SpeechEngine, ...SpeechEngine[]],
+): Promise<{ modelDirs: string[]; socketPath: string }> {
   if (platform !== "darwin" || arch !== "arm64") {
     throw new SpeechUnavailableError(
       "unsupported",
       "On-device speech runs on macOS with Apple Silicon only.",
     );
   }
-  const modelDep = speechModelDeps.find((d) => d.id === engine.model);
-  if (!modelDep) {
-    throw new Error(
-      `[speech] engine "${engine.id}" names model dependency "${engine.model}", which deps/ does not declare`,
-    );
-  }
-  const python = await readyNow(speechPythonDep);
-  const model = await readyNow(modelDep);
-  if (python.kind !== "ready" || model.kind !== "ready") {
-    throw new SpeechUnavailableError(
+  const notSetUp = (engine: SpeechEngine): SpeechUnavailableError =>
+    new SpeechUnavailableError(
       "needs-setup",
       `${engine.label} is not set up on this machine (${engine.sizeHint} to download).`,
     );
+  const python = await readyNow(speechPythonDep);
+  if (python.kind !== "ready") throw notSetUp(engines[0]);
+  const modelDirs: string[] = [];
+  for (const engine of engines) {
+    const modelDep = speechModelDeps.find((d) => d.id === engine.model);
+    if (!modelDep) {
+      throw new Error(
+        `[speech] engine "${engine.id}" names model dependency "${engine.model}", which deps/ does not declare`,
+      );
+    }
+    const model = await readyNow(modelDep);
+    if (model.kind !== "ready") throw notSetUp(engine);
+    modelDirs.push(model.ready.dir);
   }
   await speechHostDir.ensure();
   const pythonDir = python.ready.dir;
@@ -120,7 +127,7 @@ export async function prepareSpeechSession(
   host ??= startHost(pythonDir);
   const current = host;
   await current.listening;
-  return { modelDir: model.ready.dir, socketPath: current.socketPath };
+  return { modelDirs, socketPath: current.socketPath };
 }
 
 function startHost(pythonDir: string): Host {

@@ -9,7 +9,7 @@ import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import { LISTEN_ENGINE } from "../internal/use-voice-listening";
+import { EAR_ENGINES } from "../internal/use-voice-listening";
 import { REPLY_LANGUAGE, combineSetup } from "../internal/use-voice-mode";
 import {
   dispatchVoiceStart,
@@ -82,7 +82,7 @@ export function VoiceStartSurface({
   const preferred = usePreferredVoice(REPLY_LANGUAGE);
   const voice =
     preferred.kind === "ready" ? preferred.voice : PHONON_EN_DEFAULT_VOICE;
-  const earSetup = useSpeechSetup(LISTEN_ENGINE);
+  const earSetup = useSpeechSetup(EAR_ENGINES);
   const voiceSetup = useSpeechSetup(voice.engine);
   const setups = {
     voice:

@@ -8,6 +8,7 @@ import {
   SpeechOpenSchema,
   speechEngine,
   speechVoice,
+  turnEngine,
   voiceEngine,
   type SpeechEngine,
   type SpeechOpen,
@@ -103,21 +104,25 @@ function connect(ws: Client, relay: Relay, socketPath: string): void {
   };
 }
 
-/** The engine a page's `open` runs on, and the host's `open` once its folder is known. */
+/**
+ * The engines a page's `open` runs on (its own, then a transcribe session's
+ * turn engine), and the host's `open` once their folders are known, in that
+ * order.
+ */
 function resolveOpen(open: SpeechOpen): {
-  engine: SpeechEngine;
-  hostOpen: (modelDir: string) => SpeechHostOpen;
+  engines: [SpeechEngine, ...SpeechEngine[]];
+  hostOpen: (modelDirs: readonly string[]) => SpeechHostOpen;
 } {
   if (open.capability === "speak") {
     const voice = speechVoice(open.voice);
     const engine = voiceEngine(voice);
     return {
-      engine,
-      hostOpen: (modelDir) => ({
+      engines: [engine],
+      hostOpen: ([modelDir]) => ({
         ...open,
         engine: engine.id,
         engineVoice: voice.engineVoice,
-        modelDir,
+        modelDir: folder(modelDir),
       }),
     };
   }
@@ -127,7 +132,26 @@ function resolveOpen(open: SpeechOpen): {
       `engine "${engine.id}" does ${engine.capability}, not ${open.capability}`,
     );
   }
-  return { engine, hostOpen: (modelDir) => ({ ...open, modelDir }) };
+  if (open.turn === undefined)
+    return {
+      engines: [engine],
+      hostOpen: ([modelDir]) => ({ ...open, modelDir: folder(modelDir) }),
+    };
+  const turn = turnEngine(open.turn);
+  return {
+    engines: [engine, turn],
+    hostOpen: ([modelDir, turnModelDir]) => ({
+      ...open,
+      modelDir: folder(modelDir),
+      turnModelDir: folder(turnModelDir),
+    }),
+  };
+}
+
+function folder(dir: string | undefined): string {
+  if (dir === undefined)
+    throw new Error("[speech] an engine's model folder was not resolved");
+  return dir;
 }
 
 /**
@@ -144,10 +168,10 @@ function start(ws: Client, relay: Relay, first: string): void {
     fail(ws, relay, err);
     return;
   }
-  prepareSpeechSession(resolved.engine).then(
-    ({ modelDir, socketPath }) => {
+  prepareSpeechSession(resolved.engines).then(
+    ({ modelDirs, socketPath }) => {
       if (relay.closed) return;
-      const hostOpen = resolved.hostOpen(modelDir);
+      const hostOpen = resolved.hostOpen(modelDirs);
       relay.pending[0] = JSON.stringify(hostOpen);
       connect(ws, relay, socketPath);
     },

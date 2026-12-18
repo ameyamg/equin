@@ -177,7 +177,7 @@ seconds:
 - **The user has not finished.** An utterance ending on a filler ("uh", "and
   so", "euh", "et du coup": a per-language list) is not sent; the client keeps
   listening and may play a short backchannel sound. Stage 6's end-of-turn
-  model generalises this.
+  model generalises this (done: the turn's audio is judged first).
 - **Language.** Parakeet v3 detects the language itself (to verify in stage 1;
   the engine takes no language today). The detected language of the user's
   turn fills the note's output-language variable, once a voice exists for it.
@@ -221,8 +221,11 @@ Each stage is shippable and verified alone.
 4. **Voice mode, input**: settle-based end of turn, the `<voice-mode>` token
    and chip, spoken questions.
 5. **Interruptions**.
-6. **Later**: a `turn` capability with a semantic end-of-turn model (Smart
-   Turn, 8 MB) replacing the pause; spoken cues for long tool runs; French.
+6. **End of turn** (done 2026-12-18): a `turn` engine, Smart Turn v3.2 on
+   MLX (32 MB), judges each pause from the audio; an unfinished turn keeps
+   the floor, bounded at 3 s
+   (`research/2026-12-18-conversations-voice-mode-turn-end.md`). Later:
+   spoken cues for long tool runs; French.
 
 ## Risks
 

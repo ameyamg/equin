@@ -29818,7 +29818,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/pending-turn`
               - `tasks/decisions`
               - `tasks/decisions/answer-echo`
-        - **`voice-mode`** — Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause — the engine's draft settled first so the ending is intact, an ending on a filler ('uh', 'and so', 'euh') held as unfinished — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). A turn held on a filler goes after a 3 s pause. The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
+        - **`voice-mode`** — Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause and an on-device turn model (Smart Turn v3.2) judges from the audio that they sound finished — the engine's draft settled first so the ending is intact; a turn that sounds unfinished (the model's verdict, or an ending on a filler: 'uh', 'and so', 'euh') keeps the floor ('Go on', still listening) and is sent as it is after 3 s of silence — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
           - Web:
             - Contributes:
               - `Core.Root` → `VoiceStartHost`
@@ -29893,13 +29893,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `bargeText`
               - `classifyOverlap`
               - `ECHO_SHARE`
-              - `END_OF_TURN_PAUSE_MS`
               - `endsUnfinished`
+              - `FINISHED_THRESHOLD`
               - `formatSpokenTurn`
               - `HEARD_QUOTE_WORDS`
               - `heardText`
               - `heardUpTo`
-              - `HELD_PAUSE_MS`
               - `IMAGINED`
               - `isStopCommand`
               - `judgeOverlap`
@@ -29908,6 +29907,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `passReading`
               - `questionSentences`
               - `QUIET`
+              - `QUIET_EAR_MS`
               - `readStep`
               - `spokenIntent`
               - `spokenPart`
@@ -29915,7 +29915,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `startReading`
               - `STOP_PHRASES`
               - `stripSpokenTurn`
+              - `TURN_CHECK_PAUSE_MS`
               - `UNFINISHED_ENDINGS`
+              - `UNFINISHED_PAUSE_MS`
               - `UNSURE_EXPIRES_MS`
               - `VOICE_MODE_RE`
               - `VOICE_MODE_TAG`
@@ -29924,6 +29926,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `VOICE_START_OFF`
               - `voiceModeConfig`
               - `voiceStart`
+              - `wantsVoice`
               - `withoutEchoPrefix`
               - `wordsOf`
           - Cross-plugin:
@@ -53665,7 +53668,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
           - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
           - `css:no-hand-built-shape:hover-reveal` — `web/internal/media-player.css` (debt)
-    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; duck(on) turns it down while a caller decides whether the user is talking; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
+    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, with a turn engine judge(from) answers whether the turn since that sample sounds finished (Smart Turn, on-device), stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; duck(on) turns it down while a caller decides whether the user is talking; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
       - Web:
         - Contributes: `ConfigV2.WebRegister` "config"
         - Uses:
@@ -53717,6 +53720,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TranscribeClientMessage`
           - `TranscribeEngine`
           - `TranscribeHostMessage`
+          - `TurnEngine`
           - `VoiceGate`
         - Exports (values):
           - `FLOOR_RISE_DB_PER_S`
@@ -53728,6 +53732,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PHONON_EN_DEFAULT_VOICE`
           - `PHONON_EN_ENGINE`
           - `PHONON_EN_MODEL_DEP_ID`
+          - `SMART_TURN_ENGINE`
+          - `SMART_TURN_MODEL_DEP_ID`
           - `speakableBreak`
           - `speakableSentences`
           - `SpeakClientMessageSchema`
@@ -53752,6 +53758,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `speechVoicesFor`
           - `TranscribeClientMessageSchema`
           - `TranscribeHostMessageSchema`
+          - `turnEngine`
           - `VOICE_OVER_FLOOR`
           - `VOICE_RMS_MIN`
           - `voiceEngine`

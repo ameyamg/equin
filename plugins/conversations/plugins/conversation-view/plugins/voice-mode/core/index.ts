@@ -8,13 +8,16 @@ export type {
   Utterance,
 } from "./reader";
 export {
-  END_OF_TURN_PAUSE_MS,
-  HELD_PAUSE_MS,
+  FINISHED_THRESHOLD,
   QUIET,
+  QUIET_EAR_MS,
+  TURN_CHECK_PAUSE_MS,
+  UNFINISHED_PAUSE_MS,
   UNFINISHED_ENDINGS,
   endsUnfinished,
   heardText,
   listen,
+  wantsVoice,
 } from "./turn-end";
 export type {
   ListenAction,

@@ -17,12 +17,15 @@ on that one thread, so a model needs no lock of its own.
 - `speak`: `Model.sample_rate`; `Model.voice(engine_voice) -> voice` (refuses
   a voice it does not have); `Model.speak(voice, text) -> Iterator[float32
   frames]`, one frame per `next()`, so a stop lands between two frames.
+- `turn`: `Model.complete(pcm) -> float`, the chance (0–1) that the turn in
+  `pcm` (float32 mono at 16 kHz, ending now) is finished. Never a session of
+  its own: a transcribe session names it and asks it to `judge`.
 """
 
 from dataclasses import dataclass
 from types import ModuleType
 
-from . import parakeet, phonon
+from . import parakeet, phonon, smart_turn
 
 
 @dataclass(frozen=True)
@@ -38,4 +41,5 @@ class Update:
 ENGINES: dict[str, ModuleType] = {
     "parakeet": parakeet,
     "phonon": phonon,
+    "smart-turn": smart_turn,
 }

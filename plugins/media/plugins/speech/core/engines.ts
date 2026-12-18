@@ -34,14 +34,24 @@ export interface SpeakEngine extends EngineFields {
   readonly sampleRate: number;
 }
 
-export type SpeechEngine = TranscribeEngine | SpeakEngine;
+/**
+ * Audio in, a verdict out: has the speaker finished their turn? Never a
+ * session of its own — a transcribe session names it (`open { turn }`) and
+ * asks it to `judge` the audio it already holds.
+ */
+export interface TurnEngine extends EngineFields {
+  readonly capability: "turn";
+}
 
-/** What a session with an engine does — the `open` message's `capability`. */
+export type SpeechEngine = TranscribeEngine | SpeakEngine | TurnEngine;
+
+/** What an engine does: the `open` it serves (`turn`: inside a transcribe session). */
 export type SpeechCapability = SpeechEngine["capability"];
 
 export const SPEECH_PYTHON_DEP_ID = "speech-python";
 export const PARAKEET_MODEL_DEP_ID = "speech-parakeet-v3";
 export const PHONON_EN_MODEL_DEP_ID = "speech-phonon-31m-en";
+export const SMART_TURN_MODEL_DEP_ID = "speech-smart-turn-v3";
 
 export const PARAKEET_ENGINE = {
   id: "parakeet",
@@ -60,9 +70,22 @@ export const PHONON_EN_ENGINE = {
   sampleRate: 24_000,
 } as const satisfies SpeakEngine;
 
+/**
+ * Pipecat's Smart Turn v3.2 (BSD-2-Clause): whether a turn sounds finished,
+ * from its audio — 23 languages, French included. Run on MLX by the host.
+ */
+export const SMART_TURN_ENGINE = {
+  id: "smart-turn",
+  label: "Smart Turn v3.2 (on-device)",
+  capability: "turn",
+  model: SMART_TURN_MODEL_DEP_ID,
+  sizeHint: "≈32 MB",
+} as const satisfies TurnEngine;
+
 export const SPEECH_ENGINES: readonly SpeechEngine[] = [
   PARAKEET_ENGINE,
   PHONON_EN_ENGINE,
+  SMART_TURN_ENGINE,
 ];
 
 export function speechEngine(id: string): SpeechEngine {
@@ -77,6 +100,17 @@ export function speakEngine(id: string): SpeakEngine {
   if (engine.capability !== "speak") {
     throw new Error(
       `[speech] engine "${id}" does ${engine.capability}, not speak`,
+    );
+  }
+  return engine;
+}
+
+/** The engine `id`, which must judge turns. */
+export function turnEngine(id: string): TurnEngine {
+  const engine = speechEngine(id);
+  if (engine.capability !== "turn") {
+    throw new Error(
+      `[speech] engine "${id}" does ${engine.capability}, not turn`,
     );
   }
   return engine;

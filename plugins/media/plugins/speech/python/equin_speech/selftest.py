@@ -4,6 +4,7 @@ and fails unless the finals make a non-empty transcript.
     python -m equin_speech.selftest --socket <path> --model-dir <dir>
         --wav <16 kHz mono s16 .wav> [--engine parakeet] [--speed 1.0]
         [--settle-at <seconds> ...]
+        [--turn-model-dir <dir> --judge-at <seconds> ...]
 
 --speed paces the audio: 1.0 is real time, 0 sends it all at once.
 --settle-at sends `settle` once that much audio is sent (repeatable): each
@@ -11,6 +12,10 @@ must be answered by `settled`, in order, with nothing left as a partial, and
 the session goes on after it. The file is then also run without settles
 first: a settle must not change the transcript (put them in pauses: a settle
 mid-word may split it differently).
+--judge-at (with --turn-model-dir, the `smart-turn` engine's folder) sends
+`judge` once that much audio is sent (repeatable), for the turn from the
+file's start: each must be answered by `judged`, in order, with a chance in
+[0, 1], printed.
 """
 
 import argparse
@@ -41,11 +46,15 @@ async def run(
     model_dir: Path,
     speed: float,
     settle_at: list[float],
+    turn_model_dir: Path | None = None,
+    judge_at: list[float] | None = None,
 ) -> str:
     finals: list[str] = []
     partial = ""
     settles_sent = 0
     settled = 0
+    judges_sent = 0
+    judged = 0
     t0 = time.monotonic()
 
     def at() -> str:
@@ -56,10 +65,15 @@ async def run(
             json.dumps(
                 {
                     "t": "open",
-                    "protocol": 3,
+                    "protocol": 4,
                     "capability": "transcribe",
                     "engine": engine,
                     "modelDir": str(model_dir),
+                    **(
+                        {"turn": "smart-turn", "turnModelDir": str(turn_model_dir)}
+                        if turn_model_dir is not None
+                        else {}
+                    ),
                 }
             )
         )
@@ -67,9 +81,10 @@ async def run(
         sent_until: list[float] = [0.0]
 
         settle_left = sorted(settle_at)
+        judge_left = sorted(judge_at or [])
 
         async def send() -> None:
-            nonlocal settles_sent
+            nonlocal settles_sent, judges_sent
             for i in range(0, len(pcm), frame):
                 await ws.send(pcm[i : i + frame])
                 sent_until[0] = (i + frame) / 32_000
@@ -78,6 +93,11 @@ async def run(
                     settles_sent += 1
                     print(f"[{at()}] settle", flush=True)
                     await ws.send(json.dumps({"t": "settle"}))
+                while judge_left and judge_left[0] <= sent_until[0]:
+                    judge_left.pop(0)
+                    judges_sent += 1
+                    print(f"[{at()}] judge", flush=True)
+                    await ws.send(json.dumps({"t": "judge", "from": 0}))
                 if speed:
                     await asyncio.sleep(FRAME_MS / 1000 / speed)
             print(f"[{at()}] finish", flush=True)
@@ -103,6 +123,13 @@ async def run(
                         raise SystemExit(
                             f"selftest: `settled` left a partial: {partial!r}"
                         )
+                case "judged":
+                    judged += 1
+                    print(f"[{at()}] ({audio}) judged {msg['complete']:.3f}", flush=True)
+                    if judged > judges_sent:
+                        raise SystemExit("selftest: `judged` with no `judge` sent")
+                    if not 0 <= msg["complete"] <= 1:
+                        raise SystemExit(f"selftest: `judged` out of [0, 1]: {msg}")
                 case "error":
                     raise SystemExit(f"selftest: host error: {msg}")
                 case "done":
@@ -113,6 +140,8 @@ async def run(
         await sender
     if settled != settles_sent:
         raise SystemExit(f"selftest: {settles_sent} settle(s) sent, {settled} settled")
+    if judged != judges_sent:
+        raise SystemExit(f"selftest: {judges_sent} judge(s) sent, {judged} judged")
     return "".join(finals)
 
 
@@ -124,7 +153,11 @@ def main() -> None:
     parser.add_argument("--model-dir", required=True, type=Path)
     parser.add_argument("--settle-at", type=float, action="append", default=[])
     parser.add_argument("--speed", type=float, default=1.0)
+    parser.add_argument("--turn-model-dir", type=Path)
+    parser.add_argument("--judge-at", type=float, action="append", default=[])
     args = parser.parse_args()
+    if args.judge_at and args.turn_model_dir is None:
+        parser.error("--judge-at needs --turn-model-dir")
     pcm = read_pcm(args.wav)
     reference = None
     if args.settle_at:
@@ -133,7 +166,16 @@ def main() -> None:
         )
         print(f"reference:  {reference!r}", flush=True)
     transcript = asyncio.run(
-        run(args.socket, pcm, args.engine, args.model_dir, args.speed, args.settle_at)
+        run(
+            args.socket,
+            pcm,
+            args.engine,
+            args.model_dir,
+            args.speed,
+            args.settle_at,
+            args.turn_model_dir,
+            args.judge_at,
+        )
     )
     print(f"transcript: {transcript!r}", flush=True)
     if not transcript.strip():
