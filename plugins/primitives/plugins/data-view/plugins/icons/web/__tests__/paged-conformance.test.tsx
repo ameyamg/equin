@@ -1,7 +1,7 @@
 /**
  * The icons view drawing a paged read: the stacked contract (one placeholder
- * exactly as tall as the released lines, no scroll written, a landing
- * anchored), plus a page ending mid-line keeping every tile's column — plain
+ * exactly as tall as the released lines, no scroll written, nor by a landing
+ * — the scroll owner keeps the reader), plus a page ending mid-line keeping every tile's column — plain
  * and windowed — and a windowed release keeping the mounted lanes. Run against
  * the real body on a laid-out page by data-view's shared suite
  * (`describePagedConformance`, `data-view/web/testing`).

@@ -51,8 +51,8 @@ keeps its drawer.
   peek widens the container (`group-data-[rail=peek]:`), never the gap.
 - **Every form shows from the same row.** A region's list is the same rows in
   the same order in every form, and its scroller keeps the row at its top edge
-  across a form change (auto-scroll's `useAnchorAcrossResize`, anchored on
-  rail cells, run by the sidebar itself): the forms lay out what lies above
+  across a form change (the sidebar's scrollers are owned: the scroll
+  owner keeps the row on screen through the width change): the forms lay out what lies above
   that row differently (a heading is a hairline in the rail), so an offset kept
   in pixels showed another part of the list collapsed than expanded. Nothing
   for a region to do: its rows are rail cells already.

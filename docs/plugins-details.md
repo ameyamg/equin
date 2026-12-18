@@ -19055,7 +19055,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                     - Uses:
                       - `apps/website/shell.websitePagePart`
                       - `primitives/dom/auto-scroll.glideScroll`
-                      - `primitives/dom/auto-scroll.restoreScrollOffset`
+                      - `primitives/dom/auto-scroll.restoreScrollLeft`
                       - `primitives/dom/auto-scroll.scrollToTop`
                       - `primitives/dom/auto-scroll.unownedScroller`
                       - `primitives/dom/in-view.createInViewWatcher`
@@ -43675,13 +43675,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Exemptions:
                 - Exempted by: `framework/tooling/lint` (0 debt)
             - **`runtime-isolation`** — runtime-isolation lint rule: no-deep-own-folder-import
-            - **`scroll-safety`** — scroll-safety lint rules: no-adhoc-scroll-into-view, no-adhoc-scroll-write
+            - **`scroll-safety`** — scroll-safety lint rules: no-adhoc-scroll-into-view, no-adhoc-scroll-write, no-adhoc-overflow-anchor (the scroll owner alone writes overflow-anchor), no-scrolling-focus
               - Exemptions:
                 - Exempted by:
                   - `apps/browser/engine` (0 debt)
                   - `installer/window` (0 debt)
                   - `primitives/dom/auto-scroll` (0 debt)
-                  - `primitives/dom/auto-scroll/resize-anchor` (0 debt)
                   - `primitives/dom/scroll-reveal` (0 debt)
                   - `primitives/embed/frame/agent` (0 debt)
             - **`shared-work-safety`** — shared-work-safety lint rule: per-run-memo (a module-level Map / WeakMap keyed by a run's file set — a RepoFiles, or a value holding one such as a CodegenPass — is spelled sharedMemo(name, produce) from packages/shared-work, so the work it memoizes is shared work by construction and no check is charged for whatever it happened to ask first)
@@ -62120,15 +62119,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `yDocFromLexical`
     - **`collapsible`** — Accessible collapsible primitive with controlled/uncontrolled support and a built-in chevron indicator. Compound components for standard layouts; useCollapsible hook for custom triggers.
       - Web:
-        - Uses: 21 symbols — full list in [`plugins/primitives/plugins/collapsible/REFERENCE.md`](../plugins/primitives/plugins/collapsible/REFERENCE.md)
-          - `primitives/dom/auto-scroll` ×6
-          - `primitives/dom/element-size` ×4
-          - `primitives/css/sticky` ×2
-          - `primitives/css/ui-kit` ×2
-          - `primitives/kept-state` ×2
+        - Uses:
           - `primitives/css/motion.prefersReducedMotion`
+          - `primitives/css/sticky.Sticky`
+          - `primitives/css/sticky.StickyProps`
+          - `primitives/css/ui-kit.cn`
+          - `primitives/css/ui-kit.SingleLineProvider`
           - `primitives/dom/after-layout.watchMutations`
+          - `primitives/dom/auto-scroll.declareLayoutMotion`
+          - `primitives/dom/auto-scroll.PIN_HEAD_ATTR`
           - `primitives/dom/box-presence.generatesBox`
+          - `primitives/dom/element-size.pendingSizesIn`
+          - `primitives/dom/element-size.SIZE_PENDING_ATTR`
+          - `primitives/dom/element-size.useResizeObserver`
+          - `primitives/dom/element-size.useResizeObserverSet`
+          - `primitives/kept-state.defineKept`
+          - `primitives/kept-state.useKept`
           - `primitives/latest-ref.useLatestRef`
           - `ui/icons.Icon`
         - Exports (types):
@@ -64228,7 +64234,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`ui-kit`** — Global UI kit: the cn() class-merge util, the 14 shadcn/ui primitives (on a phone — `useIsPhone()`: a real phone, or a tab in Mobile view — popovers, menus, listboxes and dialogs draw as bottom sheets by themselves: full width, a scrim, a grabber a finger drags down to dismiss, clear of the home bar and lifted by the keyboard; `phone="anchored"` keeps one beside its anchor), BottomSheet (the same sheet used directly for an app panel, modal or not), DetentSheet (a sheet standing on the bottom edge of its box at peek / half / full — dragged between them, the view behind it live, its resting height reported for the padding of a map), the theme/app.css global stylesheet, and the ControlSize affordance-sizing context, and the page's input modality (pointer / keyboard) the focus-ring utilities read.
           - Web:
             - Contributes: `Core.Root` → `InputModalityTracker`
-            - Uses: 40 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses: 39 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `primitives/overlay/popup-open` ×5
               - `primitives/dom/gestures` ×4
               - `primitives/dom/auto-scroll` ×3
@@ -64243,7 +64249,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/action-presentation/action-form.ActionFormShield`
               - `primitives/css/motion.useSizeMotion`
               - `primitives/css/script-var.defineScriptVar`
-              - `primitives/dom/auto-scroll/resize-anchor.useAnchorAcrossResize`
               - `primitives/dom/box-presence.generatesBox`
               - `primitives/dom/focus-group/boundary.FocusBoundary`
               - `primitives/dom/viewport-insets.useReserveBottom`
@@ -64769,8 +64774,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ← `primitives.data-view`
           - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
           - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-        - Contributes: 156 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.WebRegister` ×146
+        - Contributes: 155 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.WebRegister` ×145
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
@@ -65114,8 +65119,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wearsTimeInk`
           - `withRowReadCells`
       - Server:
-        - Contributes: 148 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.Register` ×146
+        - Contributes: 147 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.Register` ×145
           - `ids.kind` ×2
         - Uses:
           - `config_v2.getAllDescriptors`
@@ -65734,9 +65739,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `DataViewSlots.View` "Masonry" → `MasonryView`
               - `DataViewSlots.Setting` "data-view.masonry-zoom" → `ZoomSetting`
-            - Uses: 64 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md)
+            - Uses: 63 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md)
               - `primitives/data-view` ×32
-              - `primitives/dom/auto-scroll` ×5
+              - `primitives/dom/auto-scroll` ×4
               - `primitives/dom/focus-group` ×3
               - `primitives/dom/element-size` ×2
               - `primitives/dom/page-styles` ×2
@@ -66227,8 +66232,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Plugins:
         - **`after-layout`** — Read layout where the browser already computed it: afterLayout(read) runs `read` once the current frame is styled and laid out, before it paints (a ResizeObserver delivery), batched with every other read of that frame — reads first, then the writes they return, then one React commit (flushSync) — so a layout or style read never forces a synchronous recalc on React's commit path, and a write never sits between two reads. runAsAfterLayout(fn, delivered) lets a ResizeObserver callback join the phase; commitInPhase(update) is its one way to commit before paint — whatever that commit resizes at or above the delivery (which the browser could only deliver a frame late, with a 'ResizeObserver loop' error) is answered in the same phase through the observer's onHeldBack, and its observation restarted at the next frame; observeInPhase(observer, el, onHeldBack?) starts and keeps an observation where the browser can deliver it — at once, or (a target the running delivery can no longer reach) at the next frame — and arms the root trigger with one started outside a phase, so its first callback shares the root's broadcast. A library's own observer (floating-ui's autoUpdate) is kept the same way: the page's ResizeObserver is replaced so its observe() joins the set. element-size and layout-host read through it. watchPaintedFrames(measure, onFrame) hands onFrame every painted frame: measure reads it inside its rendering step, after the step's last ResizeObserver callback (after-layout's writes included), and onFrame gets that value in a task after the paint — never a read of whatever a React commit or timer changed since; its core installer is injected as is by e2e scripts (after-layout/e2e), so the detector and the tests read painted frames one way (auto-scroll's pressed-element watch, its e2e samplers). watchMutations(target, init, onChange) is the one MutationObserver of app code: a delivery only holds its records, and onChange runs once per frame in the after-layout phase with every change since ("overflow" past 2,000 held records), so no subtree watch walks or reads style per delivery (lint no-raw-mutation-observer).
           - Cross-plugin:
-            - Imported by: 23 plugins — full list in [`plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md)
-              - `primitives` ×17
+            - Imported by: 22 plugins — full list in [`plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md)
+              - `primitives` ×16
               - `reorder` ×2
               - `apps/pages/page-tree`
               - `hints`
@@ -66276,7 +66281,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `AudioContextError`
               - `openAudioContext`
-        - **`auto-scroll`** — The scroll-owning primitive: the one sanctioned home for driving a scroll container. The scroll owner (every vertical <Scroll> renders OwnedScrollRoom unless declared unowned (its unowned prop, a reason from a closed set); a scroller not drawn by <Scroll> calls useScrollOwner or is declared with unownedScroller): one writer per scroller — its position is state (start / end / anchor / offset) that only reader input and declared navigations change, reconciled once per frame after layout against the anchor's wanted top (what the reader pressed does not move), its end room a first-child marker raised before the write and lowered only by reader scroll, the browser's scroll anchoring off only while it holds a claim; scrollOwnerOf(el) → reveal / actOn / locate / follow / restore, declareLayoutMotion(box) for a tween no event announces, and every compensator throws ScrollOwnedError on an owned scroller, holdScrollRoom included (the fold clock declares its motion instead). Stick-to-bottom streaming (useStickyScroll: the scroll owner's end mode on an owned <Scroll>, content growing in an animation followed frame by frame as the owner follows any layout motion; its JumpToBottomButton is the jump-button child, drawn with ui-kit, which this plugin never imports so ui-kit's own scrollers can be owned), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), scroll kept across a wholesale DOM swap (restoreScrollOffset from a caller's own snapshot; its top on an unowned scroller only — a horizontal { left } (miller's row) is a navigation-class writer and stays), the reader's anchor kept on screen across a commit that resizes content above it (KeepAnchorAcross), an element kept at its screen position across a re-layout (keepInPlace), content shrinking under a reader at the end never pulling what they see down (holdScrollRoom, on a scroller not owned yet — a rollout stopgap: a marker holding the scroller's end where the viewport's bottom was while a shrink lands, given back as the reader scrolls up), a deep copy that keeps its scroll offsets (cloneWithScroll, for a stand-in drawn while content leaves, or — visibleOnly — a picture of only what shows), an inner scroller's offset kept across a page reload (useScrollAcrossReload, or useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — put back as async content arrives until reached or the reader takes over; on an owned scroller handed to the owner's offset mode) and across an unloaded subtree's revival (ScrollRevival: an in-app tab mounted again), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep: kept by whatever keeps its offset, transient, a follower, or unkept — and two live scrollers keeping under one key throw), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied — the answer would be the document; wait on dom/page-styles), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (WebKit re-reveals a #id / text-fragment target after every layout until the DOCUMENT is scrolled, which an inner scroller never is: an animated page pulled the reader back on every frame), and the pressed-element watch (PressedWatch: every press in a [data-scroller] watched until its motion settles, the element moving in its scroller with no reader scroll input emitted with a per-frame trace into pressedMovedSink), and the unowned-scroller watch (UnownedScrollWatch: a vertical scroller that moves while neither owned nor declared unowned is reported once, an UnownedScrollerError through reportError).
+        - **`auto-scroll`** — The scroll-owning primitive: the one sanctioned home for driving a scroll container. The scroll owner (every vertical <Scroll> renders OwnedScrollRoom unless declared unowned (its unowned prop, a reason from a closed set); a scroller not drawn by <Scroll> calls useScrollOwner or is declared with unownedScroller): one writer per scroller — its position is state (start / end / anchor / offset) that only reader input and declared navigations change, reconciled once per frame after layout against the anchor's wanted top (what the reader pressed does not move), its end room a first-child marker raised before the write and lowered only by reader scroll, the browser's scroll anchoring off only while it holds a claim; scrollOwnerOf(el) → reveal / actOn / locate / follow / restore, actOn(el) to hand an element to its scroll parent's owner to keep where it is, declareLayoutMotion(box) for a tween no event announces, and OwnerAnchored for a region whose rows the owner keeps (out of the browser's anchoring). No function takes a delta, a snapshot or an anchor to keep, so a second vertical writer has no spelling. Stick-to-bottom streaming (useStickyScroll: the scroll owner's end mode on an owned <Scroll>; its JumpToBottomButton is the jump-button child, drawn with ui-kit, which this plugin never imports so ui-kit's own scrollers can be owned), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), the horizontal offset put back across a swap (restoreScrollLeft), a deep copy that keeps its scroll offsets (cloneWithScroll), an owned scroller's offset kept across a page reload (useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — handed to the owner's offset mode) and across an unloaded subtree's revival (ScrollRevival), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (BrowserHoldRelease), the pressed-element watch (PressedWatch: a pressed element moving in its scroller with no reader scroll input emitted into pressedMovedSink) and the unowned-scroller watch (UnownedScrollWatch: a vertical scroller that moves while neither owned nor declared is reported once). The checks auto-scroll:unowned-listed and auto-scroll:vertical-scrollers hold every vertical scroller to the owner or a listed declaration.
           - Web:
             - Contributes:
               - `Core.Root` → `BrowserHoldRelease`
@@ -66311,11 +66316,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `FollowHandle`
               - `FollowOptions`
               - `GlideScrollOptions`
-              - `HoldScrollRoomOptions`
-              - `KeepAnchorAcrossProps`
               - `KeptInstances`
               - `LayoutMotion`
               - `LocatedRegion`
+              - `OwnerAnchoredProps`
               - `PressedMovedFault`
               - `PressFrame`
               - `PressMove`
@@ -66323,7 +66327,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ScrollChildIntoViewOptions`
               - `ScrollerKeep`
               - `ScrollOwner`
-              - `ScrollRoomHold`
               - `ScrollToBottomOptions`
               - `StickyScrollHandle`
               - `StickyScrollPersist`
@@ -66331,26 +66334,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `UseStickyScrollOptions`
               - `WindowedRegion`
             - Exports (values):
+              - `actOn`
               - `announceNavigation`
-              - `assertNotOwned`
               - `cloneWithScroll`
               - `declareLayoutMotion`
               - `findScrollParent`
               - `glideScroll`
-              - `holdScrollRoom`
-              - `KeepAnchorAcross`
-              - `keepInPlace`
-              - `keepInPlaceAfter`
               - `KeepScrollScope`
               - `OwnedScrollRoom`
+              - `OwnerAnchored`
               - `PIN_HEAD_ATTR`
               - `pressedMovedSink`
-              - `restoreScrollOffset`
+              - `restoreScrollLeft`
               - `scrollChainBy`
               - `scrollChildIntoView`
               - `SCROLLER_ATTR`
               - `scrollerKeep`
-              - `ScrollOwnedError`
               - `scrollOwnerOf`
               - `ScrollParentUnknownError`
               - `ScrollRevival`
@@ -66359,7 +66358,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unownedScroller`
               - `useEdgeAutoScroll`
               - `useKeptScroll`
-              - `useScrollAcrossReload`
               - `useScrollOwner`
               - `useStickyScroll`
               - `useUnownedScroller`
@@ -66379,7 +66377,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks/decisions/ask`
           - Exemptions:
             - Exempts itself from:
-              - `scroll-safety/no-adhoc-scroll-write` — `web` (sanctioned)
+              - `scroll-safety/no-adhoc-scroll-write` — `web/scroll-owner.tsx`, `web/scroll-to-bottom.ts`, `web/scroll-child-into-view.ts`, `web/scroll-chain-by.ts`, `web/glide-scroll.ts`, `web/use-edge-auto-scroll.ts`, `web/restore-scroll-left.ts`, `web/clone-with-scroll.ts`, `web/browser-hold-release.tsx` (sanctioned)
+              - `scroll-safety/no-adhoc-overflow-anchor` — `web/scroll-owner.tsx`, `web/owner-anchored.tsx` (sanctioned)
               - `react-compiler:no-silent-skips` — `web/use-edge-auto-scroll.ts`, `web/use-sticky-scroll.ts` (debt)
           - Plugins:
             - **`jump-button`** — JumpToBottomButton: the floating 'Jump to bottom' button a stick-to-bottom follower (auto-scroll's useStickyScroll) shows while its reader is parked above the end. A child of auto-scroll because it is drawn with ui-kit's Button: auto-scroll itself imports nothing of ui-kit, so ui-kit's own scrollers can be owned by the scroll owner without an import cycle.
@@ -66401,15 +66400,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `conversations/conversation-view/jsonl-viewer`
                   - `conversations/conversation-view/jsonl-viewer/background-shells`
                   - `primitives/log-channels`
-            - **`owned-mark`** — SCROLL_OWNED_ATTR / isScrollOwned(el): the mark the scroll owner (auto-scroll's useScrollOwner, every owned <Scroll>) puts on the scroller it owns, so a compensator that cannot import auto-scroll (resize-anchor, imported by ui-kit) leaves an owned scroller to its owner. A leaf with no imports.
+            - **`owned-mark`** — SCROLL_OWNED_ATTR / isScrollOwned(el): the mark the scroll owner (auto-scroll's useScrollOwner, every owned <Scroll>) puts on the scroller it owns, read from the DOM where the owner's registry is out of reach (the unowned-scroller watch, e2e scripts); the room marker's SCROLL_ROOM_ATTR; the declared-unowned mark and its closed set of reasons (UNOWNED_REASONS). A leaf with no imports.
               - Cross-plugin:
                 - Uses tokens: `ui/tokens/shadow --shadow`
                 - Imported by:
-                  - `primitives/collapsible`
                   - `primitives/css/scroll`
-                  - `primitives/data-view/masonry`
                   - `primitives/dom/auto-scroll`
-                  - `primitives/dom/auto-scroll/resize-anchor`
                   - `primitives/dom/overscroll-hint`
               - Core:
                 - Exports (types):
@@ -66425,11 +66421,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `SCROLL_ROOM_ATTR`
                   - `SCROLL_UNOWNED_ATTR`
                   - `UNOWNED_REASONS`
-            - **`reader-input`** — The one definition of "the reader acted on this scroller": listenForReaderInput(scope, onInput) reports a gesture (wheel, touchstart, touchmove — or input inside a frame of the scope, which only the frame's document hears: announceFrameInput(frame, input), called by the frame primitive with the wheel's deltas or the touch's place, and heard as itself through listenForFrameInput (the wasted-scroll bounce); inputUnheardIn(scope) says a frame in the scope is under the pointer or focused, so a scroll now may be the reader's with no input seen), a press (pointerdown — the scrollbar's target is the scroller itself; pressCanScroll says whether it scrolls before it drags), its drag (the held pointer past DRAG_PX) and its release, a scroll key not typed into an editable (focus in scope or on the body), find (⌘F / Ctrl+F, page-wide) and, beside them, an edit (a key or beforeinput on an editable inside the scope — the reader working there, not a scroll, which only a pending reload restore acts on); createReaderWindow is whether a scroll now is the reader's: open from input (or their scroll) until READER_SETTLE_MS has passed AND a rendering update has run after it — a frame boundary, never a wall-clock bound between an input and its own scroll event (WebKit delivers that event at the next rendering update, however late). A leaf with no imports, so auto-scroll and its resize-anchor child (imported by ui-kit) share it without the cycle auto-scroll → ui-kit.
+            - **`reader-input`** — The one definition of "the reader acted on this scroller": listenForReaderInput(scope, onInput) reports a gesture (wheel, touchstart, touchmove — or input inside a frame of the scope, which only the frame's document hears: announceFrameInput(frame, input), called by the frame primitive with the wheel's deltas or the touch's place, and heard as itself through listenForFrameInput (the wasted-scroll bounce); inputUnheardIn(scope) says a frame in the scope is under the pointer or focused, so a scroll now may be the reader's with no input seen), a press (pointerdown — the scrollbar's target is the scroller itself; pressCanScroll says whether it scrolls before it drags), its drag (the held pointer past DRAG_PX) and its release, a scroll key not typed into an editable (focus in scope or on the body), find (⌘F / Ctrl+F, page-wide) and, beside them, an edit (a key or beforeinput on an editable inside the scope — the reader working there, not a scroll, which only a pending reload restore acts on); createReaderWindow is whether a scroll now is the reader's: open from input (or their scroll) until READER_SETTLE_MS has passed AND a rendering update has run after it — a frame boundary, never a wall-clock bound between an input and its own scroll event (WebKit delivers that event at the next rendering update, however late). A leaf with no imports, so auto-scroll and every child of it can use it.
               - Cross-plugin:
                 - Imported by:
                   - `primitives/dom/auto-scroll`
-                  - `primitives/dom/auto-scroll/resize-anchor`
                   - `primitives/dom/overscroll-hint`
                   - `primitives/embed/frame`
               - Web:
@@ -66446,19 +66441,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `listenForReaderInput`
                   - `pressCanScroll`
                   - `READER_SETTLE_MS`
-            - **`resize-anchor`** — useAnchorAcrossResize(box, anchorAttr): when `box` changes width (a sidebar resting as its icon rail, peeking, or back to full), every scroller inside it keeps the first marked element the reader saw at the same place on screen, instead of keeping its scroll offset in pixels while the content above re-lays out. Stands down on an owned scroller, so it keeps only a scroller inside the sidebar the owner does not own yet, until the last compensators go.
-              - Web:
-                - Uses:
-                  - `primitives/dom/after-layout.watchMutations`
-                  - `primitives/dom/auto-scroll/reader-input.createReaderWindow`
-                  - `primitives/dom/auto-scroll/reader-input.listenForReaderInput`
-                  - `primitives/dom/element-size.layoutWidthPx`
-                  - `primitives/dom/element-size.useResizeObserver`
-                - Exports (values): `useAnchorAcrossResize`
-              - Cross-plugin:
-                - Imported by: `primitives/css/ui-kit`
-              - Exemptions:
-                - Exempts itself from: `scroll-safety/no-adhoc-scroll-write` — `web` (sanctioned)
         - **`box-presence`** — Whether an element generates a box at all: generatesBox(el) — false when it left the document, is display: contents, or sits under display: none; visibility: hidden and a 0×0 box still count. The one layout read behind every "is this anchor / cell / child drawn?" question (a popover's anchor-lost rule, the adaptive bar, the rail guard), so a host without a layout engine (jsdom, which answers getClientRects() with [] for every element) declares itself once and is answered from computed display. Its lint rule (no-raw-box-presence) sends every other getClientRects().length read here.
           - Cross-plugin:
             - Imported by:
@@ -66602,8 +66584,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useResizeObserverSet`
               - `useScrollerPlacement`
           - Cross-plugin:
-            - Imported by: 58 plugins — full list in [`plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md)
-              - `primitives` ×30
+            - Imported by: 57 plugins — full list in [`plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md)
+              - `primitives` ×29
               - `apps` ×18
               - `shell` ×2
               - `active-data/go`
@@ -71363,8 +71345,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/status-dot.StatusDot`
           - `primitives/css/ui-kit.cn`
           - `primitives/css/ui-kit.Textarea`
-          - `primitives/dom/auto-scroll.findScrollParent`
-          - `primitives/dom/auto-scroll.keepInPlace`
+          - `primitives/dom/auto-scroll.actOn`
           - `primitives/editable-field.useEditableField`
           - `primitives/icon-button.IconButton`
         - Exports (types):
@@ -78023,12 +78004,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `DecisionCardSlots.AnswerAction` → `DecisionAskToggle`
               - `ConfigV2.WebRegister` "config"
               - `DynamicEnum.Options` "Model"
-            - Uses: 30 symbols — full list in [`plugins/tasks/plugins/decisions/plugins/ask/REFERENCE.md`](../plugins/tasks/plugins/decisions/plugins/ask/REFERENCE.md)
+            - Uses: 29 symbols — full list in [`plugins/tasks/plugins/decisions/plugins/ask/REFERENCE.md`](../plugins/tasks/plugins/decisions/plugins/ask/REFERENCE.md)
               - `conversations/agent-thread` ×4
               - `primitives/kept-state` ×3
               - `config_v2` ×2
               - `network/live/live-state` ×2
-              - `primitives/dom/auto-scroll` ×2
               - `conversations/model-provider.useModelChoiceOptions`
               - `fields/dynamic-enum/config.DynamicEnum`
               - `primitives/css/fill.Fill`
@@ -78037,6 +78017,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/status-dot.StatusDot`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.cn`
+              - `primitives/dom/auto-scroll.actOn`
               - `primitives/dom/web-storage.defineStore`
               - `primitives/file-links.FileLinksWorkspaceProvider`
               - `primitives/icon-button.IconButton`

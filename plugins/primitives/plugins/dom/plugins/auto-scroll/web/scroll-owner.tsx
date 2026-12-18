@@ -14,10 +14,12 @@
  * claim (plan phase 1).
  *
  * Every vertical `<Scroll>` (css/scroll) not declared `unowned`, or
- * `useScrollOwner(el)` for a scroller not drawn by `<Scroll>`. While a scroller is
- * owned no compensator may also write it: `assertNotOwned` throws in each,
- * `holdScrollRoom` (called by every closing fold) only declares the fold's
- * motion to the owner, and resize-anchor skips it (`owned-mark`).
+ * `useScrollOwner(el)` for a scroller not drawn by `<Scroll>`. Nothing else
+ * writes an owned scroller: a fold declares its motion
+ * (`declareLayoutMotion`), a navigation goes through `reveal` /
+ * `revealOffset` or announces itself, a reload keep hands its offset over
+ * (`restore`). The compensators that wrote beside it went at stage 3
+ * (task-1797538775-gp8lt5).
  */
 import {
   useLayoutEffect,
@@ -52,7 +54,7 @@ import {
   SCROLL_ROOM_ATTR,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
 import { announceNavigation, listenForNavigation } from "./announce-navigation";
-import { keptUnowned } from "./scroller-marks";
+import { findScrollParent } from "./internal/find-scroll-parent";
 import {
   scrollChildIntoView,
   type ScrollChildIntoViewOptions,
@@ -205,16 +207,6 @@ export interface LayoutMotion {
   end(): void;
 }
 
-/** A compensator was asked to write a scroller the scroll owner owns. */
-export class ScrollOwnedError extends Error {
-  constructor(by: string) {
-    super(
-      `${by} on a scroller the scroll owner owns: the owner is its one writer (plan task 4, task-1797374152-yska1m). Drop the compensation — the owner keeps what the reader acted on — or leave the scroller unowned until this caller is migrated.`,
-    );
-    this.name = "ScrollOwnedError";
-  }
-}
-
 const owners = new WeakMap<Element, Owner>();
 
 /**
@@ -279,13 +271,17 @@ export function scrollOwnerOf(el: Element): ScrollOwner {
 }
 
 /**
- * Throws when `scroller` is owned. Every compensator not migrated yet calls
- * it before it writes. Compensates for: rollout — the compensators still
- * exist beside the owner until plan task 11 deletes them
- * (task-1797374152-yska1m).
+ * The reader acts on `el` by something that is no press (a toggle kept in
+ * place whatever activated it, a zoom): the owner of its scroll parent
+ * (`findScrollParent`) keeps it where it is on screen through what follows
+ * (`ScrollOwner.actOn`). Call it before the change. A scroll parent the owner
+ * does not own (declared unowned) is not scrolled for it — nor is any owner
+ * above that parent asked, as `keepInPlace` asked none. Replaces
+ * `keepInPlace` (stage 3, task-1797538775-gp8lt5): where no owner was, it
+ * wrote the offset itself.
  */
-export function assertNotOwned(scroller: Element, by: string): void {
-  if (owners.has(scroller)) throw new ScrollOwnedError(by);
+export function actOn(el: HTMLElement): void {
+  owners.get(findScrollParent(el))?.actOn(el);
 }
 
 /** The owner of `scroller` itself, or undefined (internal to auto-scroll). */
@@ -501,15 +497,6 @@ class Owner implements ScrollOwner {
     )
       throw new Error(
         "scroll owner: the document's own scroller cannot be owned (its room marker would be a child of <html>); every app pane scrolls inside the page",
-      );
-    // A reload keep that attached before the owner checked for an owner
-    // then, found none, and writes on its own: refused here instead. One
-    // that attached AFTER the owner hands its offset to the owner
-    // (`restore`) and writes nothing itself. A follower is the owner's end
-    // mode (`follow`): it cannot be a writer of its own.
-    if (keptUnowned(s))
-      throw new Error(
-        "scroll owner: this scroller is already kept across a reload by a keep writing on its own — one writer per scroller",
       );
     if (this.madeMarker) s.prepend(this.marker);
     else if (s.firstElementChild !== this.marker)

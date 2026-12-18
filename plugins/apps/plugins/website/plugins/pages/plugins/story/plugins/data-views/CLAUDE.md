@@ -35,7 +35,7 @@ its palette is the picture's own, the same in either mode, declared once on
   - Uses:
     - `apps/website/shell.websitePagePart`
     - `primitives/dom/auto-scroll.glideScroll`
-    - `primitives/dom/auto-scroll.restoreScrollOffset`
+    - `primitives/dom/auto-scroll.restoreScrollLeft`
     - `primitives/dom/auto-scroll.scrollToTop`
     - `primitives/dom/auto-scroll.unownedScroller`
     - `primitives/dom/in-view.createInViewWatcher`

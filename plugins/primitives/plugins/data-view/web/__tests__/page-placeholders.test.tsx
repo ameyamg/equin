@@ -11,10 +11,10 @@
  * - a consumer's paging: a placeholder is one element per page, as tall as
  *   its rows at the measured row pitch, drawn through `primitives/loading`;
  *   on screen it is reported to the read by its key (which subscribes the
- *   page again); rows above the viewport turning into a placeholder of
- *   another height do not move the row being read (scroll anchoring); a
- *   read whose rows sit among others' (`isPaged`) draws none, and its far
- *   pages leaving the rows above the viewport are anchored all the same;
+ *   page again); a release moves nothing; a landing that changed size, or
+ *   an `isPaged` read's far pages leaving (it draws no placeholder), moves
+ *   the reader by exactly the room that changed and writes no scroll —
+ *   keeping the reader is the scroll owner's, run in a browser;
  * - a live source scrolled deep: the rows drawn stay bounded (the live band
  *   plus the stale budget) whatever the depth, the rest standing as
  *   placeholders — every row of the read accounted for;
@@ -182,7 +182,10 @@ describe("page placeholders — what the DataView draws", () => {
     expect(view.scrollWrites()).toBe(0);
 
     // And back: the page's rows land in its place — taller than they were
-    // (changed while away): the reader is anchored.
+    // (changed while away): the reader moves by exactly what they grew
+    // (4 × 10 px), and the body writes nothing. Keeping the reader is the
+    // scroll owner's (every product scroller is owned; this harness scroller
+    // is a plain box): `e2e/live-pages-scroll.ts` runs it in a browser.
     view.setRowHeight((key) =>
       ["c0", "c1", "c2", "c3"].includes(key) ? 60 : 20,
     );
@@ -190,8 +193,9 @@ describe("page placeholders — what the DataView draws", () => {
     paging = consumerPaging([], [], reports);
     view.rerender();
     expect(view.placeholders()).toEqual([]);
-    expect(view.scrollTop()).toBe(260);
-    expect(view.layoutOf("c5").top).toBe(0);
+    expect(view.scrollWrites()).toBe(0);
+    expect(view.scrollTop()).toBe(220);
+    expect(view.layoutOf("c5").top).toBe(40);
   });
 
   it("several pages released at once share their rows' room row for row", async () => {
@@ -233,7 +237,7 @@ describe("page placeholders — what the DataView draws", () => {
     expect(view.placeholders()).toEqual([]);
   });
 
-  it("under isPaged, the read's far pages leaving the rows above the viewport leave the row being read where it is", async () => {
+  it("under isPaged, the read's far pages leaving the rows above the viewport move the reader by their room, writing no scroll", async () => {
     const reports: DataViewVisibleRows[] = [];
     const isPaged = () => true;
     let rows = items(0, 10);
@@ -243,20 +247,24 @@ describe("page placeholders — what the DataView draws", () => {
     view.scrollTo(100);
     await view.settle();
     expect(view.layoutOf("c5").top).toBe(0);
+    view.clearScrollWrites();
 
     // c0–c3 released past the budget: no placeholder is drawn, their rows
-    // simply leave — 80px less above the reader.
+    // simply leave — 80px less above the reader. The body writes nothing:
+    // the scroll owner keeps the reader's row by its key (in a browser:
+    // `e2e/live-pages-scroll.ts`; this harness scroller is a plain box).
     rows = items(4, 10);
     paging = consumerPaging([{ key: "page-a", rows: 4 }], [], reports, isPaged);
     view.rerender();
     expect(view.placeholders()).toEqual([]);
-    expect(view.scrollTop()).toBe(20);
-    expect(view.layoutOf("c5").top).toBe(0);
+    expect(view.scrollWrites()).toBe(0);
+    expect(view.layoutOf("c5").top).toBe(-80);
 
-    // And back: the page's rows land above — still anchored.
+    // And back: the page's rows land above, as tall as they left.
     rows = items(0, 10);
     paging = consumerPaging([], [], reports, isPaged);
     view.rerender();
+    expect(view.scrollWrites()).toBe(0);
     expect(view.scrollTop()).toBe(100);
     expect(view.layoutOf("c5").top).toBe(0);
   });

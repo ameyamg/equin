@@ -27,12 +27,12 @@ export function listenForNavigation(
 /**
  * Announce that a scroll about to move `target` — or any scroller around it —
  * is a navigation the reader asked for (a jump to a turn, a reveal, a drag at
- * an edge), so a following `useStickyScroll` lets it carry the reader away
- * instead of putting the bottom back, and a pending `useScrollAcrossReload`
- * stops restoring. Every sanctioned scroll funnel calls it
- * (`scrollChildIntoView`, `scrollToBottom`/`scrollToTop`, `useEdgeAutoScroll`,
- * scroll-reveal's `revealElement`); a compensation that keeps the reader in
- * place (`KeepAnchorAcross`, `keepInPlace`) must not.
+ * an edge), so the scroll owner lets it carry the reader away (a follower
+ * leaves the bottom, a pending reload restore ends) instead of putting the
+ * offset back, and `PressedWatch` stops judging the press. Every sanctioned
+ * scroll funnel calls it (`scrollChildIntoView`, `scrollToBottom`/`scrollToTop`,
+ * `glideScroll`, `useEdgeAutoScroll`, scroll-reveal's `revealElement`); what
+ * keeps the reader in place is the owner's, and announces nothing.
  *
  * Walks `target` and its ancestors — `scrollIntoView` moves every scroller up
  * the chain. Arming a scroller that then does not move changes nothing.

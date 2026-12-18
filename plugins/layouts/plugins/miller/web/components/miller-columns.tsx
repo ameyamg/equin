@@ -14,7 +14,7 @@ import { FullPane } from "@plugins/layouts/plugins/full-pane/web";
 import { useIsPhone } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import {
   glideScroll,
-  restoreScrollOffset,
+  restoreScrollLeft,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { REVEAL_BOUNDARY_ATTR } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
@@ -288,7 +288,7 @@ function MillerRow({
     if (!before) {
       // A row that just got its columns has never scrolled: nothing to write
       // (and no `scrollLeft` read, which would lay the new columns out here).
-      if (end > 0) restoreScrollOffset(row, { left: end });
+      if (end > 0) restoreScrollLeft(row, end);
       next.pinned = end;
       setSettledKey(motionKey);
       return;
@@ -311,7 +311,7 @@ function MillerRow({
           next.pinned = end;
           glideTo(row, end, motionKey);
         } else if (Math.abs(row.scrollLeft - before.pinned) <= 1) {
-          restoreScrollOffset(row, { left: end });
+          restoreScrollLeft(row, end);
           next.pinned = end;
         }
       }
@@ -328,7 +328,7 @@ function MillerRow({
     stopGlide.current?.();
     if (settleFrame.current !== null) cancelAnimationFrame(settleFrame.current);
     if (prefersReducedMotion() || before.route === "") {
-      restoreScrollOffset(row, { left: target });
+      restoreScrollLeft(row, target);
       setSettledKey(motionKey);
       return;
     }

@@ -17,12 +17,6 @@ export default [
     load: () => import("./internal/live"),
   }),
   appExhibit({
-    id: "masonry/live-owned",
-    label: "Masonry: the live pictures in a scroller the scroll owner owns",
-    widths: [1280],
-    load: () => import("./internal/live-owned"),
-  }),
-  appExhibit({
     id: "masonry/thousands",
     label: "Masonry: 3,000 pictures (windowed)",
     widths: [1280],

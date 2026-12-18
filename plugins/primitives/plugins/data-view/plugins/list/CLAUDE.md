@@ -361,7 +361,8 @@ A paged read's placeholders are the body's (`data-view/CLAUDE.md`, "Paging"):
 stacked rows need nothing of the view but `data-row-key` on each row. Pinned by
 `web/__tests__/paged-conformance.test.tsx` (data-view's
 `describePagedConformance`: one placeholder exactly as tall as the released
-rows, no scroll written on a release, a landing anchored).
+rows, no scroll written on a release nor a landing — the scroll owner keeps
+the reader).
 
 ## Windowing + manual order
 

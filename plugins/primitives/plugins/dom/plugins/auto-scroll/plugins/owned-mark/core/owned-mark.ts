@@ -1,17 +1,14 @@
 /**
  * On a scroller while auto-scroll's scroll owner owns it
  * (`research/2026-12-15-global-single-scroll-owner.md`): the owner is then
- * the one writer of its offset, and every compensator leaves it alone.
- * Inside auto-scroll the owner's own registry answers (`assertNotOwned`);
- * this mark is for a compensator in a child plugin of auto-scroll
- * (`resize-anchor`), which cannot import its parent.
+ * the one writer of its offset. Read from the DOM (the unowned-scroller
+ * watch, e2e scripts) where the owner's registry is out of reach.
  */
 export const SCROLL_OWNED_ATTR = "data-scroll-owned";
 
 /**
- * On the room marker a scroller's end is held by — the scroll owner's, or
- * `holdScrollRoom`'s on a scroller not owned yet: a 1px first child whose
- * `top` the holder writes. It is no content: nothing else may move it or put
+ * On the room marker a scroller's end is held by — the scroll owner's: a 1px
+ * first child whose `top` the owner writes. It is no content: nothing else may move it or put
  * anything in it. Overscroll-hint's bounce moved it as a content layer and
  * hung its end anchor inside it; the owner then moved the marker, carrying
  * the anchor a scroller's height past the end, and the reader's next wheel
@@ -66,7 +63,7 @@ export const UNOWNED_REASONS = {
   figure:
     "a drawn picture of another product's UI (the website story's data views, in a shadow root): no app content scrolls there, and its scroll writes are the picture's own animation",
   "test-control":
-    "an e2e control: shows what the reader sees WITHOUT the owner, so a case can be told red without it",
+    "an e2e control measuring what a scroller costs or receives WITHOUT the owner (owner-cost, wheel-delivery): allowed only in an exhibit (an `exhibits/` folder), never in product code (`auto-scroll:unowned-listed`)",
 } as const;
 
 /** One of the closed reasons a scroller may be declared unowned for. */

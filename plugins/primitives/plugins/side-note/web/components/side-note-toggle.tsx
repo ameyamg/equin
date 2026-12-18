@@ -7,10 +7,7 @@ import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
 import { StatusDot } from "@plugins/primitives/plugins/css/plugins/status-dot/web";
-import {
-  findScrollParent,
-  keepInPlace,
-} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { actOn } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { useSideNote, type SideNoteRow } from "../internal/use-side-note";
 
@@ -66,11 +63,10 @@ export function SideNoteToggle({
           // The note opens (or closes) ABOVE its toggle, so the toggle would
           // be pushed down — out from under the pointer, off screen at the
           // bottom of a pane. Keep it where it is instead: the scroller takes
-          // the note's height, in the same frame.
-          const button = e.currentTarget;
-          keepInPlace(findScrollParent(button), button, () =>
-            flushSync(toggleVisible),
-          );
+          // the note's height, in the same frame (its owner: the reader
+          // acted on the toggle, however it was activated).
+          actOn(e.currentTarget);
+          flushSync(toggleVisible);
         }}
       />
       {hasText && (

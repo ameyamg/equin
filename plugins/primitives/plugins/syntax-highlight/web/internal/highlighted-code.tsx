@@ -41,7 +41,7 @@ export function HighlightedCode({
   // hiding code behind a blank column. It starts below the float instead.
   // eslint-disable-next-line layout/no-adhoc-layout, radius/no-adhoc-radius -- every `[&>pre]:` class here styles shiki's injected <pre>, which this component never holds, so no primitive can wrap it
   const wrapper = cn(
-    "clear-both [&>pre]:overflow-auto [&>pre]:rounded [&>pre]:bg-muted [&>pre]:p-md [&>pre]:text-code",
+    "clear-both [&>pre]:overflow-x-auto [&>pre]:rounded [&>pre]:bg-muted [&>pre]:p-md [&>pre]:text-code",
     wrap && "[&>pre]:whitespace-pre-wrap [&>pre]:break-words",
   );
 

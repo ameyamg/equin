@@ -42,20 +42,39 @@ export type ScrollKeep = string | ScrollSite | Transient;
  * while it is the only live one in its scope (`instances: "many"`). A written name
  * is one scroller's: a second throws. The call site keeps nothing in a popup
  * (a reload never reopens one) or on a sideways scroller (only the vertical
- * offset is kept); a written name still does.
+ * offset is kept). A scroller the owner does not hold — declared `unowned`,
+ * or sideways — keeps nothing: the scroll owner is the keep's one writer, so
+ * a written name there throws.
  */
 function keptName(
   keep: ScrollKeep | undefined,
   axis: ScrollAxis,
   inPopup: boolean,
+  unowned: UnownedScroller | undefined,
 ): {
   name: string | undefined;
   instances: "one" | "many";
   /** Why its offset is throwaway — the dev loss detector's mark — or "". */
   transientReason: string;
 } {
-  if (typeof keep === "string")
+  if (unowned !== undefined) {
+    if (typeof keep === "string")
+      throw new Error(
+        `<Scroll keep="${keep}" unowned>: only an owned scroller keeps its offset across a reload (the scroll owner writes it)`,
+      );
+    return {
+      name: undefined,
+      instances: "one",
+      transientReason: `declared unowned (${unowned.why}): nothing keeps its offset`,
+    };
+  }
+  if (typeof keep === "string") {
+    if (axis === "x")
+      throw new Error(
+        `<Scroll keep="${keep}" axis="x">: only a vertical scroller keeps its offset across a reload (the scroll owner writes it, and owns no sideways scroller)`,
+      );
     return { name: keep, instances: "one", transientReason: "" };
+  }
   if (keep?.kind === "transient")
     return { name: undefined, instances: "one", transientReason: keep.reason };
   if (keep?.kind === "site" && inPopup)
@@ -364,12 +383,13 @@ export function Scroll({
   // A sideways scroller (a wide table) is never owned: the owner keeps a
   // vertical offset.
   const owned = unowned === undefined && axis !== "x";
-  // Owned or not, kept the same way: on an owned scroller the keep hands
-  // the saved offset to the owner (its offset mode).
+  // Kept through the owner: the keep hands the saved offset to it (its
+  // offset mode). A declared unowned scroller keeps nothing.
   const { name, instances, transientReason } = keptName(
     keep,
     axis,
     useInPopupSurface(),
+    unowned,
   );
   const keptRef = useKeptScroll(name, instances);
   // Stable across renders: a new callback ref would detach and re-attach the

@@ -7332,10 +7332,6 @@
       "name": "@equin/plugin-primitives-dom-auto-scroll-reader-input",
       "version": "0.0.1",
     },
-    "plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/resize-anchor": {
-      "name": "@equin/plugin-primitives-dom-auto-scroll-resize-anchor",
-      "version": "0.0.1",
-    },
     "plugins/primitives/plugins/dom/plugins/box-presence": {
       "name": "@equin/plugin-primitives-dom-box-presence",
       "version": "0.0.1",
@@ -12755,8 +12751,6 @@
     "@equin/plugin-primitives-dom-auto-scroll-owned-mark": ["@equin/plugin-primitives-dom-auto-scroll-owned-mark@workspace:plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark"],
 
     "@equin/plugin-primitives-dom-auto-scroll-reader-input": ["@equin/plugin-primitives-dom-auto-scroll-reader-input@workspace:plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input"],
-
-    "@equin/plugin-primitives-dom-auto-scroll-resize-anchor": ["@equin/plugin-primitives-dom-auto-scroll-resize-anchor@workspace:plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/resize-anchor"],
 
     "@equin/plugin-primitives-dom-box-presence": ["@equin/plugin-primitives-dom-box-presence@workspace:plugins/primitives/plugins/dom/plugins/box-presence"],
 

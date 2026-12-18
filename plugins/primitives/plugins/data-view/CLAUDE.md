@@ -1393,15 +1393,12 @@ const { pages, paging } = useLivePagesPaging(conversationsGone, {});
     where they will stay instead of jumping when its rows land. Every grouped view gets it through
     `SectionBody` (the table in its group footer). An e2e walking the rows
     as drawn waits until no `[data-page-placeholder]` is drawn.
-  - **Anchoring** the residue: the rows box is `KeepAnchorAcross`, and opts out of
-    browser scroll anchoring (`overflow-anchor: none`) — browser anchoring on
-    recycled virtual rows scrolled whole pages. The paging footer under it opts out
-    too: anchored on it, a page landing while the reader sat at the list's
-    end pushed them down by its height and paged on and on.
-    **On a scroller the scroll owner owns** (every vertical `<Scroll>` since
-    task 11's stage 2d — `PaneScroll`, `PaneChrome`, `Part.Panel` — and the
-    band surface's scrollers but its backdrop) the box is
-    only the box: `KeepAnchorAcross` stands down and the owner keeps the
+  - **Anchoring** the residue: the rows box is auto-scroll's `OwnerAnchored`,
+    out of browser scroll anchoring (`overflow-anchor: none`) — browser
+    anchoring on recycled virtual rows scrolled whole pages. The paging footer
+    under it is one too: anchored on it, a page landing while the reader sat
+    at the list's end pushed them down by its height and paged on and on.
+    The scroller is owned (every vertical `<Scroll>`), and the owner keeps the
     reader's row by its key (a focused row first, else the first row on
     screen; a placeholder is `aria-busy`, so never chosen while a real row
     shows), finding an undrawn row through the windows' `locate`. A table's
@@ -3288,8 +3285,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ← `primitives.data-view`
     - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
     - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-  - Contributes: 156 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.WebRegister` ×146
+  - Contributes: 155 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.WebRegister` ×145
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
@@ -3633,8 +3630,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `wearsTimeInk`
     - `withRowReadCells`
 - Server:
-  - Contributes: 148 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.Register` ×146
+  - Contributes: 147 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.Register` ×145
     - `ids.kind` ×2
   - Uses:
     - `config_v2.getAllDescriptors`

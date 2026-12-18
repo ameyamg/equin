@@ -612,8 +612,6 @@ function useFoldMotion(
           // commit (`endAtUnmount`), so an owned scroller reconciles the frame
           // that lays it out — ended here, the head's drop into the flow
           // (Mail: 8 px) came a commit after the motion and nothing saw it.
-          // The old hold on an unowned scroller lets go here, as before.
-          run.landed();
           endAtUnmount.current = run;
           // Stays `running`: a reopen landing before the unmount must cancel
           // this held frame, and starts from it (height 0).
@@ -702,18 +700,8 @@ function useFoldMotion(
     // scroller keeps what the reader pressed still through it. A flip before
     // the end re-runs this from the in-flight frame; an unmount drops the box
     // with it.
-    const run = startFold(
-      el,
-      {
-        // Compensates for: rollout — only a scroller not owned yet takes the
-        // old hold (task-1797374169-4kx109, goes at plan task 11).
-        unownedHold: () => ({
-          closes: !motion.opening,
-          anchor: unownedFoldAnchor(el),
-        }),
-        immediate: reduced,
-      },
-      (startTime) => start(reduced, startTime, from),
+    const run = startFold(el, { immediate: reduced }, (startTime) =>
+      start(reduced, startTime, from),
     );
     return () => {
       run.end();
@@ -822,31 +810,6 @@ function contentSpan(boxes: readonly Element[]): number {
     bottom = Math.max(bottom, r.bottom);
   }
   return bottom > top ? bottom - top : 0;
-}
-
-/**
- * Compensates for: rollout (task-1797374169-4kx109) — only the old hold on a
- * scroller the owner does not own yet asks it; it goes with that hold at plan
- * task 11. On an owned scroller what stays still is what the reader pressed.
- *
- * The line a fold hangs from — kept where it is on screen while a fold-away
- * lands. The trigger that controls the box (`aria-controls` naming its id),
- * wherever it sits: above the content (a section's header) or BELOW it (a
- * "show fewer" at the end of a list). Anchoring the element before the box
- * there held nothing: the content above the trigger folded away, the
- * scroller's end was held, and a reader scrolled to the trigger was left
- * looking at empty room with every row above the viewport (the health
- * report's "v" in its scrolled popover). A box with no controlling trigger
- * (a tree node's children, folded by the tree's own model) hangs from the
- * element before it.
- */
-function unownedFoldAnchor(box: HTMLElement): Element | null {
-  const trigger = box.id
-    ? box.ownerDocument.querySelector(
-        `[aria-controls~="${CSS.escape(box.id)}"]`,
-      )
-    : null;
-  return trigger ?? box.previousElementSibling;
 }
 
 export interface CollapsibleChevronProps {

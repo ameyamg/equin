@@ -1,13 +1,11 @@
 import { act, Activity } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { holdScrollRoom } from "../hold-scroll-room";
-import { keepInPlace } from "../keep-in-place";
 import { scrollChainBy } from "../scroll-chain-by";
 import {
+  actOn,
   declareLayoutMotion,
   OwnedScrollRoom,
-  ScrollOwnedError,
   scrollOwnerOf,
 } from "../scroll-owner";
 
@@ -851,12 +849,12 @@ describe("the browser's own scrolls the reader asked for", () => {
   });
 });
 
-describe("one writer: the compensators leave an owned scroller alone", () => {
-  it("keepInPlace hands its anchor to the owner (an act) and writes nothing itself", async () => {
+describe("one writer: nothing but the owner writes an owned scroller", () => {
+  it("actOn(el) hands el to the nearest owner (an act), and writes nothing itself", async () => {
     top = 300;
     renderRows();
     const before = writes;
-    keepInPlace(scroller, row(10), () => {});
+    actOn(row(10));
     expect(writes).toBe(before);
     await growAbove(5, 50);
     expect(row(10).getBoundingClientRect().top).toBe(100);
@@ -872,13 +870,6 @@ describe("one writer: the compensators leave an owned scroller alone", () => {
     renderRows();
     expect(() => scrollChainBy([scroller], 150)).not.toThrow();
     expect(scroller.scrollTop).toBe(250);
-  });
-
-  it("holdScrollRoom throws ScrollOwnedError", () => {
-    renderRows();
-    expect(() => holdScrollRoom(scroller, { anchor: row(17) })).toThrow(
-      ScrollOwnedError,
-    );
   });
 
   it("a declared layout motion (the fold clock's) has the owner hold the end, with one marker", () => {

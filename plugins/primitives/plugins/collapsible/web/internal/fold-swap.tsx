@@ -263,7 +263,6 @@ function useFoldSwapMotion(
       // Drawn nowhere until it is let go (next commit): its overflow must
       // not reach past the box once it no longer clips.
       outgoing.style.display = "none";
-      run.landed();
       endAtLetGo.current = run;
       settledRef.current();
     };
@@ -313,62 +312,49 @@ function useFoldSwapMotion(
       height.onfinish = settle;
     };
 
-    const run = startFold(
-      el,
-      {
-        // Compensates for: rollout — only a scroller not owned yet takes the
-        // old hold (task-1797374169-4kx109, goes at plan task 11). A swap
-        // to the closed side is taken as the shrink it usually is.
-        unownedHold: () => ({
-          closes: !swap.opening,
-          anchor: unownedSwapAnchor(el, openLayer.current),
-        }),
-        immediate: reduced,
-      },
-      (startTime) => {
-        start(startTime, from, { out: outFrom, in: inFrom });
-        // Followed while it runs — under reduced motion too, where a hold
-        // still waits for its size: a late size (a frame's report, an
-        // image) restarts the tween from the frame it is at, or starts it
-        // after a hold. A size that stops pending without changing (a frame
-        // reporting 0) is heard through its mark.
-        following.current = {
-          retarget: () => {
-            const now = running.current;
-            if (now === null) return;
-            const height = incoming.getBoundingClientRect().height;
-            const held = now.height === null;
-            if (held ? sizePending(incoming) : Math.abs(height - extent) < 1)
-              return;
-            const at = el.getBoundingClientRect().height;
-            const fades = {
-              out: Number(getComputedStyle(outgoing).opacity),
-              in: Number(getComputedStyle(incoming).opacity),
-            };
-            if (now.height !== null) {
-              now.height.onfinish = null;
-              now.height.cancel();
-            }
-            now.fades.forEach((fade) => fade.cancel());
-            start(performance.now(), at, fades);
-          },
-        };
-        const unwatchSize = watch(incoming);
-        const unwatchMark = watchMutations(
-          incoming,
-          {
-            subtree: true,
-            attributes: true,
-            attributeFilter: [SIZE_PENDING_ATTR],
-          },
-          () => following.current?.retarget(),
-        );
-        release = () => {
-          unwatchSize();
-          unwatchMark();
-        };
-      },
-    );
+    const run = startFold(el, { immediate: reduced }, (startTime) => {
+      start(startTime, from, { out: outFrom, in: inFrom });
+      // Followed while it runs — under reduced motion too, where a hold
+      // still waits for its size: a late size (a frame's report, an
+      // image) restarts the tween from the frame it is at, or starts it
+      // after a hold. A size that stops pending without changing (a frame
+      // reporting 0) is heard through its mark.
+      following.current = {
+        retarget: () => {
+          const now = running.current;
+          if (now === null) return;
+          const height = incoming.getBoundingClientRect().height;
+          const held = now.height === null;
+          if (held ? sizePending(incoming) : Math.abs(height - extent) < 1)
+            return;
+          const at = el.getBoundingClientRect().height;
+          const fades = {
+            out: Number(getComputedStyle(outgoing).opacity),
+            in: Number(getComputedStyle(incoming).opacity),
+          };
+          if (now.height !== null) {
+            now.height.onfinish = null;
+            now.height.cancel();
+          }
+          now.fades.forEach((fade) => fade.cancel());
+          start(performance.now(), at, fades);
+        },
+      };
+      const unwatchSize = watch(incoming);
+      const unwatchMark = watchMutations(
+        incoming,
+        {
+          subtree: true,
+          attributes: true,
+          attributeFilter: [SIZE_PENDING_ATTR],
+        },
+        () => following.current?.retarget(),
+      );
+      release = () => {
+        unwatchSize();
+        unwatchMark();
+      };
+    });
     return () => {
       release?.();
       following.current = null;
@@ -397,23 +383,6 @@ function useFoldSwapMotion(
  */
 function sizePending(content: Element): boolean {
   return pendingSizesIn(content).some(generatesBox);
-}
-
-/**
- * Compensates for: rollout (task-1797374169-4kx109) — the line the old hold
- * hangs from on a scroller not owned yet, as for `FoldMotion`: the trigger
- * naming the open content's region, else the element before the box.
- */
-function unownedSwapAnchor(
-  box: HTMLElement,
-  open: HTMLElement | null,
-): Element | null {
-  const trigger = open?.id
-    ? box.ownerDocument.querySelector(
-        `[aria-controls~="${CSS.escape(open.id)}"]`,
-      )
-    : null;
-  return trigger ?? box.previousElementSibling;
 }
 
 /** Locks a box at `px`: min- and max-height, so neither its content nor a

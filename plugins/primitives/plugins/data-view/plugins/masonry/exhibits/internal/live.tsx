@@ -70,17 +70,14 @@ function newestFirst(rows: Picture[]): Picture[] {
 }
 
 /**
- * The live gallery in a scroller of its own nobody owns: masonry's own
- * keeping (`keepInPlaceAfter`) is what holds the reader here — the baseline
- * `e2e/live-inserts.ts` runs by default. Its own box, since the exhibit stage
- * around it is owned. Goes with the old compensators (stage 3).
+ * The live gallery in a scroller of its own (an owned `<Scroll>`), as a pane
+ * draws it: the band is the scroll owner's region and writes nothing itself
+ * — the owner keeps the reader's tile, drawn or not. Drives
+ * `e2e/live-inserts.ts`.
  */
 export default function MasonryLiveExhibit(): ReactNode {
   return (
-    <Scroll
-      unowned={{ why: "test-control", task: "task-1797538775-gp8lt5" }}
-      className="h-dvh"
-    >
+    <Scroll className="h-dvh">
       <MasonryLive />
     </Scroll>
   );

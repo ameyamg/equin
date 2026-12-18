@@ -2,5 +2,5 @@
   "name": "@equin/plugin-primitives-dom-auto-scroll-owned-mark",
   "version": "0.0.1",
   "private": true,
-  "description": "SCROLL_OWNED_ATTR / isScrollOwned(el): the mark the scroll owner (auto-scroll's useScrollOwner, every owned <Scroll>) puts on the scroller it owns, so a compensator that cannot import auto-scroll (resize-anchor, imported by ui-kit) leaves an owned scroller to its owner. A leaf with no imports."
+  "description": "SCROLL_OWNED_ATTR / isScrollOwned(el): the mark the scroll owner (auto-scroll's useScrollOwner, every owned <Scroll>) puts on the scroller it owns, read from the DOM where the owner's registry is out of reach (the unowned-scroller watch, e2e scripts); the room marker's SCROLL_ROOM_ATTR; the declared-unowned mark and its closed set of reasons (UNOWNED_REASONS). A leaf with no imports."
 }

@@ -43,14 +43,12 @@ covers, anything with an aspect).
     growing was removed.
   - `moved`: how far the edits (not paging) moved the tiles under the
     reader — with the reader past the band's bottom (a later section), the
-    band's whole change of height; the band scrolls by it before paint
-    (`keepInPlaceAfter`). On an owned scroller (the scroll owner, plan
-    task 8) the band scrolls nothing: it registers as a windowed region
-    (`locate`, attr `data-row-key`, `at(key)` its tile's top in the band,
-    `wrote()` redrawing its window in the owner's commit), and the owner
-    keeps the reader's tile by its key. `masonry/live-owned` is
-    `masonry/live` in an owned scroller (`e2e/live-inserts.ts --exhibit
-    masonry/live-owned`).
+    band's whole change of height. The band scrolls nothing: it registers
+    as its scroll owner's windowed region (`locate`, attr `data-row-key`,
+    `at(key)` its tile's top in the band, `wrote()` redrawing its window in
+    the owner's commit), and the owner keeps the reader's tile by its key
+    (plan task 8; the band's own `keepInPlaceAfter` for an unowned
+    scroller went at stage 3).
   - **The band's top on screen** (`reader` <= 0) and rows new at the head:
     the reader watches them arrive, so they show at the top, each into the
     shortest column, and every column closes up to the band's top — down by
@@ -76,14 +74,10 @@ covers, anything with an aspect).
   top) by two binary searches (`from - maxTileHeight`, `to`). A paged read
   sizes a released page from its rows' advances in row order, exact for a
   band laid out from scratch; once edits broke the order it is not (a
-  negative advance counts at the pitch), and the body's anchoring
-  (`KeepAnchorAcross`, re-anchoring whenever the placeholders change) keeps
-  the reader. The band's own `moved` scroll runs first (a child's layout
-  effect), so the reader is not scrolled twice — except a grouped view over
-  a flat paged read: its bands see no placeholders, so a release reads as
-  rows removed at the head (scrolled by `moved`, then re-anchored by the
-  body, right within the frame) and its tiles are not remembered for the
-  landing.
+  negative advance counts at the pitch), and the scroll owner keeps the
+  reader's tile by its key. A grouped view over a flat paged read: its bands
+  see no placeholders, so a release reads as rows removed at the head and
+  its tiles are not remembered for the landing.
 - Not handled:
   - the reader's line is the scroller's top edge, not the bottom of the
     sticky chrome over it: a tile hidden under the toolbar counts as seen;
@@ -124,12 +118,10 @@ is the column width asked; per view instance, like every view option.
   keyed by the view's `keep` (`web/internal/zoom-store.ts`, read with
   `useLiveZoom`), saved once with `updateViewOptions({ zoom })` after 400 ms
   at rest (and on unmount).
-- **The tile under the pointer stays put** (the top tile for the slider): the
-  new layout is scrolled by how far it moved that tile, before paint
-  (`keepInPlaceAfter`, `dom/auto-scroll`), computed from layout numbers so
-  the anchor need not be mounted. On an owned scroller the zoom `actOn`s
-  that tile instead (`keepWithOwner`): the owner keeps it, placed through
-  the band's `locate` if the new window does not draw it.
+- **The tile under the pointer stays put** (the top tile for the slider):
+  the zoom `actOn`s that tile (`dom/auto-scroll`) and the scroll owner keeps
+  it where it is on screen, placed through the band's `locate` if the new
+  window does not draw it.
 - Not handled: Safari's desktop `gesture*` events (its trackpad pinch).
 
 ## Options (`MasonryViewOptions`, `viewOptions.masonry`)
@@ -183,9 +175,9 @@ and `masonry/thousands` (3000, for scroll performance).
   - Contributes:
     - `DataViewSlots.View` "Masonry" → `MasonryView`
     - `DataViewSlots.Setting` "data-view.masonry-zoom" → `ZoomSetting`
-  - Uses: 64 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 63 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×32
-    - `primitives/dom/auto-scroll` ×5
+    - `primitives/dom/auto-scroll` ×4
     - `primitives/dom/focus-group` ×3
     - `primitives/dom/element-size` ×2
     - `primitives/dom/page-styles` ×2

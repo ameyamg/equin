@@ -41,8 +41,9 @@ interface Phase {
  * the rows change, during that render, while the page still shows the band
  * as it was: where the reader is decides which side of a change moves.
  *
- * The placement's `moved` is what the band must scroll by, before paint, to
- * keep the reader on what they were looking at.
+ * The placement's `moved` is how far the change moved the tile at the
+ * reader's line. Nothing writes it: the band is its scroll owner's region,
+ * and the owner keeps the reader's tile by its key.
  */
 export function useMasonryLayout(
   section: DataViewSection<unknown>,

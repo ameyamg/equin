@@ -71,7 +71,6 @@ function Column({
       <Text variant="label" className="px-md pt-sm font-semibold">
         {title}
       </Text>
-      {/* Owned by the scroll owner (opt-in while it rolls out, plan task 4). */}
       <Scroll fill unowned={own ? undefined : { why: "test-control" }}>
         <div className="px-md pb-md">{children}</div>
       </Scroll>

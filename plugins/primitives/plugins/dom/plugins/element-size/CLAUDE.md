@@ -207,8 +207,8 @@ different need, extend the primitive rather than allowlisting a copy.
     - `useResizeObserverSet`
     - `useScrollerPlacement`
 - Cross-plugin:
-  - Imported by: 58 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives` ×30
+  - Imported by: 57 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives` ×29
     - `apps` ×18
     - `shell` ×2
     - `active-data/go`

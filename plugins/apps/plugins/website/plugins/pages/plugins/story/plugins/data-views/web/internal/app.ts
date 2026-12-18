@@ -1,6 +1,5 @@
 import {
   glideScroll,
-  restoreScrollOffset,
   scrollToTop,
   unownedScroller,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
@@ -60,13 +59,13 @@ export type FigureMode = "notion" | "before" | "after";
 
 /** a scroll glided by the figure itself (a list revealing what a feature line is about) */
 const GLIDE_MS = 360;
-/** how a list scrolls when the figure moves it: glided on the figure's curve, or at once under reduced motion */
+/** how a list scrolls when the figure moves it: glided on the figure's curve, or at once under reduced motion (a zero-duration glide writes now) */
 function glideTo(p: HTMLElement, top: number) {
-  if (reduce()) {
-    restoreScrollOffset(p, { top });
-    return () => {};
-  }
-  return glideScroll(p, { top }, { duration: GLIDE_MS, easing: EASE_POINTS });
+  return glideScroll(
+    p,
+    { top },
+    { duration: reduce() ? 0 : GLIDE_MS, easing: EASE_POINTS },
+  );
 }
 
 /* Claude's serif (Anthropic Serif) is not public: Source Serif 4 is the closest free cut. Fonts load at document level. */

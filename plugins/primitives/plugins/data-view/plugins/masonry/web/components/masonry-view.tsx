@@ -26,8 +26,8 @@ import { Clip } from "@plugins/primitives/plugins/css/plugins/clip/web";
 import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
 import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
 import {
+  actOn,
   findScrollParent,
-  keepInPlaceAfter,
   watchScrollOwner,
   type ScrollOwner,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
@@ -80,7 +80,6 @@ import {
   masonryGeometry,
   radiusOf,
   tileSpan,
-  type MasonryPlacement,
   type MasonryStage,
   type MasonryViewOptions,
 } from "../../core";
@@ -95,9 +94,7 @@ import { useMasonryLayout } from "../internal/use-masonry-layout";
 import { useMasonryWindow } from "../internal/use-masonry-window";
 import {
   createAnchorKeeper,
-  keepWithOwner,
   useZoomGestures,
-  type AnchorKeeper,
   type ZoomAnchor,
 } from "../internal/use-zoom-gestures";
 import { MasonryTile } from "./masonry-tile";
@@ -225,7 +222,7 @@ export function MasonryView(props: DataViewRenderProps<unknown>): ReactNode {
         const top = topTileOf(rootRef.current);
         if (!top) return;
         anchor.set(top);
-        keepWithOwner(top.el);
+        actOn(top.el);
       }),
     [keep, anchor],
   );
@@ -330,7 +327,6 @@ export function MasonryView(props: DataViewRenderProps<unknown>): ReactNode {
             selectedRowId={props.selectedRowId}
             windowed={windowed}
             aspectOf={aspectOf}
-            anchor={anchor}
             query={query}
           />
         )}
@@ -375,7 +371,6 @@ function MasonryBand({
   selectedRowId,
   windowed,
   aspectOf,
-  anchor,
   query,
 }: {
   section: DataViewSection<unknown>;
@@ -385,7 +380,6 @@ function MasonryBand({
   selectedRowId: string | null | undefined;
   windowed: boolean;
   aspectOf: (row: unknown) => number;
-  anchor: AnchorKeeper;
   /** The question the rows answer: a new one lays the band out afresh. */
   query: string;
 }): ReactNode {
@@ -424,52 +418,11 @@ function MasonryBand({
   // may run after the band's first one.
   const styled = usePageStylesApplied();
   const [owner, setOwner] = useState<ScrollOwner | null>(null);
-  const ownerRef = useRef<ScrollOwner | null>(null);
   useLayoutEffect(() => {
     const band = bandRef.current;
     if (!band || !styled) return;
-    return watchScrollOwner(findScrollParent(band), (next) => {
-      ownerRef.current = next;
-      setOwner(next);
-    });
+    return watchScrollOwner(findScrollParent(band), setOwner);
   }, [styled]);
-
-  // Rows taken or lost above the reader grew or shrank the band above them:
-  // scroll by as much, before paint, so the reader stays on what they were
-  // looking at. Declared before the window, so it is cut at the new scroll.
-  // Once per placement: an effect run again on the same one (a remount
-  // keeping state, Fast Refresh) must not scroll by its `moved` twice.
-  // Owned, the tile the owner keeps moved by as much: it writes that.
-  // Compensates for: rollout — the band's own write stays for the scrollers
-  // not owned yet, until plan task 11 owns every scroller
-  // (task-1797374228-y9naxe).
-  const scrolledFor = useRef<MasonryPlacement | null>(null);
-  useLayoutEffect(() => {
-    const band = bandRef.current;
-    if (scrolledFor.current === placement) return;
-    scrolledFor.current = placement;
-    if (ownerRef.current !== null) return;
-    if (band && placement.moved !== 0) {
-      keepInPlaceAfter(findScrollParent(band), placement.moved);
-    }
-  }, [placement]);
-
-  // Keep the zoom's anchor tile where it was on screen: scroll by however far
-  // the new layout moved it — before paint, so no frame shows the jump.
-  // Owned, the gesture handed that tile to the owner (`actOn`).
-  const keepAnchor = useEventCallback(() => {
-    if (ownerRef.current !== null) return;
-    const a = anchor.fresh();
-    const band = bandRef.current;
-    if (!a || !band) return;
-    const i = keys.indexOf(a.key);
-    if (i < 0) return;
-    const moved =
-      band.getBoundingClientRect().top + layout.top[i]! - a.clientTop;
-    if (Math.abs(moved) < 0.5) return;
-    keepInPlaceAfter(findScrollParent(band), moved);
-  });
-  useLayoutEffect(() => keepAnchor(), [layout, keepAnchor]);
 
   const { range, redraw } = useMasonryWindow(bandRef, layout, windowed);
 

@@ -23,7 +23,7 @@ export interface PressFrame {
   /** The scroller's drawn height (`getBoundingClientRect().height`): it is
    *  fractional where `clientHeight` is rounded. */
   height: number;
-  /** A `holdScrollRoom` marker (`[data-scroll-room]`) is in the scroller. */
+  /** The scroll owner's room marker (`[data-scroll-room]`) is in the scroller. */
   room: boolean;
   /** The scroller's INLINE `overflow-anchor` ("" when not set). */
   overflowAnchor: string;

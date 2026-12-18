@@ -3,7 +3,7 @@ import {
   type UnownedScroller,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
 import { useLayoutEffect } from "react";
-import { assertNotOwned } from "./scroll-owner";
+import { ownerOfScroller } from "./scroll-owner";
 
 /**
  * Declare `el`, a vertical scroller, NOT owned by the scroll owner, for a
@@ -25,7 +25,10 @@ export function unownedScroller(
 
 /** The stamp both declarations share (the check lists their callers only). */
 function stampUnowned(el: HTMLElement, decl: UnownedScroller): () => void {
-  assertNotOwned(el, "unownedScroller");
+  if (ownerOfScroller(el) !== undefined)
+    throw new Error(
+      "unownedScroller: this scroller is owned by the scroll owner — own it or declare it, not both",
+    );
   if (el.hasAttribute(SCROLL_UNOWNED_ATTR))
     throw new Error(
       `unownedScroller: this scroller is already declared unowned (${el.getAttribute(SCROLL_UNOWNED_ATTR)})`,

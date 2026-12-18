@@ -2,8 +2,8 @@
  * The table view drawing a paged read (ungrouped — a grouped table draws a
  * declared section's placeholders after its rows only, see the table's
  * CLAUDE.md): a released page is one placeholder exactly as tall as its rows, a
- * release writes no scroll, and a landing that changed size above the reader is
- * anchored. Run against the real body on a laid-out page by data-view's shared
+ * release writes no scroll, and a landing that changed size above the reader
+ * writes none either (keeping the reader is the scroll owner's). Run against the real body on a laid-out page by data-view's shared
  * suite (`describePagedConformance`, `data-view/web/testing`).
  *
  * Run: `./equin test plugins/primitives/plugins/data-view/plugins/table`.

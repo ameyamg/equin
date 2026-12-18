@@ -2,7 +2,10 @@ import {
   createInViewWatcher,
   type InViewWatcher,
 } from "@plugins/primitives/plugins/dom/plugins/in-view/web";
-import { restoreScrollOffset } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import {
+  restoreScrollLeft,
+  scrollToTop,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import {
   BUCKETS,
@@ -261,7 +264,7 @@ export class DataView {
     const sc = this.app.$(`[data-scroll="${this.id}"]`);
     if (!sc || !sc.scrollTop) return;
     this.app.quietScroll = performance.now();
-    restoreScrollOffset(sc, { top: 0 });
+    scrollToTop(sc);
   }
   field(k: string) {
     return this.c.fields.find((f) => f.k === k)!;
@@ -433,12 +436,9 @@ export class DataView {
         .join("");
       /* the active tab is always in sight when the tabs scroll (a narrow page) */
       const on = ts.querySelector<HTMLElement>(".tab.on")!;
-      if (on.offsetLeft < ts.scrollLeft)
-        restoreScrollOffset(ts, { left: on.offsetLeft });
+      if (on.offsetLeft < ts.scrollLeft) restoreScrollLeft(ts, on.offsetLeft);
       else if (on.offsetLeft + on.offsetWidth > ts.scrollLeft + ts.clientWidth)
-        restoreScrollOffset(ts, {
-          left: on.offsetLeft + on.offsetWidth - ts.clientWidth,
-        });
+        restoreScrollLeft(ts, on.offsetLeft + on.offsetWidth - ts.clientWidth);
     }
     /* search: Claude's icon, opening into its field (drawn again only when it opens or closes, so typing keeps focus) */
     const sw = el.querySelector<HTMLElement>(".dsrch")!,

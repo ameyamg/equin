@@ -12,7 +12,7 @@
 //      have a "… actions" menu).
 //   F. the toggle pins the peek open; a press outside closes it.
 //   H. a row the full sidebar is scrolled to stays at the same height in the
-//      rail and back in the full sidebar (useAnchorAcrossResize): the forms lay
+//      rail and back in the full sidebar (its scroll owner): the forms lay
 //      out what is above it differently, so a kept pixel offset showed another
 //      part of the list.
 //   E. a phone keeps the drawer (no desktop container; the toggle opens a sheet).

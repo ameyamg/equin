@@ -107,6 +107,23 @@ function readerTile(dv: PagedDataView): string {
   return best[0];
 }
 
+/** Every tile drawn both times kept its column and moved by `shift`. */
+function expectRigid(
+  before: Map<string, { top: number; column: number }>,
+  after: Map<string, { top: number; column: number }>,
+  shift: number,
+): void {
+  let compared = 0;
+  for (const [k, b] of before) {
+    const a = after.get(k);
+    if (a === undefined) continue;
+    expect(a.column).toBe(b.column);
+    expect(a.top).toBeCloseTo(b.top + shift, 6);
+    compared++;
+  }
+  expect(compared).toBeGreaterThan(2);
+}
+
 describe.each([
   ["drawn whole", 40],
   ["windowed", 160],
@@ -139,24 +156,32 @@ describe.each([
     }
   });
 
-  it("rows taken at the head while the reader is below move nothing on screen", async () => {
+  // The band scrolls nothing: it moves every tile the reader can see by one
+  // and the same amount, and the scroll owner (every product scroller is
+  // owned) scrolls by it, keeping the reader's tile by its key. The harness
+  // scroller is a plain box, so these tests pin the band's half: one rigid
+  // shift, no write. The owner's half is `e2e/live-inserts.ts` on the owned
+  // `masonry/live` exhibit.
+  it("rows taken at the head while the reader is below move every seen tile as one, scrolling nothing", async () => {
     const g = gallery(idsOf(0, count));
     await g.ready();
     g.dv.scrollTo(900);
     await g.dv.settle();
     const reader = readerTile(g.dv);
     const before = snapshot(g.dv);
+    g.dv.clearScrollWrites();
     g.set([...idsOf(0, 3, "new"), ...idsOf(0, count)]);
-    expect(g.dv.scrollTop()).toBeGreaterThan(900);
-    expect(g.dv.layoutOf(reader)).toEqual(before.get(reader));
-    const after = snapshot(g.dv);
-    for (const [k, b] of before) {
-      const a = after.get(k);
-      if (a !== undefined) expect(a).toEqual(b);
-    }
-    // And again: a second batch keeps the reader too.
+    expect(g.dv.scrollWrites()).toBe(0);
+    expect(g.dv.scrollTop()).toBe(900);
+    const shift = g.dv.layoutOf(reader).top - before.get(reader)!.top;
+    expect(shift).toBeGreaterThan(0);
+    expectRigid(before, snapshot(g.dv), shift);
+    // And again: a second batch shifts them as one too.
+    const before2 = snapshot(g.dv);
     g.set([...idsOf(3, 5, "new"), ...idsOf(0, 3, "new"), ...idsOf(0, count)]);
-    expect(g.dv.layoutOf(reader)).toEqual(before.get(reader));
+    expect(g.dv.scrollWrites()).toBe(0);
+    const shift2 = g.dv.layoutOf(reader).top - before2.get(reader)!.top;
+    expectRigid(before2, snapshot(g.dv), shift2);
   });
 
   it("a row removed at the head closes its column up while the band's top shows", async () => {
@@ -203,7 +228,7 @@ describe.each([
     expect(compared).toBeGreaterThan(2);
   });
 
-  it("a page released after rows were taken at the head keeps the reader", async () => {
+  it("a page released after rows were taken at the head moves every seen tile as one, and lands back", async () => {
     const g = gallery(idsOf(0, count));
     await g.ready();
     g.dv.scrollTo(1500);
@@ -211,15 +236,21 @@ describe.each([
     const ids = [...idsOf(0, 5, "new"), ...idsOf(0, count)];
     g.set(ids);
     const reader = readerTile(g.dv);
-    const at = g.dv.layoutOf(reader);
-    // The head page (the new rows and a few more) is released above.
+    const at = snapshot(g.dv);
+    // The head page (the new rows and a few more) is released above. Once
+    // edits broke the row order, the placeholder is sized from its rows'
+    // advances (masonry CLAUDE.md, "Tops are NOT in row order"), so the tiles
+    // may move — as one, for the owner to scroll by.
+    g.dv.clearScrollWrites();
     g.release(ids, 9);
     expect(g.dv.placeholders().map((p) => p.key)).toEqual(["page-0"]);
-    expect(g.dv.layoutOf(reader)).toEqual(at);
-    // And lands back.
-    g.dv.clearScrollWrites();
+    expect(g.dv.scrollWrites()).toBe(0);
+    const released = snapshot(g.dv);
+    expectRigid(at, released, released.get(reader)!.top - at.get(reader)!.top);
+    // And lands back where it was.
     g.set(ids);
-    expect(g.dv.layoutOf(reader)).toEqual(at);
+    expect(g.dv.scrollWrites()).toBe(0);
+    expectRigid(at, snapshot(g.dv), 0);
   });
 
   it("a row removed in the middle, on screen, closes only its own column under it", async () => {

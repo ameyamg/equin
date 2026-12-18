@@ -9,9 +9,8 @@ export interface ViewAnchor {
 
 /**
  * The first element under `container` marked with `anchorAttr` whose bottom is
- * below `viewTop` — what the reader is looking at. Shared by every anchoring in
- * this plugin (`KeepAnchorAcross`, `useStickyScroll`'s saved position), so they
- * cannot disagree on which row that is.
+ * below `viewTop` — what the reader is looking at: `useStickyScroll`'s saved
+ * position.
  *
  * Candidates inside a `weakAttr` element are a last resort, taken only when no
  * other is on screen: content pinned with `position: sticky` is always "on

@@ -238,8 +238,8 @@ export function CodeListing({
         <Scroll ref={containerRef} axis="both" className="max-h-[280px]">
           <CodeBodyContent
             html={html}
-            // eslint-disable-next-line layout/no-adhoc-layout -- `[&>pre]:overflow-auto` is a child-pre clip targeted via arbitrary variant on dangerouslySetInnerHTML output; not expressible through Stack/Inset/Scroll on the child
-            className="[&>pre]:overflow-auto [&>pre]:rounded-md [&>pre]:bg-muted [&>pre]:p-md [&>pre]:font-mono [&>pre]:text-caption"
+            // eslint-disable-next-line layout/no-adhoc-layout -- `[&>pre]:overflow-x-auto` is a child-pre clip targeted via arbitrary variant on dangerouslySetInnerHTML output; not expressible through Stack/Inset/Scroll on the child
+            className="[&>pre]:overflow-x-auto [&>pre]:rounded-md [&>pre]:bg-muted [&>pre]:p-md [&>pre]:font-mono [&>pre]:text-caption"
           />
         </Scroll>
       )}

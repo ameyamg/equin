@@ -1,11 +1,4 @@
-import {
-  declareLayoutMotion,
-  findScrollParent,
-  holdScrollRoom,
-  ScrollParentUnknownError,
-  type ScrollRoomHold,
-} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
-import { isScrollOwned } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
+import { declareLayoutMotion } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 
 /**
  * The fold clock: how every fold starts its tween — a nested box's
@@ -34,34 +27,14 @@ import { isScrollOwned } from "@plugins/primitives/plugins/dom/plugins/auto-scro
  */
 export interface FoldRun {
   /**
-   * The tween's last frame is in layout, while its box may still be drawn
-   * (a fold-away's, until the commit that unmounts it): lets go of the old
-   * hold on an unowned scroller, as it always did at that moment. The
-   * declared motion runs on until `end()`. Idempotent.
-   */
-  landed(): void;
-  /**
    * The fold is over: finished (its last frame in layout), interrupted by
    * another, or dropped with its box. Cancels a start still waiting and
-   * lets go of the scroller's end. Idempotent.
+   * ends its declared motion. Idempotent.
    */
   end(): void;
 }
 
 export interface StartFoldOptions {
-  /**
-   * What the old hold needs: whether the fold leaves the content shorter,
-   * and the line it hangs from. Used only when the box's scroller is NOT
-   * owned by the scroll owner (looked up only for a closing fold): a closing
-   * fold there takes `holdScrollRoom` until `landed()` / `end()`, exactly as
-   * before the owner. An owned scroller takes no hold.
-   *
-   * Compensates for: rollout — scrollers the owner does not own yet keep the
-   * old hold until every scroller is owned (plan task 11,
-   * task-1797374228-y9naxe); this option and the callers' answers go then
-   * (task-1797374169-4kx109).
-   */
-  unownedHold?: () => { closes: boolean; anchor: Element | null };
   /** Start now, in this call (reduced motion: nothing to protect from a
    *  slow commit). Default: on the next animation frame. */
   immediate?: boolean;
@@ -75,11 +48,10 @@ export interface StartFoldOptions {
  */
 export function startFold(
   box: HTMLElement,
-  { unownedHold, immediate = false }: StartFoldOptions,
+  { immediate = false }: StartFoldOptions,
   start: (startTime: number) => void,
 ): FoldRun {
   const motion = declareLayoutMotion(box);
-  const room = unownedHold ? holdUnowned(box, unownedHold) : null;
   let frame: number | null = null;
   if (immediate) start(performance.now());
   else
@@ -92,28 +64,6 @@ export function startFold(
       if (frame !== null) cancelAnimationFrame(frame);
       frame = null;
       motion.end();
-      room?.landed();
     },
-    landed: () => room?.landed(),
   };
-}
-
-/** The old hold, on a scroller the owner does not own (rollout, above). */
-function holdUnowned(
-  box: HTMLElement,
-  hold: NonNullable<StartFoldOptions["unownedHold"]>,
-): ScrollRoomHold | null {
-  try {
-    const { closes, anchor } = hold();
-    if (!closes) return null;
-    const scroller = findScrollParent(box);
-    return isScrollOwned(scroller)
-      ? null
-      : holdScrollRoom(scroller, { anchor });
-  } catch (err) {
-    // No flaw: before the page's stylesheet applies nothing scrolls yet, so
-    // there is no reader's view to hold.
-    if (err instanceof ScrollParentUnknownError) return null;
-    throw err;
-  }
 }

@@ -83,8 +83,10 @@ const columns = (dv: PagedDataView, ks: string[]) =>
  * - the placeholder is exactly the room the released rows took, so nothing
  *   after it moves;
  * - a release writes no scroll (the layout holds the reader by itself);
- * - a landing whose rows changed size above the reader is anchored: the row
- *   being read stays where it is.
+ * - a landing whose rows changed size above the reader writes no scroll
+ *   either: keeping the row being read is the scroll owner's (every product
+ *   scroller is owned; this harness's scroller is a plain box), run in a
+ *   browser by `e2e/live-pages-scroll.ts`.
  *
  * Under a `placed` layout the rows cannot be grown by the test (their view
  * sizes them from their data), so the landing case checks only that the
@@ -177,18 +179,30 @@ export function describePagedConformance(opts: {
       expect(r.dv.layoutOf(reader).top).toBe(0);
     });
 
-    it("a landing above the reader that changed size is anchored", async () => {
+    // Keeping the reader across a landing that changed size is the scroll
+    // owner's (every product scroller is owned): it keeps the reader's row
+    // by its key. The harness scroller is a plain box, so this pins the
+    // view's half — it writes no scroll, and the reader moves by the size
+    // the landing changed, nothing more. The owner's half runs in a browser
+    // (`e2e/live-pages-scroll.ts`, auto-scroll's `anchor-invariant.ts`).
+    it("a landing above the reader that changed size writes no scroll: the owner keeps the reader", async () => {
       const r = pagedRead(view, layout, total);
       await r.ready();
       await readAt(r.dv);
       r.release(page);
       const top = r.dv.scrollTop();
       if (!placed) grow(r.dv);
+      r.dv.clearScrollWrites();
       r.land();
       expect(r.dv.placeholders()).toEqual([]);
-      expect(r.dv.layoutOf(reader).top).toBe(0);
-      // Placed rows land at the size they left with: nothing to anchor.
-      if (!placed) expect(r.dv.scrollTop()).not.toBe(top);
+      expect(r.dv.scrollWrites()).toBe(0);
+      expect(r.dv.scrollTop()).toBe(top);
+      // Placed rows land at the size they left with: nothing moves. Rows
+      // that changed size move the reader (a windowed table draws the rows
+      // landing above it in a later commit, so by less, or the other way):
+      // the owner, not the view, puts it back.
+      if (placed) expect(r.dv.layoutOf(reader).top).toBe(0);
+      else expect(r.dv.layoutOf(reader).top).not.toBe(0);
     });
 
     if (grid === null) return;

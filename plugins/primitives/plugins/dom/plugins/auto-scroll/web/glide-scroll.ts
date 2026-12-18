@@ -52,7 +52,8 @@ export function cubicBezierAt(
  * Only the axes passed move. The clock starts on the next frame (like a CSS
  * transition's); each frame writes the interpolated offset (the browser clamps
  * it to what the content allows at that frame), the last one the target
- * itself. A navigation: it announces one. Returns a cancel, which
+ * itself; a zero `duration` (no `follow`) writes the target at once. A
+ * navigation: it announces one. Returns a cancel, which
  * stops the glide where it is.
  */
 export function glideScroll(
@@ -95,6 +96,12 @@ export function glideScroll(
     }
     if (p < 1) raf = requestAnimationFrame(step);
   };
+  // No glide (reduced motion): one step, now — a frame later would paint
+  // the old offset once.
+  if (duration <= 0 && !follow) {
+    step(performance.now());
+    return () => {};
+  }
   raf = requestAnimationFrame(step);
   return () => cancelAnimationFrame(raf);
 }

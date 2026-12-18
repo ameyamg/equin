@@ -34,12 +34,10 @@ import {
   type SidebarForm,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/sidebar-rail";
 import {
-  RAIL_CELL_ATTRIBUTE,
   railCellProps,
   useIconRail,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/sidebar-rail-cell";
 import { onLinkFollowed } from "@plugins/primitives/plugins/link-gesture/web";
-import { useAnchorAcrossResize } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/resize-anchor/web";
 import {
   useSurfaceShortcuts,
   type ShortcutDescriptor,
@@ -427,10 +425,8 @@ function SidebarDesktop({
   const [railBox, setRailBox] = React.useState<HTMLDivElement | null>(null);
   useIconRail(railBox, railRest);
   // Resting as the rail, peeking or full, a region's list shows from the
-  // same row: the forms lay out what lies above it differently (a section
-  // heading is a hairline in the rail), so the scroll offset in pixels would
-  // land elsewhere in the same list. Rows are rail cells in every form.
-  useAnchorAcrossResize(railBox, RAIL_CELL_ATTRIBUTE);
+  // same row: its scroller is owned (`SidebarContent`, every `<Scroll>`), and
+  // the scroll owner keeps the row on screen across the width change.
   return (
     <div
       className="group peer block text-sidebar-foreground"

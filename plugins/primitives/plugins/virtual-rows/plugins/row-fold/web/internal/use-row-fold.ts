@@ -242,80 +242,68 @@ export function useRowFold<T>({
     // scroller keeps what the reader pressed still through it, and holds its
     // end so the rows below move up into the leavers' place — the next row
     // lands under the pointer.
-    const run = startFold(
-      hostEl,
-      {
-        // Compensates for: rollout — only a scroller not owned yet takes the
-        // old hold, hanging from the row the hidden ones fold under
-        // (task-1797374169-4kx109, goes at plan task 11).
-        unownedHold: () => ({
-          closes: disclosure.hidden.length > 0,
-          anchor: unownedHangsFrom(hostEl, hiddenKeys),
-        }),
-      },
-      (start) => {
-        pinned.release();
-        const planned = plan();
-        const { rows: motions, follow } = planned;
-        // How far the fold travels: the rows below a run move by its height.
-        const distance = Math.max(
-          0,
-          Math.abs(follow.to - follow.from),
-          ...motions.map(({ from, to }) => Math.abs(to.y - from.y)),
-        );
-        const { duration, easing } = foldTiming({
-          // A toggle that only reveals is an opening; one that hides anything
-          // folds away on the closing curve.
-          opening: disclosure.hidden.length === 0,
-          distance,
-        });
-        const timing: KeyframeAnimationOptions = {
-          duration,
-          easing,
-          // Held at both ends until this fold is over: before its start time
-          // a frame paints the first keyframe, and a hidden row's last frame
-          // (folded away, the rows below slid up) holds until the commit that
-          // drops it — which cancels it in the same frame.
-          fill: "both",
-        };
-        for (const { el, from, to } of motions) {
-          const anim = el.animate([rowKeyframe(from), rowKeyframe(to)], timing);
-          anim.startTime = start;
-          running.push(anim);
-        }
-        // Every row read now has its motion (or none: its path misses the
-        // viewport); a row drawn later gets the slide of its place.
-        const read = new WeakSet<Element>();
-        for (const el of rowsOf(hostEl)) read.add(el);
-        inFlight.current = {
-          host: hostEl,
-          start,
+    const run = startFold(hostEl, {}, (start) => {
+      pinned.release();
+      const planned = plan();
+      const { rows: motions, follow } = planned;
+      // How far the fold travels: the rows below a run move by its height.
+      const distance = Math.max(
+        0,
+        Math.abs(follow.to - follow.from),
+        ...motions.map(({ from, to }) => Math.abs(to.y - from.y)),
+      );
+      const { duration, easing } = foldTiming({
+        // A toggle that only reveals is an opening; one that hides anything
+        // folds away on the closing curve.
+        opening: disclosure.hidden.length === 0,
+        distance,
+      });
+      const timing: KeyframeAnimationOptions = {
+        duration,
+        easing,
+        // Held at both ends until this fold is over: before its start time
+        // a frame paints the first keyframe, and a hidden row's last frame
+        // (folded away, the rows below slid up) holds until the commit that
+        // drops it — which cancels it in the same frame.
+        fill: "both",
+      };
+      for (const { el, from, to } of motions) {
+        const anim = el.animate([rowKeyframe(from), rowKeyframe(to)], timing);
+        anim.startTime = start;
+        running.push(anim);
+      }
+      // Every row read now has its motion (or none: its path misses the
+      // viewport); a row drawn later gets the slide of its place.
+      const read = new WeakSet<Element>();
+      for (const el of rowsOf(hostEl)) read.add(el);
+      inFlight.current = {
+        host: hostEl,
+        start,
+        timing,
+        after: planned.after,
+        read,
+        moving: (key) => disclosure.revealed.has(key) || hiddenKeys.has(key),
+        running,
+      };
+      // What follows the host slides with the rows: its box shrinks as the
+      // hidden runs fold away and grows as the revealed ones open, in layout
+      // (a later section is no row of this host, so nothing else moves it).
+      if (follow.from !== follow.to) {
+        const anim = hostEl.animate(
+          [followFrame(follow.from), followFrame(follow.to)],
           timing,
-          after: planned.after,
-          read,
-          moving: (key) => disclosure.revealed.has(key) || hiddenKeys.has(key),
-          running,
-        };
-        // What follows the host slides with the rows: its box shrinks as the
-        // hidden runs fold away and grows as the revealed ones open, in layout
-        // (a later section is no row of this host, so nothing else moves it).
-        if (follow.from !== follow.to) {
-          const anim = hostEl.animate(
-            [followFrame(follow.from), followFrame(follow.to)],
-            timing,
-          );
-          anim.startTime = start;
-          running.push(anim);
-        }
-        // The fold's own clock, on the host — which outlives any row a window
-        // scrolls away mid-fold.
-        const clock = hostEl.animate([], { duration });
-        clock.startTime = start;
-        running.push(clock);
-        clock.onfinish = () =>
-          setDisclosure((current) => (current === disclosure ? null : current));
-      },
-    );
+        );
+        anim.startTime = start;
+        running.push(anim);
+      }
+      // The fold's own clock, on the host — which outlives any row a window
+      // scrolls away mid-fold.
+      const clock = hostEl.animate([], { duration });
+      clock.startTime = start;
+      running.push(clock);
+      clock.onfinish = () =>
+        setDisclosure((current) => (current === disclosure ? null : current));
+    });
     return () => {
       inFlight.current = null;
       run.end();
@@ -508,34 +496,6 @@ function foldStep<T>({
 }
 
 const NO_STAND_INS = (): boolean => false;
-
-/**
- * Compensates for: rollout (task-1797374169-4kx109) — asked only by the old
- * hold on a scroller the owner does not own yet; goes with it at plan task 11.
- *
- * The row the first hidden run hangs from: the nearest row before it (in
- * the host's one column) that is not folding away itself — a group's
- * header, a tree node, or, for a row leaving, the row above it. Null when
- * nothing hides or the first hidden row is not drawn (a window).
- */
-function unownedHangsFrom(
-  hostEl: HTMLElement,
-  hiddenKeys: ReadonlySet<string>,
-): Element | null {
-  if (hiddenKeys.size === 0) return null;
-  for (const row of hostEl.children) {
-    const key = row.getAttribute("data-row-fold");
-    if (key === null || !hiddenKeys.has(key)) continue;
-    let prev = row.previousElementSibling;
-    while (prev !== null) {
-      const prevKey = prev.getAttribute("data-row-fold");
-      if (prevKey !== null && !hiddenKeys.has(prevKey)) return prev;
-      prev = prev.previousElementSibling;
-    }
-    return null;
-  }
-  return null;
-}
 
 function sameKeys(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
   if (a === b) return true;

@@ -354,8 +354,8 @@ const CASES: Case[] = [
   },
   {
     // A decision card in an owned scroller (the Decisions inbox's detail
-    // pane is one): the Ask toggle opens the chat ABOVE itself and
-    // keepInPlace hands the toggle to the owner (plan task 9). Fixture data.
+    // pane is one): the Ask toggle opens the chat ABOVE itself and acts on
+    // itself (`actOn`): the owner keeps it under the pointer. Fixture data.
     name: "decision-ask-open",
     exhibit: "decisions/ask-in-scroller",
     marker: '[data-decision-scroller] button[aria-label^="Ask about"]',
@@ -512,9 +512,8 @@ const CASES: Case[] = [
     windowed: { below: 60 },
   },
   // A DataView in an owned scroller (Mail's Inbox, All Conversations: plan
-  // task 8), and the same list unowned — the body's own anchoring, the
-  // fold clock's hold — as the before. A press on a row is its Done.
-  ...(["list", "list-unowned", "table"] as const).flatMap((stage): Case[] => [
+  // task 8), as a list and as a table. A press on a row is its Done.
+  ...(["list", "table"] as const).flatMap((stage): Case[] => [
     {
       // The last row marked Done: the row before it stays where it is.
       name: `dv-${stage}-done-end`,

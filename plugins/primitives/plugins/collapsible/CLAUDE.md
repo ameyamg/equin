@@ -309,15 +309,9 @@ un-pins there, into the flow; ended a commit earlier (at the tween's finish),
 the owner never saw that frame and the header dropped 8 px after a Mail
 message was folded from its pinned header.
 
-**Rollout stopgap**: a scroller the owner does not own yet (every one but
-Mail's thread and the anchor-invariant exhibits, until plan task 11) keeps
-the old hold exactly as before. `startFold`'s `unownedHold` answers what it
-needs — whether the fold closes and the line it hangs from (`FoldMotion`:
-the trigger that controls its box, `aria-controls`, else the element before
-it; row-fold: the nearest staying row before the first hidden one) — and is
-asked only when the box's scroller is not owned; a closing fold then takes
-`holdScrollRoom` until `end()`. Marked `Compensates for: rollout`; it goes
-with the hold at plan task 11 (task-1797374228-y9naxe).
+There is no hold of the fold's own: the fold clock's old `unownedHold` (a
+`holdScrollRoom` for a scroller not owned yet) went at stage 3
+(task-1797538775-gp8lt5), every vertical scroller being owned.
 
 ## A fold that peeks: `peek`
 
@@ -429,8 +423,7 @@ jumps to its place in the flow (the top of its body, often far above the
 viewport). It keeps nothing on screen itself: on an owned scroller the head a
 reader pressed stays where it was pressed (the owner's rule; the head carries
 `data-pin-head`, so a press on it partly above the scroller's top brings it
-down once to where it pins); on a scroller not owned yet the old hold hangs
-from it (the element before the box). Head and body are siblings in the
+down once to where it pins). Head and body are siblings in the
 caller's box (its sticky containing block); `pin` is the `Sticky`'s props,
 without `active`.
 
@@ -481,15 +474,22 @@ the scroll plugin's CLAUDE.md and the `css:no-unanchored-has` check).
 
 - Description: Accessible collapsible primitive with controlled/uncontrolled support and a built-in chevron indicator. Compound components for standard layouts; useCollapsible hook for custom triggers.
 - Web:
-  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/dom/auto-scroll` ×6
-    - `primitives/dom/element-size` ×4
-    - `primitives/css/sticky` ×2
-    - `primitives/css/ui-kit` ×2
-    - `primitives/kept-state` ×2
+  - Uses:
     - `primitives/css/motion.prefersReducedMotion`
+    - `primitives/css/sticky.Sticky`
+    - `primitives/css/sticky.StickyProps`
+    - `primitives/css/ui-kit.cn`
+    - `primitives/css/ui-kit.SingleLineProvider`
     - `primitives/dom/after-layout.watchMutations`
+    - `primitives/dom/auto-scroll.declareLayoutMotion`
+    - `primitives/dom/auto-scroll.PIN_HEAD_ATTR`
     - `primitives/dom/box-presence.generatesBox`
+    - `primitives/dom/element-size.pendingSizesIn`
+    - `primitives/dom/element-size.SIZE_PENDING_ATTR`
+    - `primitives/dom/element-size.useResizeObserver`
+    - `primitives/dom/element-size.useResizeObserverSet`
+    - `primitives/kept-state.defineKept`
+    - `primitives/kept-state.useKept`
     - `primitives/latest-ref.useLatestRef`
     - `ui/icons.Icon`
   - Exports (types):

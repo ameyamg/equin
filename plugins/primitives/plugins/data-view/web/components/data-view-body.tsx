@@ -132,11 +132,10 @@ import {
 } from "../internal/fold-sections";
 import { summarizeFilter } from "../internal/summarize-filter";
 import {
-  PAGE_PLACEHOLDER_ATTR,
   useVisibleRowKeys,
   visibleRowsOf,
 } from "../internal/use-visible-row-keys";
-import { KeepAnchorAcross } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { OwnerAnchored } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import {
   PagePlaceholders,
   PlaceholderHeightContext,
@@ -1764,40 +1763,6 @@ function DataViewBodyInner<TRow>(
     advances,
     rowPitch,
   );
-  // What may resize the content above the reader: a page turning into a
-  // placeholder or back — drawn or not (under `isPaged` the page's rows just
-  // leave `rows`, which shrinks what is above all the same). A placeholder
-  // takes its rows' exact room, so a release moves nothing; a page's rows
-  // landing may still differ from its placeholder (rows that changed, or
-  // were never measured), and under `isPaged` nothing stands in at all. A
-  // change of it keeps the row the reader is on where it is
-  // (`KeepAnchorAcross`: the focused row while on screen, else the first row
-  // on screen), so rows released or landing above it never move what is
-  // being read. A server section's own paging counts too — its footer
-  // (`SectionPagingFooter`: the loading line, Retry, the stopped line,
-  // notices) changing, which is also when its page lands (growing ends) —
-  // since it sits in the MIDDLE of the rows: after End focused the last row,
-  // the section above it growing pushed that row off screen. Not its row
-  // count: a live insert at a section's head while the reader is at the top
-  // must show, like a flat read's. (A flat read's page and footer are at its
-  // end, below the reader; rows changing in memory are the view's own rule —
-  // a masonry shown from its top shows rows taken at its head.)
-  const anchorKey = useMemo(
-    () =>
-      JSON.stringify([
-        paging?.placeholders ?? null,
-        declaredSections?.map((s) => [
-          s.paging.placeholders,
-          s.paging.canGrow,
-          s.paging.growing,
-          s.paging.stalled !== null,
-          s.paging.truncated !== false,
-          s.paging.notices.length,
-        ]) ?? null,
-      ]),
-    [paging, declaredSections],
-  );
-
   // In memory without paging the rows are the whole set; a paged read
   // says when it has read to the end, which of the held rows it pages, the
   // column it is ordered by, and —
@@ -2216,15 +2181,13 @@ function DataViewBodyInner<TRow>(
               <div className="part-at-text">{notice}</div>
             ) : null}
             <ControlSizeProvider key={activeViewId} size="xs">
-              {/* The box the rows on screen are measured in, and the region
-                  anchored across a page released or landing above the reader
-                  — its own anchoring alone (the box opts out of the
-                  browser's). */}
-              <KeepAnchorAcross
-                changeKey={anchorKey}
+              {/* The box the rows on screen are measured in. Out of the
+                  browser's scroll anchoring (it picked a placeholder or a
+                  recycled row and scrolled by a released page's height): a
+                  page released or landing above the reader is the scroll
+                  owner's to keep, on the row the reader is on. */}
+              <OwnerAnchored
                 hostRef={setRowsHost}
-                anchorAttr="data-row-key"
-                weakAttr={PAGE_PLACEHOLDER_ATTR}
                 // A full-bleed view (a map under an overlay band) fills the
                 // surface: the region passes the body's height through.
                 fill={activeInstance.viewType.fullBleed === true}
@@ -2338,7 +2301,7 @@ function DataViewBodyInner<TRow>(
                     </>
                   )}
                 </PlaceholderHeightContext.Provider>
-              </KeepAnchorAcross>
+              </OwnerAnchored>
             </ControlSizeProvider>
             {/* Infinite scroll over a paged read (a live source, or the
                 consumer's `paging`): the error-gated footer (loading-more
@@ -2355,12 +2318,12 @@ function DataViewBodyInner<TRow>(
                 : null}
             {paging ? (
               // Out of the browser's scroll anchoring, like the rows box
-              // above it (`KeepAnchorAcross`): anchored on this footer, a
+              // above it (`OwnerAnchored`): anchored on this footer, a
               // page landing while the reader sat at the list's end pushed
               // them down by its height, kept the sentinel in view and
               // loaded the next page, and the next (End in a paged list
               // glued the view to its bottom, the focused row out of view).
-              <div style={{ overflowAnchor: "none" }}>
+              <OwnerAnchored>
                 <InfiniteScrollFooter
                   handle={scrollHandle}
                   // The list's tail line says loading and failure itself.
@@ -2377,7 +2340,7 @@ function DataViewBodyInner<TRow>(
                         }
                   }
                 />
-              </div>
+              </OwnerAnchored>
             ) : null}
           </>
         );

@@ -14,16 +14,13 @@ import {
 
 /**
  * A DataView in a scroller the scroll owner owns, as Mail's Inbox and All
- * Conversations draw theirs (data-view plan task 8): the body's own
- * anchoring stands down there and the owner keeps the reader's row by its
- * key. Fixture rows, no writes. Drives `dom/auto-scroll/e2e/anchor-invariant.ts`
+ * Conversations draw theirs (data-view plan task 8): the owner keeps the
+ * reader's row by its key. Fixture rows, no writes. Drives `dom/auto-scroll/e2e/anchor-invariant.ts`
  * (`dv-*` cases):
  *
  *  - `list`: 600 mail-like rows in twelve day sections (windowed), the
  *    list view. A press on a row marks it Done — it leaves its section, as
  *    Mail's Done does; a press on a section's header collapses it.
- *  - `list-unowned`: the same list in a scroller nobody owns (the body's
- *    own `KeepAnchorAcross` and the fold clock's hold): the before.
  *  - `table`: the same rows as a table (a windowed table body: its region
  *    is an empty marker, its rows the grid's siblings).
  *
@@ -36,9 +33,6 @@ export default function OwnedListExhibit(): ReactNode {
       <Column stage="list" title="List, owned">
         <Mailbox storageKey={LIST} type="list" />
       </Column>
-      <Column stage="list-unowned" title="List, not owned" own={false}>
-        <Mailbox storageKey={LIST_UNOWNED} type="list" />
-      </Column>
       <Column stage="table" title="Table, owned">
         <Mailbox storageKey={TABLE} type="table" />
       </Column>
@@ -49,12 +43,10 @@ export default function OwnedListExhibit(): ReactNode {
 function Column({
   stage,
   title,
-  own = true,
   children,
 }: {
   stage: string;
   title: string;
-  own?: boolean;
   children: ReactNode;
 }): ReactNode {
   return (
@@ -69,10 +61,7 @@ function Column({
       <Text variant="label" className="px-md pt-sm font-semibold">
         {title}
       </Text>
-      {/* Owned by the scroll owner (opt-in while it rolls out, plan task 4). */}
-      <Scroll fill unowned={own ? undefined : { why: "test-control" }}>
-        {children}
-      </Scroll>
+      <Scroll fill>{children}</Scroll>
     </Stack>
   );
 }
@@ -131,9 +120,6 @@ const FIELDS: FieldDef<Mail>[] = [
 ];
 
 const LIST = defineDataView("primitives.data-view.exhibit.owned-list");
-const LIST_UNOWNED = defineDataView(
-  "primitives.data-view.exhibit.owned-list-unowned",
-);
 const TABLE = defineDataView("primitives.data-view.exhibit.owned-table");
 
 function lockedView(type: "list" | "table"): readonly DataViewLockedView[] {

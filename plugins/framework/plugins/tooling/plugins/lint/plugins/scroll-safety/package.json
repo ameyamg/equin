@@ -2,5 +2,5 @@
   "name": "@equin/plugin-framework-tooling-lint-scroll-safety",
   "version": "0.0.1",
   "private": true,
-  "description": "scroll-safety lint rules: no-adhoc-scroll-into-view, no-adhoc-scroll-write"
+  "description": "scroll-safety lint rules: no-adhoc-scroll-into-view, no-adhoc-scroll-write, no-adhoc-overflow-anchor (the scroll owner alone writes overflow-anchor), no-scrolling-focus"
 }

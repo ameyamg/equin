@@ -141,15 +141,15 @@ re-read on every render. One row in two places is two focus stops of one key
   up by every revealed run at the start, by every hidden run at the end, on
   the same tween, so the content below moves in layout with the rows instead
   of jumping when the hidden rows unmount (or the revealed ones mount).
-- **The reader's view holds at the end of the scroller**: a fold that hides
-  rows starts with `closes` (collapsible's `startFold`, which takes
-  auto-scroll's `holdScrollRoom` on the host's scroller from the commit) and
-  ends its run in its cleanup. Its `anchor` is the row the first hidden run
-  hangs from (the nearest row before it that stays): a table group's pinned
-  header stays under the pointer while its rows fold away under it. At the end of the list the room is held
-  below, so the rows above stay put and the rows below move up into the
-  leaver's place — the next row under the pointer — instead of the offset
-  clamping and the whole list sliding down by the row.
+- **The reader's view holds at the end of the scroller**: a fold declares
+  its motion from the commit to its cleanup (collapsible's `startFold`,
+  auto-scroll's `declareLayoutMotion`) and the scroller's owner keeps what the
+  reader pressed in place: a table group's pinned header stays under the
+  pointer while its rows fold away under it, and at the end of the list the
+  owner holds the room below, so the rows below move up into the leaver's
+  place — the next row under the pointer — instead of the offset clamping and
+  the whole list sliding down by the row. The fold names no anchor of its
+  own (the old `unownedHangsFrom` went at stage 3).
 - **Clock**: the commit pins the first frame in inline style; the tween starts
   on the next animation frame, re-measured there, with `startTime =
   performance.now()` — collapsible's `startFold`, the one clock `FoldMotion`

@@ -3,7 +3,7 @@ import { prefersReducedMotion } from "@plugins/primitives/plugins/css/plugins/mo
 import { watchMutations } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import {
   cloneWithScroll,
-  restoreScrollOffset,
+  restoreScrollLeft,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import type { MatchEntry } from "@plugins/primitives/plugins/pane/web";
 
@@ -137,7 +137,7 @@ export class ColumnMotion extends Component<
     for (const ghost of ghosts) drawGhost(row, ghost, reduced);
     // The ghosts hold the scroll area open again; undo a clamp the commit's
     // removals caused before they were drawn.
-    if (leaving) restoreScrollOffset(row, { left: leaving.scrollLeft });
+    if (leaving) restoreScrollLeft(row, leaving.scrollLeft);
     // The row's scroll is not ours: MillerColumns glides it to the row's new
     // end (in step with the widths) right after this, from the offset just
     // restored — so a row scrolled to reveal the closed column glides back as

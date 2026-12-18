@@ -645,6 +645,84 @@ What stage 3 (task-1797538775-gp8lt5) must know:
   transcript): skip the look while it has no overflow and sits at 0.
 - Touch and momentum on a real phone were not verified by an agent.
 
+## Stage 3 and the close of the plan (2026-12-18)
+
+Task-1797538775-gp8lt5, in two pushes: the opt-in props (`own`, `ownScroll`
+and the wrappers' `own`, ~139 files), then the compensators, the baselines
+that needed them, the guards and the docs.
+
+### What was built
+
+- **One writer per vertical scroller, by construction.** The owner
+  (`scroll-owner.tsx` on `internal/scroll-owner-machine.ts`) is the default
+  for every vertical `<Scroll>`; a scroller not drawn by `<Scroll>` calls
+  `useScrollOwner` or is declared. The follower is its end mode, the reload
+  keep hands it an offset (offset mode), windowed regions place their rows
+  through `locate`, a fold only declares its motion.
+- **Deleted at stage 3**: `holdScrollRoom` (and the fold clock's
+  `unownedHold`, `unownedFoldAnchor`, `unownedHangsFrom`, `landed`),
+  `KeepAnchorAcross`, `keepInPlace` / `keepInPlaceAfter`, the vertical
+  `restoreScrollOffset`, the `resize-anchor` plugin (`useAnchorAcrossResize`),
+  the unowned reload restore (`useScrollAcrossReload` throws without an
+  owner; a `<Scroll unowned>` keeps nothing and a written `keep` beside it
+  throws), `assertNotOwned` / `ScrollOwnedError` / `keptUnowned` (nothing
+  left to refuse), the `masonry/live-owned` and `list-unowned` baselines.
+- **Where a helper still had a job, one named replacement**: `actOn(el)`
+  for `keepInPlace` (side note, decision ask, masonry's zoom and slider);
+  `<OwnerAnchored>` for `KeepAnchorAcross`'s one remaining job, the region's
+  box out of the browser's anchoring (data-view's rows and paging footer);
+  `restoreScrollLeft` for the horizontal half of `restoreScrollOffset`
+  (miller's row, the story figure's tabs). The story figure's vertical
+  writes became navigations (`glideScroll`, `scrollToTop`).
+- **Guards** (auto-scroll CLAUDE.md, "Where a second writer is refused"):
+  the API itself (rung 1: no delta, snapshot or anchor function exists);
+  `scroll-safety/no-adhoc-scroll-write` with auto-scroll's exemption narrowed
+  from its whole `web/` to the nine funnel files (rung 3);
+  `scroll-safety/no-adhoc-overflow-anchor` (rung 3, _No flaw_: CSS can
+  always spell it); `auto-scroll:vertical-scrollers` (rung 3: a vertical
+  scroller spelled outside `<Scroll>` in a file that neither owns nor
+  declares it, a stylesheet's in a plugin that does neither);
+  `auto-scroll:unowned-listed` now also refuses `test-control` outside an
+  `exhibits/` folder — the owner off is a test-only control product code
+  cannot reach; `UnownedScrollWatch` stays the runtime rung (4).
+
+### What differs from the plan
+
+- The plan's `KeepScrollAcross` and `bottom-pin` were gone before stage 3
+  (task 10). `scrollChainBy` never threw: it already routed owned links
+  through `revealOffset`.
+- `KeepAnchorAcross` did not disappear outright: its region box
+  (`overflow-anchor: none` on a windowed list's rows) is still needed while
+  phase 1 keeps the browser's anchoring on at rest, so it lives on as
+  `OwnerAnchored`, which writes nothing else.
+- The vertical-scroller check is a static check over spellings plus the
+  runtime watch, not a proof: a class cannot be tied to its element, so a
+  stylesheet's scroller is judged by its plugin.
+
+### The declared exceptions, reviewed
+
+Seven are left (from nine): Select's list (`third-party-writer`: base-ui
+still writes its offset on open and from its scroll arrows), an overlay
+DataView's backdrop (`never-scrolls`), the text editor's root
+(`library-owns-children`: Lexical removes the room marker), the story's
+figures (`figure`: their scrolls are the picture's own animation — they used
+`restoreScrollOffset`, now navigations and `restoreScrollLeft`), and three
+`test-control` baselines in exhibits (owner-cost, owned-window, long page).
+None uses a deleted helper. `masonry/live` and data-view's `list-unowned`
+went with the helpers they were baselines for.
+
+### What is left
+
+- **Phase 2** (task-1797374234-k5b6ic): the browser's anchoring off on every
+  owned scroller, once the detector shows the owner misses nothing.
+- **The owner's cost on a box that never scrolls** (~0.16 ms a frame for two
+  owners around a streaming transcript, P3b): not skipped here. Skipping the
+  look while a scroller has no overflow needs a trustworthy signal for
+  overflow arriving (a resize of the content, not of the box) — a change to
+  the reconcile's triggers, not a deletion.
+- The gaps parked on the Parking page, and touch and momentum on a real
+  phone, which no agent can verify.
+
 ## Risks
 
 - **A missed trigger is silent drift.** Why phase 1 keeps the browser's

@@ -1,6 +1,6 @@
 # scroll-safety
 
-Home for the three repo-wide scroll-safety ESLint rules. All close the same class
+Home for the four repo-wide scroll-safety ESLint rules. All close the same class
 of bug — hand-rolled scroll manipulation that fights the user's scroll — by
 routing every case through a scroll-owning primitive.
 
@@ -27,10 +27,27 @@ el.clientHeight` are assignment sources, not targets, and are not flagged.)
 For stick-to-bottom / jump-to-bottom, use `useStickyScroll` / `scrollToBottom`
 from [`@plugins/primitives/plugins/dom/plugins/auto-scroll/web`](../../../../../../../primitives/plugins/dom/plugins/auto-scroll/CLAUDE.md).
 For reveal-an-element-on-activation, use `useRevealOnActive` / `revealElement`
-from `@plugins/primitives/plugins/dom/plugins/scroll-reveal/web`. The exemption manifest (`exempt/index.ts`)
-exempts the auto-scroll primitive's own `web/` folder (so a new scroll role
-added there needs no edit) — no consumer is exempted. If you have a genuinely different need, extend those primitives
-rather than copying them.
+from `@plugins/primitives/plugins/dom/plugins/scroll-reveal/web`. auto-scroll's
+exemption manifest (`exempt/index.ts`) names its funnel files one by one (the
+scroll owner and the navigations it hears): every vertical scroller has one
+writer, so a new file of auto-scroll writing scroll is a new writer and must be
+named there — no consumer is exempted. If you have a genuinely different need,
+extend those primitives rather than copying them.
+
+## `no-adhoc-overflow-anchor`
+
+Writing `overflow-anchor` — a style object key (`overflowAnchor`,
+`"overflow-anchor"`) with a string value or inside a JSX `style`, an
+assignment to `.overflowAnchor`, `setProperty("overflow-anchor", …)`, or CSS
+text / a Tailwind arbitrary class with `overflow-anchor:` — is banned outside
+the scroll owner. The browser's scroll anchoring on an owned scroller is the
+owner's to switch (off while it holds a claim); a second writer turns it off or
+on under the owner, and the two disagree about which box holds the reader. A
+region whose rows the owner keeps renders auto-scroll's `<OwnerAnchored>` (the
+one static opt-out). Exempted: auto-scroll's `scroll-owner.tsx` and
+`owner-anchored.tsx`. No flaw: CSS can always spell the property, so no API can
+take it away — the rule refuses it. A data key of that name carrying a value
+read (a trace field) is no write and passes.
 
 ## `no-scrolling-focus`
 
@@ -56,13 +73,12 @@ remote pages, which can import no app module.
 
 ## Plugin reference
 
-- Description: scroll-safety lint rules: no-adhoc-scroll-into-view, no-adhoc-scroll-write
+- Description: scroll-safety lint rules: no-adhoc-scroll-into-view, no-adhoc-scroll-write, no-adhoc-overflow-anchor (the scroll owner alone writes overflow-anchor), no-scrolling-focus
 - Exemptions:
   - Exempted by:
     - `apps/browser/engine` (0 debt)
     - `installer/window` (0 debt)
     - `primitives/dom/auto-scroll` (0 debt)
-    - `primitives/dom/auto-scroll/resize-anchor` (0 debt)
     - `primitives/dom/scroll-reveal` (0 debt)
     - `primitives/embed/frame/agent` (0 debt)
 

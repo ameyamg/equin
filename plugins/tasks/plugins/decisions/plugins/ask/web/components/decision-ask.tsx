@@ -14,10 +14,7 @@ import {
   submitKept,
   useDraft,
 } from "@plugins/primitives/plugins/kept-state/web";
-import {
-  findScrollParent,
-  keepInPlace,
-} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { actOn } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { useToast } from "@plugins/shell/plugins/notifications/web";
@@ -72,10 +69,8 @@ export function DecisionAskToggle({
         onClick={(e: MouseEvent<HTMLElement>) => {
           // The chat opens ABOVE its toggle: keep the toggle under the
           // pointer, the scroller taking the chat's height in the same frame.
-          const button = e.currentTarget;
-          keepInPlace(findScrollParent(button), button, () =>
-            flushSync(() => setChatOpen(decision.id, !open)),
-          );
+          actOn(e.currentTarget);
+          flushSync(() => setChatOpen(decision.id, !open));
         }}
       />
       {hasThread && !open && (

@@ -28,7 +28,7 @@ const FrameSchema = z.object({
   clientHeight: z.number(),
   // The scroller's drawn (fractional) height.
   height: z.number(),
-  // A holdScrollRoom marker (`[data-scroll-room]`) is in the scroller.
+  // The scroll owner's room marker (`[data-scroll-room]`) is in the scroller.
   room: z.boolean(),
   // The scroller's inline `overflow-anchor` ("" = not set).
   overflowAnchor: z.string(),

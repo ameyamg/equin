@@ -50,7 +50,7 @@ const DECISION: DecisionRow = {
  * The decision card where it is answered — in a scroller owned by the scroll
  * owner (the Decisions inbox's detail pane is one) — after enough text to
  * scroll, so its Ask toggle sits low in a scrolled viewport. The toggle's
- * `keepInPlace` hands it to the owner, which keeps it under the pointer as
+ * `actOn` hands it to the owner, which keeps it under the pointer as
  * the chat opens above it. Drives `dom/auto-scroll/e2e/anchor-invariant.ts`'s
  * `decision-ask-open`.
  *

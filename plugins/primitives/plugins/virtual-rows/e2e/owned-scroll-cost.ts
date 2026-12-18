@@ -8,9 +8,7 @@
  * layout and style time over the whole scroll, per run.
  *
  * `--exhibit` / `--columns` measure another exhibit drawn the same way (each
- * column a `[data-stage]` holding one scroller of rows): data-view's
- * `data-view/owned-list` with `--columns list,list-unowned` is a grouped,
- * paged DataView list owned and not.
+ * column a `[data-stage]` holding one scroller of rows).
  *
  * `--path <route>` measures one real list instead, its scroller the first
  * row's scrolling ancestor; run it on a build that owns the list and on one

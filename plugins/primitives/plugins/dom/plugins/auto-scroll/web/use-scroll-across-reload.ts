@@ -5,16 +5,12 @@ import {
   defineStore,
   useStore,
 } from "@plugins/primitives/plugins/dom/plugins/web-storage/web";
-import { listenForNavigation } from "./announce-navigation";
-import { listenForReaderInput } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 import { useScrollRevival } from "./scroll-revival";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
-import { watchMutations } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import {
   claimKeptKey,
   claimSharedKey,
   markKept,
-  markKeptUnowned,
   watchFollower,
   type FollowerMark,
 } from "./scroller-marks";
@@ -53,11 +49,6 @@ const offsetStore = defineStore<{ top: number; doc: string }>({
 
 const SAVE_DEBOUNCE_MS = 150;
 
-/** Switch the browser's scroll anchoring on `scroller` (`"none"` stands it down). */
-function setAnchoring(scroller: HTMLElement, value: string): void {
-  scroller.style.overflowAnchor = value;
-}
-
 /**
  * Keep a scroller's offset across a reload of the page: the browser's own
  * scroll restoration only knows the document's scroller, never an inner one,
@@ -65,18 +56,16 @@ function setAnchoring(scroller: HTMLElement, value: string): void {
  *
  * Returns a callback ref for the scroller. `key` names what it shows, stable
  * across a reload (`undefined` keeps nothing). The offset is saved as the
- * reader scrolls (trailing debounce) and when the page hides; after a reload
- * it is put back as content arrives — every DOM change under the scroller
- * re-applies it (clamped, so a windowed list reaching its end loads
- * the next page and the restore carries on), with the browser's scroll
- * anchoring off, until the reader takes over (reader input as `reader-input`
- * defines it, or an announced navigation). A restore is a compensation, not a
- * navigation: it announces nothing.
- *
- * On a scroller the scroll owner owns, the owner is the one writer: this keep
- * hands it the saved offset (`restore`, its offset mode — held as content
- * arrives, the browser's anchoring off, until the reader takes over) and only
- * saves. The owner attaches first (it is rendered inside the scroller).
+ * reader scrolls (trailing debounce) and when the page hides. The scroller
+ * is owned (the scroll owner is its one writer): after a reload this keep
+ * hands the saved offset to the owner (`restore`, its offset mode — held as
+ * content arrives, the browser's anchoring off, until the reader takes over)
+ * and only saves. The owner attaches first (`OwnedScrollRoom` is rendered
+ * inside the scroller, so its layout effect runs before this one). A
+ * scroller with no owner keeps nothing: `<Scroll>` keeps only an owned one
+ * (the unowned keep that wrote the offset itself went at stage 3,
+ * task-1797538775-gp8lt5). A restore is a compensation, not a navigation: it
+ * announces nothing.
  *
  * On a stick-to-bottom follower's scroller (`useStickyScroll`, always owned:
  * it is the owner's end mode) the follower decides. One that persists keeps
@@ -126,15 +115,18 @@ export function useScrollAcrossReload(
   useLayoutEffect(() => {
     if (!el || key === undefined) return;
     if (instances === "many" && !aloneRef.current) return;
-    // An owned scroller's offset is written by its owner alone: the saved
-    // offset is handed to it (`restore`, the owner's offset mode) and this
-    // keep only saves. An owned `<Scroll>`'s owner attaches before this (its
-    // marker is inside the scroller: a child's layout effect runs first); an
-    // owner attached by an ancestor's `useScrollOwner` would come after, and
-    // throws at its attach. Unowned, this keep writes the offset itself, and
-    // the owner refuses to attach meanwhile.
-    const owner = ownerOfScroller(el) ?? null;
-    const unownedMark = owner === null ? markKeptUnowned(el) : () => {};
+    // The offset is written by the scroller's owner alone: the saved offset
+    // is handed to it (`restore`, the owner's offset mode) and this keep only
+    // saves. An owned `<Scroll>`'s owner attaches before this (its marker is
+    // inside the scroller: a child's layout effect runs first).
+    const owner = ownerOfScroller(el);
+    // Compensates for: `useKeptScroll` takes any element, so a keep can be
+    // asked of a scroller no owner holds (a second writer); `<Scroll>`, its
+    // one caller, asks it only of an owned one (task-1797538775-gp8lt5).
+    if (owner === undefined)
+      throw new Error(
+        "useScrollAcrossReload: the scroller is not owned by the scroll owner — only an owned <Scroll> keeps its offset across a reload",
+      );
     // `one`: throws when another live scroller keeps under this key (see
     // claimKeptKey). `many`: kept only while no other live scroller carries
     // it (the effect above).
@@ -187,92 +179,37 @@ export function useScrollAcrossReload(
       saveTimer = setTimeout(flush, SAVE_DEBOUNCE_MS);
     };
 
-    // While a restore is pending, every DOM change under the scroller re-applies
-    // it: content arriving is always a mutation, wherever it lands (a pane body
-    // overflows from inside a full-height box, so no size observer on the
-    // scroller's own children sees it grow). Observed only while pending.
-    //
-    // Reaching the offset does not end it: content above keeps settling after
-    // it is first reachable (late blocks, highlighting), and the offset was read
-    // off the SETTLED layout a reload reproduces. So the browser's scroll
-    // anchoring stands down meanwhile — it would carry the reader along with
-    // the half-built layout — and the offset is held until the reader acts.
-    // Re-applied once per frame, after layout (watchMutations): `scrollHeight`
-    // is free there, where per delivery it forced a layout of the half-built
-    // content each time.
-    const stopArrivals =
-      target === null || owner !== null
-        ? () => {}
-        : watchMutations(el, { childList: true, subtree: true }, () => {
-            apply();
-          });
-    const anchoring = el.style.overflowAnchor;
-    // The restore ends: the reader took over, the follower on this scroller
-    // follows again, or this keep gave it up (standing down). Owned, the
-    // release hands it back to the owner (anchored on what shows).
+    // The restore ends: the reader took over (the owner says so: `onEnd`),
+    // the follower on this scroller follows again, or this keep gave it up
+    // (standing down). The release hands it back to the owner (anchored on
+    // what shows).
     const stopRestoring = () => {
       if (target === null) return;
       target = null;
-      stopArrivals();
-      if (owner !== null) releaseOwned();
-      else setAnchoring(el, anchoring);
+      releaseOwned();
     };
-    // Reader input ends it (a press, a gesture, a scroll key, find, an edit): what
-    // they do with the scroller from then on is theirs.
-    const readerTakesOver = () => stopRestoring();
-    const apply = () => {
-      if (target === null || owner !== null) return;
-      const max = Math.max(0, el.scrollHeight - el.clientHeight);
-      const top = Math.min(target, max);
-      if (el.scrollTop !== top) el.scrollTop = top;
-    };
-
-    // Owned: the owner holds the offset as content arrives, with the
-    // browser's anchoring off, until the reader takes over (a press, their
-    // scroll, an edit, a navigation) — and says so.
+    // The owner holds the offset as content arrives, with the browser's
+    // anchoring off, until the reader takes over (a press, their scroll, an
+    // edit, a navigation) — and says so. It alone judges that moment.
     let releaseOwned = () => {};
-    if (target !== null && owner !== null)
+    if (target !== null)
       releaseOwned = owner.restore(target, {
         onEnd: () => {
           releaseOwned = () => {};
-          readerTakesOver();
+          stopRestoring();
         },
       });
-    else if (target !== null) {
-      setAnchoring(el, "none");
-      // A shared key waits out the commit: a second instance mounting in it
-      // stands this one down before anything is written (a microtask still
-      // runs before paint).
-      if (instances === "one") apply();
-      else queueMicrotask(apply);
-    }
-    // Owned, the owner alone judges when the reader took over (`onEnd`): two
-    // judges would end the hold at two moments.
-    const unlisten =
-      owner === null ? listenForNavigation(el, readerTakesOver) : () => {};
     let detached = false;
     const detach = () => {
       if (detached) return;
       detached = true;
       unmark();
-      unownedMark();
       release();
       stopRestoring();
-      unlisten();
-      unlistenInput();
       el.removeEventListener("scroll", onScroll);
       window.removeEventListener("pagehide", flush);
     };
     el.addEventListener("scroll", onScroll, { passive: true });
-    // A release ends nothing: its press already did. An edit does: the
-    // reader typing in this scroller (an editor that took focus by itself,
-    // or by Tab) must not be pulled back to the saved offset on each change.
-    const unlistenInput =
-      owner === null
-        ? listenForReaderInput(el, (input) => {
-            if (input !== "release") readerTakesOver();
-          })
-        : () => {};
     // A reload unmounts nothing: the page hiding is the last chance to save.
     window.addEventListener("pagehide", flush);
     // Standing down: this keep no longer owns the scroller's offset, and

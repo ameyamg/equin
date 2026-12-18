@@ -15,12 +15,11 @@
  * exhibit's rows are its own state.
  *
  *   ./equin run plugins/primitives/plugins/data-view/plugins/masonry/e2e/live-inserts.ts \
- *     [--exhibit masonry/live-owned] [--out "$EQUIN_SCRATCH/masonry-live"]
+ *     [--out "$EQUIN_SCRATCH/masonry-live"]
  *
- * `--exhibit masonry/live-owned` runs the same steps in a scroller the scroll
- * owner owns (the band its region, writing nothing itself). There the run
- * scrolls as a reader does (the mouse wheel): an offset written by a script
- * is no reader's, and the owner puts its position back.
+ * The gallery's scroller is owned (the band its region, writing nothing
+ * itself), so the run scrolls as a reader does (the mouse wheel): an offset
+ * written by a script is no reader's, and the owner puts its position back.
  */
 import type { Page } from "playwright";
 import {
@@ -41,7 +40,7 @@ export const e2e = {
 
 const TILE = '[data-part="dv.masonry-tile"]';
 const out = arg("out");
-const EXHIBIT = arg("exhibit") ?? "masonry/live";
+const EXHIBIT = "masonry/live";
 
 type Boxes = Record<string, { top: number; left: number; bottom: number }>;
 
@@ -99,26 +98,16 @@ async function tagScroller(page: Page): Promise<void> {
   }, TILE);
 }
 
-function scrollerTop(page: Page): Promise<{ top: number; owned: boolean }> {
+function scrollerTop(page: Page): Promise<{ top: number }> {
   return page.evaluate(() => {
     const el = (window as unknown as { __scroller: HTMLElement }).__scroller;
-    return {
-      top: el.scrollTop,
-      owned: el.hasAttribute("data-scroll-owned"),
-    };
+    return { top: el.scrollTop };
   });
 }
 
-/** Scrolls to about `top`: written on an unowned scroller, by the wheel (a
- *  reader's input) on an owned one, stopping at the first step past it. */
+/** Scrolls to about `top` by the wheel (a reader's input), stopping at the
+ *  first step past it. */
 async function scrollTo(page: Page, top: number): Promise<number> {
-  const { owned } = await scrollerTop(page);
-  if (!owned)
-    return page.evaluate((top) => {
-      const el = (window as unknown as { __scroller: HTMLElement }).__scroller;
-      el.scrollTop = top;
-      return el.scrollTop;
-    }, top);
   await page.mouse.move(640, 600);
   for (let i = 0; i < 200; i++) {
     const at = (await scrollerTop(page)).top;

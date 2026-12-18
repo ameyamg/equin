@@ -80,7 +80,7 @@ function offsetRoot(el: HTMLElement): Element {
 
 /**
  * The element the pressed one is measured from: the scroller's first
- * content box (not a `holdScrollRoom` marker; through a child with no box of
+ * content box (not the scroll owner's room marker; through a child with no box of
  * its own). It sits at the top of the
  * content, which no layout change moves, so its offsets cancel whatever the
  * engine counts between it and the root — the scroller's own scroll offset

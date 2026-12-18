@@ -182,8 +182,7 @@ never the surface box: moving the box would drag its clip over adjacent chrome.
   the end without adding extent, the bounce is skipped rather than scroll the
   page.
 - **A scroll room marker is not content.** The 1px first child a scroller's
-  end is held by (`[data-scroll-room]`: the scroll owner's, or
-  `holdScrollRoom`'s) has its `top` written by its holder, so it is never a
+  end is held by (`[data-scroll-room]`: the scroll owner's) has its `top` written by its holder, so it is never a
   moved layer nor the anchor's host (`isScrollRoom`, auto-scroll's
   `owned-mark` core). Before, the bounce moved it and hung its anchor in it;
   the owner then moved the marker, carrying the anchor a scroller's height

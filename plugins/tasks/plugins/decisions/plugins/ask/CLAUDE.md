@@ -36,12 +36,11 @@ A decision's side chat: an `agent-thread` run started from the decision card
     - `DecisionCardSlots.AnswerAction` → `DecisionAskToggle`
     - `ConfigV2.WebRegister` "config"
     - `DynamicEnum.Options` "Model"
-  - Uses: 30 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations/agent-thread` ×4
     - `primitives/kept-state` ×3
     - `config_v2` ×2
     - `network/live/live-state` ×2
-    - `primitives/dom/auto-scroll` ×2
     - `conversations/model-provider.useModelChoiceOptions`
     - `fields/dynamic-enum/config.DynamicEnum`
     - `primitives/css/fill.Fill`
@@ -50,6 +49,7 @@ A decision's side chat: an `agent-thread` run started from the decision card
     - `primitives/css/status-dot.StatusDot`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.cn`
+    - `primitives/dom/auto-scroll.actOn`
     - `primitives/dom/web-storage.defineStore`
     - `primitives/file-links.FileLinksWorkspaceProvider`
     - `primitives/icon-button.IconButton`

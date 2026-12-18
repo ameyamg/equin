@@ -47,8 +47,7 @@ interface PinnedFoldOwn {
  * nothing on screen itself: on an owned scroller what the reader pressed
  * (this head) does not move, by the scroll owner's rule; the head is marked
  * `PIN_HEAD_ATTR` so a press on it partly above the scroller's top lands
- * where it is about to pin. On a scroller not owned yet, the old hold hangs
- * from it (rollout, `startFold`'s `unownedHold`, task-1797374169-4kx109).
+ * where it is about to pin.
  */
 export function PinnedFold(props: PinnedFoldProps): ReactNode {
   const { head, pin, open, onClosed } = props;

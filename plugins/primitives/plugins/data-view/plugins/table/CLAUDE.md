@@ -71,7 +71,7 @@ the group's header row and its `footer` row, and `DataTableGroup` has no
 full-span row above the rows to hold them, so the table hands `SectionBody` an
 empty band (`{null}`), which draws only `after`. A page released above a
 grouped section's rows therefore just leaves, and the reader is held by the
-body's anchoring (`KeepAnchorAcross`) alone — the `isPaged` behaviour, not the
+scroll owner (the row on screen, by its key) alone — the `isPaged` behaviour, not the
 height-keeping one. Drawing them needs a leading full-span row on
 `DataTableGroup` (a `data-table` change).
 

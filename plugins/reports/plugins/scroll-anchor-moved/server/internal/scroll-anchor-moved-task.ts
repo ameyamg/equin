@@ -67,7 +67,7 @@ export function renderScrollAnchorMovedTask(row: ReportRow): {
     `- **Ended:** ${data.ended === "settled" ? "settled" : "still moving when the watch stopped"} — ${data.framesWatched} frames watched, ${data.frames.length} recorded${data.truncated ? " (truncated)" : ""}`,
     `- **devicePixelRatio:** ${data.devicePixelRatio}`,
     "",
-    `**Trace** (frames that changed; \`moved\` is the layout top's change, \`room\` a holdScrollRoom marker in the scroller, \`overflow-anchor\` its inline value)`,
+    `**Trace** (frames that changed; \`moved\` is the layout top's change, \`room\` the scroll owner's room marker in the scroller, \`overflow-anchor\` its inline value)`,
     "",
     ...traceTable(data.frames),
     "",
@@ -82,7 +82,7 @@ export function renderScrollAnchorMovedTask(row: ReportRow): {
     ...(row.userAgent ? [`- **User-Agent:** ${row.userAgent}`] : []),
     "",
     `**How to read it**`,
-    `A \`scrollTop\` that changes frame after frame with no input is a scroll writer (a compensation in \`primitives/dom/auto-scroll\`: \`holdScrollRoom\`, \`KeepAnchorAcross\`, a follower) or the browser clamping or anchoring. A \`scrollHeight\` falling while \`scrollTop\` follows it is a clamp; \`room\` says whether a held end was in place. A \`moved\` with \`scrollTop\` still is content above the element changing size. Fix the owner of the move, never the detector.`,
+    `A \`scrollTop\` that changes frame after frame with no input is a scroll writer (the scroll owner, a follower, a funnel in \`primitives/dom/auto-scroll\`) or the browser clamping or anchoring. A \`scrollHeight\` falling while \`scrollTop\` follows it is a clamp; \`room\` says whether the owner's end room was in place. A \`moved\` with \`scrollTop\` still is content above the element changing size. Fix the owner of the move, never the detector.`,
   ];
   return { title, description: lines.join("\n") };
 }
