@@ -15,6 +15,7 @@ and the field registry (188 modules).
 - Description: The CSS custom property a token-group schema key paints (tokenVarName: `--` + its kebab case). A leaf with no imports, so the static token-group reader (token-usage, run by the cross-refs facet) spells vars exactly as defineTokenGroup does without loading the theme engine — that facet's record key follows this module, not the theme-engine barrel.
 - Cross-plugin:
   - Imported by:
+    - `apps/prototypes/compare`
     - `plugin-meta/token-usage`
     - `ui/theme-engine`
     - `ui/tokens/data-view`

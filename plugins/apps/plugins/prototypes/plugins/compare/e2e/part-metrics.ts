@@ -48,6 +48,7 @@ import {
   MAX_CHILDREN_IN_PAGE,
   type CoverageInPage,
   type PageKit,
+  type UnmappedPart,
 } from "./page-kit";
 import {
   compareValue,
@@ -57,6 +58,7 @@ import {
   type ValueKind,
 } from "./values";
 import { DATA_VIEW_PARTS } from "@plugins/primitives/plugins/data-view/core";
+import { taskIdKind } from "@plugins/tasks/plugins/task-ids/core";
 import {
   describeSource,
   loadTokenOwners,
@@ -356,6 +358,25 @@ const MockOnlySchema = z
   })
   .strict();
 
+const LeftOffSchema = z
+  .object({
+    /**
+     * CSS selector in the mock's document: a part this run leaves off the
+     * mock (its subtree with it) — not matched yet, with the task filed for
+     * it. Not a decision (that is `mockOnly`): debt with an owner.
+     */
+    mock: z.string().min(1),
+    /** The task filed for it (`task-…`): what the run's report cites. */
+    task: taskIdKind.schema,
+    /** Only under these mock picks. */
+    when: SetupWhen,
+    /** Only in this declared state: a scene, or `start`. */
+    scene: z.string().min(1).optional(),
+    /** What is left off (the values, mock vs app): printed on every run. */
+    note: z.string().min(1),
+  })
+  .strict();
+
 const MappingSchema = z
   .object({
     proto: z.string(),
@@ -379,6 +400,25 @@ const MappingSchema = z
      * never passed silently.
      */
     mockOnly: z.array(MockOnlySchema).optional(),
+    /**
+     * Parts of the mock this run leaves off, each with the task filed for it
+     * — out of the mock's coverage, printed as LEFT OFF on every run and in
+     * the verdict, so the report lists them. The other way through an
+     * unmeasured part is to map it.
+     */
+    leftOff: z.array(LeftOffSchema).optional(),
+    /**
+     * Token groups this view reads that the app's theme rightly leaves at
+     * their schema defaults (the mock draws exactly them), each with why —
+     * else a group read here and set by nothing is reported AT DEFAULTS.
+     */
+    themeDefaults: z
+      .array(
+        z
+          .object({ group: z.string().min(1), note: z.string().min(1) })
+          .strict(),
+      )
+      .optional(),
     /**
      * Declared states of the mock this mapping does not measure — another
      * mapping's (one mock, two panes), or one the user decided the app does
@@ -412,6 +452,10 @@ export interface LoadedMapping {
   appOnly: { app: string; note: string }[];
   /** The mock-only selectors that apply to this run, with their notes. */
   mockOnly: { mock: string; note: string }[];
+  /** The mock's parts this run leaves off, with their tasks and notes. */
+  leftOff: { mock: string; task: string; note: string }[];
+  /** Token groups declared right at their schema defaults, with why. */
+  themeDefaults: { group: string; note: string }[];
   /** The declared states this mapping does not measure (`start` or a scene name), with their notes. */
   skipScenes: { scene: string; note: string }[];
 }
@@ -616,6 +660,14 @@ export function loadMapping(
     problems.push(...sceneProblems(`mockOnly.${i}`, c.scene));
     if (matches(c.when, c.scene)) mockOnly.push({ mock: c.mock, note: c.note });
   });
+  const leftOff: { mock: string; task: string; note: string }[] = [];
+  (mapping.leftOff ?? []).forEach((c, i) => {
+    problems.push(...whenProblems(`leftOff.${i}`, c.when, options));
+    problems.push(...sceneProblems(`leftOff.${i}`, c.scene));
+    if (matches(c.when, c.scene)) {
+      leftOff.push({ mock: c.mock, task: c.task, note: c.note });
+    }
+  });
   const skipScenes = mapping.skipScenes ?? [];
   skipScenes.forEach((s, i) => {
     problems.push(...sceneProblems(`skipScenes.${i}`, s.scene));
@@ -623,7 +675,16 @@ export function loadMapping(
   if (problems.length > 0) {
     usage(`--metrics ${path}:\n  ${problems.join("\n  ")}`);
   }
-  return { targets, appSetup, sampleContent, appOnly, mockOnly, skipScenes };
+  return {
+    targets,
+    appSetup,
+    sampleContent,
+    appOnly,
+    mockOnly,
+    leftOff,
+    themeDefaults: mapping.themeDefaults ?? [],
+    skipScenes,
+  };
 }
 
 // --- measuring ------------------------------------------------------------
@@ -661,8 +722,35 @@ function readsOf(props: readonly MetricProp[]): Reads {
   };
 }
 
+/**
+ * What a value the element paints nothing of is drawn by: the ancestor whose
+ * fill shows behind it, or whose border lies on its edge — and the side that
+ * border is on.
+ */
+export interface Painter {
+  element: string;
+  side: Side;
+}
+
+/** What decides a box's height or width: a min / max bound, or the flow (a declared size, else its content). */
+export interface SizeBy {
+  by: "min" | "max" | "flow";
+  /** The content box, px: what the children take. */
+  content: number;
+  /** Padding and border on that axis, px each side: `4+4`. */
+  padding: string;
+  border: string;
+}
+
+/** The page's reading of one entry, before the CDP passes. */
+type InPage = Measured & {
+  /** Per prop the element paints nothing of, the ancestor drawing what is seen there. */
+  painters: Partial<Record<MetricProp, Painter>>;
+  sizeBy: { width: SizeBy; height: SizeBy };
+};
+
 type RawResult =
-  | ({ kind: "ok" } & Measured)
+  | ({ kind: "ok" } & InPage)
   | { kind: "missing"; count: number; reason: string };
 
 /**
@@ -686,6 +774,7 @@ function measureInPage(arg: {
   }[];
   wordsAttr: string;
   elementAttr: string;
+  painterAttr: string;
 }): { results: RawResult[]; covered: string[] } {
   const kit = (window as unknown as { __pmKit: PageKit }).__pmKit;
   const rootEl = arg.root === null ? null : document.querySelector(arg.root);
@@ -703,7 +792,7 @@ function measureInPage(arg: {
   const origin = rootEl ? rootEl.getBoundingClientRect() : { left: 0, top: 0 };
   const num = (s: string): number => (s === "normal" ? 0 : parseFloat(s));
   const round = (n: number): number => Math.round(n * 100) / 100;
-  for (const attr of [arg.wordsAttr, arg.elementAttr]) {
+  for (const attr of [arg.wordsAttr, arg.elementAttr, arg.painterAttr]) {
     for (const old of document.querySelectorAll(`[${attr}]`)) {
       old.removeAttribute(attr);
     }
@@ -786,6 +875,93 @@ function measureInPage(arg: {
           : best,
       null,
     );
+    // What paints what this element does not: a fill showing through it from
+    // an ancestor (the player band's colour on its bar wrapper), a border on
+    // its edge drawn by an ancestor (a flush sidebar's rule on its
+    // container). Marked for CDP, so the source line names that element's
+    // declaration rather than the measured one's absence.
+    const painters: Partial<Record<string, { element: string; side: string }>> =
+      {};
+    const paint = (prop: string, p: Element, side: string): void => {
+      // A token list of `<mark>:<prop>`: one ancestor can paint for several.
+      const had = p.getAttribute(arg.painterAttr);
+      const token = `${item.mark}:${prop}`;
+      p.setAttribute(arg.painterAttr, had === null ? token : `${had} ${token}`);
+      painters[prop] = { element: kit.describe(p), side };
+    };
+    const limit = rootEl ?? document.documentElement;
+    if (kit.color(cs.backgroundColor).rgba?.[3] === 0) {
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        if (kit.color(getComputedStyle(p).backgroundColor).rgba?.[3] !== 0) {
+          paint("background-color", p, "top");
+          break;
+        }
+        if (p === limit) break;
+      }
+    }
+    const SIDE_NAMES = ["top", "right", "bottom", "left"];
+    let firstBorder: { element: string; side: string } | undefined;
+    for (const side of SIDE_NAMES) {
+      const own = num(cs.getPropertyValue(`border-${side}-width`));
+      if (own > 0 && cs.getPropertyValue(`border-${side}-style`) !== "none")
+        continue;
+      const edge = (b: DOMRect): number =>
+        side === "top"
+          ? b.top
+          : side === "right"
+            ? b.right
+            : side === "bottom"
+              ? b.bottom
+              : b.left;
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        // Ancestors only widen: once an edge is off this one, every
+        // further one is too.
+        if (Math.abs(edge(p.getBoundingClientRect()) - edge(r)) > 1) break;
+        const pcs = getComputedStyle(p);
+        if (
+          num(pcs.getPropertyValue(`border-${side}-width`)) > 0 &&
+          pcs.getPropertyValue(`border-${side}-style`) !== "none" &&
+          kit.color(pcs.getPropertyValue(`border-${side}-color`)).rgba?.[3] !==
+            0
+        ) {
+          paint(`border-${side}-width`, p, side);
+          firstBorder ??= { element: kit.describe(p), side };
+          break;
+        }
+        if (p === limit) break;
+      }
+    }
+    const sizeBy = (axis: "width" | "height") => {
+      const [a, b] =
+        axis === "height"
+          ? (["top", "bottom"] as const)
+          : (["left", "right"] as const);
+      const pa = num(cs.getPropertyValue(`padding-${a}`));
+      const pb = num(cs.getPropertyValue(`padding-${b}`));
+      const ba = num(cs.getPropertyValue(`border-${a}-width`));
+      const bb = num(cs.getPropertyValue(`border-${b}-width`));
+      const size = axis === "height" ? r.height : r.width;
+      // A min / max bound is on the content box unless border-box sizing.
+      const extra = cs.boxSizing === "border-box" ? 0 : pa + pb + ba + bb;
+      // Only a px bound is comparable to the box (a computed `100%` is not
+      // 100px).
+      const px = (v: string): number =>
+        v.endsWith("px") ? parseFloat(v) : Number.NaN;
+      const min = px(cs.getPropertyValue(`min-${axis}`));
+      const max = px(cs.getPropertyValue(`max-${axis}`));
+      const by: "min" | "max" | "flow" =
+        Number.isFinite(min) && min > 0 && Math.abs(min + extra - size) <= 0.5
+          ? "min"
+          : Number.isFinite(max) && Math.abs(max + extra - size) <= 0.5
+            ? "max"
+            : "flow";
+      return {
+        by,
+        content: round(size - pa - pb - ba - bb),
+        padding: `${pa}+${pb}`,
+        border: `${ba}+${bb}`,
+      };
+    };
     const rawRadius = cs.borderTopLeftRadius.endsWith("%")
       ? (parseFloat(cs.borderTopLeftRadius) / 100) * r.width
       : parseFloat(cs.borderTopLeftRadius);
@@ -806,8 +982,13 @@ function measureInPage(arg: {
         "column-gap": num(cs.columnGap),
         "font-size": num(ts.fontSize),
         "font-weight": Number(ts.fontWeight),
+        // `normal` is the font's own line: resolved to the px laid out, so a
+        // mock's `normal` and an app's 18px compare as numbers.
         "line-height":
-          ts.lineHeight === "normal" ? "normal" : round(num(ts.lineHeight)),
+          ts.lineHeight === "normal"
+            ? kit.normalLineHeight(words ?? el)
+            : round(num(ts.lineHeight)),
+        "line-height-normal": ts.lineHeight === "normal" ? "yes" : "no",
         // Filled in from CDP: the font the words were actually drawn in.
         "font-family": words === null ? "(no words)" : "",
         "letter-spacing": round(num(ts.letterSpacing)),
@@ -836,6 +1017,15 @@ function measureInPage(arg: {
               : kit.describe(words),
       },
       children: item.children ? kit.readChildren(el, cover) : null,
+      painters: {
+        ...painters,
+        // The style and colour compared are the widest side's: with no
+        // border here, the first border an ancestor draws on an edge.
+        ...(widest === null && firstBorder
+          ? { "border-style": firstBorder, "border-color": firstBorder }
+          : {}),
+      } as InPage["painters"],
+      sizeBy: { width: sizeBy("width"), height: sizeBy("height") },
     };
   });
   return { results, covered: [...covered] };
@@ -872,6 +1062,8 @@ function locate(scope: MetricsScope, selector: string): Locator {
 /** Stamped by measureInPage on the element drawing an entry's words, for CDP to find. */
 const WORDS_ATTR = "data-part-metrics-words";
 const ELEMENT_ATTR = "data-part-metrics-el";
+/** Stamped on an ancestor painting what an entry's element does not (`<mark>:<prop>` tokens). */
+const PAINTER_ATTR = "data-part-metrics-painter";
 
 type CdpNode = {
   nodeId: number;
@@ -999,7 +1191,7 @@ async function whileFramePaused<T>(
 
 let ownersMemo: Promise<Map<string, TokenOwner>> | undefined;
 /** The checkout's token vars → their group, read once per run. */
-function tokenOwners(): Promise<Map<string, TokenOwner>> {
+export function tokenOwners(): Promise<Map<string, TokenOwner>> {
   ownersMemo ??= loadTokenOwners();
   return ownersMemo;
 }
@@ -1051,12 +1243,18 @@ async function valueSources(
     /** Whether the entry draws words (marked): type and ink are read off them. */
     hasWords: boolean;
     borderSide: Side;
+    painters: InPage["painters"];
+    sizeBy: InPage["sizeBy"];
   }[],
   owners: ReadonlyMap<string, TokenOwner>,
 ): Promise<Map<string, Partial<Record<MetricProp, ValueSource>>>> {
   const out = new Map<string, Partial<Record<MetricProp, ValueSource>>>();
   if (items.length === 0) return out;
-  const nodes = await markedNodes(cdp, [ELEMENT_ATTR, WORDS_ATTR]);
+  const nodes = await markedNodes(cdp, [
+    ELEMENT_ATTR,
+    WORDS_ATTR,
+    PAINTER_ATTR,
+  ]);
   const cache = new Map<number, CdpMatched>();
   const matched = async (nodeId: number): Promise<CdpMatched> => {
     const hit = cache.get(nodeId);
@@ -1082,7 +1280,39 @@ async function valueSources(
     const sources: Partial<Record<MetricProp, ValueSource>> = {};
     for (const prop of item.props) {
       const m = await matched(WORDS_PROPS.has(prop) ? words : el);
-      const src = sourceOf(m, prop, owners, item.borderSide);
+      let src = sourceOf(m, prop, owners, item.borderSide);
+      // A height or width a min / max bound holds: that declaration decides
+      // it, not the (absent) height — a tree row at its min-height.
+      if (src && (prop === "height" || prop === "width")) {
+        const by = item.sizeBy[prop];
+        const bound =
+          by.by === "flow" ? null : sourceOf(m, `${by.by}-${prop}`, owners);
+        // A bound no author declaration sets (the UA's) says nothing: the
+        // flow's line is the honest one.
+        src =
+          bound === null || bound.kind === "none"
+            ? { ...src, size: { prop, ...by, by: "flow" } }
+            : { ...bound, size: { prop, ...by } };
+      }
+      // Drawn by an ancestor: that element's declaration is the setting.
+      const painter = item.painters[prop];
+      if (src && painter) {
+        // The style and colour ride on the side's width mark: one ancestor
+        // stamped once per side it draws.
+        const stamped =
+          prop === "border-style" || prop === "border-color"
+            ? `border-${painter.side}-width`
+            : prop;
+        const node = nodes.get(PAINTER_ATTR)?.get(`${item.mark}:${stamped}`);
+        if (node === undefined) {
+          throw new Error(
+            `value source: the ancestor painting ${prop} for ${item.mark} is not in the page's pierced DOM, though the frame is paused since it was marked`,
+          );
+        }
+        const by = sourceOf(await matched(node), prop, owners, painter.side);
+        if (by)
+          src = { ...src, paintedBy: { element: painter.element, source: by } };
+      }
       if (src) sources[prop] = src;
     }
     out.set(item.mark, sources);
@@ -1261,6 +1491,7 @@ export async function measureSide(
         })),
         wordsAttr: WORDS_ATTR,
         elementAttr: ELEMENT_ATTR,
+        painterAttr: PAINTER_ATTR,
       });
       for (const k of kinds) into.add(k);
       const marks = ts.flatMap((t, i) => {
@@ -1288,6 +1519,8 @@ export async function measureSide(
                     props: t.props,
                     hasWords: res.values["words-from"] !== "no words",
                     borderSide: side,
+                    painters: res.painters,
+                    sizeBy: res.sizeBy,
                   },
                 ];
               }),
@@ -1381,7 +1614,7 @@ export async function measureSide(
         }
       }
     },
-    [WORDS_ATTR, ELEMENT_ATTR],
+    [WORDS_ATTR, ELEMENT_ATTR, PAINTER_ATTR],
   );
   return { values, missing, covered };
 }
@@ -1424,11 +1657,18 @@ export function compareMetrics(
       if (mv === undefined || av === undefined) {
         throw new Error(`${t.key}: no ${prop} measured`);
       }
+      const compared = compareValue(PROP_KIND[prop], mv, av, tol, t.key);
+      if (prop === "line-height") {
+        // Resolved from `normal` to px: said, so a reader knows why a
+        // number stands where the CSS reads a word.
+        if (m["line-height-normal"] === "yes") compared.mock += " (normal)";
+        if (a["line-height-normal"] === "yes") compared.app += " (normal)";
+      }
       rows.push({
         part: t.part,
         key: t.key,
         prop,
-        ...compareValue(PROP_KIND[prop], mv, av, tol, t.key),
+        ...compared,
         ...(am.sources?.[prop]
           ? { appSource: describeSource(prop, am.sources[prop]) }
           : {}),
@@ -1476,6 +1716,8 @@ export async function measureCoverage(
   sampleContent: readonly string[],
   /** What this side draws and the other does not (appOnly / mockOnly): whole subtrees left out. */
   sideOnly: readonly string[] = [],
+  /** The mock's parts this run leaves off (leftOff): whole subtrees left out. */
+  leftOff: readonly string[] = [],
 ): Promise<Coverage> {
   await scope.frame.evaluate(installPageKit, MAX_CHILDREN_IN_PAGE);
   const res = await scope.frame.evaluate(coverageInPage, {
@@ -1484,6 +1726,7 @@ export async function measureCoverage(
     hoverCovered: [...(covered?.hovered ?? [])],
     sampleContent: [...sampleContent],
     sideOnly: [...sideOnly],
+    leftOff: [...leftOff],
     hoverRules: side === "mock",
   });
   return {
@@ -1527,6 +1770,19 @@ export function coverageText(
       );
     }
   }
+  if (c.unmappedParts.length > 0) {
+    out.push(
+      side === "mock"
+        ? `  unmapped parts, largest first — each is values left off until an entry maps it or the mapping declares it leftOff with its task:`
+        : `  unread parts of the app, largest first:`,
+    );
+    out.push(...unmappedPartsText(c.unmappedParts, UNMAPPED_PARTS_SHOWN));
+  }
+  for (const l of c.leftOff) {
+    out.push(
+      `  LEFT OFF (declared leftOff): ${l.selector} ×${l.count} — ${notes.get(l.selector) ?? ""}`,
+    );
+  }
   for (const s of c.sampleContent) {
     out.push(
       `  sample content, not measured: ${s.selector} ×${s.count} — ${notes.get(s.selector) ?? ""}`,
@@ -1564,6 +1820,44 @@ export function coverageText(
 
 const clip = (s: string, n: number): string =>
   s.length <= n ? s : `${s.slice(0, n - 1)}…`;
+
+/** A part's area against the view's: `14.2% of the view`, or `1.7× the view` for a list running below the fold. */
+export const shareText = (share: number): string =>
+  share >= 100
+    ? `${(share / 100).toFixed(1)}× the view`
+    : `${share}% of the view`;
+
+/** How many unmapped parts a coverage block and a verdict line name. */
+export const UNMAPPED_PARTS_SHOWN = 8;
+
+/**
+ * The unmapped parts, one line each: where it sits, how many, its box and
+ * share of the view, how many unmeasured kinds it holds, a sample of its
+ * words — the first `shown`, then how many more.
+ */
+export function unmappedPartsText(
+  parts: readonly UnmappedPart[],
+  shown: number,
+): string[] {
+  const head = parts.slice(0, shown);
+  const w = Math.min(56, Math.max(4, ...head.map((p) => p.display.length)));
+  const out = head.map((p, i) => {
+    const name =
+      p.display.length > w ? `…${p.display.slice(-(w - 1))}` : p.display;
+    const where = `${p.box.w}×${p.box.h} at ${p.box.x},${p.box.y}`.padEnd(22);
+    return p.container
+      ? `    ${String(i + 1).padStart(2)}. ${name.padEnd(w)}  ×${String(p.count).padEnd(3)} ${where} its own fill / border only (a container: it holds measured parts or spans over a third of the view)`
+      : `    ${String(i + 1).padStart(2)}. ${name.padEnd(w)}  ×${String(p.count).padEnd(3)} ${where} ${shareText(p.share).padEnd(17)} ${p.kinds} kind${p.kinds === 1 ? "" : "s"}${p.sample ? `  "${p.sample}"` : ""}`;
+  });
+  if (parts.length > shown) {
+    out.push(
+      `    … and ${parts.length - shown} smaller (${COVERAGE_JSON_HINT})`,
+    );
+  }
+  return out;
+}
+
+const COVERAGE_JSON_HINT = "every one in <out>-coverage.json";
 
 /** The transcript table: part · prop · mock · app · Δ · ok, a part's name once per block. */
 export function metricsTableText(rows: readonly MetricRow[]): string {

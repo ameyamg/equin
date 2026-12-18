@@ -49,6 +49,23 @@ describe("resolveTheme", () => {
     });
   });
 
+  it("names the tokens the theme's chain sets, per group, and none for a group it never mentions", () => {
+    const child = custom("custom:child", {
+      extends: "base",
+      fragments: [
+        palette.fragment({ light: { background: "ivory" }, dark: {} }),
+      ],
+    });
+    const { setTokens } = resolveTheme(
+      "custom:child",
+      themes(base, child),
+      groups,
+    );
+    // base sets primary (both) and background (dark); the child background.
+    expect(setTokens).toEqual({ palette: ["background", "primary"] });
+    expect(setTokens.shape).toBeUndefined();
+  });
+
   it("paints an unmentioned group's dark-mode defaults in dark mode", () => {
     const moded = defineTokenGroup("moded", {
       surface: { default: "white", darkDefault: "black" },

@@ -33,6 +33,8 @@ import {
   subThemeBlocks,
   themeSelectionConfig,
   themeStyleId,
+  THEME_ID_ATTR,
+  THEME_SET_TOKENS_ATTR,
   type ColorAdjustment,
   type FixedTheme,
   type GroupValues,
@@ -56,8 +58,16 @@ function GroupStyle({
   values,
   colorAdjust,
   scopeToken,
+  setBy,
 }: {
   group: TokenGroupSpec;
+  /**
+   * The theme painting this block and the group's tokens it names (null
+   * while pending) — stamped on the element (`THEME_ID_ATTR`,
+   * `THEME_SET_TOKENS_ATTR`) for a reader outside the app to tell a group
+   * the theme sets from one left at its schema defaults.
+   */
+  setBy: { themeId: string; tokens: string } | null;
   // This group's resolved values, or null while the scope's theme is still
   // pending (a resident theme source or the selection loading).
   values: GroupValues | null;
@@ -83,7 +93,21 @@ function GroupStyle({
     [values, colorAdjust, group, scopeToken],
   );
 
-  usePaintedStyle(themeStyleId(group.id, scopeToken), text);
+  const id = themeStyleId(group.id, scopeToken);
+  usePaintedStyle(id, text);
+  const themeId = setBy?.themeId ?? null;
+  const tokens = setBy?.tokens ?? null;
+  // After usePaintedStyle's effects (same commit, declaration order), so the
+  // element exists. Strings as deps: a no-op re-render touches nothing.
+  useInsertionEffect(() => {
+    if (themeId === null || tokens === null) return;
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.getAttribute(THEME_ID_ATTR) !== themeId)
+      el.setAttribute(THEME_ID_ATTR, themeId);
+    if (el.getAttribute(THEME_SET_TOKENS_ATTR) !== tokens)
+      el.setAttribute(THEME_SET_TOKENS_ATTR, tokens);
+  }, [id, themeId, tokens]);
   return null;
 }
 
@@ -162,6 +186,14 @@ function ScopeStyles({
           values={state.pending ? null : state.theme.groups[g.id]!}
           colorAdjust={state.pending ? null : state.theme.colorAdjust}
           scopeToken={scopeToken}
+          setBy={
+            state.pending
+              ? null
+              : {
+                  themeId: state.themeId,
+                  tokens: (state.setTokens[g.id] ?? []).join(" "),
+                }
+          }
         />
       ))}
     </>
@@ -463,7 +495,7 @@ function FixedThemeScopeStyles({
   fixed: FixedTheme;
   groups: readonly TokenGroupSpec[];
 }) {
-  const { values, colorAdjust, skipped } = useMemo(
+  const { values, colorAdjust, skipped, setTokens } = useMemo(
     () => fixedThemeGroupValues(fixed, groups),
     [fixed, groups],
   );
@@ -483,6 +515,10 @@ function FixedThemeScopeStyles({
           values={values[g.id]!}
           colorAdjust={colorAdjust}
           scopeToken={scopeToken}
+          setBy={{
+            themeId: fixed.id,
+            tokens: (setTokens[g.id] ?? []).join(" "),
+          }}
         />
       ))}
     </>

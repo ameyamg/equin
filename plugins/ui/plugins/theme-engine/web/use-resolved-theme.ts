@@ -27,6 +27,8 @@ export type ResolvedThemeState =
       theme: ResolvedTheme;
       /** Persisted values the resolver dropped (a retired token group or token) — reported by the painter. */
       skipped: SkippedThemeValue[];
+      /** Per group, the tokens the theme's chain names (`ThemeResolution.setTokens`). */
+      setTokens: Record<string, string[]>;
     };
 
 /**
@@ -61,13 +63,24 @@ export function useResolvedTheme(
     const { themesById } = themes;
     const exists = themesById.has(selected);
     const themeId = exists ? selected : DEFAULT_THEME_ID;
-    const { theme, skipped } = resolveTheme(themeId, themesById, groups);
+    const { theme, skipped, setTokens } = resolveTheme(
+      themeId,
+      themesById,
+      groups,
+    );
     // A selection absent while a resident source FAILED may well be one of
     // that source's themes: whether it exists is unknown, so it paints Default
     // (never blank) without claiming it missing — the failure is the fault,
     // and the surfaces listing themes render it.
     return exists || themes.failures.length > 0
-      ? { pending: false, themeId, theme, skipped }
-      : { pending: false, themeId, missing: selected, theme, skipped };
+      ? { pending: false, themeId, theme, skipped, setTokens }
+      : {
+          pending: false,
+          themeId,
+          missing: selected,
+          theme,
+          skipped,
+          setTokens,
+        };
   }, [themes, selection, groups]);
 }

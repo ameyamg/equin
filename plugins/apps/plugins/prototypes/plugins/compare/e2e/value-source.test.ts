@@ -361,3 +361,58 @@ describe("sourceOf", () => {
     });
   });
 });
+
+describe("describeSource: what decides the value, when it is not the element's own declaration", () => {
+  test("a fill an ancestor paints names that ancestor and its token, not the element's absence", () => {
+    const painter: CdpMatched = {
+      matchedCSSRules: [
+        rule(".bar", [decl("background-color", "var(--foreground)")]),
+      ],
+    };
+    const by = sourceOf(painter, "background-color", owners);
+    const own = sourceOf({}, "background-color", owners);
+    const line = describeSource("background-color", {
+      ...own!,
+      paintedBy: { element: "div.bar", source: by! },
+    });
+    expect(line).toContain("drawn by its ancestor div.bar");
+    expect(line).toContain('token --foreground (group "color-palette"');
+    expect(line).toContain("Point the entry's app side at div.bar");
+  });
+
+  test("a height held by its min-height names the min-height's declaration", () => {
+    const m: CdpMatched = {
+      matchedCSSRules: [rule(".row", [decl("min-height", "var(--spacing)")])],
+    };
+    const bound = sourceOf(m, "min-height", owners);
+    const line = describeSource("height", {
+      ...bound!,
+      size: {
+        prop: "height",
+        by: "min",
+        content: 18,
+        padding: "4+4",
+        border: "0+0",
+      },
+    });
+    expect(line).toContain("the min-height holds it");
+    expect(line).toContain("min-height: var(--spacing) (.row)");
+    expect(line).toContain("token --spacing");
+  });
+
+  test("a height no declaration sets is its content's, broken down", () => {
+    const line = describeSource("height", {
+      ...sourceOf({}, "height", owners)!,
+      size: {
+        prop: "height",
+        by: "flow",
+        content: 20,
+        padding: "6+6",
+        border: "1+0",
+      },
+    });
+    expect(line).toBe(
+      "no height declared: its content sets it — content 20 + padding 6+6 + border 1+0. Judge the children (their sizes, gaps) and the padding, not the box",
+    );
+  });
+});

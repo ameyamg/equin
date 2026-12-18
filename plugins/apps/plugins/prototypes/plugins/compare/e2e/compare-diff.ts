@@ -140,11 +140,23 @@ import {
   runAppSetup,
   measureSide,
   metricsTableText,
+  tokenOwners,
+  UNMAPPED_PARTS_SHOWN,
+  shareText,
+  unmappedPartsText,
+  type Coverage,
   type CoveredKinds,
   type LoadedMapping,
   type MetricsScope,
 } from "./part-metrics";
 import { parseTolerance } from "./values";
+import type { UnmappedPart } from "./page-kit";
+import {
+  groupsAtDefaults,
+  readThemeGroups,
+  themeGroupsText,
+  type GroupReading,
+} from "./theme-groups";
 import { prototypesDir } from "@plugins/apps/plugins/prototypes/data-dirs";
 import { exploreViews, START_STATE, viewsText } from "./views";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
@@ -614,6 +626,56 @@ async function runSetup(
   return "done";
 }
 
+/**
+ * What each measured state leaves off the mock — its unmapped parts and its
+ * declared leftOff parts — gathered for the run's closing "account for"
+ * block: the list a report must cover, one line per part.
+ */
+const accountFor: {
+  state: string;
+  parts: UnmappedPart[];
+  leftOff: { mock: string; task: string; note: string; count: number }[];
+  /** Token groups the view reads that the app's theme sets nothing of. */
+  atDefaults: GroupReading[];
+}[] = [];
+
+/**
+ * The closing block: per state, every part the run left off the mock — the
+ * unmapped ones (largest first) and the declared leftOff ones with their
+ * tasks. A coverage failure listed kinds; agents stopped on it anyway, and
+ * their worst misses were in parts they never mapped. This names the parts.
+ */
+function accountForText(): string | null {
+  const open = accountFor.filter(
+    (a) =>
+      a.parts.length > 0 ||
+      a.atDefaults.length > 0 ||
+      a.leftOff.some((l) => l.count > 0),
+  );
+  if (open.length === 0) return null;
+  const out = [
+    metricsPath === undefined
+      ? "left off the mock — no --metrics mapping, so nothing below is measured: write one (<app>/e2e/<proto>.parts.json) mapping each part, or declaring it leftOff with the task filed for it:"
+      : "left off the mock — map each part, or declare it leftOff with the task filed for it; the report lists every one (part, values, task):",
+  ];
+  for (const a of open) {
+    out.push(`  [${a.state}]`);
+    if (a.parts.length > 0) {
+      out.push(...unmappedPartsText(a.parts, UNMAPPED_PARTS_SHOWN));
+    }
+    for (const l of a.leftOff) {
+      if (l.count === 0) continue;
+      out.push(`    LEFT OFF ${l.mock} ×${l.count} — ${l.task}: ${l.note}`);
+    }
+    for (const g of a.atDefaults) {
+      out.push(
+        `    THEME AT DEFAULTS: token group ${g.group}, read by ${g.readBy} element(s) here — set it from the mock (${g.file}), or declare it in themeDefaults`,
+      );
+    }
+  }
+  return out.join("\n");
+}
+
 /** The kinds each side's measuring passes read, for the coverage pass: null with no mapping. */
 type SidesCovered = { mock: CoveredKinds; app: CoveredKinds } | null;
 
@@ -742,12 +804,14 @@ async function runCoverage(
   const sample = mapping?.sampleContent ?? [];
   const appOnly = mapping?.appOnly ?? [];
   const mockOnly = mapping?.mockOnly ?? [];
+  const leftOff = mapping?.leftOff ?? [];
   const mock = await measureCoverage(
     { frame: mockFrame, root: null },
     "mock",
     covered?.mock ?? null,
     sample.map((s) => s.mock),
     mockOnly.map((m) => m.mock),
+    leftOff.map((l) => l.mock),
   );
   const app = await measureCoverage(
     await appMetricsScope(page),
@@ -763,6 +827,10 @@ async function runCoverage(
       new Map([
         ...sample.map((s): [string, string] => [s.mock, s.note]),
         ...mockOnly.map((m): [string, string] => [m.mock, m.note]),
+        ...leftOff.map((l): [string, string] => [
+          l.mock,
+          `${l.task}: ${l.note}`,
+        ]),
       ]),
     ),
   );
@@ -790,6 +858,24 @@ async function runCoverage(
   console.log(`wrote ${path}`);
   const mockLeft = mock.total - mock.mapped;
   const appLeft = app.total - app.mapped;
+  accountFor.push({
+    state: st.name,
+    atDefaults: [],
+    parts: mock.unmappedParts,
+    leftOff: leftOff.map((l) => ({
+      ...l,
+      count: mock.leftOff.find((m) => m.selector === l.mock)?.count ?? 0,
+    })),
+  });
+  const largest = (c: Coverage): string =>
+    c.unmappedParts
+      .filter((p) => !p.container)
+      .slice(0, 4)
+      .map(
+        (p) =>
+          `${p.display}${p.count > 1 ? ` ×${p.count}` : ""} (${shareText(p.share)})`,
+      )
+      .join("; ");
   if (!mapping) {
     r.note(
       `${tag(st, "")}chrome not measured: no --metrics mapping (0 of ${mock.total} mock element kinds) — the pixel and colour diff cannot judge chrome when the content differs`,
@@ -798,18 +884,29 @@ async function runCoverage(
     r.ok(
       tag(st, "every visible mock element kind is measured"),
       mockLeft === 0,
-      `${mockLeft} of ${mock.total} not mapped — listed under "not measured" above`,
+      `${mockLeft} of ${mock.total} not mapped, in ${mock.unmappedParts.length} part(s) — largest: ${largest(mock)}. Map each, or declare it leftOff with its task; every one is under "unmapped parts" above`,
     );
     r.ok(
       tag(st, "every visible app element kind is read by an entry"),
       appLeft === 0,
-      `${appLeft} of ${app.total} drawn by the app and read by no entry — listed above`,
+      `${appLeft} of ${app.total} drawn by the app and read by no entry, in ${app.unmappedParts.length} part(s) — largest: ${largest(app)}; listed above`,
     );
     const declared = app.sideOnly.filter((a) => a.count > 0);
     if (declared.length > 0) {
       r.note(
         `${tag(st, "")}${declared.length} declared app-only difference(s) the mock does not draw: ${declared
           .map((a) => a.selector)
+          .join(", ")}`,
+      );
+    }
+    const left = mock.leftOff.filter((l) => l.count > 0);
+    if (left.length > 0) {
+      r.note(
+        `${tag(st, "")}${left.length} part(s) of the mock LEFT OFF (declared leftOff), each a difference the report lists with its task: ${left
+          .map(
+            (l) =>
+              `${l.selector} (${leftOff.find((x) => x.mock === l.selector)?.task ?? "?"})`,
+          )
           .join(", ")}`,
       );
     }
@@ -823,8 +920,71 @@ async function runCoverage(
     }
   } else if (mockLeft > 0 || appLeft > 0) {
     r.note(
-      `${tag(st, "")}not measured: ${mockLeft} of ${mock.total} mock element kinds, ${appLeft} of ${app.total} app element kinds — the metrics judge only what is mapped`,
+      `${tag(st, "")}not measured: ${mockLeft} of ${mock.total} mock element kinds in ${mock.unmappedParts.length} part(s) (largest: ${largest(mock)}), ${appLeft} of ${app.total} app element kinds — the metrics judge only what is mapped`,
     );
+  }
+}
+
+/**
+ * The token groups this view reads in the app and whether its theme sets
+ * them (./theme-groups.ts): a group read here and set by nothing paints its
+ * schema defaults, and no failing value need point at it (a chart's colour
+ * nobody mapped). Listed every run; under --fail-on-metrics each one not
+ * declared in the mapping's `themeDefaults` is a FAIL, and so is an app
+ * painting no theme of its own.
+ */
+async function runThemeGroups(
+  page: Page,
+  r: ReturnType<typeof report>,
+  st: RunState,
+): Promise<void> {
+  const owners = await tokenOwners();
+  const declared = new Map(
+    (st.mapping?.themeDefaults ?? []).map((d) => [d.group, d.note]),
+  );
+  const known = new Set([...owners.values()].map((o) => o.group));
+  const unknown = [...declared.keys()].filter((g) => !known.has(g));
+  if (unknown.length > 0) {
+    r.fail(
+      tag(st, "every themeDefaults group is a declared token group"),
+      `${unknown.join(", ")} — no defineTokenGroup declares it (groups: ${[...known].sort().join(", ")})`,
+    );
+  }
+  const scope = await appMetricsScope(page);
+  const groups = await readThemeGroups(scope.frame, scope.root, owners);
+  console.log(themeGroupsText(groups, declared));
+  if (groups.scope === null) {
+    // Nothing to judge the theme by: said, never read as "all set".
+    r.fail(
+      tag(st, "the app's theme boundary is found"),
+      'no visible [data-theme-scope^="app:"] element in the counterpart — the token groups its theme sets could not be read',
+    );
+    return;
+  }
+  const atDefaults = groupsAtDefaults(groups, new Set(declared.keys()));
+  const entry = accountFor.find((a) => a.state === st.name);
+  if (entry) entry.atDefaults = atDefaults;
+  else accountFor.push({ state: st.name, parts: [], leftOff: [], atDefaults });
+  const why = `${atDefaults.length} token group(s) this view reads that the app's theme sets none of, so they paint their schema defaults: ${atDefaults
+    .map((g) => `${g.group} (read by ${g.readBy})`)
+    .join(
+      ", ",
+    )} — set each from the mock, or declare it in themeDefaults with why`;
+  const ownWhy = `the app paints the desktop's theme (${groups.themeId ?? "?"}), none of its own — a mock's look is the app's theme (prototypes/CLAUDE.md § Matching, step 2)`;
+  if (failOnMetrics && st.mapping) {
+    r.ok(
+      tag(st, "every token group this view reads is set by the app's theme"),
+      atDefaults.length === 0,
+      why,
+    );
+    r.ok(
+      tag(st, "the app paints a theme of its own"),
+      !groups.desktopTheme,
+      ownWhy,
+    );
+  } else {
+    if (atDefaults.length > 0) r.note(`${tag(st, "")}${why}`);
+    if (groups.desktopTheme) r.note(`${tag(st, "")}${ownWhy}`);
   }
 }
 
@@ -1028,6 +1188,7 @@ async function runState(
   }
   const covered = await runMetrics(page, r, size, st);
   await runCoverage(page, r, st, covered);
+  await runThemeGroups(page, r, st);
   if (metricsOnly) {
     for (const err of captured.pageErrors)
       r.note(`${tag(st, "")}page error: ${err}`);
@@ -1133,7 +1294,10 @@ async function runViews(
     meta.scenes,
     {
       sampleContent: (mapping0?.sampleContent ?? []).map((c) => c.mock),
-      mockOnly: (mapping0?.mockOnly ?? []).map((c) => c.mock),
+      mockOnly: [
+        ...(mapping0?.mockOnly ?? []).map((c) => c.mock),
+        ...(mapping0?.leftOff ?? []).map((c) => c.mock),
+      ],
     },
   );
   await context.close();
@@ -1207,6 +1371,8 @@ await withBrowser(async (h) => {
   } else {
     await runViews(h, r, mockDoc);
   }
+  const left = accountForText();
+  if (left !== null) console.log(left);
   // A variant nobody picked was photographed at its default — say so beside
   // the verdict, where a reader of the number will see it.
   const unpicked = meta.options.filter((o) => !(o.name in picks));

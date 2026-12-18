@@ -171,7 +171,10 @@ A theme is one way to close a difference, never the whole job.
      "manual"`). Never route around it by editing the mock.
    - Your report lists every value this run leaves off the mock (part,
      property, mock vs app) with the task filed for it. Those are this run's
-     own: another task, open or done, never covers them.
+     own: another task, open or done, never covers them. A part you do not
+     map is left off whole: declare it in the mapping's `leftOff` with its
+     task. The run's closing block lists every unmapped part, `leftOff` part
+     and token group left at its defaults: your report covers each line.
 
 ## Metadata (in `<head>`)
 

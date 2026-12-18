@@ -27,6 +27,13 @@ export interface PageKit {
   kindOf(el: Element): { key: string; display: string };
   describe(el: Element): string;
   /**
+   * The px a `line-height: normal` comes to for the words `el` draws: the
+   * height of one line of those words in that font (a hidden inline-block
+   * probe holding them), so `normal` compares as the number the browser lays
+   * out, never as a word.
+   */
+  normalLineHeight(el: Element): number;
+  /**
    * Where a pointer reaches `el`: scrolled to the centre, the centre of its
    * part in the viewport — or why it cannot (another element on top, no
    * pointer events). Returned as data, never a stamp on `el`: a page that
@@ -216,6 +223,44 @@ export function installPageKit(maxChildren: number): void {
       .slice(0, 2)
       .map((c) => `.${c}`)
       .join("")}`;
+
+  // A probe, not canvas metrics: the normal line height is the used font's
+  // ascent + descent + line gap (canvas reads no line gap), over every font
+  // the words fall back to — which only laying the same words out says.
+  const normalLineHeight = (el: Element): number => {
+    const cs = getComputedStyle(el);
+    const probe = document.createElement("span");
+    // One line of the words: inner newlines of hand-written HTML collapsed.
+    const text = (el.textContent ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 64);
+    probe.textContent = text === "" ? "Hg" : text;
+    const st = probe.style;
+    st.position = "absolute";
+    st.visibility = "hidden";
+    st.display = "inline-block";
+    st.whiteSpace = "nowrap";
+    st.left = "-10000px";
+    st.top = "0";
+    st.padding = "0";
+    st.border = "0";
+    st.fontFamily = cs.fontFamily;
+    st.fontSize = cs.fontSize;
+    st.fontWeight = cs.fontWeight;
+    st.fontStyle = cs.fontStyle;
+    st.fontStretch = cs.fontStretch;
+    st.fontVariationSettings = cs.fontVariationSettings;
+    st.fontFeatureSettings = cs.fontFeatureSettings;
+    st.lineHeight = "normal";
+    // The element's language picks the fallback fonts (CJK) as its own.
+    const lang = el.closest("[lang]")?.getAttribute("lang");
+    if (lang) probe.lang = lang;
+    document.documentElement.appendChild(probe);
+    const h = probe.getBoundingClientRect().height;
+    probe.remove();
+    return round(h);
+  };
 
   const glyphIcon = (text: string, parent: Element): IconReading => {
     const cs = getComputedStyle(parent);
@@ -551,6 +596,7 @@ export function installPageKit(maxChildren: number): void {
     drawsOf,
     kindOf,
     describe,
+    normalLineHeight,
     pointOf,
   };
 }
@@ -571,8 +617,41 @@ export interface CoverageKind {
   sample: string;
 }
 
+/**
+ * One unmeasured PART of the view: the largest box around unmeasured elements
+ * that holds no measured one (at most a third of the view, so a column with
+ * nothing mapped in it names its cards, not itself), its instances counted
+ * together by kind.
+ */
+export interface UnmappedPart {
+  key: string;
+  display: string;
+  /** How many instances (six station cards are one part ×6). */
+  count: number;
+  /** The instances' summed box area, px². */
+  area: number;
+  /** That area against the view's (the frame's viewport, or the inline counterpart's box), in %. */
+  share: number;
+  /** The first instance's box, frame-relative. */
+  box: { x: number; y: number; w: number; h: number };
+  /** How many unmeasured element kinds it holds. */
+  kinds: number;
+  /** A sample of its words. */
+  sample: string;
+  /**
+   * A container: an unmeasured element that itself holds measured parts, or
+   * is larger than a third of the view (a page wrapper with a fill). Only its
+   * own paint is unmeasured — listed after the parts, its area not counted.
+   */
+  container: boolean;
+}
+
 export interface CoverageInPage {
   kinds: CoverageKind[];
+  /** The unmeasured parts, largest first. */
+  unmappedParts: UnmappedPart[];
+  /** The mapping's `leftOff` selectors (the mock's parts a run leaves off, each with its task), and how many visible elements each took out with their subtrees. */
+  leftOff: { selector: string; count: number }[];
   /** The mapping's sample-content selectors, and how many visible elements each took out. */
   sampleContent: { selector: string; count: number }[];
   /** The mapping's selectors for what this side draws and the other does not (appOnly on the app, mockOnly on the mock), and how many visible elements each took out with their subtrees. */
@@ -605,6 +684,8 @@ export function coverageInPage(arg: {
   sampleContent: string[];
   /** Whole subtrees left out: what this side draws and the other does not (declared, a difference). */
   sideOnly: string[];
+  /** Whole subtrees left out: parts of the mock this run leaves off, each with its task. */
+  leftOff: string[];
   /** Read the document's :hover rules (the mock's: its CSS is the design). */
   hoverRules: boolean;
 }): CoverageInPage {
@@ -634,7 +715,19 @@ export function coverageInPage(arg: {
     }
     return { selector, count };
   });
+  const leftOff = arg.leftOff.map((selector) => {
+    let count = 0;
+    for (const el of scope.querySelectorAll(selector)) {
+      if (!kit.visible(el)) continue;
+      excluded.add(el);
+      for (const d of el.querySelectorAll("*")) excluded.add(d);
+      count++;
+    }
+    return { selector, count };
+  });
   const kinds = new Map<string, CoverageKind>();
+  /** Every element counted, and whether its kind was measured. */
+  const drawn: { el: Element; key: string; covered: boolean }[] = [];
   const pseudo = new Map<string, { display: string; count: number }>();
   const SKIP = new Set([
     "script",
@@ -681,7 +774,95 @@ export function coverageInPage(arg: {
     kind.count++;
     for (const d of draws) if (!kind.draws.includes(d)) kind.draws.push(d);
     if (covered.has(k.key)) kind.covered = true;
+    drawn.push({ el, key: k.key, covered: covered.has(k.key) });
   }
+
+  // The unmeasured parts. A part is the largest box around unmeasured
+  // elements that holds no measured one, capped at a third of the view: the
+  // things a reader would name (a card, a row, a header), never the page.
+  const top = arg.root === null ? document.documentElement : (scope as Element);
+  const viewBox =
+    arg.root === null
+      ? { left: 0, top: 0, width: innerWidth, height: innerHeight }
+      : top.getBoundingClientRect();
+  const viewArea = Math.max(1, viewBox.width * viewBox.height);
+  const holdsMeasured = new Set<Element>();
+  for (const d of drawn) {
+    if (!d.covered) continue;
+    for (let e: Element | null = d.el; e && e !== top; e = e.parentElement) {
+      if (holdsMeasured.has(e)) break;
+      holdsMeasured.add(e);
+    }
+  }
+  const rootOf = new Map<Element, Set<string>>();
+  const containers = new Set<Element>();
+  const tooBig = (e: Element): boolean => {
+    const r = e.getBoundingClientRect();
+    return r.width * r.height > viewArea / 3;
+  };
+  for (const d of drawn) {
+    if (d.covered) continue;
+    let root = d.el;
+    if (holdsMeasured.has(d.el) || tooBig(d.el)) {
+      // Its own fill or border is what is unmeasured; the parts in it are
+      // their own (measured, or roots below it, capped).
+      containers.add(d.el);
+      rootOf.set(d.el, new Set([d.key]));
+      continue;
+    }
+    for (
+      let p = d.el.parentElement;
+      p && p !== top && p !== document.body;
+      p = p.parentElement
+    ) {
+      if (holdsMeasured.has(p) || excluded.has(p) || tooBig(p)) break;
+      root = p;
+    }
+    const held = rootOf.get(root) ?? new Set<string>();
+    held.add(d.key);
+    rootOf.set(root, held);
+  }
+  const parts = new Map<string, UnmappedPart>();
+  for (const [root, held] of rootOf) {
+    const k = kit.kindOf(root);
+    const r = root.getBoundingClientRect();
+    const container = containers.has(root);
+    const partKey = `${container ? "container " : ""}${k.key}`;
+    let part = parts.get(partKey);
+    if (!part) {
+      const text = (root.textContent ?? "").trim().replace(/\s+/g, " ");
+      part = {
+        key: k.key,
+        display: k.display,
+        count: 0,
+        area: 0,
+        share: 0,
+        box: {
+          x: Math.round(r.left - viewBox.left),
+          y: Math.round(r.top - viewBox.top),
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+        },
+        kinds: 0,
+        sample: text.length > 32 ? `${text.slice(0, 31)}…` : text,
+        container,
+      };
+      parts.set(partKey, part);
+    }
+    part.count++;
+    if (!container) part.area += r.width * r.height;
+    part.kinds = Math.max(part.kinds, held.size);
+  }
+  const unmappedParts = [...parts.values()]
+    .map((p) => ({
+      ...p,
+      area: Math.round(p.area),
+      share: Math.round((p.area / viewArea) * 1000) / 10,
+    }))
+    // The parts by area, then the containers (their own paint only).
+    .sort(
+      (a, b) => Number(a.container) - Number(b.container) || b.area - a.area,
+    );
 
   const hover = new Map<
     string,
@@ -740,6 +921,8 @@ export function coverageInPage(arg: {
   }
   return {
     kinds: [...kinds.values()],
+    unmappedParts,
+    leftOff,
     sampleContent,
     sideOnly,
     pseudo: [...pseudo.values()],

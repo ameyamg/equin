@@ -38,6 +38,18 @@ import { transformValues } from "./transform";
 import type { ConfiguredColorMode } from "./config";
 
 /**
+ * Attributes the browser's painter stamps on each group's `<style>` element
+ * (`theme-engine-<group>` / `theme-scope-<token>-<group>`): the theme the
+ * scope paints, and the group's tokens that theme names (space-separated;
+ * empty = it paints the schema defaults). A published DOM contract: a tool
+ * outside the app (the prototype compare's theme-groups report) reads which
+ * token groups a scope's theme leaves unset. The server's first-frame copy
+ * carries neither; the browser stamps them in its first commit.
+ */
+export const THEME_ID_ATTR = "data-theme-id";
+export const THEME_SET_TOKENS_ATTR = "data-theme-set-tokens";
+
+/**
  * The `<style>` id a token group's block is painted under: `theme-engine-<group>`
  * for the `:root` / `.dark` block, `theme-scope-<token>-<group>` for a block
  * scoped to `[data-theme-scope="<token>"]` (an app's, a sub-theme's, a fixed
@@ -202,14 +214,16 @@ export function fixedThemeGroupValues(
   values: Record<string, GroupValues>;
   colorAdjust: ColorAdjustment;
   skipped: SkippedThemeValue[];
+  /** Per group, the tokens the fixed theme names (`ThemeResolution.setTokens`). */
+  setTokens: Record<string, string[]>;
 } {
-  const { theme, skipped } = resolveFixedTheme(fixed, groups);
+  const { theme, skipped, setTokens } = resolveFixedTheme(fixed, groups);
   const values: Record<string, GroupValues> = {};
   for (const g of groups) {
     const painted = theme.groups[g.id]![fixed.scheme];
     values[g.id] = { light: painted, dark: painted };
   }
-  return { values, colorAdjust: theme.colorAdjust, skipped };
+  return { values, colorAdjust: theme.colorAdjust, skipped, setTokens };
 }
 
 /**

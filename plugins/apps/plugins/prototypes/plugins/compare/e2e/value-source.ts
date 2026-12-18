@@ -102,6 +102,16 @@ function aspectOf(prop: string, borderSide: Side): Aspect | null {
       return { kind: "simple", names: ["width", "inline-size"] };
     case "height":
       return { kind: "simple", names: ["height", "block-size"] };
+    // The bounds a box can be held at: what decides a height or width its
+    // own declaration does not.
+    case "min-height":
+      return { kind: "simple", names: ["min-height", "min-block-size"] };
+    case "max-height":
+      return { kind: "simple", names: ["max-height", "max-block-size"] };
+    case "min-width":
+      return { kind: "simple", names: ["min-width", "min-inline-size"] };
+    case "max-width":
+      return { kind: "simple", names: ["max-width", "max-inline-size"] };
     case "font-size":
     case "font-weight":
     case "line-height":
@@ -549,11 +559,29 @@ export type ValueSource = (
 ) & {
   /** `border-color: currentColor` and the like: the declaration that pointed at `color`. */
   through?: Declaration;
+  /**
+   * The element paints nothing of this prop (a clear fill, no border on that
+   * side) and an ancestor draws what is seen there: that element, and where
+   * ITS value comes from — the setting to change, or the element to map.
+   */
+  paintedBy?: { element: string; source: ValueSource };
+  /**
+   * A height or width: what decides it — a min / max bound (the source above
+   * is then that bound's declaration), or the flow (its declared size, else
+   * its content) — with the content box and the padding and border around it.
+   */
+  size?: {
+    prop: string;
+    by: "min" | "max" | "flow";
+    content: number;
+    padding: string;
+    border: string;
+  };
 };
 
 /** A rule the theme engine writes token values into. */
 const isThemeRule = (where: string): boolean =>
-  /:root|\.dark\b|\[data-theme-scope/.test(where);
+  /:root|\.dark\b|\[data-theme-scope|\[data-color-scheme/.test(where);
 
 /**
  * Where the value of `prop` on the element `m` was read for comes from.
@@ -652,7 +680,14 @@ function judge(
       { kind: "literal", declaration, unowned: [...via, ...unowned] };
 }
 
-const BOX_PROPS = new Set(["width", "height"]);
+const BOX_PROPS = new Set([
+  "width",
+  "height",
+  "min-width",
+  "max-width",
+  "min-height",
+  "max-height",
+]);
 
 /** `--a, --b (group "g", file); --c (group "h", file)`, at most 4 names. */
 function tokensText(tokens: readonly TokenRef[]): string {
@@ -675,6 +710,30 @@ const groupText = (o: TokenOwner): string => `group "${o.group}", ${o.file}`;
 
 /** One line saying where the app's value comes from and what changing it means. */
 export function describeSource(prop: string, s: ValueSource): string {
+  if (s.paintedBy) {
+    const { paintedBy } = s;
+    const own =
+      s.kind === "none"
+        ? `none declared`
+        : `${s.declaration.name}: ${clipValue(s.declaration.value)} (${s.declaration.where})`;
+    return `this element draws no ${prop} (${own}): what is seen is drawn by its ancestor ${paintedBy.element} — ${describeOwn(prop, paintedBy.source)}. Point the entry's app side at ${paintedBy.element} (the element matching the mock's), then judge its value`;
+  }
+  if (s.size) {
+    const { size, ...own } = s;
+    const box = `content ${size.content} + padding ${size.padding} + border ${size.border}`;
+    if (size.by !== "flow") {
+      return `the ${size.by}-${size.prop} holds it (${box}, its content needs less): ${describeOwn(`${size.by}-${size.prop}`, own)}`;
+    }
+    if (own.kind === "none") {
+      return `no ${size.prop} declared: its content sets it — ${box}. Judge the children (their sizes, gaps) and the padding, not the box`;
+    }
+    return describeOwn(prop, own);
+  }
+  return describeOwn(prop, s);
+}
+
+/** The line for the element's own declaration (no painter, no bound). */
+function describeOwn(prop: string, s: ValueSource): string {
   const through = s.through
     ? `${s.through.name}: ${clipValue(s.through.value)} (${s.through.where}) → color: `
     : "";
@@ -704,7 +763,7 @@ export function describeSource(prop: string, s: ValueSource): string {
         s.unowned.length > 0
           ? ` (${s.unowned.join(", ")} in no token group)`
           : ""
-      } — a gap to file`;
+      } — a gap to file, unless the component drawing it takes the value from its caller (a prop, a contribution field — an app's mark, an icon, a variant): read the owning plugin's CLAUDE.md for the rule ${s.declaration.where} first`;
   }
 }
 

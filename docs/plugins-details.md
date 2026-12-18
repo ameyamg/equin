@@ -79689,10 +79689,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversationIdKind`
           - `taskIdKind`
       - Cross-plugin:
-        - Imported by: 23 plugins — full list in [`plugins/tasks/plugins/task-ids/REFERENCE.md`](../plugins/tasks/plugins/task-ids/REFERENCE.md)
+        - Imported by: 24 plugins — full list in [`plugins/tasks/plugins/task-ids/REFERENCE.md`](../plugins/tasks/plugins/task-ids/REFERENCE.md)
           - `tasks` ×8
+          - `apps` ×4
           - `active-data` ×3
-          - `apps` ×3
           - `conversations` ×3
           - `auth/privileged-access`
           - `build`
@@ -82097,6 +82097,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resolveTheme`
           - `subThemeBlocks`
           - `subThemeBlockValues`
+          - `THEME_ID_ATTR`
+          - `THEME_SET_TOKENS_ATTR`
           - `THEME_STYLE_ID_PREFIXES`
           - `themePainter`
           - `themeSelectionConfig`
@@ -82106,9 +82108,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tokenGroupMatchesSearch`
           - `transformValues`
       - Cross-plugin:
-        - Imported by: 85 plugins — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
+        - Imported by: 86 plugins — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
           - `ui` ×53
-          - `apps` ×24
+          - `apps` ×25
           - `apps-core` ×2
           - `companions/panel`
           - `hints`
@@ -82361,6 +82363,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`token-var-name`** — The CSS custom property a token-group schema key paints (tokenVarName: `--` + its kebab case). A leaf with no imports, so the static token-group reader (token-usage, run by the cross-refs facet) spells vars exactly as defineTokenGroup does without loading the theme engine — that facet's record key follows this module, not the theme-engine barrel.
           - Cross-plugin:
             - Imported by:
+              - `apps/prototypes/compare`
               - `plugin-meta/token-usage`
               - `ui/theme-engine`
               - `ui/tokens/data-view`

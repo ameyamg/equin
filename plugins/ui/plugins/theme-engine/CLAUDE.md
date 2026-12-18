@@ -296,6 +296,13 @@ rewrites `:root`.
   desktop window, and a focus or mode change writes no token block. An app
   without its own document wears the desktop's base blocks, re-declared on its
   boundary in its own scheme.
+- Each group's `<style>` element (painted by the browser; the server's
+  first-frame copy carries neither) is stamped with the theme painting it and
+  the group's tokens that theme's `extends` chain names (`THEME_ID_ATTR`,
+  `THEME_SET_TOKENS_ATTR`, from `resolveTheme`'s `setTokens`): empty means the
+  group paints its schema defaults. A published DOM contract — the prototype
+  compare reads it to flag a token group a view draws with that its app's
+  theme never set.
 - `SubThemeStyles` paints one sparse `[data-theme-scope="sub:<id>"]` block per
   sub-theme fragment, `FixedThemeStyles` a complete
   `[data-theme-scope="fixed:<id>"]` block per fixed theme.
@@ -553,6 +560,8 @@ the `""` entry.
     - `resolveTheme`
     - `subThemeBlocks`
     - `subThemeBlockValues`
+    - `THEME_ID_ATTR`
+    - `THEME_SET_TOKENS_ATTR`
     - `THEME_STYLE_ID_PREFIXES`
     - `themePainter`
     - `themeSelectionConfig`
@@ -562,9 +571,9 @@ the `""` entry.
     - `tokenGroupMatchesSearch`
     - `transformValues`
 - Cross-plugin:
-  - Imported by: 85 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 86 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui` ×53
-    - `apps` ×24
+    - `apps` ×25
     - `apps-core` ×2
     - `companions/panel`
     - `hints`

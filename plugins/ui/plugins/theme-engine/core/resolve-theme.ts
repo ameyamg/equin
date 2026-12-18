@@ -47,6 +47,12 @@ export interface ThemeResolution {
    * set below it by the theme, or not liftable. Painted as they are.
    */
   belowFloor: ContrastMiss[];
+  /**
+   * Per group, the tokens the theme's `extends` chain names (light or dark):
+   * what the theme sets. A group absent or empty here paints its schema
+   * defaults — the theme says nothing of it.
+   */
+  setTokens: Record<string, string[]>;
 }
 
 /**
@@ -77,6 +83,7 @@ export function resolveTheme(
   );
 
   const skipped: SkippedThemeValue[] = [];
+  const set = new Map<string, Set<string>>();
   for (const theme of chain) {
     for (const fragment of theme.fragments) {
       const group = groupsById.get(fragment.groupId);
@@ -98,6 +105,10 @@ export function resolveTheme(
         });
       }
       layers.get(group.id)!.push(known);
+      const tokens = set.get(group.id) ?? new Set<string>();
+      for (const t of [...Object.keys(known.light), ...Object.keys(known.dark)])
+        tokens.add(t);
+      set.set(group.id, tokens);
     }
   }
 
@@ -111,7 +122,14 @@ export function resolveTheme(
     chain.findLast((theme) => theme.colorAdjust !== undefined)?.colorAdjust ??
     NEUTRAL_COLOR_ADJUSTMENT;
 
-  return { theme: { groups: values, colorAdjust }, skipped, belowFloor };
+  return {
+    theme: { groups: values, colorAdjust },
+    skipped,
+    belowFloor,
+    setTokens: Object.fromEntries(
+      [...set].map(([id, tokens]) => [id, [...tokens].sort()]),
+    ),
+  };
 }
 
 /** `id` and its ancestors, root first. */

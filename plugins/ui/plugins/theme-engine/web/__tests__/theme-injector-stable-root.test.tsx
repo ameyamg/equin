@@ -84,12 +84,15 @@ vi.mock("../use-resolved-theme", async () => {
         colorAdjust: NEUTRAL_COLOR_ADJUSTMENT,
       },
       skipped: [],
+      setTokens: { palette: ["background", "primary"] },
     }),
   };
 });
 
 import {
   CANVAS_STYLE_ID,
+  THEME_ID_ATTR,
+  THEME_SET_TOKENS_ATTR,
   defineTokenGroup,
   renderThemeGroupBlock,
   themeStyleId,
@@ -189,6 +192,12 @@ describe("AppScopeThemes", () => {
     const { rerender } = render(<AppScopeThemes />);
     const website = document.getElementById(websiteId);
     expect(website?.textContent).toBe(painted("app:website", "app:website"));
+    // The theme and the group's tokens it names, for a reader outside the
+    // app (the prototype compare's theme-groups report).
+    expect(website?.getAttribute(THEME_ID_ATTR)).toBe("default");
+    expect(website?.getAttribute(THEME_SET_TOKENS_ATTR)).toBe(
+      "background primary",
+    );
     // An app without its own theme document inherits `:root` whole.
     expect(document.getElementById(otherId)).toBeNull();
 

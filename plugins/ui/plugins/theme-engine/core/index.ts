@@ -55,6 +55,8 @@ export type {
 export { transformValues } from "./transform";
 export {
   CANVAS_STYLE_ID,
+  THEME_ID_ATTR,
+  THEME_SET_TOKENS_ATTR,
   THEME_STYLE_ID_PREFIXES,
   assertUniqueFixedThemes,
   fixedThemeGroupValues,

@@ -304,7 +304,10 @@ words — the parent of its first drawn text node, a ligature icon (one 4+
 character token drawn within 1.5em, the mock's Material Symbols) skipped —
 not off the entry's box: a chip's label span, whatever the badge box says.
 An element drawing no words (an icon button) is read off itself and its
-family reads `(no words)`. `<out>-metrics.json` names, per type row, which
+family reads `(no words)`. A `line-height: normal` is resolved to the px it
+lays out (one line of the same words in the same font, a hidden probe: the
+font's ascent, descent and line gap over every fallback it uses) and printed
+`18.4 (normal)`, so it compares as a number against the other side's. `<out>-metrics.json` names, per type row, which
 element each side read (`wordsFrom`). **The family is the rendered one**:
 the platform font Chromium drew the words in (CDP
 `CSS.getPlatformFontsForNode`, the font with the most glyphs), so a stack
@@ -340,17 +343,38 @@ model menu  padding-top  6  4  -2  ✗
 ```
 
 - `→ token --x (group "g", file)` — the value is that token, set by the theme
-  (`:root`, `.dark`, `[data-theme-scope]`): a theme setting. Changing it moves
+  (`:root`, `.dark`, `[data-theme-scope]`, a `[data-color-scheme]` carrier): a theme setting. Changing it moves
   every part reading it; a part reading the wrong token reads another one.
 - `→ token --x …, but set here by the app's own CSS (<rule>: <value>)` — a
   hand override of a token: the theme does not decide this value.
 - `→ computed from --a, --b (group "g") — no token holds this value alone` —
   an expression over tokens (Tailwind's `px-2.5` is `calc(var(--spacing) *
   2.5)`; a type role is `max(…, var(--line-height-control) * …)`).
-- `→ no token — a gap to file` — a literal, or vars no group declares (a
-  width or height literal reads `a layout rule`).
+- `→ no token — a gap to file, unless the component drawing it takes the
+  value from its caller` — a literal, or vars no group declares (a width or
+  height literal reads `a layout rule`). A shared component may draw it from
+  a prop or a contribution field (an app's brand tile is its `Apps.App`
+  `mark`): read the plugin owning the named rule before filing.
 - `no <prop> declared` — the browser's or the reset's default (Tailwind's
   `@layer base`, a `*` rule): a gap; for a width or height, the layout.
+
+**The line names the element that decides the value, not only the one
+measured:**
+
+- **Drawn by an ancestor.** An element with a clear fill shows its nearest
+  filled ancestor's; one with no border on a side shows the border of an
+  ancestor whose same edge it sits on (within 1px). The line then reads
+  `this element draws no background-color (none declared): what is seen is
+  drawn by its ancestor div.bottom-bar-region — background-color:
+  var(--bottom-bar) (…) → token …` and says to point the entry's app side at
+  that element: the player band's fill is
+  its bar wrapper's (`bottomBar`), a flush sidebar's rule is its container's.
+- **A height or width a bound holds.** When the box sits at its `min-` /
+  `max-height` (or width), that declaration is the source: `the min-height
+  holds it (content 18 + padding 4+4 + border 0+0, its content needs less):
+  min-height: var(--row-h) …` (a tree row at its density height). With no
+  size declared it reads `no height declared: its content sets it — content
+  20 + padding 6+6 + border 1+0`: judge the children and the padding.
 
 A gap is a token or part setting the theme lacks: file it, never hand CSS.
 `<out>-metrics.json` carries the same `appSource` on every entry row, ok or
@@ -394,6 +418,19 @@ did NOT measure, in a **coverage** block and `<out>-coverage.json`:
   comparison never looked at — a divider, an extra icon, a chip the mock does
   not have — and it is listed by the hook it carries (`data-part`,
   `data-slot`, `aria-label`).
+- **Unmapped parts, largest first.** The kinds above, gathered into the
+  parts a reader names: around each unmeasured element, the largest box
+  holding no measured element, at most a third of the view (so an unmapped
+  column names its cards, not itself), instances of one kind counted
+  together — `div.station-card ×6  220×140 at 260,96  14.2% of the view  4
+  kinds "Lo-fi beats…"` (a list running below the fold reads `1.7× the
+  view`). An unmeasured element that itself holds measured parts, or spans
+  over a third of the view (a page wrapper with a fill), is a **container**:
+  listed after the parts as `its own fill / border only`, its area not
+  counted. The first 8 per side are printed (every one in
+  `<out>-coverage.json`), and the FAIL line names the largest. Each is values
+  left off the mock until an entry maps it, or the mapping declares it
+  `leftOff` with the task filed for it (below).
 - **Sample content** the mapping leaves out on each side, with its note (`sampleContent`,
   below) and how many elements it took out.
 - **Not readable**: `::before` / `::after` that draw (no selector reaches a
@@ -437,8 +474,51 @@ the mock's coverage and is printed as a `DIFFERENCE, drawn by the mock only`
 line and a verdict note on every run. It is for a decision, never for a part
 not built yet by oversight: that one is mapped and fails.
 
+The third way out of coverage is `leftOff` (`mock` selector, `task` — a
+`task-…` id, validated — optional `when` / `scene`, a required `note` saying
+what is left off): a part of the mock this run does not match yet, with the
+task filed for it (`prototypes/CLAUDE.md` § Matching, step 7). Its subtree
+leaves the mock's coverage, so the gate passes over it, and it is printed as
+`LEFT OFF (declared leftOff)` and a verdict note on every run. Not for a
+decision (that is `mockOnly`), never without a task.
+
+**The run closes with what it left off the mock**, after every state: per
+state, its unmapped parts (largest first), its declared `leftOff` parts with
+their tasks, and the token groups its theme leaves at their defaults (below)
+— the list a report covers, one line each. Agents stopped on a coverage
+FAIL that listed element kinds, and their worst misses were in parts they
+never mapped; this names the parts.
+
 Values neither side's DOM can say (an unnamed svg's glyph) print `?`, are
 counted neither off nor ok, and are named in a verdict note.
+
+#### Token groups the theme leaves at their defaults
+
+A value no entry measures is never off, so a group the view draws with and
+the theme never set passed silently (a run missed a chart's colour: the app
+drew the schema's default `--chart-1` and no row pointed at it). After the
+coverage block each state prints `theme groups` (`e2e/theme-groups.ts`):
+
+- every token group the app's visible elements in its theme scope read — the
+  vars in their matched rules (custom-property declarations only declare, the
+  theme's own blocks are left out), their style attributes and svg paint
+  attributes (`fill="var(--chart-1)"`), each var's group read statically as
+  for value sources; elements under another theme's region (the chrome's
+  fixed theme) do not count, a sub-theme's inside the app do;
+- which of the group's tokens the scope's theme sets: theme-engine stamps
+  each group's painted `<style>` with the theme's id and the tokens its
+  `extends` chain names (`THEME_ID_ATTR`, `THEME_SET_TOKENS_ATTR`, theme-engine
+  core).
+
+Each group reads `set`, `partly set` (the vars read here at their defaults
+named) or `AT DEFAULTS` (the theme sets none of it). Under
+`--fail-on-metrics` a group at its defaults is a FAIL unless the mapping
+declares the defaults right (`themeDefaults: [{ "group", "note" }]`, a group
+some `defineTokenGroup` declares), and so is an app painting the desktop's
+theme rather than one of its own. A counterpart with no visible app theme
+boundary (`[data-theme-scope^="app:"]`) fails the state, and a painted
+group block without the stamp (a deploy built before theme-engine stamped
+them, under `--url`) throws: neither is read as "set".
 
 #### Drawn children: offsets, gaps, icons
 
