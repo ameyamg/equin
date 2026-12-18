@@ -10,7 +10,7 @@ its voices, dictation and playback are `media/speech`'s.
 - **Source**: `conversationPartialMessage` (the main agent's streaming
   message, `null` when nothing streams). The pure reader
   (`core/reader.ts`) walks it: per text block, `speakableSentences(text,
-  { closed })` minus the count already said; thinking and tool calls are
+{ closed })` minus the count already said; thinking and tool calls are
   never said.
 - **What is never said**: the value on screen when the voice opened (held,
   `startReading`), and any message read or lost before (`passed`, capped).
@@ -92,6 +92,7 @@ its voices, dictation and playback are `media/speech`'s.
   starting interrupts nothing); while a tool runs, it waits for it like a typed
   turn — a side remark never kills a build. "Stop" alone stops the agent's
   turn (`stopConversation`); with no turn running it only silences the voice.
+
 ## Where it lives in the view
 
 - Entry: a `PromptEditorSlots.FloatingAction` (the wave, beside the mic).
@@ -106,6 +107,51 @@ its voices, dictation and playback are `media/speech`'s.
   conversation turns it off.
 - A runtime that does not stream (`runtimeStreamsReplies`), or no computer
   behind the page, says "Not read aloud" instead of staying quiet.
+
+## Starting a conversation by voice (Home)
+
+Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
+
+- Entry: `VoiceStartButton` (the wave) in a new-task composer's bar, beside
+  its mic — today Home's (agent-manager/welcome). `VoiceStartSurface` takes
+  the composer's place while the start runs (setup, Listening, the words,
+  Starting; Type instead hands what was heard to the draft; End).
+- The ear is `VoiceStartHost`, a `Core.Root` (page scope): it outlives Home,
+  which the new conversation replaces. It runs the same `useVoiceListening`
+  (nothing plays), so the first turn ends like any spoken turn. The page
+  plays the reply later on the press's sticky activation; the microphone
+  needs no gesture.
+- What becomes of each turn is the pure `voiceStart` reducer
+  (`core/voice-start.ts`): the first launches the task (its text the spoken
+  turn with its note; the title derived from the words only); turns said
+  while it launches are queued; the **hand-over** happens when the
+  conversation's ear is open AND this ear is quiet (no turn heard or held,
+  and no voice for `END_OF_TURN_PAUSE_MS` — `useVoiceListening`'s `voiced`:
+  the engine's words trail the voice by a second or two, so a user who just
+  started talking has none yet), so no turn is cut between two microphones. The queued turns are sent by
+  the takeover, in order, once.
+- The conversation's ear opens **deferred** (`useVoiceListening({ deferred
+})`): listening, so there is no start-up gap at the hand-over, but deaf;
+  at the hand-over it settles its draft and drops it (the start's ear has
+  those words), then hears for real.
+- Thinking level: the agent is not up when voice mode turns on, so
+  `useVoiceEffort` asks again when the status moves after `not-running`. The
+  first reply runs at the effort picked on Home's pills.
+- Timings in the log channel: end of speech → launch asked, → the task
+  exists, → the reply's first spoken word.
+- Only Home has the wave: the Wish popover and the menu bar launch without
+  opening the conversation, so there is no takeover to hand the ear to.
+- Each start has an id carried by its launch: a launch answering after End
+  (or for an earlier start) opens its conversation as a typed one. A
+  conversation ear that fails to open still takes the hand-over (its surface
+  says so, with Restart), so the queued turns are sent.
+- Known limits (reviewed, not fixed): the start's ear has no echo judging —
+  a reply that starts playing before the hand-over could be heard as the
+  user (the hand-over normally lands seconds before the agent replies); a
+  word begun in the same frame as the hand-over, or during the
+  conversation's settle, can be lost; the start keeps the microphone while
+  its Home tab is hidden but still mounted; the effort re-ask waits for a
+  status change, so the first reply runs at the launch's effort.
 
 ## Checking
 
@@ -122,6 +168,10 @@ its voices, dictation and playback are `media/speech`'s.
   a WAV (`--wav`, made with `say` + `afconvert`), printing each turn sent
   and its reply measured (words, sentences, lists, code), beside an optional
   typed `--control`.
+- `e2e/home-start.ts` (manual: files a task, spawns an agent) — from Home's
+  wave: the task created with the spoken words, a turn said while it
+  launches sent once, the deferred ear's words never sent, the reply said;
+  `--wav` runs it on the real engines.
 - Timings: `~/.equin/worktrees/<wt>/logs/voice-mode.jsonl` — end of speech
   → turn sent, turn sent → first token of the reply, each sentence handed →
   heard, and each thinking-level outcome.
@@ -130,9 +180,10 @@ its voices, dictation and playback are `media/speech`'s.
 
 ## Plugin reference
 
-- Description: Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause — the engine's draft settled first so the ending is intact, an ending on a filler ('uh', 'and so', 'euh') held as unfinished — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). A turn held on a filler goes after a 3 s pause. The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
+- Description: Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause — the engine's draft settled first so the ending is intact, an ending on a filler ('uh', 'and so', 'euh') held as unfinished — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). A turn held on a filler goes after a 3 s pause. The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
 - Web:
   - Contributes:
+    - `Core.Root` → `VoiceStartHost`
     - `PromptEditorSlots.FloatingAction` → `VoiceModeEntry`
     - `Conversation.PromptTakeover` → `VoiceModeTakeover`
     - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
@@ -161,6 +212,14 @@ its voices, dictation and playback are `media/speech`'s.
     - `primitives/prompt-editor.PromptEditorSlots`
     - `shell/notifications.useToast`
     - `ui/icons.Icon`
+  - Exports (types):
+    - `VoiceStartLaunch`
+    - `VoiceStartLaunched`
+    - `VoiceStartTurn`
+  - Exports (values):
+    - `useVoiceStarting`
+    - `VoiceStartButton`
+    - `VoiceStartSurface`
 - Server:
   - Contributes: `ConfigV2.Register` "config"
   - Uses: `config_v2.ConfigV2`
@@ -187,6 +246,9 @@ its voices, dictation and playback are `media/speech`'s.
     - `SpokenIntent`
     - `SpokenQuestion`
     - `Utterance`
+    - `VoiceStartAction`
+    - `VoiceStartEvent`
+    - `VoiceStartState`
   - Exports (values):
     - `BACKCHANNELS`
     - `bargeIn`
@@ -221,7 +283,9 @@ its voices, dictation and playback are `media/speech`'s.
     - `VOICE_MODE_TAG`
     - `VOICE_NOTE_TEMPLATE`
     - `VOICE_NOTE_VARIABLES`
+    - `VOICE_START_OFF`
     - `voiceModeConfig`
+    - `voiceStart`
     - `withoutEchoPrefix`
     - `wordsOf`
 - Cross-plugin:
@@ -233,7 +297,10 @@ its voices, dictation and playback are `media/speech`'s.
     - `ui/tokens/color-palette --primary-text`
     - `ui/tokens/color-palette --toolbar-foreground`
     - `ui/tokens/color-palette --warning`
+  - Imported by: `apps/agent-manager/welcome`
 - Exemptions:
-  - Exempts itself from: `e2e-harness/no-request-interception` — `e2e/scripted-reply.ts`, `e2e/voice-pick.ts` (sanctioned)
+  - Exempts itself from:
+    - `e2e-harness/no-request-interception` — `e2e/scripted-reply.ts`, `e2e/voice-pick.ts`, `e2e/home-start.ts` (sanctioned)
+    - `page-hosts-on-demand` — `web/index.ts` (sanctioned)
 
 <!-- AUTOGENERATED:END -->

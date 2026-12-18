@@ -43,6 +43,12 @@ export interface VoiceListening {
   /** Where the user's turn is (`turn-end.ts`), and what was heard of it. */
   phase: ListenPhase;
   heard: string;
+  /**
+   * Voice was heard within the last `END_OF_TURN_PAUSE_MS` — the user may be
+   * talking before the engine has any of their words (its draft trails the
+   * voice by a second or two).
+   */
+  voiced: boolean;
   /** The user's mute: the microphone reaches the engine as silence. */
   muted: boolean;
   toggleMute: () => void;
@@ -97,6 +103,7 @@ const ECHO_TAIL_MS = 300;
 
 export function useVoiceListening({
   on,
+  deferred = false,
   voicing,
   audible,
   spoken,
@@ -106,6 +113,14 @@ export function useVoiceListening({
   onDuck,
 }: {
   on: boolean;
+  /**
+   * Another ear still hears the user for this conversation (a conversation
+   * started by voice, `voice-start-store.ts`): the microphone opens — so it
+   * is listening when the hand-over comes — but what it hears is ignored.
+   * Once it turns false, everything heard before is settled and dropped
+   * (the other ear has it), and listening starts for real.
+   */
+  deferred?: boolean;
   /** The agent's voice is playing (or about to: sentences wait, the reply streams). */
   voicing: boolean;
   /** A sentence is playing now (not the gap before the next one). */
@@ -143,6 +158,34 @@ export function useVoiceListening({
   const voicingRef = useLatestRef(voicing);
   const audibleRef = useLatestRef(audible);
   const onDroppedRef = useLatestRef(onDropped);
+  // Voice heard lately (`voiced`): set by a voiced frame, cleared by a
+  // pause in the voice — one timer, due a pause after the last frame.
+  const [voiced, setVoiced] = useState(false);
+  const voicedRef = useRef(false);
+  const armVoicedRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const arm = (): void => {
+      const quietFor = performance.now() - lastVoiceAtRef.current;
+      if (quietFor >= END_OF_TURN_PAUSE_MS) {
+        timer = null;
+        voicedRef.current = false;
+        setVoiced(false);
+      } else timer = setTimeout(arm, END_OF_TURN_PAUSE_MS - quietFor);
+    };
+    armVoicedRef.current = () => {
+      if (timer === null) arm();
+    };
+    return () => {
+      if (timer !== null) clearTimeout(timer);
+      armVoicedRef.current = null;
+    };
+  }, []);
+  // Deferred, or dropping what was heard before the hand-over: nothing heard
+  // counts.
+  const deferredRef = useLatestRef(deferred);
+  const discardingRef = useRef(false);
+  const deaf = (): boolean => deferredRef.current || discardingRef.current;
   // Words heard over the voice, not judged away yet, and since when (a
   // word is the user's only if voice was captured after that).
   const bargeRef = useRef<BargeState>(NO_BARGE);
@@ -343,6 +386,10 @@ export function useVoiceListening({
     engine: LISTEN_ENGINE,
     muted,
     onFinal: (text) => {
+      if (deaf()) {
+        clientLog("voice-mode", `heard before the hand-over, dropped: ${text}`);
+        return;
+      }
       if (overVoice()) {
         judge({ kind: "final", text });
         return;
@@ -355,6 +402,7 @@ export function useVoiceListening({
       });
     },
     onVoice: () => {
+      if (deaf()) return;
       const now = performance.now();
       if (lastVoiceAtRef.current <= turnEndedAtRef.current)
         turnVoiceAtRef.current = now;
@@ -362,6 +410,11 @@ export function useVoiceListening({
       // tail of an "mm-hmm" judged away is not when the user cut in).
       const gap = now - lastVoiceAtRef.current > VOICE_RUN_GAP_MS;
       lastVoiceAtRef.current = now;
+      if (!voicedRef.current) {
+        voicedRef.current = true;
+        setVoiced(true);
+        armVoicedRef.current?.();
+      }
       if (overVoice() && (firstVoiceRef.current === null || gap))
         firstVoiceRef.current = now;
     },
@@ -377,6 +430,7 @@ export function useVoiceListening({
       ? session.state.partial
       : "";
   useEffect(() => {
+    if (deferredRef.current || discardingRef.current) return;
     if (overVoice()) {
       judge({ kind: "partial", text: partial });
       return;
@@ -450,6 +504,29 @@ export function useVoiceListening({
     return () => clearTimeout(timer);
   }, [state.phase, dispatch]);
 
+  // The hand-over: what this session heard while deferred is the other
+  // ear's — settled out of its draft and dropped, then it listens for real.
+  const wasDeferredRef = useRef(deferred);
+  useEffect(() => {
+    const was = wasDeferredRef.current;
+    wasDeferredRef.current = deferred;
+    if (deferred || !was) return;
+    const s = sessionRef.current;
+    if (s.state.kind !== "listening") return;
+    discardingRef.current = true;
+    s.settle().then(
+      () => {
+        discardingRef.current = false;
+        clientLog("voice-mode", "took the microphone over: listening");
+      },
+      (err: unknown) => {
+        discardingRef.current = false;
+        if (err instanceof SpeechSettleAbandonedError) return;
+        throw err;
+      },
+    );
+  }, [deferred, sessionRef]);
+
   const ready = setup.kind === "ready";
   const active =
     session.state.kind !== "idle" && session.state.kind !== "error";
@@ -488,6 +565,7 @@ export function useVoiceListening({
     session: session.state,
     phase: state.phase,
     heard,
+    voiced,
     muted,
     toggleMute: () => setMuted((m) => !m),
     begin,

@@ -1271,6 +1271,7 @@
   {"list":"framework.web-sdk.root","plugin":"auth.privileged-access","fact":{"component":{"$code":true},"scope":"page"}},
   {"list":"framework.web-sdk.root","plugin":"build","fact":{"component":{"$code":true},"scope":"page"}},
   {"list":"framework.web-sdk.root","plugin":"config_v2.config-link","fact":{"component":{"$code":true},"scope":"page"}},
+  {"list":"framework.web-sdk.root","plugin":"conversations.conversation-view.voice-mode","fact":{"component":{"$code":true},"scope":"page"}},
   {"list":"framework.web-sdk.root","plugin":"conversations.model-provider","fact":{"component":{"$code":true},"scope":"page"}},
   {"list":"framework.web-sdk.root","plugin":"debug.latency-ledger","fact":{"component":{"$code":true},"scope":"page"}},
   {"list":"framework.web-sdk.root","plugin":"debug.live-state-churn.emit","fact":{"component":{"$code":true},"scope":"page"}},

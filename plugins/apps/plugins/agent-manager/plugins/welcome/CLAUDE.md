@@ -12,7 +12,8 @@
     - `Pane.Register` "welcome"
     - `Pane.Register` "welcome-column"
     - `Shell.Sidebar` "New conversation"
-  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 32 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations/conversation-view/voice-mode` ×4
     - `primitives/kept-state` ×4
     - `primitives/pane` ×3
     - `network/live/live-state` ×2

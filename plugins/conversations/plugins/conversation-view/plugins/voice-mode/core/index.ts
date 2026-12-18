@@ -57,3 +57,9 @@ export type {
 export { HEARD_QUOTE_WORDS, heardUpTo, spokenPart } from "./heard";
 export { spokenIntent } from "./spoken-intent";
 export type { AgentActivity, SpokenIntent } from "./spoken-intent";
+export { VOICE_START_OFF, voiceStart } from "./voice-start";
+export type {
+  VoiceStartAction,
+  VoiceStartEvent,
+  VoiceStartState,
+} from "./voice-start";

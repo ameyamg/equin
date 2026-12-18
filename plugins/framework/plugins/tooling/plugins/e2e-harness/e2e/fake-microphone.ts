@@ -6,8 +6,9 @@ import type { BrowserContext, Page } from "playwright";
  * - `"scripted"` — silence, until the script says the user speaks
  *   ({@link fakeMicSpeaks}: a quiet 440 Hz tone while on), for a script that
  *   stubs the speech engine and only needs the voice's timing;
- * - `{ wav }` — a WAV file played once from the moment the page asks for the
- *   microphone, then silence.
+ * - `{ wav }` — a WAV file played once from the moment the page first asks
+ *   for the microphone, then silence; a later capture of the same page hears
+ *   it from where it is then, as a second capture of a real microphone does.
  */
 export type FakeMicrophone = "scripted" | { wav: string };
 
@@ -62,31 +63,48 @@ export async function installFakeMicrophone(
         speaking = on;
         for (const g of voices) g.gain.value = on ? 0.1 : 0;
       };
-      media.getUserMedia = async (constraints) => {
-        if (!constraints?.audio) return real(constraints);
-        const ctx = new AudioContext(
-          clip ? { sampleRate: clip.sampleRate } : undefined,
-        );
-        await ctx.resume();
-        const out = ctx.createMediaStreamDestination();
-        if (clip) {
-          const bytes = Uint8Array.from(atob(clip.pcm), (c) => c.charCodeAt(0));
+      // A WAV is ONE microphone per page, as a real one is: it starts
+      // playing at the page's first capture, and a later capture hears it
+      // from where it is then — never the file again from its start (two
+      // captures of one page, as voice mode's hand-over makes, heard the
+      // same words twice).
+      let wavSource: Promise<{ ctx: AudioContext; node: AudioNode }> | null =
+        null;
+      const wav = (pcmClip: { sampleRate: number; pcm: string }) => {
+        wavSource ??= (async () => {
+          const ctx = new AudioContext({ sampleRate: pcmClip.sampleRate });
+          await ctx.resume();
+          const bytes = Uint8Array.from(atob(pcmClip.pcm), (c) =>
+            c.charCodeAt(0),
+          );
           const pcm = new Int16Array(bytes.buffer);
-          const buffer = ctx.createBuffer(1, pcm.length, clip.sampleRate);
+          const buffer = ctx.createBuffer(1, pcm.length, pcmClip.sampleRate);
           const data = buffer.getChannelData(0);
           for (let i = 0; i < pcm.length; i++) data[i] = pcm[i]! / 32768;
           const source = ctx.createBufferSource();
           source.buffer = buffer;
-          source.connect(out);
           source.start();
-        } else {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          gain.gain.value = speaking ? 0.1 : 0;
-          voices.push(gain);
-          osc.connect(gain).connect(out);
-          osc.start();
+          return { ctx, node: source };
+        })();
+        return wavSource;
+      };
+      media.getUserMedia = async (constraints) => {
+        if (!constraints?.audio) return real(constraints);
+        if (clip) {
+          const { ctx, node } = await wav(clip);
+          const out = ctx.createMediaStreamDestination();
+          node.connect(out);
+          return out.stream;
         }
+        const ctx = new AudioContext();
+        await ctx.resume();
+        const out = ctx.createMediaStreamDestination();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        gain.gain.value = speaking ? 0.1 : 0;
+        voices.push(gain);
+        osc.connect(gain).connect(out);
+        osc.start();
         return out.stream;
       };
     },

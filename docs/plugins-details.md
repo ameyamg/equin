@@ -756,7 +756,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Pane.Register` "welcome"
               - `Pane.Register` "welcome-column"
               - `Shell.Sidebar` "New conversation"
-            - Uses: 28 symbols — full list in [`plugins/apps/plugins/agent-manager/plugins/welcome/REFERENCE.md`](../plugins/apps/plugins/agent-manager/plugins/welcome/REFERENCE.md)
+            - Uses: 32 symbols — full list in [`plugins/apps/plugins/agent-manager/plugins/welcome/REFERENCE.md`](../plugins/apps/plugins/agent-manager/plugins/welcome/REFERENCE.md)
+              - `conversations/conversation-view/voice-mode` ×4
               - `primitives/kept-state` ×4
               - `primitives/pane` ×3
               - `network/live/live-state` ×2
@@ -29840,9 +29841,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/pending-turn`
               - `tasks/decisions`
               - `tasks/decisions/answer-echo`
-        - **`voice-mode`** — Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause — the engine's draft settled first so the ending is intact, an ending on a filler ('uh', 'and so', 'euh') held as unfinished — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). A turn held on a filler goes after a 3 s pause. The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
+        - **`voice-mode`** — Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause — the engine's draft settled first so the ending is intact, an ending on a filler ('uh', 'and so', 'euh') held as unfinished — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). A turn held on a filler goes after a 3 s pause. The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
           - Web:
             - Contributes:
+              - `Core.Root` → `VoiceStartHost`
               - `PromptEditorSlots.FloatingAction` → `VoiceModeEntry`
               - `Conversation.PromptTakeover` → `VoiceModeTakeover`
               - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
@@ -29871,6 +29873,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/prompt-editor.PromptEditorSlots`
               - `shell/notifications.useToast`
               - `ui/icons.Icon`
+            - Exports (types):
+              - `VoiceStartLaunch`
+              - `VoiceStartLaunched`
+              - `VoiceStartTurn`
+            - Exports (values):
+              - `useVoiceStarting`
+              - `VoiceStartButton`
+              - `VoiceStartSurface`
           - Server:
             - Contributes: `ConfigV2.Register` "config"
             - Uses: `config_v2.ConfigV2`
@@ -29897,6 +29907,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SpokenIntent`
               - `SpokenQuestion`
               - `Utterance`
+              - `VoiceStartAction`
+              - `VoiceStartEvent`
+              - `VoiceStartState`
             - Exports (values):
               - `BACKCHANNELS`
               - `bargeIn`
@@ -29931,7 +29944,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `VOICE_MODE_TAG`
               - `VOICE_NOTE_TEMPLATE`
               - `VOICE_NOTE_VARIABLES`
+              - `VOICE_START_OFF`
               - `voiceModeConfig`
+              - `voiceStart`
               - `withoutEchoPrefix`
               - `wordsOf`
           - Cross-plugin:
@@ -29943,8 +29958,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --primary-text`
               - `ui/tokens/color-palette --toolbar-foreground`
               - `ui/tokens/color-palette --warning`
+            - Imported by: `apps/agent-manager/welcome`
           - Exemptions:
-            - Exempts itself from: `e2e-harness/no-request-interception` — `e2e/scripted-reply.ts`, `e2e/voice-pick.ts` (sanctioned)
+            - Exempts itself from:
+              - `e2e-harness/no-request-interception` — `e2e/scripted-reply.ts`, `e2e/voice-pick.ts`, `e2e/home-start.ts` (sanctioned)
+              - `page-hosts-on-demand` — `web/index.ts` (sanctioned)
         - **`vscode`** — Opens the conversation's worktree in VSCode.
           - Web:
             - Contributes: `Conversation.ActionBar` → `VscodeButton`
@@ -44011,8 +44029,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots:
           - `Core.Root`
           - `Core.Boot`
-        - Slot contributors: 57 contributors — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
-          - `Core.Root` ×55
+        - Slot contributors: 58 contributors — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
+          - `Core.Root` ×56
           - `Core.Boot` ×2
       - Core:
         - Uses:
@@ -44105,7 +44123,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenPageCanFetch`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 133 plugins — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
+        - Imported by: 134 plugins — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
           - `primitives` ×31
           - `apps` ×24
           - `ui` ×11
@@ -44114,10 +44132,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `debug` ×6
           - `shell` ×5
           - `config_v2` ×4
+          - `conversations` ×4
           - `framework` ×4
           - `infra` ×4
           - `page` ×4
-          - `conversations` ×3
           - `fields` ×3
           - `auth` ×2
           - `hints` ×2

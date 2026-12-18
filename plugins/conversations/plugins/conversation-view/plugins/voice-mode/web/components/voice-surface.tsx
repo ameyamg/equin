@@ -26,7 +26,7 @@ import {
 } from "@plugins/primitives/plugins/text-editor/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import { spokenPart } from "../../core";
+import { spokenPart, type ListenPhase } from "../../core";
 import type { VoiceMode } from "../internal/use-voice-mode";
 import "./voice-wave.css";
 
@@ -166,7 +166,22 @@ export function voiceLine(
       ),
     };
   }
-  const { phase, heard } = mode.listening;
+  const you = heardLine(mode.listening.phase, mode.listening.heard);
+  if (you) return you;
+  if (conversation.working) {
+    return {
+      tone: "working",
+      who: "Working",
+      caption: conversation.activity ? (
+        <Soft>{conversation.activity}</Soft>
+      ) : null,
+    };
+  }
+  return { tone: "listening", who: "Listening", caption: null };
+}
+
+/** The user's turn as it is heard (their words, or held with dots), or null while they are quiet. */
+export function heardLine(phase: ListenPhase, heard: string): VoiceLine | null {
   if (phase === "holding") {
     return {
       tone: "hold",
@@ -197,19 +212,10 @@ export function voiceLine(
       ),
     };
   }
-  if (conversation.working) {
-    return {
-      tone: "working",
-      who: "Working",
-      caption: conversation.activity ? (
-        <Soft>{conversation.activity}</Soft>
-      ) : null,
-    };
-  }
-  return { tone: "listening", who: "Listening", caption: null };
+  return null;
 }
 
-function Soft({ children }: { children: ReactNode }) {
+export function Soft({ children }: { children: ReactNode }) {
   return <span className="text-faint-foreground">{children}</span>;
 }
 
@@ -230,8 +236,58 @@ export function VoiceSurface({
   onEnd: () => void;
 }) {
   if (mode.setup.kind !== "ready") {
-    return <VoiceSetup mode={mode} onEnd={onEnd} />;
+    return (
+      <VoiceSetup
+        setup={mode.setup}
+        setups={mode.setups}
+        install={mode.install}
+        language={mode.voice.language}
+        onEnd={onEnd}
+      />
+    );
   }
+  return (
+    <VoiceLineBox line={line}>
+      <IconButton
+        icon={keyboardIcon}
+        label="Type instead"
+        tooltip="Type instead — voice mode stays on"
+        onClick={onKeyboard}
+      />
+      <VoicePicker mode={mode} />
+      <Fill />
+      {(mode.session.kind === "error" ||
+        mode.listening.session.kind === "error") && (
+        <Button variant="outline" onClick={mode.begin}>
+          Restart voice
+        </Button>
+      )}
+      <IconButton
+        icon={mode.listening.muted ? micOffIcon : micIcon}
+        label={mode.listening.muted ? "Unmute" : "Mute"}
+        tooltip={mode.listening.muted ? "Unmute" : "Mute"}
+        aria-pressed={mode.listening.muted}
+        onClick={mode.listening.toggleMute}
+        className={
+          mode.listening.muted ? "text-warning bg-warning/10" : undefined
+        }
+      />
+      <Button variant="secondary" onClick={onEnd}>
+        <Icon icon={closeIcon} />
+        End
+      </Button>
+    </VoiceLineBox>
+  );
+}
+
+/** The surface's box: the line of what the voice does, then its actions. */
+export function VoiceLineBox({
+  line,
+  children,
+}: {
+  line: VoiceLine;
+  children: ReactNode;
+}) {
   return (
     <ComposerBox edge={EDGE[line.tone]} data-voice-surface={line.tone}>
       <ComposerLine>
@@ -250,36 +306,7 @@ export function VoiceSurface({
           <Text variant="body">{line.caption}</Text>
         </Fill>
       </ComposerLine>
-      <ComposerActions>
-        <IconButton
-          icon={keyboardIcon}
-          label="Type instead"
-          tooltip="Type instead — voice mode stays on"
-          onClick={onKeyboard}
-        />
-        <VoicePicker mode={mode} />
-        <Fill />
-        {(mode.session.kind === "error" ||
-          mode.listening.session.kind === "error") && (
-          <Button variant="outline" onClick={mode.begin}>
-            Restart voice
-          </Button>
-        )}
-        <IconButton
-          icon={mode.listening.muted ? micOffIcon : micIcon}
-          label={mode.listening.muted ? "Unmute" : "Mute"}
-          tooltip={mode.listening.muted ? "Unmute" : "Mute"}
-          aria-pressed={mode.listening.muted}
-          onClick={mode.listening.toggleMute}
-          className={
-            mode.listening.muted ? "text-warning bg-warning/10" : undefined
-          }
-        />
-        <Button variant="secondary" onClick={onEnd}>
-          <Icon icon={closeIcon} />
-          End
-        </Button>
-      </ComposerActions>
+      <ComposerActions>{children}</ComposerActions>
     </ComposerBox>
   );
 }
@@ -376,11 +403,23 @@ function VoicePicker({ mode }: { mode: VoiceMode }) {
   );
 }
 
-/** First use: the voice is downloaded once, on the user's press. */
-function VoiceSetup({ mode, onEnd }: { mode: VoiceMode; onEnd: () => void }) {
-  const { setup } = mode;
-  const language =
-    LANGUAGE_NAMES.of(mode.voice.language) ?? mode.voice.language;
+/** First use: dictation and the voice are downloaded once, on the user's press. */
+export function VoiceSetup({
+  setup,
+  setups,
+  install,
+  language: languageCode,
+  onEnd,
+}: {
+  /** The two engines' setup combined (`combineSetup`). */
+  setup: SpeechSetup;
+  setups: { voice: SpeechSetup; ear: SpeechSetup };
+  install: () => void;
+  /** The voice's language. */
+  language: string;
+  onEnd: () => void;
+}) {
+  const language = LANGUAGE_NAMES.of(languageCode) ?? languageCode;
   return (
     <ComposerBox
       edge={setup.kind === "failed" ? "attention" : "active"}
@@ -389,8 +428,8 @@ function VoiceSetup({ mode, onEnd }: { mode: VoiceMode; onEnd: () => void }) {
       <ComposerLine>
         <Text variant="label">Voice mode runs on this computer</Text>
       </ComposerLine>
-      <SetupRow label="Dictation" setup={mode.setups.ear} />
-      <SetupRow label={`Voice · ${language}`} setup={mode.setups.voice} />
+      <SetupRow label="Dictation" setup={setups.ear} />
+      <SetupRow label={`Voice · ${language}`} setup={setups.voice} />
       <ComposerActions>
         <Fill>
           <Text variant="caption" tone="faint">
@@ -401,7 +440,7 @@ function VoiceSetup({ mode, onEnd }: { mode: VoiceMode; onEnd: () => void }) {
           Not now
         </Button>
         {setup.kind === "absent" || setup.kind === "failed" ? (
-          <Button variant="default" onClick={mode.install}>
+          <Button variant="default" onClick={install}>
             <Icon icon={downloadIcon} />
             {setup.kind === "failed"
               ? "Try again"
@@ -437,7 +476,7 @@ function SetupRow({ label, setup }: { label: string; setup: SpeechSetup }) {
   );
 }
 
-function setupNote(setup: VoiceMode["setup"]): string {
+function setupNote(setup: SpeechSetup): string {
   switch (setup.kind) {
     case "installing":
       return setup.line ?? "Downloading the voice…";

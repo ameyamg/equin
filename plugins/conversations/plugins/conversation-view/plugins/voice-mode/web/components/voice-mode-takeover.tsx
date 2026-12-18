@@ -11,7 +11,6 @@ import { clientLog } from "@plugins/primitives/plugins/log-channels/web";
 import { useToast } from "@plugins/shell/plugins/notifications/web";
 import { pendingQuestions } from "@plugins/conversations/plugins/question-relay/core";
 import type { SpeechVoice } from "@plugins/media/plugins/speech/core";
-import { renderPrompt } from "@plugins/packages/plugins/prompt-template/core";
 import { writtenPrompt } from "@plugins/primitives/plugins/text-editor/core";
 import {
   conversationPartialMessage,
@@ -25,13 +24,16 @@ import { useLive } from "@plugins/network/plugins/live/web";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import type { Conversation as ConversationRecord } from "@plugins/tasks/plugins/tasks-core/core";
+import { spokenIntent, voiceModeConfig, type AgentActivity } from "../../core";
+import { renderSpokenTurn } from "../internal/render-spoken-turn";
 import {
-  formatSpokenTurn,
-  heardUpTo,
-  spokenIntent,
-  voiceModeConfig,
-  type AgentActivity,
-} from "../../core";
+  dispatchVoiceStart,
+  takeFirstTurnEnded,
+  takeHandedTurns,
+  useHandedTurnsWaiting,
+  useVoiceStartEar,
+  useVoiceStartHolds,
+} from "../internal/voice-start-store";
 import {
   useVoiceMode,
   type OpenQuestion,
@@ -133,9 +135,7 @@ export function VoiceModeTakeover({
   const agent = agentActivity(value, isTurnRunning(live));
   // A turn heard before the settings are read waits for them, never goes
   // out without its note.
-  const waitingRef = useRef<{ turn: SpokenTurn; voice: SpeechVoice } | null>(
-    null,
-  );
+  const waitingRef = useRef<{ turn: SpokenTurn; voice: SpeechVoice }[]>([]);
   const send = (turn: SpokenTurn, voice: SpeechVoice): void => {
     const intent = spokenIntent(turn.text, agent);
     if (intent.kind === "stop") {
@@ -150,24 +150,12 @@ export function VoiceModeTakeover({
       return;
     }
     if (template === null) {
-      waitingRef.current = { turn, voice };
+      waitingRef.current.push({ turn, voice });
       return;
     }
-    const note = renderPrompt(template, {
-      language: LANGUAGE_NAMES.of(voice.language) ?? voice.language,
-      voiceGender: voice.gender,
-      heardUpTo: heardUpTo(turn.cut),
-    });
-    if (!note.ok)
-      throw new Error(
-        `Voice mode's instructions name unknown variables: ${note.unknown.join(", ")}`,
-      );
     sendConversationTurn(id, {
       text: writtenPrompt(
-        formatSpokenTurn(turn.text, {
-          text: note.text,
-          language: voice.language,
-        }),
+        renderSpokenTurn(turn.text, { template, voice, cut: turn.cut }),
       ),
       // Said over a reply being written: it runs now — if the agent is
       // still writing that message when it lands (checked on the computer).
@@ -180,20 +168,55 @@ export function VoiceModeTakeover({
   };
   const sendRef = useLatestRef(send);
   useEffect(() => {
-    const waiting = waitingRef.current;
-    if (template === null || waiting === null) return;
-    waitingRef.current = null;
-    sendRef.current(waiting.turn, waiting.voice);
+    if (template === null) return;
+    for (const waiting of waitingRef.current.splice(0))
+      sendRef.current(waiting.turn, waiting.voice);
   }, [template, sendRef]);
 
+  // Started by voice (Home's wave): the start's ear still hears the user
+  // until this one is open and the user is quiet — then the turns said
+  // meanwhile are sent from here, in order.
+  const deferred = useVoiceStartHolds(id);
   const mode = useVoiceMode({
     conversationId: id,
     on,
+    deferred,
     feed,
     questions,
     onTurn: (turn, voice) => sendRef.current(turn, voice),
   });
-  useVoiceEffort(id, on);
+  useVoiceEffort(id, on, conversation.status);
+
+  const earKind = mode.listening.session.kind;
+  useEffect(() => {
+    // Open — or failed to open (its surface says so, with Restart): either
+    // way the start hands over, so the turns it holds are never stuck.
+    if (deferred && (earKind === "listening" || earKind === "error"))
+      dispatchVoiceStart({ kind: "ready", conversationId: id });
+  }, [deferred, earKind, id]);
+  const handedWaiting = useHandedTurnsWaiting(id);
+  const voiceRef = useLatestRef(mode.voice);
+  useEffect(() => {
+    if (!handedWaiting) return;
+    for (const text of takeHandedTurns(id))
+      sendRef.current(
+        { text, voiceEndedAt: performance.now(), cut: null },
+        voiceRef.current,
+      );
+  }, [handedWaiting, id, sendRef, voiceRef]);
+  // A conversation started by voice: its first spoken word, timed from the
+  // end of the turn that started it.
+  const speaking = mode.session.kind === "ready" && mode.session.now !== null;
+  useEffect(() => {
+    if (!speaking) return;
+    const endedAt = takeFirstTurnEnded(id);
+    if (endedAt === null) return;
+    clientLog(
+      "voice-mode",
+      `${id} voice start: first spoken word of the reply ${Math.round(performance.now() - endedAt)} ms after the end of speech`,
+    );
+  }, [speaking, id]);
+  const startEar = useVoiceStartEar();
 
   const beginRef = useLatestRef(mode.begin);
   useEffect(
@@ -208,17 +231,30 @@ export function VoiceModeTakeover({
     : feed.kind === "unavailable"
       ? "no-machine"
       : null;
-  const line = voiceLine(mode, {
-    working: isTurnRunning(live),
-    activity: activityOf(feed.kind === "ready" ? feed.value : null),
-    blocked,
-    feedError:
-      feed.kind === "error"
-        ? feed.message
-        : config.status === "error"
-          ? `Voice mode's settings could not be read: ${String(config.error)}`
-          : null,
-  });
+  const line = voiceLine(
+    // The start's ear still hears the user: its words are the turn shown.
+    deferred
+      ? {
+          ...mode,
+          listening: {
+            ...mode.listening,
+            phase: startEar.phase,
+            heard: startEar.heard,
+          },
+        }
+      : mode,
+    {
+      working: isTurnRunning(live),
+      activity: activityOf(feed.kind === "ready" ? feed.value : null),
+      blocked,
+      feedError:
+        feed.kind === "error"
+          ? feed.message
+          : config.status === "error"
+            ? `Voice mode's settings could not be read: ${String(config.error)}`
+            : null,
+    },
+  );
   return (
     <VoiceSurface
       mode={mode}
@@ -228,8 +264,6 @@ export function VoiceModeTakeover({
     />
   );
 }
-
-const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
 
 /** What the agent is doing, for what a spoken turn does (`spokenIntent`). */
 function agentActivity(

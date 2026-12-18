@@ -37,6 +37,12 @@ import { ControlSizeProvider } from "@plugins/primitives/plugins/css/plugins/ui-
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
+import {
+  VoiceStartButton,
+  VoiceStartSurface,
+  useVoiceStarting,
+  type VoiceStartLaunch,
+} from "@plugins/conversations/plugins/conversation-view/plugins/voice-mode/web";
 
 const sendIcon = symbol("arrow-upward");
 
@@ -180,59 +186,89 @@ function HomePrompt() {
     });
   };
 
+  // The wave: the same launch, its prompt the first turn the user speaks
+  // (sent as a spoken turn), the conversation opened in voice mode.
+  const launchSpoken: VoiceStartLaunch = async ({ words, prompt }) => {
+    const result = await launch(prompt, draft.picked, {
+      title: { derivedFrom: words },
+      categoryId: CONVERSATIONS_CATEGORY_ID,
+      filedFrom: asPluginId("apps.agent-manager.welcome"),
+    });
+    if (result.kind === "unavailable") throw new Error(result.message);
+    return result.value.started
+      ? { kind: "started", conversationId: result.value.conversation.id }
+      : { kind: "not-started" };
+  };
+  const starting = useVoiceStarting();
+
   // A disabled button shows no tooltip, so a host without the computer says
   // why under the field — it is the page's one action.
   const unavailable = availability.available ? null : availability.message;
 
   return (
     <>
-      <ComposerField
-        // The text is the kept draft's `text` (useDraft above).
-        keep={keptField(draftBinding, "text")}
-        onSubmit={() => void send()}
-        submitMode="enter"
-        placeholder="What should an agent do?"
-        autoFocus
-        minRows={2}
-        maxHeight="16rem"
-        namespace="agent-manager-home-prompt"
-        barStart={
-          <LaunchOptionPills
-            side="start"
-            values={options}
-            onChange={setPicked}
-            disabled={false}
-          />
-        }
-        barEnd={
-          <LaunchOptionPills
-            side="end"
-            values={options}
-            onChange={setPicked}
-            disabled={false}
-          />
-        }
-        submit={
-          <>
-            {/* Round, and filled only once there is something to send — empty,
+      {starting ? (
+        // Talking: the voice surface in the prompt's place; Type instead
+        // hands what was heard to the draft.
+        <VoiceStartSurface
+          onType={(words) => setDraft((d) => ({ ...d, text: words }))}
+        />
+      ) : (
+        <ComposerField
+          // The text is the kept draft's `text` (useDraft above).
+          keep={keptField(draftBinding, "text")}
+          onSubmit={() => void send()}
+          submitMode="enter"
+          placeholder="What should an agent do?"
+          autoFocus
+          minRows={2}
+          maxHeight="16rem"
+          namespace="agent-manager-home-prompt"
+          barStart={
+            <LaunchOptionPills
+              side="start"
+              values={options}
+              onChange={setPicked}
+              disabled={false}
+            />
+          }
+          barEnd={
+            <>
+              <LaunchOptionPills
+                side="end"
+                values={options}
+                onChange={setPicked}
+                disabled={false}
+              />
+              {/* Beside the mic, as in a conversation's prompt box. */}
+              <VoiceStartButton
+                launch={launchSpoken}
+                disabled={blockReason !== null}
+              />
+            </>
+          }
+          submit={
+            <>
+              {/* Round, and filled only once there is something to send — empty,
               it is the disabled glyph, so the field reads as waiting for words.
               One rung above the bar's compact density: it is the field's one
               action, so it reads larger than the pills beside it. */}
-            <ControlSizeProvider size="md">
-              <IconButton
-                icon={sendIcon}
-                label="Start agent"
-                tooltip={blockReason ?? undefined}
-                shortcut="enter"
-                variant="default"
-                className="rounded-full"
-                disabled={!canSend}
-                onClick={send}
-              />
-            </ControlSizeProvider>
-          </>
-        }
-      />
+              <ControlSizeProvider size="md">
+                <IconButton
+                  icon={sendIcon}
+                  label="Start agent"
+                  tooltip={blockReason ?? undefined}
+                  shortcut="enter"
+                  variant="default"
+                  className="rounded-full"
+                  disabled={!canSend}
+                  onClick={send}
+                />
+              </ControlSizeProvider>
+            </>
+          }
+        />
+      )}
       {unavailable !== null ? (
         <Text as="div" variant="caption" tone="muted" className="px-2xs">
           {unavailable}

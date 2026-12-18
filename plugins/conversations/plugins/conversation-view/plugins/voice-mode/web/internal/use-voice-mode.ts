@@ -107,7 +107,7 @@ export interface VoiceMode {
 const LOG = "voice-mode";
 
 /** The language replies are read in (the only one the catalogue speaks today). */
-const REPLY_LANGUAGE = "en";
+export const REPLY_LANGUAGE = "en";
 
 const OPEN = new Set<SpeakSessionState["kind"]>([
   "starting",
@@ -127,12 +127,15 @@ const OPEN = new Set<SpeakSessionState["kind"]>([
 export function useVoiceMode({
   conversationId,
   on,
+  deferred = false,
   feed,
   questions,
   onTurn,
 }: {
   conversationId: string;
   on: boolean;
+  /** Another ear still hears the user (a conversation started by voice): see `useVoiceListening`. */
+  deferred?: boolean;
   feed: VoiceFeed;
   /** The agent's open questions (null: not known yet). Each is said once. */
   questions: readonly OpenQuestion[] | null;
@@ -218,6 +221,7 @@ export function useVoiceMode({
   const saidRef = useLatestRef(said);
   const listening = useVoiceListening({
     on,
+    deferred,
     voicing,
     audible,
     spoken: () => {
@@ -630,7 +634,10 @@ function interruptedMarks(cutIn: Interrupted): {
 }
 
 /** The setup voice mode waits on: the first of the two engines not ready. */
-function combineSetup(voice: SpeechSetup, ear: SpeechSetup): SpeechSetup {
+export function combineSetup(
+  voice: SpeechSetup,
+  ear: SpeechSetup,
+): SpeechSetup {
   const order: SpeechSetup["kind"][] = [
     "failed",
     "unavailable",
