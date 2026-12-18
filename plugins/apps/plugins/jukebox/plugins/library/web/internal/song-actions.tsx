@@ -8,7 +8,10 @@ import {
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { NewTabButton } from "@plugins/primitives/plugins/link-gesture/plugins/new-tab/web";
 import { youtubeWatchUrl } from "@plugins/integrations/plugins/youtube/core";
-import type { JukeboxSong } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
+import {
+  isDeadVideo,
+  type JukeboxSong,
+} from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import {
   playableOf,
   type QueueSong,
@@ -115,11 +118,14 @@ export function AddToQueueAction({ row }: ItemActionProps<JukeboxSong>) {
   );
 }
 
-/** Go to the song's artist — not offered inside that artist's own view. */
+/**
+ * Go to the song's artist — not offered inside that artist's own view, nor
+ * on a removed song (whose one action is finding it a new video).
+ */
 export function GoToArtistAction({ row }: ItemActionProps<JukeboxSong>) {
   const { scope, artistLink } = useSongScope();
   const artistId = row.artistId;
-  if (artistId === null) return null;
+  if (artistId === null || isDeadVideo(row.videoStatus)) return null;
   if (scope.kind === "artist" && scope.artistId === artistId) return null;
   const link = artistLink(artistId);
   return (
@@ -134,8 +140,9 @@ export function GoToArtistAction({ row }: ItemActionProps<JukeboxSong>) {
   );
 }
 
-/** Open the song where it lives: its YouTube page, else its own link. */
+/** Open the song where it lives: its YouTube page, else its own link. A removed video has no page. */
 export function OpenSourceAction({ row }: ItemActionProps<JukeboxSong>) {
+  if (isDeadVideo(row.videoStatus)) return null;
   const url = row.youtubeId === null ? row.url : youtubeWatchUrl(row.youtubeId);
   return (
     <NewTabButton

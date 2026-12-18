@@ -7,6 +7,7 @@ import {
   jukeboxListenIdKind,
   jukeboxSongIdKind,
   recordListen,
+  replaceSongVideo,
   reportVideoRefused,
   sweepVideos,
   updateSong,
@@ -17,6 +18,7 @@ import { titleOfLink } from "./link-title";
 import {
   addSong as saveSong,
   deleteSong as removeSong,
+  replaceSongVideo as replaceVideo,
   updateSong as editSong,
 } from "./songs-repo";
 
@@ -27,6 +29,11 @@ export const handleAddSong = implement(addSong, async ({ body }) =>
 export const handleUpdateSong = implement(
   updateSong,
   async ({ params, body }) => editSong(params.id, body),
+);
+
+export const handleReplaceSongVideo = implement(
+  replaceSongVideo,
+  async ({ params, body }) => replaceVideo(params.id, body.videoId),
 );
 
 export const handleDeleteSong = implement(deleteSong, async ({ params }) => {

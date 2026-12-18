@@ -1,4 +1,5 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { youtubeWatchUrl } from "@plugins/integrations/plugins/youtube/core";
 import { db, type DbExecutor } from "@plugins/database/server";
 import { HttpError } from "@plugins/infra/plugins/endpoints/server";
 import {
@@ -12,6 +13,7 @@ import {
   type AddSongResult,
   type JukeboxSongRecord,
   type UpdateSongBody,
+  type ReplaceSongVideoResult,
 } from "../../core";
 import { _jukeboxArtists, _jukeboxSongs, _jukeboxTags } from "./tables";
 
@@ -182,6 +184,75 @@ export async function updateSong(
       await deleteArtistIfOrphaned(tx, song.artistId);
     }
     return updated;
+  });
+}
+
+/**
+ * Gives a song a new YouTube video: its link becomes the video's watch link,
+ * the old link is kept as `replacedUrl`, stamped now. Refused (400) for the
+ * video it already plays; another song linking to the video (by any link
+ * form) answers `already-saved` with that song, nothing written.
+ */
+export async function replaceSongVideo(
+  id: string,
+  videoId: string,
+): Promise<ReplaceSongVideoResult> {
+  const link = linkOf(youtubeWatchUrl(videoId));
+  try {
+    return await replaceInTransaction(id, videoId, link);
+  } catch (err) {
+    // A song saved with this video between the check and the update (another
+    // replace, an add): the url index refused it, and that song is the answer.
+    if (!isSongUrlViolation(err)) throw err;
+    const [other] = await db
+      .select()
+      .from(_jukeboxSongs)
+      .where(eq(_jukeboxSongs.url, link.url));
+    if (!other) throw err;
+    return { kind: "already-saved", song: other };
+  }
+}
+
+/** The url index the replace's update can collide on (see `tables.ts`). */
+const SONG_URL_UQ = "jukebox_songs_url_idx";
+
+/** A unique violation of the songs' url index, whether drizzle wraps it or not. */
+function isSongUrlViolation(err: unknown): boolean {
+  for (const e of [err, (err as { cause?: unknown } | null)?.cause]) {
+    const pg = e as { code?: string; constraint?: string } | null | undefined;
+    if (pg?.code === "23505" && pg.constraint === SONG_URL_UQ) return true;
+  }
+  return false;
+}
+
+function replaceInTransaction(
+  id: string,
+  videoId: string,
+  link: ReturnType<typeof linkOf>,
+): Promise<ReplaceSongVideoResult> {
+  return db.transaction(async (tx) => {
+    const song = await requireSong(tx, id);
+    if (song.youtubeId === videoId) {
+      throw new HttpError(400, `${song.id} already plays ${videoId}`);
+    }
+    const [other] = await tx
+      .select()
+      .from(_jukeboxSongs)
+      .where(
+        or(
+          eq(_jukeboxSongs.youtubeId, videoId),
+          eq(_jukeboxSongs.url, link.url),
+        ),
+      )
+      .limit(1);
+    if (other) return { kind: "already-saved", song: other };
+    const [updated] = await tx
+      .update(_jukeboxSongs)
+      .set({ ...link, replacedUrl: song.url, videoReplacedAt: new Date() })
+      .where(eq(_jukeboxSongs.id, song.id))
+      .returning();
+    if (!updated) throw new Error(`song ${song.id} vanished mid-update`);
+    return { kind: "replaced", song: updated };
   });
 }
 

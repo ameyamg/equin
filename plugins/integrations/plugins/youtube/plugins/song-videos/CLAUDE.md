@@ -14,7 +14,8 @@ contributions: [SongVideos.Source({ id: "my-source", find: async (query, exec, {
 ```
 
 - **Sources.** `youtube-search` (this plugin's child: YouTube's first ten
-  results for "<artist> <title>") and `hooktheory` (`apps/chord/song-index`:
+  results for "<artist> <title>", or the query's own `search` words — a
+  person's typed search; ranking still judges against `artist` / `title`) and `hooktheory` (`apps/chord/song-index`:
   videos TheoryTab transcribers synced the song to, `human-synced`; only where
   the Chord index is loaded). `unavailable` is a state, never an empty list.
   A source that throws is reported in `sources` (`failed`) and the others
@@ -25,7 +26,12 @@ contributions: [SongVideos.Source({ id: "my-source", find: async (query, exec, {
   flight): `gone` / `not-embeddable` are dropped into `refused`, no answer is
   kept, and a 200 names an untitled candidate (a Hooktheory video has only its
   id). Before ranking, so a title can count.
-- **Rank** (`rankCandidates`, core, pure): additive terms in `RANK_WEIGHTS` —
+- **Named sources.** `findSongVideosFrom(sources, query, exec)` runs the same
+  pipeline over the sources the caller names (the Jukebox's new-video search:
+  `[youtubeSearchSource]` alone), so a supervised job's child reads no list.
+- **Rank** (`rankCandidates`, core, pure): each candidate's `terms` (`RankTerm`,
+  a discriminated union a caller labels by — the Jukebox's "Same title",
+  "Live") and `reasons` (the same in words, for logs); additive terms in `RANK_WEIGHTS` —
   title/artist token-set share, extra words, art track ("Provided to YouTube
   by", or a "- Topic" channel) > Official Audio > Official Video, the artist's
   own channel, `VERSION_TERMS` (live, cover, remix, …) unless the song's name
@@ -53,6 +59,7 @@ Tests: `core/internal/*.test.ts` (the ranking on a real results page included),
     - `SourceOutcome`
   - Exports (values):
     - `findSongVideos`
+    - `findSongVideosFrom`
     - `SongVideos`
     - `SongVideoSourcesFailedError`
 - Core:
@@ -60,6 +67,7 @@ Tests: `core/internal/*.test.ts` (the ranking on a real results page included),
   - Exports (types):
     - `CandidateSource`
     - `RankedCandidate`
+    - `RankTerm`
     - `SongQuery`
     - `SourceAnswer`
     - `SourceVideo`
@@ -69,10 +77,12 @@ Tests: `core/internal/*.test.ts` (the ranking on a real results page included),
     - `mergeSourceAnswers`
     - `normalizeSongKey`
     - `rankCandidates`
+    - `rankTermReason`
     - `SongQuerySchema`
 - Cross-plugin:
   - Imported by:
     - `apps/chord/song-index`
+    - `apps/jukebox/find-video`
     - `apps/sonata/sources/ultimate-guitar/alignment`
     - `integrations/youtube/song-videos/youtube-search`
 - Sub-plugins:

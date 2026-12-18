@@ -38,6 +38,8 @@ const songs = defineEntity(jukeboxSongsEntityRef, {
       originalTitle: true,
       url: true,
       youtubeId: true,
+      replacedUrl: true,
+      videoReplacedAt: true,
       source: true,
       artistId: true,
       tags: true,

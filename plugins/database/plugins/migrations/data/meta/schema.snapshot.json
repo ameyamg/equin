@@ -1,6 +1,6 @@
 {
-  "id": "abe8ddd8-af70-447c-8d13-d116804a050f",
-  "prevId": "800d386a-bcb6-4a6a-aa04-65d2c74467c1",
+  "id": "ab5f0f3c-b76c-4c24-9147-739cb9e0696b",
+  "prevId": "abe8ddd8-af70-447c-8d13-d116804a050f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6197,6 +6197,73 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.jukebox_video_searches": {
+      "name": "jukebox_video_searches",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "search": {
+          "name": "search",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "artist": {
+          "name": "artist",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "matches": {
+          "name": "matches",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.jukebox_artists": {
       "name": "jukebox_artists",
       "schema": "",
@@ -6350,6 +6417,18 @@
         "youtube_id": {
           "name": "youtube_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "replaced_url": {
+          "name": "replaced_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "video_replaced_at": {
+          "name": "video_replaced_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

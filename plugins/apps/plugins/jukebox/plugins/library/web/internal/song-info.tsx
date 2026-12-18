@@ -23,6 +23,7 @@ import { useLive } from "@plugins/network/plugins/live/web";
 import { matchResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
+import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
   youtubeThumbnailUrl,
   youtubeWatchUrl,
@@ -35,6 +36,7 @@ import {
 } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import { useJukeboxTags } from "@plugins/apps/plugins/jukebox/plugins/library-core/web";
 import { useLibraryLinks } from "./panes";
+import { SongInfo as SongInfoSlots } from "./song-info-slots";
 import {
   agoInWords,
   bareLink,
@@ -44,6 +46,7 @@ import {
 } from "./song-info-words";
 
 const infoIcon = symbol("info");
+const replacedIcon = symbol("refresh");
 
 /**
  * Info — the last of a song row's actions: a card hung off it with what is
@@ -103,12 +106,14 @@ function SongInfo({
       <Head song={song} removed={song.videoStatus === "gone"} />
       {dead && song.youtubeId !== null ? (
         <DeadNotice
+          song={song}
           videoId={song.youtubeId}
           removed={song.videoStatus === "gone"}
         />
       ) : null}
-      {/* A replaced video's "Video replaced" line goes here, once a song
-          keeps its replaced link (the replace-video task). */}
+      {!dead && song.videoReplacedAt !== null ? (
+        <Replaced at={new Date(song.videoReplacedAt)} />
+      ) : null}
       <Stack gap="smd">
         {song.originalTitle === null ? null : (
           <Fact label="Bookmark">
@@ -124,6 +129,11 @@ function SongInfo({
             </Fill>
             <CopyButton text={link} tooltip="Copy link" aspect="inline" />
           </Line>
+          {song.replacedUrl === null ? null : (
+            <Text variant="caption" tone="muted">
+              Was <s>{bareLink(song.replacedUrl)}</s>
+            </Text>
+          )}
         </Fact>
         <Saved song={song} />
         <Tags song={song} onLeave={onLeave} />
@@ -180,14 +190,16 @@ function Head({ song, removed }: { song: JukeboxSong; removed: boolean }) {
 }
 
 /**
- * A dead video — removed from YouTube, or closed to other sites: since when
- * it cannot play (the first source that said so). Finding a new video is the
- * replace-video task's; its button goes in the card's actions.
+ * A dead video — removed from YouTube, or closed to other sites: when a
+ * source last found it so, and what the `SongInfo.DeadActions` contributors
+ * offer (find-video's Find a new video).
  */
 function DeadNotice({
+  song,
   videoId,
   removed,
 }: {
+  song: JukeboxSong;
   videoId: string;
   removed: boolean;
 }) {
@@ -197,6 +209,11 @@ function DeadNotice({
     <Part.Card
       wash="failed"
       title={removed ? "Removed from YouTube" : "Can't play outside YouTube"}
+      actions={
+        <SongInfoSlots.DeadActions.Render>
+          {(item) => <item.component song={song} />}
+        </SongInfoSlots.DeadActions.Render>
+      }
       meta={matchResource(facts, {
         ready: (f) => {
           const checked = lastFoundDead(f);
@@ -207,6 +224,21 @@ function DeadNotice({
           );
         },
       })}
+    />
+  );
+}
+
+/**
+ * The song was given a new video (find-video): when. The old link is kept on
+ * the song, shown as "Was …" under the new one.
+ */
+function Replaced({ at }: { at: Date }) {
+  return (
+    <Part.Card
+      wash="accent"
+      icon={<Icon icon={replacedIcon} />}
+      title={`Video replaced ${agoInWords(at, new Date())}`}
+      hint="the old one was removed"
     />
   );
 }

@@ -1,4 +1,4 @@
-// @hash 79072cdd905a
+// @hash cf5cff806c5a
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,6 +7,7 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
+    "apps.jukebox.find-video:find-video",
     "apps.jukebox.library:play",
     "apps.jukebox.library:play-next",
     "apps.jukebox.library:add-to-queue",

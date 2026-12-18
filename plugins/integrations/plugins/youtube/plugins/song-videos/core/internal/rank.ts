@@ -71,11 +71,61 @@ const OFFICIAL_VIDEO = /\bofficial\s+(?:music\s+|hd\s+|4k\s+)?video\b/;
 const TOPIC_CHANNEL = / - topic$/;
 const VEVO = /vevo$/;
 
+/**
+ * One non-zero term of a candidate's score, as data: what a caller labels a
+ * candidate by ("Same title", "Live") without parsing `reasons`.
+ */
+export type RankTerm = { value: number } & (
+  | { kind: "title" | "artist" | "extra-words" | "views"; share: number }
+  | {
+      kind:
+        | "art-track"
+        | "official-audio"
+        | "official-video"
+        | "artist-channel"
+        | "duration-outlier"
+        | "human-synced";
+    }
+  /** One of `VERSION_TERMS` the song's own name lacks. */
+  | { kind: "version"; term: (typeof VERSION_TERMS)[number] }
+  | { kind: "position"; rank: number }
+);
+
+/** A term in words, for logs: `title 1.00`, `art track`, `live`. */
+export function rankTermReason(t: RankTerm): string {
+  switch (t.kind) {
+    case "title":
+    case "artist":
+    case "views":
+      return `${t.kind} ${fmt(t.share)}`;
+    case "extra-words":
+      return `extra words ${fmt(t.share)}`;
+    case "art-track":
+      return "art track";
+    case "official-audio":
+      return "official audio";
+    case "official-video":
+      return "official video";
+    case "artist-channel":
+      return "artist's channel";
+    case "duration-outlier":
+      return "duration outlier";
+    case "human-synced":
+      return "human-synced";
+    case "version":
+      return t.term;
+    case "position":
+      return `position ${t.rank}`;
+  }
+}
+
 /** A candidate with its score and what made it, best first. */
 export interface RankedCandidate extends VideoCandidate {
   /** The sum of the terms below; only the order it gives means anything. */
   match: number;
-  /** Each non-zero term, e.g. `["title 1.00", "art track", "live −1"]`. */
+  /** Each non-zero term of `match`, in the order scored. */
+  terms: RankTerm[];
+  /** `terms` in words, e.g. `["title 1.00", "art track", "live"]`. */
   reasons: string[];
 }
 
@@ -107,13 +157,19 @@ function scoreCandidate(
   query: SongQuery,
   c: VideoCandidate,
   medianDuration: number | null,
-): { match: number; reasons: string[] } {
-  const reasons: string[] = [];
+): { match: number; terms: RankTerm[] } {
+  const terms: RankTerm[] = [];
   let match = 0;
-  const add = (value: number, reason: string) => {
+  // Distributive over the term union: each kind keeps its own fields.
+  type TermShape = RankTerm extends infer T
+    ? T extends RankTerm
+      ? Omit<T, "value">
+      : never
+    : never;
+  const add = (value: number, term: TermShape) => {
     if (value === 0) return;
     match += value;
-    reasons.push(reason);
+    terms.push({ ...term, value } as RankTerm);
   };
 
   const artistKey = normalizeSongKey(query.artist);
@@ -130,7 +186,10 @@ function scoreCandidate(
 
   // ── Does it name the song? ──
   const titleShare = share(titleWords, have);
-  add(RANK_WEIGHTS.titleMatch * titleShare, `title ${fmt(titleShare)}`);
+  add(RANK_WEIGHTS.titleMatch * titleShare, {
+    kind: "title",
+    share: titleShare,
+  });
   // "OasisVEVO", "rickastleyVEVO": the artist written as one word.
   const channelIsArtist =
     artistKey !== "" && compact(channelKey) === compact(artistKey);
@@ -140,32 +199,38 @@ function scoreCandidate(
       compact(normalizeSongKey(c.title ?? "")).includes(compact(artistKey)))
       ? 1
       : share(artistWords, have);
-  add(RANK_WEIGHTS.artistMatch * artistShare, `artist ${fmt(artistShare)}`);
+  add(RANK_WEIGHTS.artistMatch * artistShare, {
+    kind: "artist",
+    share: artistShare,
+  });
   if (videoTitleWords.length > 0) {
     const known = new Set([...titleWords, ...artistWords]);
     const extra =
       videoTitleWords.filter((t) => !known.has(t)).length /
       videoTitleWords.length;
-    add(-RANK_WEIGHTS.extraWords * extra, `extra words ${fmt(extra)}`);
+    add(-RANK_WEIGHTS.extraWords * extra, {
+      kind: "extra-words",
+      share: extra,
+    });
   }
 
   // ── What kind of upload? ──
   if (c.artTrack || TOPIC_CHANNEL.test(rawChannel)) {
-    add(RANK_WEIGHTS.artTrack, "art track");
+    add(RANK_WEIGHTS.artTrack, { kind: "art-track" });
   } else if (OFFICIAL_AUDIO.test(rawTitle)) {
-    add(RANK_WEIGHTS.officialAudio, "official audio");
+    add(RANK_WEIGHTS.officialAudio, { kind: "official-audio" });
   } else if (OFFICIAL_VIDEO.test(rawTitle)) {
-    add(RANK_WEIGHTS.officialVideo, "official video");
+    add(RANK_WEIGHTS.officialVideo, { kind: "official-video" });
   }
   if (channelIsArtist && (c.channelVerified || VEVO.test(rawChannel))) {
-    add(RANK_WEIGHTS.artistChannel, "artist's channel");
+    add(RANK_WEIGHTS.artistChannel, { kind: "artist-channel" });
   }
 
   // ── Another version of the song? ──
   const songName = foldText(query.title);
   for (const term of VERSION_TERMS) {
     if (hasTerm(rawTitle, term) && !hasTerm(songName, term)) {
-      add(-RANK_WEIGHTS.versionTerm, term);
+      add(-RANK_WEIGHTS.versionTerm, { kind: "version", term });
     }
   }
   if (
@@ -174,21 +239,24 @@ function scoreCandidate(
     Math.abs(c.durationSec - medianDuration) / medianDuration >
       DURATION_TOLERANCE
   ) {
-    add(-RANK_WEIGHTS.durationOutlier, "duration outlier");
+    add(-RANK_WEIGHTS.durationOutlier, { kind: "duration-outlier" });
   }
 
   // ── What the sources say ──
   if (c.sources.some((s) => s.evidence === "human-synced")) {
-    add(RANK_WEIGHTS.humanSynced, "human-synced");
+    add(RANK_WEIGHTS.humanSynced, { kind: "human-synced" });
   }
   if (c.viewCount !== null && c.viewCount > 0) {
     const views = Math.min(1, Math.log10(c.viewCount) / 9);
-    add(RANK_WEIGHTS.views * views, `views ${fmt(views)}`);
+    add(RANK_WEIGHTS.views * views, { kind: "views", share: views });
   }
   const bestRank = Math.min(...c.sources.map((s) => s.rank));
-  add(-RANK_WEIGHTS.sourceRank * bestRank, `position ${bestRank}`);
+  add(-RANK_WEIGHTS.sourceRank * bestRank, {
+    kind: "position",
+    rank: bestRank,
+  });
 
-  return { match, reasons };
+  return { match, terms };
 }
 
 /**
@@ -219,5 +287,10 @@ export function rankCandidates(
   return candidates
     .map((c, i) => ({ c, i, ...scoreCandidate(query, c, medianDuration) }))
     .sort((a, b) => b.match - a.match || a.i - b.i)
-    .map(({ c, match, reasons }) => ({ ...c, match, reasons }));
+    .map(({ c, match, terms }) => ({
+      ...c,
+      match,
+      terms,
+      reasons: terms.map(rankTermReason),
+    }));
 }

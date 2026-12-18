@@ -33,6 +33,14 @@ export const jukeboxSongFields = {
   url: textField({ label: "Link" }),
   /** The YouTube video id when `url` is a YouTube video; null otherwise. */
   youtubeId: nullable(textField({ label: "YouTube video" })),
+  /**
+   * The link the song held before its YouTube video was replaced (the removed
+   * video's), kept as its history; null for a song never given a new video.
+   * Only the last replacement is kept.
+   */
+  replacedUrl: nullable(textField({ label: "Replaced link" })),
+  /** When its video was last replaced (`replacedUrl`); null when never. */
+  videoReplacedAt: nullable(dateField({ label: "Video replaced" })),
   /** Where it plays: `youtube`, else the site's name (`soundcloud`, `bandcamp`, …). */
   source: textField({ label: "Source" }),
   /** Its artist (person, band, composer, franchise); null when unknown. */

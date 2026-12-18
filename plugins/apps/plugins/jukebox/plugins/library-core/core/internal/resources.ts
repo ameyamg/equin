@@ -32,7 +32,8 @@ import {
  * player refused it (the library dims it, a queue skips it), null while
  * nothing is known against it. `playCount` / `skipCount` / `lastPlayedAt`
  * are the song's listens summed (`jukebox_song_listens`). `youtubeId` is listed so a player can ask
- * which videos are songs (`{ youtubeId: { in: ids } }`).
+ * which videos are songs (`{ youtubeId: { in: ids } }`). `replacedUrl` /
+ * `videoReplacedAt` are carried: the link a replaced video had, and when.
  */
 export const jukeboxSongs = liveCollection("jukebox.songs", {
   from: jukeboxSongsEntityRef,
@@ -63,7 +64,9 @@ export const jukeboxSongs = liveCollection("jukebox.songs", {
     /** When it was last played; null for a song never played. */
     lastPlayedAt: nullable(dateField({ label: "Last played" })),
   },
-  carry: { pick: ["id", "url", "artistId"] },
+  carry: {
+    pick: ["id", "url", "artistId", "replacedUrl", "videoReplacedAt"],
+  },
   id: "id",
   sortable: [
     "title",

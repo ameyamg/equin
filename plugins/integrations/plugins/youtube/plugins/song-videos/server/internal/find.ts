@@ -184,6 +184,26 @@ export async function findSongVideosWith(
 }
 
 /**
+ * `findSongVideos` over the sources the caller names (`youtubeSearchSource`
+ * alone, for a person searching YouTube), checked with oEmbed and ranked the
+ * same way. For a supervised job's body: it names its sources instead of
+ * reading the whole registry, so its child starts none of the others.
+ */
+export function findSongVideosFrom(
+  sources: readonly SongVideoSource[],
+  query: SongQuery,
+  exec: ExecContext,
+  opts: FindOptions = {},
+): Promise<SongVideosResult> {
+  return findSongVideosWith(
+    { sources, checkEmbed: checkOembed },
+    query,
+    exec,
+    opts,
+  );
+}
+
+/**
  * Which YouTube videos are this song? Asks every `SongVideos.Source`, merges
  * their answers per video, drops the ones oEmbed says will not play in an
  * embed, and ranks the rest towards the studio recording (`rankCandidates`).

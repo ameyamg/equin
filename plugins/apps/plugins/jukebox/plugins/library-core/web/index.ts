@@ -13,6 +13,7 @@ export {
   useAddSong,
   useUpdateSong,
   useDeleteSong,
+  useReplaceSongVideo,
   useReportVideoRefused,
   useRecordListen,
   useFileSuggestedInbox,

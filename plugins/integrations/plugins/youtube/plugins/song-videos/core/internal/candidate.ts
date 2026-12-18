@@ -5,6 +5,12 @@ import { VideoIdSchema } from "@plugins/integrations/plugins/youtube/core";
 export const SongQuerySchema = z.object({
   artist: z.string(),
   title: z.string(),
+  /**
+   * The words a search source looks for, when a person typed their own
+   * (absent: "<artist> <title>"). Ranking still judges the candidates against
+   * `artist` and `title`: it is the same song, searched another way.
+   */
+  search: z.string().trim().min(1).optional(),
 });
 export type SongQuery = z.infer<typeof SongQuerySchema>;
 

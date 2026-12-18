@@ -11,5 +11,5 @@ export type {
   VideoEvidence,
 } from "./internal/candidate";
 export { normalizeSongKey } from "./internal/song-key";
-export { rankCandidates } from "./internal/rank";
-export type { RankedCandidate } from "./internal/rank";
+export { rankCandidates, rankTermReason } from "./internal/rank";
+export type { RankedCandidate, RankTerm } from "./internal/rank";

@@ -9,6 +9,7 @@ import {
   jukeboxArtists,
   jukeboxTagTree,
   recordListen,
+  replaceSongVideo,
   reportVideoRefused,
   sweepVideos,
   updateSong,
@@ -37,6 +38,11 @@ export function useAddSong() {
 /** Edit a song: title, artist (by name; null clears), tags, inbox. */
 export function useUpdateSong() {
   return useEndpointMutation(updateSong);
+}
+
+/** Give a song a new YouTube video. Branch on `replaced` / `already-saved`. */
+export function useReplaceSongVideo() {
+  return useEndpointMutation(replaceSongVideo);
 }
 
 export function useDeleteSong() {

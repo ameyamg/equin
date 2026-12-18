@@ -5,7 +5,8 @@ import { searchYouTube } from "@plugins/integrations/plugins/youtube/server";
 const SEARCH_LIMIT = 10;
 
 /**
- * YouTube's own results for "<artist> <title>", in its order. Scraping
+ * YouTube's own results for "<artist> <title>" (or the query's own `search`
+ * words), in its order. Scraping
  * (yt-dlp's flat search), so it can fail: it then throws, and the lookup
  * reports it while the other sources still count.
  */
@@ -13,7 +14,7 @@ export const youtubeSearchSource: SongVideoSource = {
   id: "youtube-search",
   async find(query, exec, { log }) {
     const results = await searchYouTube(
-      `${query.artist} ${query.title}`,
+      query.search ?? `${query.artist} ${query.title}`,
       exec,
       { limit: SEARCH_LIMIT, log },
     );

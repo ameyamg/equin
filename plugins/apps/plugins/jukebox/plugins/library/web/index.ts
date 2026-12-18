@@ -14,6 +14,7 @@ import {
   useSongPlaying,
 } from "./internal/song-actions";
 import { SongInfoAction } from "./internal/song-info";
+import { SongInfo } from "./internal/song-info-slots";
 import { TagTreeRegion } from "./components/tag-tree";
 import { songPresentation } from "./internal/fields";
 import { savedViewCount, savedViewPane } from "./internal/saved-views";
@@ -27,10 +28,13 @@ export { useLibraryLinks } from "./internal/panes";
 export { useLibraryReads } from "./internal/library-reads";
 export { usePlayScope, type PlayRequest } from "./internal/play";
 export { Mosaic } from "./internal/headers";
+export { SongInfo } from "./internal/song-info-slots";
+// The row action set: other plugins add a song's actions to it.
+export { SongActions } from "./internal/song-actions";
 
 export default {
   description:
-    "The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then \"N more artists\" / \"Show fewer\"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube, Info (a card of what is known about the song: its bookmark title, link with Copy, when it was saved, its tags, its listens, and whether its YouTube video plays — the player's and oEmbed's dated evidence, a removed video said so); a group header's Play plays the whole group read from the server.",
+    "The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then \"N more artists\" / \"Show fewer\"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube, Info (a card of what is known about the song: its bookmark title, link with Copy, when it was saved, its tags, its listens, and whether its YouTube video plays — the player's and oEmbed's dated evidence, a removed video said so, with what the SongInfo.DeadActions slot offers — find-video's Find a new video —; a replaced video says when, its old link kept as \"Was …\"); a group header's Play plays the whole group read from the server.",
   contributions: [
     songPresentation,
     Pane.Register({ pane: allSongsPane }),
@@ -79,5 +83,6 @@ export default {
     "jukebox-artist": artistPane,
     "jukebox-view": savedViewPane,
     "song-actions": SongActions,
+    "song-info-dead-actions": SongInfo.DeadActions,
   },
 } satisfies PluginDefinition;

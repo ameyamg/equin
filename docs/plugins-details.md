@@ -9350,6 +9350,105 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
+        - **`find-video`** — Find a Jukebox song a new YouTube video when its own was removed: a removed song's Find video row action and the info card's Find a new video, and useFindVideo(songs) — the dialog (one song, or a list reviewed one by one: "N of M", Skip) with the song's YouTube matches searched live (thumbnail, length, title, channel with a check for the artist's own, views, Best match and short reasons), a pasted link instead, a preview playing the picked video beside the bookmark's own title, and Use this video — nothing changes before it — which gives the song the new video and keeps the old link in its history. Finding a Jukebox song a new video, server half: the jukebox_video_searches table (one row per search — its words and the song it judges matches against — with its state and ranked matches) and its live read, jukebox.video-search; searches answered more than 30 days ago are swept nightly.
+          - Web:
+            - Contributes:
+              - `SongActions` "find-video" → `FindVideoAction`
+              - `SongInfo.DeadActions` → `FindVideoInfoAction`
+            - Uses: 37 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/find-video/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/find-video/REFERENCE.md)
+              - `primitives/css/ui-kit` ×6
+              - `primitives/data-view` ×3
+              - `apps/jukebox/library` ×2
+              - `integrations/youtube` ×2
+              - `network/live/live-state` ×2
+              - `apps/jukebox/library-core.useReplaceSongVideo`
+              - `fields/date/format.useDateFormatter`
+              - `infra/endpoints.useEndpointMutation`
+              - `network/live.useLive`
+              - `primitives/css/badge.Badge`
+              - `primitives/css/center.Center`
+              - `primitives/css/clip.Clip`
+              - `primitives/css/cluster.Cluster`
+              - `primitives/css/column.Column`
+              - `primitives/css/fill.Fill`
+              - `primitives/css/grid.Grid`
+              - `primitives/css/placeholder.Placeholder`
+              - `primitives/css/rigid.rigidClass`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/surface-parts.Part`
+              - `primitives/css/text.Text`
+              - `primitives/latest-ref.useLatestRef`
+              - `primitives/loading.Loading`
+              - `primitives/overlay/imperative-dialog.useOpenDialog`
+              - `primitives/search.SearchInput`
+              - `shell/notifications.useToast`
+              - `ui/icons.Icon`
+            - Exports (types): `FindVideoSong`
+            - Exports (values): `useFindVideo`
+          - Server:
+            - Contributes: `resource.declare` "jukebox.video-search"
+            - Uses:
+              - `database.db`
+              - `database/sql-column.parsedJson`
+              - `database/sql-column.parsedText`
+              - `infra/retention.defineRetention`
+              - `network/live.serveValue`
+            - DB schema: `plugins/apps/plugins/jukebox/plugins/find-video/server/internal/tables.ts`
+            - Exports (values):
+              - `beginVideoSearch`
+              - `failVideoSearch`
+              - `finishVideoSearch`
+            - Register: `defineJob('retention.jukebox_video_searches')`
+            - Resources: `jukebox.video-search` (invalidate, capped: VIDEO_SEARCH_MAX, capped: 20)
+          - Machine:
+            - Uses: `infra/endpoints.implementMachine`
+            - Register: `defineSupervisedJob('jukebox.video-search')`
+            - Routes: `POST /api/jukebox/video-search`
+          - Core:
+            - Uses:
+              - `fields.nullable`
+              - `fields/bool/config.boolField`
+              - `fields/int/config.intField`
+              - `fields/tags/config.tagsField`
+              - `fields/text/config.textField`
+              - `infra/endpoints.defineEndpoint`
+              - `integrations/youtube.VideoIdSchema`
+              - `network/live.liveValue`
+              - `network/live.rowKind`
+              - `network/live.RowKind`
+              - `packages/list-bound.cappedList`
+            - Exports (types):
+              - `SearchSongVideosBody`
+              - `VideoMatch`
+              - `VideoMatchRow`
+              - `VideoSearchQuery`
+              - `VideoSearchState`
+            - Exports (values):
+              - `isArtistChannel`
+              - `jukeboxVideoSearch`
+              - `matchLabels`
+              - `searchSongVideos`
+              - `SearchSongVideosBodySchema`
+              - `VIDEO_SEARCH_FRESH_MS`
+              - `VIDEO_SEARCH_MAX`
+              - `VIDEO_SEARCH_STALE_MS`
+              - `VIDEO_SEARCH_WORDS_MAX`
+              - `VideoMatchesSchema`
+              - `videoMatchRow`
+              - `VideoMatchSchema`
+              - `videoSearchKey`
+              - `VideoSearchQuerySchema`
+              - `VideoSearchStateSchema`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --primary-text`
+              - `ui/tokens/shape --radius`
+              - `ui/tokens/shape --spacing`
+            - Endpoint callers:
+              - `library-core`
+              - `player`
         - **`inbox`** — The Jukebox's Inbox — the sidebar's Inbox entry (its count) and its pane: the songs not filed yet, newest first, as a DataView (search, sort), each row filed in one press under its suggested known artist (the artist it was saved with, or one whose name is in its title) or under a tag picked from the tag tree (it then leads the song's tags); File all N known artists files every suggested song at once (server side, the whole inbox); Listen through plays the inbox; a box on top adds a song by pasting its link (titled from the link — a YouTube video's own title —, into the inbox; a link already saved says so).
           - Web:
             - Slots:
@@ -9383,20 +9482,23 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shell/notifications.useToast`
               - `tag-tree/picker.TagPickerPopover`
               - `ui/icons.Icon`
-        - **`library`** — The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then "N more artists" / "Show fewer"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube, Info (a card of what is known about the song: its bookmark title, link with Copy, when it was saved, its tags, its listens, and whether its YouTube video plays — the player's and oEmbed's dated evidence, a removed video said so); a group header's Play plays the whole group read from the server.
+        - **`library`** — The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then "N more artists" / "Show fewer"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube, Info (a card of what is known about the song: its bookmark title, link with Copy, when it was saved, its tags, its listens, and whether its YouTube video plays — the player's and oEmbed's dated evidence, a removed video said so, with what the SongInfo.DeadActions slot offers — find-video's Find a new video —; a replaced video says when, its old link kept as "Was …"); a group header's Play plays the whole group read from the server.
           - Web:
             - Slots:
               - `jukebox-songs.actions`
               - `jukebox-tag.actions`
               - `jukebox-artist.actions`
               - `savedViewPane.Actions`
-              - `song-actions`
+              - `SongActions`
+              - `SongInfo.DeadActions`
             - Slot contributors:
               - `jukebox-songs.actions` ← `primitives.pane`
               - `jukebox-tag.actions` ← `primitives.pane`
               - `jukebox-artist.actions` ← `primitives.pane`
               - `savedViewPane.Actions` ← `primitives.pane`
-              - `song-actions` ← `apps.jukebox.library`
+              - `SongActions` ← `apps.jukebox.find-video`
+              - `SongActions` ← `apps.jukebox.library`
+              - `SongInfo.DeadActions` ← `apps.jukebox.find-video`
             - Contributes:
               - `FieldPresentation.Register` "entity:jukebox_songs"
               - `Pane.Register` "jukebox-artist"
@@ -9412,13 +9514,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `JukeboxShell.Sidebar` "Never played"
               - `JukeboxShell.Sidebar` "All songs"
               - `JukeboxShell.Sidebar` "Tags" → `TagTreeRegion`
-              - `song-actions` "play" → `PlaySongAction`
-              - `song-actions` "play-next" → `PlayNextAction`
-              - `song-actions` "add-to-queue" → `AddToQueueAction`
-              - `song-actions` "go-to-artist" → `GoToArtistAction`
-              - `song-actions` "open-source" → `OpenSourceAction`
-              - `song-actions` "info" → `SongInfoAction`
-            - Uses: 65 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
+              - `SongActions` "play" → `PlaySongAction`
+              - `SongActions` "play-next" → `PlayNextAction`
+              - `SongActions` "add-to-queue" → `AddToQueueAction`
+              - `SongActions` "go-to-artist" → `GoToArtistAction`
+              - `SongActions` "open-source" → `OpenSourceAction`
+              - `SongActions` "info" → `SongInfoAction`
+            - Uses: 66 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
               - `primitives/data-view` ×12
               - `network/live/live-state` ×7
               - `primitives/pane` ×5
@@ -9450,11 +9552,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/overlay/popover.InlinePopover`
               - `primitives/rank-reorder.RankReorderDndContext`
               - `primitives/relative-time.RelativeTime`
+              - `primitives/slot-render.defineRenderSlot`
               - `ui/icons.Icon`
             - Exports (types): `PlayRequest`
             - Exports (values):
               - `Mosaic`
               - `savedViewPane`
+              - `SongActions`
+              - `SongInfo`
               - `useLibraryLinks`
               - `useLibraryReads`
               - `usePlayScope`
@@ -9471,6 +9576,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --spacing`
             - Imported by:
               - `apps/jukebox/explore`
+              - `apps/jukebox/find-video`
               - `apps/jukebox/inbox`
               - `apps/jukebox/listen`
         - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add — by link alone too —, edit, delete, file the inbox's suggested songs, sweep the videos not checked yet). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the jukebox_video_saves rollup (per video, how many songs link to it — the songs window's saves), the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus, and read per video as jukebox.video-facts — each source's evidence with its date and the video's name, for a song's info card); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs — all, a tag, an artist, a saved view or the inbox — one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play); a song added by its link alone is titled from it (a YouTube video's own title through oEmbed); the inbox's suggestions (jukebox.inbox-suggestions: each inbox song's likely known artist — its own, or one named in its title) and POST /api/jukebox/inbox/file-suggested, which files every suggested song under its artist in one write; Explore's numbers (jukebox.explore: totals, songs per year and per genre × year, the most-saved artists, and the housekeeping counts — saved twice, not on YouTube, deleted from YouTube, videos not checked yet) the listens log jukebox_listens (POST /api/jukebox/songs/:id/listens — a play or a skip, written by the player) and its per-song rollup jukebox_song_listens (plays, skips, last played — the songs window's playCount, skipCount, lastPlayedAt), and the jukebox.videos.sweep job (POST /api/jukebox/videos/sweep) that asks oEmbed about every video not checked yet, 8 in flight.
@@ -9492,6 +9598,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useJukeboxArtists`
               - `useJukeboxTags`
               - `useRecordListen`
+              - `useReplaceSongVideo`
               - `useReportVideoRefused`
               - `useSweepVideos`
               - `useUpdateSong`
@@ -9542,6 +9649,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `POST /api/jukebox/songs`
               - `PATCH /api/jukebox/songs/:id`
               - `DELETE /api/jukebox/songs/:id`
+              - `POST /api/jukebox/songs/:id/video`
               - `POST /api/jukebox/videos/:videoId/refused`
               - `POST /api/jukebox/songs/:id/listens`
               - `POST /api/jukebox/inbox/file-suggested`
@@ -9588,6 +9696,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PlaylistGroup`
               - `PlaylistQuery`
               - `PlaylistScope`
+              - `ReplaceSongVideoBody`
+              - `ReplaceSongVideoResult`
               - `SavedView`
               - `SavedViewContext`
               - `SavedViewId`
@@ -9646,6 +9756,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PlaylistQuerySchema`
               - `RECENTLY_SAVED_COUNT`
               - `recordListen`
+              - `replaceSongVideo`
+              - `ReplaceSongVideoBodySchema`
+              - `ReplaceSongVideoResultSchema`
               - `reportVideoRefused`
               - `resolveVideoStatus`
               - `SAVED_VIEW_IDS`
@@ -9665,11 +9778,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by:
               - `apps/jukebox/explore`
+              - `apps/jukebox/find-video`
               - `apps/jukebox/inbox`
               - `apps/jukebox/library`
               - `apps/jukebox/listen`
               - `apps/jukebox/player`
-            - Endpoint callers: `player`
         - **`listen`** — The Jukebox's Listen home — the app's index pane and the sidebar's Listen entry: a hero with the library's counts, Shuffle everything and Rediscover (songs saved before 2017, shuffled); Stations, one card per genre (root tag) with its cover mosaic and song count, opening the genre, a Shuffle on hover; and a shelf per saved view (This month, years ago — while it holds a song —, Forgotten gems, Recently saved): a dozen of its songs (a pick that changes daily, the latest saves in order), each playing the shelf from it, under a title that opens the whole view ('See all N ›').
           - Web:
             - Slots: `jukebox-home.actions`
@@ -32392,8 +32505,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 244 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×75
+    - Imported by: 245 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×76
       - `tasks` ×27
       - `conversations` ×24
       - `infra` ×19
@@ -33630,8 +33743,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens: `ui/tokens/color-palette --muted-foreground`
     - **`sql-column`** — Decoded columns: `parsedText` / `parsedJson` derive a column's type from a zod schema that really decodes it — on every read and every write — so a column can no longer declare a string-literal union, or a jsonb shape, that nothing verifies. `withWire` declares a column type's JSON wire form (a codec applied in JS by whatever projects the column onto the wire), carried on the built column's type so a row schema must match it.
       - Cross-plugin:
-        - Imported by: 52 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
-          - `apps` ×21
+        - Imported by: 53 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
+          - `apps` ×22
           - `fields` ×6
           - `infra` ×6
           - `tasks` ×4
@@ -38068,9 +38181,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Fields.Identity` ×37
     - Exports (values): `Fields`
   - Cross-plugin:
-    - Imported by: 171 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
+    - Imported by: 172 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
       - `fields` ×68
-      - `apps` ×39
+      - `apps` ×40
       - `conversations` ×14
       - `tasks` ×10
       - `infra` ×6
@@ -38243,8 +38356,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `boolField`
               - `boolSample`
           - Cross-plugin:
-            - Imported by: 101 plugins — full list in [`plugins/fields/plugins/bool/plugins/config/REFERENCE.md`](../plugins/fields/plugins/bool/plugins/config/REFERENCE.md)
-              - `apps` ×37
+            - Imported by: 102 plugins — full list in [`plugins/fields/plugins/bool/plugins/config/REFERENCE.md`](../plugins/fields/plugins/bool/plugins/config/REFERENCE.md)
+              - `apps` ×38
               - `debug` ×14
               - `backup` ×11
               - `conversations` ×7
@@ -38629,8 +38742,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `formatterFor`
               - `prefsOf`
           - Cross-plugin:
-            - Imported by: 70 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
-              - `apps` ×28
+            - Imported by: 71 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
+              - `apps` ×29
               - `debug` ×9
               - `conversations` ×7
               - `infra` ×6
@@ -39353,8 +39466,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `intField`
               - `intSample`
           - Cross-plugin:
-            - Imported by: 78 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
-              - `apps` ×28
+            - Imported by: 79 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
+              - `apps` ×29
               - `debug` ×14
               - `conversations` ×10
               - `infra` ×6
@@ -40386,6 +40499,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/events/events-core`
               - `apps/events/sources/coworkmeet`
               - `apps/events/sources/salsanueva`
+              - `apps/jukebox/find-video`
               - `apps/jukebox/library-core`
               - `apps/places/places-core`
               - `page/tags`
@@ -40488,8 +40602,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textField`
               - `textSample`
           - Cross-plugin:
-            - Imported by: 143 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
-              - `apps` ×46
+            - Imported by: 144 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
+              - `apps` ×47
               - `conversations` ×26
               - `tasks` ×19
               - `infra` ×8
@@ -43148,8 +43262,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 238 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
-              - `apps` ×73
+            - Imported by: 239 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+              - `apps` ×74
               - `primitives` ×37
               - `conversations` ×28
               - `page` ×26
@@ -46572,8 +46686,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 340 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×119
+        - Imported by: 341 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×120
           - `conversations` ×41
           - `infra` ×24
           - `tasks` ×24
@@ -49052,10 +49166,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `takeRunErrorPath`
               - `writeRunErrorSync`
           - Cross-plugin:
-            - Imported by: 42 plugins — full list in [`plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md`](../plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md)
+            - Imported by: 43 plugins — full list in [`plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md`](../plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md)
               - `framework` ×12
               - `infra` ×8
-              - `apps` ×5
+              - `apps` ×6
               - `build` ×3
               - `conversations` ×3
               - `debug` ×3
@@ -50554,8 +50668,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `getTableGrowthBounds`
           - `markCascadeBounded`
       - Cross-plugin:
-        - Imported by: 36 plugins — full list in [`plugins/infra/plugins/retention/REFERENCE.md`](../plugins/infra/plugins/retention/REFERENCE.md)
-          - `apps` ×10
+        - Imported by: 37 plugins — full list in [`plugins/infra/plugins/retention/REFERENCE.md`](../plugins/infra/plugins/retention/REFERENCE.md)
+          - `apps` ×11
           - `debug` ×9
           - `infra` ×4
           - `conversations` ×3
@@ -52808,6 +52922,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/chord/song-index`
           - `apps/chord/trainer`
           - `apps/chord/video-availability`
+          - `apps/jukebox/find-video`
           - `apps/jukebox/inbox`
           - `apps/jukebox/library`
           - `apps/jukebox/library-core`
@@ -52861,6 +52976,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SourceOutcome`
             - Exports (values):
               - `findSongVideos`
+              - `findSongVideosFrom`
               - `SongVideos`
               - `SongVideoSourcesFailedError`
           - Core:
@@ -52868,6 +52984,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `CandidateSource`
               - `RankedCandidate`
+              - `RankTerm`
               - `SongQuery`
               - `SourceAnswer`
               - `SourceVideo`
@@ -52877,10 +52994,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mergeSourceAnswers`
               - `normalizeSongKey`
               - `rankCandidates`
+              - `rankTermReason`
               - `SongQuerySchema`
           - Cross-plugin:
             - Imported by:
               - `apps/chord/song-index`
+              - `apps/jukebox/find-video`
               - `apps/sonata/sources/ultimate-guitar/alignment`
               - `integrations/youtube/song-videos/youtube-search`
           - Plugins:
@@ -52890,6 +53009,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Uses:
                   - `integrations/youtube.searchYouTube`
                   - `integrations/youtube/song-videos.SongVideos`
+                - Exports (values): `youtubeSearchSource`
+              - Cross-plugin:
+                - Imported by: `apps/jukebox/find-video`
 
 - **`layouts`** — Umbrella for layout renderers that map the pane chain to a visible arrangement (columns, tabs, grid, overlays).
   - Plugins:
@@ -54399,8 +54521,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 435 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×132
+        - Imported by: 436 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×133
           - `conversations` ×78
           - `tasks` ×39
           - `debug` ×37
@@ -54855,8 +54977,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 379 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×116
+            - Imported by: 380 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×117
               - `conversations` ×51
               - `debug` ×32
               - `tasks` ×31
@@ -55768,8 +55890,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 173 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
-          - `apps` ×50
+        - Imported by: 174 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+          - `apps` ×51
           - `debug` ×21
           - `conversations` ×19
           - `infra` ×18
@@ -62574,8 +62696,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 223 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
-              - `apps` ×45
+            - Imported by: 224 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+              - `apps` ×46
               - `debug` ×44
               - `conversations` ×36
               - `reports` ×26
@@ -62661,8 +62783,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CenterProps`
             - Exports (values): `Center`
           - Cross-plugin:
-            - Imported by: 168 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
-              - `apps` ×59
+            - Imported by: 169 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
+              - `apps` ×60
               - `primitives` ×34
               - `page` ×18
               - `conversations` ×13
@@ -62695,8 +62817,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Clip`
               - `clipClasses`
           - Cross-plugin:
-            - Imported by: 72 plugins — full list in [`plugins/primitives/plugins/css/plugins/clip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/clip/REFERENCE.md)
-              - `apps` ×24
+            - Imported by: 73 plugins — full list in [`plugins/primitives/plugins/css/plugins/clip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/clip/REFERENCE.md)
+              - `apps` ×25
               - `primitives` ×13
               - `conversations` ×8
               - `page` ×6
@@ -62722,8 +62844,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ClusterProps`
             - Exports (values): `Cluster`
           - Cross-plugin:
-            - Imported by: 86 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
-              - `apps` ×39
+            - Imported by: 87 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
+              - `apps` ×40
               - `conversations` ×12
               - `debug` ×12
               - `primitives` ×7
@@ -62820,8 +62942,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/density --pad-row-x`
               - `ui/tokens/density --space-sm`
-            - Imported by: 24 plugins — full list in [`plugins/primitives/plugins/css/plugins/column/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/column/REFERENCE.md)
-              - `apps` ×8
+            - Imported by: 25 plugins — full list in [`plugins/primitives/plugins/css/plugins/column/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/column/REFERENCE.md)
+              - `apps` ×9
               - `primitives` ×7
               - `debug` ×4
               - `conversations` ×2
@@ -62962,8 +63084,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 223 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
-              - `apps` ×72
+            - Imported by: 224 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+              - `apps` ×73
               - `primitives` ×37
               - `conversations` ×29
               - `debug` ×19
@@ -63006,8 +63128,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `GridProps`
             - Exports (values): `Grid`
           - Cross-plugin:
-            - Imported by: 49 plugins — full list in [`plugins/primitives/plugins/css/plugins/grid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/grid/REFERENCE.md)
-              - `apps` ×21
+            - Imported by: 50 plugins — full list in [`plugins/primitives/plugins/css/plugins/grid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/grid/REFERENCE.md)
+              - `apps` ×22
               - `primitives` ×9
               - `debug` ×4
               - `conversations` ×3
@@ -63468,8 +63590,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-body`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-body`
-            - Imported by: 108 plugins — full list in [`plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md)
-              - `apps` ×32
+            - Imported by: 109 plugins — full list in [`plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md)
+              - `apps` ×33
               - `debug` ×21
               - `primitives` ×13
               - `conversations` ×6
@@ -63530,8 +63652,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Rigid`
               - `rigidClass`
           - Cross-plugin:
-            - Imported by: 173 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
-              - `apps` ×52
+            - Imported by: 174 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
+              - `apps` ×53
               - `conversations` ×31
               - `primitives` ×23
               - `debug` ×14
@@ -63833,8 +63955,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 529 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
-              - `apps` ×142
+            - Imported by: 530 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+              - `apps` ×143
               - `conversations` ×85
               - `primitives` ×63
               - `debug` ×39
@@ -64063,8 +64185,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/surface-parts` ×41
               - `ui/tokens/density` ×10
               - `ui/tokens/color-palette` ×6
-            - Imported by: 41 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
-              - `apps` ×13
+            - Imported by: 42 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+              - `apps` ×14
               - `debug` ×11
               - `primitives` ×5
               - `tasks` ×5
@@ -64201,8 +64323,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×52
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 510 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×147
+            - Imported by: 511 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×148
               - `conversations` ×91
               - `primitives` ×54
               - `debug` ×40
@@ -64570,8 +64692,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 543 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×149
+            - Imported by: 544 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×150
               - `primitives` ×122
               - `conversations` ×55
               - `page` ×27
@@ -64904,8 +65026,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ← `primitives.data-view`
           - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
           - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-        - Contributes: 160 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.WebRegister` ×149
+        - Contributes: 161 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.WebRegister` ×150
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
@@ -65254,8 +65376,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wearsTimeInk`
           - `withRowReadCells`
       - Server:
-        - Contributes: 151 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.Register` ×149
+        - Contributes: 152 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.Register` ×150
           - `ids.kind` ×2
         - Uses:
           - `config_v2.getAllDescriptors`
@@ -65496,8 +65618,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×6
           - `ui/tokens/shadow` ×5
           - `ui/tokens/shape` ×3
-        - Imported by: 151 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `apps` ×44
+        - Imported by: 152 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `apps` ×45
           - `fields` ×40
           - `debug` ×18
           - `primitives` ×11
@@ -68382,8 +68504,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `writeDraft`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --input`
-        - Imported by: 155 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
-          - `apps` ×47
+        - Imported by: 156 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
+          - `apps` ×48
           - `primitives` ×29
           - `conversations` ×14
           - `fields` ×11
@@ -68465,9 +68587,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `seekPredicate`
     - **`latest-ref`** — Latest-value ref idiom as a primitive: useLatestRef(value) mirrors the latest value into a ref written in render (read only in callbacks/effects), useEventCallback(fn) is the stable-identity callback built on it, and useLatestStore(value) / useLatestSelector(store, select) hand a per-render value down to many memoized readers, each re-rendering only when its own selected answer changes. The single sanctioned home + exemption for the idiom, so react-hooks/refs can be enforced at error.
       - Cross-plugin:
-        - Imported by: 110 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
+        - Imported by: 111 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
           - `primitives` ×45
-          - `apps` ×27
+          - `apps` ×28
           - `page` ×6
           - `conversations` ×4
           - `media` ×3
@@ -68740,8 +68862,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 269 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
-          - `apps` ×92
+        - Imported by: 270 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+          - `apps` ×93
           - `conversations` ×26
           - `ui` ×25
           - `primitives` ×22
@@ -68844,8 +68966,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
-        - Imported by: 95 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
-          - `apps` ×18
+        - Imported by: 96 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
+          - `apps` ×19
           - `debug` ×15
           - `infra` ×13
           - `conversations` ×9
@@ -69918,6 +70040,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/desktop/wallpaper`
               - `apps/events/sources`
               - `apps/file-explorer/browser`
+              - `apps/jukebox/find-video`
               - `apps/sonata/library`
               - `conversations/rename`
               - `primitives/overlay/imperative-dialog/confirm`
@@ -71331,8 +71454,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
           - `ui/tokens/type-scale --line-height-label`
-        - Imported by: 24 plugins — full list in [`plugins/primitives/plugins/search/REFERENCE.md`](../plugins/primitives/plugins/search/REFERENCE.md)
-          - `apps` ×10
+        - Imported by: 25 plugins — full list in [`plugins/primitives/plugins/search/REFERENCE.md`](../plugins/primitives/plugins/search/REFERENCE.md)
+          - `apps` ×11
           - `primitives` ×4
           - `page` ×3
           - `ui` ×2
@@ -71606,8 +71729,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSlotLayout`
           - `useSlotOrder`
       - Cross-plugin:
-        - Imported by: 114 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
-          - `apps` ×42
+        - Imported by: 115 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
+          - `apps` ×43
           - `primitives` ×16
           - `conversations` ×15
           - `apps-core` ×6
@@ -73217,8 +73340,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 360 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×360
+    - Contributes: 361 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×361
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -73244,8 +73367,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 359 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×359
+    - Contributes: 360 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×360
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -75936,8 +76059,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×8
           - `ui/tokens/density` ×6
           - `ui/tokens/shape` ×2
-        - Imported by: 98 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
-          - `apps` ×26
+        - Imported by: 99 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
+          - `apps` ×27
           - `conversations` ×20
           - `tasks` ×14
           - `debug` ×5
@@ -81241,8 +81364,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 683 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×198
+        - Imported by: 684 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×199
           - `conversations` ×131
           - `primitives` ×61
           - `page` ×51
@@ -82612,8 +82735,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `colorPaletteGroup`
               - `DEFAULT_DARK_PRIMARY_TEXT`
           - Cross-plugin:
-            - Tokens used by: 622 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×154
+            - Tokens used by: 623 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×155
               - `conversations` ×97
               - `primitives` ×92
               - `debug` ×45
@@ -83248,8 +83371,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 451 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
-              - `apps` ×97
+            - Tokens used by: 452 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+              - `apps` ×98
               - `conversations` ×96
               - `primitives` ×65
               - `page` ×36

@@ -15,6 +15,7 @@ export const jobReads: Readonly<Record<string, readonly string[]>> = {
   "deps.install": [],
   "events-test.detached-sleep": [],
   "image-gen.run": ["image-gen.provider"],
+  "jukebox.video-search": [],
   "sonata.ug-alignment.align": [],
   "workspace.repo-land": [],
   "worktree-cleanup.reap-stale": ["Workspace.Reclaimed"],

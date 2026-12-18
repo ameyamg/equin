@@ -38,6 +38,11 @@ export {
   UpdateSongBodySchema,
   type UpdateSongBody,
   deleteSong,
+  replaceSongVideo,
+  ReplaceSongVideoBodySchema,
+  type ReplaceSongVideoBody,
+  ReplaceSongVideoResultSchema,
+  type ReplaceSongVideoResult,
 } from "./internal/endpoints";
 export {
   ImportFileSchema,

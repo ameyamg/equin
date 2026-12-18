@@ -1,0 +1,15 @@
+// @hash 6ec84829688d
+{
+  // The matches in their rank order (best first): one list, no sort of its own.
+  "views": [
+    {
+      "id": "matches",
+      "name": "Matches",
+      "icon": "list",
+      "view": { "type": "list" }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

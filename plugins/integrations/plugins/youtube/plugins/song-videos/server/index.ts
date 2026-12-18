@@ -4,7 +4,11 @@ import type { ServerPluginDefinition } from "@plugins/framework/plugins/server-c
 // `findSongVideos`; a source contributes `SongVideos.Source`.
 export { SongVideos } from "./internal/source";
 export type { SongVideoSource } from "./internal/source";
-export { findSongVideos, SongVideoSourcesFailedError } from "./internal/find";
+export {
+  findSongVideos,
+  findSongVideosFrom,
+  SongVideoSourcesFailedError,
+} from "./internal/find";
 export type {
   FindOptions,
   SongVideosResult,

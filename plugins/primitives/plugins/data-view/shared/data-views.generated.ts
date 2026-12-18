@@ -104,6 +104,7 @@ export const dataViews: DataViewEntry[] = [
   { id: "jukebox.songs.view.recent", pluginId: "apps.jukebox.library" },
   { id: "jukebox.songs.view.stale", pluginId: "apps.jukebox.library" },
   { id: "jukebox.songs.view.twice", pluginId: "apps.jukebox.library" },
+  { id: "jukebox.video-matches", pluginId: "apps.jukebox.find-video" },
   { id: "mail.sorting-check", pluginId: "apps.mail.sorting.check" },
   { id: "mail.threads", pluginId: "apps.mail.threads" },
   { id: "menu-bar.apps", pluginId: "companions.menu-bar.app-grid" },
