@@ -64,7 +64,7 @@ describe("savedViewFilter", () => {
 
 describe("housekeeping views", () => {
   const ctx = { now: NOW, recentSince: null };
-  test("deleted from YouTube: a dead verdict", () => {
+  test("broken links: a dead verdict", () => {
     expect(savedViewFilter("dead", ctx)).toEqual({
       column: "videoStatus",
       op: "in",

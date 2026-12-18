@@ -400,11 +400,7 @@ function Housekeeping({ explore }: { explore: Explore }): ReactNode {
             count={h.notOnYouTube}
             label="not on YouTube"
           />
-          <ChoreTile
-            viewId="dead"
-            count={h.deleted}
-            label="deleted from YouTube"
-          />
+          <ChoreTile viewId="dead" count={h.deleted} label="broken links" />
         </Grid>
         {h.unchecked === 0 ? (
           <Text variant="caption" tone="muted">

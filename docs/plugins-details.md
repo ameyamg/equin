@@ -9323,7 +9323,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `snowSettingOf`
     - **`jukebox`** — Jukebox — a music listening library: songs (mostly YouTube links) organised by one nested tag tree and by artist, played through YouTube.
       - Plugins:
-        - **`explore`** — The Jukebox's Explore page and its sidebar entry: the library's numbers (songs, artists, the busiest year, the share that plays here); a genre × year heatmap of songs saved (one hue, darker for more; the oldest column '≤'13' holds everything saved before the bookmarks were imported in March 2013; a cell's tooltip names its count, a press shuffles that genre's songs of that year, a genre's name opens it); the most-saved artists as bars, each opening its artist; and housekeeping — songs saved twice, not on YouTube and deleted from YouTube, each opening its list, with the videos YouTube was not asked about yet and a button that checks them all in the background.
+        - **`explore`** — The Jukebox's Explore page and its sidebar entry: the library's numbers (songs, artists, the busiest year, the share that plays here); a genre × year heatmap of songs saved (one hue, darker for more; the oldest column '≤'13' holds everything saved before the bookmarks were imported in March 2013; a cell's tooltip names its count, a press shuffles that genre's songs of that year, a genre's name opens it); the most-saved artists as bars, each opening its artist; and housekeeping — songs saved twice, not on YouTube and broken links (a dead video), each opening its list, with the videos YouTube was not asked about yet and a button that checks them all in the background.
           - Web:
             - Slots: `jukebox-explore.actions`
             - Slot contributors: `jukebox-explore.actions` ← `primitives.pane`
@@ -9358,15 +9358,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
-        - **`find-video`** — Find a Jukebox song a new YouTube video when its own was removed: a removed song's Find video row action and the info card's Find a new video, and useFindVideo(songs) — the dialog (one song, or a list reviewed one by one: "N of M", Skip) with the song's YouTube matches searched live (thumbnail, length, title, channel with a check for the artist's own, views, Best match and short reasons), a pasted link instead, a preview playing the picked video beside the bookmark's own title, and Use this video — nothing changes before it — which gives the song the new video and keeps the old link in its history. Finding a Jukebox song a new video, server half: the jukebox_video_searches table (one row per search — its words and the song it judges matches against — with its state and ranked matches) and its live read, jukebox.video-search; searches answered more than 30 days ago are swept nightly.
+        - **`find-video`** — Find a Jukebox song a new YouTube video when its own was removed: a removed song's Find video row action, the info card's Find a new video and Broken links' header Find new videos (every song the view shows, in its order), and useFindVideo(songs) — the dialog (one song, or a list reviewed one by one: "N of M", Skip) with the song's YouTube matches searched live (thumbnail, length, title, channel with a check for the artist's own, views, Best match and short reasons), a pasted link instead, a preview playing the picked video beside the bookmark's own title, and Use this video — nothing changes before it — which gives the song the new video and keeps the old link in its history. Finding a Jukebox song a new video, server half: the jukebox_video_searches table (one row per search — its words and the song it judges matches against — with its state and ranked matches) and its live read, jukebox.video-search; searches answered more than 30 days ago are swept nightly.
           - Web:
             - Contributes:
               - `SongActions` "find-video" → `FindVideoAction`
               - `SongInfo.DeadActions` → `FindVideoInfoAction`
-            - Uses: 37 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/find-video/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/find-video/REFERENCE.md)
+              - `SavedViewActions` → `FindVideosViewAction`
+            - Uses: 39 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/find-video/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/find-video/REFERENCE.md)
               - `primitives/css/ui-kit` ×6
-              - `primitives/data-view` ×3
-              - `apps/jukebox/library` ×2
+              - `primitives/data-view` ×4
+              - `apps/jukebox/library` ×3
               - `integrations/youtube` ×2
               - `network/live/live-state` ×2
               - `apps/jukebox/library-core.useReplaceSongVideo`
@@ -9391,7 +9392,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/search.SearchInput`
               - `shell/notifications.useToast`
               - `ui/icons.Icon`
-            - Exports (types): `FindVideoSong`
+            - Exports (types):
+              - `FindVideoOptions`
+              - `FindVideoSong`
             - Exports (values): `useFindVideo`
           - Server:
             - Contributes: `resource.declare` "jukebox.video-search"
@@ -9490,7 +9493,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shell/notifications.useToast`
               - `tag-tree/picker.TagPickerPopover`
               - `ui/icons.Icon`
-        - **`library`** — The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then "N more artists" / "Show fewer"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube, Info (a card of what is known about the song: its bookmark title, link with Copy, when it was saved, its tags, its listens, and whether its YouTube video plays — the player's and oEmbed's dated evidence, a removed video said so, with what the SongInfo.DeadActions slot offers — find-video's Find a new video —; a replaced video says when, its old link kept as "Was …"); a group header's Play plays the whole group read from the server.
+        - **`library`** — The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then "N more artists" / "Show fewer"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube, Broken links (every song whose video is dead) — each a sidebar entry (and a housekeeping view opened from Explore: Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows, and what the SavedViewActions slot adds to its header (find-video's Find new videos on Broken links). A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube, Info (a card of what is known about the song: its bookmark title, link with Copy, when it was saved, its tags, its listens, and whether its YouTube video plays — the player's and oEmbed's dated evidence, a removed video said so, with what the SongInfo.DeadActions slot offers — find-video's Find a new video —; a replaced video says when, its old link kept as "Was …"); a group header's Play plays the whole group read from the server.
           - Web:
             - Slots:
               - `jukebox-songs.actions`
@@ -9499,6 +9502,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `savedViewPane.Actions`
               - `SongActions`
               - `SongInfo.DeadActions`
+              - `SavedViewActions`
             - Slot contributors:
               - `jukebox-songs.actions` ← `primitives.pane`
               - `jukebox-tag.actions` ← `primitives.pane`
@@ -9507,27 +9511,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SongActions` ← `apps.jukebox.find-video`
               - `SongActions` ← `apps.jukebox.library`
               - `SongInfo.DeadActions` ← `apps.jukebox.find-video`
-            - Contributes:
+              - `SavedViewActions` ← `apps.jukebox.find-video`
+            - Contributes: 21 contributions — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
+              - `JukeboxShell.Sidebar` ×10
+              - `SongActions` ×6
+              - `Pane.Register` ×4
               - `FieldPresentation.Register` "entity:jukebox_songs"
-              - `Pane.Register` "jukebox-artist"
-              - `Pane.Register` "jukebox-songs"
-              - `Pane.Register` "jukebox-tag"
-              - `Pane.Register` "jukebox-view"
-              - `JukeboxShell.Sidebar` "This month, years ago"
-              - `JukeboxShell.Sidebar` "Forgotten gems"
-              - `JukeboxShell.Sidebar` "Recently saved"
-              - `JukeboxShell.Sidebar` "Not on YouTube"
-              - `JukeboxShell.Sidebar` "Most played"
-              - `JukeboxShell.Sidebar` "Not played in a while"
-              - `JukeboxShell.Sidebar` "Never played"
-              - `JukeboxShell.Sidebar` "All songs"
-              - `JukeboxShell.Sidebar` "Tags" → `TagTreeRegion`
-              - `SongActions` "play" → `PlaySongAction`
-              - `SongActions` "play-next" → `PlayNextAction`
-              - `SongActions` "add-to-queue" → `AddToQueueAction`
-              - `SongActions` "go-to-artist" → `GoToArtistAction`
-              - `SongActions` "open-source" → `OpenSourceAction`
-              - `SongActions` "info" → `SongInfoAction`
             - Uses: 66 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
               - `primitives/data-view` ×12
               - `network/live/live-state` ×7
@@ -9562,9 +9551,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/relative-time.RelativeTime`
               - `primitives/slot-render.defineRenderSlot`
               - `ui/icons.Icon`
-            - Exports (types): `PlayRequest`
+            - Exports (types):
+              - `PlayRequest`
+              - `SavedViewActionProps`
             - Exports (values):
               - `Mosaic`
+              - `SavedViewActions`
               - `savedViewPane`
               - `SongActions`
               - `SongInfo`
@@ -9587,7 +9579,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/jukebox/find-video`
               - `apps/jukebox/inbox`
               - `apps/jukebox/listen`
-        - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add — by link alone too —, edit, delete, file the inbox's suggested songs, sweep the videos not checked yet). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the jukebox_video_saves rollup (per video, how many songs link to it — the songs window's saves), the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus, and read per video as jukebox.video-facts — each source's evidence with its date and the video's name, for a song's info card); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs — all, a tag, an artist, a saved view or the inbox — one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play); a song added by its link alone is titled from it (a YouTube video's own title through oEmbed); the inbox's suggestions (jukebox.inbox-suggestions: each inbox song's likely known artist — its own, or one named in its title) and POST /api/jukebox/inbox/file-suggested, which files every suggested song under its artist in one write; Explore's numbers (jukebox.explore: totals, songs per year and per genre × year, the most-saved artists, and the housekeeping counts — saved twice, not on YouTube, deleted from YouTube, videos not checked yet) the listens log jukebox_listens (POST /api/jukebox/songs/:id/listens — a play or a skip, written by the player) and its per-song rollup jukebox_song_listens (plays, skips, last played — the songs window's playCount, skipCount, lastPlayedAt), and the jukebox.videos.sweep job (POST /api/jukebox/videos/sweep) that asks oEmbed about every video not checked yet, 8 in flight.
+        - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add — by link alone too —, edit, delete, file the inbox's suggested songs, sweep the videos not checked yet). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the jukebox_video_saves rollup (per video, how many songs link to it — the songs window's saves), the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus, and read per video as jukebox.video-facts — each source's evidence with its date and the video's name, for a song's info card); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs — all, a tag, an artist, a saved view or the inbox — one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play); a song added by its link alone is titled from it (a YouTube video's own title through oEmbed); the inbox's suggestions (jukebox.inbox-suggestions: each inbox song's likely known artist — its own, or one named in its title) and POST /api/jukebox/inbox/file-suggested, which files every suggested song under its artist in one write; Explore's numbers (jukebox.explore: totals, songs per year and per genre × year, the most-saved artists, and the housekeeping counts — saved twice, not on YouTube, broken links (a dead video), videos not checked yet) the listens log jukebox_listens (POST /api/jukebox/songs/:id/listens — a play or a skip, written by the player) and its per-song rollup jukebox_song_listens (plays, skips, last played — the songs window's playCount, skipCount, lastPlayedAt), and the jukebox.videos.sweep job (POST /api/jukebox/videos/sweep) that asks oEmbed about every video not checked yet, 8 in flight.
           - Web:
             - Contributes:
               - `IdKinds.Kind` "jart"
@@ -54762,8 +54754,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Types: `ChangeFeedLayerOptions`, `TestChangeFeedListenerOptions`
         - **`filter`** — The filter language's SQL half: renderOpSql renders one op's dialect-free template over a rendered target (operands as params cast to the domain's SQL type, lists as ONE array param), and filterSql compiles a whole and/or Filter tree over a column → rendered-SQL target map.
           - Cross-plugin:
-            - Imported by: 26 plugins — full list in [`plugins/network/plugins/live/plugins/filter/REFERENCE.md`](../plugins/network/plugins/live/plugins/filter/REFERENCE.md)
-              - `apps` ×12
+            - Imported by: 27 plugins — full list in [`plugins/network/plugins/live/plugins/filter/REFERENCE.md`](../plugins/network/plugins/live/plugins/filter/REFERENCE.md)
+              - `apps` ×13
               - `fields` ×7
               - `tasks` ×2
               - `infra/jobs`
@@ -73352,8 +73344,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 361 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×361
+    - Contributes: 362 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×362
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -73379,8 +73371,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 360 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×360
+    - Contributes: 361 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×361
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:

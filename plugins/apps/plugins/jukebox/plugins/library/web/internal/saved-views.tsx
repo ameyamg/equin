@@ -136,6 +136,7 @@ function SavedViewSongs({
         <SavedViewHeader
           view={view}
           now={ctx.now}
+          where={where}
           songs={foldResource(count, {
             loading: () => undefined,
             error: () => undefined,

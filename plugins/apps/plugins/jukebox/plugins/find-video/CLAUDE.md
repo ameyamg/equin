@@ -3,12 +3,13 @@
 Give a Jukebox song a new YouTube video when its own was removed
 (`jukebox_videos.status` says so: the row is dimmed, the queue skips it).
 Design: prototype `proto-1792801597-cohp0r`, scenes `#replace`,
-`#replace-pick`, `#replaced`.
+`#replace-pick`, `#replaced`, `#broken`, `#broken-review`.
 
 ```tsx
 const findVideo = useFindVideo();
 findVideo([song]);            // one removed song (the row's Find video, the info card's Find a new video)
-findVideo(brokenSongs);       // reviewed one by one: "2 of 5", Skip, next after Use
+findVideo(brokenSongs, { onReviewed }); // reviewed one by one: "2 of 5", Skip, next after Use;
+                                        // onReviewed once walked to its end (not on a close)
 ```
 
 - **Where matches come from.** `POST /api/jukebox/video-search` (machine:
@@ -37,6 +38,15 @@ findVideo(brokenSongs);       // reviewed one by one: "2 of 5", Skip, next after
   song already links to is refused (`already-saved`), shown in the footer.
 - **Row action.** `Find video` in the song view's `SongActions`, only on a
   removed song; library's Go to artist and Open on YouTube step aside there.
+- **Broken links.** library-core's `dead` saved view (its `holds: "dead-videos"`) is
+  the sidebar's Broken links; its header's `SavedViewActions` gets
+  `Find new videos` (in place of Play / Shuffle, absent while empty): the
+  dialog over the songs the view shows — its filters, search and order, at
+  most 500 at a time, read live while the header is shown. Walked to its end,
+  the toast says "Every broken link reviewed" — or how many were, when the
+  view was narrowed or held more than 500. An order the songs window cannot
+  sort by leaves the button disabled, saying so. A song given a video leaves
+  the view (the filter is the live verdict).
 - **Info card.** `Find a new video` in library's `SongInfo.DeadActions` slot,
   at the end of the card's dead-video notice. After a replace the card shows
   "Video replaced …" and the old link as "Was …" (library reads
@@ -49,15 +59,16 @@ over the thumbnail (it is the row's trailing cell).
 
 ## Plugin reference
 
-- Description: Find a Jukebox song a new YouTube video when its own was removed: a removed song's Find video row action and the info card's Find a new video, and useFindVideo(songs) — the dialog (one song, or a list reviewed one by one: "N of M", Skip) with the song's YouTube matches searched live (thumbnail, length, title, channel with a check for the artist's own, views, Best match and short reasons), a pasted link instead, a preview playing the picked video beside the bookmark's own title, and Use this video — nothing changes before it — which gives the song the new video and keeps the old link in its history. Finding a Jukebox song a new video, server half: the jukebox_video_searches table (one row per search — its words and the song it judges matches against — with its state and ranked matches) and its live read, jukebox.video-search; searches answered more than 30 days ago are swept nightly.
+- Description: Find a Jukebox song a new YouTube video when its own was removed: a removed song's Find video row action, the info card's Find a new video and Broken links' header Find new videos (every song the view shows, in its order), and useFindVideo(songs) — the dialog (one song, or a list reviewed one by one: "N of M", Skip) with the song's YouTube matches searched live (thumbnail, length, title, channel with a check for the artist's own, views, Best match and short reasons), a pasted link instead, a preview playing the picked video beside the bookmark's own title, and Use this video — nothing changes before it — which gives the song the new video and keeps the old link in its history. Finding a Jukebox song a new video, server half: the jukebox_video_searches table (one row per search — its words and the song it judges matches against — with its state and ranked matches) and its live read, jukebox.video-search; searches answered more than 30 days ago are swept nightly.
 - Web:
   - Contributes:
     - `SongActions` "find-video" → `FindVideoAction`
     - `SongInfo.DeadActions` → `FindVideoInfoAction`
-  - Uses: 37 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `SavedViewActions` → `FindVideosViewAction`
+  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×6
-    - `primitives/data-view` ×3
-    - `apps/jukebox/library` ×2
+    - `primitives/data-view` ×4
+    - `apps/jukebox/library` ×3
     - `integrations/youtube` ×2
     - `network/live/live-state` ×2
     - `apps/jukebox/library-core.useReplaceSongVideo`
@@ -82,7 +93,9 @@ over the thumbnail (it is the row's trailing cell).
     - `primitives/search.SearchInput`
     - `shell/notifications.useToast`
     - `ui/icons.Icon`
-  - Exports (types): `FindVideoSong`
+  - Exports (types):
+    - `FindVideoOptions`
+    - `FindVideoSong`
   - Exports (values): `useFindVideo`
 - Server:
   - Contributes: `resource.declare` "jukebox.video-search"

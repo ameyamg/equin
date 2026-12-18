@@ -332,7 +332,8 @@ function PlayGroupAction({
         });
   const label = typeof section.label === "string" ? section.label : name;
   // A view none of whose songs plays (Not on YouTube, Deleted) offers no play.
-  const playable = scope.kind !== "view" || SAVED_VIEWS[scope.viewId].plays;
+  const playable =
+    scope.kind !== "view" || SAVED_VIEWS[scope.viewId].holds === "playable";
   const onPlay = useCallback(() => {
     if (group === null) return;
     return play({

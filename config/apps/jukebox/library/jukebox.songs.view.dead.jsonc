@@ -1,6 +1,7 @@
 // @hash 6ec84829688d
-// One list and one gallery of the songs whose video was deleted from
-// YouTube: grouped by artist (to find each one again), newest first.
+// Broken links — one list and one gallery of the songs whose video is dead
+// (removed from YouTube, or closed to other sites): grouped by genre, as the
+// prototype's #broken scene, newest first.
 {
   "views": [
     {
@@ -16,7 +17,7 @@
           { "id": "addedAt" }
         ],
         "sort": [{ "fieldId": "addedAt", "direction": "desc" }],
-        "groupBy": { "fieldId": "artist", "groupingId": "value" }
+        "groupBy": { "fieldId": "genre", "groupingId": "value" }
       }
     },
     {
@@ -27,7 +28,7 @@
         "type": "gallery",
         "properties": [{ "id": "title" }, { "id": "artist" }],
         "sort": [{ "fieldId": "addedAt", "direction": "desc" }],
-        "groupBy": { "fieldId": "artist", "groupingId": "value" }
+        "groupBy": { "fieldId": "genre", "groupingId": "value" }
       }
     }
   ],

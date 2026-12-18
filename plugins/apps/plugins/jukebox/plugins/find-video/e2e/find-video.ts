@@ -54,7 +54,7 @@ await withBrowser(async (h) => {
   );
   r.ok("the player's refusal is recorded", refused.ok, String(refused.status));
 
-  // The Deleted from YouTube view lists it once the refusal lands.
+  // The Broken links view lists it once the refusal lands.
   await page.reload();
   const row = page.locator(`[data-row-fold="${song.id}"]`);
   await row.getByText(song.title, { exact: true }).hover();

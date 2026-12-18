@@ -21,8 +21,10 @@ import type {
   LibraryShapeArtist,
   LibraryShapeTag,
   SavedView,
+  SongsWhere,
 } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import { usePlayScope } from "./play";
+import { SavedViewActions } from "./saved-view-slots";
 import { useSongScope, useViewPlaylistQuery } from "./song-scope";
 
 const shuffleIcon = symbol("shuffle");
@@ -263,14 +265,19 @@ export function ArtistHeader({
   );
 }
 
-/** A saved view's header: its mark, its title and what it holds, Play / Shuffle. */
+/**
+ * A saved view's header: its mark, its title and what it holds, Play /
+ * Shuffle (on a view that plays), then what `SavedViewActions` contributes.
+ */
 export function SavedViewHeader({
   view,
   now,
+  where,
   songs,
 }: {
   view: SavedView;
   now: number;
+  where: SongsWhere;
   /** How many songs it holds; undefined while counted. */
   songs: number | undefined;
 }): ReactNode {
@@ -293,7 +300,7 @@ export function SavedViewHeader({
       name={name}
       sub={view.note === undefined ? counted : `${counted} · ${view.note}`}
     >
-      {view.plays ? (
+      {view.holds === "playable" ? (
         <>
           <Button
             disabled={songs === 0}
@@ -314,6 +321,9 @@ export function SavedViewHeader({
           </Button>
         </>
       ) : null}
+      <SavedViewActions.Render>
+        {(item) => <item.component view={view} where={where} songs={songs} />}
+      </SavedViewActions.Render>
     </ScopeHeader>
   );
 }

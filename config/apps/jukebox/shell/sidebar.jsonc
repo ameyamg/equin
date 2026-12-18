@@ -1,4 +1,4 @@
-// @hash e9c7f1b61595
+// @hash 1189b2902b94
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -23,6 +23,7 @@
       "label": "Views",
       "collapsed": false,
       "items": [
+        "apps.jukebox.library:view-dead",
         "apps.jukebox.library:view-month",
         "apps.jukebox.library:view-forgotten",
         "apps.jukebox.library:view-recent",

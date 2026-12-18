@@ -66,11 +66,17 @@ export interface SavedView {
    */
   readonly listed: "sidebar" | "housekeeping";
   /**
-   * Whether any of its songs can play: false for a view of songs with no
-   * YouTube video, or a dead one — it offers no Play / Shuffle.
+   * What its songs are, for what its header offers:
+   * - `playable` — songs that play here: Play / Shuffle (and each row's Play);
+   * - `elsewhere` — songs with no YouTube video: nothing to play;
+   * - `dead-videos` — every song's video is dead (`isDeadVideo`): a list to
+   *   mend, offering what `SavedViewActions` contributes for it (find-video's
+   *   Find new videos) instead of Play / Shuffle.
    */
-  readonly plays: boolean;
+  readonly holds: SavedViewHolds;
 }
+
+export type SavedViewHolds = "playable" | "elsewhere" | "dead-videos";
 
 /** The app speaks English: a month's name, by its UTC index. */
 const MONTH_NAMES = [
@@ -97,7 +103,7 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     short: "This month, years ago",
     icon: symbol("history"),
     listed: "sidebar",
-    plays: true,
+    holds: "playable",
   },
   forgotten: {
     id: "forgotten",
@@ -106,7 +112,7 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     icon: symbol("auto-awesome"),
     note: `saved before ${FORGOTTEN_BEFORE_YEAR}`,
     listed: "sidebar",
-    plays: true,
+    holds: "playable",
   },
   recent: {
     id: "recent",
@@ -115,7 +121,7 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     icon: symbol("update"),
     note: `your last ${RECENTLY_SAVED_COUNT} saves`,
     listed: "sidebar",
-    plays: true,
+    holds: "playable",
   },
   elsewhere: {
     id: "elsewhere",
@@ -124,16 +130,16 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     icon: symbol("link"),
     note: "SoundCloud, Bandcamp, Dailymotion…",
     listed: "sidebar",
-    plays: false,
+    holds: "elsewhere",
   },
   dead: {
     id: "dead",
-    title: () => "Deleted from YouTube",
-    short: "Deleted from YouTube",
-    icon: symbol("videocam-off"),
-    note: "removed, private or closed to other sites",
-    listed: "housekeeping",
-    plays: false,
+    title: () => "Broken links",
+    short: "Broken links",
+    icon: symbol("link-off"),
+    note: "removed from YouTube, or closed to other sites",
+    listed: "sidebar",
+    holds: "dead-videos",
   },
   twice: {
     id: "twice",
@@ -142,7 +148,7 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     icon: symbol("content-copy"),
     note: "songs linking to the same YouTube video",
     listed: "housekeeping",
-    plays: true,
+    holds: "playable",
   },
   most: {
     id: "most",
@@ -151,7 +157,7 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     icon: symbol("trending-up"),
     note: "the songs you play most, played here",
     listed: "sidebar",
-    plays: true,
+    holds: "playable",
   },
   stale: {
     id: "stale",
@@ -160,7 +166,7 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     icon: symbol("hourglass-bottom"),
     note: `played before, not in the last ${STALE_AFTER_DAYS} days`,
     listed: "sidebar",
-    plays: true,
+    holds: "playable",
   },
   never: {
     id: "never",
@@ -169,7 +175,7 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     icon: symbol("explore"),
     note: "not played here yet",
     listed: "sidebar",
-    plays: true,
+    holds: "playable",
   },
 };
 

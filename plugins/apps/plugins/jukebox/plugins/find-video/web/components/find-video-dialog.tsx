@@ -204,13 +204,17 @@ function toRow(m: VideoMatch, i: number): VideoMatchRow {
  * Find new videos for `songs`, one at a time: each removed song's YouTube
  * matches, previewed, and swapped in only once the user confirms. With more
  * than one song the header counts them ("2 of 5"), Skip goes to the next, and
- * using a video goes on to the next too; the last one closes the dialog.
+ * using a video goes on to the next too; the last one closes the dialog
+ * (after `onReviewed`: the caller says what was reviewed).
  */
 export function FindVideoDialog({
   songs,
+  onReviewed,
   onClose,
 }: {
   songs: readonly FindVideoSong[];
+  /** The list was walked to its end (its last song used or skipped) — not closed half-way. */
+  onReviewed?: () => void;
   onClose: () => void;
 }): ReactNode {
   const [at, setAt] = useState(0);
@@ -219,8 +223,12 @@ export function FindVideoDialog({
     throw new Error(`FindVideoDialog: no song at ${at} of ${songs.length}`);
   }
   const next = () => {
-    if (at + 1 < songs.length) setAt(at + 1);
-    else onClose();
+    if (at + 1 < songs.length) {
+      setAt(at + 1);
+      return;
+    }
+    onReviewed?.();
+    onClose();
   };
   return (
     <FindVideoStep

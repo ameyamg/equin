@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: The Jukebox's Explore page and its sidebar entry: the library's numbers (songs, artists, the busiest year, the share that plays here); a genre × year heatmap of songs saved (one hue, darker for more; the oldest column '≤'13' holds everything saved before the bookmarks were imported in March 2013; a cell's tooltip names its count, a press shuffles that genre's songs of that year, a genre's name opens it); the most-saved artists as bars, each opening its artist; and housekeeping — songs saved twice, not on YouTube and deleted from YouTube, each opening its list, with the videos YouTube was not asked about yet and a button that checks them all in the background.
+- Description: The Jukebox's Explore page and its sidebar entry: the library's numbers (songs, artists, the busiest year, the share that plays here); a genre × year heatmap of songs saved (one hue, darker for more; the oldest column '≤'13' holds everything saved before the bookmarks were imported in March 2013; a cell's tooltip names its count, a press shuffles that genre's songs of that year, a genre's name opens it); the most-saved artists as bars, each opening its artist; and housekeeping — songs saved twice, not on YouTube and broken links (a dead video), each opening its list, with the videos YouTube was not asked about yet and a button that checks them all in the background.
 - Web:
   - Slots: `jukebox-explore.actions`
   - Slot contributors: `jukebox-explore.actions` ← `primitives.pane`
