@@ -578,6 +578,32 @@ data (Home, Pages, Files, Events, Flashcards, Isle, Keyboard Party, Browser,
 Plugin Studio, Projects, Deploy, the two panels). Files by hand: a long
 folder wheeled to 1500 px, reloaded at 1500.
 
+### P3b: the agent manager
+
+`<OwnScrollersBelow>` around `AgentManagerLayout`: every column it draws
+(conversations, review, tasks, decisions, stats, the welcome pane) is owned.
+`scroller-sweep.ts --strict 1 --drive 1`: every app root's vertical scrollers
+owned or declared. In a browser on this build: the Tasks list (wheeled to
+1200 px, a group folded — the chevron still on every frame — reloaded at
+1200), a task's detail (the Prompt card folded, its header still on every
+frame), a 7000 px conversation (owned follower; parked at 4812 and reloaded
+at 4812), the review pane (owned; its one-file diff does not overflow).
+
+Owner bug found by the review: the room marker took a bottom margin from a
+sibling-margin class on its scroller (`space-y-px` on the dependencies list),
+room in the flow pushing the rows down 1 px. The marker's bottom margin is
+now always written (0, or the flex gap taken back), tested in
+`scroll-owner.test.tsx`.
+
+Measured (`owner-profile.ts --stage transcript`, 2x, a loaded host): a
+follower inside an owned box that never scrolls (the conversation pane's
+`Part.Pane` around the transcript; the exhibit stage around the exhibit) —
+both owners' reconciles together ~0.16 ms a frame, the follower's wiring
+~0.23 ms, against ~7.3 ms busy (React ~5.4 ms). The outer owner reconciles
+on every streamed mutation though it cannot scroll: a cost to drop at stage 3
+when every pane body is owned (skip the look while the scroller has no
+overflow and sits at 0).
+
 ## Risks
 
 - **A missed trigger is silent drift.** Why phase 1 keeps the browser's

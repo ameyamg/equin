@@ -13,6 +13,7 @@
     - `apps-core.Apps`
     - `layouts/miller.MillerColumns`
     - `primitives/app-shell.AppShellLayout`
+    - `primitives/css/scroll.OwnScrollersBelow`
     - `shell.Shell`
     - `ui/logo.Logo`
     - `ui/theme-engine.ThemeEngine`

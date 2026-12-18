@@ -1,5 +1,6 @@
 import { MillerColumns } from "@plugins/layouts/plugins/miller/web";
 import { AppShellLayout } from "@plugins/primitives/plugins/app-shell/web";
+import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { Shell } from "@plugins/shell/web";
 import { AGENT_MANAGER_READY_ATTR } from "../../core";
 
@@ -13,10 +14,12 @@ import { AGENT_MANAGER_READY_ATTR } from "../../core";
  */
 export function AgentManagerLayout() {
   return (
-    <AppShellLayout sidebarSlot={Shell.Sidebar}>
-      <div className="h-full min-h-0" {...{ [AGENT_MANAGER_READY_ATTR]: "" }}>
-        <MillerColumns />
-      </div>
-    </AppShellLayout>
+    <OwnScrollersBelow>
+      <AppShellLayout sidebarSlot={Shell.Sidebar}>
+        <div className="h-full min-h-0" {...{ [AGENT_MANAGER_READY_ATTR]: "" }}>
+          <MillerColumns />
+        </div>
+      </AppShellLayout>
+    </OwnScrollersBelow>
   );
 }

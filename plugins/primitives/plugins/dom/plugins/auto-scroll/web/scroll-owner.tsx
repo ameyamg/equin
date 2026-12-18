@@ -613,7 +613,11 @@ class Owner implements ScrollOwner {
       this.syncAnchoring();
       this.queue();
       // In a flex scroller the marker's bottom margin takes back the gap.
-      this.marker.style.marginBottom = gap === 0 ? "" : `${-gap}px`;
+      // Written even at 0: a sibling-margin class on the scroller
+      // (`space-y-*`: a bottom margin on every child but the last) would
+      // give the marker one, and with it room in the flow — the content
+      // below it pushed down by that margin.
+      this.marker.style.marginBottom = `${-gap}px`;
     };
   }
 

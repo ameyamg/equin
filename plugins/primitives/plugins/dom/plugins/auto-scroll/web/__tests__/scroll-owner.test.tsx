@@ -130,6 +130,27 @@ describe("the scroll owner", () => {
     root = createRoot(scroller);
   });
 
+  it("the marker takes no room in the flow: its bottom margin is written, so no sibling-margin class (space-y-*) gives it one", async () => {
+    renderRows();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const marker = scroller.querySelector<HTMLElement>("[data-scroll-room]")!;
+    expect(marker.style.marginBottom).toBe("0px");
+  });
+
+  it("in a flex column, the marker's bottom margin takes back the row gap", async () => {
+    scroller.style.display = "flex";
+    scroller.style.flexDirection = "column";
+    scroller.style.rowGap = "8px";
+    renderRows();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const marker = scroller.querySelector<HTMLElement>("[data-scroll-room]")!;
+    expect(marker.style.marginBottom).toBe("-8px");
+  });
+
   it("keeps a pressed row where it is when content grows above it", async () => {
     top = 300;
     renderRows();
