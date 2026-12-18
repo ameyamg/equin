@@ -23071,13 +23071,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/switch.SwitchIndicator`
               - `primitives/css/text.Text`
               - `primitives/css/yield.yieldClass`
-        - **`recorder`** — The browser extension's tab recorder, in the panel: the Record section (BrowserExtension.Section 'record', after Wish) — the 'Record this tab' row with the size dropdown (each preset named by the page size it lays the tab out at — 1280 × 720, 1920 × 1080, 2560 × 1440, 540 × 960, As is — with 720p… and the video size on this display beneath, the video always every physical pixel of the page; one this tab cannot record now stays choosable with a Too big / Zoomed badge) and its Apply button (size the window to the chosen preset now, without recording), the tab audio / mic / clicks / countdown toggles and the round Record button (⌥⇧R); the live recording card (timer, Discard, Pause, Stop); and the last recording saved, with Show in Files and Delete (to the Trash) on hover — or, when an upload stopped it, what was uploaded saved and the failure said. The relay page the extension's offscreen recorder frames to upload a recording as the owner (resending a request equin did not answer — a backend switch on redeploy — and waiting on the save job's outcome for a finish) (its own unlisted app at /home/browser-extension-recorder). Registers the Recordings folder setting. The tab recorder, every host's half: registers the Recordings folder setting (Settings → Config), which the machine half writes recordings into, and owns the recorder_saves table (each recording's save outcome, by id — kept a week).
+        - **`recorder`** — The browser extension's tab recorder, in the panel: the Record section (BrowserExtension.Section 'record', after Wish) — the 'Record this tab' row with the size dropdown (each preset named by the page size it lays the tab out at — 1280 × 720, 1920 × 1080, 2560 × 1440, 540 × 960, As is — with 720p… and the video size on this display beneath, the video always every physical pixel of the page; one this tab cannot record now stays choosable with a Too big / Zoomed badge) and its Apply button (size the window to the chosen preset now, without recording), the tab audio / mic / clicks / countdown toggles and the round Record button (⌥⇧R); the live recording card (timer, Discard, Pause, Stop); and the last recording saved, with Show in Files, Copy path and Delete (to the Trash) on hover — or, when an upload stopped it, what was uploaded saved and the failure said. The relay page the extension's offscreen recorder frames to upload a recording as the owner (resending a request equin did not answer — a backend switch on redeploy — and waiting on the save job's outcome for a finish) (its own unlisted app at /home/browser-extension-recorder). Registers the Recordings folder setting. The tab recorder, every host's half: registers the Recordings folder setting (Settings → Config), which the machine half writes recordings into, and owns the recorder_saves table (each recording's save outcome, by id — kept a week).
           - Web:
             - Contributes:
               - `ConfigV2.WebRegister` "recorder"
               - `BrowserExtension.Section` "Record" → `RecordSection`
               - `Apps.App` "Recorder relay" → `RecorderRelayPage`
-            - Uses: 33 symbols — full list in [`plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md`](../plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md)
+            - Uses: 34 symbols — full list in [`plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md`](../plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md)
               - `primitives/css/ui-kit` ×6
               - `companions/browser-extension` ×4
               - `infra/endpoints` ×3
@@ -23086,6 +23086,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/file-explorer/browser.useOpenInFiles`
               - `config_v2.ConfigV2`
               - `network/live.useLive`
+              - `primitives/copy-to-clipboard.useCopyToClipboard`
               - `primitives/css/center.Center`
               - `primitives/css/halo.Halo`
               - `primitives/css/line.Line`
@@ -62410,17 +62411,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CopyButton`
           - `useCopyToClipboard`
       - Cross-plugin:
-        - Imported by: 47 plugins — full list in [`plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md`](../plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md)
+        - Imported by: 48 plugins — full list in [`plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md`](../plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md)
           - `apps` ×16
           - `primitives` ×7
           - `conversations` ×6
           - `page` ×4
           - `debug` ×3
           - `infra` ×3
+          - `companions` ×2
           - `review` ×2
           - `build/build-logs`
           - `code-explorer/commit-detail`
-          - `companions/browser-extension/accounts-row`
           - `fields/identifier/table`
           - `plugin-meta/exhibits`
           - `tasks/worktree-identity`

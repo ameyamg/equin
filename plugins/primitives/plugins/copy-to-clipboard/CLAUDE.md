@@ -14,17 +14,17 @@
     - `CopyButton`
     - `useCopyToClipboard`
 - Cross-plugin:
-  - Imported by: 47 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 48 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×16
     - `primitives` ×7
     - `conversations` ×6
     - `page` ×4
     - `debug` ×3
     - `infra` ×3
+    - `companions` ×2
     - `review` ×2
     - `build/build-logs`
     - `code-explorer/commit-detail`
-    - `companions/browser-extension/accounts-row`
     - `fields/identifier/table`
     - `plugin-meta/exhibits`
     - `tasks/worktree-identity`

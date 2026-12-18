@@ -98,6 +98,9 @@ const origin = meta("equin-origin");
 // popup hidden (measured: e2e/cold-open.ts, visible at the frame's load).
 const frame = document.createElement("iframe");
 frame.title = "equin";
+// The panel is another origin than the popup: the clipboard is the popup's to
+// delegate (Permissions Policy), or the panel's Copy buttons are refused.
+frame.allow = "clipboard-write";
 document.body.append(frame);
 tracePopupLifecycle(frame);
 const framePanel = (): void => {

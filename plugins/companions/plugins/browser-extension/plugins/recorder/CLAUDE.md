@@ -14,8 +14,9 @@ prototype `proto-1794537939-tuvpg1` ("Record").
   worker's `recorder.apply-size`: sizes the window to the preset's page now,
   no recording, nothing restored), the four toggles, the
   round Record button), the recording card, the saved row (Show in Files opens
-  the explorer's own route on the file; Delete is the explorer's
-  `computerFileTrash`). The section's geometry is `web/internal/record.css`,
+  the explorer's own route on the file; Copy path copies its full path —
+  the popup delegates `clipboard-write` to the panel's frame; Delete is the
+  explorer's `computerFileTrash`). The section's geometry is `web/internal/record.css`,
   the prototype's numbers on theme tokens. And the **relay page**
   (`recorderRelayApp`, `/home/browser-extension-recorder`): framed by the
   offscreen document, it posts each chunk to the endpoints below, same-origin.
@@ -81,13 +82,13 @@ prototype `proto-1794537939-tuvpg1` ("Record").
 
 ## Plugin reference
 
-- Description: The browser extension's tab recorder, in the panel: the Record section (BrowserExtension.Section 'record', after Wish) — the 'Record this tab' row with the size dropdown (each preset named by the page size it lays the tab out at — 1280 × 720, 1920 × 1080, 2560 × 1440, 540 × 960, As is — with 720p… and the video size on this display beneath, the video always every physical pixel of the page; one this tab cannot record now stays choosable with a Too big / Zoomed badge) and its Apply button (size the window to the chosen preset now, without recording), the tab audio / mic / clicks / countdown toggles and the round Record button (⌥⇧R); the live recording card (timer, Discard, Pause, Stop); and the last recording saved, with Show in Files and Delete (to the Trash) on hover — or, when an upload stopped it, what was uploaded saved and the failure said. The relay page the extension's offscreen recorder frames to upload a recording as the owner (resending a request equin did not answer — a backend switch on redeploy — and waiting on the save job's outcome for a finish) (its own unlisted app at /home/browser-extension-recorder). Registers the Recordings folder setting. The tab recorder, every host's half: registers the Recordings folder setting (Settings → Config), which the machine half writes recordings into, and owns the recorder_saves table (each recording's save outcome, by id — kept a week).
+- Description: The browser extension's tab recorder, in the panel: the Record section (BrowserExtension.Section 'record', after Wish) — the 'Record this tab' row with the size dropdown (each preset named by the page size it lays the tab out at — 1280 × 720, 1920 × 1080, 2560 × 1440, 540 × 960, As is — with 720p… and the video size on this display beneath, the video always every physical pixel of the page; one this tab cannot record now stays choosable with a Too big / Zoomed badge) and its Apply button (size the window to the chosen preset now, without recording), the tab audio / mic / clicks / countdown toggles and the round Record button (⌥⇧R); the live recording card (timer, Discard, Pause, Stop); and the last recording saved, with Show in Files, Copy path and Delete (to the Trash) on hover — or, when an upload stopped it, what was uploaded saved and the failure said. The relay page the extension's offscreen recorder frames to upload a recording as the owner (resending a request equin did not answer — a backend switch on redeploy — and waiting on the save job's outcome for a finish) (its own unlisted app at /home/browser-extension-recorder). Registers the Recordings folder setting. The tab recorder, every host's half: registers the Recordings folder setting (Settings → Config), which the machine half writes recordings into, and owns the recorder_saves table (each recording's save outcome, by id — kept a week).
 - Web:
   - Contributes:
     - `ConfigV2.WebRegister` "recorder"
     - `BrowserExtension.Section` "Record" → `RecordSection`
     - `Apps.App` "Recorder relay" → `RecorderRelayPage`
-  - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×6
     - `companions/browser-extension` ×4
     - `infra/endpoints` ×3
@@ -96,6 +97,7 @@ prototype `proto-1794537939-tuvpg1` ("Record").
     - `apps/file-explorer/browser.useOpenInFiles`
     - `config_v2.ConfigV2`
     - `network/live.useLive`
+    - `primitives/copy-to-clipboard.useCopyToClipboard`
     - `primitives/css/center.Center`
     - `primitives/css/halo.Halo`
     - `primitives/css/line.Line`

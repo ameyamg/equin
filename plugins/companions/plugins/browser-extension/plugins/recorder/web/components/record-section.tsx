@@ -31,6 +31,7 @@ import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Spinner } from "@plugins/primitives/plugins/css/plugins/spinner/web";
 import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
+import { useCopyToClipboard } from "@plugins/primitives/plugins/copy-to-clipboard/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { symbol, type SymbolRef } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
@@ -59,6 +60,8 @@ const icons = {
   resume: symbol("play-arrow"),
   stop: symbol("stop"),
   reveal: symbol("folder-open"),
+  copyPath: symbol("content-copy"),
+  copied: symbol("check"),
   trash: symbol("delete"),
   error: symbol("error"),
 };
@@ -68,7 +71,7 @@ const icons = {
  * prototype's "Record this tab" row — the size dropdown, the tab audio / mic /
  * clicks / countdown toggles and the round Record button (⌥⇧R) —, the live
  * recording card while one runs (timer, Discard, Pause, Stop), and the last
- * recording saved (Show in Files, Delete). Absent on a shell from before the
+ * recording saved (Show in Files, Copy path, Delete). Absent on a shell from before the
  * recorder.
  */
 export function RecordSection() {
@@ -508,6 +511,7 @@ function SavedRow({
   run: Run;
 }) {
   const actions = useSavedActions(host, recording, onForget);
+  const { copy, copied } = useCopyToClipboard(recording.path);
   const duration = clock(recording.durationMs);
   return (
     <div className="rec-fresh">
@@ -533,6 +537,12 @@ function SavedRow({
               icon={icons.reveal}
               label="Show in Files"
               onClick={() => run(actions.reveal)}
+            />
+            <IconButton
+              icon={copied ? icons.copied : icons.copyPath}
+              label="Copy path"
+              tooltip={copied ? "Copied" : "Copy path"}
+              onClick={copy}
             />
             <IconButton
               icon={icons.trash}
