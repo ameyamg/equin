@@ -93,9 +93,8 @@ import {
 import { useMasonryLayout } from "../internal/use-masonry-layout";
 import { useMasonryWindow } from "../internal/use-masonry-window";
 import {
-  createAnchorKeeper,
+  createGestureMark,
   useZoomGestures,
-  type ZoomAnchor,
 } from "../internal/use-zoom-gestures";
 import { MasonryTile } from "./masonry-tile";
 
@@ -210,21 +209,19 @@ export function MasonryView(props: DataViewRenderProps<unknown>): ReactNode {
     setLiveZoom(keep, z, (saved) => updateViewOptions({ zoom: saved })),
   );
   const rootRef = useRef<HTMLDivElement>(null);
-  const [anchor] = useState(createAnchorKeeper);
-  useZoomGestures(rootRef, zoom, setZoom, anchor);
+  const [gesture] = useState(createGestureMark);
+  useZoomGestures(rootRef, zoom, setZoom, gesture);
   // A zoom set from elsewhere (the Thumbnail size slider) keeps the tile at
   // the top of the screen where it is; a gesture has set its own anchor.
   useEffect(
     () =>
       subscribeLiveZoom(keep, () => {
         // A save hands the value back to the config: nothing moved.
-        if (liveZoomOf(keep) === undefined || anchor.fresh()) return;
+        if (liveZoomOf(keep) === undefined || gesture.recent()) return;
         const top = topTileOf(rootRef.current);
-        if (!top) return;
-        anchor.set(top);
-        actOn(top.el);
+        if (top) actOn(top);
       }),
-    [keep, anchor],
+    [keep, gesture],
   );
   // A view leaving mid-gesture still saves where it was.
   useEffect(() => () => flushLiveZoom(keep), [keep]);
@@ -681,9 +678,7 @@ function readerLineOf(band: HTMLElement | null): number | null {
  * The tile at the top of the screen, as a zoom's anchor: the first tile
  * whose bottom is below the scroller's top edge.
  */
-function topTileOf(
-  root: HTMLElement | null,
-): (ZoomAnchor & { el: HTMLElement }) | null {
+function topTileOf(root: HTMLElement | null): HTMLElement | null {
   if (!root) return null;
   const scroller = findScrollParent(root);
   const edge =
@@ -691,23 +686,16 @@ function topTileOf(
     scroller === document.documentElement
       ? 0
       : scroller.getBoundingClientRect().top;
-  let best: (ZoomAnchor & { el: HTMLElement }) | null = null;
+  let best: { el: HTMLElement; top: number } | null = null;
   // Tiles only: a page placeholder carries a row key too, and is in no band.
   for (const el of root.querySelectorAll<HTMLElement>(
     "[data-row-key]:not([data-page-placeholder])",
   )) {
     const rect = el.getBoundingClientRect();
     if (rect.bottom <= edge) continue;
-    if (best === null || rect.top < best.clientTop) {
-      best = {
-        key: el.getAttribute("data-row-key")!,
-        clientTop: rect.top,
-        at: performance.now(),
-        el,
-      };
-    }
+    if (best === null || rect.top < best.top) best = { el, top: rect.top };
   }
-  return best;
+  return best?.el ?? null;
 }
 
 /** What a tile's frame shows: the row's cover, else its visual lead (the

@@ -9,44 +9,38 @@ import { actOn } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
  *  `exp(-deltaY × this)` (the image viewer's grid rate). */
 const WHEEL_RATE = 0.01;
 
-/** A tile kept where it is on screen across a zoom: its row key and the
- *  client y its top was at, and when that was taken. */
-export interface ZoomAnchor {
-  key: string;
-  clientTop: number;
-  at: number;
-}
-
-/** An anchor this old is no longer the gesture's (a layout change after it
- *  is someone else's). */
-const ANCHOR_TTL_MS = 300;
+/** A gesture's anchor this old is no longer the gesture's (a zoom after it
+ *  is someone else's: the slider's). */
+const GESTURE_TTL_MS = 300;
 
 /**
- * The tile a zoom keeps in place, shared by the gesture that sets it and the
- * bands that honour it after the re-layout. A mutable holder, not React
- * state: it is read and written only in event handlers and layout effects.
+ * Whether a zoom gesture handed its own tile to the scroll owner a moment
+ * ago (`actOn`), shared by the gesture and the view: a zoom arriving from
+ * elsewhere (the slider) then leaves that tile alone instead of handing over
+ * the top one. A mutable holder, not React state: read and written only in
+ * event handlers. Which tile, and where it was, is the owner's to keep.
  */
-export interface AnchorKeeper {
-  /** Record `anchor` as the zoom's (overwrites). */
-  set(anchor: ZoomAnchor): void;
-  /** The anchor, while it is fresh; a stale one is dropped and `null`. */
-  fresh(): ZoomAnchor | null;
-  /** A gesture still moving: its anchor stays fresh. */
-  touch(): void;
+export interface GestureMark {
+  /** The gesture handed a tile to the owner now. */
+  mark(): void;
+  /** A gesture marked within the last `GESTURE_TTL_MS`. */
+  recent(): boolean;
+  /** A gesture still moving: its mark stays recent (when it made one). */
+  refresh(): void;
 }
 
-export function createAnchorKeeper(): AnchorKeeper {
-  let held: ZoomAnchor | null = null;
+export function createGestureMark(): GestureMark {
+  let at: number | null = null;
   return {
-    set(anchor) {
-      held = anchor;
+    mark() {
+      at = performance.now();
     },
-    fresh() {
-      if (held && performance.now() - held.at > ANCHOR_TTL_MS) held = null;
-      return held;
+    recent() {
+      if (at !== null && performance.now() - at > GESTURE_TTL_MS) at = null;
+      return at !== null;
     },
-    touch() {
-      if (held) held = { ...held, at: performance.now() };
+    refresh() {
+      if (at !== null) at = performance.now();
     },
   };
 }
@@ -56,8 +50,8 @@ export function createAnchorKeeper(): AnchorKeeper {
  * the browser delivers as a Ctrl-wheel) multiply the zoom per frame; a
  * two-finger touch pinch scales it from where it started. A plain scroll is
  * left to scroll. Before each step the tile under the pointer (or the
- * fingers' midpoint) is recorded as the anchor, so the view keeps it in
- * place on screen while the columns change around it.
+ * fingers' midpoint) is handed to the scroll owner (`actOn`), which keeps
+ * it in place on screen while the columns change around it.
  *
  * Registered non-passive: a ⌘-scroll or pinch zooms the tiles, never the page.
  */
@@ -65,7 +59,7 @@ export function useZoomGestures(
   rootRef: RefObject<HTMLElement | null>,
   zoom: number,
   setZoom: (zoom: number) => void,
-  anchor: AnchorKeeper,
+  gesture: GestureMark,
 ): void {
   const current = useLatestRef(zoom);
   const pending = useRef<{ factor: number; frame: number } | null>(null);
@@ -76,13 +70,8 @@ export function useZoomGestures(
       target instanceof Element
         ? target.closest<HTMLElement>("[data-row-key]")
         : null;
-    const key = el?.getAttribute("data-row-key");
-    if (!el || !key) return;
-    anchor.set({
-      key,
-      clientTop: el.getBoundingClientRect().top,
-      at: performance.now(),
-    });
+    if (!el) return;
+    gesture.mark();
     actOn(el);
   });
 
@@ -138,7 +127,7 @@ export function useZoomGestures(
     e.preventDefault();
     const [a, b] = [e.touches[0]!, e.touches[1]!];
     const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-    anchor.touch();
+    gesture.refresh();
     setZoom(p.zoom * (d / p.distance));
   });
   const onTouchEnd = useEventCallback((e: TouchEvent): void => {

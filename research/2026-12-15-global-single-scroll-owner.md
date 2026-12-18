@@ -701,27 +701,54 @@ that needed them, the guards and the docs.
 
 ### The declared exceptions, reviewed
 
-Seven are left (from nine): Select's list (`third-party-writer`: base-ui
-still writes its offset on open and from its scroll arrows), an overlay
-DataView's backdrop (`never-scrolls`), the text editor's root
-(`library-owns-children`: Lexical removes the room marker), the story's
-figures (`figure`: their scrolls are the picture's own animation — they used
-`restoreScrollOffset`, now navigations and `restoreScrollLeft`), and three
-`test-control` baselines in exhibits (owner-cost, owned-window, long page).
+Seven are left (from nine), each a literal `why` at its call site and a row
+of auto-scroll's CLAUDE.md table (`auto-scroll:unowned-listed`):
+
+| Scroller | Reason | Why the owner cannot serve it |
+|---|---|---|
+| ui-kit's Select list (`select.tsx`) | `third-party-writer` | base-ui writes its offset on open (the selected option over the trigger) and from its scroll arrows, from no input the owner hears: owned, each write would be put back |
+| an overlay DataView's backdrop (`band-surface.tsx`) | `never-scrolls` | it clips one full-height view (Places' map) and never scrolls; owned, it would only reconcile on every mutation inside |
+| the text editor's root (`text-editor-impl.tsx`) | `library-owns-children` | Lexical removes any node it did not make, so the room marker cannot live there |
+| the website story's figures (`story/data-views/app.ts`) | `figure` | a drawn picture of another product's lists, in a shadow root: their scrolls are the picture's own animation (navigations and `restoreScrollLeft` since stage 3) |
+| css/scroll's owner-cost exhibit | `test-control` | the unowned baseline the owner's cost is measured against |
+| virtual-rows' owned-window exhibit | `test-control` | `long-unowned`: what the reader sees without the owner |
+| page-tree's long-page exhibit | `test-control` | the long page's unowned stage |
+
 None uses a deleted helper. `masonry/live` and data-view's `list-unowned`
 went with the helpers they were baselines for.
 
+### Where coverage moved
+
+The jsdom suites that drew a paged list (data-view's `page-placeholders`,
+`describePagedConformance` for list / table / gallery / icons / masonry,
+masonry's `live-changes`) asserted `KeepAnchorAcross` and masonry's own
+writes on their harness scroller, a plain box no owner holds — the deleted
+unowned path. They now pin only what the view guarantees: no scroll written,
+a release moving nothing, every tile moving as one. **Keeping the reader's
+row across a page released or landing above it is covered only by manual
+e2e** (`anchor-invariant.ts`' `dv-*` cases, `data-view/e2e/live-pages-scroll.ts`,
+masonry's `live-inserts.ts`), which gates no push. Owning the harness
+scroller needs a jsdom model of the owner's room marker and after-layout
+reconcile that `LaidOutPage` does not have (tried: 12 cases fail on that
+model, not on the owner).
+
 ### What is left
 
-- **Phase 2** (task-1797374234-k5b6ic): the browser's anchoring off on every
-  owned scroller, once the detector shows the owner misses nothing.
+- **Phase 2** (task-1797374234-k5b6ic, parked): the browser's anchoring off
+  on every owned scroller, once the detector shows the owner misses nothing.
 - **The owner's cost on a box that never scrolls** (~0.16 ms a frame for two
   owners around a streaming transcript, P3b): not skipped here. Skipping the
   look while a scroller has no overflow needs a trustworthy signal for
   overflow arriving (a resize of the content, not of the box) — a change to
   the reconcile's triggers, not a deletion.
-- The gaps parked on the Parking page, and touch and momentum on a real
-  phone, which no agent can verify.
+- **The gaps parked on the Parking page.**
+- **Touch and momentum on a real phone**: unverified, no agent can drive one.
+- **After-layout's contract is changing** (conv-1797581097-oodolz,
+  task-1797581097-hmd0wf): a read after-layout drops is settled, and the
+  owner's `queued` flag with it — an owner whose read was dropped never
+  corrected its scroller again.
+- **`mail-quoted-open-cold` at 2x** (`anchor-invariant.ts`): see the run
+  counts in task-1797538775-gp8lt5's report.
 
 ## Risks
 
