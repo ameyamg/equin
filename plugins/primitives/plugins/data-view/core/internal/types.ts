@@ -1515,9 +1515,11 @@ export interface DataViewFoldByConfig<TRow> {
   /**
    * The fold row's own actions (Mail's bundle: Done all over its members,
    * its ⋯ menu), drawn in the row's hover cluster like a row's item actions;
-   * `null` for a group with nothing to offer. The members are
-   * `group.rows`; an action on members not loaded yet is the surface's
-   * (the read's `where` ∧ `by` = the value).
+   * `null` for a group with nothing to offer. `group.rows` are the value's
+   * rows the VIEW's read holds — under a headed fold its head alone, even
+   * open (its members are another read's) — so an action on the whole value
+   * is the surface's, by the value (the read's `where` ∧ `by` = the value),
+   * never by these rows.
    */
   renderActions?: (group: DataViewFoldGroup<TRow>) => ReactNode;
   /**

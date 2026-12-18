@@ -19,7 +19,10 @@ import {
   setMailPin,
   type MailMark,
 } from "@plugins/apps/plugins/mail/plugins/pins/core";
-import { encodeFilter } from "@plugins/network/plugins/live/plugins/filter/core";
+import {
+  encodeFilter,
+  matchesFilter,
+} from "@plugins/network/plugins/live/plugins/filter/core";
 import {
   applyMailFoldOp,
   applyMailOp,
@@ -184,12 +187,19 @@ export function useMailActions(): {
   };
   /**
    * One op on a whole fold (a bundle row's Done all): the server acts on
-   * every processed thread of it up to `through`; the rows the views hold of
-   * it (`predict`) are drawn done at once.
+   * every processed thread of it up to `through`, and every row any read
+   * holds of those (the bundle's row, its threads while it is open) is drawn
+   * done at once — by the server's own rule, never a list of the rows a
+   * caller happens to hold (the bundle row's read holds only its head: the
+   * open bundle's threads used to wait for the server's answer).
    */
   const runFold = (target: FoldTarget, op: MailThreadOp) => {
+    const through = target.through.getTime();
     const sent = writeRows(mailThreads, {
-      ids: target.predict,
+      matching: (row) =>
+        row.fold === target.fold &&
+        row.date.getTime() <= through &&
+        matchesFilter(row, mailInboxView.where, mailThreads.filterable),
       columns: mailOpColumns(op),
       apply: (row) => applyMailOp(row, op),
       send: () =>
@@ -200,7 +210,7 @@ export function useMailActions(): {
             body: {
               where: encodeFilter(mailInboxView.where, mailThreads.filterable)!,
               fold: target.fold,
-              through: target.through.getTime(),
+              through,
               op,
             },
           },
@@ -275,13 +285,12 @@ const APPLY_BATCH_MAX = 1_000;
 /**
  * A fold's op target (`runFold`): the Inbox's processed threads of `fold`
  * dated at or before `through` (the bundle row's date as drawn), `count` of
- * them as its row says, and the rows the views hold of it, drawn at once.
+ * them as its row says.
  */
 export interface FoldTarget {
   fold: string;
   through: Date;
   count: number;
-  predict: readonly string[];
 }
 
 /** How `run` reports an op. */

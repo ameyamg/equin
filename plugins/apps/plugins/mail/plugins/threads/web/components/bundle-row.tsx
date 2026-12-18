@@ -60,9 +60,6 @@ const tripIcon = symbol("flight");
 /** The fold group as the Mail list hands it: its members are threads. */
 type BundleGroup = DataViewFoldGroup<unknown>;
 
-const threadsOf = (group: BundleGroup): MailThreadRow[] =>
-  group.rows as MailThreadRow[];
-
 /**
  * The bundle's head — its newest processed thread, the one row the Inbox
  * read answers for the bundle — and what it stands for (`foldSummary`):
@@ -182,7 +179,7 @@ export function BundleGlyph({ group }: { group: BundleGroup }): ReactNode {
  * Open label) — and Done all, with Undo. Both act on the WHOLE bundle as its
  * row counts it: every processed thread of it in the Inbox, up to the row's
  * date as drawn (mail arriving meanwhile is left), whether or not the list
- * has loaded it (`runFold`). Locked threads are never in a bundle.
+ * has loaded it (`runFold`), each one a read holds drawn at once. Locked threads are never in a bundle.
  */
 export function BundleActions({
   group,
@@ -200,9 +197,6 @@ export function BundleActions({
     fold: value,
     through: head.date,
     count: summary.count,
-    // The rows the views hold of it, drawn done at once: its head, and its
-    // members while it is open.
-    predict: threadsOf(group).map((t) => t.id),
   };
   const label = labelOfBundle(value);
   const parcel = isParcelId(value);
@@ -226,13 +220,7 @@ export function BundleActions({
             disabled={summary.unread === 0}
             onClick={() =>
               runFold(
-                {
-                  ...target,
-                  count: summary.unread,
-                  predict: threadsOf(group)
-                    .filter((t) => t.unread)
-                    .map((t) => t.id),
-                },
+                { ...target, count: summary.unread },
                 { kind: "read", unread: false },
               )
             }

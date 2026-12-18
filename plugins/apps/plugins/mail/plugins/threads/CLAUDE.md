@@ -202,7 +202,11 @@ below (the reader alone, ← back to the list), the stack on a phone.
   drawn at once, toast with Undo ("12 marked done · 2 locked kept"). Offered
   only while that set is not empty.
 - **A bundle's Done all** (its row's ✓✓): the whole bundle, server-side
-  (above).
+  (above). Drawn at once on every row any read holds of it — the bundle's
+  row and, open, all its threads — by the server's rule as a `writeRows`
+  `matching` (in the Inbox, `fold` = the bundle, dated at or before the
+  row's date), never a list of ids: the Inbox read holds only the bundle's
+  head, so a list marked the head first and the rest on the server's answer.
 - **Lock** (`mail/pins`, the `locked` column): the hover Lock / Unlock, only
   where the thread's action is Done (the Inbox). A locked thread's Done is
   off — its row's and the reader's Done disabled, `e` and the fact card's

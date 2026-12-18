@@ -8,9 +8,20 @@ import {
 import type { LiveRowsCollection } from "@plugins/network/plugins/live/core";
 
 /** What a write does to some rows of ONE collection, as every read of it draws it. */
-export interface RowPrediction<Row> {
-  /** The rows it changes, by key. */
-  ids: readonly string[];
+export type RowPrediction<Row> = RowTarget<Row> & RowEffect<Row>;
+
+/**
+ * The rows a write changes: by key (`ids`), or every row `matching` holds
+ * for — a write the server makes on a set it works out itself (every thread
+ * of a mail bundle, loaded here or not), predicted on whichever of those
+ * rows any read holds, now or while the send is out. `matching` states the
+ * server's own rule; it is asked of each row as the server sent it.
+ */
+export type RowTarget<Row> =
+  | { ids: readonly string[]; matching?: never }
+  | { matching: (row: Row) => boolean; ids?: never };
+
+interface RowEffect<Row> {
   /**
    * The filterable columns it changes. A window's filter is re-decided over
    * the predicted row on these only, so a row the write moves out of a
@@ -27,10 +38,10 @@ export interface RowPrediction<Row> {
 }
 
 /** A write to some rows of a collection, predicted on every read of it (see {@link writeRows}). */
-export interface RowWrite<Row, T> extends RowPrediction<Row> {
+export type RowWrite<Row, T> = RowPrediction<Row> & {
   /** The write itself. Resolved: the server holds it (and has notified its readers). */
   send: () => Promise<T>;
-}
+};
 
 /** One collection and what a write does to its rows (an entry of {@link writeRowsAcross}). */
 export type CollectionRowPrediction = {
@@ -92,7 +103,9 @@ export async function writeRowsAcross<T>(
   const handles: RowPatchHandle[] = predictions.map(
     ({ collection, prediction }) =>
       pushRowPatch(collection.key, {
-        ids: new Set(prediction.ids),
+        ...(prediction.ids === undefined
+          ? { matching: prediction.matching }
+          : { ids: new Set(prediction.ids) }),
         columns: new Set(prediction.columns),
         apply: (row) => prediction.apply(row) as Record<string, unknown> | null,
       }),
