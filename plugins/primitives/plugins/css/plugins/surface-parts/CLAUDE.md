@@ -521,8 +521,8 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `ui/tokens/surface-parts` ×41
     - `ui/tokens/density` ×10
     - `ui/tokens/color-palette` ×6
-  - Imported by: 40 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×12
+  - Imported by: 41 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×13
     - `debug` ×11
     - `primitives` ×5
     - `tasks` ×5

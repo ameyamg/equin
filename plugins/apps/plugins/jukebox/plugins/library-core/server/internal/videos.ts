@@ -14,8 +14,12 @@ import { executeRows } from "@plugins/database/plugins/sql-rows/core";
 import { defineLogSink } from "@plugins/primitives/plugins/log-channels/server";
 import { serveValue } from "@plugins/network/plugins/live/server";
 import {
+  jukeboxVideoFacts,
   jukeboxVideoNames,
   resolveVideoStatus,
+  type VideoEvidence,
+  type VideoFacts,
+  type VideoFactsQuery,
   type VideoNames,
   type VideoNamesQuery,
 } from "../../core";
@@ -379,4 +383,66 @@ export const jukeboxVideoNamesServed = serveValue(jukeboxVideoNames, {
     reason: "a video's name is kept in the video ledger once oEmbed gave it",
   },
   loader: loadVideoNames,
+});
+
+// ── One video's facts ────────────────────────────────────────────────────────
+
+/**
+ * What the ledger knows about `videoId`: each source's evidence with its
+ * date, the resolved verdict and the name oEmbed gave. Read only — opening a
+ * song's info card asks YouTube nothing.
+ */
+async function loadVideoFacts({
+  videoId,
+}: VideoFactsQuery): Promise<VideoFacts> {
+  const [row] = await db
+    .select()
+    .from(_jukeboxVideos)
+    .where(eq(_jukeboxVideos.videoId, videoId));
+  if (row === undefined) return { kind: "unknown" };
+  return {
+    kind: "known",
+    status: row.status,
+    player: evidenceOf(videoId, "player", {
+      status: row.playerStatus,
+      code: row.playerCode,
+      at: row.playerCheckedAt,
+    }),
+    oembed: evidenceOf(videoId, "oembed", {
+      status: row.oembedStatus,
+      code: row.oembedCode,
+      at: row.oembedCheckedAt,
+    }),
+    title: row.title,
+    channel: row.channel,
+  };
+}
+
+/**
+ * One source's columns as its evidence: none when it never answered. Every
+ * write sets a source's code with its date, so a date without a code is a
+ * broken ledger row, said out loud.
+ */
+function evidenceOf(
+  videoId: string,
+  source: "player" | "oembed",
+  cols: { status: EmbedStatus | null; code: number | null; at: Date | null },
+): VideoEvidence | null {
+  if (cols.at === null) return null;
+  if (cols.code === null) {
+    throw new Error(
+      `jukebox_videos ${videoId}: ${source} answered at ${cols.at.toISOString()} with no code`,
+    );
+  }
+  return { status: cols.status, code: cols.code, at: cols.at.toISOString() };
+}
+
+/** `jukebox.video-facts`: read by a song's info card, from the ledger. */
+export const jukeboxVideoFactsServed = serveValue(jukeboxVideoFacts, {
+  source: "db",
+  reads: {
+    tables: [_jukeboxVideos],
+    reason: "a video's evidence and name live in the video ledger",
+  },
+  loader: loadVideoFacts,
 });

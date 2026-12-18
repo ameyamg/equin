@@ -9372,7 +9372,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shell/notifications.useToast`
               - `tag-tree/picker.TagPickerPopover`
               - `ui/icons.Icon`
-        - **`library`** — The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then "N more artists" / "Show fewer"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube; a group header's Play plays the whole group read from the server.
+        - **`library`** — The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then "N more artists" / "Show fewer"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube, Info (a card of what is known about the song: its bookmark title, link with Copy, when it was saved, its tags, its listens, and whether its YouTube video plays — the player's and oEmbed's dated evidence, a removed video said so); a group header's Play plays the whole group read from the server.
           - Web:
             - Slots:
               - `jukebox-songs.actions`
@@ -9406,7 +9406,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `song-actions` "add-to-queue" → `AddToQueueAction`
               - `song-actions` "go-to-artist" → `GoToArtistAction`
               - `song-actions` "open-source" → `OpenSourceAction`
-            - Uses: 58 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
+              - `song-actions` "info" → `SongInfoAction`
+            - Uses: 64 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
               - `primitives/data-view` ×12
               - `network/live/live-state` ×6
               - `primitives/pane` ×5
@@ -9415,8 +9416,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/jukebox/library-core` ×3
               - `primitives/css/ui-kit` ×3
               - `primitives/app-shell` ×2
+              - `primitives/link-gesture/new-tab` ×2
               - `apps/jukebox/player.useJukeboxPlayer`
               - `apps/jukebox/shell.JukeboxShell`
+              - `fields/date/format.useDateFormatter`
+              - `primitives/copy-to-clipboard.CopyButton`
               - `primitives/css/center.Center`
               - `primitives/css/clip.Clip`
               - `primitives/css/cluster.Cluster`
@@ -9426,11 +9430,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/rigid.rigidClass`
               - `primitives/css/scroll.Scroll`
               - `primitives/css/spacing.Stack`
+              - `primitives/css/status-dot.StatusDot`
+              - `primitives/css/surface-parts.Part`
               - `primitives/css/text.Text`
               - `primitives/icon-button.IconButton`
-              - `primitives/link-gesture/new-tab.NewTabButton`
               - `primitives/link-gesture.activationProps`
               - `primitives/loading.Loading`
+              - `primitives/overlay/popover.InlinePopover`
               - `primitives/rank-reorder.RankReorderDndContext`
               - `primitives/relative-time.RelativeTime`
               - `ui/icons.Icon`
@@ -9446,6 +9452,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/density --space-smd`
+              - `ui/tokens/density --space-xs`
+              - `ui/tokens/density --space-xsm`
               - `ui/tokens/density --tree-icon-size`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
@@ -9453,7 +9462,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/jukebox/explore`
               - `apps/jukebox/inbox`
               - `apps/jukebox/listen`
-        - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add — by link alone too —, edit, delete, file the inbox's suggested songs, sweep the videos not checked yet). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the jukebox_video_saves rollup (per video, how many songs link to it — the songs window's saves), the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs — all, a tag, an artist, a saved view or the inbox — one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play); a song added by its link alone is titled from it (a YouTube video's own title through oEmbed); the inbox's suggestions (jukebox.inbox-suggestions: each inbox song's likely known artist — its own, or one named in its title) and POST /api/jukebox/inbox/file-suggested, which files every suggested song under its artist in one write; Explore's numbers (jukebox.explore: totals, songs per year and per genre × year, the most-saved artists, and the housekeeping counts — saved twice, not on YouTube, deleted from YouTube, videos not checked yet) the listens log jukebox_listens (POST /api/jukebox/songs/:id/listens — a play or a skip, written by the player) and its per-song rollup jukebox_song_listens (plays, skips, last played — the songs window's playCount, skipCount, lastPlayedAt), and the jukebox.videos.sweep job (POST /api/jukebox/videos/sweep) that asks oEmbed about every video not checked yet, 8 in flight.
+        - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add — by link alone too —, edit, delete, file the inbox's suggested songs, sweep the videos not checked yet). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the jukebox_video_saves rollup (per video, how many songs link to it — the songs window's saves), the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus, and read per video as jukebox.video-facts — each source's evidence with its date and the video's name, for a song's info card); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs — all, a tag, an artist, a saved view or the inbox — one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play); a song added by its link alone is titled from it (a YouTube video's own title through oEmbed); the inbox's suggestions (jukebox.inbox-suggestions: each inbox song's likely known artist — its own, or one named in its title) and POST /api/jukebox/inbox/file-suggested, which files every suggested song under its artist in one write; Explore's numbers (jukebox.explore: totals, songs per year and per genre × year, the most-saved artists, and the housekeeping counts — saved twice, not on YouTube, deleted from YouTube, videos not checked yet) the listens log jukebox_listens (POST /api/jukebox/songs/:id/listens — a play or a skip, written by the player) and its per-song rollup jukebox_song_listens (plays, skips, last played — the songs window's playCount, skipCount, lastPlayedAt), and the jukebox.videos.sweep job (POST /api/jukebox/videos/sweep) that asks oEmbed about every video not checked yet, 8 in flight.
           - Web:
             - Contributes:
               - `IdKinds.Kind` "jart"
@@ -9476,27 +9485,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSweepVideos`
               - `useUpdateSong`
           - Server:
-            - Contributes:
-              - `ids.kind` "jart"
-              - `ids.kind` "jlisten"
-              - `ids.kind` "jsong"
-              - `ids.kind` "jtag"
-              - `resource.declare` "jukebox.artists.all"
-              - `resource.declare` "jukebox.artists.all:rows"
-              - `resource.declare` "jukebox.explore"
-              - `resource.declare` "jukebox.inbox-suggestions"
-              - `resource.declare` "jukebox.library-shape"
-              - `resource.declare` "jukebox.playlist"
-              - `resource.declare` "jukebox.songs"
-              - `resource.declare` "jukebox.songs:count"
-              - `resource.declare` "jukebox.songs:groups"
-              - `resource.declare` "jukebox.songs:rows"
-              - `resource.declare` "jukebox.tags.all"
-              - `resource.declare` "jukebox.tags.all:rows"
-              - `resource.declare` "jukebox.video-names"
+            - Contributes: 21 contributions — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
+              - `resource.declare` ×14
+              - `ids.kind` ×4
+              - `derived-table` ×2
               - `tag-tree.tree` "jukebox"
-              - `derived-table` "jukebox_song_listens"
-              - `derived-table` "jukebox_video_saves"
             - Uses: 23 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
               - `tag-tree/engine` ×5
               - `ids` ×3
@@ -9532,6 +9525,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `jukebox.songs:rows` (keyed, point)
               - `jukebox.tags.all` (keyed)
               - `jukebox.tags.all:rows` (keyed, point)
+              - `jukebox.video-facts` (invalidate)
               - `jukebox.video-names` (invalidate, capped: VIDEO_NAMES_MAX)
             - Routes:
               - `POST /api/jukebox/songs`
@@ -9542,13 +9536,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `POST /api/jukebox/inbox/file-suggested`
               - `POST /api/jukebox/videos/sweep`
           - Core:
-            - Uses: 31 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
+            - Uses: 32 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
               - `network/live/filter` ×5
               - `fields` ×3
               - `ids` ×3
+              - `integrations/youtube` ×3
               - `network/live` ×3
               - `tag-tree/engine` ×3
-              - `integrations/youtube` ×2
               - `packages/list-bound` ×2
               - `ui/icons` ×2
               - `fields/bool/config.boolField`
@@ -9588,6 +9582,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SavedViewId`
               - `SongsWhere`
               - `UpdateSongBody`
+              - `VideoEvidence`
+              - `VideoFacts`
+              - `VideoFactsQuery`
               - `VideoName`
               - `VideoNames`
               - `VideoNamesQuery`
@@ -9627,6 +9624,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `JukeboxTagSchema`
               - `jukeboxTagsEntityRef`
               - `jukeboxTagTree`
+              - `jukeboxVideoFacts`
               - `jukeboxVideoNames`
               - `LibraryShapeSchema`
               - `LISTEN_PLAY_THRESHOLD_S`
@@ -38600,8 +38598,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `formatterFor`
               - `prefsOf`
           - Cross-plugin:
-            - Imported by: 68 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
-              - `apps` ×27
+            - Imported by: 69 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
+              - `apps` ×28
               - `debug` ×9
               - `conversations` ×7
               - `infra` ×6
@@ -62411,8 +62409,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CopyButton`
           - `useCopyToClipboard`
       - Cross-plugin:
-        - Imported by: 48 plugins — full list in [`plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md`](../plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md)
-          - `apps` ×16
+        - Imported by: 49 plugins — full list in [`plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md`](../plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md)
+          - `apps` ×17
           - `primitives` ×7
           - `conversations` ×6
           - `page` ×4
@@ -63840,8 +63838,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --status-dot-sm`
               - `ui/tokens/density --status-dot-xs`
               - `ui/tokens/shape --spacing`
-            - Imported by: 58 plugins — full list in [`plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md)
-              - `apps` ×13
+            - Imported by: 59 plugins — full list in [`plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md)
+              - `apps` ×14
               - `conversations` ×12
               - `debug` ×10
               - `tasks` ×5
@@ -63983,8 +63981,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/surface-parts` ×41
               - `ui/tokens/density` ×10
               - `ui/tokens/color-palette` ×6
-            - Imported by: 40 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
-              - `apps` ×12
+            - Imported by: 41 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+              - `apps` ×13
               - `debug` ×11
               - `primitives` ×5
               - `tasks` ×5
@@ -69897,8 +69895,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `InlinePopoverProps`
             - Exports (values): `InlinePopover`
           - Cross-plugin:
-            - Imported by: 37 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md)
-              - `apps` ×7
+            - Imported by: 38 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md)
+              - `apps` ×8
               - `page` ×7
               - `conversations` ×6
               - `primitives` ×6

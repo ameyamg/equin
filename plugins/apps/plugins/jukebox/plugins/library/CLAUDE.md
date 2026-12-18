@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then "N more artists" / "Show fewer"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube; a group header's Play plays the whole group read from the server.
+- Description: The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then "N more artists" / "Show fewer"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube, Info (a card of what is known about the song: its bookmark title, link with Copy, when it was saved, its tags, its listens, and whether its YouTube video plays — the player's and oEmbed's dated evidence, a removed video said so); a group header's Play plays the whole group read from the server.
 - Web:
   - Slots:
     - `jukebox-songs.actions`
@@ -38,7 +38,8 @@
     - `song-actions` "add-to-queue" → `AddToQueueAction`
     - `song-actions` "go-to-artist" → `GoToArtistAction`
     - `song-actions` "open-source" → `OpenSourceAction`
-  - Uses: 58 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `song-actions` "info" → `SongInfoAction`
+  - Uses: 64 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×12
     - `network/live/live-state` ×6
     - `primitives/pane` ×5
@@ -47,8 +48,11 @@
     - `apps/jukebox/library-core` ×3
     - `primitives/css/ui-kit` ×3
     - `primitives/app-shell` ×2
+    - `primitives/link-gesture/new-tab` ×2
     - `apps/jukebox/player.useJukeboxPlayer`
     - `apps/jukebox/shell.JukeboxShell`
+    - `fields/date/format.useDateFormatter`
+    - `primitives/copy-to-clipboard.CopyButton`
     - `primitives/css/center.Center`
     - `primitives/css/clip.Clip`
     - `primitives/css/cluster.Cluster`
@@ -58,11 +62,13 @@
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/scroll.Scroll`
     - `primitives/css/spacing.Stack`
+    - `primitives/css/status-dot.StatusDot`
+    - `primitives/css/surface-parts.Part`
     - `primitives/css/text.Text`
     - `primitives/icon-button.IconButton`
-    - `primitives/link-gesture/new-tab.NewTabButton`
     - `primitives/link-gesture.activationProps`
     - `primitives/loading.Loading`
+    - `primitives/overlay/popover.InlinePopover`
     - `primitives/rank-reorder.RankReorderDndContext`
     - `primitives/relative-time.RelativeTime`
     - `ui/icons.Icon`
@@ -78,6 +84,9 @@
   - Uses tokens:
     - `ui/tokens/color-palette --muted`
     - `ui/tokens/color-palette --muted-foreground`
+    - `ui/tokens/density --space-smd`
+    - `ui/tokens/density --space-xs`
+    - `ui/tokens/density --space-xsm`
     - `ui/tokens/density --tree-icon-size`
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`

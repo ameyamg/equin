@@ -13,6 +13,7 @@ import {
   SongActions,
   useSongPlaying,
 } from "./internal/song-actions";
+import { SongInfoAction } from "./internal/song-info";
 import { TagTreeRegion } from "./components/tag-tree";
 import { songPresentation } from "./internal/fields";
 import { savedViewCount, savedViewPane } from "./internal/saved-views";
@@ -29,7 +30,7 @@ export { Mosaic } from "./internal/headers";
 
 export default {
   description:
-    "The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then \"N more artists\" / \"Show fewer\"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube; a group header's Play plays the whole group read from the server.",
+    "The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then \"N more artists\" / \"Show fewer\"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube, Info (a card of what is known about the song: its bookmark title, link with Copy, when it was saved, its tags, its listens, and whether its YouTube video plays — the player's and oEmbed's dated evidence, a removed video said so); a group header's Play plays the whole group read from the server.",
   contributions: [
     songPresentation,
     Pane.Register({ pane: allSongsPane }),
@@ -70,6 +71,7 @@ export default {
     SongActions({ id: "add-to-queue", component: AddToQueueAction }),
     SongActions({ id: "go-to-artist", component: GoToArtistAction }),
     SongActions({ id: "open-source", component: OpenSourceAction }),
+    SongActions({ id: "info", component: SongInfoAction }),
   ],
   slots: {
     "jukebox-songs": allSongsPane,

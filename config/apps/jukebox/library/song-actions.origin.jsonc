@@ -1,4 +1,4 @@
-// @hash 50af7bae8d6c
+// @hash 79072cdd905a
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -11,6 +11,7 @@
     "apps.jukebox.library:play-next",
     "apps.jukebox.library:add-to-queue",
     "apps.jukebox.library:go-to-artist",
-    "apps.jukebox.library:open-source"
+    "apps.jukebox.library:open-source",
+    "apps.jukebox.library:info"
   ]
 }

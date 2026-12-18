@@ -77,6 +77,12 @@ export {
   type VideoNamesQuery,
 } from "./internal/video-names";
 export {
+  jukeboxVideoFacts,
+  type VideoFacts,
+  type VideoFactsQuery,
+  type VideoEvidence,
+} from "./internal/video-facts";
+export {
   SAVED_VIEW_IDS,
   SAVED_VIEWS,
   type SavedViewId,
