@@ -304,6 +304,28 @@ interface Locator extends WindowedRegion {
 
 const noop = (): void => {};
 
+/**
+ * Whether a vertical scroller between the wheel's target and `outer` could
+ * still scroll its way: the wheel was its, not `outer`'s.
+ */
+function innerTakes(e: WheelEvent, outer: Element): boolean {
+  for (
+    let el = e.target instanceof Element ? e.target : null;
+    el !== null && el !== outer;
+    el = el.parentElement
+  ) {
+    if (el.scrollHeight <= el.clientHeight) continue;
+    if (!/(auto|scroll)/.test(getComputedStyle(el).overflowY)) continue;
+    if (
+      e.deltaY > 0
+        ? el.scrollTop + el.clientHeight < el.scrollHeight - 1
+        : el.scrollTop > 0
+    )
+      return true;
+  }
+  return false;
+}
+
 /** Two positions keep the same thing (an anchor's heir and top may differ). */
 function samePosition(
   a: OwnerState<Element>["position"],
@@ -324,6 +346,17 @@ class Owner implements ScrollOwner {
   private readonly motions = new Set<object>();
   /** The offset our last write left (read back): its scroll event is ours. */
   private lastWritten: number | null = null;
+  /** A scroll no reader signal explained came since the last reconcile. */
+  private unexplained = false;
+  /**
+   * The last write that put back a scroll no reader signal explained: when
+   * (`at`, the reconcile's time), how far that scroll went (`by`) and the
+   * offset written (`to`). A wheel made before `at` and heard after it
+   * explains that scroll after all — the browser delivered the scroll
+   * first — and makes it again (`redoUndone`). Cleared by every other write
+   * and every reader scroll.
+   */
+  private undone: { at: number; by: number; to: number } | null = null;
   /**
    * A write the browser snapped back to where it started (a scroller whose
    * offsets are whole CSS px, asked for a fraction): not asked again until
@@ -561,6 +594,8 @@ class Owner implements ScrollOwner {
     this.pressScrolls = false;
     this.reader.reset();
     this.lastWritten = null;
+    this.unexplained = false;
+    this.undone = null;
     this.unmoved = null;
     this.restoreEnd = null;
     this.onMode = null;
@@ -718,6 +753,7 @@ class Owner implements ScrollOwner {
       case "gesture":
       case "key":
         this.arm();
+        if (e instanceof WheelEvent) this.redoUndone(e);
         return;
     }
   }
@@ -835,6 +871,7 @@ class Owner implements ScrollOwner {
       this.state.drive === null &&
       !inputUnheardIn(s)
     ) {
+      this.unexplained = true;
       this.queue();
       return;
     }
@@ -858,8 +895,57 @@ class Owner implements ScrollOwner {
       return;
     }
     this.lastWritten = null;
+    this.undone = null;
     this.intent(scrolled);
     this.reader.arm();
+  }
+
+  /**
+   * A wheel heard after the reconcile that wrote back a scroll no reader
+   * signal explained, though made before it (its `timeStamp`, the input's
+   * own time): that scroll was the wheel's — the browser delivered it first
+   * — and is made again, as the reader's. WebKit's scrolling thread scrolls,
+   * then posts two unordered main-thread tasks: the rendering update that
+   * fires `scroll` (and runs the reconcile) and the DOM `wheel`
+   * (EventDispatcher.cpp, ThreadedScrollingTree.cpp); when the update ran
+   * first, a notch was lost (task-1797555537-ilgm6l). Only a wheel: a scroll
+   * key and a touch scroll after their event, never before. Only its delta,
+   * on top of what the write left: the write's other correction (rows
+   * measured above the anchor) stands. Only a scroll that IS the wheel's:
+   * its distance (within a pixel; shorter only when it stopped at an
+   * edge), the offset unmoved since, and no scroller inside able to take
+   * it. Made-before alone is not enough: Chromium dispatches a wheel at its
+   * next frame, often 100–340 ms after it was made on a heavy page
+   * (Foundations), and scrolls only after — a stray scroll undone
+   * meanwhile (a clamp, the browser's anchoring) is no wheel's.
+   */
+  private redoUndone(e: WheelEvent): void {
+    const u = this.undone;
+    this.undone = null;
+    if (u === null || e.timeStamp > u.at) return;
+    if (e.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) return;
+    if (Math.sign(e.deltaY) !== Math.sign(u.by)) return;
+    const s = this.scroller;
+    if (s.scrollTop !== u.to) return;
+    const short = Math.abs(e.deltaY) - Math.abs(u.by);
+    if (Math.abs(short) > 1) {
+      // Shorter than the wheel only where it stopped at an edge.
+      const landed = u.to + u.by;
+      const max = s.scrollHeight - s.clientHeight;
+      if (short < 0 || (landed > 1 && landed < max - 1)) return;
+    }
+    if (innerTakes(e, s)) return;
+    s.scrollTop = u.to + u.by;
+    const top = s.scrollTop;
+    // Its scroll event is ours; the state is the reader's scroll.
+    this.lastWritten = top;
+    this.prevTop = top;
+    this.tellRegions();
+    this.intent({
+      t: "reader-scroll",
+      geometry: this.geometry(viewOf(s)),
+      movedDown: top > u.to,
+    });
   }
 
   private intent(intent: Intent<Element>): void {
@@ -981,10 +1067,17 @@ class Owner implements ScrollOwner {
 
   private reconcileRead(): (() => void) | undefined {
     const s = this.scroller;
+    // Consumed by this reconcile, whatever it does: never by a later one
+    // whose write had another cause.
+    const unexplained = this.unexplained;
+    this.unexplained = false;
     // No box (a hidden tab): nothing to measure, nothing to keep.
     if (!generatesBox(s)) return undefined;
     const view = viewOf(s);
     const g = this.geometry(view);
+    // An unexplained scroll's event read nothing: the offset before it is
+    // still the last one read.
+    const scrolledBy = g.scrollTop - this.prevTop;
     this.prevTop = g.scrollTop;
     const now = performance.now();
     // A bounce draws the content displaced, its layout unmoved: nothing to
@@ -1075,7 +1168,18 @@ class Owner implements ScrollOwner {
       if (epoch !== this.epoch) return;
       // The room first, so the write is never clamped by an end not raised.
       this.showRoom(this.state.room, natural);
-      if (write !== null) this.write(write, anchorTop, g);
+      if (write !== null) {
+        const to = this.write(write, anchorTop, g);
+        // It put back a scroll nobody explained: input made before now and
+        // heard later may explain it still (`redoUndone`).
+        if (
+          unexplained &&
+          to !== null &&
+          to !== g.scrollTop &&
+          scrolledBy !== 0
+        )
+          this.undone = { at: now, by: scrolledBy, to };
+      }
       this.syncAnchoring();
       this.noticeAnchor();
       if (again) this.loop();
@@ -1089,15 +1193,17 @@ class Owner implements ScrollOwner {
     this.marker.style.top = offset === 0 ? "" : `${offset}px`;
   }
 
+  /** The offset it left, or null when it wrote nothing. */
   private write(
     write: ScrollWrite,
     anchorTop: number | null,
     g: Geometry,
-  ): void {
+  ): number | null {
     const s = this.scroller;
     const before = s.scrollTop;
     const px = write.kind === "top" ? write.px : s.scrollHeight;
-    if (this.unmoved?.from === before && this.unmoved.px === px) return;
+    this.undone = null;
+    if (this.unmoved?.from === before && this.unmoved.px === px) return null;
     s.scrollTop = px;
     const after = s.scrollTop;
     this.lastWritten = after;
@@ -1105,7 +1211,7 @@ class Owner implements ScrollOwner {
     this.unmoved = after === before ? { from: before, px } : null;
     if (after !== before) this.tellRegions();
     const position = this.state.position;
-    if (anchorTop === null || position.kind !== "anchor") return;
+    if (anchorTop === null || position.kind !== "anchor") return after;
     // A correction is never repeated: the anchor must have followed it.
     const checked = afterWrite(this.state, {
       before,
@@ -1121,6 +1227,7 @@ class Owner implements ScrollOwner {
       this.prevTop = this.lastWritten;
       this.tellRegions();
     }
+    return this.lastWritten;
   }
 
   /** Every windowed region draws for the offset just written, before paint. */

@@ -215,6 +215,112 @@ describe("when the scroll owner reads the offset at a scroll event", () => {
   });
 });
 
+/**
+ * A wheel made now (its `timeStamp` the input's time, as a browser stamps
+ * it from the platform event), to be dispatched later.
+ */
+function wheelMadeNow(deltaY: number): WheelEvent {
+  const e = new WheelEvent("wheel", { bubbles: true, deltaY });
+  Object.defineProperty(e, "timeStamp", { value: performance.now() });
+  return e;
+}
+
+describe("a scroll delivered before the input that made it (WebKit: task-1797555537-ilgm6l)", () => {
+  it("a wheel heard after the reconcile that put its scroll back, made before it, gets its scroll back", async () => {
+    top = 300;
+    draw(rows(0, 40));
+    await frames();
+    const wheel = wheelMadeNow(100);
+    top = 400; // the scrolling thread's scroll, delivered first
+    scroller.dispatchEvent(new Event("scroll"));
+    await frames();
+    expect(scroller.scrollTop).toBe(300); // nobody's yet: put back
+    scroller.dispatchEvent(wheel);
+    await frames();
+    expect(scroller.scrollTop).toBe(400);
+    // It is the reader's now: their next scroll stands too.
+    scroller.dispatchEvent(wheelMadeNow(100));
+    top = 500;
+    scroller.dispatchEvent(new Event("scroll"));
+    await frames();
+    expect(scroller.scrollTop).toBe(500);
+  });
+
+  it("a wheel made after that reconcile explains nothing: the scroll stays put back", async () => {
+    top = 300;
+    draw(rows(0, 40));
+    await frames();
+    top = 400; // the browser's own scroll (a clamp, its anchoring)
+    scroller.dispatchEvent(new Event("scroll"));
+    await frames();
+    expect(scroller.scrollTop).toBe(300);
+    scroller.dispatchEvent(wheelMadeNow(100));
+    await frames();
+    expect(scroller.scrollTop).toBe(300);
+  });
+
+  it("only the scroll is made again: the write's correction for rows grown above stands", async () => {
+    top = 300;
+    draw(rows(0, 40));
+    await frames();
+    const wheel = wheelMadeNow(100);
+    top = 400; // the wheel's scroll, delivered first
+    shiftFrom(0, 50); // and every row grew 50 px down in the same frame
+    scroller.dispatchEvent(new Event("scroll"));
+    DrivenResizeObserver.resize(row(0));
+    await frames();
+    expect(scroller.scrollTop).toBe(350); // the row on screen kept
+    scroller.dispatchEvent(wheel);
+    await frames();
+    expect(scroller.scrollTop).toBe(450);
+  });
+
+  it("a scroll key explains nothing it was made before: its own scroll comes after it", async () => {
+    top = 300;
+    draw(rows(0, 40));
+    await frames();
+    const key = new KeyboardEvent("keydown", {
+      key: "PageDown",
+      bubbles: true,
+    });
+    Object.defineProperty(key, "timeStamp", { value: performance.now() });
+    top = 400; // nobody's (a clamp, the browser's anchoring)
+    scroller.dispatchEvent(new Event("scroll"));
+    await frames();
+    expect(scroller.scrollTop).toBe(300);
+    document.body.dispatchEvent(key);
+    await frames();
+    expect(scroller.scrollTop).toBe(300);
+  });
+
+  it("a wheel made before a stray scroll of another distance explains nothing (Chromium dispatches a wheel at its next frame, and scrolls after)", async () => {
+    top = 300;
+    draw(rows(0, 40));
+    await frames();
+    const wheel = wheelMadeNow(100);
+    top = 340; // a stray scroll while the wheel is in flight: not 100
+    scroller.dispatchEvent(new Event("scroll"));
+    await frames();
+    expect(scroller.scrollTop).toBe(300);
+    scroller.dispatchEvent(wheel);
+    await frames();
+    expect(scroller.scrollTop).toBe(300);
+  });
+
+  it("a wheel the other way explains nothing", async () => {
+    top = 300;
+    draw(rows(0, 40));
+    await frames();
+    const wheel = wheelMadeNow(-100);
+    top = 400;
+    scroller.dispatchEvent(new Event("scroll"));
+    await frames();
+    scroller.dispatchEvent(wheel);
+    await frames();
+    expect(scroller.scrollTop).toBe(300);
+  });
+});
+
 describe("the scroll owner's resize triggers", () => {
   it("a direct child above the anchor resizing: the owner keeps the anchor", async () => {
     top = 300;

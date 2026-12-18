@@ -70,6 +70,10 @@ fold trigger warms its content after 100 ms of hover);
 `mail-quoted-open-cold` without the rest and `mail-quoted-scrolled` with
 the pane scrolled (report-1797546289-kp5nv1: −35 px on the user's Chrome,
 −90 to −105 px here before the history became one peeked frame).
+Every wheel the script sends waits for its DOM event and the scroller's
+scroll event (`wheelAndWait`), never a fixed time: one that does not come
+within `WHEEL_BOUND_MS` (a bound on delivery) fails as its own check, the
+wheels and scrolls the page saw printed.
 `mail-reload` scrolls the thread (in a 500 px tall window, so it scrolls
 folded), reloads, and requires every painted frame for 1 s after the thread
 shows to be at the saved offset, then the reader's wheel to move it.
@@ -645,7 +649,35 @@ the follower (its mode) and `useAnchorAcrossResize` judge by it; the
 unowned reload restore and `PressedWatch` stop at the input itself (no
 window) and `BrowserHoldRelease` acts at the input. `e2e/wheel-delivery.ts`
 drives it in Chromium and WebKit, a 400 ms task after each wheel making
-the late update deterministic. Listeners observe in the capture
+the late update deterministic.
+
+**The scroll can come before its input.** WebKit's scrolling thread scrolls,
+then posts two unordered main-thread tasks: the rendering update that fires
+`scroll` (and the owner's reconcile) and the DOM `wheel`. When the update
+runs first, the reconcile writes back a scroll nothing explained yet (a
+lost notch, task-1797555537-ilgm6l). So the owner remembers such a write
+(`undone`) until its next write or a reader scroll, and a wheel heard
+later but MADE before it — `event.timeStamp`, stamped from the platform
+event — makes that scroll's delta again on top of the write, as the
+reader's (`redoUndone`): one frame late, never lost. Only a wheel (a key or
+a touch scrolls after its event) whose scroll it IS: its distance (shorter
+only at an edge), the offset unmoved since, no scroller inside able to
+take it. Made-before alone would redo strays: Chromium dispatches a wheel
+at its next frame (100–340 ms late on the Foundations page) and scrolls
+after it. Painted,
+the notch lands a frame late, never lands and goes back (the write-back
+is in the frame that would have shown it; `late wheel` checks every
+painted frame). Holding an unexplained scroll a frame instead would paint
+every stray scroll (a clamp, the browser's anchoring) before undoing it.
+macOS trackpad momentum comes as wheel events, covered the same way; a
+touch scroll (iOS, in the UI process) has no wheel: `touchstart` opens
+the window long before the pan starts, and each reader scroll re-arms it
+through momentum.
+No real input reproduces the order on demand; `wheel-delivery.ts`' `late
+wheel` case builds it in the page. A failing `down`, `long task` or `late
+wheel` case prints its wheels, scroll events and `scrollTop` writers.
+
+Listeners observe in the capture
 phase and prevent nothing. Programmatic navigation is not input — the
 sanctioned funnels announce it (`announceNavigation`). It is a child plugin
 with no imports so `resize-anchor` (a child, which cannot import its parent)

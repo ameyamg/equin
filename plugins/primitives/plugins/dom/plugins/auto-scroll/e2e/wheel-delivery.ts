@@ -22,6 +22,17 @@
  *            WebKit delivers the scroll event at that late update (seen at
  *            300–400 ms on a loaded host, 15 ms on an idle one), and Chromium
  *            under load gets the same delay;
+ *  - late wheel: the wheel's scroll delivered BEFORE its wheel event. In
+ *            WebKit the scrolling thread scrolls, then posts two main-thread
+ *            tasks — one scheduling the rendering update that fires
+ *            `scroll`, one dispatching the DOM `wheel` — and nothing orders
+ *            them (EventDispatcher.cpp, ThreadedScrollingTree.cpp): when the
+ *            update runs first, the owner saw a scroll no input explained
+ *            and wrote it back before the wheel came. Seen once in a loaded
+ *            run (900 px owned for 1000 unowned, task-1797555537-ilgm6l);
+ *            no real input reproduces it on demand, so the page makes that
+ *            order itself: the wheel event made, the offset moved, a frame
+ *            rendered, then the wheel dispatched;
  *  - end:    notches past the end leave the scroller at its end: no frame
  *            shows it past the end or its scroll height grown (the
  *            overscroll bounce once hung its end anchor in the owner's room
@@ -73,6 +84,42 @@ const r = report(
 );
 
 type Stage = (typeof STAGES)[number];
+
+/**
+ * What a failing run prints: every wheel, scroll event of the scroller and
+ * write to its scrollTop (with who wrote it), in page time. A notch lost
+ * (task-1797555537-ilgm6l) is the owner's when a write undoes it, WebKit's
+ * or Playwright's when no wheel or no scroll came.
+ */
+const TRACE = `(() => {
+  const t0 = performance.now();
+  const log = (window.__trace = []);
+  const at = () => Math.round(performance.now() - t0);
+  const d = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
+  Object.defineProperty(Element.prototype, "scrollTop", {
+    configurable: true,
+    get() { return d.get.call(this); },
+    set(v) {
+      if (this !== window.__sc) return d.set.call(this, v);
+      const before = d.get.call(this);
+      d.set.call(this, v);
+      const by = (new Error().stack || "").split("\\n").slice(1, 4)
+        .map((l) => l.trim().slice(0, 80)).join(" < ");
+      log.push(at() + " write " + before + " -> " + v + " = " + d.get.call(this) + " by " + by);
+    },
+  });
+  addEventListener("wheel", (e) => {
+    if (window.__sc) log.push(at() + " wheel " + e.deltaY + " at " + window.__sc.scrollTop);
+  }, { capture: true, passive: true });
+  document.addEventListener("scroll", (e) => {
+    if (e.target === window.__sc) log.push(at() + " scroll " + window.__sc.scrollTop);
+  }, { capture: true, passive: true });
+})();`;
+
+const traceOf = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __trace: string[] }).__trace.join("\n"),
+  );
 
 async function open(page: Page, stage: Stage): Promise<void> {
   await boot(page, URL, {
@@ -136,6 +183,60 @@ async function stream(page: Page): Promise<number> {
   }
   await page.waitForTimeout(LAND_MS);
   return scrollTop(page);
+}
+
+/**
+ * N notches in the order WebKit may deliver them: the wheel event is made
+ * (its timeStamp is the input's), the offset moves (the scrolling thread's
+ * scroll), a rendering update runs (the `scroll` event, the owner's
+ * reconcile), and only then is the wheel dispatched.
+ */
+async function lateWheel(
+  page: Page,
+  n: number,
+): Promise<{ top: number; painted: number[] }> {
+  // Every painted frame's offset (after-layout's painted-frame watch).
+  await page.evaluate(() => {
+    const w = window as unknown as PaintedFramesWindow & {
+      __sc: HTMLElement;
+      __painted: number[];
+      __stop: () => void;
+    };
+    w.__painted = [];
+    w.__stop = w.__equinPaintedFrames.watch(
+      () => w.__sc.scrollTop,
+      (top) => {
+        if (w.__painted.at(-1) !== top) w.__painted.push(top);
+      },
+    );
+  });
+  for (let i = 0; i < n; i++) {
+    await page.evaluate(async (NOTCH) => {
+      const sc = (window as unknown as { __sc: HTMLElement }).__sc;
+      const wheel = new WheelEvent("wheel", {
+        deltaY: NOTCH,
+        bubbles: true,
+        cancelable: true,
+      });
+      // Its scroll is the one made above: WebKit scrolls by a dispatched
+      // wheel's default action too, so that is cancelled (the owner hears
+      // the event in the capture phase, before this).
+      sc.addEventListener("wheel", (e) => e.preventDefault(), { once: true });
+      sc.scrollTop += NOTCH;
+      await new Promise((frameDone) =>
+        requestAnimationFrame(() => setTimeout(frameDone, 0)),
+      );
+      sc.dispatchEvent(wheel);
+    }, NOTCH);
+    await page.waitForTimeout(LONG_TASK_MS + 150);
+  }
+  await page.waitForTimeout(LAND_MS);
+  const painted = await page.evaluate(() => {
+    const w = window as unknown as { __painted: number[]; __stop: () => void };
+    w.__stop();
+    return w.__painted;
+  });
+  return { top: await scrollTop(page), painted };
 }
 
 /** At the end, 6 notches more: the furthest any painted frame went past it. */
@@ -239,12 +340,14 @@ async function run(label: string, openPage: () => Promise<Page>) {
   const newPage = async () => {
     const page = await openPage();
     await installPaintedFramesOnPage(page);
+    await page.addInitScript(TRACE);
     return page;
   };
   const results: Record<string, Record<Stage, number>> = {
     down: {} as never,
     stream: {} as never,
     "long task": {} as never,
+    "late wheel": {} as never,
     end: {} as never,
   };
   for (const stage of STAGES) {
@@ -252,10 +355,12 @@ async function run(label: string, openPage: () => Promise<Page>) {
     let page = await newPage();
     await open(page, stage);
     results.down![stage] = await down(page, 10);
+    const downOk = Math.abs(results.down![stage] - 10 * NOTCH) <= 1;
     r.ok(
       at("down: 10 notches move 10 notches"),
-      Math.abs(results.down![stage] - 10 * NOTCH) <= 1,
-      `scrollTop ${results.down![stage]} want ${10 * NOTCH}`,
+      downOk,
+      `scrollTop ${results.down![stage]} want ${10 * NOTCH}` +
+        (downOk ? "" : `\n${await traceOf(page)}`),
     );
     await page.close();
 
@@ -281,6 +386,29 @@ async function run(label: string, openPage: () => Promise<Page>) {
 
     page = await newPage();
     await open(page, stage);
+    const late = await lateWheel(page, 5);
+    results["late wheel"]![stage] = late.top;
+    const lateOk = Math.abs(late.top - 5 * NOTCH) <= 1;
+    r.ok(
+      at("late wheel: 5 scrolls delivered before their wheel move 5 notches"),
+      lateOk,
+      `scrollTop ${results["late wheel"]![stage]} want ${5 * NOTCH}` +
+        (lateOk ? "" : `\n${await traceOf(page)}`),
+    );
+    // The write-back is never painted after the scroll it undid: the
+    // reader sees each notch land a frame late, never land and go back.
+    const back = late.painted.findIndex(
+      (t, i) => i > 0 && t < late.painted[i - 1]!,
+    );
+    r.ok(
+      at("late wheel: no painted frame goes back"),
+      back === -1,
+      `painted offsets: ${late.painted.join(", ")}`,
+    );
+    await page.close();
+
+    page = await newPage();
+    await open(page, stage);
     const end = await pastEnd(page);
     results.end![stage] = end.px;
     r.ok(
@@ -294,12 +422,14 @@ async function run(label: string, openPage: () => Promise<Page>) {
     await open(page, stage);
     await longTasks(page);
     results["long task"]![stage] = await down(page, 5);
+    const longOk = Math.abs(results["long task"]![stage] - 5 * NOTCH) <= 1;
     r.ok(
       at(
         `long task: a ${LONG_TASK_MS} ms task before each update, 5 notches move 5`,
       ),
-      Math.abs(results["long task"]![stage] - 5 * NOTCH) <= 1,
-      `scrollTop ${results["long task"]![stage]} want ${5 * NOTCH}`,
+      longOk,
+      `scrollTop ${results["long task"]![stage]} want ${5 * NOTCH}` +
+        (longOk ? "" : `\n${await traceOf(page)}`),
     );
     await page.close();
   }

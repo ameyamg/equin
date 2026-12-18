@@ -625,30 +625,43 @@ async function wheelDiagnosis(page: Page): Promise<string[]> {
   });
 }
 
-/** Scrolls with the wheel (reader input), over the scroller's centre. */
-async function wheelTo(
-  page: Page,
-  to: "end" | "top" | number,
-  wheelX?: number,
-): Promise<number> {
-  const box = await page.evaluate((wheelX) => {
-    const r = (
-      window as unknown as { __scroller: HTMLElement }
-    ).__scroller.getBoundingClientRect();
-    return {
-      x: wheelX === null ? r.left + r.width / 2 : r.left + wheelX,
-      y: r.top + r.height / 2,
-    };
-  }, wheelX ?? null);
-  await page.mouse.move(box.x, box.y);
-  // Observed only (passive, capture): read by `wheelDiagnosis` on a failure.
+/**
+ * How long a wheel may take to reach the page and scroll the scroller: a
+ * bound on the browser's delivery, never a pass criterion — past it the
+ * case fails loudly as a wheel that did not arrive (`WheelLost`), apart
+ * from a scroller that did not stay scrolled. On the Foundations page the
+ * DOM wheel came 98–338 ms after the input and its scroll up to 134 ms
+ * later (Chromium, 2x, a warm build); read at a fixed +650 ms, a cold
+ * first load once read 0 (task-1797562588-ro1zer).
+ */
+const WHEEL_BOUND_MS = 15_000;
+
+/** A wheel the page never got, or that never scrolled the scroller. */
+interface WheelLost {
+  lost: string;
+}
+
+/**
+ * Counts the page's wheels and the tagged scroller's scroll events (what
+ * `wheelAndWait` waits on) and logs them for `wheelDiagnosis`. Observed
+ * only (passive, capture). Call after `tagScroller`; each call starts a new log.
+ */
+async function watchWheels(page: Page): Promise<void> {
   await page.evaluate(() => {
     const w = window as unknown as {
       __scroller: HTMLElement;
       __wheelLog?: string[];
+      __wheels: number;
+      __scrolls: number;
+      __wheelsWatched?: true;
     };
     const log: string[] = [];
     w.__wheelLog = log;
+    w.__wheels = 0;
+    w.__scrolls = 0;
+    // Once per document: a later call only starts a new log.
+    if (w.__wheelsWatched) return;
+    w.__wheelsWatched = true;
     const t0 = performance.now();
     const at = () => `${Math.round(performance.now() - t0)} ms`;
     const name = (t: EventTarget | null) =>
@@ -661,6 +674,8 @@ async function wheelTo(
     addEventListener(
       "wheel",
       (e: WheelEvent) => {
+        w.__wheels++;
+        const log = w.__wheelLog!;
         if (log.length < 60)
           log.push(`${at()} wheel ${e.deltaY} on ${name(e.target)}`);
       },
@@ -670,33 +685,93 @@ async function wheelTo(
       "scroll",
       (e) => {
         const t = e.target;
+        if (t === w.__scroller) w.__scrolls++;
+        const log = w.__wheelLog!;
         if (log.length < 60 && t instanceof Element)
           log.push(`${at()} scroll ${t.scrollTop} on ${name(t)}`);
       },
       o,
     );
   });
+}
+
+/**
+ * Sends one wheel and waits for it: its DOM event and a scroll event of the
+ * tagged scroller, in either order (WebKit can deliver the scroll first).
+ */
+async function wheelAndWait(page: Page, dy: number): Promise<WheelLost | null> {
+  const seen = await page.evaluate(() => {
+    const w = window as unknown as { __wheels: number; __scrolls: number };
+    return { wheels: w.__wheels, scrolls: w.__scrolls };
+  });
+  await page.mouse.wheel(0, dy);
+  try {
+    await page.waitForFunction(
+      (seen) => {
+        const w = window as unknown as { __wheels: number; __scrolls: number };
+        return w.__wheels > seen.wheels && w.__scrolls > seen.scrolls;
+      },
+      seen,
+      { timeout: WHEEL_BOUND_MS, polling: "raf" },
+    );
+    return null;
+  } catch (err) {
+    if (!(err instanceof Error) || err.name !== "TimeoutError") throw err;
+    const now = await page.evaluate(() => {
+      const w = window as unknown as { __wheels: number; __scrolls: number };
+      return { wheels: w.__wheels, scrolls: w.__scrolls };
+    });
+    return {
+      lost:
+        now.wheels === seen.wheels
+          ? `no wheel event reached the page in ${WHEEL_BOUND_MS} ms`
+          : `the wheel came, and no scroll event of the scroller in ${WHEEL_BOUND_MS} ms`,
+    };
+  }
+}
+
+/**
+ * Scrolls with the wheel (reader input), over the scroller's centre: each
+ * wheel waited for (`wheelAndWait`), then the reader's settle.
+ */
+async function wheelTo(
+  page: Page,
+  to: "end" | "top" | number,
+  wheelX?: number,
+): Promise<{ at: number } | WheelLost> {
+  const box = await page.evaluate((wheelX) => {
+    const r = (
+      window as unknown as { __scroller: HTMLElement }
+    ).__scroller.getBoundingClientRect();
+    return {
+      x: wheelX === null ? r.left + r.width / 2 : r.left + wheelX,
+      y: r.top + r.height / 2,
+    };
+  }, wheelX ?? null);
+  await page.mouse.move(box.x, box.y);
+  await watchWheels(page);
   if (to === "top") {
     // Left where it opened.
   } else if (to === "end") {
     // Until the end stays reached: a long list (a paged DataView) is taller
     // than one wheel, and grows as the reader nears its end.
+    // At the end already, a wheel scrolls nothing: none is sent.
     for (let i = 0; i < 12; i++) {
-      await page.mouse.wheel(0, 20_000);
-      await page.waitForTimeout(400);
       const left = await page.evaluate(() => {
         const s = (window as unknown as { __scroller: HTMLElement }).__scroller;
         return s.scrollHeight - s.clientHeight - s.scrollTop;
       });
       if (left < 1) break;
+      const lost = await wheelAndWait(page, 20_000);
+      if (lost !== null) return lost;
     }
   } else {
     // In notches: one big delta over a page that redraws as it scrolls (the
     // iceberg's berg) can be dropped whole.
     wheeled.length = 0;
     for (let left = to; left > 0; left -= 300) {
-      await page.mouse.wheel(0, Math.min(300, left));
-      await page.waitForTimeout(50);
+      const lost = await wheelAndWait(page, Math.min(300, left));
+      if (lost !== null) return lost;
       wheeled.push(
         await page.evaluate(
           () =>
@@ -706,11 +781,14 @@ async function wheelTo(
       );
     }
   }
+  // The reader's settle (the owner's window closing, its drive settling).
   await page.waitForTimeout(600);
-  return page.evaluate(
-    () =>
-      (window as unknown as { __scroller: HTMLElement }).__scroller.scrollTop,
-  );
+  return {
+    at: await page.evaluate(
+      () =>
+        (window as unknown as { __scroller: HTMLElement }).__scroller.scrollTop,
+    ),
+  };
 }
 
 /**
@@ -1155,9 +1233,12 @@ async function wheelUpAndWatch(
       };
     });
   const out: { moved: number; want: number }[] = [];
+  await watchWheels(page);
   let prev = await read();
   for (let i = 0; i < c.wheelUp.steps; i++) {
-    await page.mouse.wheel(0, -c.wheelUp.delta);
+    const lost = await wheelAndWait(page, -c.wheelUp.delta);
+    if (lost !== null) throw new Error(`wheel up step ${i + 1}: ${lost.lost}`);
+    // The window measuring the rows it draws, the owner keeping the row.
     await page.waitForTimeout(400);
     const now = await read();
     out.push({
@@ -1202,7 +1283,16 @@ await withBrowser(async (h) => {
       });
       for (const sel of c.before ?? []) await clickSettled(page, sel);
       const range = await tagScroller(page, c.scroller);
-      const at = await wheelTo(page, c.scrollTo, c.wheelX);
+      const wheeledTo = await wheelTo(page, c.scrollTo, c.wheelX);
+      if ("lost" in wheeledTo) {
+        r.fail(
+          `${label}: the reader's wheel reaches the scroller`,
+          wheeledTo.lost,
+        );
+        for (const line of await wheelDiagnosis(page)) r.note(`  ${line}`);
+        continue;
+      }
+      const at = wheeledTo.at;
       r.note(`${label}: scroll range ${fmt(range)} px, scrolled to ${fmt(at)}`);
       // A scroller at 0 tests nothing (the exhibit no longer has the
       // shape) — but for a case about the top, which must be there.
@@ -1297,7 +1387,16 @@ await withBrowser(async (h) => {
       });
       await page.setViewportSize({ ...VIEWPORT, height: c.height });
       await tagScroller(page, c.scroller);
-      const saved = await wheelTo(page, c.scrollTo, c.wheelX);
+      const wheeledTo = await wheelTo(page, c.scrollTo, c.wheelX);
+      if ("lost" in wheeledTo) {
+        r.fail(
+          `${label}: the reader's wheel reaches the scroller`,
+          wheeledTo.lost,
+        );
+        for (const line of await wheelDiagnosis(page)) r.note(`  ${line}`);
+        continue;
+      }
+      const saved = wheeledTo.at;
       if (saved < 1) {
         r.fail(`${label}: the scroller is scrolled`, `scrollTop ${fmt(saved)}`);
         continue;
@@ -1317,7 +1416,14 @@ await withBrowser(async (h) => {
         r.note(`  scrollTop per frame: ${tops.map(fmt).join(", ")}`);
       // The reader takes over: their wheel moves it, and nothing pulls it back.
       await tagScroller(page, c.scroller);
-      await page.mouse.wheel(0, -150);
+      await watchWheels(page);
+      const lost = await wheelAndWait(page, -150);
+      if (lost !== null) {
+        r.fail(`${label}: the reader's wheel reaches the scroller`, lost.lost);
+        for (const line of await wheelDiagnosis(page)) r.note(`  ${line}`);
+        continue;
+      }
+      // The reader's settle: nothing may pull it back.
       await page.waitForTimeout(800);
       const after = await page.evaluate(
         () =>
@@ -1329,6 +1435,8 @@ await withBrowser(async (h) => {
         after < saved - 1,
         `scrollTop ${fmt(after)}`,
       );
+      if (after >= saved - 1)
+        for (const line of await wheelDiagnosis(page)) r.note(`  ${line}`);
       await page.setViewportSize(VIEWPORT);
     }
     for (const c of SETTLE_CASES) {
@@ -1341,7 +1449,16 @@ await withBrowser(async (h) => {
         settleMs: 1000,
       });
       await tagScroller(page, c.scroller);
-      const at = await wheelTo(page, c.scrollTo, c.wheelX);
+      const wheeledTo = await wheelTo(page, c.scrollTo, c.wheelX);
+      if ("lost" in wheeledTo) {
+        r.fail(
+          `${label}: the reader's wheel reaches the scroller`,
+          wheeledTo.lost,
+        );
+        for (const line of await wheelDiagnosis(page)) r.note(`  ${line}`);
+        continue;
+      }
+      const at = wheeledTo.at;
       if (at < 1) {
         r.fail(`${label}: the scroller is scrolled`, `scrollTop ${fmt(at)}`);
         continue;
