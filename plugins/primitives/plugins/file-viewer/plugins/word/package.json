@@ -1,0 +1,8 @@
+{
+  "name": "@equin/plugin-primitives-file-viewer-word",
+  "private": true,
+  "version": "0.0.1",
+  "dependencies": {
+    "docx-preview": "^0.4.1"
+  }
+}

@@ -188,7 +188,7 @@ must be the new one (`./equin start --force`).
     - `conversations/conversation-view/open-app`
     - `page/embed`
     - `page/prototype`
-    - `primitives/file-viewer/html`
+    - `primitives/file-viewer`
     - `primitives/file-viewer/pdf`
 - Exemptions:
   - Exempts itself from:

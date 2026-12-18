@@ -795,6 +795,7 @@ export const browserHost = {
     "primitives.file-viewer.markdown",
     "primitives.file-viewer.media",
     "primitives.file-viewer.pdf",
+    "primitives.file-viewer.word",
     "primitives.filepath-breadcrumb",
     "primitives.folder-picker",
     "primitives.graph-canvas",

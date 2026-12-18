@@ -145,6 +145,7 @@ export type SharedPart =
   | "primitives/file-viewer/markdown"
   | "primitives/file-viewer/media"
   | "primitives/file-viewer/pdf"
+  | "primitives/file-viewer/word"
   | "primitives/filepath-breadcrumb"
   | "primitives/filter-chips"
   | "primitives/folder-picker"

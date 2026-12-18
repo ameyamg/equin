@@ -10963,7 +10963,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `localMail`
               - Cross-plugin:
                 - Imported by: `apps/mail/fixtures`
-        - **`reader`** — The Mail reader, web half: ThreadReader — one thread (mail.thread) as the reading pane draws it: a header that is the subject (wrapped, never cut, Copy thread ID after it, the caller's tools level with its first line), every message oldest first (the last and the unread open, the rest folded under the same header an open one has), an HTML body in a fitted InlineFrame (an opaque origin, as tall as the message, under the mail policy: images only through this server's proxy and inline-part routes, no script of the body's, no form, frame or font load), a text body as text, each message's files: an image as a thumbnail chip opening the image viewer (the thread's images one gallery), any other file opening the attachment pane beside the thread (/mail/attachment/<thread>/<message>/<part>: the file viewer over the attachment route's bytes as an untrusted endpoint-served file, its renderer tabs in the header — a file it cannot preview, such as a Word document, shown as No preview with its Download) — each with a Download beside it. Opening marks nothing read. MailFileChip — one file as a list row names it (paperclip and name), opened in the attachment pane alone beside the list. The Mail reader, server half: mail.thread — one thread from the Mail cache (its stored body while it holds the thread's messages, else fetched from the provider), every HTML body rewritten to work inside the reader's frame policy (remote images through the image proxy (machine/), cid: images through the inline-part route, links opening a tab, refreshes and link prefetches cut), re-read when the cache learns the thread moved; mail.message — one message of a thread or one attached to another (a forwarded mail, message/rfc822, addressed <message>~<part> and parsed from that part, its own parts served through the same routes) — and the routes the reader loads mail through: the signed inline-part route the opaque-origin frame reaches (public, each URL an HMAC of what it names), and the attachment route (open or download), both parts kept in infra/attachments under a name-derived id.
+        - **`reader`** — The Mail reader, web half: ThreadReader — one thread (mail.thread) as the reading pane draws it: a header that is the subject (wrapped, never cut, Copy thread ID after it, the caller's tools level with its first line), every message oldest first (the last and the unread open, the rest folded under the same header an open one has), an HTML body in a fitted InlineFrame (an opaque origin, as tall as the message, under the mail policy: images only through this server's proxy and inline-part routes, no script of the body's, no form, frame or font load), a text body as text, each message's files: an image as a thumbnail chip opening the image viewer (the thread's images one gallery), any other file opening the attachment pane beside the thread (/mail/attachment/<thread>/<message>/<part>: the file viewer over the attachment route's bytes as an untrusted endpoint-served file, its renderer tabs in the header — a file it cannot preview, such as a ZIP, shown as No preview with its Download) — each with a Download beside it. Opening marks nothing read. MailFileChip — one file as a list row names it (paperclip and name), opened in the attachment pane alone beside the list. The Mail reader, server half: mail.thread — one thread from the Mail cache (its stored body while it holds the thread's messages, else fetched from the provider), every HTML body rewritten to work inside the reader's frame policy (remote images through the image proxy (machine/), cid: images through the inline-part route, links opening a tab, refreshes and link prefetches cut), re-read when the cache learns the thread moved; mail.message — one message of a thread or one attached to another (a forwarded mail, message/rfc822, addressed <message>~<part> and parsed from that part, its own parts served through the same routes) — and the routes the reader loads mail through: the signed inline-part route the opaque-origin frame reaches (public, each URL an HMAC of what it names), and the attachment route (open or download), both parts kept in infra/attachments under a name-derived id.
           - Web:
             - Slots: `mail-attachment.actions`
             - Slot contributors:
@@ -67358,7 +67358,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/open-app`
               - `page/embed`
               - `page/prototype`
-              - `primitives/file-viewer/html`
+              - `primitives/file-viewer`
               - `primitives/file-viewer/pdf`
           - Exemptions:
             - Exempts itself from:
@@ -67556,11 +67556,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `FileViewer.Renderer` ← `primitives.file-viewer.markdown`
           - `FileViewer.Renderer` ← `primitives.file-viewer.media`
           - `FileViewer.Renderer` ← `primitives.file-viewer.pdf`
-        - Uses: 26 symbols — full list in [`plugins/primitives/plugins/file-viewer/REFERENCE.md`](../plugins/primitives/plugins/file-viewer/REFERENCE.md)
+          - `FileViewer.Renderer` ← `primitives.file-viewer.word`
+        - Uses: 29 symbols — full list in [`plugins/primitives/plugins/file-viewer/REFERENCE.md`](../plugins/primitives/plugins/file-viewer/REFERENCE.md)
+          - `infra/paths/file-systems` ×3
           - `infra/endpoints` ×2
           - `primitives/css/ui-kit` ×2
           - `primitives/pane` ×2
-          - `infra/paths/file-systems.useFileStat`
           - `primitives/css/center.Center`
           - `primitives/css/column.Column`
           - `primitives/css/fill.Fill`
@@ -67571,6 +67572,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/spacing.Stack`
           - `primitives/css/text.Text`
           - `primitives/css/toggle-chip.ToggleChip`
+          - `primitives/embed/frame.InlineFrame`
           - `primitives/file-type.FileTypeIcon`
           - `primitives/filepath-breadcrumb.FilepathBreadcrumb`
           - `primitives/icon-button.IconButton`
@@ -67581,6 +67583,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/notifications.useToast`
           - `ui/icons.Icon`
         - Exports (types):
+          - `DocumentConverter`
           - `FileRendererContribution`
           - `FileRendererExpand`
           - `FileRendererProps`
@@ -67590,12 +67593,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `RendererMatch`
           - `ResolvedRenderer`
         - Exports (values):
+          - `ConvertedDocument`
           - `FileContent`
           - `FileExpandAction`
           - `FileExpandButton`
           - `FileTabs`
           - `FileView`
           - `FileViewer`
+          - `IsolatedDocument`
           - `NoPreview`
           - `resolveRenderers`
           - `UnloadedFile`
@@ -67642,6 +67647,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/file-viewer/markdown`
           - `primitives/file-viewer/media`
           - `primitives/file-viewer/pdf`
+          - `primitives/file-viewer/word`
       - Plugins:
         - **`calendar`** — Calendar preview for .ics files in any file system, and for a part declared text/calendar whatever its name (a mail's meeting invite, a downloaded event): each event as a card — title, when in the reader's time zone (and the event's own when it differs), recurrence in words, location, organizer, guests with their answers, notes, and Add to Google Calendar (the event as Google Calendar's prefilled new event, in a new tab). No RSVP.
           - Web:
@@ -67723,9 +67729,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/paths/file-systems.fileTextUnavailableMessage`
               - `infra/paths/file-systems.useFileText`
               - `primitives/css/placeholder.Placeholder`
-              - `primitives/embed/frame.InlineFrame`
               - `primitives/file-viewer.FileRendererProps`
               - `primitives/file-viewer.FileViewer`
+              - `primitives/file-viewer.IsolatedDocument`
               - `primitives/loading.Loading`
               - `primitives/pane.PaneMessage`
         - **`image`** — Image preview for .png, .jpg, .gif, .webp, .svg, and similar files.
@@ -67803,6 +67809,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/file-viewer.FileRendererProps`
               - `primitives/file-viewer.FileViewer`
               - `primitives/file-viewer.UnloadedFile`
+        - **`word`** — Word document preview for .docx / .docm / .dotx files in any file system, and for a part declared as one (a mail attachment): the document laid out as pages by docx-preview (styles, numbering, tables, images, headers and footers), converted in the page into static HTML and shown in the isolated preview frame — no script, nothing fetched. The binary .doc is not read.
+          - Web:
+            - Contributes: `FileViewer.Renderer` "Document" → `LazyBoundary`
+            - Uses:
+              - `primitives/file-viewer.ConvertedDocument`
+              - `primitives/file-viewer.FileRendererProps`
+              - `primitives/file-viewer.FileViewer`
+              - `primitives/lazy-component.lazyComponent`
     - **`filepath-breadcrumb`** — File-path breadcrumb with copy-to-clipboard and directory navigation. Wraps the generic Breadcrumb with filepath-specific behavior.
       - Web:
         - Uses:
@@ -68336,6 +68350,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/website/shell`
           - `map/google`
           - `page/math/render`
+          - `primitives/file-viewer/word`
           - `primitives/graph-canvas`
           - `primitives/markdown`
           - `primitives/pane`

@@ -11,6 +11,11 @@ export type {
 } from "./slots";
 export { FileView } from "./components/file-view";
 export { UnloadedFile } from "./components/unloaded-file";
+export { IsolatedDocument } from "./components/isolated-document";
+export {
+  ConvertedDocument,
+  type DocumentConverter,
+} from "./components/converted-document";
 export { FileContent } from "./components/file-content";
 export { FileTabs } from "./components/file-tabs";
 export { FileExpandAction, FileExpandButton } from "./components/file-expand";

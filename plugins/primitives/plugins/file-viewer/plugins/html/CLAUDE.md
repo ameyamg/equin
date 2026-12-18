@@ -31,9 +31,9 @@ policy.
     - `infra/paths/file-systems.fileTextUnavailableMessage`
     - `infra/paths/file-systems.useFileText`
     - `primitives/css/placeholder.Placeholder`
-    - `primitives/embed/frame.InlineFrame`
     - `primitives/file-viewer.FileRendererProps`
     - `primitives/file-viewer.FileViewer`
+    - `primitives/file-viewer.IsolatedDocument`
     - `primitives/loading.Loading`
     - `primitives/pane.PaneMessage`
 

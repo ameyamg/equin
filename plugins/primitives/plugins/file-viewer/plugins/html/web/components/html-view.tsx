@@ -1,4 +1,7 @@
-import { type FileRendererProps } from "@plugins/primitives/plugins/file-viewer/web";
+import {
+  IsolatedDocument,
+  type FileRendererProps,
+} from "@plugins/primitives/plugins/file-viewer/web";
 import {
   contentTrust,
   locationName,
@@ -10,12 +13,10 @@ import {
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { Placeholder } from "@plugins/primitives/plugins/css/plugins/placeholder/web";
 import { PaneMessage } from "@plugins/primitives/plugins/pane/web";
-import { InlineFrame } from "@plugins/primitives/plugins/embed/plugins/frame/web";
-import { frameAllowances, isolateHtml } from "../internal/isolate";
 
 /**
  * The page as a browser draws it: the file's markup in a sandboxed `srcdoc`
- * frame, an opaque origin under the preview CSP (`isolateHtml`), so it can
+ * frame, an opaque origin under the preview CSP (`IsolatedDocument`), so it can
  * neither read nor reach the app. The user's own page runs its scripts; a
  * stranger's (`contentTrust`: a mail attachment) runs none and fetches
  * nothing.
@@ -49,14 +50,11 @@ export function HtmlView({ file }: FileRendererProps) {
     );
   }
 
-  const trust = contentTrust(file);
   return (
-    <InlineFrame
+    <IsolatedDocument
       title={locationName(file)}
-      html={isolateHtml(state.content, trust)}
-      scheme="light"
-      allow={frameAllowances(trust)}
-      className="block h-full w-full border-0 bg-white"
+      html={state.content}
+      trust={contentTrust(file)}
     />
   );
 }
