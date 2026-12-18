@@ -81,7 +81,7 @@ function PagePicker({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <Scroll className="max-h-64" own>
+        <Scroll className="max-h-64">
           {matchResource(pageOptionsResult, {
             loading: () => <Loading variant="rows" />,
             ready: (options) => (

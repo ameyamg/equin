@@ -29,7 +29,7 @@ export const projectAppPane = Pane.defineMembersIndex({
 
 function ProjectsHomeBody(): ReactElement {
   return (
-    <PaneChrome pane={projectsHomePane} layout="page" ownScroll>
+    <PaneChrome pane={projectsHomePane} layout="page">
       <ProjectsHome />
     </PaneChrome>
   );
@@ -38,7 +38,7 @@ function ProjectsHomeBody(): ReactElement {
 function ProjectAppBody(): ReactElement {
   const { project } = projectAppPane.useParams();
   return (
-    <PaneChrome pane={projectAppPane} layout="page" ownScroll>
+    <PaneChrome pane={projectAppPane} layout="page">
       <ProjectPage project={project} />
     </PaneChrome>
   );

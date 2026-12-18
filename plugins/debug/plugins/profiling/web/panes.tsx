@@ -18,7 +18,7 @@ export const profilingPane = Pane.define({
 
 function ProfilingBody() {
   return (
-    <PaneChrome pane={profilingPane} layout="fill" ownScroll>
+    <PaneChrome pane={profilingPane} layout="fill">
       <GanttView />
     </PaneChrome>
   );

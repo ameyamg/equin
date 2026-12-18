@@ -25,7 +25,6 @@ export function FoundationsBody() {
       headerGlass
       // A piece opening or Expand all keeps the piece the reader is on still
       // (the scene `actOn`s it): the scroll owner writes the pane's offset.
-      ownScroll
     >
       <IcebergSection onHeaderOver={setHeaderOver} />
     </WebsiteChrome>

@@ -35,7 +35,6 @@ export function GalleryScreen({
         <PaneChrome
           pane={pane}
           layout="fill"
-          ownScroll
           overlay={
             <div className="studio-gallery-dock">
               <GalleryDock />

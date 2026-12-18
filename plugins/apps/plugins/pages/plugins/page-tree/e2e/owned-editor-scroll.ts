@@ -1,6 +1,6 @@
 /**
- * The Pages editor in an owned scroller (the page pane is `PaneChrome
- * ownScroll` since task 11 stage 2b): the editor's own scroll writes are the
+ * The Pages editor in an owned scroller (the page pane is owned since task 11
+ * stage 2b): the editor's own scroll writes are the
  * reader's or announced navigations, so the owner never undoes them, and
  * nothing the reader works on moves. On the `pages/long-page` exhibit (a
  * fixture page in memory: no writes), every check read on PAINTED frames

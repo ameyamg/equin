@@ -197,22 +197,13 @@ export interface ScrollProps extends React.HTMLAttributes<HTMLElement> {
    */
   pressFocus?: boolean;
   /**
-   * `y` / `both`: the scroll owner owns this scroller (auto-scroll's
-   * `OwnedScrollRoom`, its first child): one writer of its offset, what the
-   * reader pressed does not move. Default: owned (task 11, stage 2d). Kept
-   * across a reload like any `<Scroll>`: the keep hands the saved offset to
-   * the owner (its offset mode). `false` only beside `unowned`: a scroller
-   * the owner does not own says why.
-   *
-   * Compensates for: rollout — the old compensators still exist; this prop
-   * goes with them at stage 3 (task-1797538775-gp8lt5).
-   */
-  own?: boolean;
-  /**
    * `y` / `both`: this scroller is declared NOT owned by the scroll owner,
    * for a reason from the closed set (`UNOWNED_REASONS`, auto-scroll's
-   * owned-mark): `unowned={{ why: "test-control" }}`. The one way a vertical
-   * `<Scroll>` is not owned; with `own` it throws. Stamps
+   * owned-mark): `unowned={{ why: "figure" }}`. Every other vertical
+   * `<Scroll>` is owned by the scroll owner (auto-scroll's `OwnedScrollRoom`,
+   * its first child): one writer of its offset, what the reader pressed does
+   * not move; a sideways one (`axis="x"`) is never owned and takes no
+   * declaration. Stamps
    * `data-scroll-unowned`, and every declaration is listed in auto-scroll's
    * CLAUDE.md (`./equin check auto-scroll:unowned-listed`).
    */
@@ -360,28 +351,15 @@ export function Scroll({
   bleed = false,
   keep,
   pressFocus = true,
-  own,
   unowned,
   className,
   children,
   ...rest
 }: ScrollProps) {
   const bleeds = bleed && axis === "x";
-  if (own === true && axis === "x")
+  if (unowned !== undefined && axis === "x")
     throw new Error(
-      '<Scroll own axis="x">: the scroll owner owns a vertical offset only',
-    );
-  if (unowned !== undefined && (own === true || axis === "x"))
-    throw new Error(
-      own === true
-        ? "<Scroll own unowned>: a scroller is owned or declared unowned, not both"
-        : '<Scroll unowned axis="x">: the scroll owner owns a vertical offset only — a sideways scroller needs no declaration',
-    );
-  // No flaw: `own` goes at stage 3; until then `false` is spelled only
-  // beside the declaration that says why (an e2e baseline passes both).
-  if (own === false && unowned === undefined && axis !== "x")
-    throw new Error(
-      "<Scroll own={false}>: a vertical scroller the scroll owner does not own is declared — its `unowned` prop, a reason from auto-scroll's UNOWNED_REASONS",
+      '<Scroll unowned axis="x">: the scroll owner owns a vertical offset only — a sideways scroller needs no declaration',
     );
   // A sideways scroller (a wide table) is never owned: the owner keeps a
   // vertical offset.

@@ -11,7 +11,7 @@ import { ThreadReaderFrame } from "../../web/components/thread-reader";
  * overflow the pane by a little, the shape of the thread the scroll bugs of
  * 2026-12-15 were recorded on (task-1797360286-y5s26r). Drives
  * `dom/auto-scroll/e2e/anchor-invariant.ts`. Its thread scroller is owned
- * by the scroll owner, as in the app (`<Scroll own>` in the reader).
+ * by the scroll owner, as in the app (the reader's `<Scroll>`).
  */
 export default function MailThreadExhibit(): ReactNode {
   return (

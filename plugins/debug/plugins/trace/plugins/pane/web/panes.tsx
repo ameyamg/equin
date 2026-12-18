@@ -19,7 +19,7 @@ export const slowEventsPane = Pane.define({
 
 function SlowEventsBody() {
   return (
-    <PaneChrome pane={slowEventsPane} layout="fill" ownScroll>
+    <PaneChrome pane={slowEventsPane} layout="fill">
       <SlowEvents.Host />
     </PaneChrome>
   );
@@ -40,7 +40,7 @@ export const traceDetailPane = Pane.define({
 function TraceDetailBody() {
   const { id } = traceDetailPane.useParams();
   return (
-    <PaneChrome pane={traceDetailPane} layout="fill" ownScroll>
+    <PaneChrome pane={traceDetailPane} layout="fill">
       <TraceDetail id={id} />
     </PaneChrome>
   );

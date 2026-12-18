@@ -149,7 +149,7 @@ until it has (`SIZE_PENDING_ATTR`), never shrinking first.
 An open message's header is pinned (`Sticky`, masked with the pane's card
 tone) while its body scrolls under it, until the next message pushes it away.
 
-**The thread's scroller is owned** (`<Scroll own>`, auto-scroll's scroll
+**The thread's scroller is owned** (its `<Scroll>`, auto-scroll's scroll
 owner; task-1797374169-4kx109): what the reader pressed does not move. A
 header pressed to open or fold its message stays where it was pressed, the
 body unfolding under it or folding away into it; a header pressed partly

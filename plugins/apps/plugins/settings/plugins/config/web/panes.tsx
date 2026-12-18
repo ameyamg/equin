@@ -23,7 +23,7 @@ export const settingsConfigIndexPane = Pane.define({
 
 function SettingsConfigIndexBody() {
   return (
-    <PaneChrome pane={settingsConfigIndexPane} layout="fill" ownScroll>
+    <PaneChrome pane={settingsConfigIndexPane} layout="fill">
       <ConfigNav />
     </PaneChrome>
   );

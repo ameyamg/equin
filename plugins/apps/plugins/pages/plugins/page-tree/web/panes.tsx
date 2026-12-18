@@ -179,7 +179,7 @@ export const blockDetailPane = Pane.define({
 
 function PagesTreeBody(): ReactElement {
   return (
-    <PaneChrome pane={pagesTreePane} layout="fill" ownScroll>
+    <PaneChrome pane={pagesTreePane} layout="fill">
       {/* The column the app-shell sidebar gives these items: as tall as the
           pane body, never taller. The tree item's own growing `Scroll` is
           then the column's viewport, as in the sidebar. Hung straight in the
@@ -275,7 +275,6 @@ function PageSurface({
         <PaneChrome
           pane={pane}
           layout="fill"
-          ownScroll
           overlay={
             <>
               {overlay}
@@ -410,7 +409,7 @@ function PageDetailBody(): ReactElement {
     // (a restore flips trashed → live through one), so these can arrive here.
     case "pending":
       return (
-        <PaneChrome pane={pageDetailPane} layout="fill" ownScroll>
+        <PaneChrome pane={pageDetailPane} layout="fill">
           <PaneMessage>
             <Loading variant="text" />
           </PaneMessage>
@@ -418,7 +417,7 @@ function PageDetailBody(): ReactElement {
       );
     case "missing":
       return (
-        <PaneChrome pane={pageDetailPane} layout="fill" ownScroll>
+        <PaneChrome pane={pageDetailPane} layout="fill">
           <PaneMessage>
             <Placeholder>This page no longer exists</Placeholder>
           </PaneMessage>
@@ -426,7 +425,7 @@ function PageDetailBody(): ReactElement {
       );
     case "failed":
       return (
-        <PaneChrome pane={pageDetailPane} layout="fill" ownScroll>
+        <PaneChrome pane={pageDetailPane} layout="fill">
           <PaneMessage>
             <Placeholder tone="error">{referent.error.message}</Placeholder>
           </PaneMessage>
@@ -530,7 +529,7 @@ function BlockDetailBody(): ReactElement {
     // and a later deletion, so both states can still arrive here.
     case "pending":
       return (
-        <PaneChrome pane={blockDetailPane} layout="fill" ownScroll>
+        <PaneChrome pane={blockDetailPane} layout="fill">
           <PaneMessage>
             <Loading variant="text" />
           </PaneMessage>
@@ -538,7 +537,7 @@ function BlockDetailBody(): ReactElement {
       );
     case "missing":
       return (
-        <PaneChrome pane={blockDetailPane} layout="fill" ownScroll>
+        <PaneChrome pane={blockDetailPane} layout="fill">
           <PaneMessage>
             <Placeholder>This block no longer exists</Placeholder>
           </PaneMessage>
@@ -546,7 +545,7 @@ function BlockDetailBody(): ReactElement {
       );
     case "error":
       return (
-        <PaneChrome pane={blockDetailPane} layout="fill" ownScroll>
+        <PaneChrome pane={blockDetailPane} layout="fill">
           <PaneMessage>
             <Placeholder tone="error">{target.error.message}</Placeholder>
           </PaneMessage>

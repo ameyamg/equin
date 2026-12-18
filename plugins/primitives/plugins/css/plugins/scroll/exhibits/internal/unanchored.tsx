@@ -19,7 +19,7 @@ const BAND_PX = 250;
  */
 export default function UnanchoredExhibit(): ReactNode {
   return (
-    <Scroll own className="relative h-dvh" data-unanchored-scroller="">
+    <Scroll className="relative h-dvh" data-unanchored-scroller="">
       <div
         style={{
           position: "absolute",

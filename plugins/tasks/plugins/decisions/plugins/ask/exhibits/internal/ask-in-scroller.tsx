@@ -59,7 +59,7 @@ const DECISION: DecisionRow = {
 export default function AskInScrollerExhibit(): ReactNode {
   const draft = useDecisionDrafts().part(DECISION.id);
   return (
-    <Scroll own className="h-dvh" data-decision-scroller="">
+    <Scroll className="h-dvh" data-decision-scroller="">
       <Stack gap="md">
         {Array.from({ length: 30 }, (_, i) => (
           <Text key={i}>

@@ -34,51 +34,51 @@ export function BuildProfileDetailBody(): ReactElement {
   );
 
   return (
-    <PaneChrome pane={buildProfileDetailPane} layout="flow" ownScroll>
+    <PaneChrome pane={buildProfileDetailPane} layout="flow">
       {/* The ready arm stands on the pane's `flow` region; a state standing in
           for it is a `Part.StandIn` (a `fill` body), so it pays its own edge. */}
       {foldResource(profile, {
         loading: () => (
           <Part.StandIn>
-          <PaneMessage>
-            <Loading />
-          </PaneMessage>
+            <PaneMessage>
+              <Loading />
+            </PaneMessage>
           </Part.StandIn>
         ),
         unavailable: (message) => (
           <Part.StandIn>
-          <PaneMessage>
-            <Placeholder tone="muted">{message}</Placeholder>
-          </PaneMessage>
+            <PaneMessage>
+              <Placeholder tone="muted">{message}</Placeholder>
+            </PaneMessage>
           </Part.StandIn>
         ),
         error: (error) => (
           <Part.StandIn>
-          <PaneMessage>
-            {error.kind === "refused" && error.code === "missing" ? (
-              <Placeholder tone="muted">
-                No profile recorded for this build.
-              </Placeholder>
-            ) : (
-              <ResourceErrorInline
-                error={error}
-                refetch={refetch}
-                variant="block"
-                subject="the build profile"
-              />
-            )}
-          </PaneMessage>
+            <PaneMessage>
+              {error.kind === "refused" && error.code === "missing" ? (
+                <Placeholder tone="muted">
+                  No profile recorded for this build.
+                </Placeholder>
+              ) : (
+                <ResourceErrorInline
+                  error={error}
+                  refetch={refetch}
+                  variant="block"
+                  subject="the build profile"
+                />
+              )}
+            </PaneMessage>
           </Part.StandIn>
         ),
         ready: (data) => {
           if (data.spans.length === 0) {
             return (
               <Part.StandIn>
-              <PaneMessage>
-                <Placeholder tone="muted">
-                  No profile recorded for this build.
-                </Placeholder>
-              </PaneMessage>
+                <PaneMessage>
+                  <Placeholder tone="muted">
+                    No profile recorded for this build.
+                  </Placeholder>
+                </PaneMessage>
               </Part.StandIn>
             );
           }
@@ -86,15 +86,15 @@ export function BuildProfileDetailBody(): ReactElement {
           return (
             <ProfilingContext.Provider value={ctxValue}>
               <Clip className="rounded-md border">
-                  <GanttSection
-                    title="Build"
-                    totalMs={data.totalMs}
-                    phaseOrder={BUILD_PHASE_ORDER}
-                    phaseConfig={BUILD_PHASE_CONFIG}
-                    allByPhase={grouped.all}
-                    visibleByPhase={grouped.visible}
-                  />
-                  <SpanDetail span={hovered} />
+                <GanttSection
+                  title="Build"
+                  totalMs={data.totalMs}
+                  phaseOrder={BUILD_PHASE_ORDER}
+                  phaseConfig={BUILD_PHASE_CONFIG}
+                  allByPhase={grouped.all}
+                  visibleByPhase={grouped.visible}
+                />
+                <SpanDetail span={hovered} />
               </Clip>
             </ProfilingContext.Provider>
           );

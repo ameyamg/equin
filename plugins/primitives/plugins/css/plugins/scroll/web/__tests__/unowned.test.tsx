@@ -30,35 +30,6 @@ describe("<Scroll unowned>", () => {
     expect(unowned(b!)).toBeNull();
   });
 
-  it("throws with own", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() =>
-      render(
-        <Scroll own unowned={{ why: "test-control" }}>
-          x
-        </Scroll>,
-      ),
-    ).toThrow(/owned or declared unowned, not both/);
-  });
-
-  it("own={false} alone throws: an unowned vertical scroller says why", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => render(<Scroll own={false}>x</Scroll>)).toThrow(
-      /its `unowned` prop/,
-    );
-  });
-
-  it("own={false} beside its declaration stays unowned (an e2e baseline)", () => {
-    const { container } = render(
-      <Scroll own={false} unowned={{ why: "test-control" }}>
-        x
-      </Scroll>,
-    );
-    const el = container.querySelector("[data-scroller]");
-    expect(owned(el)).toBe(false);
-    expect(unowned(el)).toBe("test-control");
-  });
-
   it("a sideways scroller is never owned", () => {
     const { container } = render(<Scroll axis="x">x</Scroll>);
     expect(owned(container.firstElementChild)).toBe(false);
@@ -104,7 +75,7 @@ describe("unownedScroller", () => {
   });
 
   it("refuses an owned scroller", () => {
-    const { container } = render(<Scroll own>x</Scroll>);
+    const { container } = render(<Scroll>x</Scroll>);
     const el = container.querySelector<HTMLElement>("[data-scroller]")!;
     expect(() => unownedScroller(el, { why: "test-control" })).toThrow();
   });

@@ -91,8 +91,8 @@ name). So forgetting to keep a scroller cannot be written; opting out is
 
 - Only the vertical offset is kept, so an `axis="x"` scroller keeps nothing
   by default.
-- A stick-to-bottom follower (`useStickyScroll`, which needs `own`: it is
-  the scroll owner's end mode) on the scroller: one that persists keeps the
+- A stick-to-bottom follower (`useStickyScroll`, which needs an owned
+  scroller: it is the scroll owner's end mode) on the scroller: one that persists keeps the
   reader's row itself and the keep stands down; one that does not is kept by
   this keep — a parked reader's offset is saved, and a reload opens the
   follower parked there; a reader at the bottom saves nothing and still
@@ -185,21 +185,19 @@ whether Chrome moves the focus then.
   throwaway by design. Outside a scope nothing is kept.
 - **`pressFocus`** — `y` / `both`: a press under a focusable box gives the
   scroller the focus (above). Default true.
-- **`own`** — `y` / `both`: auto-scroll's scroll owner owns the scroller
-  (`OwnedScrollRoom` rendered as its first child): one writer of its
-  offset, what the reader pressed does not move. **Default: owned** (task
-  11, stage 2d) — leave it unset. `false` only beside `unowned` (it throws
-  alone: an unowned vertical scroller says why). Required by
-  `useStickyScroll` (the follower is the owner's end mode). Kept across a
+- **Owned, always.** A vertical (`y` / `both`) `<Scroll>` is owned by
+  auto-scroll's scroll owner (`OwnedScrollRoom` rendered as its first child):
+  one writer of its offset, what the reader pressed does not move. There is
+  no prop to turn it on or off — the one way out is `unowned`, below. Needed
+  by `useStickyScroll` (the follower is the owner's end mode). Kept across a
   reload like any `<Scroll>`: the keep hands the saved offset to the owner
-  (its offset mode). The prop goes with the old compensators at stage 3
-  (`Compensates for: rollout`, task-1797538775-gp8lt5); see auto-scroll's
-  CLAUDE.md, "The scroll owner".
+  (its offset mode). See auto-scroll's CLAUDE.md, "The scroll owner".
 - **`unowned`** — `y` / `both`: `{ why, task? }`, the scroller is declared
   NOT owned by the scroll owner, for a reason from a closed set (auto-scroll's
   owned-mark `UNOWNED_REASONS`: a third-party writer, a box that never
   scrolls, content that draws its own scroll, an e2e control). The one way
-  a vertical `<Scroll>` is not owned; with `own` or on `axis="x"` it throws. Every
+  a vertical `<Scroll>` is not owned; on `axis="x"` it throws (a sideways
+  scroller is never owned). Every
   declaration is listed in auto-scroll's CLAUDE.md, "Declared unowned
   scrollers" (`./equin check auto-scroll:unowned-listed`).
 - **`as`** — host element. Default `div`. **`className`** composes last.

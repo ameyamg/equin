@@ -58,7 +58,7 @@ function LogsBody(): ReactElement {
   const openPane = useOpenPane();
   const selected = logChannelPane.useRouteEntry()?.params.channel;
   return (
-    <PaneChrome pane={logsPane} layout="fill" ownScroll>
+    <PaneChrome pane={logsPane} layout="fill">
       {worktree === null ? (
         <NoWorktree />
       ) : (
@@ -89,7 +89,7 @@ function LogReaderBody(): ReactElement {
   const worktree = useWorktree();
   const atMs = at === undefined ? null : Number(at);
   return (
-    <PaneChrome pane={logChannelPane} layout="fill" ownScroll>
+    <PaneChrome pane={logChannelPane} layout="fill">
       {worktree === null ? (
         <NoWorktree />
       ) : (

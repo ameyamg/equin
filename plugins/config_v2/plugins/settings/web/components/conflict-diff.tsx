@@ -53,7 +53,7 @@ export function ConflictDiff({
           <span>Upstream defaults</span>
         </Stack>
       </Text>
-      <Scroll own axis="both" className="max-h-96">
+      <Scroll axis="both" className="max-h-96">
         {override === origin ? (
           <div className="px-md">
             <Placeholder>No differences in the raw files.</Placeholder>

@@ -40,7 +40,7 @@ function ConvDecisionsBody(): ReactElement {
   const { conv } = convDecisionsPane.useParams();
   const conversation = useConversationById(conv);
   return (
-    <PaneChrome pane={convDecisionsPane} layout="flow" ownScroll>
+    <PaneChrome pane={convDecisionsPane} layout="flow">
       {conversation.status === "loading" ? (
         <Part.StandIn>
           <Loading variant="rows" count={2} />

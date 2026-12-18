@@ -94,7 +94,7 @@ export function SelectedThemeSummary() {
  */
 export function QuickThemePicker() {
   return (
-    <Scroll own axis="y" className="max-h-72">
+    <Scroll axis="y" className="max-h-72">
       <ThemeGalleryView
         storageKey={QUICK_VIEW}
         defaultView="mine"

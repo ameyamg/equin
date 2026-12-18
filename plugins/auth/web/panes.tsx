@@ -78,7 +78,7 @@ export const accountPane = Pane.define({
 function AccountBody() {
   const { accountId } = accountPane.useParams();
   return (
-    <PaneChrome pane={accountPane} layout="page" ownScroll>
+    <PaneChrome pane={accountPane} layout="page">
       <AccountDetail accountId={accountId} />
     </PaneChrome>
   );

@@ -12,7 +12,7 @@ import { VirtualRows } from "../../web";
 
 /**
  * Windowed rows (`VirtualRows`) in scrollers the scroll owner owns
- * (`<Scroll own>`), in the shapes where the window and the owner must be one
+ * (an owned `<Scroll>`), in the shapes where the window and the owner must be one
  * writer. Drives `dom/auto-scroll/e2e/anchor-invariant.ts`:
  *
  *  - `groups`: eight groups of rows of three heights (one, two or three
@@ -72,11 +72,7 @@ function Column({
         {title}
       </Text>
       {/* Owned by the scroll owner (opt-in while it rolls out, plan task 4). */}
-      <Scroll
-        fill
-        own={own}
-        unowned={own ? undefined : { why: "test-control" }}
-      >
+      <Scroll fill unowned={own ? undefined : { why: "test-control" }}>
         <div className="px-md pb-md">{children}</div>
       </Scroll>
     </Stack>

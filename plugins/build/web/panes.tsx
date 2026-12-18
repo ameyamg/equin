@@ -29,7 +29,7 @@ function BuildPaneBody(): ReactElement {
   const selectedRunId = buildDetailPane.useRouteEntry()?.params.runId;
 
   return (
-    <PaneChrome pane={buildPane} layout="fill" ownScroll>
+    <PaneChrome pane={buildPane} layout="fill">
       <BuildPopoverContent variant="pane" selectedRunId={selectedRunId} />
     </PaneChrome>
   );
@@ -39,7 +39,7 @@ function BuildDetailBody(): ReactElement {
   const { runId } = buildDetailPane.useParams();
 
   return (
-    <PaneChrome pane={buildDetailPane} layout="flow" ownScroll>
+    <PaneChrome pane={buildDetailPane} layout="flow">
       <BuildDetail.Host runId={runId} />
     </PaneChrome>
   );

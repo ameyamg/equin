@@ -13,8 +13,8 @@
  * on at rest and switched off by the owner alone, only while it holds a
  * claim (plan phase 1).
  *
- * OPT-IN while the old compensators are migrated (plan tasks 5–11):
- * `<Scroll own>` (css/scroll) or `useScrollOwner(el)`. While a scroller is
+ * Every vertical `<Scroll>` (css/scroll) not declared `unowned`, or
+ * `useScrollOwner(el)` for a scroller not drawn by `<Scroll>`. While a scroller is
  * owned no compensator may also write it: `assertNotOwned` throws in each,
  * `holdScrollRoom` (called by every closing fold) only declares the fold's
  * motion to the owner, and resize-anchor skips it (`owned-mark`).
@@ -393,7 +393,7 @@ class Owner implements ScrollOwner {
   private onAnchor: ((el: Element | null) => void) | null = null;
   /** The wiring re-resolves the observed children (`watchFilledContents`). */
   private onFilledContents: (() => void) | null = null;
-  /** The room marker: rendered by `<Scroll own>`, else made at attach. */
+  /** The room marker: rendered by an owned `<Scroll>`, else made at attach. */
   readonly marker: HTMLElement;
   private readonly madeMarker: boolean;
 
@@ -1437,7 +1437,7 @@ function childOf(scroller: Element, el: Element): Element | null {
 /**
  * An owned `<Scroll>`'s first child: the end room's marker, and the owner of
  * its parent scroller for as long as it is mounted. Rendered by css/scroll
- * (`<Scroll own>`); anything else uses `useScrollOwner`.
+ * (every vertical `<Scroll>` not declared unowned); anything else uses `useScrollOwner`.
  */
 export function OwnedScrollRoom(): ReactNode {
   const [marker, setMarker] = useState<HTMLDivElement | null>(null);

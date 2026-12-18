@@ -55,7 +55,7 @@ export function InvalidDiff({
           <span>Defaults</span>
         </Stack>
       </Text>
-      <Scroll own axis="both" className="max-h-96">
+      <Scroll axis="both" className="max-h-96">
         {stored === defaults ? (
           <div className="px-md">
             <Placeholder>No differences in the raw files.</Placeholder>

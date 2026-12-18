@@ -37,7 +37,7 @@ export const sortingCheckPane = Pane.define({
 
 function SortingCheckPaneView(): ReactNode {
   return (
-    <PaneChrome pane={sortingCheckPane} layout="fill" ownScroll>
+    <PaneChrome pane={sortingCheckPane} layout="fill">
       <SortingCheck />
     </PaneChrome>
   );

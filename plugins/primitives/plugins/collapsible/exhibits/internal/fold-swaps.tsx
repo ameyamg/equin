@@ -79,7 +79,7 @@ function Column({
       <Text variant="label" className="px-md pt-sm font-semibold">
         {title}
       </Text>
-      <Scroll fill own>
+      <Scroll fill>
         <Stack gap="none" className="px-md pb-md">
           {children}
         </Stack>

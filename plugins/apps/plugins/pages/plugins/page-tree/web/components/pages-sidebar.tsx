@@ -234,7 +234,7 @@ export function PagesSidebar() {
     // `Scroll`: a sticky header pins at its scroller's PADDING edge, so padding
     // on the scroller leaves a see-through strip above the pinned head where
     // the scrolled rows show.
-    <Scroll fill own>
+    <Scroll fill>
       <div className="pt-2xs pb-xs">
         <DataView<PagesTreeRow>
           source={pagesSource}

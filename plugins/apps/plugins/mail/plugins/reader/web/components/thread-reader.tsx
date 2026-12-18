@@ -373,7 +373,7 @@ function ThreadBody({
           away; no fold says what to keep. It keeps nothing across a reload
           until the owner's offset mode (plan task 10,
           task-1797374198-sf7e7t). */}
-      <Scroll fill own data-mail-thread={thread.id}>
+      <Scroll fill data-mail-thread={thread.id}>
         <Inset x="xl" t="md" b="xl">
           <Stack gap="lg">
             {labels}

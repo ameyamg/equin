@@ -180,10 +180,8 @@ export function MailScreen(): ReactNode {
   // own one scroll: the DataView never owns one. Owned by the scroll owner:
   // the reader's row (the focused one first) stays where it is as pages land
   // and leave above it, sections fold and rows go Done (plan task 8).
-  // Compensates for: rollout — goes with `Scroll`'s `own` (plan task 11,
-  // task-1797374228-y9naxe).
   return (
-    <PaneScroll own>
+    <PaneScroll>
       <div ref={root} className="contents">
         <DataViewSwitcher
           storageKey={THREADS_VIEW}

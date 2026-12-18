@@ -47,9 +47,8 @@ function AllConversationsView(): ReactElement {
 
   return (
     // Owned by the scroll owner: the reader's row stays where it is as
-    // pages land and leave above it (plan task 8). Compensates for: rollout
-    // — goes with `Scroll`'s `own` (plan task 11, task-1797374228-y9naxe).
-    <PaneChrome pane={allConversationsPane} layout="fill" ownScroll>
+    // pages land and leave above it (plan task 8).
+    <PaneChrome pane={allConversationsPane} layout="fill">
       <DataView<ConversationListLiveRow>
         views={["table", "list"]}
         source={allConversationsSource}

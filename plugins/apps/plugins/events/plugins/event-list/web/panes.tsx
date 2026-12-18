@@ -39,7 +39,7 @@ function EventListPaneView(): ReactElement {
   const openEvent = useOpenEvent();
 
   return (
-    <PaneChrome pane={eventListPane} layout="fill" ownScroll>
+    <PaneChrome pane={eventListPane} layout="fill">
       <DataView<EventListRow>
         overrides={EVENT_LIST_OVERRIDES}
         onRowActivate={openEvent}

@@ -156,7 +156,7 @@ export function TagPicker({
             Workspace tags
           </Text>
         </Inline>
-        <Scroll className="max-h-72" own>
+        <Scroll className="max-h-72">
           <Stack gap="none">
             {matches.map((tag) =>
               editing === tag.id ? (

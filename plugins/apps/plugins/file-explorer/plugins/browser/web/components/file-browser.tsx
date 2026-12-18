@@ -808,7 +808,6 @@ function Listing({ browser }: { browser: FileBrowserReady }): ReactNode {
         scrollBody={false}
         body={
           <Scroll
-            own
             ref={treeRef}
             {...background.props}
             onContextMenu={onContextMenu}

@@ -56,7 +56,7 @@ export const sitesIndexPane = Pane.define({
 
 function SitesIndexBody(): ReactElement {
   return (
-    <PaneChrome pane={sitesIndexPane} layout="page" ownScroll>
+    <PaneChrome pane={sitesIndexPane} layout="page">
       <SitesIndex />
     </PaneChrome>
   );
@@ -78,7 +78,7 @@ function SiteBody(): ReactElement {
   const { deploymentId } = sitePane.useParams();
   const deployment = rowOrStale(useLive(deployments, { id: deploymentId }));
   return (
-    <PaneChrome pane={sitePane} layout="page" ownScroll>
+    <PaneChrome pane={sitePane} layout="page">
       {/* `useResolve` has already gated loading / error / gone: the body only
           ever renders once the row is found. */}
       {deployment !== undefined ? (

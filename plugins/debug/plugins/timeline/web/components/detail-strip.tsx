@@ -97,7 +97,7 @@ export function DetailStrip({
           {formatDuration(durationMs)}
         </Text>
         {hasDetail && (
-          <Scroll own axis="y" className="max-h-48">
+          <Scroll axis="y" className="max-h-48">
             <HighlightedCode
               code={JSON.stringify(event.detail, null, 2)}
               lang="json"

@@ -149,7 +149,7 @@ export function RecoveryView() {
         </Stack>
       </Stack>
 
-      <Scroll own axis="both" fill>
+      <Scroll axis="both" fill>
         {/* A state in the list's place pads to the header's edge
             (its hand-padded `px-lg`): nothing else around it pays an inset. */}
         {gone.status === "loading" ? (

@@ -19,7 +19,7 @@ export const liveStateEmitPane = Pane.define({
 
 function LiveStateEmitBody(): ReactElement {
   return (
-    <PaneChrome pane={liveStateEmitPane} layout="flow" ownScroll>
+    <PaneChrome pane={liveStateEmitPane} layout="flow">
       <EmitPane />
     </PaneChrome>
   );

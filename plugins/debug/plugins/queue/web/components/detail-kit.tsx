@@ -179,7 +179,6 @@ export function CodeBlock({
       copy={text}
     >
       <Scroll
-        own
         as="pre"
         className={cn(
           "max-h-64 whitespace-pre-wrap break-words rounded-md border px-md py-sm text-code",
@@ -200,7 +199,6 @@ export function JsonBlock({ label, value }: { label: string; value: unknown }) {
   return (
     <DetailSection label={label} copy={text}>
       <Scroll
-        own
         as="pre"
         axis="both"
         className="max-h-80 rounded-md border border-border bg-muted px-md py-sm text-code"

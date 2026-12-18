@@ -185,9 +185,7 @@ export function BandSurface(props: {
                 className="h-full"
                 style={headerOffsetVar.style("0px")}
               >
-                <Scroll fill own>
-                  {children}
-                </Scroll>
+                <Scroll fill>{children}</Scroll>
               </Stack>
             </Surface>
           </Layer>
@@ -206,7 +204,7 @@ export function BandSurface(props: {
             no longer scrolls the view). `isolate`: whatever stacking a view
             opens (a map's layers) stays under the floating band and aside. */}
         {view ?? (
-          <Scroll fill isolate own>
+          <Scroll fill isolate>
             <div
               className={fullBleed ? "h-full" : "min-h-full"}
               style={bodyStyle}
@@ -313,7 +311,7 @@ export function BandSurface(props: {
       <Stack gap="none" className={`${rigidClass()} h-full`}>
         {asideNode}
       </Stack>
-      <Scroll own className={`h-full ${fillClasses("x")}`}>
+      <Scroll className={`h-full ${fillClasses("x")}`}>
         <Stack gap="none" style={measureStyle}>
           {bandNode}
           {children}

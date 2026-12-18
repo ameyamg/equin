@@ -128,12 +128,11 @@ export function useScrollAcrossReload(
     if (instances === "many" && !aloneRef.current) return;
     // An owned scroller's offset is written by its owner alone: the saved
     // offset is handed to it (`restore`, the owner's offset mode) and this
-    // keep only saves. `<Scroll own>`'s owner attaches before this (its
+    // keep only saves. An owned `<Scroll>`'s owner attaches before this (its
     // marker is inside the scroller: a child's layout effect runs first); an
     // owner attached by an ancestor's `useScrollOwner` would come after, and
     // throws at its attach. Unowned, this keep writes the offset itself, and
-    // the owner refuses to attach meanwhile — so a `<Scroll>` whose `own`
-    // flips while mounted throws too (a rollout prop, gone at plan task 11).
+    // the owner refuses to attach meanwhile.
     const owner = ownerOfScroller(el) ?? null;
     const unownedMark = owner === null ? markKeptUnowned(el) : () => {};
     // `one`: throws when another live scroller keeps under this key (see

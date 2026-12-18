@@ -102,7 +102,7 @@ export function PagesTrash() {
           {/* The content mounts only while the dialog is open, so the trash
               is read (and subscribed) only then. The DataView never owns a
               scroll; this box is its one scroller. */}
-          <Scroll axis="y" className="max-h-96" own>
+          <Scroll axis="y" className="max-h-96">
             <PurgeTrashEntryContext.Provider value={setConfirmEntry}>
               <DataView<TrashEntryRow>
                 source={trashSource}

@@ -68,7 +68,7 @@ function SupervisorsBody(): ReactElement {
   const roleId = backgroundSupervisorPane.useRouteEntry()?.params.roleId;
   const shared = supervisorsSharedPane.useRouteEntry() !== null;
   return (
-    <PaneChrome pane={supervisorsPane} layout="flow" ownScroll>
+    <PaneChrome pane={supervisorsPane} layout="flow">
       <SupervisorsList
         selected={shared ? "all" : roleId}
         linkToRole={(id) =>
@@ -95,7 +95,7 @@ function BackgroundSupervisorBody(): ReactElement {
   const { roleId } = backgroundSupervisorPane.useParams();
   const openPane = useOpenPane();
   return (
-    <PaneChrome pane={backgroundSupervisorPane} layout="flow" ownScroll>
+    <PaneChrome pane={backgroundSupervisorPane} layout="flow">
       <RoleDetail
         roleId={roleId}
         linkToShared={() =>
@@ -108,7 +108,7 @@ function BackgroundSupervisorBody(): ReactElement {
 
 function SupervisorsSharedBody(): ReactElement {
   return (
-    <PaneChrome pane={supervisorsSharedPane} layout="flow" ownScroll>
+    <PaneChrome pane={supervisorsSharedPane} layout="flow">
       <SharedDetail />
     </PaneChrome>
   );

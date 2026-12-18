@@ -29,7 +29,7 @@ export const activityPane = Pane.define({
 
 function ActivityBody(): ReactElement {
   return (
-    <PaneChrome pane={activityPane} layout="page" ownScroll>
+    <PaneChrome pane={activityPane} layout="page">
       <ActivityPage />
     </PaneChrome>
   );

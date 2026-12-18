@@ -210,7 +210,6 @@ export function TagSidebar(props: TagSidebarProps) {
         // row on a pick, loses it on a ×, goes on Clear): the tree's scroller
         // is owned, so the row the reader just clicked stays where it is on
         // screen while the header pushes the scroller down.
-        own
         className={form === "sheet" ? "w-full" : "w-72"}
         header={
           <Stack gap="sm">

@@ -127,7 +127,7 @@ function ClusterFrame({
   children?: ReactNode;
 }): ReactElement {
   return (
-    <Scroll own axis="both" className="h-full">
+    <Scroll axis="both" className="h-full">
       <Stack gap="xl" className="px-md py-md">
         <Stack direction="row" align="center" gap="md">
           <Stack as={Fill} gap="2xs">
@@ -366,26 +366,26 @@ function ClusterScanView({
         )
       }
     >
-        <DataView<ClusterAggregate>
-          rows={aggregates}
-          fields={aggFields}
-          rowKey={(r) => r.key}
-          storageKey={CLUSTER_AGG}
-          title="Cluster Aggregate"
-          defaultView="table"
-          emptyState="No slow operations recorded across the cluster"
-        />
+      <DataView<ClusterAggregate>
+        rows={aggregates}
+        fields={aggFields}
+        rowKey={(r) => r.key}
+        storageKey={CLUSTER_AGG}
+        title="Cluster Aggregate"
+        defaultView="table"
+        emptyState="No slow operations recorded across the cluster"
+      />
 
       <DataView<TimelineEntry>
         rows={timeline}
-          fields={timelineFields}
-          rowKey={(r) => r.key}
-          storageKey={CLUSTER_TIMELINE}
+        fields={timelineFields}
+        rowKey={(r) => r.key}
+        storageKey={CLUSTER_TIMELINE}
         recipe="log"
-          title="Contention Timeline"
-          defaultView="table"
-          emptyState="No contention samples captured yet"
-        />
+        title="Contention Timeline"
+        defaultView="table"
+        emptyState="No contention samples captured yet"
+      />
     </ClusterFrame>
   );
 }

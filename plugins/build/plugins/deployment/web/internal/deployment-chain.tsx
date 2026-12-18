@@ -365,7 +365,7 @@ function ChainArm({
       {/* The chain is bounded by how far a checkout drifts between builds, but
           that is not a small number after a quiet week — so it scrolls in its
           own box instead of turning the popover into a wall. */}
-      <Scroll own axis="y" className="max-h-48">
+      <Scroll axis="y" className="max-h-48">
         <ol>
           {rows.map((commit, idx) => (
             <CommitRowItem

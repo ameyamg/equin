@@ -19,7 +19,7 @@ export const liveStateHealthPane = Pane.define({
 
 function LiveStateHealthBody(): ReactElement {
   return (
-    <PaneChrome pane={liveStateHealthPane} layout="flow" ownScroll>
+    <PaneChrome pane={liveStateHealthPane} layout="flow">
       <LiveStateHealth />
     </PaneChrome>
   );

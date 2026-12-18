@@ -30,7 +30,6 @@ function PrototypesGalleryBody() {
       pane={prototypesGalleryPane}
       ground={<CanvasGround />}
       layout="fill"
-      ownScroll
     >
       <PrototypeGallery />
     </PaneChrome>
@@ -62,7 +61,6 @@ function PrototypesGalleryColumnBody() {
       pane={prototypesGalleryColumnPane}
       ground={<CanvasGround />}
       layout="fill"
-      ownScroll
     >
       <PrototypeGallery />
     </PaneChrome>

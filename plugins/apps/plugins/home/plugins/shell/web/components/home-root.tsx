@@ -15,7 +15,6 @@ export function HomeRoot() {
       <Column
         gap="none"
         className="h-full w-full"
-        own
         // The column body owns the single scroll, so the DataView's sticky
         // capsule pins to the top of the tab once the title scrolls away.
         body={

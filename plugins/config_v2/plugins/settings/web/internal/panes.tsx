@@ -42,7 +42,7 @@ export const configDetailPane = Pane.define({
 
 function ConfigNavBody() {
   return (
-    <PaneChrome pane={configNavPane} layout="fill" ownScroll>
+    <PaneChrome pane={configNavPane} layout="fill">
       <Column
         fill
         className="h-full"
@@ -60,7 +60,7 @@ function ConfigNavBody() {
 
 function ConfigDetailBody() {
   return (
-    <PaneChrome pane={configDetailPane} layout="flow" ownScroll>
+    <PaneChrome pane={configDetailPane} layout="flow">
       <ConfigDetail />
     </PaneChrome>
   );

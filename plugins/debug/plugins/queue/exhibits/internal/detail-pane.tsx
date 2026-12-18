@@ -57,7 +57,7 @@ function Section({ n }: { n: number }): ReactNode {
  * report, an MCP tool) and Settings' account and config details, without a
  * server: a `flow` body of folding section cards, meta grids and bounded
  * code blocks, in a scroller the scroll owner owns (their panes are
- * `PaneChrome ownScroll`, task 11 stage 2c). Drives the `detail-*` cases of
+ * `PaneChrome`, owned since task 11 stage 2c). Drives the `detail-*` cases of
  * `dom/auto-scroll/e2e/anchor-invariant.ts`.
  *
  * The scroller (an owned `<Scroll>`, as the pane body `PaneChrome` renders;
@@ -68,7 +68,7 @@ function Section({ n }: { n: number }): ReactNode {
 export default function DetailPaneExhibit(): ReactNode {
   return (
     <div className="h-dvh" data-detail-pane="">
-      <Scroll own className="h-full">
+      <Scroll className="h-full">
         <Stack gap="md">
           <DetailHeader
             name="deps.updates.check#job-1797551466"

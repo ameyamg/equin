@@ -380,7 +380,7 @@ const CASES: Case[] = [
     onScreen: { below: 0 },
   },
   {
-    // A Debug / Settings detail pane (`PaneChrome layout="flow" ownScroll`,
+    // A Debug / Settings detail pane (`PaneChrome layout="flow"`,
     // stage 2c): a closed section card opened mid-pane, its meta grid and
     // bounded code blocks growing below the pressed head. Fixture data.
     name: "detail-unfold",

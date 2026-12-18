@@ -94,7 +94,7 @@ function SavedViewBody(): ReactNode {
     throw new Error(`SavedViewBody: no saved view ${viewId}`);
   }
   return (
-    <PaneChrome pane={savedViewPane} layout="fill" ownScroll>
+    <PaneChrome pane={savedViewPane} layout="fill">
       <ResourceView
         resource={context}
         fallback={<Loading variant="rows" count={6} />}

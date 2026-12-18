@@ -20,7 +20,7 @@ function ReleaseDetailBody(): ReactElement | null {
   if (!runId) return null;
 
   return (
-    <PaneChrome pane={releaseDetailPane} layout="flow" ownScroll>
+    <PaneChrome pane={releaseDetailPane} layout="flow">
       <ReleaseDetail.Host runId={runId} />
     </PaneChrome>
   );

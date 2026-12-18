@@ -176,7 +176,7 @@ export function ThemeCustomizerBody() {
   });
   if (forked === undefined) {
     return (
-      <PaneChrome pane={themeCustomizerPane} layout="flow" ownScroll>
+      <PaneChrome pane={themeCustomizerPane} layout="flow">
         <Part.StandIn>
           <PaneMessage>
             {membership.status === "error" ? (
@@ -198,7 +198,7 @@ export function ThemeCustomizerBody() {
   const effectiveScopeId = forked && scopeId ? scopeId : undefined;
 
   return (
-    <PaneChrome pane={themeCustomizerPane} layout="flow" ownScroll>
+    <PaneChrome pane={themeCustomizerPane} layout="flow">
       <ThemeScopeProvider scopeId={effectiveScopeId}>
         <Stack gap="lg">
           <Stack gap="lg">

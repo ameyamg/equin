@@ -84,7 +84,7 @@ export const inboxPane = Pane.define({
 
 function InboxBody(): ReactNode {
   return (
-    <PaneChrome pane={inboxPane} layout="fill" ownScroll>
+    <PaneChrome pane={inboxPane} layout="fill">
       <DataView<JukeboxSong>
         source={inboxSource}
         views={["list"]}

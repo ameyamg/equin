@@ -75,7 +75,7 @@ function useResolveSource({ sourceId }: { sourceId: string }): ResolveResult {
 
 function EventSourcesPaneView(): ReactNode {
   return (
-    <PaneChrome pane={eventSourcesPane} layout="fill" ownScroll>
+    <PaneChrome pane={eventSourcesPane} layout="fill">
       <SourcesList />
     </PaneChrome>
   );
@@ -114,7 +114,7 @@ function EventSourceDetailPaneView(): ReactNode {
   // while the lookup is still pending — each owns its own loading state, so the
   // pane does not stall behind one gate.
   return (
-    <PaneChrome pane={eventSourceDetailPane} layout="flow" ownScroll>
+    <PaneChrome pane={eventSourceDetailPane} layout="flow">
       <EventSourceDetail.Host sourceId={sourceId} />
     </PaneChrome>
   );

@@ -43,7 +43,7 @@ const JsonRenderer = defineFieldShape({
           level="sunken"
           className="rounded-lg border border-border p-sm"
         >
-          <Scroll own axis="both" className="max-h-64">
+          <Scroll axis="both" className="max-h-64">
             <Text
               as="pre"
               variant="caption"

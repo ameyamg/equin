@@ -268,7 +268,6 @@ export function ImageGrid({
         axis="y"
         // Its owner keeps the tile a resize zooms around in place. Nothing
         // is lost across a reload: the grid always opens fresh.
-        own
         className="relative size-full px-xl"
         style={{
           paddingTop: area?.top,

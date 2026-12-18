@@ -136,12 +136,6 @@ export interface PartPaneProps {
    * under where the pane is written, not under this file.
    */
   keep?: ScrollKeep;
-  /**
-   * The body scroller is owned by the scroll owner (`Scroll`'s `own`).
-   * Compensates for: rollout — goes with `Scroll`'s `own` (plan task 11,
-   * task-1797374152-yska1m).
-   */
-  own?: boolean;
   children: ReactNode;
 }
 
@@ -159,7 +153,6 @@ function PartPane({
   overlay,
   layout,
   keep,
-  own,
   children,
 }: PartPaneProps) {
   return (
@@ -180,7 +173,6 @@ function PartPane({
             axis="y"
             fill
             keep={keep}
-            own={own}
             className="part-scroll"
             {...selectScopeProps}
           >
@@ -295,15 +287,6 @@ export interface PartPanelProps {
    * under where the panel is written, not under this file.
    */
   keep?: ScrollKeep;
-  /**
-   * The body scroller is owned by the scroll owner (`Scroll`'s `own`). Not
-   * on the `popover` skin (its body is the popover's fading body, not a
-   * `Scroll`).
-   *
-   * Compensates for: rollout — goes with `Scroll`'s `own` (plan task 11,
-   * task-1797374152-yska1m).
-   */
-  own?: boolean;
   children: ReactNode;
 }
 
@@ -320,13 +303,8 @@ function PartPanel({
   media,
   footer,
   keep,
-  own,
   children,
 }: PartPanelProps) {
-  if (own && skin === "popover")
-    throw new Error(
-      'Part.Panel own on skin="popover": a popover\'s body is its fading body, not a Scroll the owner can own',
-    );
   // Both axes on purpose (a ui-kit ScrollArea does): a part on
   // `edge` ends exactly on the padding edge, so it cannot create sideways
   // scroll.
@@ -358,13 +336,7 @@ function PartPanel({
           // Ctrl+A stays the host's. A press on its content gives it the
           // focus only while a focusable box around it would take it instead
           // (a popup: scroll's "A press under a focusable box").
-          <Scroll
-            axis="both"
-            fill
-            keep={keep}
-            own={own}
-            className="part-scroll"
-          >
+          <Scroll axis="both" fill keep={keep} className="part-scroll">
             {body}
           </Scroll>
         )}

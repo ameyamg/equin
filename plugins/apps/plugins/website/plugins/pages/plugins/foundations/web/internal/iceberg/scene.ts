@@ -317,7 +317,7 @@ export function mountIcebergScene({
             }),
     );
     // pin the anchor's top edge, so the piece under the cursor stays on its line and unfolds downward:
-    // the pane's scroller is owned (`WebsiteChrome ownScroll`), and the reader acts on the anchor — never
+    // the pane's scroller is owned (owned, as every page's), and the reader acts on the anchor — never
     // on the pressed Expand all pill, which the reflow carries wherever it lands
     const anchorTop = anchor?.getBoundingClientRect().top;
     if (anchor) scrollOwnerOf(scroller).actOn(anchor);

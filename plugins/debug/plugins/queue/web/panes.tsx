@@ -108,7 +108,7 @@ export function QueueTabs(): ReactElement {
 function QueueBody(): ReactElement {
   const tab = parseTab(queuePane.useParams().tab);
   return (
-    <PaneChrome pane={queuePane} layout="fill" ownScroll>
+    <PaneChrome pane={queuePane} layout="fill">
       <TabBody tab={tab} />
     </PaneChrome>
   );
@@ -235,13 +235,13 @@ function JobDetailBody(): ReactElement {
   const { jobRowId } = jobDetailPane.useParams();
   const key = parseJobKey(jobRowId);
   return (
-    <PaneChrome pane={jobDetailPane} layout="flow" ownScroll>
-        {key === null ? (
-          <Text tone="muted">This job is no longer listed.</Text>
-        ) : key.kind === "live" ? (
-          <QueueRowDetail graphileId={key.id} />
-        ) : (
-          <RunDetailById runId={key.id} />
+    <PaneChrome pane={jobDetailPane} layout="flow">
+      {key === null ? (
+        <Text tone="muted">This job is no longer listed.</Text>
+      ) : key.kind === "live" ? (
+        <QueueRowDetail graphileId={key.id} />
+      ) : (
+        <RunDetailById runId={key.id} />
       )}
     </PaneChrome>
   );
@@ -401,7 +401,7 @@ function DeadDetailBody(): ReactElement {
   const { deadId } = deadDetailPane.useParams();
   const job = rowOrStale(useLive(deadJobs, { id: deadId }));
   return (
-    <PaneChrome pane={deadDetailPane} layout="flow" ownScroll>
+    <PaneChrome pane={deadDetailPane} layout="flow">
       {job !== undefined ? (
         <DeadJobDetail job={job} />
       ) : (
@@ -446,18 +446,18 @@ function EmissionDetailBody(): ReactElement {
   const emission = rowOrStale(useLive(eventEmissions, { id: emissionId }));
   const triggers = useLive(eventTriggers);
   return (
-    <PaneChrome pane={emissionDetailPane} layout="flow" ownScroll>
-        {emission !== undefined ? (
-          <EmissionDetail
-            emission={emission}
-            triggers={foldResource(triggers, {
-              // Unnamed until the triggers are read: the ids show bare.
-              loading: () => null,
-              error: (_e, stale) => stale ?? null,
-              ready: (rows) => rows,
-            })}
-          />
-        ) : (
+    <PaneChrome pane={emissionDetailPane} layout="flow">
+      {emission !== undefined ? (
+        <EmissionDetail
+          emission={emission}
+          triggers={foldResource(triggers, {
+            // Unnamed until the triggers are read: the ids show bare.
+            loading: () => null,
+            error: (_e, stale) => stale ?? null,
+            ready: (rows) => rows,
+          })}
+        />
+      ) : (
         <Part.StandIn>
           <PaneMessage>
             <Loading />
@@ -511,10 +511,10 @@ function TriggerDetailBody(): ReactElement {
     ready: (rows) => rows.find((t) => t.id === triggerId),
   });
   return (
-    <PaneChrome pane={triggerDetailPane} layout="flow" ownScroll>
-        {trigger !== undefined ? (
-          <TriggerDetail trigger={trigger} />
-        ) : (
+    <PaneChrome pane={triggerDetailPane} layout="flow">
+      {trigger !== undefined ? (
+        <TriggerDetail trigger={trigger} />
+      ) : (
         <Part.StandIn>
           <PaneMessage>
             <Loading />

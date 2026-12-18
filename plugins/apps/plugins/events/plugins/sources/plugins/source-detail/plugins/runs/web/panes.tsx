@@ -95,7 +95,7 @@ function EventSourceRunPaneView(): ReactNode {
   // Sections render while the read is still in flight — each owns its own
   // loading state, so the pane does not stall behind one gate.
   return (
-    <PaneChrome pane={eventSourceRunPane} layout="flow" ownScroll>
+    <PaneChrome pane={eventSourceRunPane} layout="flow">
       <Stack gap="lg">
         <RunSummaryArm row={row} />
         <EventSourceRunDetail.Host runId={runId} />

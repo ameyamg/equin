@@ -86,7 +86,6 @@ export function OwnerCost({ own }: { own: boolean }): ReactNode {
   useChurnClock();
   return (
     <Scroll
-      own={own}
       unowned={own ? undefined : { why: "test-control" }}
       className="h-dvh"
       data-cost-scroller=""

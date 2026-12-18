@@ -18,7 +18,7 @@ export const statsPane = Pane.define({
 
 function StatsBody() {
   return (
-    <PaneChrome pane={statsPane} layout="page" ownScroll>
+    <PaneChrome pane={statsPane} layout="page">
       <StatsPanel />
     </PaneChrome>
   );

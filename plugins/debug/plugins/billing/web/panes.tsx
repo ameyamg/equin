@@ -29,7 +29,7 @@ function BillingBody(): ReactElement {
   const openPane = useOpenPane();
   const open = meterPane.useRouteEntry()?.params;
   return (
-    <PaneChrome pane={billingPane} layout="flow" ownScroll>
+    <PaneChrome pane={billingPane} layout="flow">
       <BillingView
         selectedId={open?.id}
         linkTo={(id) => openPane.to(meterPane, { id }, { mode: "push" })}
@@ -61,7 +61,7 @@ function MeterBody(): ReactElement {
   const { id } = meterPane.useParams();
   const openPane = useOpenPane();
   return (
-    <PaneChrome pane={meterPane} layout="flow" ownScroll>
+    <PaneChrome pane={meterPane} layout="flow">
       <MeterDetail
         id={id}
         onDeleted={() => openPane(billingPane, {}, { mode: "root" })}

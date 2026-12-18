@@ -14,7 +14,7 @@ the owner's registry (`assertNotOwned`), not the attribute.
 
 ## Plugin reference
 
-- Description: SCROLL_OWNED_ATTR / isScrollOwned(el): the mark the scroll owner (auto-scroll's useScrollOwner, <Scroll own>) puts on the scroller it owns, so a compensator that cannot import auto-scroll (resize-anchor, imported by ui-kit) leaves an owned scroller to its owner. A leaf with no imports.
+- Description: SCROLL_OWNED_ATTR / isScrollOwned(el): the mark the scroll owner (auto-scroll's useScrollOwner, every owned <Scroll>) puts on the scroller it owns, so a compensator that cannot import auto-scroll (resize-anchor, imported by ui-kit) leaves an owned scroller to its owner. A leaf with no imports.
 - Cross-plugin:
   - Uses tokens: `ui/tokens/shadow --shadow`
   - Imported by:

@@ -521,7 +521,6 @@ function TranscriptViewInner({
           word wraps rather than overflowing. */}
       <Scroll
         bleed
-        own
         ref={attachScroll}
         data-pane-scroll
         className={`h-full transition-opacity ${dimmed ? "opacity-50" : ""}`}

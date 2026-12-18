@@ -66,7 +66,7 @@ export interface UseStickyScrollOptions {
 }
 
 export interface StickyScrollHandle {
-  /** Attach to the scrolling viewport: a `<Scroll own>` (the scroll owner's). */
+  /** Attach to the scrolling viewport: a `<Scroll>` (owned by the scroll owner). */
   scrollRef: React.RefObject<HTMLDivElement | null>;
   /**
    * Render as the **last child** of that viewport. Misplacing it throws at
@@ -114,7 +114,7 @@ const PERSIST_DEBOUNCE_MS = 150;
 
 /**
  * Stick-to-bottom streaming: the scroll owner's END mode
- * (`scrollOwnerOf(el).follow()`), on a `<Scroll own>`.
+ * (`scrollOwnerOf(el).follow()`), on an owned `<Scroll>`.
  *
  * You are following until YOU scroll away — reader input or a navigation you
  * asked for, settling away from the bottom; the owner decides that
@@ -205,7 +205,7 @@ export function useStickyScroll(
     const owner = ownerOfScroller(el);
     if (owner === undefined)
       throw new Error(
-        "useStickyScroll: the scroller must be owned by the scroll owner — render it as `<Scroll own>` (the follower is the owner's end mode).",
+        "useStickyScroll: the scroller must be owned by the scroll owner — render it as a `<Scroll>` not declared `unowned` (the follower is the owner's end mode).",
       );
     const onMode = (mode: FollowMode) => {
       const moved = modeRef.current !== mode;

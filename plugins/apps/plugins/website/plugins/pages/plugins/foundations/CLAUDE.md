@@ -50,7 +50,7 @@ the prototype's scripts owned theirs:
   and open / close with its FLIP glide. Everything scrolls inside the PANE, so
   reads and writes go through the pane's scroll container (`findScrollParent`,
   `scrollChildIntoView`), never `window`. The pane's scroller is owned by the
-  scroll owner (`WebsiteChrome ownScroll`): an open, a close or Expand all
+  scroll owner (as every page's): an open, a close or Expand all
   `actOn`s the piece to hold still (the one under the cursor; for Expand all
   the first piece at or below 40% of the screen, never the pressed pill), and
   the FLIP glide starts every box from where it was seen in the scroll the

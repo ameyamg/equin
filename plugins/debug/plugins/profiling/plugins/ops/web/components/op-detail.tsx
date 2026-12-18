@@ -276,7 +276,7 @@ export function OpDetailBody(): ReactElement {
   const result = useLive(opsHistory, { id: opId });
 
   return (
-    <PaneChrome pane={opDetailPane} layout="flow" ownScroll>
+    <PaneChrome pane={opDetailPane} layout="flow">
       {result.status === "loading" ? (
         <Part.StandIn>
           <PaneMessage>

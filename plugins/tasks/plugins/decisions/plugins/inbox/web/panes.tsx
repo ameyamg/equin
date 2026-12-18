@@ -79,15 +79,15 @@ function DecisionsBody(): ReactElement {
   // layout — the pane lays out its children as before).
   const region = useRef<HTMLDivElement | null>(null);
   return (
-    <PaneChrome pane={decisionsPane} layout="fill" ownScroll>
-        <div ref={region} className="contents">
-          <DecisionsView
-            selectedId={selectedId}
-            linkTo={(decisionId) =>
-              openPane.to(decisionDetailPane, { decisionId }, { mode: "push" })
-            }
-          />
-          <SubmitBar region={region} />
+    <PaneChrome pane={decisionsPane} layout="fill">
+      <div ref={region} className="contents">
+        <DecisionsView
+          selectedId={selectedId}
+          linkTo={(decisionId) =>
+            openPane.to(decisionDetailPane, { decisionId }, { mode: "push" })
+          }
+        />
+        <SubmitBar region={region} />
       </div>
     </PaneChrome>
   );
@@ -105,7 +105,7 @@ function DecisionDetailBody(): ReactElement {
     stepper?.step(1);
   };
   return (
-    <PaneChrome pane={decisionDetailPane} layout="flow" ownScroll>
+    <PaneChrome pane={decisionDetailPane} layout="flow">
       {decision.status !== "loading" &&
       decision.status !== "error" &&
       decision.found ? (

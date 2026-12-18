@@ -54,7 +54,7 @@ function BackupBody(): ReactElement {
   const selectedRunId = backupRunPane.useRouteEntry()?.params.runId;
 
   return (
-    <PaneChrome pane={backupPane} layout="page" ownScroll>
+    <PaneChrome pane={backupPane} layout="page">
       <BackupPanel selectedRunId={selectedRunId} />
     </PaneChrome>
   );
@@ -69,7 +69,7 @@ function BackupRunBody(): ReactElement {
   const run = rowOrStale(useRun({ kind: BACKUP_RUN_KIND, id: runId }));
   if (run === undefined) {
     return (
-      <PaneChrome pane={backupRunPane} layout="flow" ownScroll>
+      <PaneChrome pane={backupRunPane} layout="flow">
         <Part.StandIn>
           <PaneMessage>
             <Loading />
@@ -79,7 +79,7 @@ function BackupRunBody(): ReactElement {
     );
   }
   return (
-    <PaneChrome pane={backupRunPane} layout="flow" ownScroll>
+    <PaneChrome pane={backupRunPane} layout="flow">
       <BackupRunDetail.Host run={run} />
     </PaneChrome>
   );

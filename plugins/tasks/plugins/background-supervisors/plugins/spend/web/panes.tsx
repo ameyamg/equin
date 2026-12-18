@@ -45,7 +45,7 @@ function SpendBody(): ReactElement {
         .href(),
   });
   return (
-    <PaneChrome pane={supervisorsSpendPane} layout="flow" ownScroll>
+    <PaneChrome pane={supervisorsSpendPane} layout="flow">
       <SpendDetail path={path} linkTo={linkTo} />
     </PaneChrome>
   );

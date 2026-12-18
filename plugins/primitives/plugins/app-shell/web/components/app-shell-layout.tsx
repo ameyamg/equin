@@ -503,7 +503,7 @@ export function AppShellLayout({
             (`flex-1 min-h-0`, its own `<Scroll>` inside) gets it exactly as
             before, and this scroller engages only once the rigid rows alone
             exceed the height. */}
-        <Scroll as={SidebarColumn} fill own keep="sidebar">
+        <Scroll as={SidebarColumn} fill keep="sidebar">
           <sidebarSlot.Render>
             {(item) => <SidebarItem {...item} />}
           </sidebarSlot.Render>

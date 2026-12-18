@@ -102,8 +102,6 @@ interface PartBody {
   floatingHeader?: never;
   headerTheme?: never;
   headerGlass?: never;
-  /** As {@link FloatingHeaderBody.ownScroll}: the part's scroller. */
-  ownScroll?: boolean | undefined;
   /**
    * What the header's overflow trigger is. `"more"` (the default): a `⋯`
    * named More actions — the header's actions that did not fit. `"menu"`: a ☰
@@ -143,16 +141,6 @@ interface FloatingHeaderBody {
    * content blurred) instead of masking it opaque. Default false.
    */
   headerGlass?: boolean | undefined;
-  /**
-   * The body's scroller is owned by the scroll owner (`Scroll`'s `own`):
-   * what the reader pressed or acted on (`scrollOwnerOf(el).actOn`) does not
-   * move. For a page that re-lays itself out around what the reader opened
-   * (the website's iceberg).
-   *
-   * Compensates for: rollout — goes with `Scroll`'s `own` (plan task 11,
-   * task-1797374152-yska1m).
-   */
-  ownScroll?: boolean | undefined;
   /** As {@link PartBody.headerOverflow}. */
   headerOverflow?: "more" | "menu";
   layout?: never;
@@ -175,7 +163,6 @@ interface CardHeaderBody {
   floatingHeader?: never;
   headerTheme?: never;
   headerGlass?: never;
-  ownScroll?: never;
   headerOverflow?: never;
   layout?: never;
   toolbar?: never;
@@ -406,7 +393,6 @@ export function PaneChrome({
   floatingHeader,
   headerTheme,
   headerGlass = false,
-  ownScroll,
   headerOverflow = "more",
   layout,
   toolbar,
@@ -567,7 +553,6 @@ export function PaneChrome({
               // The part's own overlay layer: between the bars, over the body.
               overlay={overlay ?? undefined}
               keep="pane"
-              own={ownScroll}
             >
               {children}
             </Part.Pane>
@@ -580,7 +565,6 @@ export function PaneChrome({
         header={header}
         theme={headerTheme}
         glass={headerGlass}
-        own={ownScroll}
         solid={menuOpen}
       >
         {content}

@@ -38,7 +38,6 @@ export default function TagFilterSidebarExhibit() {
       <Column
         className="h-full"
         inset
-        own
         header={
           <Stack gap="xs">
             <Text variant="heading">Tags</Text>

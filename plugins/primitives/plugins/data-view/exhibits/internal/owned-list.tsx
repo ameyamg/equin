@@ -70,11 +70,7 @@ function Column({
         {title}
       </Text>
       {/* Owned by the scroll owner (opt-in while it rolls out, plan task 4). */}
-      <Scroll
-        fill
-        own={own}
-        unowned={own ? undefined : { why: "test-control" }}
-      >
+      <Scroll fill unowned={own ? undefined : { why: "test-control" }}>
         {children}
       </Scroll>
     </Stack>

@@ -72,7 +72,7 @@ const CONTENT = longPage(12);
 /**
  * The Pages page pane's scroll shape, without a server: a block editor in
  * memory, under the pane's find scope, in a scroller the scroll owner owns
- * (the page pane is `PaneChrome ownScroll`). Drives
+ * (as the page pane is). Drives
  * `apps/pages/page-tree/e2e/owned-editor-scroll.ts` and the editor cases of
  * `dom/auto-scroll/e2e/anchor-invariant.ts`.
  *
@@ -96,7 +96,6 @@ export function LongPage({
         <FindScope>
           <div className="relative h-dvh">
             <Scroll
-              own={own}
               unowned={own ? undefined : { why: "test-control" }}
               className="h-full"
               data-page-scroller=""

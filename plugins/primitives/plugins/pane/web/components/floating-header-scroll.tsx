@@ -64,7 +64,6 @@ export function FloatingHeaderScroll({
   theme,
   glass = false,
   solid = false,
-  own,
   children,
 }: {
   header: ReactNode;
@@ -77,8 +76,6 @@ export function FloatingHeaderScroll({
    * is open below it, and the two read as one sheet.
    */
   solid?: boolean;
-  /** The scroller is owned by the scroll owner (`PaneChrome ownScroll`). */
-  own?: boolean;
   children: ReactNode;
 }) {
   const scrollRef = useRef<HTMLElement>(null);
@@ -109,7 +106,6 @@ export function FloatingHeaderScroll({
   return (
     <PaneScroll
       ref={scrollRef}
-      own={own}
       style={{
         scrollPaddingTop: barHeight,
         ...paneHeaderHeightVar.style(`${barHeight}px`),

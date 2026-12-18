@@ -18,7 +18,7 @@ export const slowOpDetailPane = Pane.define({
 function SlowOpDetailBody() {
   const { id } = slowOpDetailPane.useParams();
   return (
-    <PaneChrome pane={slowOpDetailPane} layout="fill" ownScroll>
+    <PaneChrome pane={slowOpDetailPane} layout="fill">
       <SlowOpDetail id={id} />
     </PaneChrome>
   );
