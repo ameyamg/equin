@@ -185,4 +185,10 @@ export interface MetricRow extends Compared {
   unread?: true;
   /** For a type or ink property: the element each side read it off (`self`, `span.truncate`, `no words`). */
   wordsFrom?: { mock: string; app: string };
+  /**
+   * For an entry's own property: where the app's value comes from — the
+   * winning declaration and the token (and its group) feeding it, or that no
+   * token does (./value-source.ts `describeSource`). Printed under an off row.
+   */
+  appSource?: string;
 }

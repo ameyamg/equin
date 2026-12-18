@@ -42467,6 +42467,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `sourceAnalysis`
           - Cross-plugin:
             - Imported by:
+              - `apps/prototypes/compare`
               - `debug/profiling/op-log`
               - `framework/cli/build`
               - `framework/cli/check`
@@ -61633,6 +61634,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `tokenGroupsDeclaredIn`
           - `tokenVarsUsedBy`
+      - Cross-plugin:
+        - Imported by: `apps/prototypes/compare`
       - Exemptions:
         - Exempts itself from:
           - `boundaries/no-platform-api` — `core/token-usage.ts` (debt)

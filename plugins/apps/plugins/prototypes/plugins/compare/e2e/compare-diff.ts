@@ -35,13 +35,14 @@
 // values its `<meta name="prototype-option">` lines declare; for a color
 // option, a suggestion's name or a hex (`accent=#3b82f6`, quoted for the
 // shell). Without it the
-// mock is photographed at its authored defaults (the run resets frame A's
-// picks first), which for a page carrying several directions is only one of
-// them. Every pick is written through the picks endpoint frame A's options
-// pill writes, awaited, and the run waits for frame A to show it; a
-// name or value the page does not declare refuses the run instead of
-// photographing the default. (Frame A's picks are the prototype's shared
-// record; the harness reverts what the run wrote.)
+// mock is photographed at its authored defaults, which for a page carrying
+// several directions is only one of them. The picks are the RUN's: the canvas
+// opens with frame A on them as its own (the pane URL's `;variant=`, every
+// option not named on its default), so the prototype's shared picks record —
+// what a person or another run picks — is neither read nor written, and two
+// runs on one mock never see each other's variant. A name or value the page
+// does not declare refuses the run instead of photographing the default, and
+// the mock's document is checked to show the picks before it is measured.
 //
 // Writes `<out>-mock.png`, `<out>-app.png`, `<out>-diff.png` (the mock in
 // faint grey, every differing pixel red) and `<out>-side-by-side.png` (all
@@ -77,7 +78,7 @@
 
 import { DEVICE_SIZES } from "@plugins/primitives/plugins/dom/plugins/device-sizes/core";
 import { writeFileSync } from "node:fs";
-import { errors, type Frame, type Locator, type Page } from "playwright";
+import { type Frame, type Locator, type Page } from "playwright";
 import {
   agentFetch,
   arg,
@@ -103,7 +104,6 @@ import {
   viewportRenderSize,
   HEADLESS_PRESET,
   type OptionPicks,
-  type PicksChange,
   type PrototypeMeta,
 } from "@plugins/apps/plugins/prototypes/plugins/files/core";
 import {
@@ -428,8 +428,9 @@ async function settle(page: Page): Promise<void> {
  * run wants: a choice's `<html data-*>`, a color's computed `--<name>`. A
  * picked option wants its pick; an unpicked one its default (printed
  * `(default)` in the header) — an absent attribute is a choice's default as
- * the author wrote it, and any other value is a pick left in frame A's shared
- * record. Colors compare as the page parses them (a 2d canvas's fillStyle,
+ * the author wrote it, and any other value means frame A is not on the run's
+ * own variant (the run then fails the state rather than measure and label
+ * it as what it asked for). Colors compare as the page parses them (a 2d canvas's fillStyle,
  * nothing written to the mock's DOM), so `#3B82F6`, `#3b82f6` and
  * `rgb(59 130 246)` are one.
  */
@@ -491,131 +492,6 @@ async function shownPicks(page: Page): Promise<
     shown: read[i]?.shown ?? null,
     matches: read[i]?.matches ?? false,
   }));
-}
-
-/**
- * Put frame A on exactly the run's picks: reset its record, then set each
- * `--options` value, every change through the picks endpoint the options
- * pill writes (awaited, so each has landed before the next) — frame A's picks
- * are the prototype's shared record, and the harness reverts what an
- * automated session wrote there. Then wait for frame A to show them.
- *
- * Not through the pill: its Reset to defaults is hidden while it has nothing
- * to reset, so a pill that had not loaded the record yet offered none, the
- * reset was skipped, and a pick left in the record was measured under the
- * header's "(default)"; and a chip already checked in a record not yet
- * reset is no click at all.
- */
-async function pickOptions(page: Page): Promise<void> {
-  if (meta.options.length === 0) return;
-  // Frame A has heard the record once its document's URL names exactly the
-  // choices off their default (a choice reloads the frame; a default is not
-  // in the URL). Waited for after the reset too: a stale pick equal to the
-  // run's would otherwise pass at once, before the reset's reload and the
-  // pick's reload back replace the document being read.
-  const choicesOf = (want: OptionPicks): Record<string, string | null> =>
-    Object.fromEntries(
-      meta.options.flatMap((o) =>
-        o.kind === "choice"
-          ? [
-              [
-                o.name,
-                want[o.name] === o.default ? null : (want[o.name] ?? null),
-              ],
-            ]
-          : [],
-      ),
-    );
-  await putPicks({ kind: "reset" });
-  if (!(await frameAShowsChoices(page, choicesOf({})))) return;
-  for (const option of meta.options) {
-    const value = picks[option.name];
-    if (value !== undefined) {
-      await putPicks({ kind: "set", option: option.name, value });
-    }
-  }
-  if (!(await frameAShowsChoices(page, choicesOf(picks)))) return;
-  // Then its colors, once they parse to the run's (painted live, no reload).
-  const colors = meta.options.flatMap((o) =>
-    o.kind === "color" ? [{ name: o.name, want: pickedColor(o, picks) }] : [],
-  );
-  const frame = await iframeIn(screen(page, "A"));
-  if (colors.length === 0 || !frame) return;
-  await frame
-    .waitForFunction(
-      (rows) => {
-        const ctx = document.createElement("canvas").getContext("2d");
-        if (!ctx) throw new Error("no 2d canvas to read colors with");
-        // A color as the page spells it once parsed; one that does not parse
-        // keeps the previous fill, so it reads differently after black and white.
-        const resolve = (c: string): string => {
-          ctx.fillStyle = "#000";
-          ctx.fillStyle = c;
-          const onBlack = String(ctx.fillStyle);
-          ctx.fillStyle = "#fff";
-          ctx.fillStyle = c;
-          return onBlack === String(ctx.fillStyle) ? onBlack : `invalid: ${c}`;
-        };
-        return rows.every((r) => {
-          const shown = getComputedStyle(document.documentElement)
-            .getPropertyValue(`--${r.name}`)
-            .trim();
-          return shown !== "" && resolve(shown) === resolve(r.want);
-        });
-      },
-      colors,
-      { timeout: 10_000 },
-    )
-    .catch((err: unknown) => {
-      // Not shown in time: the picks check after the settle names what the
-      // mock shows instead.
-      if (!(err instanceof errors.TimeoutError)) throw err;
-    });
-}
-
-/** Wait for frame A's on-screen document URL to carry exactly `want`'s choices; false when it did not in time. */
-function frameAShowsChoices(
-  page: Page,
-  want: Record<string, string | null>,
-): Promise<boolean> {
-  return page
-    .waitForFunction(
-      ({ sel, want }) => {
-        const f = document
-          .querySelector(sel)
-          ?.querySelector("iframe:not([aria-hidden])");
-        if (!(f instanceof HTMLIFrameElement)) return false;
-        const q = new URL(f.src, location.href).searchParams;
-        return Object.entries(want).every(([k, v]) => q.get(k) === v);
-      },
-      { sel: canvasFrameSelector({ letter: "A" }), want },
-      { timeout: 20_000 },
-    )
-    .then(
-      () => true,
-      (err: unknown) => {
-        // The picks check after the settle names what the mock shows.
-        if (err instanceof errors.TimeoutError) return false;
-        throw err;
-      },
-    );
-}
-
-/** One change to frame A's picks — the shared record, reverted after the run. */
-async function putPicks(change: PicksChange): Promise<void> {
-  const res = await agentFetch(
-    `/api/prototypes/${encodeURIComponent(name)}/picks`,
-    {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(change),
-    },
-  );
-  if (!res.ok) {
-    throw new Error(
-      `PUT picks ${JSON.stringify(change)} → ${res.status} ${await res.text()}`,
-    );
-  }
 }
 
 /** A frame screen's live iframe, as a Playwright Frame; null when it draws inline. */
@@ -943,7 +819,13 @@ async function runState(
   };
 
   // A fresh session: the canvas opens as frame A alone, then gets the Real app.
-  await openCanvas(page, name, scene ? { scene: scene.name } : {});
+  // Frame A holds the run's picks as its own (`;variant=`), never the
+  // prototype's shared picks record: two runs on one mock at once (or a person
+  // picking meanwhile) cannot show this run another variant.
+  await openCanvas(page, name, {
+    picks,
+    ...(scene ? { scene: scene.name } : {}),
+  });
   await addSource(page, REAL_APP_LABEL);
   // Adding a source swipes it over frame A — one box, A clipped over B, and
   // no options pill. Each screen is photographed on its own, side by side.
@@ -961,8 +843,6 @@ async function runState(
     r.fail(tag(st, "counterpart resolves on this deploy"), why);
     return unmeasured();
   }
-
-  await pickOptions(page);
 
   // One size for both frames, at 100%: the preset --width names, else the
   // size the prototype declares — a preset (This window reads as one), or Responsive with the window sized

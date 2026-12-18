@@ -70,6 +70,8 @@ changes them fails a test rather than an edge.
   - Exports (values):
     - `tokenGroupsDeclaredIn`
     - `tokenVarsUsedBy`
+- Cross-plugin:
+  - Imported by: `apps/prototypes/compare`
 - Exemptions:
   - Exempts itself from:
     - `boundaries/no-platform-api` — `core/token-usage.ts` (debt)

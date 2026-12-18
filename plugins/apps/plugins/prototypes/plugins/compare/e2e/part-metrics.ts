@@ -58,6 +58,17 @@ import {
   type ValueKind,
 } from "./values";
 import { DATA_VIEW_PARTS } from "@plugins/primitives/plugins/data-view/core";
+import {
+  describeSource,
+  loadTokenOwners,
+  matchedStyles,
+  sourceOf,
+  SIDES,
+  type CdpMatched,
+  type Side,
+  type TokenOwner,
+  type ValueSource,
+} from "./value-source";
 import type {
   OptionPicks,
   PrototypeOption,
@@ -624,6 +635,11 @@ type RawValues = Record<string, number | string | RawColor>;
 export interface Measured {
   values: RawValues;
   children: ChildReading | null;
+  /**
+   * App side only: where each property's value comes from (./value-source.ts)
+   * — the winning declaration, and the token group owning its var, if any.
+   */
+  sources?: Partial<Record<MetricProp, ValueSource>>;
 }
 
 /** Which of what an element draws an entry's props compare. */
@@ -669,6 +685,7 @@ function measureInPage(arg: {
     reads: Reads;
   }[];
   wordsAttr: string;
+  elementAttr: string;
 }): { results: RawResult[]; covered: string[] } {
   const kit = (window as unknown as { __pmKit: PageKit }).__pmKit;
   const rootEl = arg.root === null ? null : document.querySelector(arg.root);
@@ -686,8 +703,10 @@ function measureInPage(arg: {
   const origin = rootEl ? rootEl.getBoundingClientRect() : { left: 0, top: 0 };
   const num = (s: string): number => (s === "normal" ? 0 : parseFloat(s));
   const round = (n: number): number => Math.round(n * 100) / 100;
-  for (const old of document.querySelectorAll(`[${arg.wordsAttr}]`)) {
-    old.removeAttribute(arg.wordsAttr);
+  for (const attr of [arg.wordsAttr, arg.elementAttr]) {
+    for (const old of document.querySelectorAll(`[${attr}]`)) {
+      old.removeAttribute(attr);
+    }
   }
 
   const covered = new Set<string>();
@@ -721,15 +740,14 @@ function measureInPage(arg: {
     const words = kit.wordsOf(el);
     // Type and ink are the words' — a chip's label span, not its box.
     const ts = words === null ? cs : getComputedStyle(words);
-    // Several entries can share one words element (a header and its title):
-    // the marks are a token list.
-    if (words !== null) {
-      const had = words.getAttribute(arg.wordsAttr);
-      words.setAttribute(
-        arg.wordsAttr,
-        had === null ? item.mark : `${had} ${item.mark}`,
-      );
-    }
+    // Several entries can share one element (a header and its title): the
+    // marks are a token list.
+    const mark = (e: Element, attr: string): void => {
+      const had = e.getAttribute(attr);
+      e.setAttribute(attr, had === null ? item.mark : `${had} ${item.mark}`);
+    };
+    if (words !== null) mark(words, arg.wordsAttr);
+    mark(el, arg.elementAttr);
     // Covered only by what the entry's props compare: a box whose fill and
     // border no prop reads, or a label whose type and ink none does, was
     // not checked however often its element was found.
@@ -750,9 +768,22 @@ function measureInPage(arg: {
         [cs.borderBottomWidth, cs.borderBottomStyle, cs.borderBottomColor],
         [cs.borderLeftWidth, cs.borderLeftStyle, cs.borderLeftColor],
       ] as const
-    ).reduce<{ width: number; style: string; color: string } | null>(
-      (best, [w, style, c]) =>
-        num(w) > (best?.width ?? 0) ? { width: num(w), style, color: c } : best,
+    ).reduce<{
+      width: number;
+      style: string;
+      color: string;
+      side: string;
+    } | null>(
+      (best, [w, style, c], i) =>
+        num(w) > (best?.width ?? 0)
+          ? {
+              width: num(w),
+              style,
+              color: c,
+              // Serialized into the page: no module constant reaches here.
+              side: ["top", "right", "bottom", "left"][i] ?? "top",
+            }
+          : best,
       null,
     );
     const rawRadius = cs.borderTopLeftRadius.endsWith("%")
@@ -791,6 +822,8 @@ function measureInPage(arg: {
         "border-color": kit.color(
           widest === null ? cs.borderTopColor : widest.color,
         ),
+        // Which side that was, for naming the declaration that sets it.
+        "border-side": widest === null ? "top" : widest.side,
         color: kit.color(ts.color),
         "background-color": kit.color(cs.backgroundColor),
         "box-shadow": cs.boxShadow,
@@ -838,6 +871,7 @@ function locate(scope: MetricsScope, selector: string): Locator {
 }
 /** Stamped by measureInPage on the element drawing an entry's words, for CDP to find. */
 const WORDS_ATTR = "data-part-metrics-words";
+const ELEMENT_ATTR = "data-part-metrics-el";
 
 type CdpNode = {
   nodeId: number;
@@ -963,6 +997,99 @@ async function whileFramePaused<T>(
   }
 }
 
+let ownersMemo: Promise<Map<string, TokenOwner>> | undefined;
+/** The checkout's token vars → their group, read once per run. */
+function tokenOwners(): Promise<Map<string, TokenOwner>> {
+  ownersMemo ??= loadTokenOwners();
+  return ownersMemo;
+}
+
+/**
+ * Per mark attribute, each mark → the CDP node carrying it, over the page's
+ * pierced document (frames and shadow roots included). Called inside
+ * whileFramePaused, so the marked elements are still the page's.
+ */
+async function markedNodes(
+  cdp: CDPSession,
+  attrs: readonly string[],
+): Promise<Map<string, Map<string, number>>> {
+  const { root } = await cdp.send("DOM.getDocument", {
+    depth: -1,
+    pierce: true,
+  });
+  const found = new Map(attrs.map((a) => [a, new Map<string, number>()]));
+  const walk = (node: CdpNode): void => {
+    const a = node.attributes ?? [];
+    for (let i = 0; i < a.length; i += 2) {
+      const byMark = found.get(a[i] ?? "");
+      if (!byMark) continue;
+      for (const mark of (a[i + 1] ?? "").split(" ")) {
+        byMark.set(mark, node.nodeId);
+      }
+    }
+    for (const c of node.children ?? []) walk(c);
+    for (const c of node.shadowRoots ?? []) walk(c);
+    if (node.contentDocument) walk(node.contentDocument);
+  };
+  walk(root as CdpNode);
+  return found;
+}
+
+const isSide = (s: string): s is Side =>
+  (SIDES as readonly string[]).includes(s);
+
+/**
+ * Where each of an app entry's props gets its value: the entry element's
+ * declarations, the words element's for type and ink. Called in the same
+ * pause as the measurement, while the marks are on the elements.
+ */
+async function valueSources(
+  cdp: CDPSession,
+  items: readonly {
+    mark: string;
+    props: readonly MetricProp[];
+    /** Whether the entry draws words (marked): type and ink are read off them. */
+    hasWords: boolean;
+    borderSide: Side;
+  }[],
+  owners: ReadonlyMap<string, TokenOwner>,
+): Promise<Map<string, Partial<Record<MetricProp, ValueSource>>>> {
+  const out = new Map<string, Partial<Record<MetricProp, ValueSource>>>();
+  if (items.length === 0) return out;
+  const nodes = await markedNodes(cdp, [ELEMENT_ATTR, WORDS_ATTR]);
+  const cache = new Map<number, CdpMatched>();
+  const matched = async (nodeId: number): Promise<CdpMatched> => {
+    const hit = cache.get(nodeId);
+    if (hit) return hit;
+    const m = await matchedStyles(cdp, nodeId);
+    cache.set(nodeId, m);
+    return m;
+  };
+  for (const item of items) {
+    const el = nodes.get(ELEMENT_ATTR)?.get(item.mark);
+    if (el === undefined) {
+      throw new Error(
+        `value source: the element marked ${item.mark} is not in the page's pierced DOM, though the frame is paused since it was marked`,
+      );
+    }
+    // No words: type and ink were read off the element itself.
+    const words = item.hasWords ? nodes.get(WORDS_ATTR)?.get(item.mark) : el;
+    if (words === undefined) {
+      throw new Error(
+        `value source: the words marked ${item.mark} are not in the page's pierced DOM, though the frame is paused since they were marked`,
+      );
+    }
+    const sources: Partial<Record<MetricProp, ValueSource>> = {};
+    for (const prop of item.props) {
+      const m = await matched(WORDS_PROPS.has(prop) ? words : el);
+      const src = sourceOf(m, prop, owners, item.borderSide);
+      if (src) sources[prop] = src;
+    }
+    out.set(item.mark, sources);
+  }
+  return out;
+}
+
 /**
  * The family each marked element's words were actually drawn in — the
  * platform font with the most glyphs among those Chromium used for the
@@ -977,24 +1104,8 @@ async function renderedFamilies(
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (marks.length === 0) return out;
-  const { root } = await cdp.send("DOM.getDocument", {
-    depth: -1,
-    pierce: true,
-  });
-  const found = new Map<string, number>();
-  const walk = (node: CdpNode): void => {
-    const a = node.attributes ?? [];
-    for (let i = 0; i < a.length; i += 2) {
-      if (a[i] !== WORDS_ATTR) continue;
-      for (const mark of (a[i + 1] ?? "").split(" ")) {
-        found.set(mark, node.nodeId);
-      }
-    }
-    for (const c of node.children ?? []) walk(c);
-    for (const c of node.shadowRoots ?? []) walk(c);
-    if (node.contentDocument) walk(node.contentDocument);
-  };
-  walk(root as CdpNode);
+  const found = (await markedNodes(cdp, [WORDS_ATTR])).get(WORDS_ATTR);
+  if (!found) throw new Error("markedNodes returned no map for the words mark");
   for (const mark of marks) {
     const nodeId = found.get(mark);
     if (nodeId === undefined) {
@@ -1123,6 +1234,8 @@ export async function measureSide(
   covered: CoveredKinds;
 }> {
   await scope.frame.evaluate(installPageKit, MAX_CHILDREN_IN_PAGE);
+  // Only the app's values have a theme setting to name.
+  const owners = side === "app" ? await tokenOwners() : null;
   const values = new Map<string, Measured>();
   const missing: Missing[] = [];
   const covered: CoveredKinds = { resting: new Set(), hovered: new Set() };
@@ -1147,6 +1260,7 @@ export async function measureSide(
           reads: readsOf(t.props),
         })),
         wordsAttr: WORDS_ATTR,
+        elementAttr: ELEMENT_ATTR,
       });
       for (const k of kinds) into.add(k);
       const marks = ts.flatMap((t, i) => {
@@ -1156,12 +1270,38 @@ export async function measureSide(
           : [];
       });
       const families = await renderedFamilies(cdp, marks);
-      ts.forEach((t, i) => take(t, results[i], families));
+      const sources =
+        owners === null
+          ? new Map<string, Partial<Record<MetricProp, ValueSource>>>()
+          : await valueSources(
+              cdp,
+              ts.flatMap((t, i) => {
+                const res = results[i];
+                if (res?.kind !== "ok") return [];
+                const side = String(res.values["border-side"]);
+                if (!isSide(side)) {
+                  throw new Error(`${t.key}: measured border side ${side}`);
+                }
+                return [
+                  {
+                    mark: markOf(t),
+                    props: t.props,
+                    hasWords: res.values["words-from"] !== "no words",
+                    borderSide: side,
+                  },
+                ];
+              }),
+              owners,
+            );
+      ts.forEach((t, i) =>
+        take(t, results[i], families, sources.get(markOf(t))),
+      );
     });
   const take = (
     t: MetricTarget,
     res: RawResult | undefined,
     families: Map<string, string>,
+    sources: Partial<Record<MetricProp, ValueSource>> | undefined,
   ): void => {
     const s = t[side];
     if (!res) throw new Error(`no measurement returned for ${t.key}`);
@@ -1180,6 +1320,7 @@ export async function measureSide(
           "box-shadow": normalizeBoxShadow(String(res.values["box-shadow"])),
         },
         children: res.children,
+        ...(sources ? { sources } : {}),
       });
     } else {
       missing.push({
@@ -1232,11 +1373,16 @@ export async function measureSide(
     await measureAll([t], covered.hovered);
     await page.mouse.move(0, 0);
   }
-  await scope.frame.evaluate((attr) => {
-    for (const old of document.querySelectorAll(`[${attr}]`)) {
-      old.removeAttribute(attr);
-    }
-  }, WORDS_ATTR);
+  await scope.frame.evaluate(
+    (attrs) => {
+      for (const attr of attrs) {
+        for (const old of document.querySelectorAll(`[${attr}]`)) {
+          old.removeAttribute(attr);
+        }
+      }
+    },
+    [WORDS_ATTR, ELEMENT_ATTR],
+  );
   return { values, missing, covered };
 }
 
@@ -1283,6 +1429,9 @@ export function compareMetrics(
         key: t.key,
         prop,
         ...compareValue(PROP_KIND[prop], mv, av, tol, t.key),
+        ...(am.sources?.[prop]
+          ? { appSource: describeSource(prop, am.sources[prop]) }
+          : {}),
         ...(WORDS_PROPS.has(prop)
           ? {
               wordsFrom: {
@@ -1456,6 +1605,10 @@ export function metricsTableText(rows: readonly MetricRow[]): string {
         r.unread ? "?" : r.ok ? "ok" : "✗",
       ),
     );
+    // What to change for an off value: the setting that owns the app's.
+    if (!r.ok && !r.unread && r.appSource !== undefined) {
+      out.push(`${" ".repeat(cols.part + 2)}↳ app ${r.appSource}`);
+    }
     last = r.key;
   }
   return out.join("\n");

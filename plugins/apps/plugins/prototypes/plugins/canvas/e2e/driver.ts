@@ -17,9 +17,11 @@ import {
   pathUrl,
   usage,
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
-import type {
-  ChoiceOption,
-  PrototypeMeta,
+import {
+  variantParam,
+  type ChoiceOption,
+  type OptionPicks,
+  type PrototypeMeta,
 } from "@plugins/apps/plugins/prototypes/plugins/files/core";
 import {
   CANVAS_FRAME_ATTR,
@@ -74,16 +76,24 @@ export function spreadableOption(meta: PrototypeMeta): ChoiceOption {
 /**
  * Open the canvas of `name`. It reopens as this browser last left it — a fresh
  * session's browser has left it nowhere, so that is frame A alone. `scene`
- * opens frame A on that declared scene (the pane URL's `;scene=`).
+ * opens frame A on that declared scene (the pane URL's `;scene=`). `picks`
+ * opens frame A on those picks as its OWN (the pane URL's `;variant=`, every
+ * option not named on its default): the prototype's shared picks record is
+ * neither read nor written, so a run with `picks` is unaffected by — and
+ * leaves untouched — what anyone else picks on that prototype meanwhile.
  */
 export async function openCanvas(
   page: Page,
   name: string,
-  opts: { scene?: string } = {},
+  opts: { scene?: string; picks?: OptionPicks } = {},
 ): Promise<void> {
+  const variant =
+    opts.picks === undefined
+      ? ""
+      : `;variant=${encodeURIComponent(variantParam(opts.picks))}`;
   const scene =
     opts.scene === undefined ? "" : `;scene=${encodeURIComponent(opts.scene)}`;
-  await boot(page, pathUrl(`/prototypes/proto/${name}${scene}`), {
+  await boot(page, pathUrl(`/prototypes/proto/${name}${variant}${scene}`), {
     marker: canvasFrameSelector({ letter: "A", status: "found" }),
     settleMs: 500,
     describe: describeCanvas,

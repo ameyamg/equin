@@ -106,23 +106,21 @@ Laptop's size. It writes
 heatmap. `--fail-above <pct>` turns the ratio into a verdict; without it the
 run is a transcript tool.
 
-The mock is photographed at its authored defaults (frame A's picks are reset
-first) unless `--options` names the variant. The values are judged against
-the page's declarations by the same rule the server applies to a frame URL (an
-undeclared name or value refuses the run), written through the picks endpoint
-frame A's options pill writes (the record reset first, each change awaited —
-never through the pill, whose Reset is hidden until it has loaded the record),
-and checked on the mock document's `<html data-*>` before the capture.
-Unpicked options are checked too, colors included (compared as the page
-resolves them): a value other than the default the header prints (a pick left
-in frame A's shared record) fails the state instead of measuring it under a
-variant the header does not name. A measured state prints `options shown:`,
-read off the mock's document. Frame A's picks are the shared record; the
-harness reverts what the run wrote.
-So **two runs on one mock at once disturb each other**: a second run (from any
-worktree) picking or resetting options mid-run shows this run's next state in
-its picks — `FAIL [<state>] the mock shows the picked options — theme=dark,
-wanted light`. Run one comparison per mock at a time.
+The mock is photographed at its authored defaults unless `--options` names
+the variant. The values are judged against the page's declarations by the
+same rule the server applies to a frame URL (an undeclared name or value
+refuses the run). **The picks belong to the run**: the canvas is opened with
+frame A on them as its own picks — the pane URL's `;variant=` (canvas
+`openCanvas(page, name, { picks })`), every option not named on its default —
+so the prototype's ONE shared picks record (what the user, or another run,
+picked) never reaches frame A and is never written. Two runs on one mock at
+once, from any worktree, each measure their own variant. The mock's document is then
+checked on its `<html data-*>` (and each color option's `--<name>`) before
+anything is measured: an option showing another value than the run's pick or
+default fails the state (`FAIL [<state>] the mock shows the picked options —
+theme=dark, wanted light`) instead of measuring it under a label it did not
+measure. A measured state prints `options shown:`, read off the mock's
+document.
 
 **A run measures every declared state of the mock.** Without `--scene` it
 opens the start (the page with no fragment) and then each scene the document
@@ -317,6 +315,45 @@ counts the element kinds the measuring pass read, never marks left on the
 elements, for the same reason. A hover entry and an `appSetup` click are
 Playwright actions on a locator that re-resolves the entry's selector at each
 attempt, never a mark: a remount between finding and acting re-finds it.
+**Every off value names what sets it in the app** (`e2e/value-source.ts`).
+In the same pause, the app side reads each entry's winning declaration per
+property over CDP (`CSS.getMatchedStylesForNode`): the matched rules in cascade
+order and the style attribute, `!important` ones by their own order (the style
+attribute's, then the earliest layer's, then unlayered); type and ink off the
+words element; an inherited property from the nearest ancestor declaring it,
+`inherit` handing over to the next one; a border's style and colour off the
+widest side, the one measured. Of a shorthand it takes the part that sets the
+measured longhand (`padding: var(--py) var(--px)` → `var(--px)` for
+`padding-left`; `border: 1px solid var(--border)` → the colour). It follows
+each `var(--x)` through its own declaration, resolved where the declaration
+reading it sits, the fallback taken when the var is not set, and
+`currentColor` through `color`. Each var is looked up in the checkout's token
+groups (every `defineTokenGroup`, committed or not, read statically by
+`plugin-meta/token-usage`). Under each `✗` row it prints one line:
+
+```
+model menu  padding-top  6  4  -2  ✗
+            ↳ app padding-block: var(--space-xs) (.part-menu) → token --space-xs (group "density", plugins/ui/plugins/tokens/plugins/density/core/group.ts) — a theme setting: change it in the theme (it moves every part reading it), or read another token
+```
+
+- `→ token --x (group "g", file)` — the value is that token, set by the theme
+  (`:root`, `.dark`, `[data-theme-scope]`): a theme setting. Changing it moves
+  every part reading it; a part reading the wrong token reads another one.
+- `→ token --x …, but set here by the app's own CSS (<rule>: <value>)` — a
+  hand override of a token: the theme does not decide this value.
+- `→ computed from --a, --b (group "g") — no token holds this value alone` —
+  an expression over tokens (Tailwind's `px-2.5` is `calc(var(--spacing) *
+  2.5)`; a type role is `max(…, var(--line-height-control) * …)`).
+- `→ no token — a gap to file` — a literal, or vars no group declares (a
+  width or height literal reads `a layout rule`).
+- `no <prop> declared` — the browser's or the reset's default (Tailwind's
+  `@layer base`, a `*` rule): a gap; for a width or height, the layout.
+
+A gap is a token or part setting the theme lacks: file it, never hand CSS.
+`<out>-metrics.json` carries the same `appSource` on every entry row, ok or
+not. Drawn-children rows (gaps, a child's type) and `x` / `y` name no source:
+they are the layout of several elements, not one declaration.
+
 Colours go through relative colour syntax to sRGB and compare as the
 harness's `deltaE`, the worse of the two composites over black and white (so
 alpha counts). It prints part · prop · mock · app · Δ · ok and writes
