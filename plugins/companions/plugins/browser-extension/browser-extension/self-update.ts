@@ -5,7 +5,9 @@
  * runs the build on disk; what can lag is the manifest and the service worker,
  * read only when the extension (re)loads. The popup sees that itself
  * (`runsThisBuild`), so it is the one place that decides to reload — never a
- * value read from elsewhere. (Until 2026-11-29 the page reloaded the extension
+ * value read from elsewhere. A build that changed only the popup is not a
+ * stale load: the extension build leaves the popup's files out
+ * (`cli/internal/stamp-shell.ts`). (Until 2026-11-29 the page reloaded the extension
  * when the served digest differed from the popup's; on 2026-11-29 it did so
  * with the shell current on disk and in Chrome, closing the popup at open.)
  *
@@ -21,7 +23,7 @@
  * the manifest on disk in (an extension loaded from another folder), asking
  * again would close the popup on every open.
  */
-import { chrome, runsThisBuild, SHELL_BUILD } from "./chrome-api";
+import { chrome, runsThisBuild, EXTENSION_BUILD } from "./chrome-api";
 import { record } from "./popup-trace";
 import { askReopen } from "./reopen";
 import { STATE_KEY } from "./recorder-store";
@@ -50,7 +52,7 @@ export async function updateIfStale(): Promise<SelfUpdate> {
     return { kind: "held", holds };
   }
   const loaded = chrome.runtime.getManifest().version_name ?? "(none)";
-  const attempt = `${loaded}→${SHELL_BUILD}`;
+  const attempt = `${loaded}→${EXTENSION_BUILD}`;
   if (localStorage.getItem(ATTEMPT_KEY) === attempt) {
     record("reload-call", `skipped: already asked for ${attempt}`);
     return { kind: "current" };
@@ -58,13 +60,13 @@ export async function updateIfStale(): Promise<SelfUpdate> {
   localStorage.setItem(ATTEMPT_KEY, attempt);
   record(
     "reload-call",
-    `stale manifest ${loaded.slice(0, 12)} → build ${SHELL_BUILD.slice(0, 12)}`,
+    `stale manifest ${loaded.slice(0, 12)} → build ${EXTENSION_BUILD.slice(0, 12)}`,
   );
   // The reload whatever became of the requests: a popup left stale is worse
   // than one the person opens again (a failed request still surfaces, as the
   // trace's rejection).
   void Promise.all([
-    askReopen(SHELL_BUILD),
+    askReopen(EXTENSION_BUILD),
     carryAcrossReload([STATE_KEY]),
   ]).finally(() => chrome.runtime.reload());
   return { kind: "reloading" };

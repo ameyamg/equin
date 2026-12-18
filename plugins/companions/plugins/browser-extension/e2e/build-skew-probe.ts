@@ -6,10 +6,13 @@
  *
  *   ./equin run plugins/companions/plugins/browser-extension/e2e/build-skew-probe.ts [--watch]
  *
- * Loads a copy of this checkout's built shell, then writes a "next build"
- * over it on disk (every part's build stamp changed, as a real build changes
- * it) without reloading the extension, and asserts:
+ * Loads a copy of this checkout's built shell, then writes over it on disk,
+ * without reloading the extension, first a build that changed only the popup,
+ * then a "next build" (every part's build stamp changed, as a real build
+ * changes it), and asserts:
  *
+ * - the popup-only build runs as current: no reload (2026-12-18 18:55, one
+ *   reloaded the extension for nothing);
  * - the popup — the next build, under the loaded manifest — knows it is a
  *   stale load and asks Chrome to reload the extension itself;
  * - a recording started then — the loaded worker, the next build's offscreen
@@ -46,6 +49,7 @@ import {
 } from "@plugins/companions/plugins/browser-extension/core";
 import {
   browserExtensionRoot,
+  SHELL_DIGEST_FILE,
   SHELL_FOLDER,
 } from "@plugins/companions/plugins/browser-extension/data-dirs";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
@@ -62,12 +66,19 @@ export const e2e = {
 
 const TIMEOUT_MS = 60_000;
 const NEXT_BUILD = "build-skew-probe-next-build";
+const POPUP_ONLY_DIGEST = "build-skew-probe-popup-only";
 
 const r = report("browser extension parts from two builds");
 const built = join(browserExtensionRoot(targetNamespace()), SHELL_FOLDER);
 const scratch = await mkdtemp(join(tmpdir(), "equin-skew-shell-"));
 const shell = join(scratch, "shell");
 await cp(built, shell, { recursive: true });
+const shellDigest = (
+  await readFile(
+    join(browserExtensionRoot(targetNamespace()), SHELL_DIGEST_FILE),
+    "utf8",
+  )
+).trim();
 const loaded = (
   JSON.parse(await readFile(join(shell, "manifest.json"), "utf8")) as {
     version_name: string;
@@ -117,6 +128,59 @@ try {
     });
   });
 
+  // Every popup opened here: a reload is recorded, never run.
+  await context.addInitScript(() => {
+    const runtime = (
+      globalThis as unknown as {
+        chrome?: { runtime?: { reload?: () => void } };
+      }
+    ).chrome?.runtime;
+    if (runtime?.reload === undefined) return;
+    runtime.reload = () => {
+      document.documentElement.dataset.reloadRequested = "yes";
+    };
+  });
+
+  // A build that changed only the popup: Chrome reads it fresh on each open
+  // and every other part is the one it runs, so it is current — no reload.
+  const popupJs = join(shell, "popup.js");
+  const popupText = await readFile(popupJs, "utf8");
+  r.ok(
+    "the popup carries the whole shell's digest",
+    popupText.includes(shellDigest),
+  );
+  await writeFile(
+    popupJs,
+    `${popupText.replaceAll(shellDigest, POPUP_ONLY_DIGEST)}\n/* popup-only */\n`,
+  );
+  const popupOnly = await context.newPage();
+  await popupOnly.goto(`chrome-extension://${EXTENSION_ID}/popup.html`);
+  // The trace names the shell the popup ran, `+stale-manifest` under a load
+  // it would reload.
+  const ran = await popupOnly.waitForFunction(
+    (digest) => {
+      const raw = localStorage.getItem("equin.popup-trace.current");
+      const ran =
+        raw === null ? null : (JSON.parse(raw) as { shellDigest: string });
+      return ran?.shellDigest.startsWith(digest) ? ran.shellDigest : false;
+    },
+    POPUP_ONLY_DIGEST,
+    { timeout: TIMEOUT_MS },
+  );
+  r.eq(
+    "a popup-only change runs as current, under the loaded manifest",
+    await ran.jsonValue(),
+    POPUP_ONLY_DIGEST,
+  );
+  r.eq(
+    "and asks for no reload",
+    await popupOnly.evaluate(
+      () => document.documentElement.dataset.reloadRequested ?? "no",
+    ),
+    "no",
+  );
+  await popupOnly.close();
+
   // The next build lands on disk; Chrome is not told.
   for (const name of await readdir(shell)) {
     if (!/\.(js|json|html)$/.test(name)) continue;
@@ -129,17 +193,6 @@ try {
   );
 
   // The popup, read from disk: the next build under the loaded manifest.
-  await context.addInitScript(() => {
-    const runtime = (
-      globalThis as unknown as {
-        chrome?: { runtime?: { reload?: () => void } };
-      }
-    ).chrome?.runtime;
-    if (runtime?.reload === undefined) return;
-    runtime.reload = () => {
-      document.documentElement.dataset.reloadRequested = "yes";
-    };
-  });
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${EXTENSION_ID}/popup.html`);
   await popup.waitForFunction(

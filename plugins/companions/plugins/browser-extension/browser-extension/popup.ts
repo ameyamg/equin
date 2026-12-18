@@ -5,7 +5,7 @@
  * runs inside the frame, same-origin with its server.
  *
  * Bundled by the build (`cli/internal/write-shell.ts`), which writes the equin
- * origin and this shell's digest into `popup.html`. The contract is
+ * origin into `popup.html` and the builds into `popup.js`. The contract is
  * `core/bridge.ts`.
  */
 import {
@@ -31,9 +31,9 @@ import {
   hasApis,
   runsThisBuild,
   sendToExtension,
-  SHELL_BUILD,
   type ChromeTab,
 } from "./chrome-api";
+import { SHELL_DIGEST } from "./shell-digest";
 import { measureTab } from "./measure";
 import { readMobileView } from "./mobile-view";
 import type { MobileViewCommand } from "../core/mobile-view";
@@ -69,17 +69,18 @@ function meta(name: string): string {
 }
 
 /**
- * The shell that is actually running: this build's digest while Chrome runs
- * the manifest it was built with — the manifest names the whole shell's
- * digest, so a build that changed any part of it (a permission, the service
- * worker, the offscreen recorder) is a new manifest. Under an older one, not
- * this shell: an unpacked extension reads the popup's files from disk on
- * every open but the manifest and the worker only when (re)loaded, so the
- * popup reloads the extension itself (`self-update.ts`).
+ * The shell that is actually running: this build's whole digest while Chrome
+ * runs the manifest of this build's extension parts — a build that changed
+ * any part but the popup (a permission, the service worker, the offscreen
+ * recorder) is a new manifest; one that changed only the popup is not, and
+ * runs whole as it is. Under an older manifest, not this shell: an unpacked
+ * extension reads the popup's files from disk on every open but the manifest
+ * and the worker only when (re)loaded, so the popup reloads the extension
+ * itself (`self-update.ts`).
  */
 const shellDigest = runsThisBuild()
-  ? SHELL_BUILD
-  : `${SHELL_BUILD}+stale-manifest`;
+  ? SHELL_DIGEST
+  : `${SHELL_DIGEST}+stale-manifest`;
 
 // The trace first: a popup Chrome closes at once must still leave one.
 startPopupTrace(shellDigest);

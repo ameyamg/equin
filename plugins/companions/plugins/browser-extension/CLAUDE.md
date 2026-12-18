@@ -178,9 +178,24 @@ and `connection.json`. Nothing is written when the digest is unchanged.
 the manifest and the service worker only when the extension (re)loads, the
 popup, the offscreen document and the content script from disk on each open.
 So after a build, parts of two builds can run side by side. The build stamps
-the shell with its digest (`cli/internal/stamp-shell.ts`): the manifest's
-`version_name` and every script's `SHELL_BUILD` (`chrome-api.ts`), so a change
-to ANY part is a new manifest. The popup compares its build with the loaded
+the shell with two digests (`cli/internal/stamp-shell.ts`):
+
+- the **extension build** — every file but the popup's (`popup.js`,
+  `popup.html`) — as the manifest's `version_name` and every script's
+  `EXTENSION_BUILD` (`chrome-api.ts`), so a change to any other part is a new
+  manifest. A popup-only change is not: Chrome reads the popup fresh on each
+  open and nothing keeps it running, and every other part is byte for byte
+  what Chrome runs, so the popup runs the new build whole without a reload
+  (2026-12-18 18:55: a popup-only build reloaded the extension for nothing,
+  closing the popup and emptying `chrome.storage.session`). The offscreen
+  document, the content script and the permissions page stay in it: they
+  stay open across a build.
+- the **shell digest** — every file — as `shell-digest.txt` and the popup's
+  `SHELL_DIGEST` (`shell-digest.ts`, the popup's alone: the build refuses
+  another bundle carrying it), the shell the popup reports (its trace, the
+  open it records, which Settings compares with the served digest).
+
+The popup compares its extension build with the loaded
 manifest's: under a stale load the popup itself reloads the extension, once
 per (manifest, build) pair (`browser-extension/self-update.ts`) — never on a
 value read from elsewhere, since the popup always runs the build on disk; every

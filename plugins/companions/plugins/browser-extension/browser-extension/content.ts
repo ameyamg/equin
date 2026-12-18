@@ -46,7 +46,7 @@ import {
   messageBuild,
   messageType,
   OTHER_BUILD_TEXT,
-  SHELL_BUILD,
+  EXTENSION_BUILD,
   sendToExtension,
   unstamped,
 } from "./chrome-api";
@@ -313,7 +313,7 @@ type Listener = Parameters<typeof chrome.runtime.onMessage.addListener>[0];
 const listener: Listener = (message, _sender, sendResponse) => {
   if (messageType(message)?.startsWith("content.") !== true) return undefined;
   // The worker reads `{ error }` as a failure, and says it.
-  if (messageBuild(message) !== SHELL_BUILD) {
+  if (messageBuild(message) !== EXTENSION_BUILD) {
     sendResponse({ error: OTHER_BUILD_TEXT });
     return undefined;
   }

@@ -18,7 +18,7 @@ const sent: unknown[] = [];
 let api: typeof import("./chrome-api");
 beforeAll(async () => {
   Object.assign(globalThis, {
-    __SHELL_BUILD__: "build-b",
+    __EXTENSION_BUILD__: "build-b",
     chrome: {
       runtime: {
         getManifest: () => ({ version_name: "build-a" }),

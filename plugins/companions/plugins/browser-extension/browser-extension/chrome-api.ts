@@ -173,12 +173,17 @@ export const chrome = (globalThis as unknown as { chrome: ChromeApi }).chrome;
 
 // ── One shell, one build ────────────────────────────────────────────────────
 
-/** Written by the build into every script (a Bun `define`): the digest of the
- *  whole shell, which is also the manifest's `version_name`. */
-declare const __SHELL_BUILD__: string;
+/** Written by the build into every script (a Bun `define`): the digest of
+ *  every file of the shell but the popup's, which is also the manifest's
+ *  `version_name` (`cli/internal/stamp-shell.ts`). */
+declare const __EXTENSION_BUILD__: string;
 
 /**
- * The build this script is from. Chrome loads the shell's parts at different
+ * The extension build this script is from — the build of every part Chrome
+ * must reload the extension to change. The popup's own files are not in it:
+ * Chrome reads them fresh on each open and nothing keeps them running, so a
+ * build that changed only the popup leaves every other part byte for byte as
+ * it was, and the popup runs this build without a reload. Chrome loads the shell's parts at different
  * times — the manifest and the service worker when the extension (re)loads,
  * the popup, the offscreen document and the content script from disk each
  * time they open — so after a build, parts of two builds can run side by side
@@ -186,11 +191,11 @@ declare const __SHELL_BUILD__: string;
  * before sent the new offscreen recorder a stop without the field it now
  * required; the recording failed with a raw parse error.)
  */
-export const SHELL_BUILD = __SHELL_BUILD__;
+export const EXTENSION_BUILD = __EXTENSION_BUILD__;
 
 /** Whether Chrome runs this script's build: the loaded manifest names it. */
 export function runsThisBuild(): boolean {
-  return chrome.runtime.getManifest().version_name === SHELL_BUILD;
+  return chrome.runtime.getManifest().version_name === EXTENSION_BUILD;
 }
 
 /** What a part answers a message from another build. */
@@ -212,7 +217,7 @@ const raw = chrome as unknown as RawMessaging;
 /** A message to the extension's other contexts (worker, offscreen document,
  *  popup), stamped with this build. */
 export function sendToExtension(message: { type: string }): Promise<unknown> {
-  return raw.runtime.sendMessage({ ...message, [BUILD_KEY]: SHELL_BUILD });
+  return raw.runtime.sendMessage({ ...message, [BUILD_KEY]: EXTENSION_BUILD });
 }
 
 /** `message` stamped with this build — for a script injected into a page
@@ -220,7 +225,7 @@ export function sendToExtension(message: { type: string }): Promise<unknown> {
 export function stamped<M extends { type: string }>(
   message: M,
 ): M & Record<string, string> {
-  return { ...message, [BUILD_KEY]: SHELL_BUILD };
+  return { ...message, [BUILD_KEY]: EXTENSION_BUILD };
 }
 
 /** A message to a tab's content script, stamped with this build. */
@@ -228,7 +233,10 @@ export function sendToTab(
   tabId: number,
   message: { type: string },
 ): Promise<unknown> {
-  return raw.tabs.sendMessage(tabId, { ...message, [BUILD_KEY]: SHELL_BUILD });
+  return raw.tabs.sendMessage(tabId, {
+    ...message,
+    [BUILD_KEY]: EXTENSION_BUILD,
+  });
 }
 
 /** The build a message was sent from (`null`: a build from before stamps). */
@@ -279,7 +287,7 @@ export function onMessageAsync(
 ): void {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!accepts(message)) return undefined;
-    if (messageBuild(message) !== SHELL_BUILD) {
+    if (messageBuild(message) !== EXTENSION_BUILD) {
       sendResponse({ ok: false, error: OTHER_BUILD_TEXT });
       return undefined;
     }

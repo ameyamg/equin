@@ -16,7 +16,7 @@
  */
 import { z } from "zod";
 import { wallNow } from "@plugins/packages/plugins/deadline/core";
-import { chrome, errorText, SHELL_BUILD } from "./chrome-api";
+import { chrome, errorText, EXTENSION_BUILD } from "./chrome-api";
 
 const REQUEST_KEY = "self-update.reopen";
 const OUTCOME_KEY = "self-update.reopened";
@@ -74,7 +74,7 @@ export async function reopenIfAsked(): Promise<void> {
   const afterMs = wallNow("expiry") - request.askedAt;
   // Another build's request, or one whose reload never landed: not ours to
   // answer.
-  if (request.build !== SHELL_BUILD || afterMs > REQUEST_TTL_MS) return;
+  if (request.build !== EXTENSION_BUILD || afterMs > REQUEST_TTL_MS) return;
   const outcome = (refusal: string | null): Promise<void> =>
     local.set({
       [OUTCOME_KEY]: { afterMs, refusal } satisfies z.infer<

@@ -24,7 +24,7 @@
  */
 import { z } from "zod";
 import { wallNow } from "@plugins/packages/plugins/deadline/core";
-import { chrome, SHELL_BUILD, type StorageArea } from "./chrome-api";
+import { chrome, EXTENSION_BUILD, type StorageArea } from "./chrome-api";
 import { askReopen } from "./reopen";
 
 /** `storage.session`: what a reload would end now, in words (`[]`: nothing).
@@ -69,7 +69,7 @@ export async function readHolds(): Promise<string[]> {
 export async function holdUpdate(): Promise<void> {
   await local().set({
     [HELD_KEY]: {
-      build: SHELL_BUILD,
+      build: EXTENSION_BUILD,
       askedAt: wallNow("expiry"),
     } satisfies z.infer<typeof HeldSchema>,
   });
@@ -145,7 +145,7 @@ export function installHeldUpdate(
     const held = HeldSchema.parse(raw);
     // This worker already runs that build (Chrome reloaded the extension
     // some other way): nothing waits.
-    if (held.build === SHELL_BUILD) return;
+    if (held.build === EXTENSION_BUILD) return;
     await carryAcrossReload(worker.carry);
     // A popup still open (its Stop ended the hold) is closed by the reload:
     // the worker it starts opens it again, on the new build.

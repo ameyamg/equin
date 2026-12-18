@@ -40,6 +40,7 @@ import {
 } from "@plugins/companions/plugins/browser-extension/core";
 import {
   browserExtensionRoot,
+  SHELL_DIGEST_FILE,
   SHELL_FOLDER,
 } from "@plugins/companions/plugins/browser-extension/data-dirs";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
@@ -56,6 +57,8 @@ export const e2e = {
 
 const TIMEOUT_MS = 60_000;
 const NEXT_BUILD = "reload-reopen-probe-next-build";
+/** The next build's whole-shell digest (the popup's alone). */
+const NEXT_SHELL = "reload-reopen-probe-next-shell";
 
 interface ExtensionGlobal {
   chrome: {
@@ -77,6 +80,12 @@ const built = join(browserExtensionRoot(targetNamespace()), SHELL_FOLDER);
 const scratch = await mkdtemp(join(tmpdir(), "equin-reopen-shell-"));
 const shell = join(scratch, "shell");
 await cp(built, shell, { recursive: true });
+const loadedShell = (
+  await readFile(
+    join(browserExtensionRoot(targetNamespace()), SHELL_DIGEST_FILE),
+    "utf8",
+  )
+).trim();
 const loaded = (
   JSON.parse(await readFile(join(shell, "manifest.json"), "utf8")) as {
     version_name: string;
@@ -122,7 +131,10 @@ try {
   for (const name of await readdir(shell)) {
     if (!/\.(js|json|html)$/.test(name)) continue;
     const text = await readFile(join(shell, name), "utf8");
-    await writeFile(join(shell, name), text.replaceAll(loaded, NEXT_BUILD));
+    await writeFile(
+      join(shell, name),
+      text.replaceAll(loaded, NEXT_BUILD).replaceAll(loadedShell, NEXT_SHELL),
+    );
   }
 
   // The click: the popup, read from disk, is the next build under the loaded
@@ -170,7 +182,7 @@ try {
       ),
     ),
   );
-  r.eq("the reopened popup runs the next build", trace.shellDigest, NEXT_BUILD);
+  r.eq("the reopened popup runs the next build", trace.shellDigest, NEXT_SHELL);
   const reopened = trace.events.find((e) => e.kind === "reopened");
   r.ok(
     "its trace says the worker opened it",

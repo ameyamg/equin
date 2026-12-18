@@ -14,7 +14,11 @@ import {
   SHELL_DIGEST_FILE,
   SHELL_FOLDER,
 } from "../../data-dirs";
-import { SHELL_BUILD_PLACEHOLDER, stampShell } from "./stamp-shell";
+import {
+  EXTENSION_BUILD_PLACEHOLDER,
+  SHELL_DIGEST_PLACEHOLDER,
+  stampShell,
+} from "./stamp-shell";
 
 /** The shell's sources, repo-relative. */
 const SHELL_SOURCES =
@@ -54,7 +58,7 @@ export type ShellWrite =
  * matches what is there, nothing is written (so the backend watching it hears
  * nothing and no popup reloads). Otherwise the whole folder is staged beside
  * and swapped in by rename, then the digest file is written — last, because
- * it is what the backend watches and what tells an open popup to reload.
+ * it is what the backend watches.
  */
 export async function writeExtensionShell(opts: {
   root: string;
@@ -107,7 +111,10 @@ async function shellFiles(
       target: "browser",
       format: entry.format,
       minify: true,
-      define: { __SHELL_BUILD__: JSON.stringify(SHELL_BUILD_PLACEHOLDER) },
+      define: {
+        __EXTENSION_BUILD__: JSON.stringify(EXTENSION_BUILD_PLACEHOLDER),
+        __SHELL_DIGEST__: JSON.stringify(SHELL_DIGEST_PLACEHOLDER),
+      },
     });
     const [bundle] = built.outputs;
     if (!built.success || bundle === undefined || built.outputs.length !== 1)
@@ -118,15 +125,15 @@ async function shellFiles(
   }
 
   // The key is the core's, so the id Chrome derives is the one the page trusts.
-  // version_name is the whole shell's build (stampShell): every part compares
-  // its own build with the manifest Chrome runs.
+  // version_name is the extension's build (stampShell): every part compares
+  // its own with the manifest Chrome runs.
   const manifest = JSON.parse(
     await readFile(join(sources, "manifest.json"), "utf8"),
   ) as Record<string, unknown>;
   files.set(
     "manifest.json",
     Buffer.from(
-      `${JSON.stringify({ ...manifest, key: EXTENSION_PUBLIC_KEY, version_name: SHELL_BUILD_PLACEHOLDER }, null, 2)}\n`,
+      `${JSON.stringify({ ...manifest, key: EXTENSION_PUBLIC_KEY, version_name: EXTENSION_BUILD_PLACEHOLDER }, null, 2)}\n`,
     ),
   );
 
