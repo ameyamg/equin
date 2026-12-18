@@ -27,7 +27,7 @@ import {
 } from "@plugins/primitives/plugins/text-editor/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import { spokenPart, type ListenPhase } from "../../core";
+import type { ListenPhase } from "../../core";
 import type { VoiceMode } from "../internal/use-voice-mode";
 import "./voice-wave.css";
 
@@ -61,9 +61,12 @@ export interface VoiceLine {
 }
 
 /**
- * The line the surface shows, from voice mode's state and the conversation's:
- * a reply being said (which sentence, how far), the voice stalled, the agent
- * working (on what), a reply that cannot be said, or nothing to say.
+ * The line the surface shows, from voice mode's state and the conversation's.
+ * The surface sits in the prompt box, so it draws only the user's side: their
+ * words as heard and where their turn is, and otherwise what voice mode and
+ * the agent are doing as a state (speaking, the voice stalled, working on
+ * what, a reply that cannot be said, listening) — never the agent's words,
+ * which the transcript follows.
  */
 export function voiceLine(
   mode: VoiceMode,
@@ -144,22 +147,13 @@ export function voiceLine(
   }
   if (mode.listening.muted)
     return { tone: "muted", who: "Muted", caption: null };
-  const now = session.kind === "ready" ? session.now : null;
-  if (now) {
-    const said = spokenPart(now);
-    const later = now.text.slice(said.length).trimStart();
-    return {
-      tone: session.stalled ? "waiting" : "speaking",
-      who: session.stalled ? "Catching up" : "Speaking",
-      caption: (
-        <>
-          {said}
-          {said && later ? " " : ""}
-          <Soft>{later}</Soft>
-        </>
-      ),
-    };
-  }
+  // The box is the user's side: their words come first, whatever the voice
+  // does — and the agent's words are never drawn here (the transcript follows
+  // the reply being said, bright up to the word heard).
+  const you = heardLine(mode.listening.phase, mode.listening.heard);
+  if (you) return you;
+  if (session.kind === "ready" && session.now !== null && !session.stalled)
+    return { tone: "speaking", who: "Speaking", caption: null };
   if (session.kind === "ready" && session.stalled) {
     return {
       tone: "waiting",
@@ -178,8 +172,6 @@ export function voiceLine(
       ),
     };
   }
-  const you = heardLine(mode.listening.phase, mode.listening.heard);
-  if (you) return you;
   if (conversation.working) {
     return {
       tone: "working",

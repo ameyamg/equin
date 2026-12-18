@@ -110,7 +110,12 @@ its voices, dictation and playback are `media/speech`'s.
   the same gesture (`registerVoiceBegin` → the takeover's `begin`).
 - Surface: a `Conversation.PromptTakeover` — always mounted under the
   prompt (it holds the sessions), drawn only while it holds the prompt's
-  place. The keyboard gives the prompt back (voice mode stays on, the wave
+  place. It is the user's side only: their words as heard and where their
+  turn is (You, Go on, Sending — first, whatever the voice does), else a
+  state with no words (Speaking, Catching up, Working with what runs,
+  Listening). The agent's words are never drawn in it — the transcript
+  follows the reply being said (asked by the user, 2026-12-18: "Prompt
+  should only be for input"). The keyboard gives the prompt back (voice mode stays on, the wave
   lit); the wave brings the surface back. The prompt stays mounted, hidden,
   so a `<go>` pick or a template still sends.
 - State is page state (`voice-mode-store.ts`): a reload or leaving the

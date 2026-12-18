@@ -274,6 +274,23 @@ await withBrowser(
       { timeoutMs: 10_000 },
     );
     r.ok("a slow reply starts being said", playing.ok, says.join(" | "));
+    // The prompt box is the user's side: it says the agent speaks, never
+    // its words (the transcript follows them).
+    const surface = page.locator("[data-voice-surface]").first();
+    const speaking = await waitFor(
+      async () => await surface.getAttribute("data-voice-surface"),
+      (tone) => tone === "speaking",
+      { timeoutMs: 5_000 },
+    );
+    const surfaceText = await surface.innerText();
+    r.ok("the surface says the voice speaks", speaking.ok, surfaceText);
+    r.ok(
+      "…and draws none of the sentence being said",
+      !surfaceText.includes(says.at(-1)!.split(" ").slice(0, 3).join(" ")),
+      surfaceText,
+    );
+    if (shots)
+      await page.screenshot({ path: `${shots}/speaking.png`, fullPage: true });
 
     // Its own echo: the sentence being said, heard back. Never a cut-in.
     const stopsBefore = stops.length;
