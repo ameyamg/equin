@@ -1,6 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
 import { asPluginId } from "@plugins/framework/plugins/plugin-id/core";
-import { withNotifyBatch } from "@plugins/framework/plugins/server-core/core";
 import {
   assertChoiceLaunchable,
   type ModelChoice,
@@ -128,11 +127,9 @@ export async function adoptIntoSession(args: {
     after = checked.after;
   }
   try {
-    await withNotifyBatch(() =>
-      withTaskStatusBatch(async (tx) => {
-        await moveIntoSession(tx, { taskId, roleId, rootTaskId, after });
-      }),
-    );
+    await withTaskStatusBatch(async (tx) => {
+      await moveIntoSession(tx, { taskId, roleId, rootTaskId, after });
+    });
   } catch (err) {
     if (err instanceof AdoptRefused) return { ok: false, refusal: err.refusal };
     if (err instanceof DependencyCycleError)

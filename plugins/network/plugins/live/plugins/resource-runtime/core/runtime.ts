@@ -2876,7 +2876,6 @@ export interface ResourceRuntime {
    * own schema (the payload's contract).
    */
   readResourcesDebug: () => unknown;
-  withNotifyBatch: <T>(fn: () => Promise<T>) => Promise<T>;
   /**
    * Load any registered resource by key, routing through the same `timedLoad`
    * path `handleSub` uses (schema parse + profiler span). Throws if the key is
@@ -3743,11 +3742,13 @@ export function createResourceRuntime(
   // `pushStallMs` — every push stopped (0 when nothing is owed that way). Two
   // ways a change waits on the whole runtime: inside a flush pass that does
   // not settle (the pass's age), or queued with no flush ever starting to take
-  // it (its pending's `enqueuedAt`) — an open `withNotifyBatch` that never
-  // settles holds every entry's flush, so no pass opens at all; so did a
-  // stranded scheduler request before `flushState` (2026-10-26: 7 min of no
-  // pushes behind a 0 flush age). A throttled entry's pending is owed from the
-  // instant its window releases it (`owedSince`), never from its enqueue: the
+  // it (its pending's `enqueuedAt`) — a stranded scheduler request before
+  // `flushState` (2026-10-26: 7 min of no pushes behind a 0 flush age). (A
+  // process-wide `withNotifyBatch` held every entry's flush the same way until
+  // it was removed: main, 2026-12-18, one `add_task` transaction held every
+  // tab's pushes 4 s — a transaction is what makes writes land together.)
+  // A throttled entry's pending is owed from the instant its window releases
+  // it (`owedSince`), never from its enqueue: the
   // declared hold is not a stall, however long the window (main, 2026-12-15:
   // `tab-memory.series`'s 300 s window read as a 44 s stall on every open tab,
   // report-1796811663-txq974), while a release that comes late still counts.
@@ -3786,15 +3787,13 @@ export function createResourceRuntime(
   }
   // Who holds a whole-runtime stall, in words, for the server's log: the
   // running pass (its age, and the barrier entries draining or awaiting their
-  // own lane), an open `withNotifyBatch`, the scheduler state, and the entry
+  // own lane), the scheduler state, and the entry
   // owning the oldest queued pending with its throttle state. Diagnostic text
   // only — never sent on the wire.
   function describePushStall(now: number): string {
     const parts: string[] = [`flushState=${flushState}`];
     if (flushPassStartedAt !== null)
       parts.push(`pass running ${Math.round(now - flushPassStartedAt)}ms`);
-    if (batchDepth > 0)
-      parts.push(`withNotifyBatch open (depth ${batchDepth})`);
     const barrier: string[] = [];
     let oldest: { entry: RegistryEntry; at: number } | null = null;
     // A lane only holds the barrier while a pass awaits it (`drainOnBarrier`).
@@ -3838,7 +3837,6 @@ export function createResourceRuntime(
       `[resources] push stall: the oldest owed change has gone undelivered for ${pushStallMs}ms — ${describePushStall(performance.now())}`,
     );
   }
-  let batchDepth = 0;
   const heartbeats = new Map<RuntimeSocket, ReturnType<typeof setInterval>>();
 
   // --- L4 self-verification (parallel-run instrumentation) ---
@@ -7780,25 +7778,6 @@ export function createResourceRuntime(
     });
   }
 
-  async function withNotifyBatch<T>(fn: () => Promise<T>): Promise<T> {
-    batchDepth++;
-    try {
-      return await fn();
-    } finally {
-      batchDepth--;
-      if (batchDepth === 0) {
-        // Every entry with work gets its own release: the immediate flush, or
-        // a debounced entry's window (never the immediate flush, which would
-        // leave it held with no timer to release it).
-        for (const entry of registry.values()) {
-          if (entry.pendingNotifies.size > 0 || entry.pendingAcks.size > 0) {
-            armFlush(entry);
-          }
-        }
-      }
-    }
-  }
-
   function scheduleNotify(
     entry: RegistryEntry,
     rawParams: ResourceParams,
@@ -7909,11 +7888,11 @@ export function createResourceRuntime(
     }
     armFlush(entry);
   }
-  // Get `entry`'s pending work drained: nothing inside a `withNotifyBatch` (its
-  // exit schedules the flush), the entry's debounce window when it declares one,
-  // the next microtask flush otherwise.
+  // Get `entry`'s pending work drained: the entry's debounce window when it
+  // declares one, the next microtask flush otherwise. Nothing holds every
+  // entry's flush at once — writes meant to land together share a transaction,
+  // whose changes the feed delivers together on commit.
   function armFlush(entry: RegistryEntry): void {
-    if (batchDepth > 0) return;
     // Throttled entries drain at most once per window. Nothing to do while a
     // drain is already due or a timer armed (that drain takes this change too —
     // never re-armed, so a continuously-ticking source still drains every
@@ -13187,7 +13166,6 @@ export function createResourceRuntime(
     notificationsWsHandler,
     handleResourceHttp,
     readResourcesDebug,
-    withNotifyBatch,
     loadResourceByKey,
     loadResourceFresh,
     measureSubscribeCycle,

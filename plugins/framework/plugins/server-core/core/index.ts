@@ -152,7 +152,6 @@ export {
   setClientBuildObserver,
   setServedCentralBuild,
   triggerResourcePush,
-  withNotifyBatch,
 } from "./resources";
 export type {
   DependsOnEntry,

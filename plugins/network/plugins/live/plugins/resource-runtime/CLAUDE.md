@@ -9,8 +9,7 @@ The single, parameterized live-state resource runtime behind both
 It owns:
 
 - `defineResource`;
-- the broadcast machinery (DAG cascade, keyed delta sync, scoped recompute,
-  `withNotifyBatch`);
+- the broadcast machinery (DAG cascade, keyed delta sync, scoped recompute);
 - the `/ws/notifications` and `/api/resources/:key` handlers.
 
 `createResourceRuntime(opts)` returns a fully isolated instance; each facade calls
@@ -21,6 +20,11 @@ it once and re-presents its types as its own public surface.
   (`plugins/network/plugins/live/CLAUDE.md`). The only callers are that substrate
   and tests.
 - **`mode` has no default**: a non-keyed definition states `push` or `invalidate`.
+- **Nothing holds every entry's flush.** Writes meant to reach tabs together
+  share ONE transaction: the change feed delivers its changes on commit. A
+  process-wide hold (`withNotifyBatch`, removed 2026-12-18) stalled every tab's
+  pushes for as long as one caller's work ran — 4 s behind one `add_task`
+  transaction on main.
 - **A loader must never do synchronous IO** (convention, unenforced).
   - Loaders run inside the shared flush, so `readFileSync` & co freeze every
     loader, `ws.send` and HTTP handler.
@@ -95,7 +99,7 @@ it once and re-presents its types as its own public surface.
   - `pushStallMs` — EVERY push stopped: the oldest of the running pass's start
     (re-taken per re-drain pass) and the oldest queued pending's `enqueuedAt`
     of an entry with no lane in flight. Covers a hung barrier loader and a
-    change no flush ever picks up (a `withNotifyBatch` that never settles).
+    change no flush ever picks up (a stranded scheduler request).
   - `stalledResources` — ONE resource stopped while the rest flow: per entry
     with a lane in flight, the older of the lane's start and its own pendings
     (they wait for the lane), `{ key, ms }`, oldest first, at most
@@ -106,7 +110,7 @@ it once and re-presents its types as its own public surface.
     known only in the server while it lives. So at 30 s (`PUSH_STALL_LOG_MS`)
     the heartbeat logs one `[resources] push stall: …` line per episode
     (`describePushStall`): the pass's age, the barrier entries draining or
-    awaiting their lane, an open `withNotifyBatch`, the scheduler state, and the
+    awaiting their lane, the scheduler state, and the
     oldest queued pending's entry with its throttle state. Read it in the
     backend's log (`~/.equin/logs/gateway/<worktree>.log` for main)
     (report-1796811663-txq974: a 40 s stall whose backend was replaced 23 s

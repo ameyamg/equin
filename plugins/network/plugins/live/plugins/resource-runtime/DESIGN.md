@@ -60,9 +60,9 @@ Why one parameterized runtime for server and central:
   - a loader that never settles holds the mutex (pushes frozen for 25 min under
     a green health dot —
     [incident](../../../../../../research/2026-09-11-global-live-updates-frozen-by-stray-fd-close.md));
-  - a change queued with no flush ever taking it (a `withNotifyBatch` that never
-    settles keeps `batchDepth > 0`, so `armFlush` never schedules) — pass age 0,
-    so a pass-only metric misses it.
+  - a change queued with no flush ever taking it (a stranded scheduler request;
+    until 2026-12-18 also a process-wide `withNotifyBatch` that never settled)
+    — pass age 0, so a pass-only metric misses it.
   - Why the pass stamp is re-taken per re-drain pass: a steady notify stream
     holds the mutex across many short delivering passes, which is not a stall.
   - Why a leaf's lane is reported apart (`stalledResources`), not folded into

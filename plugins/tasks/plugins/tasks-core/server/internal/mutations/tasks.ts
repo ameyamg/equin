@@ -2,13 +2,14 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import { _taskDependencies, _tasks } from "../tables";
 import { tasks } from "../views";
-import { TaskGraph, taskAuthorColumns, type TaskFiling } from "../../../core";
+import { isSettled, taskAuthorColumns, type TaskFiling } from "../../../core";
 import { taskIdKind, type TaskId } from "@plugins/tasks/plugins/task-ids/core";
 import {
   findNextRankInFolder,
   isDescendant,
-  listTasks,
+  listDependentClosure,
   nearestMandate,
+  readTaskStatuses,
   taskDependsOn,
 } from "../queries/tasks";
 import type { MandateRef } from "@plugins/tasks/plugins/orchestration/plugins/mandate/plugins/policy/core";
@@ -433,19 +434,27 @@ export async function removeTaskDependency(
 export async function dropTaskTree(id: string): Promise<number> {
   // One batch for the whole drop: the N per-task emits collapse into ONE flush
   // (one batched status read, one emit per task that actually moved), and the
-  // update commits with them. `listTasks` reads the batch's own `tx` — reading
+  // update commits with them. Every read runs on the batch's own `tx` — reading
   // the pool from inside a transaction is the hold-and-wait shape
   // `database/no-pool-await-in-transaction` exists to prevent.
   return withTaskStatusBatch(async (tx) => {
     // Drop `id` plus every task that TRANSITIVELY depends on it and is still
-    // active. The shared TaskGraph walk continues *through* settled
-    // (done/dropped) intermediates to reach active nodes behind them, but never
-    // re-acts on the settled nodes themselves — so already done/dropped
-    // descendants are left untouched while a deep active dependent gated behind
-    // one is still dropped.
-    const graph = TaskGraph.from(await listTasks(tx));
+    // active (`TaskGraph.activeDependents`): the dependent closure walks
+    // *through* settled (done/dropped) intermediates to reach active nodes
+    // behind them, but never re-acts on the settled nodes themselves — so
+    // already done/dropped descendants are left untouched while a deep active
+    // dependent gated behind one is still dropped. Read as the closure's ids and
+    // their statuses only, never the task table (see `taskDependsOn`).
+    const closure = await listDependentClosure([id], tx);
+    const statuses = await readTaskStatuses(closure, tx);
     const ids = [
-      ...new Set([id, ...graph.activeDependents(id).map((n) => n.id)]),
+      ...new Set([
+        id,
+        ...closure.filter((c) => {
+          const row = statuses.get(c);
+          return c !== id && row !== undefined && !isSettled(row.status);
+        }),
+      ]),
     ];
 
     const now = new Date();

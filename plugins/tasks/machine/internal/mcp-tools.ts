@@ -7,7 +7,6 @@ import {
   getTask,
   withTaskStatusBatch,
 } from "@plugins/tasks/plugins/tasks-core/server";
-import { withNotifyBatch } from "@plugins/framework/plugins/server-core/core";
 import {
   DEFAULT_MODEL_CHOICE,
   ModelChoiceSchema,
@@ -48,13 +47,12 @@ const ports: AddTaskPorts = {
   getTask,
   createTask: (input) => createTask(input),
   inheritLaunchOptions,
-  rewire: (opts) => withNotifyBatch(() => rewireDependencies(opts)),
+  // Each is ONE transaction, so its edges reach every tab together on commit.
+  rewire: rewireDependencies,
   addDependencies: (taskId, dependsOnIds) =>
-    withNotifyBatch(() =>
-      withTaskStatusBatch(async (tx) => {
-        for (const id of dependsOnIds) await addTaskDependency(taskId, id, tx);
-      }),
-    ),
+    withTaskStatusBatch(async (tx) => {
+      for (const id of dependsOnIds) await addTaskDependency(taskId, id, tx);
+    }),
   armAutoStart: armTaskAutoStart,
   setTrack: (taskId, track) => setTaskTrack(taskId, track),
   watchesChildren: async (conversationId) =>

@@ -11,7 +11,6 @@ import { executeRows } from "@plugins/database/plugins/sql-rows/core";
 import { _taskDependencies, _tasks } from "../tables";
 import { directDepIsBlocking, taskBlocking, tasks } from "../views";
 import type { Task, TaskStatus } from "../schema";
-import { TaskGraph } from "../../../core";
 import type { DbExecutor } from "../status-batch";
 import {
   MandateIdSchema,
@@ -276,12 +275,37 @@ export async function getTaskDependencyIds(
 
 // True if `start` (transitively) depends on `target`. Used to prevent
 // dependency cycles before inserting `target → start`. Structural and
-// status-agnostic: routes through the shared TaskGraph so the last in-process
-// server walk derives from the same model as every other traversal.
+// status-agnostic, like `TaskGraph.dependsOn`: one recursive read of the edge
+// ids reachable from `start`, so it costs `start`'s prerequisite closure — never
+// the task table. (It used to build a `TaskGraph` from `listTasks`: every task
+// row, descriptions included — 12 MB on main, 2026-12-18 — read and decoded on
+// the server's thread per edge, inside the caller's transaction, so a
+// five-prerequisite `add_task` held its transaction open for seconds.)
+// Read on `exec`, so it sees edges an open transaction added before it.
 export async function taskDependsOn(
   start: string,
   target: string,
   exec: DbExecutor = db,
 ): Promise<boolean> {
-  return TaskGraph.from(await listTasks(exec)).dependsOn(start, target);
+  if (start === target) return false;
+  const rows = await executeRows(exec, {
+    label: "task depends on",
+    query: sql`WITH RECURSIVE reach(id) AS (
+          SELECT td.depends_on_task_id
+            FROM ${_taskDependencies} td
+           WHERE td.task_id = ${start}
+          UNION
+          SELECT td.depends_on_task_id
+            FROM ${_taskDependencies} td
+            JOIN reach r ON td.task_id = r.id
+        )
+        SELECT EXISTS (SELECT 1 FROM reach WHERE id = ${target}) AS reaches`,
+    row: z.object({ reaches: z.boolean() }),
+  });
+  const [row] = rows;
+  if (rows.length !== 1 || !row)
+    throw new Error(
+      `[tasks-core] taskDependsOn: EXISTS returned ${rows.length} rows`,
+    );
+  return row.reaches;
 }

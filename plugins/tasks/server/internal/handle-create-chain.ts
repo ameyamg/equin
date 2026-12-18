@@ -16,7 +16,6 @@ import {
 import { type TaskChainCard } from "../../core";
 import { implement, HttpError } from "@plugins/infra/plugins/endpoints/server";
 import { createTaskChain } from "../../core";
-import { withNotifyBatch } from "@plugins/framework/plugins/server-core/core";
 import { resolveLaunchOptions } from "@plugins/tasks/plugins/launch-options/server";
 import { rewireDependencies } from "./rewire-dependencies";
 import { setTaskCategory } from "@plugins/tasks/plugins/task-category/server";
@@ -93,78 +92,78 @@ export const handleCreateChain = implement(
     const groupId = body.relate ? body.relate.taskId : null;
     const taskIds: string[] = [];
 
-    await withNotifyBatch(async () => {
-      for (let i = 0; i < body.cards.length; i++) {
-        const card = body.cards[i]!;
-        const isHead = i === 0;
-        const attachments = cardAttachments[i]!;
+    // Each card's writes commit on their own; every tab sees the chain fill in
+    // card by card, each frame a state the database really held.
+    for (let i = 0; i < body.cards.length; i++) {
+      const card = body.cards[i]!;
+      const isHead = i === 0;
+      const attachments = cardAttachments[i]!;
 
-        const description = renderTaskDescription({
-          text: card.text,
-          attachments,
-        });
+      const description = renderTaskDescription({
+        text: card.text,
+        attachments,
+      });
 
-        const fallbackTitle = synthesiseTitleFallback(card.text);
-        const newTask = await createTask({
-          ...interactivePlacement(folderId),
-          groupId,
-          title: fallbackTitle,
-          // Draft-form titles are always a synthesised summary, upgraded by Haiku.
-          titleAuto: true,
-          description,
-          filing: {
-            author: { kind: "human" },
-            filedFrom: asPluginId(body.filedFrom),
-          },
-        });
-        await scheduleTaskTitleUpdate(newTask.id, card.text, fallbackTitle);
-        taskIds.push(newTask.id);
+      const fallbackTitle = synthesiseTitleFallback(card.text);
+      const newTask = await createTask({
+        ...interactivePlacement(folderId),
+        groupId,
+        title: fallbackTitle,
+        // Draft-form titles are always a synthesised summary, upgraded by Haiku.
+        titleAuto: true,
+        description,
+        filing: {
+          author: { kind: "human" },
+          filedFrom: asPluginId(body.filedFrom),
+        },
+      });
+      await scheduleTaskTitleUpdate(newTask.id, card.text, fallbackTitle);
+      taskIds.push(newTask.id);
 
-        if (categoryId) {
-          await setTaskCategory(newTask.id, categoryId);
-        }
-
-        // Stored as data, never written into the description: the agent gets it
-        // as task-source-url's `source-page` system-prompt section, and "Open
-        // app" lands on the page from the same row.
-        if (card.page) {
-          await setTaskSourceUrl(newTask.id, card.page);
-        }
-
-        if (attachments.length > 0) {
-          await taskAttachments.add(
-            newTask.id,
-            attachments.map((a) => a.id),
-          );
-        }
-
-        if (isHead && body.relate) {
-          const selective =
-            body.relate.mode === "followup" && body.relate.insertBefore
-              ? body.relate.insertBefore
-              : undefined;
-          await rewireDependencies({
-            newTaskId: newTask.id,
-            targetId: body.relate.taskId,
-            relation: body.relate.mode,
-            selectiveInsertBefore: selective,
-            standalone: body.relate.standalone,
-          });
-        }
-        if (!isHead && card.linkedToPrev !== false) {
-          await addTaskDependency(newTask.id, taskIds[i - 1]!);
-        }
-
-        // An apply only writes its value (TaskLaunchServerEntry.apply); nothing
-        // here starts the task.
-        for (const { entry, value } of cardLaunchValues[i]!) {
-          await entry.apply(
-            { taskId: newTask.id, armedFrom: asPluginId(body.filedFrom) },
-            value,
-          );
-        }
+      if (categoryId) {
+        await setTaskCategory(newTask.id, categoryId);
       }
-    });
+
+      // Stored as data, never written into the description: the agent gets it
+      // as task-source-url's `source-page` system-prompt section, and "Open
+      // app" lands on the page from the same row.
+      if (card.page) {
+        await setTaskSourceUrl(newTask.id, card.page);
+      }
+
+      if (attachments.length > 0) {
+        await taskAttachments.add(
+          newTask.id,
+          attachments.map((a) => a.id),
+        );
+      }
+
+      if (isHead && body.relate) {
+        const selective =
+          body.relate.mode === "followup" && body.relate.insertBefore
+            ? body.relate.insertBefore
+            : undefined;
+        await rewireDependencies({
+          newTaskId: newTask.id,
+          targetId: body.relate.taskId,
+          relation: body.relate.mode,
+          selectiveInsertBefore: selective,
+          standalone: body.relate.standalone,
+        });
+      }
+      if (!isHead && card.linkedToPrev !== false) {
+        await addTaskDependency(newTask.id, taskIds[i - 1]!);
+      }
+
+      // An apply only writes its value (TaskLaunchServerEntry.apply); nothing
+      // here starts the task.
+      for (const { entry, value } of cardLaunchValues[i]!) {
+        await entry.apply(
+          { taskId: newTask.id, armedFrom: asPluginId(body.filedFrom) },
+          value,
+        );
+      }
+    }
 
     // Only now, with every card's options and dependencies written, wake the
     // launcher: it launches what auto-start armed and nothing blocks, reading

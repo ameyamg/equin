@@ -14,9 +14,9 @@
  * `research/2026-09-11-global-live-updates-frozen-by-stray-fd-close.md`.
  *
  * The 2026-10-26 incident: no flush pass was open at all — every push stopped
- * for 7 minutes while the flush age read 0. A `withNotifyBatch` whose function
- * never settles holds `batchDepth` above 0, so no change ever arms a flush. The
- * queued change's own age is what reports that one.
+ * for 7 minutes while the flush age read 0 (a `withNotifyBatch` that never
+ * settled held every flush; the primitive is gone since). The queued change's
+ * own age is what reports that shape.
  *
  * The 2026-11-05 incident: one leaf's lane (`host-fs.peek`, loaders hung on the
  * filesystem) was open 93 s while every other push flowed, and the single age
@@ -203,41 +203,6 @@ describe("heartbeat — pushStallMs", () => {
     }
   });
 
-  test("a change queued behind a batch that never settles pings a growing age, then 0 once it is delivered", async () => {
-    const clock = fakeClock();
-    try {
-      const h = createHarness();
-      const v = controllable(0);
-      const r = h.runtime.defineExternalResource({
-        key: "held",
-        mode: "push",
-        schema: z.number(),
-        loader: v.loader,
-      });
-      await h.subscribe("held");
-      const probe = openProbe(h);
-
-      let settle!: () => void;
-      const batch = h.runtime.withNotifyBatch(
-        () => new Promise<void>((resolve) => (settle = resolve)),
-      );
-      v.setValue(1);
-      r.notify(); // queued: the open batch holds every flush
-      await tick();
-
-      clock.advance(40_000);
-      expect(probe.beat().pushStallMs).toBe(40_000);
-      expect(h.pushesFor("held")).toHaveLength(0);
-
-      settle();
-      await batch;
-      await tick();
-      expect(h.pushesFor("held")).toHaveLength(1);
-      expect(probe.beat().pushStallMs).toBe(0);
-    } finally {
-      clock.restore();
-    }
-  });
   test("a throttled entry's held change is not a stall, whatever its window; a release that never comes is", async () => {
     // main, 2026-12-15 (report-1796811663-txq974): `tab-memory.series`
     // declares a 300 s window, so a change landing inside it waits up to 300 s
@@ -422,44 +387,6 @@ describe("heartbeat — the server names a whole-runtime stall's holder", () => 
       probe.beat();
       expect(stallLines()).toHaveLength(2);
       stuck.release();
-      await tick();
-    } finally {
-      warn.mockRestore();
-      clock.restore();
-    }
-  });
-
-  test("a withNotifyBatch held open is named, with the entry whose change waits", async () => {
-    const clock = fakeClock();
-    const warn = spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      const h = createHarness();
-      const r = h.runtime.defineExternalResource({
-        key: "held",
-        mode: "push",
-        schema: z.number(),
-        loader: async () => 1,
-      });
-      await h.subscribe("held");
-      const probe = openProbe(h);
-      let end!: () => void;
-      const batch = h.runtime.withNotifyBatch(
-        () =>
-          new Promise<void>((resolve) => {
-            end = resolve;
-          }),
-      );
-      r.notify();
-      await tick();
-      clock.advance(30_000);
-      probe.beat();
-      const line = warn.mock.calls
-        .map((c) => String(c[0]))
-        .find((l) => l.startsWith("[resources] push stall"));
-      expect(line).toContain("withNotifyBatch open (depth 1)");
-      expect(line).toContain("oldest pending: held 30000ms");
-      end();
-      await batch;
       await tick();
     } finally {
       warn.mockRestore();

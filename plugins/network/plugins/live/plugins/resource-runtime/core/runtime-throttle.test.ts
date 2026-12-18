@@ -117,7 +117,7 @@ describe("debounceMs holds", () => {
       expect(downLoads).toBe(afterSub + 2);
     }));
 
-  test("a change landing while a window is due rides that drain", () =>
+  test("a change inside the window waits for its timer, even when another entry flushes", () =>
     withFakeClock(async (clock) => {
       const h = createHarness();
       let loads = 0;
@@ -141,11 +141,11 @@ describe("debounceMs holds", () => {
       r.notify();
       await tick();
       expect(loads).toBe(afterSub + 1); // leading edge
-      // Batched notifies inside the window arm its remainder at the batch's exit.
-      await h.runtime.withNotifyBatch(async () => {
-        r.notify();
-        other.notify();
-      });
+      // Notifies inside the window arm its remainder; another entry's
+      // immediate flush leaves the throttled change held.
+      r.notify();
+      other.notify();
+      await tick();
       await clock.advance(19);
       expect(loads).toBe(afterSub + 1);
       await clock.advance(1);

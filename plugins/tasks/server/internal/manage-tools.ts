@@ -2,7 +2,6 @@ import { z } from "zod";
 import { asPluginId } from "@plugins/framework/plugins/plugin-id/core";
 import { db, type DbExecutor } from "@plugins/database/server";
 import { Mcp } from "@plugins/infra/plugins/mcp/server";
-import { withNotifyBatch } from "@plugins/framework/plugins/server-core/core";
 import { extractAttachmentIds } from "@plugins/primitives/plugins/text-editor/plugins/paste-images/core";
 import {
   DEFAULT_MODEL_CHOICE,
@@ -170,37 +169,35 @@ const ports: ManageTasksPorts = {
   async apply(edit) {
     try {
       // One transaction: a cycle on the last edge rolls back the whole edit.
-      await withNotifyBatch(() =>
-        withTaskStatusBatch(async (tx) => {
-          await recordUnowned(edit.unowned, tx);
-          await updateTask(
-            edit.taskId,
-            {
-              ...(edit.title !== undefined ? { title: edit.title } : {}),
-              ...(edit.description !== undefined
-                ? { description: edit.description }
-                : {}),
-            },
+      await withTaskStatusBatch(async (tx) => {
+        await recordUnowned(edit.unowned, tx);
+        await updateTask(
+          edit.taskId,
+          {
+            ...(edit.title !== undefined ? { title: edit.title } : {}),
+            ...(edit.description !== undefined
+              ? { description: edit.description }
+              : {}),
+          },
+          tx,
+        );
+        for (const id of edit.removeAfter)
+          await removeTaskDependency(edit.taskId, id, tx);
+        for (const id of edit.addAfter)
+          await addTaskDependency(edit.taskId, id, tx);
+        if (edit.track !== undefined)
+          await setTaskTrack(edit.taskId, edit.track, tx);
+        if (edit.handOff !== undefined) {
+          // Disarmed first, on the same transaction: the hand-off drops the
+          // task's dependencies, and an armed task with none would launch.
+          await disarmTaskAutoStart(edit.taskId, tx);
+          const out = await handOffToBacklog(
+            { taskId: edit.taskId, ...edit.handOff },
             tx,
           );
-          for (const id of edit.removeAfter)
-            await removeTaskDependency(edit.taskId, id, tx);
-          for (const id of edit.addAfter)
-            await addTaskDependency(edit.taskId, id, tx);
-          if (edit.track !== undefined)
-            await setTaskTrack(edit.taskId, edit.track, tx);
-          if (edit.handOff !== undefined) {
-            // Disarmed first, on the same transaction: the hand-off drops the
-            // task's dependencies, and an armed task with none would launch.
-            await disarmTaskAutoStart(edit.taskId, tx);
-            const out = await handOffToBacklog(
-              { taskId: edit.taskId, ...edit.handOff },
-              tx,
-            );
-            if (!out.ok) throw new HandOffRefused(out.message);
-          }
-        }),
-      );
+          if (!out.ok) throw new HandOffRefused(out.message);
+        }
+      });
     } catch (err) {
       if (
         err instanceof DependencyCycleError ||
@@ -235,12 +232,10 @@ const ports: ManageTasksPorts = {
       return { ok: true };
     }
     try {
-      await withNotifyBatch(() =>
-        withTaskStatusBatch(async (tx) => {
-          await recordUnowned(unowned, tx);
-          await updateTask(taskId, { drop: true }, tx);
-        }),
-      );
+      await withTaskStatusBatch(async (tx) => {
+        await recordUnowned(unowned, tx);
+        await updateTask(taskId, { drop: true }, tx);
+      });
     } catch (err) {
       if (err instanceof GrantGone) return { ok: false, message: err.message };
       throw err;

@@ -41998,13 +41998,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `visitorReadsTuple`
           - `webListFacts`
           - `whenReplaySettled`
-          - `withNotifyBatch`
       - Cross-plugin:
-        - Imported by: 148 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
+        - Imported by: 147 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
           - `infra` ×28
           - `apps` ×21
           - `debug` ×17
-          - `tasks` ×16
+          - `tasks` ×15
           - `conversations` ×14
           - `database` ×10
           - `reports` ×6

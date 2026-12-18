@@ -67,4 +67,3 @@ export const {
   handleResourceHttp,
   notificationsWsHandler,
 } = runtime;
-// withNotifyBatch is available from the runtime but central need not export it.
