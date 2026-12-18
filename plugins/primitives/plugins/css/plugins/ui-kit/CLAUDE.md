@@ -180,8 +180,7 @@ around:
    the media dial's needle, the map's you-are-here dot and the website's
    glows (the demo bar's call to action, the All-apps button, the gallery's
    arrival ring, the iceberg's Expand-all pill, the story's pulsing goals —
-   built in the DOM by `haloElement`) draw it; the other halos are still
-   vouched (below), to be moved onto it.
+   built in the DOM by `haloElement`) and every other glow draw it.
 
 Two shadows past the box are not rings, and each is a named utility here
 (`app.css`), so no feature writes one:
@@ -206,7 +205,7 @@ popover, menu, sheet or dialog panel is the `overlay` surface level's own 1px
 `border border-popover-border` (`SURFACE_LEVELS.overlay`, `theme/surface.ts`),
 and floating chrome's is the `float` level's `border-float-border` — inside the
 box, so nothing it is portaled into, no sheet and no clip can cut it, and no
-panel writes or vouches for one. A panel that wants another edge restyles that
+panel writes one. A panel that wants another edge restyles that
 border (`border-[0.5px] border-input`, the desktop peek; `border-0`, a
 companion panel whose window is the edge), never adds a ring. Bespoke floating
 chrome that wears no surface level (the desktop dock, the tab-drag ghost, a
@@ -215,12 +214,11 @@ window, whose content fills it edge to edge, draws its contrast line on its
 `WindowEdge` layer over that content. The border counts in the box (Tailwind's
 `border-box`), so a fixed-size panel's content is 2px narrower than its box.
 
-The vouched rings left, by shape, are listed in
-`research/2026-12-17-global-outside-ring-vouch-classification.md`.
-
 One classifier says what an outside ring is (`core/outside-ring.ts`:
 `ringLayerOf`, `outsideRingInBlock`, `outsideRingClass`, `outsideRingsInCss`),
-read by two guards and the shadow token group:
+read by the guards and the shadow token group, and one list says where each
+shape goes instead (`RING_PRIMITIVES`, the shapes above), which every guard's
+message prints:
 
 - `ui-kit/no-outside-ring` (lint) — class names on an element and in `cn()`,
   every other string of the file (a class constant another file imports, a
@@ -229,26 +227,40 @@ read by two guards and the shadow token group:
 - `ui-kit:no-outside-ring-css` (check) — every plugin `.css` file, one verdict
   per declaration block (an outline's offset read from the same block), and
   `@apply` of an outside ring.
+- `ui-kit:no-outside-ring-disable` (check) — no eslint directive (`disable`,
+  `-next-line`, `-line`, `enable`) and no inline rule config
+  (`/* eslint ui-kit/no-outside-ring: "off" */`) names the lint, in the lint's
+  own scope (app code, not tests or e2e drivers). ESLint lets a directive
+  silence the rule that would report on it, so the refusal lives outside
+  ESLint.
 
-Not seen: a length or a whole value written through `var()` / `calc()` (not
-resolved), a ring set on a custom property (`--x: 0 0 0 2px`), a
-`drop-shadow()` filter, a ring built in script at runtime from numbers. A
-syntax read cannot tell a cut ring from one nothing clips (a floating panel, a
-cut-out in the page ground, a line with no inside), so each such ring is
-vouched for **where it is drawn**, with why nothing clips it — never per file,
-so a ring added later to the same file is judged on its own:
+**There is no vouch.** A ring "nothing clips" is a claim about every layout
+the element ever lands in; the Queue's drop ring was cut behind one, and every
+vouched ring was moved onto a primitive
+(`research/2026-12-17-global-outside-ring-vouch-classification.md`). The lint
+is `closed` (no `exempt/index.ts` entry), neither check declares
+`exemptable`, and no comment in a stylesheet or a CSS string lets a ring
+through. The primitives pass the same guards as everyone: `<Ring>` is an
+inset shadow, `<Halo>` an outline pulled back by its spread, and the
+`cutout-*` role writes its spread through a custom property (`--cutout`,
+app.css), which the classifier does not resolve (`spotlight`'s
+`--spotlight` too, though its `vmax` spread is not read as a ring anyway).
 
-- in script (a class, a style object):
-  `// eslint-disable-next-line ui-kit/no-outside-ring -- <why>` on the line the
-  lint reports;
-- in a stylesheet, or in CSS held in a string:
-  `/* outside-ring: <why> */` directly before the declaration that draws the
-  ring (`judgeCssRings` in `core/outside-ring.ts`). It vouches for that one
-  declaration; a marker with no outside ring right after it, or with no
-  reason, fails. A disable above a CSS string would cover only its first line.
+Not seen (the guards are a syntax read):
 
-Both rules admit no `exempt/index.ts` entry (the lint is `closed`, the check
-declares no `exemptable`).
+- a length or a whole value written through `var()` / `calc()` (not resolved
+  — the cut-out relies on it, and so could a feature), a ring set on a custom
+  property (`--x: 0 0 0 2px`), a length in a unit other than `px` / `rem` /
+  `em` (`0 0 0 1vw`), a `drop-shadow()` filter;
+- in classes: the bare `ring` (1px) and bare `outline` (each also a plain
+  word — a variant key, the button variant `"outline"`), Tailwind v4's
+  `ring-(<var>)` / `outline-(<var>)`, an arbitrary property
+  (`[box-shadow:0_0_0_2px_red]`), and an inset marker under another variant
+  (`hover:-outline-offset-2` lets a resting `outline-2` through — the read is
+  variant-blind);
+- a ring built in script at runtime from numbers or set through
+  `element.style`;
+- a blanket `eslint-disable` that names no rule.
 
 ## Boundary
 
@@ -978,7 +990,6 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
   - Exports (types):
     - `ClassName`
     - `ColorScheme`
-    - `CssRingVerdict`
     - `OutsideRing`
     - `RingDeclaration`
     - `SchemeSelectors`
@@ -990,13 +1001,16 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `fixedThemeScope`
     - `isAppThemeScope`
     - `isSubThemeScope`
-    - `judgeCssRings`
+    - `OUTSIDE_RING_RULE`
     - `outsideRingClass`
+    - `outsideRingDirectives`
     - `outsideRingInBlock`
     - `outsideRingsInCss`
     - `PLUGIN_SCOPE_ROOT_THEME`
     - `qualifyThemeScope`
+    - `RING_PRIMITIVES`
     - `ringLayerOf`
+    - `ringPrimitivesText`
     - `ROOT_SCHEME_SELECTORS`
     - `subThemeScope`
     - `themeScopeSelectors`

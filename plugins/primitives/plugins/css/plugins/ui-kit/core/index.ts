@@ -23,14 +23,13 @@ export {
 export { COLOR_SCHEME_ATTR, ROOT_SCHEME_SELECTORS } from "./theme-scope";
 export type { ColorScheme, SchemeSelectors } from "./theme-scope";
 export {
-  judgeCssRings,
+  OUTSIDE_RING_RULE,
   outsideRingClass,
+  outsideRingDirectives,
   outsideRingInBlock,
   outsideRingsInCss,
   ringLayerOf,
+  RING_PRIMITIVES,
+  ringPrimitivesText,
 } from "./outside-ring";
-export type {
-  CssRingVerdict,
-  OutsideRing,
-  RingDeclaration,
-} from "./outside-ring";
+export type { OutsideRing, RingDeclaration } from "./outside-ring";

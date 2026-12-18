@@ -743,10 +743,13 @@
 /* The spotlight — a box that dims everything around it (the image viewer's
  * minimap: the part on screen bright, the rest under a scrim). A spread far
  * past any viewport, cropped by whatever clips the box's surroundings: being
- * cropped is the point. Not a ring: it is a scrim with a hole. */
+ * cropped is the point. Not a ring: it is a scrim with a hole. Its spread
+ * goes through `--spotlight`, as the cut-out's through `--cutout`: the one
+ * place the role is written. */
 @utility spotlight {
   /* twmerge: extend shadow */
-  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.45);
+  --spotlight: 200vmax;
+  box-shadow: 0 0 0 var(--spotlight) rgb(0 0 0 / 0.45);
 }
 
 /* Checkbox corner — a square-ish shape that stays square under every Shape

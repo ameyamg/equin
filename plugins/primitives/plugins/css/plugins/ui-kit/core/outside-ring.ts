@@ -17,7 +17,8 @@
  * by relative path.
  *
  * Values written through `var()` / `calc()` are not resolved, so they pass: a
- * syntax read cannot know what a variable holds.
+ * syntax read cannot know what a variable holds. Nothing vouches for an
+ * outside ring: each shape has its primitive ({@link RING_PRIMITIVES}).
  */
 
 /**
@@ -75,12 +76,6 @@ export interface RingDeclaration {
 export interface OutsideRing {
   index: number;
   text: string;
-  /**
-   * Where each declaration drawing it starts (`index` among them): an outline
-   * and the `outline-offset` that puts it outside. A marker directly before
-   * any of them vouches for the ring.
-   */
-  at: readonly number[];
 }
 
 const OUTLINE_STYLES = new Set([
@@ -164,7 +159,6 @@ export function outsideRingsInBlock(
         rings.push({
           index: d.index,
           text: `box-shadow: ${ring}`,
-          at: [d.index],
         });
     }
     const draws =
@@ -178,7 +172,6 @@ export function outsideRingsInBlock(
       rings.push({
         index: d.index,
         text: `${d.prop}: ${d.value.trim()}${offset ? `; outline-offset: ${offset.value.trim()}` : " (no negative outline-offset)"}`,
-        at: offset ? [d.index, offset.index] : [d.index],
       });
     }
   }
@@ -191,7 +184,6 @@ export function outsideRingsInBlock(
     rings.push({
       index: offset.index,
       text: `outline-offset: ${offset.value.trim()}`,
-      at: [offset.index],
     });
   return rings.sort((x, y) => x.index - y.index);
 }
@@ -328,7 +320,7 @@ export function outsideRingsInCss(raw: string): OutsideRing[] {
       if (token === undefined) break;
       tokens.splice(tokens.indexOf(token), 1);
       const at = block.find((a) => a.tokens.includes(token))!;
-      found.push({ index: at.index, text: `@apply ${token}`, at: [at.index] });
+      found.push({ index: at.index, text: `@apply ${token}` });
     }
   };
   let depth = 0;
@@ -363,53 +355,63 @@ export function outsideRingsInCss(raw: string): OutsideRing[] {
   return found.sort((a, b) => a.index - b.index);
 }
 
-// --- Vouching for a ring nothing clips --------------------------------------
+// --- No vouch ---------------------------------------------------------------
 
 /**
- * What CSS says over the ONE ring nothing clips, directly above (or before)
- * the declaration that draws it, with only whitespace between:
- *
- *   /* outside-ring: the panel floats over the page, where nothing clips it *\/
- *   box-shadow: 0 0 0 2px var(--popover);
- *
- * It vouches for that declaration and no other, so a ring added later to the
- * same stylesheet (or the same CSS string) is judged on its own — the
- * stylesheet's twin of `// eslint-disable-next-line ui-kit/no-outside-ring --
- * <why>`, which a CSS string cannot hold inside it.
+ * Where an outside ring goes instead, one primitive per shape: what both
+ * guards print. None of them is a vouch: each draws inside the box, or owns
+ * the room it paints in, or is a named role whose being cut is part of the
+ * shape.
  */
-const MARKER = /\/\*\s*outside-ring:([\s\S]*?)\*\//g;
+export const RING_PRIMITIVES = [
+  "focus: nothing on a control (app.css's base ring); `focus-ring` on one that draws its own outline, `focus-ring-within` / `focus-ring-from` on a wrapper, `focus-border` / `focus-border-within` on a text field",
+  "a state of the box the user sees (selected, current, failed): `state-ring` / `state-ring-thin` + `outline-<colour>` (`state-ring-gap` for a gap before the fill), on that box itself, through a prop if it is a component's",
+  "a box around other content (a drop target round rows, a frame over an image): `<Ring>` (css/ring) as its last child, over its children — `overContentRingCss` (css/ring/core) in CSS no component reaches",
+  "a glow around something with no inside (a dot, a knob, a thin line, a round button): `<Halo>` / `haloElement` (css/halo), which reserves its spread as layout room",
+  "a badge or dot cut out of what it overhangs: `cutout-thin` / `cutout-medium` / `cutout-regular` (ui-kit)",
+  "a box dimming everything around it: `spotlight` (ui-kit)",
+  'a floating panel\'s edge (popover, menu, sheet, dialog, floating chrome): its surface level\'s own border (`<Surface level="overlay" | "float">`), or a real `border` on bespoke chrome',
+  "in a style or a stylesheet: an `inset` shadow, or an outline with a negative `outline-offset` (its width)",
+] as const;
 
-/** A CSS source's outside rings, judged against its markers. */
-export interface CssRingVerdict {
-  /** Rings no marker vouches for. */
-  unvouched: OutsideRing[];
-  /** Where a marker sits with no outside ring right under it (moved, or fixed since). */
-  stale: number[];
-  /** Where a marker vouches for a ring without saying why nothing clips it. */
-  noReason: number[];
+/** {@link RING_PRIMITIVES} as one message paragraph. */
+export function ringPrimitivesText(): string {
+  return `Draw it through the primitive for its shape — ${RING_PRIMITIVES.map((s, i) => `(${i + 1}) ${s}`).join("; ")}. There is no vouch: no eslint directive, inline rule config or comment lets an outside ring through.`;
 }
 
-/** {@link outsideRingsInCss}, each ring checked for the marker directly before it. */
-export function judgeCssRings(raw: string): CssRingVerdict {
-  const markers = [...raw.matchAll(MARKER)].map((m) => ({
-    index: m.index,
-    end: m.index + m[0].length,
-    reason: m[1]!.trim(),
-    used: false,
-  }));
-  const unvouched: OutsideRing[] = [];
-  for (const r of outsideRingsInCss(raw)) {
-    const marker = markers.find((m) =>
-      r.at.some((at) => m.end <= at && raw.slice(m.end, at).trim() === ""),
-    );
-    if (marker) marker.used = true;
-    else unvouched.push(r);
+/** The lint rule an inline directive may not name. */
+export const OUTSIDE_RING_RULE = "ui-kit/no-outside-ring";
+
+/**
+ * Every ESLint comment in `src` that can switch {@link OUTSIDE_RING_RULE} off,
+ * by where it starts: a directive naming it (`eslint-disable`, `-next-line`,
+ * `-line`, `eslint-enable`) or an inline rule config naming it
+ * (an `eslint` block comment setting the rule to "off" — or "warn", which the
+ * type-check keeps no more than "off"). ESLint lets a directive silence the
+ * rule that reports on it, so the lint cannot refuse its own disable: the
+ * `ui-kit:no-outside-ring-disable` check does, from this.
+ *
+ * Read from the text: a string holding such a comment's spelling is a false
+ * finding (loud, never a pass). A blanket `eslint-disable` naming no rule is
+ * not read.
+ */
+export function outsideRingDirectives(src: string): number[] {
+  const out: number[] = [];
+  const directive = String.raw`eslint-(?:disable|enable)(?:-next-line|-line)?\b`;
+  const re = new RegExp(
+    String.raw`\/\/\s*${directive}([^\n]*)|\/\*\s*${directive}([\s\S]*?)\*\/|\/\*\s*eslint\s([\s\S]*?)\*\/`,
+    "g",
+  );
+  for (const m of src.matchAll(re)) {
+    if (m[3] !== undefined) {
+      // An inline config: `<rule>: <value>` pairs.
+      const named = [...m[3].matchAll(/([^\s,:]+)\s*:/g)].map((r) => r[1]);
+      if (named.includes(OUTSIDE_RING_RULE)) out.push(m.index);
+      continue;
+    }
+    // Everything after a ` -- ` is the reason, never a rule.
+    const rules = (m[1] ?? m[2]!).split(/\s--(?:\s|$)/)[0]!;
+    if (rules.split(/[\s,]+/).includes(OUTSIDE_RING_RULE)) out.push(m.index);
   }
-  return {
-    unvouched,
-    stale: markers.filter((m) => !m.used).map((m) => m.index),
-    noReason: markers
-      .filter((m) => m.used && m.reason === "")
-      .map((m) => m.index),
-  };
+  return out;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  judgeCssRings,
+  outsideRingDirectives,
   outsideRingClass,
   outsideRingsInCss,
   ringLayerOf,
@@ -94,71 +94,42 @@ describe("outsideRingsInCss", () => {
   });
 });
 
-describe("judgeCssRings", () => {
-  test("a marker vouches for the one declaration right after it", () => {
-    const css = `
-.badge {
-  /* outside-ring: the panel floats over the page, where nothing clips it */
-  box-shadow: 0 0 0 2px var(--popover);
-}
-.other { box-shadow: 0 0 0 3px red; }
-`;
-    const v = judgeCssRings(css);
-    expect(v.unvouched.map((r) => r.text)).toEqual([
-      "box-shadow: 0 0 0 3px red",
+describe("no vouch", () => {
+  test("a comment above a ring vouches for nothing", () => {
+    const css = `.a { /* outside-ring: the panel floats over the page */ box-shadow: 0 0 0 2px red; }`;
+    expect(outsideRingsInCss(css).map((r) => r.text)).toEqual([
+      "box-shadow: 0 0 0 2px red",
     ]);
-    expect(v.stale).toEqual([]);
-    expect(v.noReason).toEqual([]);
-  });
-
-  test("a marker not directly before a ring is stale, and does not vouch", () => {
-    const css = `.a { /* outside-ring: why */ color: red; box-shadow: 0 0 0 2px red; }`;
-    const v = judgeCssRings(css);
-    expect(v.unvouched).toHaveLength(1);
-    expect(v.stale).toEqual([css.indexOf("/*")]);
-  });
-
-  test("a marker drawn over a ring moved inside is stale", () => {
-    const v = judgeCssRings(
-      `.a { /* outside-ring: why */ box-shadow: inset 0 0 0 2px red; }`,
-    );
-    expect(v.stale).toHaveLength(1);
-  });
-
-  test("a marker must say why", () => {
-    const v = judgeCssRings(
-      `.a { /* outside-ring:  */ box-shadow: 0 0 0 2px red; }`,
-    );
-    expect(v.unvouched).toEqual([]);
-    expect(v.noReason).toHaveLength(1);
-  });
-
-  test("an ordinary comment vouches for nothing", () => {
-    const v = judgeCssRings(
-      `.a { /* the badge's ring */ box-shadow: 0 0 0 2px red; }`,
-    );
-    expect(v.unvouched).toHaveLength(1);
-  });
-
-  test("a marker vouches for one ring, not a second ring in its block", () => {
-    const v = judgeCssRings(
-      `.a{/* outside-ring: ok */box-shadow:0 0 0 2px red; outline:2px solid red; outline-offset:2px}`,
-    );
-    expect(v.unvouched.map((r) => r.text)).toEqual([
-      "outline: 2px solid red; outline-offset: 2px",
-    ]);
-  });
-
-  test("an outline ring's marker may sit above its offset", () => {
-    const v = judgeCssRings(
-      `.a{/* outside-ring: ok */outline-offset:2px; outline:2px solid red}`,
-    );
-    expect(v.unvouched).toEqual([]);
-    expect(v.stale).toEqual([]);
   });
 
   test("every outside @apply token of a block is its own ring", () => {
-    const v = judgeCssRings(`.a{ @apply ring-2 outline-2; }`);
-    expect(v.unvouched).toHaveLength(2);
+    expect(outsideRingsInCss(`.a{ @apply ring-2 outline-2; }`)).toHaveLength(2);
+  });
+});
+
+describe("outsideRingDirectives", () => {
+  const rule = "ui-kit/" + "no-outside-ring";
+  test("finds every directive form naming the rule", () => {
+    const src = [
+      `// eslint-disable-next-line ${rule} -- nothing clips it`,
+      `a(); // eslint-disable-line ${rule}`,
+      `/* eslint-disable ${rule} */`,
+      `/* eslint-enable foo/bar, ${rule} */`,
+      `/* eslint-disable`,
+      `   ${rule} */`,
+      `/* eslint ${rule}: "off" */`,
+      `/* eslint foo/bar: 2, ${rule}: ["warn"] */`,
+    ].join("\n");
+    expect(outsideRingDirectives(src)).toHaveLength(7);
+  });
+
+  test("ignores other rules, a longer name and the reason", () => {
+    const src = [
+      `// eslint-disable-next-line ui-kit/no-button-shadow -- not ${rule}`,
+      `// eslint-disable-next-line ${rule}-css`,
+      `// the ${rule} lint`,
+      `/* eslint foo/bar: "off" -- not ${rule} */`,
+    ].join("\n");
+    expect(outsideRingDirectives(src)).toEqual([]);
   });
 });

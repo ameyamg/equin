@@ -24,10 +24,6 @@ const ruleTester = createRuleTester({ jsx: true });
 
 ruleTester.run("no-outside-ring", rule, {
   valid: [
-    // A CSS string's ring vouched for by the marker directly before it.
-    {
-      code: `const css = \`.x { /* outside-ring: floats over the page */ box-shadow: 0 0 0 2px red; }\`;`,
-    },
     { code: `const el = <button className="focus-ring" />;` },
     { code: `const el = <div className="focus-ring-within rounded-md" />;` },
     { code: `const el = <div className="focus-border-within border" />;` },
@@ -193,33 +189,21 @@ ruleTester.run("no-outside-ring", rule, {
       code: `const css = "outline: 2px solid red; outline-offset: 2px";`,
       errors: [{ messageId: "styleRing" }],
     },
-    // A marker vouches for ONE declaration: a second ring in the same CSS
-    // string is reported, on its own line.
+    // A comment that once vouched for a ring vouches for nothing.
+    {
+      code: `const css = \`.a { /* outside-ring: floats over the page */ box-shadow: 0 0 0 2px red; }\`;`,
+      errors: [{ messageId: "styleRing" }],
+    },
+    // Each ring of a CSS string is reported, on its own line.
     {
       code: `const css = \`
-.a { /* outside-ring: floats over the page */ box-shadow: 0 0 0 2px red; }
+.a { box-shadow: 0 0 0 2px red; }
 .b { box-shadow: 0 0 0 3px blue; }
 \`;`,
-      errors: [{ messageId: "styleRing", line: 3 }],
-    },
-    // A disable above a long CSS string covers its first line only.
-    {
-      code: `// eslint-disable-next-line rule-to-test/no-outside-ring -- x
-const css = \`
-.b { box-shadow: 0 0 0 3px blue; }\`;`,
-      errors: [{ messageId: "styleRing", line: 3 }],
-    },
-    {
-      code: `const css = \`.a { /* outside-ring: was a ring */ box-shadow: inset 0 0 0 2px red; }\`;`,
-      errors: [{ messageId: "staleMarker" }],
-    },
-    {
-      code: `const css = \`.a { /* outside-ring: */ box-shadow: 0 0 0 2px red; }\`;`,
-      errors: [{ messageId: "markerNoReason" }],
-    },
-    {
-      code: `const css = \`.a { /* outside-ring: x */ color: red; box-shadow: 0 0 0 2px \${c}; }\`;`,
-      errors: [{ messageId: "staleMarker" }, { messageId: "styleRing" }],
+      errors: [
+        { messageId: "styleRing", line: 2 },
+        { messageId: "styleRing", line: 3 },
+      ],
     },
     // Escapes are read as the CSS reads them.
     {

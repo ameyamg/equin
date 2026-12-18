@@ -64470,7 +64470,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `ClassName`
               - `ColorScheme`
-              - `CssRingVerdict`
               - `OutsideRing`
               - `RingDeclaration`
               - `SchemeSelectors`
@@ -64482,13 +64481,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fixedThemeScope`
               - `isAppThemeScope`
               - `isSubThemeScope`
-              - `judgeCssRings`
+              - `OUTSIDE_RING_RULE`
               - `outsideRingClass`
+              - `outsideRingDirectives`
               - `outsideRingInBlock`
               - `outsideRingsInCss`
               - `PLUGIN_SCOPE_ROOT_THEME`
               - `qualifyThemeScope`
+              - `RING_PRIMITIVES`
               - `ringLayerOf`
+              - `ringPrimitivesText`
               - `ROOT_SCHEME_SELECTORS`
               - `subThemeScope`
               - `themeScopeSelectors`

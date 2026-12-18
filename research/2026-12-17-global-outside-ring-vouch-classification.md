@@ -25,6 +25,15 @@ plus **31 hits** in the guard's own source, tests and docs (Appendix).
 + 31 guard hits). See "What part 1 removed" below; the tables keep every row
 as at the base commit so the line numbers stay checkable.
 
+## Status: closed (part 5)
+
+Parts 1 to 4 moved every vouch onto a primitive. Part 5 removed the vouch
+forms: the CSS `outside-ring:` marker no longer exists, and the
+`ui-kit:no-outside-ring-disable` check refuses any eslint directive naming
+the lint. The search above now returns only the guards' own source, tests and
+docs. The rule as it stands: ui-kit's `CLAUDE.md`, "Rings are drawn inside
+the box".
+
 ## What part 1 removed
 
 Moved onto `<Ring>` (an over-content ring), vouch deleted:

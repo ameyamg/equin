@@ -6,8 +6,9 @@ import type { LintToolkit } from "@plugins/framework/plugins/tooling/plugins/lin
 // resolve the alias).
 import {
   outsideRingClass,
-  judgeCssRings,
+  outsideRingsInCss,
   outsideRingInBlock,
+  ringPrimitivesText,
   variantPrefixes,
   type RingDeclaration,
 } from "../core/outside-ring";
@@ -36,26 +37,21 @@ const createRule = lintRuleCreator(import.meta.url);
  * recording's failed-step ring in its filmstrip, the Prototypes gallery's hover
  * ring.
  *
- * The app's rings are drawn INSIDE the box, so nothing can clip them:
+ * Each shape of ring has its primitive (`RING_PRIMITIVES` in
+ * `core/outside-ring.ts`, which every message prints): the focus-* and
+ * state-ring utilities (app.css, inside the box), `<Ring>` over a box's
+ * content, `<Halo>` around something with no inside, the `cutout-*` and
+ * `spotlight` roles, a floating panel's own border.
  *
- *   - focus (any `focus*` variant): nothing on a control (app.css's base
- *     ring covers every focused element), `focus-ring` only on one that draws
- *     its own outline (a state ring), `focus-ring-within` / `focus-ring-from`
- *     (a wrapper), `focus-border` / `focus-border-within` (a text field — no
- *     ring at all);
- *   - a state (selected, current, failed, active): `state-ring` /
- *     `state-ring-thin` with an `outline-<colour>`, plus `state-ring-gap` for a
- *     gap between the ring and the fill (app.css); in a style or a stylesheet,
- *     an `inset` shadow or an outline with a negative offset.
+ * No vouch: an outside ring nothing clips TODAY is a claim about every layout
+ * the element ever lands in (the Queue's drop ring was cut behind one). The
+ * rule is `closed` (no exempt/index.ts entry), and the
+ * `ui-kit:no-outside-ring-disable` check refuses any eslint directive naming
+ * it — ESLint lets a directive silence the rule reporting on it.
  *
  * No flaw: CSS has outside rings and Tailwind's ring / outline / shadow
- * utilities cannot be taken out of the class language, so the API (the
- * focus-* / state-ring utilities) stays beside them and this guard keeps the
- * raw spellings out. A cut-out (a badge separated from what it overhangs in
- * the ground's colour) is the `cutout-*` utility and a scrim around a box is
- * `spotlight`, both named roles in app.css. A syntax read cannot tell a cut
- * ring from one nothing clips (a floating panel, a glow): those are exempted
- * per site with the reason.
+ * utilities cannot be taken out of the class language, so the primitives
+ * stay beside them and this guard keeps the raw spellings out.
  *
  * Passes: zero widths, colour-only tokens, `outline-none` / `outline-hidden`,
  * an outline width with a negative `-outline-offset-*` beside it, a ring with
@@ -193,40 +189,18 @@ export default function buildRule({
       messages: {
         focusHalo:
           "`{{token}}` hand-writes a focus indicator outside the box. A ring is a box-shadow and an " +
-          "outline is drawn past the border, so a scroller or any clipping ancestor cuts it. Use the " +
-          "app's treatment, drawn inside the box: on a control, nothing — every focused element already " +
-          "gets the base ring (app.css; `focus-ring` only on a control that draws its own outline, e.g. a " +
-          "state ring); `focus-ring-within` / `focus-ring-from` (a wrapper); or `focus-border` / " +
-          "`focus-border-within` (a text field — no ring). " +
-          "Last resort, for a ring nothing can clip: // eslint-disable-next-line ui-kit/no-outside-ring -- <why nothing clips it>.",
+          "outline is drawn past the border, so a scroller or any clipping ancestor cuts it. On a " +
+          "control, write nothing: every focused element gets the base ring (app.css), drawn inside. " +
+          ringPrimitivesText(),
         stateHalo:
           "`{{token}}` draws a ring outside the box. A ring is a box-shadow and an outline is drawn " +
-          "past the border, so a scroller or any clipping ancestor cuts it. Mark a state (selected, " +
-          "current, failed) with `state-ring` (2px) or `state-ring-thin` (1px) and an `outline-<colour>`, " +
-          "drawn inside the box (`state-ring-gap` for a gap before the fill), on the box the user sees — " +
-          "a component's own box through a prop, never a wrapper around it. A box AROUND other content " +
-          "(a drop target round a row, a frame over an image) draws `<Ring>` (css/ring) as its last " +
-          "child instead, over its children; a glow around something with no inside (a dot, a knob, a " +
-          "thin line) is `<Halo>` (css/halo), which reserves its spread as layout room. A badge or dot " +
-          "overhanging what it is cut out of takes `cutout-thin` / `cutout-medium` / `cutout-regular` " +
-          "(a ring in the surface's ground); a box dimming everything around it, `spotlight`. A class constant is judged " +
-          "on its own: keep a `ring-inset` / `-outline-offset-*` in the same string as its ring. " +
-          "Last resort, for a ring nothing can clip: // eslint-disable-next-line ui-kit/no-outside-ring -- <why nothing clips it>.",
+          "past the border, so a scroller or any clipping ancestor cuts it. A class constant is " +
+          "judged on its own: keep a `ring-inset` / `-outline-offset-*` in the same string as its ring. " +
+          ringPrimitivesText(),
         styleRing:
           "`{{text}}` draws a ring outside the box. A zero-blur spread box-shadow and an outline at an " +
-          "offset ≥ 0 paint past the border, so a scroller or any clipping ancestor cuts them. Draw it " +
-          "inside: `inset 0 0 0 Npx <colour>`, or an outline with a negative `outline-offset` (-N, its " +
-          "width) — or, in a class, `state-ring` (focus needs nothing: the base ring); a box around other " +
-          "content draws `<Ring>` (css/ring) over its children (in a CSS string no component reaches, " +
-          "`overContentRingCss` from css/ring/core), a glow around something with no inside " +
-          "(a dot, a knob, a thin line) is `<Halo>` (css/halo), and a badge cut out of what it overhangs, " +
-          "ui-kit's `cutout-*` class. " +
-          "For a ring nothing can clip: in a style object, // eslint-disable-next-line ui-kit/no-outside-ring -- <why nothing clips it>; " +
-          "in CSS held in a string, a CSS comment whose text is `outside-ring: <why nothing clips it>` directly before the declaration (it vouches for that one declaration).",
-        staleMarker:
-          "This `outside-ring:` marker vouches for no outside ring: the declaration right after it draws none (moved, or drawn inside since). Delete it.",
-        markerNoReason:
-          "This `outside-ring:` marker does not say why nothing clips the ring: write the reason after the colon.",
+          "offset ≥ 0 paint past the border, so a scroller or any clipping ancestor cuts them. " +
+          ringPrimitivesText(),
       },
     },
     defaultOptions: [],
@@ -323,19 +297,14 @@ export default function buildRule({
                 continue;
               }
             }
-            if (
-              !/box-shadow|outline|outside-ring:/.test(text) ||
-              !text.includes(":")
-            )
+            if (!/box-shadow|outline/.test(text) || !text.includes(":"))
               continue;
             judgeCssString(node);
           }
 
           /**
            * CSS held in a string, judged per declaration like a stylesheet:
-           * each ring no `/* outside-ring: <why> *\/` marker vouches for is
-           * reported on its own line, so a disable comment above a long CSS
-           * string cannot vouch for every ring inside it.
+           * each ring is reported on its own line.
            */
           function judgeCssString(
             node: TSESTree.Literal | TSESTree.TemplateLiteral,
@@ -382,22 +351,11 @@ export default function buildRule({
                 sourceIndex(index + length),
               ),
             });
-            const verdict = judgeCssRings(joined);
-            for (const ring of verdict.unvouched)
+            for (const ring of outsideRingsInCss(joined))
               context.report({
                 loc: locAt(ring.index, 1),
                 messageId: "styleRing",
                 data: { text: ring.text },
-              });
-            for (const index of verdict.stale)
-              context.report({
-                loc: locAt(index, 1),
-                messageId: "staleMarker",
-              });
-            for (const index of verdict.noReason)
-              context.report({
-                loc: locAt(index, 1),
-                messageId: "markerNoReason",
               });
           }
 

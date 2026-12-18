@@ -17,8 +17,8 @@ neighbour that covers it does so visibly, as it would cut the child, instead of
 silently truncating a ring that overflowed into someone else's room. The ring
 is drawn inside that box: an outline on a click-through layer filling it,
 pulled back by the spread, so it runs from the child's edge to the halo's.
-Nothing outside the halo's box is painted, so the lint and the check have
-nothing to vouch for.
+Nothing outside the halo's box is painted, so ui-kit's outside-ring lint and
+checks, which admit no vouch, pass it.
 
 Props:
 
