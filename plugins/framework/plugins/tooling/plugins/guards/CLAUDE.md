@@ -54,6 +54,45 @@ both entry points.
 Plans: `research/2026-10-26-framework-guard-survives-broken-worktree.md`,
 `research/2026-10-28-global-checkout-installed-before-it-runs.md`.
 
+## A guard that crashes is reported
+
+A guard whose `check` throws used to reach one place: the stderr of the hook
+that blocked the agent's call. On 2026-12-18 `main-writes` threw EPERM on a
+path under `~/Downloads` (macOS privacy protection) in the worktree's guard
+and in main's, and the user had to paste the stack into a new conversation for
+anyone to act on it.
+
+So the runner, the one place that calls every guard's `check`, catches a throw
+(`judge` in `core/runner.ts`) and files a `guard-crashed` report
+(`reports/guard-crashed`, category `harness`, the **Harness faults** stream)
+through the report outbox, since the hook has no server (`core/crash-report.ts`).
+One row per guard, error code (or class) and innermost repo frame, so a bug
+that hits a hundred calls is one row with a count.
+
+- **Still fail-closed.** It rethrows a `GuardCrashError`, so the bootstrap does
+  what it did before: main's guard judges the call, and when that crashes too
+  (or this is main) the call is blocked. A guard that crashed has said nothing
+  about the call, so nothing answers for it. The error's first line says it is
+  a bug in the guard, not the agent's command, and whether it was filed, so the
+  agent knows it need not relay it.
+- **A crash in code this checkout changed is not filed** (`git diff --quiet
+  <merge-base>`, plus untracked files, over the stack's repo files): it is that branch's own edit, shown
+  to its agent by the fallback notice, and main may not have the code. Anything
+  else is filed with those files as its `code`, so the outbox drops it once
+  main has changed them.
+- **Off the hot path.** The real sink (`bin/crash-sink.ts`: the outbox
+  writer, git) is `HookOptions.crashSink`, a loader `bin/hook.ts` calls only
+  once a guard has thrown. Imported statically it cost 20–40 ms of module load
+  on every call.
+- **A crash in both checkouts counts twice**: the worktree's runner files it,
+  then main's, run as the fallback, files it again. Same fingerprint, so one
+  row whose count runs ×2.
+- **Load failures are not reported**: a module mid-edit, an uninstalled
+  checkout. They never reach `check`, and they are the checkout's own.
+  Measured over 30 days (2026-11-18 → 12-18, 3,026 sessions): 24 sessions saw
+  the fallback notice, nearly all load failures. Real `check` crashes came
+  from one bug (the EPERM above: 2 sessions, 6 blocked calls).
+
 ## The stop guard, and why a subagent needs one
 
 A subagent's background-task completion notification is filed under the PARENT
@@ -462,11 +501,12 @@ can blind or deafen all of them at once.
 
 - Description: Claude Code PreToolUse guards: safety checks that intercept tool calls before execution
 - Core:
-  - Uses: 45 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 49 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra/paths` ×6
     - `packages/timed-fs` ×5
     - `framework/cli/cli-name` ×4
     - `framework/tooling/guards/bypass` ×4
+    - `reports/guard-crashed` ×4
     - `framework/cli/call-handoff` ×3
     - `infra/host-fs/user-path` ×3
     - `framework/tooling/collected-dir` ×2

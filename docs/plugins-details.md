@@ -43309,11 +43309,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isGeneratedArtifactPath`
         - **`guards`** — Claude Code PreToolUse guards: safety checks that intercept tool calls before execution
           - Core:
-            - Uses: 45 symbols — full list in [`plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md)
+            - Uses: 49 symbols — full list in [`plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/guards/REFERENCE.md)
               - `infra/paths` ×6
               - `packages/timed-fs` ×5
               - `framework/cli/cli-name` ×4
               - `framework/tooling/guards/bypass` ×4
+              - `reports/guard-crashed` ×4
               - `framework/cli/call-handoff` ×3
               - `infra/host-fs/user-path` ×3
               - `framework/tooling/collected-dir` ×2
@@ -73549,8 +73550,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `versionSkewExplains`
       - `withoutFitNote`
   - Cross-plugin:
-    - Imported by: 113 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `reports` ×40
+    - Imported by: 114 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `reports` ×41
       - `debug` ×25
       - `apps` ×8
       - `conversations` ×8
@@ -73868,6 +73869,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses:
           - `reports.ReportKind`
           - `reports.ReportRow`
+    - **`guard-crashed`** — Guard-crashed report kind (category harness): a PreToolUse guard that threw while judging a tool call, filed by the guard runner through the report outbox. One row per guard, error class or code, and innermost repo frame; its task carries the stack and the call's input to reproduce it.
+      - Server:
+        - Contributes: `report-kind` "guard-crashed"
+        - Uses:
+          - `reports.ReportKind`
+          - `reports.ReportRow`
+      - Cross-plugin:
+        - Imported by: `framework/tooling/guards`
+      - Core:
+        - Exports (types): `GuardCrashedPayload`
+        - Exports (values):
+          - `GUARD_CRASH_TEXT_MAX`
+          - `GUARD_CRASHED_KIND`
+          - `guardCrashedFingerprint`
+          - `guardCrashedMessage`
+          - `GuardCrashedPayloadSchema`
     - **`host-check`** — Host-check report kind's Debug → Reports summary view: one line naming the failing host-scoped check and the first line of its message. Filed by main's hourly host audit through the report outbox — no collector here. Host-check report kind: one row per failing host-scoped check (fingerprint = check id), filed through the report outbox by main's hourly checks.host-audit job (`./equin check --scope host --file-reports`) — the only place a host check's verdict is delivered, since no worktree's check pass asserts the shared machine. Renders a task carrying the check's message and hint verbatim. Warning, re-arms every 6 h.
       - Web:
         - Contributes: `Reports.KindView` → `HostCheckSummary`
@@ -77556,6 +77573,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Contributes:
                   - `supervisor-event-stream` "broken-tests"
                   - `supervisor-event-stream` "error-reports"
+                  - `supervisor-event-stream` "harness-faults"
                   - `supervisor-event-stream` "slow-op-reports"
                   - `report-recorded` "tasks.background-supervisors.events.report-streams"
                   - `supervisor-backlog-section` "delivered-reports"

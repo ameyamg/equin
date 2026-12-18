@@ -36,7 +36,14 @@ function bash(
       session_id: session,
       ...(agent_id ? { agent_id, agent_type: "general-purpose" } : {}),
     },
-    { writableDataDirs: [], workspaceRoot: WORK, scratchDir: null },
+    {
+      writableDataDirs: [],
+      workspaceRoot: WORK,
+      scratchDir: null,
+      // No guard crashes here; one that did must not file a real report.
+      crashSink: () =>
+        Promise.reject(new Error("no guard crashes in this test")),
+    },
   );
 }
 

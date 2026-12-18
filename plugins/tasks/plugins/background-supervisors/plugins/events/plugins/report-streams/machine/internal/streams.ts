@@ -22,6 +22,7 @@ export const STREAM_OF: Record<ReportCategory, string | null> = {
   error: "error-reports",
   "slow-op": "slow-op-reports",
   test: "broken-tests",
+  harness: "harness-faults",
   project: null,
 };
 
@@ -59,6 +60,15 @@ export const brokenTestsStream = SupervisorEventStream({
   icon: parseSavedSymbolName("science"),
   description: "Tests failing on main (one report per broken file)",
   kinds: () => kindsOf("test"),
+});
+
+export const harnessFaultsStream = SupervisorEventStream({
+  id: streamOf("harness"),
+  label: "Harness faults",
+  icon: parseSavedSymbolName("build"),
+  description:
+    "The agents' own tooling failing: a tool-call guard that crashed judging a call",
+  kinds: () => kindsOf("harness"),
 });
 
 /**

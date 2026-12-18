@@ -7,6 +7,8 @@ The report event streams, one per report category (`reports/core`'s
 - **Error reports**, **Slow-op reports** — one event per
   occurrence, keyed by the report, gathered into the routed role's next
   message.
+- **Harness faults** (category `harness`: `guard-crashed`) — the agents' own
+  tooling failing, announced the same way to the role that owns the harness.
 - **Broken tests** (category `test`: `test-failing`) — announces the same
   way. The role it is routed to (Background supervisors pane) is told about each broken
   test file's report and decides what to do; nothing files a task for it
@@ -30,6 +32,7 @@ The report event streams, one per report category (`reports/core`'s
   - Contributes:
     - `supervisor-event-stream` "broken-tests"
     - `supervisor-event-stream` "error-reports"
+    - `supervisor-event-stream` "harness-faults"
     - `supervisor-event-stream` "slow-op-reports"
     - `report-recorded` "tasks.background-supervisors.events.report-streams"
     - `supervisor-backlog-section` "delivered-reports"

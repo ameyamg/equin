@@ -8,7 +8,18 @@ import {
 import { createContext } from "./context";
 import { withRefusalBanner } from "./refusal";
 import { parseShell } from "./parse-shell";
-import { matchesTool, type Guard } from "./types";
+import {
+  matchesTool,
+  type Guard,
+  type GuardContext,
+  type Verdict,
+} from "./types";
+import {
+  GuardCrashError,
+  fileGuardCrash,
+  type CrashReportSink,
+} from "./crash-report";
+import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
 import { CLI_NAME } from "@plugins/framework/plugins/cli/plugins/cli-name/core";
 import {
   bypassCommand,
@@ -77,6 +88,34 @@ export interface HookOptions {
    * session no app launched — see `GuardContext.scratch`.
    */
   scratchDir: string | null;
+  /**
+   * Where a crashing guard is reported, loaded only once one has crashed
+   * (`bin/crash-sink.ts` in the hook, a fake in a test).
+   */
+  crashSink: () => Promise<CrashReportSink>;
+}
+
+/**
+ * One guard's verdict — or, when it throws, the crash filed as a report and
+ * rethrown as a {@link GuardCrashError} saying so. Still a throw, so the
+ * bootstrap's handling is unchanged: main's guard judges the call instead,
+ * and when that crashes too (or this is main) the call is blocked. A guard
+ * that crashed has said nothing about the call, and none answers for it.
+ */
+async function judge(
+  guard: Guard<any>,
+  input: Record<string, unknown>,
+  ctx: GuardContext,
+  call: { tool: string; cwd: string; transcript: string | null },
+  loadSink: () => Promise<CrashReportSink>,
+): Promise<Verdict> {
+  try {
+    return await guard.check(input as never, ctx);
+  } catch (error) {
+    const crashed = { guard: guard.name, toolInput: input, ...call };
+    const filing = await fileGuardCrash(crashed, error, REPO_ROOT, loadSink);
+    throw new GuardCrashError(crashed, filing, error);
+  }
 }
 
 /**
@@ -188,7 +227,13 @@ export async function runHook(
   let current = toolInput;
   let rewritten = false;
   for (const guard of guards) {
-    const verdict = await guard.check(current as never, ctx);
+    const verdict = await judge(
+      guard,
+      current,
+      ctx,
+      { tool, cwd, transcript: input.transcript_path ?? null },
+      options.crashSink,
+    );
     if (verdict.kind === "inform") {
       informs.push(verdict.context);
       if (guard.once) informedOnce.push(guard.name);

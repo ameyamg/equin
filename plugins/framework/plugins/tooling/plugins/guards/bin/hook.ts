@@ -3,6 +3,7 @@ import "./declare-data-root";
 import { prototypesDir } from "@plugins/apps/plugins/prototypes/data-dirs";
 import { readEnv } from "@plugins/infra/plugins/launcher/plugins/env-names/core";
 import { runHook } from "../core/runner";
+import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
 
 /**
  * The PreToolUse hook proper: the payload Claude Code piped in → what to print
@@ -42,6 +43,9 @@ export async function guardHook(raw: string): Promise<string> {
     // Set by an app launch for every workspace kind; absent in a human session.
     workspaceRoot: readEnv("WORKSPACE_ROOT") || null,
     scratchDir: readEnv("SCRATCH") || null,
+    // Loaded on a crash only: the outbox writer and spawn stay off every call.
+    crashSink: async () =>
+      (await import("./crash-sink")).outboxCrashSink(REPO_ROOT),
   });
   return output === null ? "" : JSON.stringify(output);
 }

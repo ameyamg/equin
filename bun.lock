@@ -8152,6 +8152,10 @@
       "name": "@equin/plugin-reports-fleet-memory-unmeasured",
       "version": "0.0.1",
     },
+    "plugins/reports/plugins/guard-crashed": {
+      "name": "@equin/plugin-reports-guard-crashed",
+      "version": "0.0.1",
+    },
     "plugins/reports/plugins/host-check": {
       "name": "@equin/plugin-reports-host-check",
       "version": "0.0.1",
@@ -13141,6 +13145,8 @@
     "@equin/plugin-reports-failed-action": ["@equin/plugin-reports-failed-action@workspace:plugins/reports/plugins/failed-action"],
 
     "@equin/plugin-reports-fleet-memory-unmeasured": ["@equin/plugin-reports-fleet-memory-unmeasured@workspace:plugins/reports/plugins/fleet-memory-unmeasured"],
+
+    "@equin/plugin-reports-guard-crashed": ["@equin/plugin-reports-guard-crashed@workspace:plugins/reports/plugins/guard-crashed"],
 
     "@equin/plugin-reports-host-check": ["@equin/plugin-reports-host-check@workspace:plugins/reports/plugins/host-check"],
 
