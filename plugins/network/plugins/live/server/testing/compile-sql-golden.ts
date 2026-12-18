@@ -26,13 +26,13 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 import { defineRollup } from "@plugins/database/plugins/derived-tables/core";
-import { parsed } from "@plugins/database/plugins/sql-projection/server";
 import {
   ATTEMPT_CONV_AGG_TABLE,
   TASK_LATEST_CONVERSATION_TABLE,
 } from "@plugins/database/plugins/derived-views/core";
 import {
   aggregate,
+  arrayAgg,
   BASE_RELATION,
   childrenJoin,
   closureJoin,
@@ -1384,15 +1384,7 @@ async function allCases(): Promise<Record<string, Json>> {
     table: allDeps,
     fk: allDeps.taskId,
     aggregates: (c) => ({
-      ids: aggregate(
-        sql`array_agg(${c.deps.dependsOn} ORDER BY ${c.deps.createdAt})`,
-        {
-          decoder: parsed(z.array(z.string()), "golden.deps.ids"),
-          sqlType: "text[]",
-          notNull: true,
-          ifNone: sql`ARRAY[]::text[]`,
-        },
-      ),
+      ids: arrayAgg(c.deps.dependsOn, { orderBy: [[c.deps.createdAt, "asc"]] }),
     }),
   });
   const ancAtt = childrenJoin({

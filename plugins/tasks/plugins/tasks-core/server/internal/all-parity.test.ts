@@ -583,3 +583,34 @@ describe("the drift scan's whole-set read agrees with the per-key rows", () => {
     expect(await keysOf(emptied)).toEqual(before);
   });
 });
+
+describe("an ordered list rollup is one value whatever the plan (A42)", () => {
+  // Main healed task_dependency_list on most boots since 2026-12-17: a task
+  // filed with several prerequisites inserts its edges in ONE statement, so
+  // they share `created_at`, and `array_agg(… ORDER BY created_at)` left their
+  // order to the plan — the maintain function's per-key read (in pk order)
+  // stored one order, the drift scan's whole-set read (in heap order) found
+  // another. `arrayAgg` appends the edge's pk, so both read one order.
+  test("edges inserted by one statement (tied created_at, heap order against pk order): stored in pk order, no drift", async () => {
+    const r = TASK_ROLLUPS.find((x) => x.table === "task_dependency_list");
+    expect(r).toBeDefined();
+    const host = taskIds[0]!;
+    const prereqs = taskIds.slice(1, 7).filter((id) => id !== host);
+    await t.db.execute(
+      sql`DELETE FROM task_dependencies WHERE task_id = ${host}`,
+    );
+    const descending = [...prereqs].sort().reverse();
+    await t.db.execute(sql`
+      INSERT INTO task_dependencies (task_id, depends_on_task_id, created_at)
+      SELECT ${host}, d, ${instant()}::timestamptz
+        FROM unnest(${sql.raw(`ARRAY[${descending.map((d) => `'${d}'`).join(", ")}]`)}::text[]) WITH ORDINALITY AS u(d, i)
+       ORDER BY i`);
+    const [stored] = await executeRows(t.db, {
+      query: sql`SELECT list FROM task_dependency_list WHERE host_id = ${host}`,
+      row: z.object({ list: z.array(z.string()) }),
+      label: "stored dependency list",
+    });
+    expect(stored!.list).toEqual([...prereqs].sort());
+    expect(await driftKeys(r!)).toEqual([]);
+  });
+});

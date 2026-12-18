@@ -1,5 +1,8 @@
 import { is, Placeholder, sql, SQL, StringChunk } from "drizzle-orm";
 
+// Two SQL-text refusals at the compile entry points: clock reads (below) and
+// hand-written list aggregates (`assertNoListAggregate`, at the end, A42).
+//
 // Compiled live SQL never reads the clock (research/2026-11-03-global-live-
 // collections-item7-remaining.md, A4): a routed read's answer must be a pure
 // function of its params and the rows it reads, or it goes stale with no
@@ -124,6 +127,59 @@ export function assertStableRead(fragment: unknown, label: string): void {
       if (hit !== null) {
         throw new Error(
           `${label} reads the clock (\`${hit[1]!.replace(/\s*\($/, "()")}\` in "${text.trim()}") — compiled live SQL is a pure function of its params and rows, or it goes stale with no write to recompute it. Declare a clock field (\`clockField\`) or a clock param (\`clockParam\`), which the reader pins.`,
+        );
+      }
+      return;
+    }
+    if (Array.isArray(x)) {
+      for (const c of x) walk(c);
+      return;
+    }
+    if (is(x, SQL)) {
+      for (const c of (x as SQL).queryChunks) walk(c);
+      return;
+    }
+    if (is(x, SQL.Aliased)) walk((x as SQL.Aliased).sql);
+  };
+  walk(fragment);
+}
+
+// ── List aggregates ──────────────────────────────────────────────────────────
+// A42: a stored aggregate is a pure function of its rows. A list aggregate
+// (`array_agg`, `string_agg`, `json_agg`, …) holds its rows' ORDER in its
+// value, and a hand-written ORDER BY that ties (two task_dependencies edges
+// inserted by one statement share their `created_at`) leaves that order to
+// the plan: the maintain function's per-key plan stored one order, the boot
+// drift scan's whole-set plan computed another, and every main boot "healed"
+// rows no write had missed (task_dependency_list, 11 heals since 2026-12-17).
+// `arrayAgg` / `jsonAgg` take their order as data and the compiler appends the
+// pk, so the order is total by construction; this refusal is what makes them
+// the only spelling. Compensates for: `aggregate` takes free SQL, which can
+// spell any aggregate function — it cannot be narrowed to the
+// order-insensitive ones by type.
+//
+// Object aggregates (`jsonb_object_agg`) are not refused: their value depends
+// on the row order only through a repeated key, which a declaration that
+// orders by (key, value) — page/links' ranks — resolves totally.
+const LIST_AGGREGATE =
+  /\b(array_agg|string_agg|json_agg|jsonb_agg|xmlagg)\s*\(/i;
+
+/**
+ * Refuse a hand-written list aggregate inside an `aggregate()` expression
+ * (A42), naming `label`: its order is part of its value, so it is declared
+ * through `arrayAgg` / `jsonAgg`, whose order the compiler makes total.
+ */
+export function assertNoListAggregate(fragment: SQL, label: string): void {
+  const seen = new Set<object>();
+  const walk = (x: unknown): void => {
+    if (x === null || typeof x !== "object" || seen.has(x)) return;
+    seen.add(x);
+    if (is(x, StringChunk)) {
+      const text = (x as StringChunk).value.join("");
+      const hit = LIST_AGGREGATE.exec(text);
+      if (hit !== null) {
+        throw new Error(
+          `${label} hand-writes \`${hit[1]}(…)\` — a list's order is part of its stored value, and an ORDER BY that ties leaves it to the plan, so the rollup's maintain function and its drift scan store different values (A42). Declare it with \`arrayAgg(col, { orderBy })\` or \`jsonAgg\`: the compiler appends the pk, so the order is total.`,
         );
       }
       return;

@@ -1,8 +1,8 @@
 import { sql, type SQL } from "drizzle-orm";
-import { z } from "zod";
 import { parsed } from "@plugins/database/plugins/sql-projection/server";
 import {
   aggregate,
+  arrayAgg,
   childrenJoin,
   closureJoin,
   expr,
@@ -140,15 +140,11 @@ export const taskDependencyList = materializeJoin(
     table: _taskDependencies,
     fk: _taskDependencies.taskId,
     aggregates: (c) => ({
-      list: aggregate(
-        sql`array_agg(${c.deps.dependsOnTaskId} ORDER BY ${c.deps.createdAt})`,
-        {
-          decoder: parsed(z.array(z.string()), "tasks.dependencies"),
-          sqlType: "text[]",
-          notNull: true,
-          ifNone: sql`ARRAY[]::text[]`,
-        },
-      ),
+      // Creation order; edges filed by one statement share `created_at`, and
+      // `arrayAgg` breaks that tie by the edge's pk (A42).
+      list: arrayAgg(c.deps.dependsOnTaskId, {
+        orderBy: [[c.deps.createdAt, "asc"]],
+      }),
     }),
   }),
   { host: _tasks, table: _taskDependencyList },

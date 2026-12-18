@@ -1,8 +1,8 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { z } from "zod";
 import { parsed } from "@plugins/database/plugins/sql-projection/server";
 import {
   aggregate,
+  arrayAgg,
   childrenJoin,
   type NestedRollupJoin,
 } from "@plugins/network/plugins/live/plugins/query-resource/core";
@@ -81,15 +81,7 @@ export const pageLinkTargetsJoin = materializeJoin(
     where: (c) =>
       sql`${c.links.targetPageId} <> ${c.links.sourcePageId} AND ${c.target.live} IS TRUE`,
     aggregates: (c) => ({
-      targets: aggregate(
-        sql`array_agg(DISTINCT ${c.links.targetPageId} ORDER BY ${c.links.targetPageId})`,
-        {
-          decoder: parsed(z.array(z.string()), "page-links.targets"),
-          sqlType: "text[]",
-          notNull: true,
-          ifNone: sql`ARRAY[]::text[]`,
-        },
-      ),
+      targets: arrayAgg(c.links.targetPageId, { distinct: true }),
       // Each placed linking block's rank, per target the FIRST in document
       // order: ordered so the smallest rank of a target comes last, which
       // `jsonb_object_agg` keeps for a repeated key. `COLLATE "C"` is rank

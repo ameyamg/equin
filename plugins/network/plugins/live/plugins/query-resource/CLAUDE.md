@@ -342,13 +342,21 @@ renderAggregate(sql, { name, relation, reads, nullable, sqlType, decoder });
 | `closure` | `closureJoin({ alias, edges, child, parent, nodes, ancestorJoins?, aggregates })` | the host's transitive ancestors over `edges` (cycles terminate); `nodes` is the base table; `ancestorJoins` (rollups / children) hang off each ancestor |
 
 - **Only aggregates cross to the row**, exposed as `AggregateRef`s under
-  `j.<alias>`; a raw child column is a tsc error. The two aggregates:
+  `j.<alias>`; a raw child column is a tsc error. The three aggregates:
   - `aggregate(sql, { decoder, sqlType, notNull?, ifNone? })` — A33: a
-    `notNull` aggregate must state `ifNone`;
+    `notNull` aggregate must state `ifNone`; A42: it never hand-writes a list
+    aggregate (`array_agg`, `string_agg`, `json_agg`, `jsonb_agg`, `xmlagg` —
+    refused by the compiler): a list's order is part of its stored value, and
+    an ORDER BY that ties leaves it to the plan (task_dependency_list's
+    per-boot heals);
   - `jsonAgg(columns, { orderBy })` — never NULL (`[]`), its elements are JSON
-    forms (a `Date` is ISO text), its order non-empty.
+    forms (a `Date` is ISO text), its order non-empty;
+  - `arrayAgg(col, { orderBy } | { distinct: true })` — one column as a SQL
+    array (text, integer or boolean, no sql-column decoder), never NULL
+    (`'{}'`), ordered with the child pk as the last tiebreaker (or the distinct
+    values in their own order).
 
-  Both are branded (`isAggregate`) with a FORM phantom (`decoded` / `json`).
+  All are branded (`isAggregate`) with a FORM phantom (`decoded` / `json`).
 - A rollup's columns are `OuterColumnRef`s: NOT NULL columns still read NULL
   for a host with no rollup row.
 - Internal relation names: `<a>`, `<a>__<r>` (rollup under children),
@@ -505,6 +513,8 @@ Details:
   - `jsonAgg` renders `json_agg(json_build_object(…) ORDER BY … NULLS LAST,
     <child pk>)`, timestamptz via `to_char(… AT TIME ZONE 'UTC', …)` (session-TZ
     independent).
+  - `arrayAgg` renders `array_agg(<col> ORDER BY … NULLS LAST, <child pk>)`, or
+    `array_agg(DISTINCT <col> ORDER BY <col>)`.
   - The row reads `COALESCE(<cte>."<name>", <ifNone>)`, registered via
     `renderAggregate` with its provenance (C7).
 - **Grouped relations** are registered as GROUPED in the plan: resolved for
@@ -531,6 +541,8 @@ Details:
   - A37 — children `fk` / closure `child` / `parent` lead an index or the pk;
   - A38 — CTE names match `CTE_NAME_RE`;
   - A39 — `jsonAgg` column types, no `withWire`;
+  - A42 — no hand-written list aggregate in an `aggregate`; `arrayAgg` column
+    types, no sql-column decoder;
   - C7 — every field reads a relation column; grouped columns only inside
     aggregates;
   - no unread grouped join / nested rollup / ancestor join;
@@ -660,6 +672,11 @@ Postgres's clock (network/live, *Clock reads*).
 - `pinClock(query, now, label)` fills it per tuple at execution; a query
   reading it with no pin throws, and so does a pin nothing reads (the codec
   and the compile disagree). `readsClockNow(fragment)` tells.
+- `assertNoListAggregate(fragment, label)` (A42, the same kind of SQL-text
+  refusal) refuses a hand-written `array_agg` / `string_agg` / `json_agg` /
+  `jsonb_agg` / `xmlagg` in an `aggregate` body (grouped's `bodyOf`): a
+  stored list is declared through `arrayAgg` / `jsonAgg`, whose order the
+  compiler makes total.
 
 ### Join families — members joined per tuple (P3)
 
@@ -883,7 +900,7 @@ the runtime shapes no inherited row). `query-resource:live-read-closure`
     `JoinColumns`, `BASE_RELATION`);
   - `expr`;
   - the `all`-only kinds (`AllJoinSpec`, `childrenJoin`, `closureJoin`,
-    `aggregate`, `jsonAgg`, `OuterColumnRef`);
+    `aggregate`, `jsonAgg`, `arrayAgg`, `OuterColumnRef`);
   - `armKeyCodec`, `JoinFamily`.
 - `server/` — the compilers, `compileJoins` / `joinRefs`, spec types; owns all
   drizzle usage and the routes / keyField derivation.
@@ -1024,6 +1041,8 @@ the runtime shapes no inherited row). `query-resource:live-read-closure`
   - Exports (values):
     - `aggregate`
     - `armKeyCodec`
+    - `arrayAgg`
+    - `arrayAggValue`
     - `BASE_RELATION`
     - `checkSetBudget`
     - `childrenJoin`

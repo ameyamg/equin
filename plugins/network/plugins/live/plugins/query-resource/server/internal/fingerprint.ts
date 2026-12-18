@@ -7,7 +7,10 @@ import {
   type SqlDecoderLike,
 } from "@plugins/database/plugins/sql-projection/server";
 import { columnSchema } from "@plugins/database/plugins/sql-column/server";
-import { jsonAggValue } from "@plugins/network/plugins/live/plugins/query-resource/core";
+import {
+  arrayAggValue,
+  jsonAggValue,
+} from "@plugins/network/plugins/live/plugins/query-resource/core";
 import { describeSchema } from "@plugins/packages/plugins/zod-introspect/core";
 
 // The L2 DEFINITION of a persisted compile (A18 of
@@ -70,7 +73,7 @@ export function renderQuery(
  * type — and, for a `parsedText` / `parsedJson` column, `describeZod` of the
  * schema it decodes through, sql-column's `columnSchema`), a native
  * coercion's name, a `parsed` decoder's label and schema (`describeZod`), a
- * `nullable` one's inner decoder, or `jsonAgg`'s — read through
+ * `nullable` one's inner decoder, or `jsonAgg`'s / `arrayAgg`'s — read through
  * sql-projection's `decoderOrigin`, never a function's identity or source.
  * Any other function is OPAQUE: a change to its body could not move the
  * definition, so a persisted compile refuses it (`fail`, naming `where`) —
@@ -96,6 +99,7 @@ export function decoderId(
       ? decoder
       : (decoder as { mapFromDriverValue: unknown }).mapFromDriverValue;
   if (held === jsonAggValue) return "jsonAgg";
+  if (held === arrayAggValue) return "arrayAgg";
   const origin = decoderOrigin(decoder);
   switch (origin.kind) {
     case "column": {

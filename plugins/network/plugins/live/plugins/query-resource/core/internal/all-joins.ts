@@ -90,7 +90,13 @@ export type AggregateOrder = "asc" | "desc";
  * - `json` — the group's rows as a JSON array of `columns`, ordered by
  *   `orderBy` (the pk breaks ties); a host with no group row reads `[]`.
  *   Rendered by the compiler (a `timestamptz` as an ISO-8601 `Z` string), so
- *   the SQL is not the declaration's to write.
+ *   the SQL is not the declaration's to write;
+ * - `array` — one column of the group's rows as a SQL array, ordered by
+ *   `orderBy` with the pk breaking ties (or, `distinct`, the distinct values
+ *   in their own order); a host with no group row reads `{}`. Rendered by the
+ *   compiler too: an array's order is part of its value, so a hand-written
+ *   `array_agg` whose ORDER BY ties would store a plan-dependent value —
+ *   a stored rollup row the next drift scan reads as drift.
  */
 export type AggregateShape =
   | { readonly kind: "expr"; readonly sql: SQL; readonly ifNone: SQL | null }
@@ -103,19 +109,32 @@ export type AggregateShape =
         TypedColumnRef<string, PgColumn>,
         AggregateOrder,
       ])[];
+    }
+  | {
+      readonly kind: "array";
+      readonly value: TypedColumnRef<string, PgColumn>;
+      readonly order:
+        | {
+            readonly kind: "by";
+            readonly orderBy: readonly (readonly [
+              TypedColumnRef<string, PgColumn>,
+              AggregateOrder,
+            ])[];
+          }
+        | { readonly kind: "distinct" };
     };
 
 /**
  * One value per host computed over a group of rows (a children join's, a
  * closure's ancestors). `V` is its value type on the wire. Made by
- * {@link aggregate} or {@link jsonAgg} only.
+ * {@link aggregate}, {@link jsonAgg} or {@link arrayAgg} only.
  */
 export interface Aggregate<
   V = unknown,
   F extends AggregateForm = AggregateForm,
 > {
   readonly kind: "aggregate";
-  /** Set by {@link aggregate} / {@link jsonAgg} only — see `AGGREGATE_BRAND`. */
+  /** Set by {@link aggregate} / {@link jsonAgg} / {@link arrayAgg} only — see `AGGREGATE_BRAND`. */
   readonly [AGGREGATE_BRAND]: true;
   readonly shape: AggregateShape;
   readonly decoder: ExprDecoder;
@@ -264,6 +283,88 @@ export function jsonAgg<
   });
 }
 
+/** An `arrayAgg` element: the column's value, `| null` for a nullable or outer-joined one. */
+type ArrayAggElement<R> =
+  R extends OuterColumnRef<string, infer C>
+    ? C["_"]["data"] | null
+    : R extends TypedColumnRef<string, infer C>
+      ? C["_"]["notNull"] extends true
+        ? C["_"]["data"]
+        : C["_"]["data"] | null
+      : never;
+
+/**
+ * Declare a SQL array of one column of the group's rows: ordered by `orderBy`
+ * (the compiler appends the pk tiebreaker, so rows that tie — edges inserted
+ * by one statement share their `created_at` — still have ONE order), or with
+ * `distinct: true` the distinct values in their own ascending order. Never
+ * NULL — a host with no group row reads an empty array. The compiler refuses
+ * an element type the driver does not parse into an array of the column's
+ * value (anything but text, integer and boolean) and a column decoded
+ * through sql-column (its elements would skip that decoder).
+ *
+ * The only way to aggregate a list: `aggregate` refuses a hand-written
+ * `array_agg` / `string_agg` / `json_agg` (A42).
+ *
+ * Throws on an empty `orderBy`.
+ */
+export function arrayAgg<const R extends TypedColumnRef<string, PgColumn>>(
+  value: R,
+  opts:
+    | {
+        orderBy: readonly (readonly [
+          TypedColumnRef<string, PgColumn>,
+          AggregateOrder,
+        ])[];
+        distinct?: never;
+      }
+    | { distinct: true; orderBy?: never },
+): Aggregate<ArrayAggElement<R>[], "decoded"> {
+  let order: Extract<AggregateShape, { kind: "array" }>["order"];
+  if ("distinct" in opts && opts.distinct !== undefined) {
+    if (opts.distinct !== true || opts.orderBy !== undefined) {
+      throw new Error(
+        "arrayAgg: `distinct` is only ever `true`, and orders the values by themselves — it takes no `orderBy`.",
+      );
+    }
+    order = { kind: "distinct" };
+  } else {
+    if (opts.orderBy.length === 0) {
+      throw new Error(
+        "arrayAgg: an empty `orderBy` — the array's order is part of its value, so it must be declared, not left to the plan.",
+      );
+    }
+    for (const [, dir] of opts.orderBy) {
+      if (dir !== "asc" && dir !== "desc") {
+        throw new Error(
+          `arrayAgg: orderBy direction ${JSON.stringify(dir)} is neither "asc" nor "desc".`,
+        );
+      }
+    }
+    order = Object.freeze({
+      kind: "by",
+      orderBy: Object.freeze([...opts.orderBy]),
+    });
+  }
+  return Object.freeze({
+    kind: "aggregate",
+    [AGGREGATE_BRAND]: true as const,
+    shape: Object.freeze({ kind: "array", value, order }),
+    decoder: arrayAggValue,
+    sqlType: `${value.col.getSQLType()}[]`,
+    notNull: true,
+  });
+}
+
+/**
+ * Every {@link arrayAgg}'s decoder: the array the driver already parsed, as
+ * is. One named function, so a persisted compile's definition names it by
+ * identity.
+ */
+export function arrayAggValue(value: unknown): unknown {
+  return value;
+}
+
 /**
  * Every {@link jsonAgg}'s decoder: the json the driver already parsed, as is
  * — its shape is the SQL's (`json_build_object` of the declared columns). One
@@ -275,8 +376,8 @@ export function jsonAggValue(value: unknown): unknown {
 }
 
 /**
- * Whether a value is an {@link Aggregate} made by {@link aggregate} or
- * {@link jsonAgg}. Reads the brand, never `kind`.
+ * Whether a value is an {@link Aggregate} made by {@link aggregate},
+ * {@link jsonAgg} or {@link arrayAgg}. Reads the brand, never `kind`.
  */
 export function isAggregate(value: unknown): value is Aggregate {
   return (

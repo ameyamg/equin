@@ -11,7 +11,7 @@ import type {
   ExtensionJoin,
 } from "@plugins/network/plugins/live/plugins/query-resource/core";
 import { compileAllJoins } from "./joins";
-import { compileGrouped, groupedRelationsOf } from "./grouped";
+import { aggregateIfNone, compileGrouped, groupedRelationsOf } from "./grouped";
 import { canonicalSqlType } from "./raw-sql";
 import { routedBase, tablePrimary } from "./routes";
 import type { QueryDb } from "./spec";
@@ -150,8 +150,7 @@ export function materializeJoin<J extends GroupedJoin, T extends PgTable>(
     );
   }
   const stored = compiled.aggregates.map(({ name, agg }) => {
-    const ifNone =
-      agg.shape.kind === "json" ? sql.raw(`'[]'::json`) : agg.shape.ifNone;
+    const ifNone = aggregateIfNone(agg);
     const col =
       tableCols[name] ??
       fail(`it has no column for aggregate "${name}" (by property name).`);

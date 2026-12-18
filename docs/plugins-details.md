@@ -55249,6 +55249,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `aggregate`
               - `armKeyCodec`
+              - `arrayAgg`
+              - `arrayAggValue`
               - `BASE_RELATION`
               - `checkSetBudget`
               - `childrenJoin`

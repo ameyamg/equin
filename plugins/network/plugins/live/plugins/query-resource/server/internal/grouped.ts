@@ -16,7 +16,10 @@ import type {
   CompiledRollupSource,
   Rollup,
 } from "@plugins/database/plugins/derived-tables/core";
-import { columnWireCodec } from "@plugins/database/plugins/sql-column/server";
+import {
+  columnSchema,
+  columnWireCodec,
+} from "@plugins/database/plugins/sql-column/server";
 import { decodedRow } from "@plugins/database/plugins/sql-projection/server";
 import { executeRows } from "@plugins/database/plugins/sql-rows/core";
 import type {
@@ -39,6 +42,7 @@ import {
   soleCarry,
   type JoinPlan,
 } from "./joins";
+import { assertNoListAggregate } from "./clock-read";
 import { allOf, anyOf, anyOfExpr, canonicalSqlType } from "./raw-sql";
 import { tablePrimary, type RawRoute, type RoutedBase } from "./routes";
 import type { QueryDb } from "./spec";
@@ -94,6 +98,29 @@ const JSON_AGG_TYPES: ReadonlySet<string> = new Set([
   "jsonb",
   "text[]",
 ]);
+
+/** The element types an `arrayAgg` may carry: the ones the driver parses into an array of the column's value. */
+const ARRAY_AGG_TYPES: ReadonlySet<string> = new Set([
+  "text",
+  "boolean",
+  "integer",
+]);
+
+/**
+ * What a host with no group row reads for `agg`: a `jsonAgg` `[]`, an
+ * `arrayAgg` an empty array of its type, an `aggregate` its declared
+ * `ifNone` (`null` = NULL).
+ */
+export function aggregateIfNone(agg: Aggregate): SQL | null {
+  switch (agg.shape.kind) {
+    case "json":
+      return sql.raw(`'[]'::json`);
+    case "array":
+      return sql.raw(`'{}'::${agg.sqlType}`);
+    case "expr":
+      return agg.shape.ifNone;
+  }
+}
 
 /** A dependents probe takes its `within` into SQL up to this many ids; past it, filters in JS. */
 export const WITHIN_IN_SQL_MAX = 256;
@@ -427,13 +454,52 @@ export function compileGrouped(
   ): SQL => {
     if (!isAggregate(agg)) {
       fail(
-        `${where} is not an aggregate made by \`aggregate\` or \`jsonAgg\`.`,
+        `${where} is not an aggregate made by \`aggregate\`, \`jsonAgg\` or \`arrayAgg\`.`,
       );
     }
     if (agg.shape.kind === "expr") {
       const body = sql`(${agg.shape.sql})`;
+      assertNoListAggregate(body, where);
       assertWithin(where, body, allowed);
       return body;
+    }
+    if (agg.shape.kind === "array") {
+      const ref = agg.shape.value;
+      if (!allowed.has(ref.from)) {
+        fail(
+          `${where}: arrayAgg reads relation "${ref.from}", outside the join.`,
+        );
+      }
+      const type = canonicalSqlType(ref.col.getSQLType());
+      if (!ARRAY_AGG_TYPES.has(type)) {
+        fail(
+          `${where}: arrayAgg reads a ${ref.col.getSQLType()} column — an arrayAgg element is only ${[...ARRAY_AGG_TYPES].join(", ")}, which the driver parses into the column's value.`,
+        );
+      }
+      if (
+        columnSchema(ref.col) !== undefined ||
+        columnWireCodec(ref.col) !== undefined
+      ) {
+        fail(
+          `${where}: arrayAgg reads column "${ref.col.name}", decoded through sql-column — the driver's array would reach the row without that decoder. Aggregate it with \`aggregate\` over an order-insensitive function, or decode the column's plain value.`,
+        );
+      }
+      const value = renderRef(ref);
+      if (agg.shape.order.kind === "distinct") {
+        return sql`array_agg(DISTINCT ${value} ORDER BY ${value})`;
+      }
+      const order = [
+        ...agg.shape.order.orderBy.map(([by, dir]) => {
+          if (!allowed.has(by.from)) {
+            fail(
+              `${where}: arrayAgg orders by relation "${by.from}", outside the join.`,
+            );
+          }
+          return sql`${renderRef(by)} ${sql.raw(dir === "desc" ? "DESC" : "ASC")} NULLS LAST`;
+        }),
+        ...pk.map((c) => sql`${c} ASC`),
+      ];
+      return sql`array_agg(${value} ORDER BY ${sql.join(order, sql`, `)})`;
     }
     const fields = Object.entries(agg.shape.columns).map(([key, ref]) => {
       if (!JSON_KEY_RE.test(key)) {
@@ -486,8 +552,7 @@ export function compileGrouped(
     provenance: readonly (PgColumn | SQL)[],
   ): SQL => {
     const out = sql`${sql.raw(cte)}.${sql.identifier(a.name)}`;
-    const ifNone =
-      a.agg.shape.kind === "json" ? sql.raw(`'[]'::json`) : a.agg.shape.ifNone;
+    const ifNone = aggregateIfNone(a.agg);
     return plan.renderAggregate(
       ifNone === null ? out : sql`COALESCE(${out}, ${ifNone})`,
       {

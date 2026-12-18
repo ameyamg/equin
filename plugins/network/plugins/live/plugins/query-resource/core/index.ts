@@ -24,6 +24,8 @@ export type {
 } from "./internal/joins";
 export {
   aggregate,
+  arrayAgg,
+  arrayAggValue,
   childrenJoin,
   closureJoin,
   isAggregate,

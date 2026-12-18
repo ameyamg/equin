@@ -43,6 +43,7 @@ import {
 } from "@plugins/database/plugins/sql-projection/server";
 import {
   aggregate,
+  arrayAgg,
   BASE_RELATION,
   childrenJoin,
   closureJoin,
@@ -265,15 +266,7 @@ const depList = childrenJoin({
   table: deps,
   fk: deps.taskId,
   aggregates: (c) => ({
-    ids: aggregate(
-      sql`array_agg(${c.deps.dependsOn} ORDER BY ${c.deps.createdAt})`,
-      {
-        decoder: parsed(z.array(z.string()), "deps.ids"),
-        sqlType: "text[]",
-        notNull: true,
-        ifNone: sql`ARRAY[]::text[]`,
-      },
-    ),
+    ids: arrayAgg(c.deps.dependsOn, { orderBy: [[c.deps.createdAt, "asc"]] }),
   }),
 });
 const ancAtt = childrenJoin({
