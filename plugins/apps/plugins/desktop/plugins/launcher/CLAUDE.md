@@ -98,6 +98,7 @@ defaults.
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --font-weight-semibold`
+    - `ui/tokens/type-scale --font-weight-subheading`
     - `ui/tokens/type-scale --line-height-subheading`
   - Imported by: `apps/desktop/shelf`
 - Exemptions:

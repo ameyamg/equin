@@ -14,8 +14,24 @@ the four shared weights.
   (`<Text variant>` / `text-<role>`) and inherits whatever the theme gives it.
 - **Role sizes and line heights are literal lengths**, never `var()` chains (a
   chain freezes inside a sub-theme that only emits the keys it names) and never
-  unitless (`--font-scale` multiplies them). Only the `*Strong` weights chain to
-  their role's weight. `core/group.test.ts` pins this.
+  unitless (`--font-scale` multiplies them). Weights may chain to a shared
+  weight (`var(--font-weight-semibold)`) or their role's (`*Strong`, `*Filled`). `core/group.test.ts` pins this.
+- **Weight and tracking per role.** Every heading rung's weight is a token
+  (`fontWeightDisplay` / `Headline` / `Title` / `Heading` / `Subheading`;
+  display/headline default bold, the rest semibold), as are `fontWeightLabel`,
+  `fontWeightGroup`, `fontWeightControl` and `fontWeightTag` — with strong
+  steps (`fontWeightLabelStrong`, `…ControlStrong`, `…TagStrong`: what
+  `<Text strong>` draws) and `fontWeightControlFilled` (a filled `Button`'s
+  label). Tracking: `letterSpacingDisplay` (-0.035em), `…Headline` (-0.02em),
+  `…Title` (-0.01em), `…Heading` (-0.005em), and the eyebrow treatment's
+  `letterSpacingEyebrow` (0.025em) — literal `em`s. Every default is what the
+  role wore when it was frozen, so setting none changes nothing. Only body,
+  caption and code keep a frozen weight (the shared normal). Matching a mock:
+  a bold section title is `fontWeightHeading: "700"`, a looser hero
+  `letterSpacingDisplay: "-0.02em"`, a `.1em` overline
+  `letterSpacingEyebrow: "0.1em"`, a 600 primary button beside 500 others
+  `fontWeightControlFilled: "600"` — never the shared `fontWeightSemibold`,
+  which moves every semibold run.
 - **`fontScale`** (`--font-scale`, default `1`) multiplies every role, rung,
   sub-scale size and the inherited base, at the element (in ui-kit's `app.css`
   utilities). Weights, spacing and the reading measure do not scale. See the

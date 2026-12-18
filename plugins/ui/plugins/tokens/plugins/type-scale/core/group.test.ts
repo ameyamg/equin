@@ -26,6 +26,35 @@ describe("type-scale role tokens", () => {
     expect(bad).toEqual([]);
   });
 
+  // Tracking is an `em`, so it follows the size `--font-scale` gives the rung;
+  // a `var()` chain would freeze inside a sub-theme, as a size's would.
+  it("defaults every tracking token to a literal em", () => {
+    const tracked = Object.keys(schema).filter((k) =>
+      k.startsWith("letterSpacing"),
+    );
+    expect(tracked).toContain("letterSpacingHeading");
+    expect(tracked).toContain("letterSpacingEyebrow");
+    const bad = tracked.filter(
+      (k) => !/^-?\d*\.?\d+em$/.test(schema[k]?.default ?? ""),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  // Every new weight step defaults to what its role wore before it was a
+  // token, so no app moves until its theme sets one.
+  it("defaults the heading weights and the filled control to today's weights", () => {
+    expect(schema.fontWeightTitle?.default).toBe("var(--font-weight-semibold)");
+    expect(schema.fontWeightHeading?.default).toBe(
+      "var(--font-weight-semibold)",
+    );
+    expect(schema.fontWeightSubheading?.default).toBe(
+      "var(--font-weight-semibold)",
+    );
+    expect(schema.fontWeightControlFilled?.default).toBe(
+      "var(--font-weight-control)",
+    );
+  });
+
   it("defaults the inherited base size to rem, never em (panes nest scopes)", () => {
     expect(typeScaleGroup.schema.fontSizeBase.default).toMatch(/rem$/);
     expect(typeScaleGroup.schema.fontScale.default).toBe("1");

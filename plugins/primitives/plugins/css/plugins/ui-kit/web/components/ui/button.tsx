@@ -31,7 +31,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        // The filled look's label wears the type-scale's filled control
+        // weight (`font-control-filled`, default = every button's control
+        // weight), so a theme sets heavier filled buttons alone.
+        default:
+          "bg-primary text-primary-foreground font-control-filled [a]:hover:bg-primary/80",
         // Its hairline and fill are the palette's `outlineBorder` /
         // `outlineFill` — defaults `border` + the canvas in light mode, `input`
         // + `input` at 30% in dark mode, exactly the pairs it always wore — so a

@@ -127,8 +127,8 @@ the task patch; re-route `PUT /api/tasks/:taskId/supervisor`.
     - `supervisorsRoute`
     - `supervisorsSharedRoute`
 - Cross-plugin:
-  - Uses tokens: 23 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/type-scale` ×9
+  - Uses tokens: 24 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/type-scale` ×10
     - `ui/tokens/color-palette` ×8
     - `ui/tokens/density` ×3
     - `ui/tokens/shape` ×2

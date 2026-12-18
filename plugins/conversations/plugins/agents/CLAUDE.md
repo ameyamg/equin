@@ -294,7 +294,8 @@ rollup (`server/internal/rollup-spec.ts`) on the launch's `task_id`. Read with
     - `ui/tokens/type-scale --font-size-title`
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-normal`
-    - `ui/tokens/type-scale --font-weight-semibold`
+    - `ui/tokens/type-scale --font-weight-title`
+    - `ui/tokens/type-scale --letter-spacing-title`
     - `ui/tokens/type-scale --line-height-body`
     - `ui/tokens/type-scale --line-height-title`
   - Imported by: `apps/website/demos/workspace/story`

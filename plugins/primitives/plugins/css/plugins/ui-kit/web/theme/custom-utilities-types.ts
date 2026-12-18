@@ -64,6 +64,7 @@ export type BuiltinGroupId =
   | "animate"
   | "border-w"
   | "border-w-b"
+  | "tracking"
   | "backdrop-filter"
   | "backdrop-blur"
   | "backdrop-brightness"

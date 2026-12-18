@@ -93,6 +93,8 @@
     - `ui/tokens/type-scale --font-weight-label`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --font-weight-semibold`
+    - `ui/tokens/type-scale --font-weight-title`
+    - `ui/tokens/type-scale --letter-spacing-title`
     - `ui/tokens/type-scale --line-height-caption`
     - `ui/tokens/type-scale --line-height-label`
     - `ui/tokens/type-scale --line-height-title`

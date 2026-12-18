@@ -102,8 +102,8 @@
     - `sourceLines`
     - `sourceOffsetOf`
 - Cross-plugin:
-  - Uses tokens: 26 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/type-scale` ×18
+  - Uses tokens: 30 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/type-scale` ×22
     - `ui/tokens/color-palette` ×4
     - `ui/tokens/density` ×2
     - `ui/tokens/font-family --font-mono`

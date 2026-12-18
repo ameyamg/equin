@@ -43,9 +43,11 @@ import { typeScaleGroup } from "../core";
  *   2. no OTHER token group declares a font size, line height or weight var;
  *   3. every ui-kit `@utility` that sets font-size / line-height / font-weight is
  *      a utility the ladder derives (`text-<role>`, `text-<role>-compact`,
- *      `font-<role>` / `font-<role>-strong` for a token-weight role), each
- *      derived one exists, and each size/line-height is multiplied by
- *      `var(--font-scale)`;
+ *      `font-<role>` / `-strong` / `-filled` for a token-weight role), each
+ *      derived one exists, each size/line-height is multiplied by
+ *      `var(--font-scale)`, a token-weight role's text utilities read its
+ *      `--font-weight-<role>` and a tracked role's read its
+ *      `--letter-spacing-<role>` (a literal there would freeze the token);
  *   4. the `no-adhoc-typography` message names every `<Text>` variant and the
  *      sub-scale (it is the only guidance most authors read);
  *   5. no `.ts(x)` outside the text and type-scale plugins reads a raw
@@ -179,6 +181,9 @@ const NON_ROLE_KEYS: readonly string[] = [
   "fontSizeBase",
   "lineHeightBase",
   "measureReading",
+  // The eyebrow treatment's tracking: a treatment owns no size or weight (it
+  // composes a role's), but its letter-spacing is its own decision.
+  "letterSpacingEyebrow",
   ...TYPE_SUBSCALE.flatMap((s) => [`font-size-${s}`, `line-height-${s}`]),
   "fontWeightNormal",
   "fontWeightMedium",
@@ -208,6 +213,8 @@ export function derivedUtilities(): Map<string, "metrics" | "weight"> {
       out.set(`font-${role}`, "weight");
       if ("strong" in spec && spec.strong)
         out.set(`font-${role}-strong`, "weight");
+      if ("filled" in spec && spec.filled)
+        out.set(`font-${role}-filled`, "weight");
     }
   }
   return out;
@@ -294,7 +301,7 @@ const check: Check = {
     if (missing.length > 0) {
       report(
         `${TYPE_SCALE_GROUP} is missing tokens the TYPE_ROLES ladder implies: ${missing.join(", ")}`,
-        "Every role has fontSize<Role> + lineHeight<Role> (literal lengths), a token-weight role fontWeight<Role> (+ Strong), " +
+        "Every role has fontSize<Role> + lineHeight<Role> (literal lengths), a token-weight role fontWeight<Role> (+ Strong, + Filled), a tracked role letterSpacing<Role>, " +
           'and a role with compact: "own" its fontSize<Role>Compact / lineHeight<Role>Compact. Declare them in the group.',
       );
     }
@@ -347,6 +354,38 @@ const check: Check = {
       report(
         `${APP_CSS}: TYPE_ROLES implies utilities that are not declared: ${absent.join(", ")}`,
         "Declare each as an @utility beside the other role utilities (font-size / line-height as calc(var(--…) * var(--font-scale)), with a twmerge marker).",
+      );
+    }
+    // …and a role whose weight / tracking is a token reads it, base and
+    // compact (a literal would leave the token setting nothing).
+    const byName = new Map(utilities.map((u) => [u.name, u.body]));
+    const frozen: string[] = [];
+    for (const [role, spec] of Object.entries(TYPE_ROLES)) {
+      for (const name of [`text-${role}`, `text-${role}-compact`]) {
+        const body = byName.get(name);
+        if (body === undefined) continue;
+        // `tag`'s own compact rung carries no weight (`font-tag` pairs it).
+        const setsWeight = /font-weight\s*:/.test(body);
+        if (
+          spec.weight === "token" &&
+          setsWeight &&
+          !body.includes(`var(--font-weight-${role})`)
+        )
+          frozen.push(`${name} (font-weight)`);
+        if (
+          "tracking" in spec &&
+          spec.tracking === "token" &&
+          !new RegExp(
+            `letter-spacing\\s*:\\s*var\\(--letter-spacing-${role}\\)`,
+          ).test(body)
+        )
+          frozen.push(`${name} (letter-spacing)`);
+      }
+    }
+    if (frozen.length > 0) {
+      report(
+        `${APP_CSS}: role utilities that freeze a metric their role makes a token: ${frozen.join(", ")}`,
+        "Write font-weight: var(--font-weight-<role>) / letter-spacing: var(--letter-spacing-<role>), so the theme's token reaches the role at every rung.",
       );
     }
     if (unscaled.length > 0) {

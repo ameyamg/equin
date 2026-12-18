@@ -14,6 +14,15 @@
  *   when `strong`), and a weight-only `font-<role>` utility carries it, so a
  *   control that swaps its size class keeps its weight.
  *
+ * - `filled` (control only): `fontWeight<Role>Filled` and a weight-only
+ *   `font-<role>-filled` utility — the words on a FILLED control (`Button`'s
+ *   default variant), default = the role's own weight, so a theme whose filled
+ *   buttons read heavier than its outlined ones sets it.
+ *
+ * `tracking: "token"` gives the role a `letterSpacing<Role>` token (a literal
+ * `em`, so it follows the size) that its utilities read; a role without it
+ * leaves tracking to the cascade.
+ *
  * `compact` is the rung the role steps down to at the `xs` control density:
  * another role's (or the sub-scale's) metrics with this role's weight/tracking,
  * or `"own"` — the role has its own `fontSize<Role>Compact` /
@@ -21,18 +30,23 @@
  * half-step below the 2xs sub-scale).
  */
 export const TYPE_ROLES = {
-  // The display rung's weight is a token (default: bold) so a theme can set a
-  // lighter headline (a document title) without re-weighting anything else.
-  display: { weight: "token", compact: "title" },
+  // The display rung's weight and tracking are tokens (defaults: bold,
+  // -0.035em) so a theme can set a lighter or looser headline (a document
+  // title) without re-weighting anything else.
+  display: { weight: "token", tracking: "token", compact: "title" },
   // An app page's title: the one heading that names what the page shows (an
   // inbox, a list, a dashboard) — between the landing or masthead headline
   // (`display`) and a card's or section's `title`. Its own role so a theme
   // sizes page titles without resizing heroes or card titles. Weight is a
-  // token (default: bold), as display's.
-  headline: { weight: "token", compact: "title" },
-  title: { weight: "semibold", compact: "heading" },
-  heading: { weight: "semibold", compact: "subheading" },
-  subheading: { weight: "semibold", compact: "body" },
+  // token (default: bold), as display's; its tracking too (-0.02em).
+  headline: { weight: "token", tracking: "token", compact: "title" },
+  // A card's or section's title, a section heading and a subheading: their
+  // weights are tokens (default: semibold), so a theme whose section titles
+  // are bold sets them without re-weighting every semibold run; title and
+  // heading keep their tracking as tokens too (-0.01em, -0.005em).
+  title: { weight: "token", tracking: "token", compact: "heading" },
+  heading: { weight: "token", tracking: "token", compact: "subheading" },
+  subheading: { weight: "token", compact: "body" },
   body: { weight: "normal", compact: "label" },
   label: { weight: "token", strong: true, compact: "caption" },
   // The heading of a group of rows in a list or sidebar (a quiet group header:
@@ -41,13 +55,26 @@ export const TYPE_ROLES = {
   // Its weight is a token (default: semibold), so a theme sets quieter heads.
   group: { weight: "token", compact: "caption" },
   caption: { weight: "normal", compact: "2xs" },
-  control: { weight: "token", strong: true, compact: "caption" },
+  control: { weight: "token", strong: true, filled: true, compact: "caption" },
   tag: { weight: "token", strong: true, compact: "own" },
   code: { weight: "normal", family: "mono", compact: "2xs" },
 } as const;
 
 /** A typographic role — the closed set `<Text variant>` and the tokens are built on. */
 export type TypeRole = keyof typeof TYPE_ROLES;
+
+/** The roles with a strong step (`fontWeight<Role>Strong`, `font-<role>-strong`):
+ *  what `<Text variant strong>` accepts. */
+export type StrongRole = {
+  [R in TypeRole]: (typeof TYPE_ROLES)[R] extends { strong: true } ? R : never;
+}[TypeRole];
+
+/** The roles whose tracking is a token (`letterSpacing<Role>`). */
+export type TrackedRole = {
+  [R in TypeRole]: (typeof TYPE_ROLES)[R] extends { tracking: "token" }
+    ? R
+    : never;
+}[TypeRole];
 
 /**
  * The sanctioned sub-scale below role granularity (`text-2xs` / `text-3xs`):
@@ -90,7 +117,8 @@ function capitalize(s: string): string {
 /**
  * The type-scale token keys the ladder implies, derived from `TYPE_ROLES`:
  * `fontSize<Role>` + `lineHeight<Role>` for every role, `fontWeight<Role>`
- * (+ `Strong`) for a token-weight role, and the own compact rung's size pair.
+ * (+ `Strong`, + `Filled`) for a token-weight role, `letterSpacing<Role>` for
+ * a tracked one, and the own compact rung's size pair.
  * The `type-scale` group asserts it declares every one of them.
  */
 export function roleTokenKeys(): string[] {
@@ -101,6 +129,10 @@ export function roleTokenKeys(): string[] {
     if (spec.weight === "token") {
       keys.push(`fontWeight${r}`);
       if ("strong" in spec && spec.strong) keys.push(`fontWeight${r}Strong`);
+      if ("filled" in spec && spec.filled) keys.push(`fontWeight${r}Filled`);
+    }
+    if ("tracking" in spec && spec.tracking === "token") {
+      keys.push(`letterSpacing${r}`);
     }
     if (spec.compact === "own") {
       keys.push(`fontSize${r}Compact`, `lineHeight${r}Compact`);

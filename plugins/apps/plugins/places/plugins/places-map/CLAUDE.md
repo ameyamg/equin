@@ -685,9 +685,9 @@ away closes it — a click in the thread is not away (`useClickAway`'s
     - `toggleTag`
     - `withoutSidebarRules`
 - Cross-plugin:
-  - Uses tokens: 33 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 35 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/color-palette` ×14
-    - `ui/tokens/type-scale` ×7
+    - `ui/tokens/type-scale` ×9
     - `ui/tokens/density` ×6
     - `ui/tokens/shape` ×3
     - `ui/tokens/categorical --categorical-foreground`

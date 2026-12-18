@@ -1192,7 +1192,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-2xs`
               - `ui/tokens/type-scale --font-size-subheading`
               - `ui/tokens/type-scale --font-weight-normal`
-              - `ui/tokens/type-scale --font-weight-semibold`
+              - `ui/tokens/type-scale --font-weight-subheading`
               - `ui/tokens/type-scale --line-height-subheading`
         - **`tabs`** — Browser tab strip: an in-app row of tabs, each a page in the engine's Chromium showing its title and favicon, with a new-tab button. Renders above the chrome bar.
           - Web:
@@ -5847,6 +5847,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-weight-medium`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --font-weight-semibold`
+              - `ui/tokens/type-scale --font-weight-subheading`
               - `ui/tokens/type-scale --line-height-subheading`
             - Imported by: `apps/desktop/shelf`
           - Exemptions:
@@ -13071,9 +13072,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `toggleTag`
               - `withoutSidebarRules`
           - Cross-plugin:
-            - Uses tokens: 33 vars — full list in [`plugins/apps/plugins/places/plugins/places-map/REFERENCE.md`](../plugins/apps/plugins/places/plugins/places-map/REFERENCE.md)
+            - Uses tokens: 35 vars — full list in [`plugins/apps/plugins/places/plugins/places-map/REFERENCE.md`](../plugins/apps/plugins/places/plugins/places-map/REFERENCE.md)
               - `ui/tokens/color-palette` ×14
-              - `ui/tokens/type-scale` ×7
+              - `ui/tokens/type-scale` ×9
               - `ui/tokens/density` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/categorical --categorical-foreground`
@@ -15605,10 +15606,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `toLinkText`
               - `updateSong`
           - Cross-plugin:
-            - Uses tokens: 32 vars — full list in [`plugins/apps/plugins/sonata/plugins/library/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/library/REFERENCE.md)
+            - Uses tokens: 33 vars — full list in [`plugins/apps/plugins/sonata/plugins/library/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/library/REFERENCE.md)
               - `ui/tokens/categorical` ×10
               - `ui/tokens/density` ×9
-              - `ui/tokens/type-scale` ×6
+              - `ui/tokens/type-scale` ×7
               - `ui/tokens/color-palette` ×5
               - `ui/tokens/shape` ×2
             - Imported by: 24 plugins — full list in [`plugins/apps/plugins/sonata/plugins/library/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/library/REFERENCE.md)
@@ -24864,7 +24865,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-title`
           - `ui/tokens/type-scale --font-weight-medium`
           - `ui/tokens/type-scale --font-weight-normal`
-          - `ui/tokens/type-scale --font-weight-semibold`
+          - `ui/tokens/type-scale --font-weight-title`
+          - `ui/tokens/type-scale --letter-spacing-title`
           - `ui/tokens/type-scale --line-height-body`
           - `ui/tokens/type-scale --line-height-title`
         - Imported by: `apps/website/demos/workspace/story`
@@ -57645,8 +57647,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sourceLines`
           - `sourceOffsetOf`
       - Cross-plugin:
-        - Uses tokens: 26 vars — full list in [`plugins/page/plugins/document-field/REFERENCE.md`](../plugins/page/plugins/document-field/REFERENCE.md)
-          - `ui/tokens/type-scale` ×18
+        - Uses tokens: 30 vars — full list in [`plugins/page/plugins/document-field/REFERENCE.md`](../plugins/page/plugins/document-field/REFERENCE.md)
+          - `ui/tokens/type-scale` ×22
           - `ui/tokens/color-palette` ×4
           - `ui/tokens/density` ×2
           - `ui/tokens/font-family --font-mono`
@@ -64128,8 +64130,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textVariantClass`
               - `useTextVariantClass`
           - Cross-plugin:
-            - Uses tokens: 49 vars — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `ui/tokens/type-scale` ×41
+            - Uses tokens: 60 vars — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `ui/tokens/type-scale` ×52
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
             - Imported by: 509 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
@@ -64178,7 +64180,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PickRung`
               - `PickStep`
               - `RolePart`
+              - `StrongRole`
               - `TextTreatment`
+              - `TrackedRole`
               - `TypeRole`
               - `TypeSubscale`
               - `TypeVarName`
@@ -64480,11 +64484,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 445 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 454 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×115
               - `ui/tokens/density` ×104
               - `ui/tokens/color-palette` ×74
-              - `ui/tokens/type-scale` ×47
+              - `ui/tokens/type-scale` ×56
               - `ui/tokens/shape` ×18
               - `ui/tokens/overlay` ×17
               - `ui/tokens/sidebar-metrics` ×16
@@ -77671,8 +77675,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `supervisorsRoute`
               - `supervisorsSharedRoute`
           - Cross-plugin:
-            - Uses tokens: 23 vars — full list in [`plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md`](../plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md)
-              - `ui/tokens/type-scale` ×9
+            - Uses tokens: 24 vars — full list in [`plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md`](../plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md)
+              - `ui/tokens/type-scale` ×10
               - `ui/tokens/color-palette` ×8
               - `ui/tokens/density` ×3
               - `ui/tokens/shape` ×2
@@ -77841,6 +77845,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-weight-label`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --font-weight-semibold`
+              - `ui/tokens/type-scale --font-weight-title`
+              - `ui/tokens/type-scale --letter-spacing-title`
               - `ui/tokens/type-scale --line-height-caption`
               - `ui/tokens/type-scale --line-height-label`
               - `ui/tokens/type-scale --line-height-title`
@@ -79665,7 +79671,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/font-family --font-mono`
           - `ui/tokens/type-scale --font-scale`
           - `ui/tokens/type-scale --font-size-title`
-          - `ui/tokens/type-scale --font-weight-semibold`
+          - `ui/tokens/type-scale --font-weight-title`
+          - `ui/tokens/type-scale --letter-spacing-title`
           - `ui/tokens/type-scale --line-height-title`
     - **`task-ids`** — The task / attempt / conversation id kinds (defineIdKind): mint, branded type, validation and inline recognition for `task-…`, `att-…` and `conv-…` (legacy alias `claude-…`). A leaf, so infra/worktree can read the attempt kind without a cycle through tasks-core.
       - Core:

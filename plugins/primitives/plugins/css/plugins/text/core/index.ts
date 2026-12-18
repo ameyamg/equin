@@ -14,6 +14,8 @@ export {
   type PickFamily,
   type PickStep,
   type TypeRole,
+  type StrongRole,
+  type TrackedRole,
   type TypeSubscale,
   type TextTreatment,
   type TypeVarName,

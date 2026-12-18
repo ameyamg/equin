@@ -23,11 +23,19 @@ Per role:
 - **Tokens** — `fontSize<Role>` + `lineHeight<Role>`, both literal LENGTHS (so
   `--font-scale` multiplies them; a unitless line height would be scaled twice).
 - **Weight** — `weight` in `TYPE_ROLES`. A shared weight name (`normal` …
-  `bold`) is frozen in the role's utility, read from the shared
-  `--font-weight-<name>`. `"token"` (`control`, `tag`) means the role owns
-  `fontWeight<Role>` + `fontWeight<Role>Strong` and a weight-only `font-<role>` /
-  `font-<role>-strong` utility, so a control that swaps its size rung keeps its
-  weight (Button, Badge, ToggleChip).
+  `bold`: body, caption, code) is frozen in the role's utility, read from the
+  shared `--font-weight-<name>`. `"token"` (display, headline, title, heading,
+  subheading, label, group, control, tag) means the role owns
+  `fontWeight<Role>` and a weight-only `font-<role>` utility, so a control that
+  swaps its size rung keeps its weight (Button, Badge, ToggleChip), and a theme
+  sets a bold section title (`fontWeightHeading: "700"`) without moving every
+  semibold. `strong` adds `fontWeight<Role>Strong` / `font-<role>-strong`
+  (label, control, tag — what `<Text strong>` draws); `filled` (control) adds
+  `fontWeight<Role>Filled` / `font-<role>-filled` (a filled `Button`'s label).
+- **Tracking** — `tracking: "token"` (display, headline, title, heading) gives
+  the role a `letterSpacing<Role>` token, a literal `em` (so it follows the
+  size), read by its base and compact utilities. The eyebrow treatment's is the
+  non-role `letterSpacingEyebrow`.
 - **Compact rung** — `compact`: the next rung down at the `xs` density, keeping
   this role's weight/tracking (see *Compact density*). `"own"` (`tag`) means the
   role has its own `fontSize<Role>Compact` / `lineHeight<Role>Compact` tokens —
@@ -42,22 +50,34 @@ A theme resizes every variant by setting role tokens (or `fontScale`).
 
 | Variant      | kind      | size      | line-height | weight            | tracking | Replaces                  |
 | ------------ | --------- | --------- | ----------- | ----------------- | -------- | ------------------------- |
-| `display`    | role      | 3rem      | 3.25rem     | 700               | -0.035em | `text-5xl font-bold`      |
-| `headline`   | role      | 1.75rem   | 2.25rem     | 700 (token)       | -0.02em  | a page title's borrowed `display` / `title` |
-| `title`      | role      | 1.25rem   | 1.75rem     | 600               | -0.01em  | `text-xl font-semibold`   |
-| `heading`    | role      | 1.125rem  | 1.625rem    | 600               | -0.005em | `text-lg font-semibold`   |
-| `subheading` | role      | 1rem      | 1.5rem      | 600               | 0        | `text-base font-semibold` |
+| `display`    | role      | 3rem      | 3.25rem     | 700 (token)       | -0.035em (token) | `text-5xl font-bold`      |
+| `headline`   | role      | 1.75rem   | 2.25rem     | 700 (token)       | -0.02em (token)  | a page title's borrowed `display` / `title` |
+| `title`      | role      | 1.25rem   | 1.75rem     | 600 (token)       | -0.01em (token)  | `text-xl font-semibold`   |
+| `heading`    | role      | 1.125rem  | 1.625rem    | 600 (token)       | -0.005em (token) | `text-lg font-semibold`   |
+| `subheading` | role      | 1rem      | 1.5rem      | 600 (token)       | 0        | `text-base font-semibold` |
 | `body`       | role      | 0.875rem  | 1.5rem      | 400               | 0        | `text-sm leading-6`       |
-| `label`      | role      | 0.8125rem | 1.25rem     | 500               | 0        | `text-sm font-medium`     |
+| `label`      | role      | 0.8125rem | 1.25rem     | 500 (token, strong) | 0      | `text-sm font-medium`     |
 | `group`      | role      | 0.75rem   | 1rem        | 600               | 0        | a group header's `text-xs font-semibold` |
-| `control`    | role      | 0.875rem  | 1.25rem     | 500 (token, strong) | 0      | a button's own `text-sm font-medium` |
+| `control`    | role      | 0.875rem  | 1.25rem     | 500 (token, strong, filled) | 0 | a button's own `text-sm font-medium` |
 | `caption`    | role      | 0.75rem   | 1rem        | 400               | 0        | `text-xs`                 |
 | `tag`        | role      | 0.75rem   | 1rem        | 500 (token, strong) | 0      | a chip's `text-xs font-medium` |
 | `code`       | role      | 0.75rem   | 1.25rem     | 400               | 0        | `font-mono text-xs leading-5` |
-| `eyebrow`    | treatment | caption   | caption     | caption           | wide     | `text-xs uppercase …`     |
+| `eyebrow`    | treatment | caption   | caption     | caption           | 0.025em (`letterSpacingEyebrow`) | `text-xs uppercase …` |
 | `count`      | treatment | caption   | caption     | control           | 0        | a counter's `text-caption` (a toolbar button's "3", "+387") |
 
 (Sizes are the Default theme's; a theme overrides them.)
+
+**Weight on a `<Text>`: `strong`, never a class.** `<Text variant="label"
+strong>` draws the role's strong step — the words that NAME the thing (a
+station's title above its details, the current row) — from the theme's
+`fontWeight<Role>Strong` (default = the role's own weight, so nothing moves
+until a theme sets it). Only `label`, `control` and `tag` have a strong step;
+`strong` on another variant is a type error. There is no raw weight option and
+no `className="font-label-strong"` by hand: a weight is the theme's decision,
+the call site only says which words are the strong ones. A theme that wants
+quieter rows and heavier names sets both `fontWeightLabel` and
+`fontWeightLabelStrong` — lowering `fontWeightLabel` alone lowers every label
+in the app, names included.
 
 `tone` layers a foreground color (`default | strong | subtle | muted | faint | primary | destructive`; `faint` is the dimmer tier below muted, from the palette's `faintForeground`; `strong` / `subtle` are the palette's `strongForeground` / `subtleForeground`, which default to body text and to muted, so they only differ where a theme sets them);
 `as` swaps the host element (default `span`). `cn(variant, tone, className)` —
@@ -85,14 +105,17 @@ compact rung is the 2xs size at the caption line height.
 `group` is the heading of a group of rows in a list or sidebar — a quiet group
 header ("Queue 14", data-view's group header). Its own role rather than
 `label`, so a theme sizes its group heads apart from the rows they head (Mist:
-12.5px over 13px rows). Semibold, frozen; its compact rung is the caption
-metrics at that weight.
+12.5px over 13px rows). Semibold by default; its compact rung is the caption
+metrics at that weight. Its weight is a token (`fontWeightGroup`).
 
 `control` is the words ON a control — a tab's title, and (through
 `buttonTextClassFor`) every `Button`'s label — so a region sets both at once.
 Its weight is a token (`--font-weight-control`, plus `font-control-strong` for a
-primary action): the app chrome's fixed theme sets its controls to regular
-weight without re-weighting the prose around them. Its compact rung is the
+primary action and `font-control-filled`, which every filled `Button` — the
+default variant — wears): the app chrome's fixed theme sets its controls to
+regular weight without re-weighting the prose around them, and a theme whose
+filled buttons are heavier than its outlined ones sets
+`fontWeightControlFilled`. Its compact rung is the
 caption metrics at the control weight.
 
 `tag` is the words on a chip — a `Badge`, a pane header's model/status chips, a
@@ -115,7 +138,9 @@ metrics without being that text (`<FirstLine variant>` in `spacing`).
 
 `eyebrow` is the overline / section-label **treatment**. Like `count` it is
 **not** a utility of its own — it reuses `text-caption` and adds the small-caps
-treatment (`uppercase tracking-wide whitespace-nowrap`). Tone stays orthogonal.
+treatment (`uppercase tracking-eyebrow whitespace-nowrap`; `tracking-eyebrow`
+reads the type-scale's `letterSpacingEyebrow`, default 0.025em — a mock's
+`.1em` overline sets it there). Tone stays orthogonal.
 
 `text-2xs` / `text-3xs` are the sanctioned sub-scale below role granularity
 (`TYPE_SUBSCALE`: times, chip internals). They are type-scale tokens too and
@@ -294,8 +319,8 @@ placement to reconcile them; they never needed reconciling.
     - `textVariantClass`
     - `useTextVariantClass`
 - Cross-plugin:
-  - Uses tokens: 49 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/type-scale` ×41
+  - Uses tokens: 60 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/type-scale` ×52
     - `ui/tokens/color-palette` ×6
     - `ui/tokens/font-family` ×2
   - Imported by: 509 plugins — full list in [REFERENCE.md](./REFERENCE.md)
@@ -344,7 +369,9 @@ placement to reconcile them; they never needed reconciling.
     - `PickRung`
     - `PickStep`
     - `RolePart`
+    - `StrongRole`
     - `TextTreatment`
+    - `TrackedRole`
     - `TypeRole`
     - `TypeSubscale`
     - `TypeVarName`

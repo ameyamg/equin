@@ -5,7 +5,7 @@ import {
   textStepFor,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 
-import type { TypeRole, TextTreatment, RolePart } from "../../core";
+import type { TypeRole, TextTreatment, RolePart, StrongRole } from "../../core";
 import {
   ROLE_PICK_SCOPE_ON_PARENT,
   rolePickClass,
@@ -60,9 +60,10 @@ const VARIANT_CLASS: Record<TextVariant, string> = {
   // the control weight) with tabular figures, so a column of counts aligns.
   count: "text-control-compact tabular-nums",
   // Eyebrow/overline role: caption geometry + the small-caps treatment, single
-  // line. Tone stays orthogonal — pair with `tone="muted"` for the classic
-  // section label (see the SectionLabel helper).
-  eyebrow: "text-caption uppercase tracking-wide whitespace-nowrap",
+  // line, tracked by the type-scale's `letterSpacingEyebrow` token. Tone stays
+  // orthogonal — pair with `tone="muted"` for the classic section label (see
+  // the SectionLabel helper).
+  eyebrow: "text-caption uppercase tracking-eyebrow whitespace-nowrap",
   // Monospaced running text — log lines, code blocks, math source. The role owns
   // the mono FAMILY as well as the metrics, so "code" is one decision.
   code: "text-code",
@@ -90,8 +91,19 @@ const COMPACT_VARIANT_CLASS: Record<TextVariant, string> = {
   tag: "text-tag-compact font-tag",
   // Already the compact control rung — it stays there in a compact region.
   count: "text-control-compact tabular-nums",
-  eyebrow: "text-caption-compact uppercase tracking-wide whitespace-nowrap",
+  eyebrow: "text-caption-compact uppercase tracking-eyebrow whitespace-nowrap",
   code: "text-code-compact",
+};
+
+/**
+ * The strong step of each role that has one (`fontWeight<Role>Strong`): what
+ * `strong` adds. A `Record` over `StrongRole`, so a role given a strong step
+ * in `TYPE_ROLES` is a tsc error here until it says its class.
+ */
+const STRONG_CLASS: Record<StrongRole, string> = {
+  label: "font-label-strong",
+  control: "font-control-strong",
+  tag: "font-tag-strong",
 };
 
 const TONE_CLASS: Record<TextTone, string> = {
@@ -175,10 +187,30 @@ interface TextBaseProps extends React.HTMLAttributes<HTMLElement> {
  */
 export type TextProps = TextBaseProps &
   (
-    | { variant?: TextVariant; pick?: never; step?: never }
+    | {
+        variant?: TextVariant;
+        pick?: never;
+        step?: never;
+        strong?: false;
+      }
+    | {
+        variant: StrongRole;
+        /**
+         * The role's strong step — the words that NAME the thing (a station's
+         * title among its details, the current row): the role's
+         * `fontWeight<Role>Strong` token, so the THEME says how much heavier
+         * (default = the role's own weight). Only the roles with a strong step
+         * (`label`, `control`, `tag`) take it — a type error elsewhere. There
+         * is no raw weight option: a weight is a theme's decision.
+         */
+        strong?: boolean;
+        pick?: never;
+        step?: never;
+      }
     | {
         pick: RolePart;
         variant?: never;
+        strong?: never;
         /**
          * Whether THIS SITE steps the pick down in a compact (`xs`) region:
          * `ambient` (default, like `<Text variant>`), or `base` — the site
@@ -207,6 +239,7 @@ export type TextProps = TextBaseProps &
  */
 export function Text({
   variant,
+  strong = false,
   pick,
   step = "ambient",
   tone = "default",
@@ -239,7 +272,11 @@ export function Text({
     : variant
       ? (compact ? COMPACT_VARIANT_CLASS : VARIANT_CLASS)[variant]
       : undefined;
-  const typography = cn(variantClass, TONE_CLASS[tone]);
+  const strongClass =
+    strong && variant !== undefined && variant in STRONG_CLASS
+      ? STRONG_CLASS[variant as StrongRole]
+      : undefined;
+  const typography = cn(variantClass, strongClass, TONE_CLASS[tone]);
   // A pick's scope sits on the leaf itself: `if()` reads the element's own
   // vars, so no wrapper is needed (the caller's style wins on a clash). An
   // engine without `if()` reads the style-query fallback, which answers from

@@ -25,6 +25,12 @@ export const typeScaleGroup = defineTokenGroup("type-scale", {
   // `75ch` follows the text it measures, so a theme that shrinks its base font
   // also narrows its column; such a theme pins the measure here instead.
   measureReading: { default: "75ch", label: "Reading measure" },
+  // The eyebrow's tracking (`<Text variant="eyebrow">`: caption metrics in
+  // small caps). The eyebrow is a treatment, not a role, so this is its one
+  // token; a literal `em`, so it follows the caption size. Default = the
+  // `tracking-wide` (0.025em) it always wore; a mock with widely spaced
+  // overlines sets e.g. `0.1em`.
+  letterSpacingEyebrow: { default: "0.025em", label: "Tracking eyebrow" },
   "font-size-2xs": { default: "0.6875rem", label: "Font size 2xs" },
   "font-size-3xs": { default: "0.625rem", label: "Font size 3xs" },
   "line-height-2xs": { default: "1rem", label: "Line height 2xs" },
@@ -43,6 +49,11 @@ export const typeScaleGroup = defineTokenGroup("type-scale", {
     default: "var(--font-weight-bold)",
     label: "Font weight display",
   },
+  // Each heading rung's tracking is a token too (`TYPE_ROLES`' `tracking`): a
+  // literal `em`, so it follows the size `--font-scale` gives the rung. The
+  // defaults are the tightening each rung always wore — the bigger the type,
+  // the tighter.
+  letterSpacingDisplay: { default: "-0.035em", label: "Tracking display" },
   // The headline rung: an app page's title (the heading naming what the page
   // shows), between display and title.
   fontSizeHeadline: { default: "1.75rem", label: "Font size headline" },
@@ -50,9 +61,27 @@ export const typeScaleGroup = defineTokenGroup("type-scale", {
     default: "var(--font-weight-bold)",
     label: "Font weight headline",
   },
+  letterSpacingHeadline: { default: "-0.02em", label: "Tracking headline" },
   fontSizeTitle: { default: "1.25rem", label: "Font size title" },
+  // The title, heading and subheading weights are tokens (default = the
+  // semibold they always wore), so a theme whose section titles are bold sets
+  // them without re-weighting every semibold run.
+  fontWeightTitle: {
+    default: "var(--font-weight-semibold)",
+    label: "Font weight title",
+  },
+  letterSpacingTitle: { default: "-0.01em", label: "Tracking title" },
   fontSizeHeading: { default: "1.125rem", label: "Font size heading" },
+  fontWeightHeading: {
+    default: "var(--font-weight-semibold)",
+    label: "Font weight heading",
+  },
+  letterSpacingHeading: { default: "-0.005em", label: "Tracking heading" },
   fontSizeSubheading: { default: "1rem", label: "Font size subheading" },
+  fontWeightSubheading: {
+    default: "var(--font-weight-semibold)",
+    label: "Font weight subheading",
+  },
   fontSizeBody: { default: "0.875rem", label: "Font size body" },
   fontSizeLabel: { default: "0.8125rem", label: "Font size label" },
   fontSizeCaption: { default: "0.75rem", label: "Font size caption" },
@@ -102,6 +131,15 @@ export const typeScaleGroup = defineTokenGroup("type-scale", {
   fontWeightControlStrong: {
     default: "var(--font-weight-control)",
     label: "Font weight strong control",
+  },
+  // The filled control: the words on a FILLED button (`Button`'s default
+  // variant — the solid primary fill). Default = the control weight every
+  // button wears; a theme whose filled buttons read heavier than its outlined
+  // and ghost ones sets it (a mock's `.btn.primary` at 600 beside `.btn` at
+  // 500). A call site's own `font-control-strong` still wins over it.
+  fontWeightControlFilled: {
+    default: "var(--font-weight-control)",
+    label: "Font weight filled control",
   },
   // The tag role: the words on a chip — a `Badge`, a pane header's model and
   // status chips, a transcript card's tool badge. Weight is a token (like
