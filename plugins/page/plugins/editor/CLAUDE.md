@@ -2902,8 +2902,8 @@ mint a dangling one.
     - `xmlTextContentLength`
     - `xmlTextToRuns`
 - Cross-plugin:
-  - Uses tokens: 23 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/color-palette` ×11
+  - Uses tokens: 22 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/color-palette` ×10
     - `ui/tokens/density` ×4
     - `ui/tokens/type-scale` ×4
     - `ui/tokens/shape` ×2

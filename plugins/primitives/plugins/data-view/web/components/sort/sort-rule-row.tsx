@@ -78,8 +78,7 @@ export function SortRuleRow<TRow>(props: {
           actions={
             <IconButton
               icon={keepIcon}
-              active={pinned}
-              aria-pressed={pinned}
+              pressed={pinned}
               label={
                 pinned ? "Unpin sort" : "Pin sort — always sort by this first"
               }

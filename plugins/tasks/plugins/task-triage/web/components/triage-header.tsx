@@ -147,7 +147,7 @@ export function ConversationButton({
     <Button
       variant="ghost"
       tooltip="Ask follow-up questions in the triage conversation"
-      aria-pressed={opener.isOpen(conversationId)}
+      pressed={opener.isOpen(conversationId)}
       {...activationProps(opener.toggle(conversationId))}
     >
       <Icon icon={conversationIcon} />

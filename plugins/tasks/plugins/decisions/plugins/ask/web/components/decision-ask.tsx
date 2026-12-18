@@ -64,8 +64,7 @@ export function DecisionAskToggle({
             ? "Hide the chat"
             : `Ask about ${decision.label} — never sent to the agent`
         }
-        active={open}
-        aria-pressed={open}
+        pressed={open}
         onClick={(e: MouseEvent<HTMLElement>) => {
           // The chat opens ABOVE its toggle: keep the toggle under the
           // pointer, the scroller taking the chat's height in the same frame.

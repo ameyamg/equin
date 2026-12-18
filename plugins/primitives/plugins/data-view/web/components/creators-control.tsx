@@ -1,6 +1,7 @@
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   Button,
+  type ButtonPropsWithout,
   cn,
   DropdownMenu,
   DropdownMenuTrigger,
@@ -79,7 +80,7 @@ export function CreateButton({
 }: {
   label: string;
   icon?: ReactNode;
-} & Omit<ComponentProps<typeof Button>, "children">): ReactNode {
+} & ButtonPropsWithout<"children">): ReactNode {
   return (
     <Button
       aria-label={label}

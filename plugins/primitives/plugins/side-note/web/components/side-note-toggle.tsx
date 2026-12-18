@@ -57,8 +57,7 @@ export function SideNoteToggle({
               ? "Hide note"
               : "Add a note for yourself — never sent"
         }
-        active={isVisible}
-        aria-pressed={isVisible}
+        pressed={isVisible}
         onClick={(e: MouseEvent<HTMLElement>) => {
           // The note opens (or closes) ABOVE its toggle, so the toggle would
           // be pushed down — out from under the pointer, off screen at the

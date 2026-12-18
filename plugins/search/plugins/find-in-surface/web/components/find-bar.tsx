@@ -438,7 +438,7 @@ export function FindBar({ label }: FindBarProps) {
                 variant="ghost"
                 aspect="icon"
                 tooltip="Match case"
-                aria-pressed={state.matchCase}
+                pressed={state.matchCase}
                 className="find-bar-button find-bar-toggle text-caption"
                 onClick={() =>
                   setState((s) => ({ ...s, matchCase: !s.matchCase }))
@@ -450,7 +450,7 @@ export function FindBar({ label }: FindBarProps) {
                 variant="ghost"
                 aspect="icon"
                 tooltip="Whole word"
-                aria-pressed={state.wholeWord}
+                pressed={state.wholeWord}
                 className="find-bar-button find-bar-toggle text-caption"
                 onClick={() =>
                   setState((s) => ({ ...s, wholeWord: !s.wholeWord }))

@@ -163,11 +163,11 @@ export function PageKindControl() {
         <Button
           variant="frame"
           aria-label={`Page kind: ${look.label}`}
-          aria-pressed={kind.kind !== "page"}
+          pressed={kind.kind !== "page"}
           // `px-sm`: the pill's own inset, tighter than a frame button's;
           // the margin sets it 4px further off the icon actions after it.
           className={cn(
-            "px-sm text-caption font-medium text-muted-foreground hover:text-strong-foreground aria-expanded:text-strong-foreground",
+            "px-sm text-caption font-medium text-muted-foreground hover:text-strong-foreground aria-expanded:bg-hover-fill aria-expanded:text-strong-foreground",
             look.tint,
           )}
           style={{ marginRight: "var(--space-xs)" }}

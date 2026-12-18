@@ -15,8 +15,8 @@ export function PagesTreeButton() {
     <IconButton
       icon={descriptionIcon}
       label="Pages"
-      variant={isOpen ? "secondary" : "ghost"}
-      aria-pressed={isOpen}
+      variant="ghost"
+      pressed={isOpen}
       {...linkProps(toggle)}
     />
   );

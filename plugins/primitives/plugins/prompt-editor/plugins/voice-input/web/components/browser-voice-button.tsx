@@ -25,7 +25,7 @@ export function BrowserVoiceButton({ show, settle }: VoiceInputProps) {
       tooltip={error ?? label}
       onMouseDown={(e) => e.preventDefault()}
       onClick={toggle}
-      aria-pressed={isListening}
+      pressed={isListening}
       // At rest the glyph wears the palette's `toolbarForeground` (the
       // inherited text colour by default), like the pane toolbar's glyphs.
       className={cn(

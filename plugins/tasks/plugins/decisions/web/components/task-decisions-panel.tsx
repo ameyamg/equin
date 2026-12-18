@@ -173,7 +173,7 @@ export function TaskDecisionsPanel({
             <IconButton
               icon={shownBeside ? navIcons.sidePaneClose : navIcons.sidePane}
               label={shownBeside ? "Close the side pane" : "Open beside"}
-              aria-pressed={shownBeside}
+              pressed={shownBeside}
               data-testid="decisions-panel-beside"
               {...linkProps(beside.toggle)}
             />

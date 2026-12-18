@@ -121,8 +121,7 @@ export function MetricCard({
       <IconButton
         icon={asTable ? chartIcon : tableIcon}
         label={asTable ? "Show chart" : "Show as table"}
-        active={asTable}
-        aria-pressed={asTable}
+        pressed={asTable}
         onClick={() => onView({ table: !asTable })}
       />
     </>

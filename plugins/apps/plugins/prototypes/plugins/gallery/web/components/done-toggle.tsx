@@ -37,7 +37,7 @@ export function DoneCardAction({ row }: ItemActionProps<PrototypeGalleryRow>) {
       <IconButton
         icon={row.done ? checkCircleIcon : radioButtonUncheckedIcon}
         label={row.done ? "Done — mark as not done" : "Mark as done"}
-        aria-pressed={row.done}
+        pressed={row.done}
         variant="ghost"
         loading={pending}
         className={row.done ? "text-primary-text" : undefined}
@@ -79,9 +79,8 @@ export function DoneHeaderAction() {
   return (
     <IconButton
       icon={checkCircleIcon}
-      active={done}
       label={done ? "Done — click to reopen" : "Mark as done"}
-      aria-pressed={done}
+      pressed={done}
       loading={pending}
       onClick={() => setState(name, { done: !done })}
     />

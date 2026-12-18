@@ -7,7 +7,6 @@ import {
 } from "lexical";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import { InlinePopover } from "@plugins/primitives/plugins/overlay/plugins/popover/web";
-import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
 import { Kbd } from "@plugins/primitives/plugins/overlay/plugins/tooltip/web";
 import {
@@ -111,11 +110,8 @@ export function LinkButton() {
               <Kbd>⌘K</Kbd>
             </Inline>
           }
-          aria-pressed={activeLink !== null}
+          pressed={activeLink !== null}
           onMouseDown={(e) => e.preventDefault()}
-          className={cn(
-            activeLink !== null && "bg-accent text-accent-foreground",
-          )}
         />
       }
     >

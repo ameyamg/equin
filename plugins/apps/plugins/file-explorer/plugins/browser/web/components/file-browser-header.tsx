@@ -556,8 +556,7 @@ function LensToggle({
   return (
     <IconButton
       icon={rule.icon}
-      active={shown}
-      aria-pressed={shown}
+      pressed={shown}
       label={shown ? `Hide ${rule.label}` : `Show ${rule.label}`}
       variant="ghost"
       onClick={onToggle}

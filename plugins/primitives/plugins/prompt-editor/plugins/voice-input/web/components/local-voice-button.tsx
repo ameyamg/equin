@@ -137,7 +137,7 @@ function SessionButton({
       tooltip={label}
       onMouseDown={keepFocus}
       onClick={active ? stop : start}
-      aria-pressed={active}
+      pressed={active}
       className={cn(
         "text-toolbar-foreground",
         active && "text-destructive bg-destructive/10",

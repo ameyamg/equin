@@ -58,8 +58,6 @@ the link.
     - `ui/icons.Icon`
 - Cross-plugin:
   - Uses tokens:
-    - `ui/tokens/color-palette --accent`
-    - `ui/tokens/color-palette --accent-foreground`
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shape --spacing`

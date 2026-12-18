@@ -480,13 +480,12 @@ function OptionRow({
           <RowActions pin={null} alwaysVisible={linked}>
             <IconButton
               icon={linkIcon}
-              active={linked}
               label={
                 linked
                   ? "Same in every frame — click to unlink"
                   : "Keep the same in every frame"
               }
-              aria-pressed={linked}
+              pressed={linked}
               onClick={() =>
                 dispatch({ type: "toggleLink", id: frame.id, option })
               }
@@ -497,7 +496,6 @@ function OptionRow({
           <RowActions pin={null} alwaysVisible={spread}>
             <IconButton
               icon={viewColumnIcon}
-              active={spread}
               label={
                 spread
                   ? `Gather back into one frame`
@@ -505,7 +503,7 @@ function OptionRow({
                     ? `One frame per suggested ${label.toLowerCase()}`
                     : `One frame per ${label.toLowerCase()}`
               }
-              aria-pressed={spread}
+              pressed={spread}
               onClick={() => {
                 onClose();
                 dispatch({ type: "toggleSpread", id: frame.id, option });

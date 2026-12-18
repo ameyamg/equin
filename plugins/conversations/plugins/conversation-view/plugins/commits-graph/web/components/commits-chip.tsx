@@ -104,10 +104,10 @@ function AttemptCommitsChip({
 
   return (
     <Button
-      variant={isOpen ? "secondary" : "ghost"}
+      variant="ghost"
       tooltip={title}
       aria-label={title}
-      aria-pressed={isOpen}
+      pressed={isOpen}
       {...linkProps(toggle)}
       className="gap-xs px-sm text-control-compact tabular-nums"
     >
@@ -150,10 +150,10 @@ function UnmeasuredChip({
 }) {
   return (
     <Button
-      variant={isOpen ? "secondary" : "ghost"}
+      variant="ghost"
       tooltip={reason}
       aria-label={reason}
-      aria-pressed={isOpen}
+      pressed={isOpen}
       {...linkProps(toggle)}
       className="gap-xs px-sm text-control-compact tabular-nums"
     >

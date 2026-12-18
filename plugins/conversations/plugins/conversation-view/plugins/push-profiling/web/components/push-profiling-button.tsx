@@ -16,8 +16,8 @@ export function PushProfilingButton() {
     <IconButton
       icon={timelineIcon}
       label="Op profiling"
-      variant={isOpen ? "secondary" : "ghost"}
-      aria-pressed={isOpen}
+      variant="ghost"
+      pressed={isOpen}
       {...linkProps(toggle)}
     />
   );

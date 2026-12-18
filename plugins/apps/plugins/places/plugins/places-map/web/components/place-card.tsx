@@ -432,7 +432,7 @@ function RoleToggle({
   return (
     <Button
       variant="outline"
-      aria-pressed={on}
+      pressed={on}
       className="w-full"
       style={
         on && color !== null

@@ -91,7 +91,7 @@ export function ColorButton() {
           icon={formatColorTextIcon}
           label="Text color"
           tooltip="Text color"
-          aria-pressed={activeColor !== null}
+          pressed={activeColor !== null}
           onMouseDown={(e) => e.preventDefault()}
           style={triggerStyle}
           className={cn(open && "bg-accent text-accent-foreground")}

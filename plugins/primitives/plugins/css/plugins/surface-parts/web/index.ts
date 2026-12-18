@@ -3,6 +3,7 @@ import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 export {
   Part,
   type CardLayout,
+  type CardInset,
   type CardWash,
   type PaneLayout,
   type PanelLayout,

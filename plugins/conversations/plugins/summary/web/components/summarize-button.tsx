@@ -32,13 +32,13 @@ export function SummarizeButton() {
   if (latestResult.status === "loading") {
     return (
       <Button
-        variant={isOpen ? "secondary" : "ghost"}
+        variant="ghost"
 
         disabled
         className="gap-xs text-caption"
         tooltip="Summary"
         aria-label="Summary"
-        aria-pressed={isOpen}
+        pressed={isOpen}
       >
         <Icon icon={autoAwesomeIcon} className="size-3.5" />
         Summary
@@ -51,13 +51,13 @@ export function SummarizeButton() {
   if (!latest) {
     return (
       <Button
-        variant={isOpen ? "secondary" : "ghost"}
+        variant="ghost"
 
         {...linkProps(toggle)}
         className="gap-xs text-caption"
         tooltip="Summary"
         aria-label="Summary"
-        aria-pressed={isOpen}
+        pressed={isOpen}
       >
         <Icon icon={autoAwesomeIcon} className="size-3.5" />
         Summary
@@ -67,12 +67,12 @@ export function SummarizeButton() {
 
   return (
     <Button
-      variant={isOpen ? "secondary" : "ghost"}
+      variant="ghost"
       {...linkProps(toggle)}
       className="gap-xs"
       tooltip={`Summary: ${PHASE_LABEL[latest.phase]}`}
       aria-label={`Summary: ${PHASE_LABEL[latest.phase]}`}
-      aria-pressed={isOpen}
+      pressed={isOpen}
     >
       <Badge {...phaseBadgePaint(latest.phase)}>
         {PHASE_LABEL[latest.phase]}

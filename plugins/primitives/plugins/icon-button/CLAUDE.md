@@ -95,13 +95,18 @@ icon+count button it stands in for — carries a per-site
     - `primitives/css/coords.pct`
     - `primitives/css/coords.Placed`
     - `primitives/css/ui-kit.Button`
+    - `primitives/css/ui-kit.ButtonVariant`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.ControlSizeProvider`
     - `primitives/css/ui-kit.DensityControlled`
     - `primitives/css/ui-kit.DropdownMenuItem`
+    - `primitives/css/ui-kit.isPressableVariant`
+    - `primitives/css/ui-kit.PressableVariant`
     - `primitives/overlay/tooltip.Kbd`
     - `primitives/shortcuts.formatShortcutLabel`
-  - Exports (types): `IconButtonProps`
+  - Exports (types):
+    - `IconButtonProps`
+    - `IconButtonPropsWithout`
   - Exports (values):
     - `IconButton`
     - `PrimaryActionLook`

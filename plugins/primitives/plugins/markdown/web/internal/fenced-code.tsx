@@ -39,8 +39,7 @@ function WrapToggle({
   return (
     <IconButton
       icon={wrapIcon}
-      active={wrap}
-      aria-pressed={wrap}
+      pressed={wrap}
       label={wrap ? "Unwrap lines" : "Wrap lines"}
       onClick={onToggle}
       className={className}

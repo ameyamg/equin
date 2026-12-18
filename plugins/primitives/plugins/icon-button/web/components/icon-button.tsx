@@ -6,7 +6,10 @@ import {
   Button,
   cn,
   DropdownMenuItem,
+  type ButtonVariant,
   type DensityControlled,
+  isPressableVariant,
+  type PressableVariant,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import type { ComponentProps, ReactNode } from "react";
 import { Kbd } from "@plugins/primitives/plugins/overlay/plugins/tooltip/web";
@@ -19,9 +22,40 @@ import {
 } from "@plugins/primitives/plugins/action-presentation/web";
 import { usePrimaryActionLook } from "./primary-action-look";
 
-export interface IconButtonProps
+/**
+ * A toggle icon button's state is `pressed` (never `aria-pressed`): it sets the
+ * attribute, draws the Button's pressed look (the palette's pressed trio) and
+ * the glyph's active form. Only a variant that can draw it takes it, as on
+ * `Button`; the default `ghost` does.
+ */
+type IconButtonPressable =
+  | {
+      variant?: PressableVariant;
+      /** On / open / picked: `aria-pressed`, the pressed look and the active glyph. */
+      pressed?: boolean;
+    }
+  | {
+      variant: Exclude<ButtonVariant, PressableVariant>;
+      pressed?: never;
+    };
+
+export type IconButtonProps = IconButtonOwnProps & IconButtonPressable;
+
+/** IconButton's props without `K`, each pressable arm kept apart (see
+ *  ui-kit's `ButtonPropsWithout`). */
+export type IconButtonPropsWithout<K extends PropertyKey> =
+  IconButtonProps extends infer P
+    ? P extends unknown
+      ? Omit<P, K>
+      : never
+    : never;
+
+export interface IconButtonOwnProps
   extends
-    Omit<ComponentProps<typeof Button>, "children" | "size">,
+    Omit<
+      ComponentProps<typeof Button>,
+      "children" | "size" | "variant" | "pressed"
+    >,
     DensityControlled {
   /**
    * The glyph: an icon as data, or a live glyph the action draws itself
@@ -29,7 +63,11 @@ export interface IconButtonProps
    * glyph is not a named icon keeps its row form.
    */
   icon: ActionGlyph;
-  /** Draw the icon in its active form (the theme's active fill): an on toggle, a pinned row. An `IconRef` only. */
+  /**
+   * Draw the icon in its active form (the theme's active fill) without being
+   * a toggle: a pinned row, a current item. An on toggle is `pressed`, which
+   * draws this too. An `IconRef` only.
+   */
   active?: boolean;
   /**
    * A count or status pill that belongs to the action (an unread badge): it
@@ -93,7 +131,8 @@ const PRIMARY_ACTION_LOOK =
  */
 export function IconButton({
   icon,
-  active,
+  active: activeProp,
+  pressed,
   motion,
   glyph = "control",
   label,
@@ -104,6 +143,8 @@ export function IconButton({
   className,
   ...props
 }: IconButtonProps) {
+  // A pressed toggle's glyph is in its active form, as a pinned row's is.
+  const active = activeProp === true || pressed === true;
   // Inside a view's primary-action slot the slot owns the full form's look:
   // the round, filled, raised button (`PrimaryActionLook`), whatever variant
   // was asked. The row and menu-item forms keep the asked variant.
@@ -157,6 +198,7 @@ export function IconButton({
     return (
       <PanelActionRow
         {...rowProps}
+        aria-pressed={pressed}
         icon={icon}
         active={active}
         label={label}
@@ -180,9 +222,21 @@ export function IconButton({
     (tooltip ?? label)
   );
 
+  if (primaryLook && pressed === true) {
+    // No flaw: a primary action is drawn by the slot it sits in, which the
+    // button's own props cannot see. The view's one primary action is an
+    // action (Play), never an on/off toggle.
+    throw new Error(
+      `IconButton "${label}" is pressed inside a PrimaryActionLook: the primary action is an action, not a toggle`,
+    );
+  }
   const button = (
     <Button
-      variant={primaryLook ? "default" : variant}
+      {...(primaryLook
+        ? { variant: "default" as const }
+        : isPressableVariant(variant)
+          ? { variant, pressed }
+          : { variant })}
       aspect="icon"
       aria-label={label}
       tooltip={content}

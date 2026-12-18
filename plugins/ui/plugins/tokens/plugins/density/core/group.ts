@@ -398,6 +398,17 @@ export const densityGroup = defineTokenGroup("density", {
     default: "var(--subpane-pad-y)",
     label: "App bottom bar padding Y",
   },
+  // The hairlines of the strips in an app's bottom bar (`Bar tier="subpane"`
+  // there): their width on the top edge — the one facing the panes above —
+  // and on the bottom edge. Defaults = the bottom hairline every strip
+  // draws, so a theme that leaves them out changes nothing; a theme matching
+  // a player band ruled off the content above sets `bottomBarRuleTop: 1px`,
+  // `bottomBarRuleBottom: 0px`.
+  bottomBarRuleTop: { default: "0px", label: "App bottom bar top rule" },
+  bottomBarRuleBottom: {
+    default: "1px",
+    label: "App bottom bar bottom rule",
+  },
   // A conversation thread's cards (the user's message, a collapsible tool or
   // meta row): default = the `md` × `sm` steps they always wore.
   padThreadCardX: {

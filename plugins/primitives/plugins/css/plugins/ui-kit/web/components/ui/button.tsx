@@ -127,11 +127,38 @@ const buttonVariants = cva(
         default: "",
         pill: "rounded-full! pill-ends",
       },
+      // Set by `pressed` alone (never by a caller's class): the look is in
+      // `compoundVariants`, per variant.
+      pressed: {
+        true: "",
+        false: "",
+      },
     },
+    compoundVariants: [
+      // A pressed quiet button wears the palette's pressed trio
+      // (`pressed` / `pressedForeground` / `pressedBorder`), its hover and an
+      // open popover's state included, so on never reads as off. Defaults =
+      // the `secondary` look toggles flipped their variant to by hand.
+      {
+        variant: ["ghost", "outline", "frame", "dashed", "floating"],
+        pressed: true,
+        class:
+          "border-pressed-border bg-pressed text-pressed-foreground hover:bg-pressed/80 hover:text-pressed-foreground aria-expanded:bg-pressed aria-expanded:text-pressed-foreground",
+      },
+      // A pressed `secondary` (a filled chip among filled chips: the playing
+      // chord) takes the primary fill, the look it flipped to by hand.
+      {
+        variant: "secondary",
+        pressed: true,
+        class:
+          "bg-primary text-primary-foreground hover:bg-primary/80 aria-expanded:bg-primary aria-expanded:text-primary-foreground",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
       shape: "default",
+      pressed: false,
     },
   },
 );
@@ -155,8 +182,59 @@ const buttonVariants = cva(
  * pointer event, so hovering or focusing it still says what it is and why it
  * cannot be used.
  */
-type ButtonOwnProps = Omit<ButtonPrimitive.Props, "title"> &
-  Omit<VariantProps<typeof buttonVariants>, "size"> &
+type ButtonVariant = NonNullable<
+  VariantProps<typeof buttonVariants>["variant"]
+>;
+
+/** The variants that can draw a pressed state: the quiet ones (the pressed
+ *  palette trio) and `secondary` (the primary fill). */
+const PRESSABLE_VARIANTS = [
+  "ghost",
+  "outline",
+  "frame",
+  "dashed",
+  "floating",
+  "secondary",
+] as const satisfies readonly ButtonVariant[];
+type PressableVariant = (typeof PRESSABLE_VARIANTS)[number];
+
+/** Can this variant draw a pressed state (take `pressed`)? */
+function isPressableVariant(
+  variant: ButtonVariant,
+): variant is PressableVariant {
+  return (PRESSABLE_VARIANTS as readonly ButtonVariant[]).includes(variant);
+}
+
+/**
+ * A toggle's state is `pressed`, never `aria-pressed`: `pressed` sets the
+ * attribute AND draws the variant's pressed look, so a toggle cannot be
+ * written that reads the same on and off. Only a variant that can draw it
+ * takes it — a `default`, `destructive` or `link` button is already its own
+ * loudest look, so `pressed` on one is a type error.
+ */
+type ButtonPressable =
+  | {
+      variant?: Exclude<ButtonVariant, PressableVariant>;
+      pressed?: never;
+    }
+  | {
+      variant: PressableVariant;
+      /** On / open / picked: sets `aria-pressed` and draws the pressed look
+       *  (color-palette `pressed`, `pressedForeground`, `pressedBorder`). */
+      pressed?: boolean;
+    };
+
+/** Button's props without `K`, each pressable arm kept apart (a plain `Omit`
+ *  over the union would merge them and lose which variants take `pressed`). */
+type ButtonPropsWithout<K extends PropertyKey> = ButtonOwnProps extends infer P
+  ? P extends unknown
+    ? Omit<P, K>
+    : never
+  : never;
+
+type ButtonOwnProps = Omit<ButtonPrimitive.Props, "title" | "aria-pressed"> &
+  Omit<VariantProps<typeof buttonVariants>, "size" | "variant" | "pressed"> &
+  ButtonPressable &
   DensityControlled &
   Tooltipped & {
     aspect?: "text" | "icon" | "inline";
@@ -168,6 +246,7 @@ function Button({
   variant = "default",
   aspect = "text",
   shape = "default",
+  pressed,
   loading = false,
   disabled = false,
   onClick,
@@ -229,7 +308,12 @@ function Button({
       <ButtonPrimitive
         data-slot="button"
         className={cn(
-          buttonVariants({ variant, size: resolvedSize, shape }),
+          buttonVariants({
+            variant,
+            size: resolvedSize,
+            shape,
+            pressed: pressed === true,
+          }),
           textClass,
           className,
         )}
@@ -237,6 +321,9 @@ function Button({
         focusableWhenDisabled={hasTooltip(tooltip)}
         data-loading={isLoading || undefined}
         onClick={onClick ? handleClick : undefined}
+        // Before the spread: an `aria-pressed` the types cannot see (a
+        // library's `render` merge) is not dropped by an unset `pressed`.
+        aria-pressed={pressed}
         {...props}
         aria-label={ariaLabel}
         // After the spread: a popover/menu trigger rendering this Button passes
@@ -261,5 +348,10 @@ function Button({
   );
 }
 
-export { Button, buttonVariants };
-export type { ControlSize };
+export { Button, buttonVariants, isPressableVariant };
+export type {
+  ButtonPropsWithout,
+  ButtonVariant,
+  ControlSize,
+  PressableVariant,
+};

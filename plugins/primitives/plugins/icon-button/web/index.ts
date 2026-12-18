@@ -1,6 +1,10 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 
-export { IconButton, type IconButtonProps } from "./components/icon-button";
+export {
+  IconButton,
+  type IconButtonProps,
+  type IconButtonPropsWithout,
+} from "./components/icon-button";
 export { PrimaryActionLook } from "./components/primary-action-look";
 
 export default {

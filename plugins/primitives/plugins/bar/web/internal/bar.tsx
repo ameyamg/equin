@@ -27,7 +27,9 @@ export interface BarProps extends HTMLAttributes<HTMLElement> {
    *   pad (`py-subpane`, density `subpanePadY`, the `xs` step by default),
    *   inset by `px-subpane` (density `subpanePadX`, the `sm` step by
    *   default), `min-w-0`. In an app's bottom bar (app-shell's
-   *   `bottomBarSlot`) both pads are density `bottomBarPadX` / `bottomBarPadY`.
+   *   `bottomBarSlot`) both pads are density `bottomBarPadX` / `bottomBarPadY`
+   *   and its hairlines `bottomBarRuleTop` / `bottomBarRuleBottom` (defaults
+   *   the bottom hairline every tier draws).
    */
   tier?: BarTier;
   /**
@@ -57,13 +59,16 @@ export interface BarProps extends HTMLAttributes<HTMLElement> {
 
 /** Per-tier chrome: height token, horizontal inset, and (chrome only) the mask. */
 const TIER_CLASS: Record<BarTier, string> = {
-  chrome: "h-chrome-bar pl-chrome bg-chrome-mask",
+  chrome: "h-chrome-bar pl-chrome bg-chrome-mask border-b",
   // The pane tier's rule width is a density token (`chromePaneRule`, default
   // the 1px `border-b`), so a theme can run a pane header into its pane.
   // Its glyphs take the `toolbarForeground` colour (default `currentColor`,
   // the colour they always inherited).
   pane: "h-chrome-pane px-chrome-pane min-w-0 border-b-chrome-pane text-toolbar-foreground",
-  subpane: "py-subpane px-subpane min-w-0",
+  // Its rules are `border-y-subpane`: the bottom hairline it always drew,
+  // and in an app's bottom bar density `bottomBarRuleTop` /
+  // `bottomBarRuleBottom`, so a theme can move the band's rule to its top.
+  subpane: "py-subpane px-subpane min-w-0 border-y-subpane",
 };
 
 /** The end inset that reserves the floating bar's safe area, per tier: the
@@ -85,7 +90,8 @@ const TIER_ELEMENT: Record<BarTier, ElementType> = {
  * shared by the app-shell toolbar and pane headers.
  *
  * Bar owns ONLY the strip chrome (the flex row, the single-line invariant via
- * `region-line`, the bottom border, the tier height + inset, and clipping). It
+ * `region-line`, the edge rule (the bottom one; a theme's top one in an app's
+ * bottom bar), the tier height + inset, and clipping). It
  * has no slots and hosts no content of its own: each consumer composes `<Bar>`
  * and supplies what it hosts (sidebar trigger, reorderable start/end zones,
  * title + promote + close, …). This is the factor-not-collapse boundary — a
@@ -113,7 +119,7 @@ export function Bar({
       as={As}
       // eslint-disable-next-line layout/no-adhoc-layout -- Bar is the sanctioned single-line chrome-strip primitive (enforced by bar/no-adhoc-bar); it owns its own raw min-w-0 + clip mechanics, the same way the css/* layout primitives own theirs; and it IS the pane/app chrome strip, whose inset is its tier's chrome pad (the floor bands and followers land on)
       className={cn(
-        "gap-sm border-b",
+        "gap-sm",
         TIER_CLASS[tier],
         // The bar reserving the floating bar's room is also the row it sits
         // in: naming it the band's anchor centres the bar on this line.

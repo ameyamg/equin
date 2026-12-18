@@ -20,10 +20,10 @@ export function ReviewButton() {
 
   return (
     <Button
-      variant={isOpen ? "secondary" : "ghost"}
+      variant="ghost"
       tooltip="Review"
       aria-label="Review"
-      aria-pressed={isOpen}
+      pressed={isOpen}
       {...linkProps(toggle)}
       className="gap-xs"
     >

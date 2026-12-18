@@ -122,6 +122,19 @@ The global UI kit — one cohesive design-system unit. It owns:
   above; content portaled but still in the region (adaptive-bar items) reads
   `useRegionForwardedAttrs`, which has it.
 
+## A toggle Button is `pressed`, never `aria-pressed`
+
+An on/off Button (a panel's open state, Autoplay, Bold) says `pressed={on}`.
+It sets `aria-pressed` AND draws the pressed look, so on cannot read as off:
+the quiet variants (`ghost`, `outline`, `frame`, `dashed`, `floating`) wear
+color-palette `pressed` / `pressedForeground` / `pressedBorder` (defaults the
+`secondary` look toggles once flipped their variant to by hand), and a pressed
+`secondary` takes the primary fill. `aria-pressed` is not a Button prop, and
+`pressed` on `default`, `destructive` or `link` is a type error: those are
+already their loudest look. `IconButton pressed` is the same, plus the glyph's
+active form. A theme matching a mock's `.on` pill sets the three tokens; never
+flip `variant` by hand.
+
 ## Every element has the focus ring by default
 
 `app.css`'s `@layer base` gives every `:focus-visible` element the
@@ -774,6 +787,8 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
   - Exports (types):
     - `BottomSheetLayout`
     - `ButtonIconSize`
+    - `ButtonPropsWithout`
+    - `ButtonVariant`
     - `ControlSize`
     - `DensityControlled`
     - `DetentSheetProps`
@@ -788,6 +803,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `PopoverWidth`
     - `PortalForwardedAttrs`
     - `PortalForwardScopeValue`
+    - `PressableVariant`
     - `RailCellFault`
     - `ScrollFade`
     - `SheetDetent`
@@ -843,6 +859,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `iconSizeFor`
     - `Input`
     - `isPointerModality`
+    - `isPressableVariant`
     - `keyActivatesFocusedControl`
     - `MENU_LABEL`
     - `MENU_LABEL_PAINT`
@@ -943,10 +960,10 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `useSingleLine`
     - `WithTooltip`
 - Cross-plugin:
-  - Uses tokens: 461 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 466 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/data-view` ×115
-    - `ui/tokens/density` ×106
-    - `ui/tokens/color-palette` ×75
+    - `ui/tokens/density` ×108
+    - `ui/tokens/color-palette` ×78
     - `ui/tokens/type-scale` ×56
     - `ui/tokens/sidebar-metrics` ×19
     - `ui/tokens/shape` ×18

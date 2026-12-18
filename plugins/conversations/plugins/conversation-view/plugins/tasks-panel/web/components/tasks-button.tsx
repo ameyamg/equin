@@ -60,10 +60,10 @@ export function TasksButton() {
 
   return (
     <Button
-      variant={isOpen ? "secondary" : "ghost"}
+      variant="ghost"
       tooltip={title}
       aria-label={title}
-      aria-pressed={isOpen}
+      pressed={isOpen}
       onClick={(e) => {
         if (taskId) toggle.open(gestureOf(e));
       }}

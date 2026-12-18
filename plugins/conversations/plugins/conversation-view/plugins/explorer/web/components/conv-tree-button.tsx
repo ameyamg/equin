@@ -15,8 +15,8 @@ export function ConvTreeButton() {
     <IconButton
       icon={folderIcon}
       label="File explorer"
-      variant={isOpen ? "secondary" : "ghost"}
-      aria-pressed={isOpen}
+      variant="ghost"
+      pressed={isOpen}
       {...linkProps(toggle)}
     />
   );

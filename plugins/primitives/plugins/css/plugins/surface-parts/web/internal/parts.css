@@ -165,19 +165,40 @@
   --part-block-start: var(--pad-card);
   --part-block-end: var(--pad-card);
 }
+/* A card's own distances, read once per card from its inset's tokens: the
+   default inset's (`--part-card-*`), or a `compact` card's
+   (`--part-card-compact-*`, `Part.Card inset="compact"`). Every rule below
+   reads these, never the tokens, so a compact card is compact all through —
+   its head, its meta, its body — while a card nested in it takes its own. */
 .part-card {
-  --part-fill: max(0px, calc(var(--part-card-pad-x) - var(--pad-row-x)));
-  --part-row-pad: min(var(--part-card-pad-x), var(--pad-row-x));
-  --part-block-start: var(--part-card-body-pad-top);
-  --part-block-end: var(--part-card-body-pad-bottom);
-  --part-gap: var(--part-card-gap);
+  --part-card-at-x: var(--part-card-pad-x);
+  --part-card-at-head-y: var(--part-card-head-pad-y);
+  --part-card-at-head-h: var(--part-card-head-min-h);
+  --part-card-at-start: var(--part-card-body-pad-top);
+  --part-card-at-end: var(--part-card-body-pad-bottom);
+  --part-card-at-gap: var(--part-card-gap);
+}
+.part-card[data-inset="compact"] {
+  --part-card-at-x: var(--part-card-compact-pad-x);
+  --part-card-at-head-y: var(--part-card-compact-head-pad-y);
+  --part-card-at-head-h: var(--part-card-compact-head-min-h);
+  --part-card-at-start: var(--part-card-compact-body-pad-top);
+  --part-card-at-end: var(--part-card-compact-body-pad-bottom);
+  --part-card-at-gap: var(--part-card-compact-gap);
+}
+.part-card {
+  --part-fill: max(0px, calc(var(--part-card-at-x) - var(--pad-row-x)));
+  --part-row-pad: min(var(--part-card-at-x), var(--pad-row-x));
+  --part-block-start: var(--part-card-at-start);
+  --part-block-end: var(--part-card-at-end);
+  --part-gap: var(--part-card-at-gap);
   --part-bar-min-h: var(--part-card-bar-min-h);
   --part-bar-pad-y: var(--part-card-bar-pad-y);
 }
 /* Nothing over the body (no head, no toolbar): the body keeps the
    same distance from the card's top as from its bottom. */
 .part-card[data-headless] {
-  --part-block-start: var(--part-card-body-pad-bottom);
+  --part-block-start: var(--part-card-at-end);
 }
 
 /* Every hairline states its width and style apart from its colour: a colour
@@ -388,14 +409,14 @@
   border-bottom-width: 0;
 }
 .part-card-head-row {
-  min-height: var(--part-card-head-min-h);
-  padding-block: var(--part-card-head-pad-y);
-  padding-inline: var(--part-card-pad-x);
+  min-height: var(--part-card-at-head-h);
+  padding-block: var(--part-card-at-head-y);
+  padding-inline: var(--part-card-at-x);
   border-radius: var(--part-card-radius);
 }
 .part-card-head > .part-head-meta {
-  padding-inline: var(--part-card-pad-x);
-  padding-block-end: var(--part-card-head-pad-y);
+  padding-inline: var(--part-card-at-x);
+  padding-block-end: var(--part-card-at-head-y);
 }
 /* A card head's `meta`: lines under the title line, each child one line. */
 .part-head-meta {

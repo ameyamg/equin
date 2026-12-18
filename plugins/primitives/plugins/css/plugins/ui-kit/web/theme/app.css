@@ -339,6 +339,9 @@
     --color-thread-card-border: var(--thread-card-border);
     --color-composer: var(--composer);
     --color-bottom-bar: var(--bottom-bar);
+    --color-pressed: var(--pressed);
+    --color-pressed-foreground: var(--pressed-foreground);
+    --color-pressed-border: var(--pressed-border);
     --color-outline-border: var(--outline-border);
     --color-outline-fill: var(--outline-fill);
     --color-outline-hover: var(--outline-hover);
@@ -1781,14 +1784,21 @@
  * the sidebar and the panes, Jukebox's player). Its fill is color-palette
  * `bottomBar` (`bg-bottom-bar`, beside this utility); the sub-pane strips
  * inside it (`Bar tier="subpane"`) take density `bottomBarPadX` /
- * `bottomBarPadY` as their padding, so a theme pads this row without
+ * `bottomBarPadY` as their padding and `bottomBarRuleTop` /
+ * `bottomBarRuleBottom` as their hairlines, so a theme pads this row without
  * reshaping any other strip. A token is declared by its group alone
  * (css-vars-single-owner), so the region hands them over through
  * `--region-subpane-pad-x/-y`, which `px-subpane` / `py-subpane` read before
  * the sub-pane tokens. Every sub-pane strip in the row's subtree takes them,
  * an in-place popover's included (portalled ones leave it): accepted while
  * a contribution draws its own strip; a shell-drawn strip would end it. */
-@utility bottom-bar-region { --region-subpane-pad-x: var(--bottom-bar-pad-x); --region-subpane-pad-y: var(--bottom-bar-pad-y); } /* twmerge: standalone -- Custom properties only: re-values the sub-pane pads inside the app's bottom bar; no built-in group to conflict with. */
+@utility bottom-bar-region { --region-subpane-pad-x: var(--bottom-bar-pad-x); --region-subpane-pad-y: var(--bottom-bar-pad-y); --region-subpane-rule-top: var(--bottom-bar-rule-top); --region-subpane-rule-bottom: var(--bottom-bar-rule-bottom); } /* twmerge: standalone -- Custom properties only: re-values the sub-pane pads and rules inside the app's bottom bar; no built-in group to conflict with. */
+/* A sub-pane strip's hairlines (`Bar tier="subpane"`): the bottom one it
+ * always drew, and none on top — except inside an app's bottom bar, whose
+ * region hands over density `bottomBarRuleTop` / `bottomBarRuleBottom`
+ * through `--region-subpane-rule-top/-bottom` (defaults the same 0 / 1px),
+ * so a theme can rule a player band off the panes above instead of below. */
+@utility border-y-subpane { border-top-width: var(--region-subpane-rule-top, 0px); border-bottom-width: var(--region-subpane-rule-bottom, 1px); } /* twmerge: extend border-w */
 /* A pane header's bottom rule width (`Bar tier="pane"`) — density
  * `chromePaneRule`, default `1px` (the `border-b` it always drew); a theme sets
  * `0` for a header that runs into its pane with no rule. */

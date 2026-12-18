@@ -20,6 +20,7 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { transient } from "@plugins/primitives/plugins/kept-state/core";
 import { VirtualRows } from "@plugins/primitives/plugins/virtual-rows/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { Part } from "../../web";
 import {
   at,
@@ -774,6 +775,66 @@ const cardBody = isolatedExhibit({
   },
 });
 
+// A compact card beside a default one (`inset="compact"`), under the values
+// a theme writes to draw Jukebox's mock station tiles
+// (proto-1792801597-cohp0r: `.card { padding: 10px; border: 1px }`): its
+// text stands 10px inside its hairline on every side, while the default card
+// beside it keeps the default inset. Written on the stage, as a theme's
+// fragments write them on its scope.
+const MOCK_TILE_PAD = 10;
+const compactPadX = defineScriptVar({
+  name: "--part-card-compact-pad-x",
+  reach: "subtree",
+  why: "the exhibit box stands in for a theme scope; the compact card below reads it",
+});
+const compactPadEnd = defineScriptVar({
+  name: "--part-card-compact-body-pad-bottom",
+  reach: "subtree",
+  why: "the exhibit box stands in for a theme scope; the compact card below reads it",
+});
+const cardInset = isolatedExhibit({
+  id: "surface-parts/card-inset-compact",
+  label: "A compact card beside a default one, under a theme's compact values",
+  widths: PANE_WIDTHS,
+  render: () => (
+    <div
+      style={{
+        ...compactPadX.style(`${MOCK_TILE_PAD / 16}rem`),
+        ...compactPadEnd.style(`${MOCK_TILE_PAD / 16}rem`),
+      }}
+    >
+      <PaneStage height={260}>
+        <Part.Pane layout="flow">
+          <div>
+            <Probe id="compact-top" />
+            <Part.Card inset="compact" data-geo="compact">
+              <Probe id="compact-text" />
+              <Text variant="body">Films</Text>
+              <EndProbe id="compact-end" />
+            </Part.Card>
+            <Probe id="compact-bottom" />
+          </div>
+          <Part.Card data-geo="default">
+            <Probe id="default-text" />
+            <Text variant="body">A default card keeps its inset.</Text>
+          </Part.Card>
+        </Part.Pane>
+      </PaneStage>
+    </div>
+  ),
+  geometry: {
+    dims: DIMS,
+    invariants: [
+      at("compact", PANE_TEXT),
+      // 1px hairline + the theme's 10px, start side and top.
+      at("compact-text", PANE_TEXT + 1 + MOCK_TILE_PAD),
+      below("compact-text", 1 + MOCK_TILE_PAD, "compact-top"),
+      at("default-text", CARD_TEXT),
+      { kind: "noClip" },
+    ],
+  },
+});
+
 // Rhythm. The step between the blocks of a body is the surface's skin and no
 // surface takes it as a prop: a pane 12, a card 8. Rhythm inside the app's
 // own content is the content's (`Stack gap`).
@@ -956,6 +1017,7 @@ export const proofExhibits: Exhibit[] = [
   cardHead,
   bars,
   cardBody,
+  cardInset,
   rhythm,
   page,
   pageNarrow,

@@ -70,8 +70,8 @@ function Choice<T extends string | boolean>({
       {options.map((o) => (
         <Button
           key={String(o.value)}
-          variant={o.value === value ? "default" : "outline"}
-          aria-pressed={o.value === value}
+          variant="outline"
+          pressed={o.value === value}
           onClick={() => onChange(o.value)}
         >
           {o.label}

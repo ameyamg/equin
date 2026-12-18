@@ -230,7 +230,7 @@ export function TopBar({
                 icon={infoIcon}
                 label={details.label}
                 tooltip={keyTooltip(details.label, "toggle-details")}
-                aria-pressed={details.open}
+                pressed={details.open}
                 className="aria-pressed:bg-hover-fill"
                 onClick={details.onToggle}
               />
@@ -413,7 +413,7 @@ export function BottomBar({
                 icon={stripIcon}
                 label="Thumbnail strip"
                 tooltip={keyTooltip("Thumbnail strip", "toggle-strip")}
-                aria-pressed={stripShown}
+                pressed={stripShown}
                 className="aria-pressed:bg-hover-fill"
                 onClick={() => {
                   // From the grid the strip button means "one image, strip
@@ -428,7 +428,7 @@ export function BottomBar({
                 icon={gridIcon}
                 label="Grid of every image"
                 tooltip={keyTooltip("Grid of every image", "toggle-grid")}
-                aria-pressed={grid}
+                pressed={grid}
                 className="aria-pressed:bg-hover-fill"
                 onClick={() => ctl.setLayout(grid ? "single" : "grid")}
               />
@@ -471,7 +471,7 @@ export function BottomBar({
             icon={keyboardIcon}
             label="Keyboard shortcuts"
             tooltip={keyTooltip("Keyboard shortcuts", "shortcuts")}
-            aria-pressed={sheet}
+            pressed={sheet}
             className="aria-pressed:bg-hover-fill"
             onClick={() => ctl.setSheet(!sheet)}
           />
@@ -526,7 +526,7 @@ function ZoomControls({ ctl }: { ctl: ViewController }) {
       <Button
         tooltip={keyTooltip("Fit to screen", "fit")}
         variant="ghost"
-        aria-pressed={atFit}
+        pressed={atFit}
         className="aria-pressed:bg-hover-fill"
         onClick={() => ctl.toFit(true)}
       >
@@ -536,7 +536,7 @@ function ZoomControls({ ctl }: { ctl: ViewController }) {
       <Button
         tooltip={keyTooltip("Actual size", "actual-size")}
         variant="ghost"
-        aria-pressed={atActual}
+        pressed={atActual}
         className="tabular-nums aria-pressed:bg-hover-fill"
         onClick={() => ctl.actualSize()}
       >

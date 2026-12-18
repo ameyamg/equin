@@ -268,11 +268,13 @@ function VariantFilterChip({
       <ControlSizeProvider size="sm">
         <Button
           variant="frame"
-          aria-pressed={on}
+          pressed={on}
           onClick={toggle}
           className={cn(
             "text-muted-foreground",
-            on && "border-primary/45 bg-primary/14 text-foreground",
+            // Its own on look over the pressed one, hover and all.
+            on &&
+              "border-primary/45 bg-primary/14 text-foreground hover:bg-hover-fill hover:text-foreground",
           )}
         >
           <Icon icon={filterIcon} className="size-3" />

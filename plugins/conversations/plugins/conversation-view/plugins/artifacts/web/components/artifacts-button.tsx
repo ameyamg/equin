@@ -178,7 +178,7 @@ function ArtifactsReady({
       onOpenChange={onOpenChange}
       trigger={
         <Button
-          variant={open ? "secondary" : "ghost"}
+          variant="ghost"
           // The number is what the conversation MADE, so the tooltip says so
           // and splits it by kind — the panel underneath lists more than that,
           // and a reader comparing the two deserves the words.
@@ -190,7 +190,7 @@ function ArtifactsReady({
               : LABEL
           }
           aria-label={LABEL}
-          aria-pressed={open}
+          pressed={open}
           className="gap-xs"
         >
           {madeKinds === "loading" ? (

@@ -58,7 +58,16 @@ export {
   MENU_SEPARATOR,
 } from "./theme/menu-row";
 
-export { Button, buttonVariants } from "./components/ui/button";
+export {
+  Button,
+  buttonVariants,
+  isPressableVariant,
+} from "./components/ui/button";
+export type {
+  ButtonPropsWithout,
+  ButtonVariant,
+  PressableVariant,
+} from "./components/ui/button";
 export { ButtonGroup } from "./components/ui/button-group";
 export {
   Dialog,

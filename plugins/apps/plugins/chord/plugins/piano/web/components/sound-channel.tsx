@@ -58,7 +58,7 @@ export function SoundChannelControl({ channel }: { channel: SoundChannel }) {
       <IconButton
         icon={level.on ? meta.on : meta.off}
         label={level.on ? meta.turnOff : meta.turnOn}
-        aria-pressed={level.on}
+        pressed={level.on}
         className={cn(!level.on && "text-muted-foreground")}
         onClick={() => setChannel(channel, { on: !level.on })}
       />

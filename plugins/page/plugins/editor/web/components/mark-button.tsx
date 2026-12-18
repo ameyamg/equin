@@ -2,7 +2,6 @@ import type { IconRef } from "@plugins/ui/plugins/icons/core";
 import type { ReactNode } from "react";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
-import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import type { Mark } from "../../core";
 import { useFormatToolbar } from "../internal/format-toolbar-context";
 
@@ -52,14 +51,13 @@ export function MarkButton({
           label
         )
       }
-      aria-pressed={isActive}
+      pressed={isActive}
       // Keep the editor's text selection: clicking the button must not blur/move
       // the caret, or the mark would toggle nothing.
       onMouseDown={(e) => e.preventDefault()}
       onClick={() =>
         toolbar.editor.update(() => toolbar.source.$toggleMark(mark))
       }
-      className={cn(isActive && "bg-accent text-accent-foreground")}
     />
   );
 }

@@ -44,10 +44,9 @@ function UrlBookmarkStar({ url }: { url: string }) {
   return (
     <IconButton
       icon={starIcon}
-      active={bookmarked}
       label={bookmarked ? "Remove bookmark" : "Add bookmark"}
       tooltip={bookmarked ? "Remove bookmark" : "Add bookmark"}
-      aria-pressed={bookmarked}
+      pressed={bookmarked}
       className={bookmarked ? "text-primary-text" : undefined}
       onClick={() => toggle(hostOf(url))}
     />

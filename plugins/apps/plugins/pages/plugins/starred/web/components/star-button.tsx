@@ -33,9 +33,8 @@ export function StarButton({ pageId }: { pageId: string }) {
   return (
     <IconButton
       icon={starIcon}
-      active={isStarred}
       label={isStarred ? "Remove from favorites" : "Add to favorites"}
-      aria-pressed={isStarred}
+      pressed={isStarred}
       onClick={toggle}
     />
   );

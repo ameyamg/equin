@@ -116,4 +116,33 @@ export const surfacePartsGroup = defineTokenGroup("surface-parts", {
   partCardBorder: { default: "var(--border)", label: "Card border" },
   partCardBorderWidth: { default: "1px", label: "Card border width" },
   partCardShadow: { default: "var(--shadow-sm)", label: "Card shadow" },
+  // ── Compact card (`Part.Card inset="compact"`) ─────────────────────────
+  // A denser card beside full ones (a grid of small station tiles under a
+  // roomy hero card): the same parts at tighter distances, still the
+  // theme's. A theme matching a mock's tile inset sets these; the default
+  // card's tokens above are untouched by them.
+  partCardCompactPadX: {
+    default: "var(--space-sm)",
+    label: "Compact card inset X",
+  },
+  partCardCompactHeadPadY: {
+    default: "var(--space-xs)",
+    label: "Compact card head padding Y",
+  },
+  partCardCompactHeadMinH: {
+    default: "calc(var(--control-height-sm) + 2 * var(--space-xs))",
+    label: "Compact card head min height",
+  },
+  partCardCompactBodyPadTop: {
+    default: "0px",
+    label: "Compact card body inset top",
+  },
+  partCardCompactBodyPadBottom: {
+    default: "var(--space-sm)",
+    label: "Compact card body inset bottom",
+  },
+  partCardCompactGap: {
+    default: "var(--space-xs)",
+    label: "Compact card body gap",
+  },
 });

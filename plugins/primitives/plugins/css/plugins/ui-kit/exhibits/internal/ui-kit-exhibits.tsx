@@ -2,6 +2,7 @@ import {
   appExhibit,
   type Exhibit,
 } from "@plugins/plugin-meta/plugins/exhibits/core";
+import { buttonPressedExhibits } from "./button-pressed";
 
 // `OverlayPanel` has no region fixture here: a panel's edges are measured on
 // real, opened panels (surface-parts' `css-swap.ts`).
@@ -24,4 +25,5 @@ export const uiKitExhibits: Exhibit[] = [
     widths: [900],
     load: () => import("./popover-scroller"),
   }),
+  ...buttonPressedExhibits,
 ];

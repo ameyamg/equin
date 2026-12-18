@@ -65,7 +65,7 @@ export function CompareZoomControls({
         icon={fitScreenIcon}
         label="Fit"
         tooltip={withKey("Fit to screen", "0")}
-        aria-pressed={isAtFit(state, "whole")}
+        pressed={isAtFit(state, "whole")}
         className="aria-pressed:bg-hover-fill"
         onClick={() => dispatch({ type: "fit", fit: "whole" })}
       />
@@ -73,7 +73,7 @@ export function CompareZoomControls({
         icon={fitWidthIcon}
         label="Fit width"
         tooltip={withKey("Fit width", "W")}
-        aria-pressed={isAtFit(state, "width")}
+        pressed={isAtFit(state, "width")}
         className="aria-pressed:bg-hover-fill"
         onClick={() => dispatch({ type: "fit", fit: "width" })}
       />
@@ -81,14 +81,14 @@ export function CompareZoomControls({
         icon={fitHeightIcon}
         label="Fit height"
         tooltip={withKey("Fit height", "H")}
-        aria-pressed={isAtFit(state, "height")}
+        pressed={isAtFit(state, "height")}
         className="aria-pressed:bg-hover-fill"
         onClick={() => dispatch({ type: "fit", fit: "height" })}
       />
       <Button
         tooltip={withKey("Actual size", "1")}
         variant="ghost"
-        aria-pressed={known && isAtScale(state.view, 1)}
+        pressed={known && isAtScale(state.view, 1)}
         className="tabular-nums aria-pressed:bg-hover-fill"
         onClick={() => dispatch({ type: "actual-size" })}
       >

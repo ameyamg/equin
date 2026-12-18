@@ -433,6 +433,16 @@ export type CardLayout = "flow" | "fill";
  */
 export type CardWash = StatusTone | "accent";
 
+/**
+ * How far a card's content stands from its edge: `default` (the theme's card
+ * inset, `--part-card-*`) or `compact` — a denser card beside full ones (a
+ * grid of small tiles under a roomy hero card), at the theme's compact
+ * distances (`--part-card-compact-*`: inset, head padding and floor, body
+ * bottom, gap). The word is the card's; the distances stay the theme's, so
+ * neither needs a hand padding nor a sub-theme around one card.
+ */
+export type CardInset = "default" | "compact";
+
 interface PartCardBase extends Measured, HeadLine {
   /** Bars under the header: one, or an array. */
   toolbar?: PartBars;
@@ -444,6 +454,8 @@ interface PartCardBase extends Measured, HeadLine {
    * A washed card keeps its tone at every depth.
    */
   wash?: CardWash;
+  /** `compact`: the theme's denser card distances (see {@link CardInset}). */
+  inset?: CardInset;
   /** The body. Without one the card is its header alone (a one-line card). */
   children?: ReactNode;
   /**
@@ -483,6 +495,7 @@ function PartCard({
   footer,
   layout = "flow",
   wash,
+  inset = "default",
   children,
   ref,
   "data-geo": geo,
@@ -582,6 +595,7 @@ function PartCard({
         data-well={depth % 2 === 1 ? "" : undefined}
         data-clip={layout === "fill" ? "" : undefined}
         data-wash={wash}
+        data-inset={inset === "default" ? undefined : inset}
         data-bare={bare ? "" : undefined}
         data-folded={folds && !open ? "" : undefined}
         data-headless={

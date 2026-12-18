@@ -419,8 +419,9 @@ menu of Start and every scene. Present's page carries it as `;scene=` too.
   bar. The canvas contributes nothing there (its controls are drawn on the
   canvas, so every canvas has them); `copy-id` the copy button; `gallery` the
   tag chip, the Done toggle and Delete. The buttons are plain `IconButton`s at
-  the header's own density (no wrapper: a toggle shows its on state as the
-  icon's `active` form); on a narrow window the header's bar folds them
+  the header's own density (no wrapper: a toggle is `IconButton pressed`,
+  which draws its on state as the pressed fill and the icon's `active`
+  form); on a narrow window the header's bar folds them
   behind its `⋯`. Order:
   `config/apps/prototypes/canvas/`.
 - **`PrototypeFrameActions`** — a frame's header actions, handed

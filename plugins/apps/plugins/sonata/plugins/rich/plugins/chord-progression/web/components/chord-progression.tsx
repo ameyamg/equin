@@ -256,8 +256,8 @@ function ChordChip({
   const { chord, isContinuation } = seg;
   return (
     <Button
-      variant={isActive ? "default" : "secondary"}
-      aria-pressed={isActive}
+      variant="secondary"
+      pressed={isActive}
       onClick={() => onSeek(chord.start)}
       tooltip={`${chord.data.symbol} · beats ${chord.start.toFixed(2)}–${chord.end.toFixed(2)}`}
       className={cn("font-semibold", isContinuation && "opacity-40")}

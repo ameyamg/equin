@@ -442,8 +442,8 @@ function Answer({
       {canClose || d.close ? (
         <Stack direction="row" gap="sm" align="center">
           <Button
-            variant={d.close ? "secondary" : "ghost"}
-            aria-pressed={d.close}
+            variant="ghost"
+            pressed={d.close}
             className={selfClass("start")}
             onClick={() => {
               const closing = !d.close;

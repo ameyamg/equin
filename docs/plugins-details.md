@@ -58198,8 +58198,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `xmlTextContentLength`
           - `xmlTextToRuns`
       - Cross-plugin:
-        - Uses tokens: 23 vars — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
-          - `ui/tokens/color-palette` ×11
+        - Uses tokens: 22 vars — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
+          - `ui/tokens/color-palette` ×10
           - `ui/tokens/density` ×4
           - `ui/tokens/type-scale` ×4
           - `ui/tokens/shape` ×2
@@ -58475,8 +58475,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.Icon`
           - Cross-plugin:
             - Uses tokens:
-              - `ui/tokens/color-palette --accent`
-              - `ui/tokens/color-palette --accent-foreground`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/density --space-xs`
               - `ui/tokens/shape --spacing`
@@ -61975,26 +61973,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useRecordBrandDrawn`
           - `useSidebarDrawnOn`
       - Cross-plugin:
-        - Uses tokens:
+        - Uses tokens: 21 vars — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
+          - `ui/tokens/sidebar-metrics` ×7
+          - `ui/tokens/density` ×6
+          - `ui/tokens/sidebar-palette` ×6
           - `ui/tokens/color-palette --bottom-bar`
-          - `ui/tokens/density --bottom-bar-pad-x`
-          - `ui/tokens/density --bottom-bar-pad-y`
-          - `ui/tokens/density --space-2xs`
-          - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
-          - `ui/tokens/sidebar-metrics --sidebar-brand-height`
-          - `ui/tokens/sidebar-metrics --sidebar-brand-pad`
-          - `ui/tokens/sidebar-metrics --sidebar-count-height`
-          - `ui/tokens/sidebar-metrics --sidebar-count-pad`
-          - `ui/tokens/sidebar-metrics --sidebar-end-pad`
-          - `ui/tokens/sidebar-metrics --sidebar-icon-size`
-          - `ui/tokens/sidebar-metrics --sidebar-rail`
-          - `ui/tokens/sidebar-palette --sidebar`
-          - `ui/tokens/sidebar-palette --sidebar-accent`
-          - `ui/tokens/sidebar-palette --sidebar-count`
-          - `ui/tokens/sidebar-palette --sidebar-count-foreground`
-          - `ui/tokens/sidebar-palette --sidebar-foreground`
-          - `ui/tokens/sidebar-palette --sidebar-icon`
         - Imported by: 44 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
           - `apps` ×33
           - `tasks` ×4
@@ -63973,6 +63957,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.useScrollFade`
               - `primitives/select-scope.selectScopeProps`
             - Exports (types):
+              - `CardInset`
               - `CardLayout`
               - `CardWash`
               - `PaneLayout`
@@ -63993,8 +63978,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `partOwedEndVar`
               - `partOwedStartVar`
           - Cross-plugin:
-            - Uses tokens: 51 vars — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
-              - `ui/tokens/surface-parts` ×35
+            - Uses tokens: 57 vars — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+              - `ui/tokens/surface-parts` ×41
               - `ui/tokens/density` ×10
               - `ui/tokens/color-palette` ×6
             - Imported by: 40 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
@@ -64316,6 +64301,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `BottomSheetLayout`
               - `ButtonIconSize`
+              - `ButtonPropsWithout`
+              - `ButtonVariant`
               - `ControlSize`
               - `DensityControlled`
               - `DetentSheetProps`
@@ -64330,6 +64317,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PopoverWidth`
               - `PortalForwardedAttrs`
               - `PortalForwardScopeValue`
+              - `PressableVariant`
               - `RailCellFault`
               - `ScrollFade`
               - `SheetDetent`
@@ -64385,6 +64373,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `iconSizeFor`
               - `Input`
               - `isPointerModality`
+              - `isPressableVariant`
               - `keyActivatesFocusedControl`
               - `MENU_LABEL`
               - `MENU_LABEL_PAINT`
@@ -64485,10 +64474,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 461 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 466 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×115
-              - `ui/tokens/density` ×106
-              - `ui/tokens/color-palette` ×75
+              - `ui/tokens/density` ×108
+              - `ui/tokens/color-palette` ×78
               - `ui/tokens/type-scale` ×56
               - `ui/tokens/sidebar-metrics` ×19
               - `ui/tokens/shape` ×18
@@ -64840,9 +64829,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
           - `ThemeEngine.SubTheme` "DataView dense media row (example)"
-        - Uses: 209 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 210 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
-          - `primitives/css/ui-kit` ×20
+          - `primitives/css/ui-kit` ×21
           - `primitives/data-view/view-core` ×12
           - `primitives/dom/focus-group` ×10
           - `primitives/slot-render` ×8
@@ -68165,13 +68154,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/coords.pct`
           - `primitives/css/coords.Placed`
           - `primitives/css/ui-kit.Button`
+          - `primitives/css/ui-kit.ButtonVariant`
           - `primitives/css/ui-kit.cn`
           - `primitives/css/ui-kit.ControlSizeProvider`
           - `primitives/css/ui-kit.DensityControlled`
           - `primitives/css/ui-kit.DropdownMenuItem`
+          - `primitives/css/ui-kit.isPressableVariant`
+          - `primitives/css/ui-kit.PressableVariant`
           - `primitives/overlay/tooltip.Kbd`
           - `primitives/shortcuts.formatShortcutLabel`
-        - Exports (types): `IconButtonProps`
+        - Exports (types):
+          - `IconButtonProps`
+          - `IconButtonPropsWithout`
         - Exports (values):
           - `IconButton`
           - `PrimaryActionLook`
@@ -70175,13 +70169,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `welcomeColumnPane.Actions` "title" → `PaneTitleItem`
           - `workflow-node.actions` "title" → `PaneTitleItem`
           - `worktreeCleanupPane.Actions` "title" → `PaneTitleItem`
-        - Uses: 52 symbols — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Uses: 53 symbols — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `primitives/css/ui-kit` ×4
           - `primitives/slot-render` ×4
           - `network/live/live-state` ×3
           - `primitives/css/surface-parts` ×3
           - `primitives/link-gesture` ×3
           - `primitives/css/scroll` ×2
+          - `primitives/icon-button` ×2
           - `primitives/kept-state` ×2
           - `primitives/adaptive-bar.AdaptiveBar`
           - `primitives/bar.Bar`
@@ -70203,7 +70198,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/gesture-origin.isChromeGesture`
           - `primitives/dom/in-view.useInView`
           - `primitives/hover-reveal.hoverRevealGroup`
-          - `primitives/icon-button.IconButton`
           - `primitives/latest-ref.useLatestRef`
           - `primitives/lazy-component.HoldLazyMount`
           - `primitives/loading.Loading`

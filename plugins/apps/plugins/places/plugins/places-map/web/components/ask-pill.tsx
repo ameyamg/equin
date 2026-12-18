@@ -42,7 +42,7 @@ export function AskPill({
           : "bg-primary/10 text-primary-text",
       )}
       onClick={onToggle}
-      aria-pressed={shown}
+      pressed={shown}
       aria-label={shown ? "Hide Sonnet's thread" : "Show Sonnet's thread"}
     >
       {p === null || p.state === "working" ? (

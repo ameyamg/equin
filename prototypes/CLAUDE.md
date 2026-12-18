@@ -115,9 +115,19 @@ A theme is one way to close a difference, never the whole job.
      lines](../plugins/primitives/plugins/data-view/plugins/list/CLAUDE.md#one-or-two-lines-optionslines))
    - `shape`: [pill buttons](../plugins/ui/plugins/tokens/plugins/shape/CLAUDE.md#pill-buttons),
      `radiusNavRow`
-   - `surface-parts`: `Part.Card wash`
-   - an app bottom bar's (a player band's) fill and padding: color-palette
-     `bottomBar`, density `bottomBarPadX` / `bottomBarPadY`
+   - `surface-parts`: `Part.Card wash`; a denser card beside roomy ones (a
+     grid of small tiles under a hero card) is `Part.Card inset="compact"`,
+     its distances the theme's `partCardCompact*` (inset, head padding and
+     floor, body bottom, gap) — never a hand padding or a sub-theme
+   - an app bottom bar's (a player band's) fill, padding and rule:
+     color-palette `bottomBar`, density `bottomBarPadX` / `bottomBarPadY`,
+     and `bottomBarRuleTop` / `bottomBarRuleBottom` (a band ruled off the
+     content above: `1px` / `0px`)
+   - an on/off toggle (a mock's `.on` pill): `<Button pressed>` /
+     `<IconButton pressed>` — never `aria-pressed`, which the types refuse —
+     and color-palette `pressed` / `pressedForeground` / `pressedBorder`
+     for its look (an accent label and outline: `pressedForeground` and
+     `pressedBorder` the accent, `pressed` the button's own fill)
 4. **Shared parts before app CSS.** Cards, galleries, strips, hover controls,
    tinted boxes: surface-parts' [§ Shared content
    first](../plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md#shared-content-first);

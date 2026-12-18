@@ -204,7 +204,7 @@ function DeviceButton({
       label={label}
       tooltip={tooltip}
       tooltipSide="top"
-      aria-pressed={on}
+      pressed={on}
       onClick={onClick}
       // `bg-clip-border` so the fill runs under the 1px border: lit, that
       // border is the `--line-2` ring drawn over the raise-2 wash, as the
@@ -309,7 +309,7 @@ function SizePopoverBody({ layout, noWholePage }: SizeChipProps): ReactElement {
                 aspect="inline"
                 aria-label="Actual size"
                 tooltip="Actual size"
-                aria-pressed={zoom === 1}
+                pressed={zoom === 1}
                 className="font-mono font-medium text-foreground"
                 onClick={() => dispatch({ type: "setZoom", zoom: 1 })}
               >
@@ -328,7 +328,7 @@ function SizePopoverBody({ layout, noWholePage }: SizeChipProps): ReactElement {
             >
               <Button
                 variant="outline"
-                aria-pressed={zoom === "fit"}
+                pressed={zoom === "fit"}
                 tooltip="The whole frame visible at once"
                 // The mockup's `.zrow .fit`: 24px, radius 7, 12px muted; on, the
                 // accent-soft fill in an accent-line border.

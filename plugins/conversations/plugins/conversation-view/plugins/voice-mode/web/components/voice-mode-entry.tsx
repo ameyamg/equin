@@ -24,7 +24,7 @@ export function VoiceModeEntry(_: PromptEditorActionProps) {
       icon={waveIcon}
       label={label}
       tooltip={label}
-      aria-pressed={on}
+      pressed={on}
       onClick={() => (on ? showVoiceSurface(convId) : turnOnVoiceMode(convId))}
       className={cn(
         "text-toolbar-foreground",

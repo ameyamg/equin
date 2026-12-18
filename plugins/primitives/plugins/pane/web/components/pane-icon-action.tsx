@@ -1,16 +1,16 @@
 import type { IconRef } from "@plugins/ui/plugins/icons/core";
 import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { forwardRef, type ComponentProps, type ReactNode } from "react";
-import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
+import { forwardRef, type ReactNode } from "react";
+import {
+  IconButton,
+  type IconButtonPropsWithout,
+} from "@plugins/primitives/plugins/icon-button/web";
 
-interface PaneIconActionProps extends Omit<
-  ComponentProps<typeof IconButton>,
-  "icon" | "label"
-> {
+type PaneIconActionProps = IconButtonPropsWithout<"icon" | "label"> & {
   label: string;
   icon?: IconRef;
   children?: ReactNode;
-}
+};
 
 export const PaneIconAction = forwardRef<
   HTMLButtonElement,

@@ -289,7 +289,7 @@ export function VoiceSurface({
         icon={mode.listening.muted ? micOffIcon : micIcon}
         label={mode.listening.muted ? "Unmute" : "Mute"}
         tooltip={mode.listening.muted ? "Unmute" : "Mute"}
-        aria-pressed={mode.listening.muted}
+        pressed={mode.listening.muted}
         onClick={mode.listening.toggleMute}
         className={
           mode.listening.muted ? "text-warning bg-warning/10" : undefined

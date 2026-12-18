@@ -421,6 +421,27 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
     default: "transparent",
     label: "App bottom bar fill",
   },
+  // A pressed toggle Button (`<Button pressed>` / `<IconButton pressed>`: on,
+  // open, picked): its fill, its text and its hairline. Every quiet variant
+  // (ghost, outline, frame, dashed, floating) wears them while pressed, so a
+  // toggle always reads on vs off. Defaults = the `secondary` look the
+  // toggles flipped their variant to by hand before (`isOpen ? "secondary" :
+  // "ghost"`), so a theme that leaves them out changes nothing; a theme
+  // matching a mock's "on" pill sets them (an accent label and outline on the
+  // outline fill: `pressed: var(--outline-fill)`, `pressedForeground` and
+  // `pressedBorder: var(--primary)`).
+  pressed: {
+    default: "var(--secondary)",
+    label: "Pressed button fill",
+  },
+  pressedForeground: {
+    default: "var(--secondary-foreground)",
+    label: "Pressed button text",
+  },
+  pressedBorder: {
+    default: "transparent",
+    label: "Pressed button border",
+  },
   // A prompt box's fill (the text editor): transparent in light mode, a faint
   // wash of the input colour in dark mode.
   composer: {

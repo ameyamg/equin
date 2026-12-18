@@ -229,7 +229,7 @@ function FilterChips({
               <Button
                 variant="floating"
                 shape="pill"
-                aria-pressed={on}
+              pressed={on}
                 onClick={() =>
                   setFilter(
                     applySidebarState(filter, toggleTag(state, tag.id, tags)),

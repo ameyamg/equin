@@ -3295,9 +3295,9 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
     - `ThemeEngine.SubTheme` "DataView dense media row (example)"
-  - Uses: 209 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 210 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live` ×31
-    - `primitives/css/ui-kit` ×20
+    - `primitives/css/ui-kit` ×21
     - `primitives/data-view/view-core` ×12
     - `primitives/dom/focus-group` ×10
     - `primitives/slot-render` ×8

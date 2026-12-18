@@ -1163,13 +1163,14 @@ out of the way: **what it opens takes its column**.
     - `welcomeColumnPane.Actions` "title" → `PaneTitleItem`
     - `workflow-node.actions` "title" → `PaneTitleItem`
     - `worktreeCleanupPane.Actions` "title" → `PaneTitleItem`
-  - Uses: 52 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 53 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×4
     - `primitives/slot-render` ×4
     - `network/live/live-state` ×3
     - `primitives/css/surface-parts` ×3
     - `primitives/link-gesture` ×3
     - `primitives/css/scroll` ×2
+    - `primitives/icon-button` ×2
     - `primitives/kept-state` ×2
     - `primitives/adaptive-bar.AdaptiveBar`
     - `primitives/bar.Bar`
@@ -1191,7 +1192,6 @@ out of the way: **what it opens takes its column**.
     - `primitives/dom/gesture-origin.isChromeGesture`
     - `primitives/dom/in-view.useInView`
     - `primitives/hover-reveal.hoverRevealGroup`
-    - `primitives/icon-button.IconButton`
     - `primitives/latest-ref.useLatestRef`
     - `primitives/lazy-component.HoldLazyMount`
     - `primitives/loading.Loading`

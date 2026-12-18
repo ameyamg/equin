@@ -370,7 +370,7 @@ function TrackLevel({
         <IconButton
           icon={levelIcon(muted, fader.value)}
           label={muted ? "Unmute track" : "Mute track"}
-          aria-pressed={muted}
+          pressed={muted}
           className={cn(muted && "text-destructive")}
           onClick={() => setTrackMuted(fetchEndpoint, songId, trackId, !muted)}
         />
@@ -491,7 +491,7 @@ function TrackRow({
           <IconButton
             icon={hidden ? visibilityOffIcon : visibilityIcon}
             label={hidden ? "Show track" : "Hide track"}
-            aria-pressed={hidden}
+            pressed={hidden}
             className={cn(hidden && "text-muted-foreground")}
             onClick={() =>
               setTrackHidden(fetchEndpoint, songId, trackId, !hidden)

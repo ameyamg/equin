@@ -33,10 +33,10 @@ export function AttemptSwitchButton() {
     case "error":
       return (
         <Button
-          variant={isOpen ? "secondary" : "ghost"}
+          variant="ghost"
           tooltip={isOpen ? "Close attempt view" : "Open attempt view"}
           aria-label={isOpen ? "Close attempt view" : "Open attempt view"}
-          aria-pressed={isOpen}
+          pressed={isOpen}
           {...linkProps(toggle)}
         >
           <Icon icon={splitscreenIcon} />
@@ -48,10 +48,10 @@ export function AttemptSwitchButton() {
 
   return (
     <Button
-      variant={isOpen ? "secondary" : "ghost"}
+      variant="ghost"
       tooltip={isOpen ? "Close attempt view" : "Open attempt view"}
       aria-label={isOpen ? "Close attempt view" : "Open attempt view"}
-      aria-pressed={isOpen}
+      pressed={isOpen}
       {...linkProps(toggle)}
       className="gap-xs"
     >
