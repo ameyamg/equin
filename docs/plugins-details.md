@@ -61930,6 +61930,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSidebarDrawnOn`
       - Cross-plugin:
         - Uses tokens:
+          - `ui/tokens/color-palette --bottom-bar`
+          - `ui/tokens/density --bottom-bar-pad-x`
+          - `ui/tokens/density --bottom-bar-pad-y`
           - `ui/tokens/density --space-2xs`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
@@ -62041,8 +62044,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --control-icon-sm`
           - `ui/tokens/density --document-pad-x`
           - `ui/tokens/density --space-sm`
-          - `ui/tokens/density --space-xs`
           - `ui/tokens/density --subpane-pad-x`
+          - `ui/tokens/density --subpane-pad-y`
         - Imported by:
           - `apps/browser/bookmarks`
           - `apps/browser/shell`
@@ -64430,10 +64433,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 431 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 435 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×115
-              - `ui/tokens/density` ×98
-              - `ui/tokens/color-palette` ×71
+              - `ui/tokens/density` ×101
+              - `ui/tokens/color-palette` ×72
               - `ui/tokens/type-scale` ×47
               - `ui/tokens/shape` ×18
               - `ui/tokens/overlay` ×17
@@ -82297,10 +82300,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `colorPaletteGroup`
               - `DEFAULT_DARK_PRIMARY_TEXT`
           - Cross-plugin:
-            - Tokens used by: 618 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 619 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×153
               - `conversations` ×97
-              - `primitives` ×90
+              - `primitives` ×91
               - `debug` ×45
               - `page` ×34
               - `plugin-meta` ×27

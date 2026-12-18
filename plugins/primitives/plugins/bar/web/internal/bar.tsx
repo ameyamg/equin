@@ -23,9 +23,11 @@ export interface BarProps extends HTMLAttributes<HTMLElement> {
    *   `[data-pane-lead]` box hangs its glyph onto it) and `min-w-0`
    *   (truncation-safe). Used by PaneChrome.
    * - `"subpane"`: a pane's **secondary strip** under its header (the
-   *   conversation toolbar) — a `<div>` as tall as its controls plus an `xs`
-   *   block pad, inset by `px-subpane` (density `subpanePadX`, the `sm` step
-   *   by default), `min-w-0`.
+   *   conversation toolbar) — a `<div>` as tall as its controls plus a block
+   *   pad (`py-subpane`, density `subpanePadY`, the `xs` step by default),
+   *   inset by `px-subpane` (density `subpanePadX`, the `sm` step by
+   *   default), `min-w-0`. In an app's bottom bar (app-shell's
+   *   `bottomBarSlot`) both pads are density `bottomBarPadX` / `bottomBarPadY`.
    */
   tier?: BarTier;
   /**
@@ -61,7 +63,7 @@ const TIER_CLASS: Record<BarTier, string> = {
   // Its glyphs take the `toolbarForeground` colour (default `currentColor`,
   // the colour they always inherited).
   pane: "h-chrome-pane px-chrome-pane min-w-0 border-b-chrome-pane text-toolbar-foreground",
-  subpane: "py-xs px-subpane min-w-0",
+  subpane: "py-subpane px-subpane min-w-0",
 };
 
 /** The end inset that reserves the floating bar's safe area, per tier: the

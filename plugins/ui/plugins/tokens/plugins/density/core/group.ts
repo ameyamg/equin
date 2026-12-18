@@ -355,6 +355,27 @@ export const densityGroup = defineTokenGroup("density", {
     default: "var(--space-sm)",
     label: "Sub-pane strip padding X",
   },
+  // Its block padding, above and under its controls. Default = the `xs` step
+  // it always had.
+  subpanePadY: {
+    default: "var(--space-xs)",
+    label: "Sub-pane strip padding Y",
+  },
+  // The padding of the strips in an app's bottom bar (the app-wide row under
+  // the sidebar and the panes: Jukebox's player — app-shell's
+  // `bottomBarSlot`). Inside that row they replace the sub-pane strip's
+  // padding (`Bar tier="subpane"`), so a theme pads its bottom bar to a mock
+  // without moving any other strip. Defaults = the sub-pane strip's own, so
+  // a theme that leaves them out changes nothing. Its fill is color-palette
+  // `bottomBar`.
+  bottomBarPadX: {
+    default: "var(--subpane-pad-x)",
+    label: "App bottom bar padding X",
+  },
+  bottomBarPadY: {
+    default: "var(--subpane-pad-y)",
+    label: "App bottom bar padding Y",
+  },
   // A conversation thread's cards (the user's message, a collapsible tool or
   // meta row): default = the `md` × `sm` steps they always wore.
   padThreadCardX: {

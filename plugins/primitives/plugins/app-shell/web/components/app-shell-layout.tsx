@@ -360,9 +360,13 @@ export function AppShellLayout({
         body={frame}
         footer={
           hasBottomBar ? (
-            <bottomBarSlot.Render>
-              {(item) => <item.component />}
-            </bottomBarSlot.Render>
+            // The row's skin is the theme's: color-palette `bottomBar` fills
+            // it, density `bottomBarPadX` / `bottomBarPadY` pad its strips.
+            <div className="bottom-bar-region bg-bottom-bar">
+              <bottomBarSlot.Render>
+                {(item) => <item.component />}
+              </bottomBarSlot.Render>
+            </div>
           ) : undefined
         }
       />

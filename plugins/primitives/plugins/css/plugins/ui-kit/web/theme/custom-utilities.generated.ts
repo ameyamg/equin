@@ -151,6 +151,8 @@ export const CUSTOM_UTILITY_REGISTRY = [
   { classes: ["px-chrome-pane", "px-chrome-pane-card"], extend: "px" },
   { classes: ["pr-floating-bar-pane", "pr-floating-bar-room"], extend: "pr" },
   { classes: ["px-floating-bar-room", "px-subpane"], extend: "px" },
+  { classes: ["py-subpane"], extend: "py" },
+  { classes: ["bottom-bar-region"], standalone: true, reason: "Custom properties only: re-values the sub-pane pads inside the app's bottom bar; no built-in group to conflict with." },
   { classes: ["border-b-chrome-pane"], extend: "border-w-b" },
   { classes: ["gap-tree-root"], extend: "gap" },
   { classes: ["pt-section-body", "pt-section-head"], extend: "pt" },

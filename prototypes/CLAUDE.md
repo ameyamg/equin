@@ -107,6 +107,8 @@ A theme is one way to close a difference, never the whole job.
    - `shape`: [pill buttons](../plugins/ui/plugins/tokens/plugins/shape/CLAUDE.md#pill-buttons),
      `radiusNavRow`
    - `surface-parts`: `Part.Card wash`
+   - an app bottom bar's (a player band's) fill and padding: color-palette
+     `bottomBar`, density `bottomBarPadX` / `bottomBarPadY`
 4. **Shared parts before app CSS.** Cards, galleries, strips, hover controls,
    tinted boxes: surface-parts' [§ Shared content
    first](../plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md#shared-content-first);

@@ -15,6 +15,7 @@ export type ColorTokenRef =
   | "--accent-foreground"
   | "--background"
   | "--border"
+  | "--bottom-bar"
   | "--card"
   | "--card-foreground"
   | "--categorical-1"

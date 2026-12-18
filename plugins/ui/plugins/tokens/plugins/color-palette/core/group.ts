@@ -404,6 +404,15 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
     default: "color-mix(in oklab, var(--border) 50%, transparent)",
     label: "Thread card border",
   },
+  // The fill of an app's bottom bar (the app-wide row under the sidebar and
+  // the panes: Jukebox's player — app-shell's `bottomBarSlot`). Default
+  // transparent: the app canvas shows through, as it always did; a theme
+  // matching a mock's filled player band sets it (`var(--card)`, a panel
+  // colour). Its padding is density `bottomBarPadX` / `bottomBarPadY`.
+  bottomBar: {
+    default: "transparent",
+    label: "App bottom bar fill",
+  },
   // A prompt box's fill (the text editor): transparent in light mode, a faint
   // wash of the input colour in dark mode.
   composer: {
