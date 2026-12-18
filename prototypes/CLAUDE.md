@@ -131,7 +131,9 @@ A theme is one way to close a difference, never the whole job.
 5. **Measure every view, in each scheme the mock draws.** Every view of the
    mock is a declared scene (§ Scenes). Run this **without `--scene`**,
    once per `--color-scheme light|dark` the mock draws, until it passes (the
-   pixel diff alone is drowned by content differences):
+   pixel diff alone is drowned by content differences). A mock option drawing
+   the scheme (`theme: dark | light`) is set from `--color-scheme` — don't pick
+   it in `--options` too:
 
    ```bash
    ./equin run plugins/apps/plugins/prototypes/plugins/compare/e2e/compare-diff.ts \

@@ -44,6 +44,14 @@
 // does not declare refuses the run instead of photographing the default, and
 // the mock's document is checked to show the picks before it is measured.
 //
+// --color-scheme dark|light puts both frames in that scheme: the real app
+// forced to it whatever its colour-mode settings (`?color-scheme=`, nothing
+// written), the mock through `prefers-color-scheme` — or, when the mock draws
+// its scheme as an option (a choice offering dark and light, `theme: dark |
+// light`), through that option, set by the run and checked like any pick. A
+// scheme picked through --options alone forces the app to it too; the two
+// naming different schemes refuse the run. Neither: the host OS appearance.
+//
 // Writes `<out>-mock.png`, `<out>-app.png`, `<out>-diff.png` (the mock in
 // faint grey, every differing pixel red) and `<out>-side-by-side.png` (all
 // three under captions — the one image to open). Logs the differing-pixel
@@ -166,14 +174,9 @@ const failAbove =
   arg("fail-above") === undefined ? undefined : numArg("fail-above", 0);
 const deltaE = numArg("delta-e", 5);
 const waitMs = numArg("wait", 3000);
-// Given: both frames in that scheme — the mock through `prefers-color-scheme`,
-// the real app forced to it whatever its colour-mode settings (`?color-scheme=`,
-// no setting written). Omitted: what the user sees (their settings, the host
-// OS appearance).
-const forcedScheme = arg("color-scheme") as ColorScheme | undefined;
-if (forcedScheme !== undefined && !["dark", "light"].includes(forcedScheme))
-  usage(`--color-scheme takes dark or light, not "${forcedScheme}"`);
-const colorScheme = forcedScheme ?? detectOsColorScheme();
+const schemeArg = arg("color-scheme") as ColorScheme | undefined;
+if (schemeArg !== undefined && !["dark", "light"].includes(schemeArg))
+  usage(`--color-scheme takes dark or light, not "${schemeArg}"`);
 const metricsPath = arg("metrics");
 const metricsTolerance = parseTolerance(arg("metrics-tolerance"));
 const metricsOnly = flag("metrics-only");
@@ -252,7 +255,69 @@ function readPicks(): OptionPicks {
   return result.picks;
 }
 
-const picks = readPicks();
+const SCHEMES: readonly ColorScheme[] = ["dark", "light"];
+const isScheme = (v: string | undefined): v is ColorScheme =>
+  v !== undefined && (SCHEMES as readonly string[]).includes(v);
+
+/**
+ * The run's ONE scheme decision, for both frames. A mock whose own option
+ * draws its scheme (a choice offering `dark` and `light`, e.g. `theme: dark |
+ * light`) ignores `prefers-color-scheme`, so a scheme given one way must be
+ * the scheme drawn the other: `--color-scheme` sets that option, a scheme
+ * picked through `--options` alone sets `--color-scheme`, and the two naming
+ * different schemes refuse the run. Neither given: the host OS appearance,
+ * the option set to it and the app left on the user's own settings.
+ * `forced` is what the real app is forced to (`?color-scheme=`); undefined
+ * keeps its colour-mode settings.
+ */
+function decideScheme(raw: OptionPicks): {
+  scheme: ColorScheme;
+  forced: ColorScheme | undefined;
+  picks: OptionPicks;
+  option: string | null;
+} {
+  const options = meta.options.filter(
+    (o) => o.kind === "choice" && SCHEMES.every((v) => o.values.includes(v)),
+  );
+  if (options.length > 1) {
+    // Which is the page's scheme is a guess: only a run asking for a scheme is refused.
+    if (schemeArg === undefined) {
+      return {
+        scheme: detectOsColorScheme(),
+        forced: undefined,
+        picks: raw,
+        option: null,
+      };
+    }
+    usage(
+      `${meta.title} declares ${options.length} options that each draw dark and light (${options
+        .map((o) => o.name)
+        .join(
+          ", ",
+        )}) — which one --color-scheme sets is ambiguous; pick them with --options and drop --color-scheme`,
+    );
+  }
+  const option = options[0]?.name ?? null;
+  const picked = option === null ? undefined : raw[option];
+  if (schemeArg !== undefined && picked !== undefined && picked !== schemeArg) {
+    usage(
+      `--color-scheme ${schemeArg} conflicts with --options ${option}=${picked}: the mock draws its scheme through its "${option}" option, so the two would measure the mock and the app in different schemes — drop one (--color-scheme alone sets ${option})`,
+    );
+  }
+  const forced = schemeArg ?? (isScheme(picked) ? picked : undefined);
+  const scheme = forced ?? detectOsColorScheme();
+  if (option === null || (picked !== undefined && !isScheme(picked))) {
+    return { scheme, forced, picks: raw, option };
+  }
+  return { scheme, forced, picks: { ...raw, [option]: scheme }, option };
+}
+
+const {
+  scheme: colorScheme,
+  forced: forcedScheme,
+  picks,
+  option: schemeOption,
+} = decideScheme(readPicks());
 
 type Scene = PrototypeMeta["scenes"][number];
 
@@ -352,7 +417,19 @@ console.log(
       : ""
   }`,
 );
-console.log(`color-scheme: ${colorScheme}`);
+console.log(
+  `color-scheme: ${colorScheme}${
+    forcedScheme === undefined
+      ? " (the host OS; the app on its own settings)"
+      : ""
+  }${
+    schemeOption === null
+      ? " — the mock through prefers-color-scheme"
+      : picks[schemeOption] === colorScheme
+        ? ` — the mock through its ${schemeOption} option (checked on its document)`
+        : ` — the mock on ${schemeOption}=${picks[schemeOption]}, not a scheme`
+  }`,
+);
 
 /** A verdict line, named by its state when the run opens several. */
 const tag = (st: RunState, text: string): string =>
