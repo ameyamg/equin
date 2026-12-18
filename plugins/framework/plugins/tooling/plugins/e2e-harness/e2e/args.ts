@@ -21,6 +21,10 @@
  * instead of silently getting the default.
  */
 
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { HOME_DIR } from "@plugins/infra/plugins/paths/plugins/data-root-layout/core";
+
 /**
  * The value the caller gave `--name`, in either spelling, or `undefined`.
  *
@@ -53,11 +57,32 @@ export function wasReadByScript(name: string): boolean {
   return readByScript.has(name);
 }
 
+/**
+ * `--out` is every e2e script's output path (a file prefix like
+ * `$EQUIN_SCRATCH/run/dark`, or a file): the scripts write `<out>-*.png`,
+ * `<out>-metrics.json`, … beside it. The directory it sits in is created the
+ * moment the script reads the flag, before any browser launches — a missing
+ * one used to surface as ENOENT on the first write, after the whole
+ * measurement had run (compare-diff). A leading `~` the shell left unexpanded
+ * (`--out=~/x` under zsh, a quoted `"~/x"`) is expanded first, so no literal
+ * `./~` directory is made. Only a value the caller gave: a script's own
+ * fallback is its business.
+ */
+const OUT_FLAG = "out";
+
 export function arg(name: string): string | undefined;
 export function arg(name: string, fallback: string): string;
 export function arg(name: string, fallback?: string): string | undefined {
   readByScript.add(name);
-  return harnessArg(name) ?? fallback;
+  const given = harnessArg(name);
+  if (name !== OUT_FLAG || given === undefined || given === "")
+    return given ?? fallback;
+  const out =
+    given === "~" || given.startsWith("~/")
+      ? join(HOME_DIR, given.slice(1))
+      : given;
+  mkdirSync(dirname(out), { recursive: true });
+  return out;
 }
 
 /** Numeric flag. A non-numeric value is a caller error, not a silent 0. */

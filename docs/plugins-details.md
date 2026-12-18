@@ -50152,6 +50152,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `code-explorer/file-resolve`
               - `debug/sentinel`
               - `framework/cli/start`
+              - `framework/tooling/e2e-harness`
               - `framework/tooling/guards`
               - `infra/file-watcher`
               - `infra/host-account`

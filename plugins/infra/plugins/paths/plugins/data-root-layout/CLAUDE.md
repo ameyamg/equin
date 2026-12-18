@@ -38,6 +38,7 @@
     - `code-explorer/file-resolve`
     - `debug/sentinel`
     - `framework/cli/start`
+    - `framework/tooling/e2e-harness`
     - `framework/tooling/guards`
     - `infra/file-watcher`
     - `infra/host-account`
