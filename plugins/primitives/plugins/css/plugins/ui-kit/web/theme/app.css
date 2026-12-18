@@ -312,6 +312,10 @@
     --color-cell-ink: var(--cell-ink);
     --color-search-fill: var(--search-fill);
     --color-search-icon-ink: var(--search-icon-ink);
+    --color-search-border: var(--search-border);
+    --color-search-ink: var(--search-ink);
+    --color-search-placeholder-ink: var(--search-placeholder-ink);
+    --color-toolbar-rule-ink: var(--toolbar-rule-ink);
     --color-group-chip-fill: var(--group-chip-fill);
     --color-group-pill-fill: var(--group-pill-fill);
     --color-list-time-ink: var(--list-time-ink);
@@ -866,6 +870,9 @@
 /* A DataView toolbar icon control's ink at rest (`toolbarControlInk`). */
 @utility text-toolbar-control { color: var(--toolbar-control-ink); } /* twmerge: standalone -- a resting ink read only on the toolbar's icon triggers, beside no other text colour class at rest */
 @utility gap-toolbar { gap: var(--toolbar-gap); } /* twmerge: extend gap */
+/* The rule under the pinned band (`toolbarRuleBottom`, 0 by default — no
+ * rule) in `toolbarRuleInk`. */
+@utility border-b-toolbar-rule { border-bottom: var(--toolbar-rule-bottom) solid var(--toolbar-rule-ink); } /* twmerge: standalone -- the band's one border, beside no other border class */
 @utility p-pill { padding: var(--pill-pad-y) var(--pill-pad-x); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; --part-out-edge-end: 0px; --part-owed-end: 0px; } /* twmerge: extend p */
 @utility gap-pill { gap: var(--pill-gap); } /* twmerge: extend gap */
 @utility h-pill-divider { height: var(--pill-divider-h); } /* twmerge: extend h */
@@ -877,6 +884,10 @@
  * `filled` field's `rounded-lg`, `size-3.5` glyph and `pl-xl`), and a view
  * chip's glyph and glyph↔name gap (`icon-auto`, `gap-control-sm`). */
 @utility rounded-search { border-radius: var(--search-radius); } /* twmerge: extend rounded */
+/* The well's height: `searchHeight`, unset = the `sm` control height the
+ * toolbar re-states from `toolbarControlH` (read here, below the toolbar, so
+ * the fallback is the toolbar's, never the root's). */
+@utility control-search { height: var(--search-height, var(--control-height-sm)); } /* twmerge: sg-control-height */
 @utility size-search-icon { width: var(--search-icon-size); height: var(--search-icon-size); } /* twmerge: sg-dv-size */
 @utility pl-search-text { padding-left: var(--search-text-start); --part-out-fill-start: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; } /* twmerge: extend pl */
 @utility size-view-chip-icon { width: var(--view-chip-icon-size); height: var(--view-chip-icon-size); } /* twmerge: sg-dv-size */
@@ -931,7 +942,7 @@
 /* Group headers: the row's gap and block padding, the room under the header,
  * between groups, the chevron, and the identity chip (size, corners, glyph). */
 @utility gap-group-header { gap: var(--group-header-gap); } /* twmerge: extend gap */
-@utility py-group-header { padding-block: var(--group-header-pad-y); } /* twmerge: extend py */
+@utility py-group-header { padding-block: var(--group-header-pad-top, var(--group-header-pad-y)) var(--group-header-pad-bottom, var(--group-header-pad-y)); } /* twmerge: extend py */
 @utility px-group-header { padding-inline: var(--group-header-pad-x); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; --part-out-edge-end: 0px; --part-owed-end: 0px; } /* twmerge: extend px */
 @utility mb-group-header { margin-bottom: var(--group-header-space-below); } /* twmerge: standalone -- the room under a group header; no margin class is ever set beside it. */
 @utility gap-group { gap: var(--group-gap); } /* twmerge: extend gap */

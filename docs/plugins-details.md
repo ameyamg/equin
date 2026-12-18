@@ -38598,7 +38598,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `formatterFor`
               - `prefsOf`
           - Cross-plugin:
-            - Imported by: 69 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
+            - Imported by: 70 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
               - `apps` ×28
               - `debug` ×9
               - `conversations` ×7
@@ -38606,11 +38606,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives` ×4
               - `tasks` ×3
               - `database` ×2
+              - `fields` ×2
               - `auth/privileged-access`
               - `backup`
               - `build`
               - `code-explorer/commit-detail`
-              - `fields/date/filter`
               - `integrations/google-maps/usage`
               - `page/inline-date`
               - `review`
@@ -38647,10 +38647,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses: `fields/server-capabilities.Fields`
           - Cross-plugin:
             - Imported by: `fields/server-capabilities-loader`
-        - **`table`** — Date field type: data-view table cell (read-only relative-time cell).
+        - **`table`** — Date field type: data-view table cell (read-only): a relative time by default, or — a field's `display` — the month and year (`month-year`: "Oct 2025") or the date (`date`).
           - Web:
             - Contributes: `DataViewSlots.Cell` "date" → `DateCell`
             - Uses:
+              - `fields/date/format.useDateFormatter`
               - `primitives/data-view.DataViewSlots`
               - `primitives/relative-time.RelativeTime`
         - **`text-cast`** — Date field type: server text→typed SQL cast capability — presents the raw TEXT storage column as ::timestamptz for server-delegated DataView filter/sort.
@@ -63533,9 +63534,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `RowIsland`
               - `SectionHeaderRow`
           - Cross-plugin:
-            - Uses tokens: 37 vars — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
+            - Uses tokens: 39 vars — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
               - `ui/tokens/type-scale` ×14
-              - `ui/tokens/data-view` ×7
+              - `ui/tokens/data-view` ×9
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/density` ×4
               - `ui/tokens/sidebar-metrics` ×4
@@ -64473,8 +64474,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 466 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `ui/tokens/data-view` ×115
+            - Uses tokens: 474 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `ui/tokens/data-view` ×123
               - `ui/tokens/density` ×108
               - `ui/tokens/color-palette` ×78
               - `ui/tokens/type-scale` ×56
@@ -65126,6 +65127,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ToolbarLine`
           - `treeAliases`
           - `UNGROUPED_FOLD_KEY`
+          - `UnknownCellDisplayError`
           - `useDataViewActiveState`
           - `useDataViewControls`
           - `useDataViewLiveRead`
@@ -65405,9 +65407,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `visibleSections`
           - `windowsSurface`
       - Cross-plugin:
-        - Uses tokens: 108 vars — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ui/tokens/data-view` ×58
-          - `ui/tokens/density` ×15
+        - Uses tokens: 115 vars — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ui/tokens/data-view` ×64
+          - `ui/tokens/density` ×16
           - `ui/tokens/color-palette` ×11
           - `ui/tokens/categorical` ×10
           - `ui/tokens/type-scale` ×6

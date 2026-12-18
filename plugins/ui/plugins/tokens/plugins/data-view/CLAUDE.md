@@ -53,7 +53,13 @@ consumer must account for that.
   (`p-pill`; 2xs), `pillGap` (`gap-pill`; on touch at least `--hit-min` less
   `toolbarControlH`, so neighbouring hit areas do not overlap), `pillDividerH` / `PadX`
   (`h-pill-divider`, `px-pill-divider`; 1.25rem / 2xs), `searchWidth` /
-  `searchWidthNarrow` (`w-search` 12rem, `w-search-narrow` unset = 8rem).
+  `searchWidthNarrow` (`w-search` 12rem, `w-search-narrow` unset = 8rem),
+  `toolbarRuleBottom` / `toolbarRuleInk` (`border-b-toolbar-rule` on the in-flow
+  pinned band — an overlay band draws none; 0px — no rule — / `--border`), `searchHeight`
+  (`control-search`; unset = the toolbar's `sm` control height),
+  `searchBorder` (`border-search-border`; transparent), `searchInk`
+  (`text-search-ink`; unset = inherited) and `searchPlaceholderInk`
+  (`placeholder:text-search-placeholder-ink`; faint).
 - **View chip policy** (enumerated, read by style queries): `viewChipIcon`
   always|never, `viewChipLabel` always|active, `viewAddSeparator` show|hide
   (hide), `narrowCreateLabel` show|hide (show).
@@ -69,7 +75,8 @@ consumer must account for that.
   `coverPrimarySize` (`size-cover-primary`; unset), `coverPrimaryInset` /
   `coverChipInset` (sm, read as vars).
 - **Groups**: `groupHeaderGap` (`gap-group-header`; sm), `groupHeaderPadY`
-  (`py-group-header`; `--pad-row-y`), `groupHeaderSpaceBelow`
+  (`py-group-header`; `--pad-row-y`; `groupHeaderPadTop` /
+  `groupHeaderPadBottom` set each side apart, unset = `groupHeaderPadY`), `groupHeaderSpaceBelow`
   (`mb-group-header`; 0), `groupGap` (`gap-group`; 0), `groupRuleStart` /
   `groupRuleEnd` (`mx-group-rule`; 0, the rule's own margins), `groupChevronSize`
   (`size-group-chevron`; 1.15em = `icon-auto`), `groupChipSize` /

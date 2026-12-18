@@ -8,6 +8,7 @@ import type {
 import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { optionKey } from "@plugins/fields/core";
+import { UnknownCellDisplayError } from "../cell-slot";
 import { EditableCell } from "./editable-cell";
 import { OptionGlyph } from "./quiet-option";
 import { useFieldCellContext } from "../internal/field-extents";
@@ -121,6 +122,11 @@ export function FieldCell({
     if (option) return <OptionGlyph option={option} label={option.label} />;
   }
   const values = visibleValues(presentation, field, field.values?.(row));
+  // A display names a form of the type's cell; beside a cell of the field's
+  // own it would never be drawn — refused, never silently dropped.
+  if (field.display !== undefined && field.cell !== undefined) {
+    throw new UnknownCellDisplayError(field, "own");
+  }
   const own = context === "token" ? (field.token ?? field.cell) : field.cell;
   const read = own
     ? own(row, cellContext)

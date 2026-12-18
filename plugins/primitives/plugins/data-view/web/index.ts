@@ -114,7 +114,11 @@ export type {
   DataViewControlsContextValue,
   DataViewSearchScope,
 } from "./components/controls/controls-context";
-export { useResolveCell, useIsChipField } from "./cell-slot";
+export {
+  useResolveCell,
+  useIsChipField,
+  UnknownCellDisplayError,
+} from "./cell-slot";
 export type { CellContributionMeta } from "./cell-slot";
 export { useResolveCellEditor } from "./cell-editor-slot";
 export { useResolveOperatorSet } from "./filter-slot";

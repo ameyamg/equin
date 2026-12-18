@@ -271,9 +271,9 @@ genuine transient-chrome list escapes with
     - `RowIsland`
     - `SectionHeaderRow`
 - Cross-plugin:
-  - Uses tokens: 37 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 39 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/type-scale` ×14
-    - `ui/tokens/data-view` ×7
+    - `ui/tokens/data-view` ×9
     - `ui/tokens/color-palette` ×6
     - `ui/tokens/density` ×4
     - `ui/tokens/sidebar-metrics` ×4

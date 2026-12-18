@@ -408,6 +408,15 @@ export const dataViewGroup = defineTokenGroup("data-view", {
   // The toolbar's search well (the `filled` field: `bg-muted`, the theme
   // radius, a faint 14px glyph, its text after `pl-xl`).
   searchFill: { default: "var(--muted)", label: "Search fill" },
+  // The well's hairline (none: `transparent`, the `filled` field's own; a
+  // mock's bordered search sets its line colour), the typed words' ink
+  // (unset: the text colour the field inherits) and the placeholder's.
+  searchBorder: { default: "transparent", label: "Search border" },
+  searchInk: { default: "initial", label: "Search text ink" },
+  searchPlaceholderInk: {
+    default: "var(--faint-foreground)",
+    label: "Search placeholder ink",
+  },
   searchIconInk: {
     default: "var(--faint-foreground)",
     label: "Search icon ink",
@@ -436,6 +445,11 @@ export const dataViewGroup = defineTokenGroup("data-view", {
   // space); unset = `toolbarPadY` each.
   toolbarPadTop: { default: "initial", label: "Toolbar padding top" },
   toolbarPadBottom: { default: "initial", label: "Toolbar padding bottom" },
+  // A rule under the band (a mock's sticky bar with a `--line` hairline under
+  // it): its width (none by default) and its ink. Drawn on the pinned band
+  // itself, across the surface's edge, so it stays under the bar as it sticks.
+  toolbarRuleBottom: { default: "0px", label: "Toolbar rule (bottom)" },
+  toolbarRuleInk: { default: "var(--border)", label: "Toolbar rule ink" },
   toolbarSpaceBelow: {
     default: "calc(var(--sticky-fade-tail) - var(--space-sm))",
     label: "Space below toolbar",
@@ -484,6 +498,9 @@ export const dataViewGroup = defineTokenGroup("data-view", {
   toolbarSliderWidth: { default: "6rem", label: "Toolbar slider width" },
   searchWidthNarrow: { default: "initial", label: "Search width (narrow)" },
   searchRadius: { default: "var(--radius)", label: "Search radius" },
+  // The well's height; unset = the toolbar's control height
+  // (`toolbarControlH`), as every other toolbar control.
+  searchHeight: { default: "initial", label: "Search height" },
   searchIconSize: {
     default: "calc(var(--spacing) * 3.5)",
     label: "Search icon size",
@@ -686,6 +703,13 @@ export const dataViewGroup = defineTokenGroup("data-view", {
   },
   // Its inline padding: the row's own (`p-row`), so the label lands on a
   // list row's text column; 0 puts it on the band's text edge, over a gallery's card edge.
+  // Its top and bottom block padding apart (a mock's header with more room
+  // above than under it); unset = `groupHeaderPadY` each.
+  groupHeaderPadTop: { default: "initial", label: "Group header padding top" },
+  groupHeaderPadBottom: {
+    default: "initial",
+    label: "Group header padding bottom",
+  },
   groupHeaderPadX: {
     default: "var(--pad-row-x)",
     label: "Group header inline padding",

@@ -101,6 +101,13 @@ export interface FieldPresentationSpec<V, Row> {
    * the view holds a number, or the cell is drawn outside a view.
    */
   extent?: true;
+  /**
+   * Which of its type's named display forms the type's cell draws (a date
+   * `"month-year"`: "Oct 2025"); absent ⇒ the type's default. Read only when
+   * no `cell` is given. A name the type's cell does not declare throws
+   * (data-view `FieldDef.display`).
+   */
+  display?: string;
   width?: string;
   align?: "start" | "end" | "center";
   /** `false`: no header text in a table (a glyph column) — the label still names it everywhere else. */

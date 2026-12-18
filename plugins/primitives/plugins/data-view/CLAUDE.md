@@ -539,6 +539,14 @@ field type (kind)  →  recipe rules  →  surface `place`  →  user's Property
   (`OptionGlyph`); `token` on a card's line; `cell` elsewhere.
 - **Alignment** defaults from the kind (`fieldAlign`: quantity / duration /
   ordinal / instant end). `align` is text alignment only.
+- **Display form** (`FieldDef.display`): which of its type's named forms
+  the type's cell draws (a date `"month-year"`: "Oct 2025", not "3d ago").
+  The type's cell lists the forms it draws (`DataViewSlots.Cell({ displays
+  })`), so data-view names none; a field naming one its cell does not list
+  throws `UnknownCellDisplayError` when drawn — so does one on a type with
+  no cell, or beside the field's own `cell`. A list sets it with the
+  field's presentation (`FieldPresentation.Register`, `fieldOverrides`),
+  never with a hand-written `cell`.
 - **Time ink** (`wearsTimeInk`): the `edge` and every `instant`, wherever it
   lands (a second instant trails), wear the faint `listTimeInk` — in the list,
   the table and the tree alike, so a row's times never read in two inks.
@@ -1515,6 +1523,12 @@ new plugin (`capsule-toolbar`, `floating-toolbar`).
 - **Narrow stage**: below `NARROW_BREAKPOINT` (760, measured, not `@container` — a
   size-contained band loses intrinsic width) the theme may narrow search / drop
   create words; no-op by default.
+- **A rule under the band** is the theme's `toolbarRuleBottom` /
+  `toolbarRuleInk` (none by default), drawn on the in-flow pinned band itself so
+  it stays under the bar while it sticks (an `overlay` arrangement's floating
+  band draws none: its pills float over the view); the search well's height, hairline
+  and inks are `searchHeight`, `searchBorder`, `searchInk`,
+  `searchPlaceholderInk` (data-view token group).
 - **Parts** (`dataPart`, core `DATA_VIEW_PARTS`): `dv.toolbar`, `dv.views-pill`,
   `dv.view-chip` / `dv.view-chip-active`, `dv.view-add`, `dv.quick-filters`,
   `dv.tools-pill`,
@@ -3593,6 +3607,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `ToolbarLine`
     - `treeAliases`
     - `UNGROUPED_FOLD_KEY`
+    - `UnknownCellDisplayError`
     - `useDataViewActiveState`
     - `useDataViewControls`
     - `useDataViewLiveRead`
@@ -3872,9 +3887,9 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `visibleSections`
     - `windowsSurface`
 - Cross-plugin:
-  - Uses tokens: 108 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/data-view` ×58
-    - `ui/tokens/density` ×15
+  - Uses tokens: 115 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/data-view` ×64
+    - `ui/tokens/density` ×16
     - `ui/tokens/color-palette` ×11
     - `ui/tokens/categorical` ×10
     - `ui/tokens/type-scale` ×6

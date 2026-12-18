@@ -107,7 +107,19 @@ A theme is one way to close a difference, never the whole job.
    - `type-scale`: `*Headline` for page titles, `lineHeightBase`
    - `chart`: the palette (`chart-1` … `chart-5`; `chart-1` is every
      one-series chart's colour — charts never follow the accent)
-   - `data-view`: `listTitle`, `listSlotGap`
+   - `data-view`: `listTitle`, `listSlotGap`; a mock's ruled toolbar
+     (`.dv-bar { border-bottom }`) is `toolbarRuleBottom` / `toolbarRuleInk`
+     (its padding `toolbarPadTop` / `toolbarPadBottom`, `toolbarGap`); its
+     search box `searchHeight`, `searchBorder` (a line colour; `transparent`
+     by default), `searchFill`, `searchRadius`, `searchWidth`, `searchInk`,
+     `searchPlaceholderInk`, `searchTextStart`; a group header's room above
+     and under it `groupHeaderPadTop` / `groupHeaderPadBottom` (a tag's
+     colour dot before the label comes from the tag's own colour)
+   - a date shown as "Oct 2025" (not "3d ago"): the field's `display:
+     "month-year"` in the list's `FieldPresentation.Register` (or
+     `fieldOverrides`), never a hand-written `cell` — each field type's
+     cell lists the display forms it draws (`DataViewSlots.Cell({ displays
+     })`; date: `month-year`, `date`)
    - `density`: every `md` row's `padRowX/Y`, `rowGap`, `coverThumbW/H`
      (a sub-theme around one list when only it is dense; a
      dense media row: thumbnail · title over subtitle · tags · date is

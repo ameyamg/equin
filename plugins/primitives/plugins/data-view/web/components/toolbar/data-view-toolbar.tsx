@@ -117,10 +117,12 @@ function bandStage({ width }: { width: number }): BandStage {
 
 /**
  * The toolbar's search well (the `filled` field), from the data-view token
- * group: its fill, corners and where its text starts (`searchFill`,
- * `searchRadius`, `searchTextStart`), and its glyph's size and ink
- * (`searchIconSize` / `searchIconInk`, on the field's leading pin — its first
- * child). Every default is the `filled` field's own look.
+ * group: its fill, hairline, height, corners and where its text starts
+ * (`searchFill`, `searchBorder`, `searchHeight`, `searchRadius`,
+ * `searchTextStart`), its words' and placeholder's inks (`searchInk`,
+ * `searchPlaceholderInk`), and its glyph's size and ink (`searchIconSize` /
+ * `searchIconInk`, on the field's leading pin — its first child). Every
+ * default is the `filled` field's own look.
  */
 const bandNarrowVar = defineScriptVar({
   name: "--dv-band-narrow",
@@ -147,7 +149,7 @@ const SEARCH_HINT_CLASS =
   "[@container_style(--search-shortcut-hint:hide)]:hidden";
 
 const SEARCH_WELL_CLASS =
-  "rounded-search bg-search-fill dark:bg-search-fill pl-search-text";
+  "control-search rounded-search border-search-border bg-search-fill dark:bg-search-fill pl-search-text text-search-ink placeholder:text-search-placeholder-ink";
 const SEARCH_GLYPH_CLASS =
   "[&>:first-child]:text-search-icon-ink [&>:first-child_svg]:size-search-icon";
 
@@ -691,7 +693,14 @@ export function DataViewToolbar({
           mask
           layer="nav"
           ref={bandRef}
-          className={cn(hoverRevealGroup, "part-at-edge-pad", bandAnchor)}
+          // The band's rule (`toolbarRuleBottom`, none by default) is on
+          // the pinned band itself: it spans the surface's edge with the
+          // mask and stays under the bar while it sticks.
+          className={cn(
+            hoverRevealGroup,
+            "part-at-edge-pad border-b-toolbar-rule",
+            bandAnchor,
+          )}
           {...dataPart("dv.toolbar")}
         >
           {bandRoom === undefined ? (

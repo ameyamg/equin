@@ -40,6 +40,34 @@ export interface CellContributionMeta {
    * not asking every consumer to re-declare what its type already said.
    */
   chip?: boolean;
+  /**
+   * The named display forms this READ cell draws besides its default — what
+   * a field may pick with `FieldDef.display` (the date cell: `month-year`,
+   * `date`). Declared per type by the cell's own plugin, so data-view names
+   * no form; a field naming one its type's cell does not list throws when
+   * drawn (`UnknownCellDisplayError`).
+   */
+  displays?: readonly string[];
+}
+
+/**
+ * A field asks its type's cell for a display form the cell does not declare,
+ * or names a display beside a `cell` of its own (which the display would
+ * never reach).
+ */
+export class UnknownCellDisplayError extends Error {
+  constructor(field: FieldDef<unknown>, declared: readonly string[] | "own") {
+    super(
+      declared === "own"
+        ? `Field "${field.id}" asks for display "${field.display}" and draws its own \`cell\` — a display is a form of its type's cell: one or the other.`
+        : `Field "${field.id}" asks for display "${field.display}", but its type's cell (${field.type ?? "text"}) draws ${
+            declared.length === 0
+              ? "no named display"
+              : `only ${declared.map((d) => `"${d}"`).join(", ")}`
+          }.`,
+    );
+    this.name = "UnknownCellDisplayError";
+  }
 }
 
 /**
@@ -88,6 +116,14 @@ export function useResolveCell(): (
   return useCallback(
     (field, value, row, values, presentation) => {
       const contribution = find(field);
+      // A display is a form of the TYPE's cell: a type with none (drawn as
+      // plain text) draws no named form either — refused, never ignored.
+      if (
+        field.display !== undefined &&
+        !(contribution?.displays ?? []).includes(field.display)
+      ) {
+        throw new UnknownCellDisplayError(field, contribution?.displays ?? []);
+      }
       if (!contribution) return undefined;
       return renderIsolated(Cell, contribution, {
         value,

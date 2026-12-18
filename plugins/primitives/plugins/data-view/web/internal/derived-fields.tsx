@@ -164,9 +164,10 @@ function presented(
   spec: FieldPresentationSpec<unknown, unknown> | undefined,
 ): Pick<
   FieldDef<unknown>,
-  "width" | "align" | "visible" | "groupable" | "header" | "icon"
+  "width" | "align" | "visible" | "groupable" | "header" | "icon" | "display"
 > {
   return {
+    ...(spec?.display !== undefined ? { display: spec.display } : {}),
     ...(spec?.header !== undefined ? { header: spec.header } : {}),
     ...(spec?.width !== undefined ? { width: spec.width } : {}),
     ...(spec?.align !== undefined ? { align: spec.align } : {}),

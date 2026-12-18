@@ -889,6 +889,14 @@ interface FieldDefBase<TRow> {
    */
   cell?: (row: TRow, context?: FieldCellContext) => ReactNode;
   /**
+   * Which of its type's named display forms the field's cell draws (a date
+   * as `"month-year"` — "Oct 2025" — instead of its default "3d ago"). The
+   * type's cell declares the forms it draws (`DataViewSlots.Cell({
+   * displays })`); a name it does not declare throws when the cell is drawn.
+   * Absent = the type's default form. Ignored where `cell` is the field's own.
+   */
+  display?: string;
+  /**
    * The renderer for the field drawn as a TOKEN — a gallery card's token line,
    * a compact meta run (`FieldCell context="token"`) — where a short form reads
    * better than the cell (`12×` beside a play-count bar). Resolution there:
@@ -2549,6 +2557,7 @@ export type FieldOverride<TRow> = Partial<
     | "section"
     | "icon"
     | "extent"
+    | "display"
   >
 > & {
   cell?(row: TRow, context?: FieldCellContext): ReactNode;
