@@ -1,0 +1,10 @@
+// @hash 6ec84829688d
+// The drop-rings exhibit (primitives/data-view exhibits: data-view/drop-rings).
+// Its one view is the surface's locked Lanes (list, grouped by lane) — defined
+// in code, so this row is only its placeholder.
+{
+  "views": [{ "id": "lanes", "name": "Lanes", "view": { "type": "list" } }],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

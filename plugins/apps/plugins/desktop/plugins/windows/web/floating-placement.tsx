@@ -477,41 +477,36 @@ function FloatingChrome({
 /**
  * The window's edge, drawn INSIDE the box on a layer of its own over the
  * window's content and titlebar: the mockup's 0.5px dark contrast line against
- * the wallpaper (an inset shadow, the outermost half pixel) with its inner
- * hairline just inside it (`outline 0.5px`), or the peeked window's 2px accent
- * ring. Inside, because a maximised
- * window fills the work area (a `0 0 0 2px` shadow ring was past the screen
- * edge); its own layer, because an outline on the window's box is painted
- * under its positioned children (the titlebar, the app's sidebar), which hid
- * the ring along those edges. Its corner follows the window's (square when
- * maximised).
+ * the wallpaper (the outermost half pixel) over its hairline just inside it,
+ * or the peeked window's 2px accent ring. Both are inset shadows, the contrast
+ * line listed first so it paints on top: an outline snaps to whole pixels (a
+ * 0.5px one is drawn 1px wide) and paints over every shadow, so a hairline
+ * outline covered the contrast line. Inside, because a maximised window fills
+ * the work area (a `0 0 0 2px` shadow ring was past the screen edge); its own
+ * layer, because an edge on the window's box is painted under its positioned
+ * children (the titlebar, the app's sidebar), which hid it along those edges.
+ * Its corner follows the window's (square when maximised).
  */
 function WindowEdge({ look }: { look: WindowEdgeLook }) {
   return <Layer layer="overlay" decorative style={WINDOW_EDGE[look]} />;
 }
 
-const EDGE_TRANSITION =
-  "outline-color 200ms ease, outline-width 200ms ease, outline-offset 200ms ease, box-shadow 200ms ease";
-/** The mockup's contrast line, as `rgba(0,0,0,α)` (its `--shadow-active` / `--shadow-idle` first layer). */
-const contrastLine = (alpha: number) =>
-  `inset 0 0 0 0.5px rgba(0,0,0,${alpha})`;
-const HAIRLINE = {
+/** The mockup's contrast line, as `rgba(0,0,0,α)` (its `--shadow-active` /
+ *  `--shadow-idle` first layer), over `inner` — every look has the same two
+ *  layers, so a change of look transitions. */
+const edgeStyle = (alpha: number, inner: string): CSSProperties => ({
   borderRadius: "inherit",
-  outline: "0.5px solid var(--border)",
-  outlineOffset: -1,
-  transition: EDGE_TRANSITION,
-} as const satisfies CSSProperties;
+  boxShadow: `inset 0 0 0 0.5px rgba(0,0,0,${alpha}), inset 0 0 0 ${inner}`,
+  transition: "box-shadow 200ms ease",
+});
 const WINDOW_EDGE: Record<WindowEdgeLook, CSSProperties> = {
-  focused: { ...HAIRLINE, boxShadow: contrastLine(0.7) },
-  unfocused: { ...HAIRLINE, boxShadow: contrastLine(0.6) },
-  flush: { ...HAIRLINE, outlineOffset: -0.5, boxShadow: "none" },
-  peek: {
-    borderRadius: "inherit",
-    outline: "2px solid var(--primary)",
-    outlineOffset: -2,
-    boxShadow: contrastLine(0.7),
-    transition: EDGE_TRANSITION,
-  },
+  focused: edgeStyle(0.7, "1px var(--border)"),
+  unfocused: edgeStyle(0.6, "1px var(--border)"),
+  // Edge to edge: no wallpaper beside it, so no contrast line.
+  flush: edgeStyle(0, "0.5px var(--border)"),
+  // The contrast line over the accent ring, as the mockup's peek shadow
+  // (`--shadow-active`, then `0 0 0 2px` accent) painted them.
+  peek: edgeStyle(0.7, "2px var(--primary)"),
 };
 
 /**

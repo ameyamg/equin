@@ -47,10 +47,17 @@
    shaky, the accent once cleared after a miss. Centred: a cleared segment is a 22px button around
    its bar, a pending one the bare 6px bar, and both must share one midline.
    A past card's bar sits in two halos (css/halo, 2px each: the gap, then the
-   ring the looked-at one wears), so every bar keeps 4px of room on each side
-   — the segments touch, and a pending bar keeps the same 4px in its slot, so all
-   bars are one width and stand 8px apart. */
-.fc-segs { flex: 1; display: flex; align-items: center; }
+   ring the looked-at one wears), so every bar keeps 4px of room on each side,
+   and a pending bar keeps the same 4px in its slot, so all bars are one width.
+   Only one segment is ringed at a time, so neighbouring slots share their
+   room: each overlaps the next by 3px (and the row pads 1.5px so the end
+   slots stay inside it), and bars stand 5px apart — the old visual rhythm
+   (4px), not 8px, which turned a long round on a phone into a row of dots —
+   while the one ring (4px past its bar) still ends 1px short of the next bar.
+   The later slot paints over the overlap, so it takes a press there: the
+   boundary between two segments sits 1.5px left of the gap's middle. */
+.fc-segs { flex: 1; display: flex; align-items: center; padding-inline: 1.5px; }
+.fc-segs > .fc-seg, .fc-segs > .fc-seg-pending { margin-inline: -1.5px; }
 .fc-segs i { flex: 1; height: 6px; border-radius: 99px; background: var(--muted); transition: background-color 0.3s; }
 .fc-seg-pending { flex: 1; display: flex; }
 .fc-seg-pending i { margin-inline: 4px; }

@@ -66,13 +66,18 @@ export function RunStrip({
             // bar is 1–12px wide, with no inside to ring. Every bar holds
             // the same room, so opening another run moves nothing and the
             // focused bar is not remounted; the room is the bars' spacing.
-            // The column is the bar's height plus that room, the strip's at
-            // most, so the rings stand on the baseline.
+            // The column is the bar's height plus that room — the bar's
+            // share of what the strip leaves after the room, so the longest
+            // run alone fills it. A Stack, so the halo filling it is a flex
+            // item: in a block column the inline-level halo sat on a text
+            // line's baseline, and a column shorter than a line drew its bar
+            // below the strip.
             return (
-              <div
+              <Stack
+                gap="none"
                 key={r.key}
                 style={{
-                  height: `min(100%, calc(${height}% + ${2 * RING_ROOM}px))`,
+                  height: `calc((100% - ${2 * RING_ROOM}px) * ${height / 100} + ${2 * RING_ROOM}px)`,
                 }}
                 className={cn(growClass(), "min-w-1.75 max-w-4.5")}
               >
@@ -107,7 +112,7 @@ export function RunStrip({
                     />
                   </Halo>
                 </Halo>
-              </div>
+              </Stack>
             );
           })}
         </div>

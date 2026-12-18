@@ -24,4 +24,11 @@ export default [
     widths: [960],
     load: () => import("./internal/list-dense-media"),
   }),
+  appExhibit({
+    id: "data-view/drop-rings",
+    label:
+      "Drop rings: a folder row, a section's empty space, a section header and an empty section's band",
+    widths: [520],
+    load: () => import("./internal/drop-rings"),
+  }),
 ];
