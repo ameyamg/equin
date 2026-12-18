@@ -41,6 +41,7 @@ import { gitPushGuard } from "../core/guards/git-push";
 import { gitResetMainGuard } from "../core/guards/git-reset-main";
 import { gitStashGuard } from "../core/guards/git-stash";
 import { macosAutomationGuard } from "../core/guards/macos-automation";
+import { speakersGuard } from "../core/guards/speakers";
 import { mainWritesGuard } from "../core/guards/main-writes";
 import { migrationsGuard } from "../core/guards/migrations";
 import { postgresGuard } from "../core/guards/postgres";
@@ -108,6 +109,7 @@ const PURE_GUARDS: Guard<unknown>[] = [
   mainWritesGuard,
   postgresGuard,
   macosAutomationGuard,
+  speakersGuard,
   backgroundOpsGuard,
   sharedTmpGuard,
   dataRootWritesGuard,

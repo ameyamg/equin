@@ -17,6 +17,8 @@ const guard: Guard = {
         "You are using Claude-in-Chrome: the user's own Chrome, on their screen, with their real accounts. Default to the equin agent browser instead — the `mcp__equin__browser_*` tools (load them with ToolSearch): a headless tab of your own that stays open across calls; a route (`/agents/…`) opens your own build, an absolute URL any site.",
         "",
         "Use Claude-in-Chrome only when the task needs THAT browser: the user's sign-ins, a state they have open, a demo they are watching, or the user asked for it. Otherwise switch to `browser_*` now. (Told once per session.)",
+        "",
+        "Never test sound there (voice mode, a video, anything that plays): that Chrome plays on the user's real speakers. The agent browser and the e2e harness never open the audio device; the page's audio clock still runs.",
       ].join("\n"),
     ),
 };

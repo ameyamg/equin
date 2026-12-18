@@ -17,6 +17,7 @@ export type {
   BarePersistentChromiumLaunchOptions,
 } from "./internal/bare-persistent";
 export type {
+  ChromiumAudio,
   ChromiumLaunchOptions,
   ChromiumSignalOwner,
   PersistentChromiumLaunchOptions,

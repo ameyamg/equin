@@ -255,6 +255,9 @@ async function launch(): Promise<Browser> {
     );
   }
   const launched = await launchChromium(installed.ready, {
+    // No `audio`: an agent's pages play into a fake output, never the
+    // machine's speakers (`launchChromium`'s audioArgs) — voice mode tested
+    // here is asserted from its samples.
     // host.ts's own signal handler closes every session, then exits.
     signals: "process",
     timeout: BOUND_MS,

@@ -394,6 +394,7 @@ async function runBrowser<T>(
       signals: "playwright",
       headless: display.headless,
       args: display.args,
+      audio: display.audio,
     });
   } catch (err) {
     throw launchFailure(err, installed);

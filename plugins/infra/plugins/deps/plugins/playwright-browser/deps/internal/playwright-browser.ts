@@ -360,6 +360,40 @@ function signalHandling(
   };
 }
 
+/**
+ * Where a launched browser's sound goes: nowhere unless the launch says
+ * `audio: "speakers"` — see {@link audioArgs}.
+ */
+export type ChromiumAudio = "none" | "speakers";
+
+/**
+ * The switch that keeps a launched browser off the machine's audio device,
+ * unless the launch asked for it.
+ *
+ * Every Chromium launched here is driven by code — an agent's e2e run, the
+ * agent browser, a fetch, a thumbnail — on the machine its user is working
+ * at, and none of them is listened to: a page that plays (voice mode
+ * speaking, a video) played on the user's real speakers. Playwright's own
+ * `--mute-audio` is no answer: it covers only its headless launches, as a
+ * DEFAULT argument (`--headed`, or an `ignoreDefaultArgs` dropping it, played
+ * out loud — an agent's echo spike did exactly that, 2026-12-18,
+ * task-1797550396-fgrnr9), and even muted, Chromium still opens an output
+ * stream on the device and feeds it zeros (seen in CoreAudio's
+ * `kAudioProcessPropertyIsRunningOutput` for every launch mode).
+ * `--disable-audio-output` makes Chromium's audio manager use a fake output:
+ * no stream is ever opened on a device. Passed as an explicit argument, no
+ * `ignoreDefaultArgs` drops it.
+ *
+ * The page still plays: the fake output pulls the audio at real time, so the
+ * Web Audio clock runs, playback events fire, and a test asserts on the
+ * samples it played (the frames a socket carried, an AnalyserNode) — never on
+ * the speakers. `"speakers"` is for a browser a person watches (`--watch`,
+ * which refuses a shell without a terminal, so an agent never gets one).
+ */
+function audioArgs(audio: ChromiumAudio | undefined): string[] {
+  return audio === "speakers" ? [] : ["--disable-audio-output"];
+}
+
 /** `chromium.launch` options, minus the two that pick the binary: the install does. */
 export type ChromiumLaunchOptions = Omit<
   LaunchOptions,
@@ -367,6 +401,8 @@ export type ChromiumLaunchOptions = Omit<
 > & {
   /** Who closes the browser on a stop signal — see {@link ChromiumSignalOwner}. */
   signals: ChromiumSignalOwner;
+  /** No audio device unless `"speakers"` — see {@link audioArgs}. */
+  audio?: ChromiumAudio;
 };
 
 /**
@@ -415,7 +451,7 @@ export async function launchChromium(
       `${ready.dep.id} is no longer intact (${read.reason}) — reinstall it: ./equin deps install ${ready.dep.id}`,
     );
   }
-  const { signals, ...launch } = opts;
+  const { signals, audio, ...launch } = opts;
   const headless = launch.headless ?? true;
   const { chromium } = await import("playwright");
   return chromium.launch({
@@ -423,7 +459,11 @@ export async function launchChromium(
     ...signalHandling(signals),
     // The headed binary draws on the GPU already, headless (Chrome's own
     // `--headless=new` in `args`) or not.
-    args: [...(launch.args ?? []), ...(headless ? HEADLESS_GPU_ARGS : [])],
+    args: [
+      ...(launch.args ?? []),
+      ...(headless ? HEADLESS_GPU_ARGS : []),
+      ...audioArgs(audio),
+    ],
     headless,
     executablePath: headless
       ? read.executables.headlessShell
@@ -438,6 +478,8 @@ export type PersistentChromiumLaunchOptions = Omit<
 > & {
   /** Who closes the browser on a stop signal — see {@link ChromiumSignalOwner}. */
   signals: ChromiumSignalOwner;
+  /** No audio device unless `"speakers"` — see {@link audioArgs}. */
+  audio?: ChromiumAudio;
   /**
    * Launch a binary DERIVED from the installed one rather than the installed
    * one itself — e.g. a copy of the headed app bundle re-flagged for the OS.
@@ -473,7 +515,7 @@ export async function launchPersistentChromium(
       `${ready.dep.id} is no longer intact (${read.reason}) — reinstall it: ./equin deps install ${ready.dep.id}`,
     );
   }
-  const { derive, signals, startupWindow = true, ...launchOpts } = opts;
+  const { derive, signals, audio, startupWindow = true, ...launchOpts } = opts;
   const headless = launchOpts.headless ?? true;
   const installed = headless
     ? read.executables.headlessShell
@@ -483,7 +525,11 @@ export async function launchPersistentChromium(
   const options = {
     ...launchOpts,
     ...signalHandling(signals),
-    args: [...(launchOpts.args ?? []), ...(headless ? HEADLESS_GPU_ARGS : [])],
+    args: [
+      ...(launchOpts.args ?? []),
+      ...(headless ? HEADLESS_GPU_ARGS : []),
+      ...audioArgs(audio),
+    ],
     headless,
     executablePath,
   };

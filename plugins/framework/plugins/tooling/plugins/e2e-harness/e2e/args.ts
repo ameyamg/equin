@@ -132,15 +132,17 @@ export function browserDisplay(): BrowserDisplay {
 export function displayLaunchOptions(display: BrowserDisplay): {
   headless: boolean;
   args: string[];
+  audio: "none" | "speakers";
 } {
   switch (display) {
     case "headless-shell":
-      return { headless: true, args: [] };
+      return { headless: true, args: [], audio: "none" };
     case "chrome":
       // Playwright passes no --headless for `headless: false`; this one makes
       // the headed binary run windowless.
-      return { headless: false, args: ["--headless=new"] };
+      return { headless: false, args: ["--headless=new"], audio: "none" };
     case "window":
-      return { headless: false, args: [] };
+      // A person at a terminal watches (and listens to) the run.
+      return { headless: false, args: [], audio: "speakers" };
   }
 }

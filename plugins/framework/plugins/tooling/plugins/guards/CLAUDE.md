@@ -276,6 +276,14 @@ entries (`zz-probe/`, `tcc-spike/`, `cache/gw-spike/`, `state/config-archive/`, 
   runtime (`o=osa; ${o}script`). Its job is to stop accidents, not a determined
   agent. Scratch agents run it too: every launch carries the agent policy.
 
+- **`speakers` matches command names only**, as `macos-automation` does:
+  it refuses `afplay`, `say` without an output file, `ffplay`, sox's `play`,
+  `mpv`, … and `open <audio file>` — every one plays on the user's real
+  speakers, which an agent cannot hear (voice-mode agents played generated
+  speech through them, task-1797550396-fgrnr9). A player spawned from a
+  script is outside what a hook sees; browsers are muted where they launch
+  (`infra/deps/playwright-browser`).
+
 ## A block is a claim about the world, so check it
 
 `poll-loop` blocks on the grounds that *something else will wake you* — true

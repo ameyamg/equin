@@ -359,6 +359,25 @@ browser-extension probes read the same two:
   agent's `--headed` runs used to put Chrome windows on the user's desktop
   while they worked (task-1796146195-z2eg2k).
 
+## No sound on the user's speakers
+
+No browser a run launches touches the audio device (`launchChromium` /
+`launchPersistentChromium` pass `--disable-audio-output` as an explicit
+argument, so neither `--headed` nor an `ignoreDefaultArgs` brings the sound
+back). Only `--watch` — a person at a terminal — gets the speakers
+(`displayLaunchOptions(...).audio`). Before, Playwright's own `--mute-audio`
+covered the headless shell only, and even muted, Chromium kept an output
+stream open on the device: a `--headed` run, or a hand-rolled launch dropping
+the default argument, played voice mode on the user's speakers while agents
+tested it (task-1797550396-fgrnr9).
+
+The page still plays: Chromium renders the audio into a fake output,
+so the Web Audio clock runs and playback events fire. Test audio from its
+samples — the frames the page received (voice mode's `scripted-reply.ts`
+asserts on the speak socket's frames and the player's state), an
+AnalyserNode, a WAV written to `$EQUIN_SCRATCH` — never by playing it. The
+shell half is the `speakers` guard (`afplay`, `say` without `-o`, `ffplay`, …).
+
 ## `--attach`: run inside the agent's browser session
 
 `--attach <ticket>` (the ticket from the `browser_attach` MCP tool) makes

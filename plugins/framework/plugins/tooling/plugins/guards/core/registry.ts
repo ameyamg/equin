@@ -17,6 +17,7 @@ import { noMemoryGuard } from "./guards/no-memory";
 import { packageJsonHint } from "./guards/package-json-hint";
 import { migrationsGuard } from "./guards/migrations";
 import { macosAutomationGuard } from "./guards/macos-automation";
+import { speakersGuard } from "./guards/speakers";
 import { pipefailGuard } from "./guards/pipefail";
 import { pollLoopGuard } from "./guards/poll-loop";
 import { postgresGuard } from "./guards/postgres";
@@ -47,6 +48,7 @@ export const GUARDS: Guard<any>[] = [
   mainWritesGuard,
   postgresGuard,
   macosAutomationGuard,
+  speakersGuard,
   bareTscGuard,
   backgroundOpsGuard,
   pollLoopGuard,

@@ -49,6 +49,17 @@ const headed = await launchChromium(ready, { headless: false });  // headed bina
   instead of SwiftShader and none — no window, and no option to turn it off,
   so no run renders or measures on software by forgetting one. Linux gets no
   switch (unmeasured; a server image is where it could fail at launch).
+- **No audio device, unless asked.** Every `launchChromium` /
+  `launchPersistentChromium` passes `--disable-audio-output` as an explicit
+  argument (`audioArgs`): Chromium's audio goes to a fake output, so no
+  browser code drives plays on the speakers of the person working at the
+  machine. Playwright's `--mute-audio` was not enough — a default argument
+  of its headless launches only (`ignoreDefaultArgs` drops it), and even
+  muted, Chromium keeps an output stream open on the device, feeding it
+  zeros. The page's audio still renders at real time: the Web Audio clock
+  runs and a test asserts on samples. `audio: "speakers"` is for a browser a person
+  watches (the e2e harness's `--watch`). `launchBarePersistentChromium` (the
+  Browser app, the user's own browsing) is not covered: it plays.
 - `core/` holds the record (`BROWSER_EXECUTABLES_FILE`, its schema) and its
   reader — `readBrowserExecutables(envDir)` (async: the kind's `isIntact` and
   launchers, on a backend's thread) and `readBrowserExecutablesSync(envDir)`
@@ -117,6 +128,7 @@ const headed = await launchChromium(ready, { headless: false });  // headed bina
   - Exports (types):
     - `BareChromium`
     - `BarePersistentChromiumLaunchOptions`
+    - `ChromiumAudio`
     - `ChromiumLaunchOptions`
     - `ChromiumSignalOwner`
     - `PersistentChromiumLaunchOptions`

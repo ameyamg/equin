@@ -46122,6 +46122,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `BareChromium`
               - `BarePersistentChromiumLaunchOptions`
+              - `ChromiumAudio`
               - `ChromiumLaunchOptions`
               - `ChromiumSignalOwner`
               - `PersistentChromiumLaunchOptions`
