@@ -6,6 +6,7 @@ export {
   type HaloChildRadius,
   type HaloOptions,
   type HaloProps,
+  type HaloRing,
   type HaloShape,
   type HaloSpread,
 } from "./internal/halo";

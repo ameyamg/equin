@@ -33,6 +33,12 @@ Props:
 - `ringClassName` — the ring's colour, a `ClassName` (`cn("…")`): `outline-<colour>` with its state
   variants and a transition or animation of the colour or opacity. Nothing
   else: the geometry is the primitive's.
+- `ringColor` — a colour that is data, not a theme token (a track's colour
+  the user picked): any CSS colour, set on the ring as is (`color-mix(in
+  oklab, ${color} 20%, transparent)`). One of `ringClassName` / `ringColor`
+  is required; given both, `ringColor` is the colour (no state variant can
+  change it — pass the colour of the state the child is in) and the class may
+  still carry its transition.
 - `pulse` — the ring grows from the child's edge out to `spread` and fades,
   looping; at rest at its full spread under reduced motion.
 - `childRadius` — the child's own radius step (`sm` … `4xl`), when it has
@@ -132,6 +138,7 @@ A ring is one of three shapes ([`ui-kit` CLAUDE.md](../ui-kit/CLAUDE.md),
     - `HaloChildRadius`
     - `HaloOptions`
     - `HaloProps`
+    - `HaloRing`
     - `HaloShape`
     - `HaloSpread`
   - Exports (values):
@@ -139,6 +146,11 @@ A ring is one of three shapes ([`ui-kit` CLAUDE.md](../ui-kit/CLAUDE.md),
     - `haloElement`
 - Cross-plugin:
   - Imported by:
+    - `apps/sonata/chord-chart`
+    - `apps/sonata/progress/scrubber`
+    - `apps/sonata/rich/rhythm-controls`
+    - `apps/sonata/track-mixer`
+    - `apps/sonata/transport-bar`
     - `apps/website/landing/layers`
     - `apps/website/live-demo`
     - `apps/website/pages/apps`

@@ -10,7 +10,7 @@
     - `SonataPlayer.Display` "Chord grid" → `ChordChart`
     - `ConfigV2.WebRegister` "config"
     - `Sonata.ViewOption` "chord-chart-lyrics"
-  - Uses: 26 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/sonata/rich/chord-label` ×3
     - `apps/sonata/session` ×3
     - `apps/sonata/lyric-line` ×2
@@ -23,9 +23,11 @@
     - `network/live/live-state.ResourceErrorInline`
     - `primitives/css/center.Center`
     - `primitives/css/column.Column`
+    - `primitives/css/halo.Halo`
     - `primitives/css/placeholder.Placeholder`
     - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/text.Text`
+    - `primitives/css/ui-kit.cn`
     - `primitives/dom/scroll-reveal.revealElement`
     - `primitives/loading.Loading`
 - Server:

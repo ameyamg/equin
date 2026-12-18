@@ -107,7 +107,7 @@ plus a per-song reset.
   - Contributes:
     - `SonataDocument.SongSetting` "track-view-sync" → `TrackViewObserver`
     - `Sonata.Section` "Tracks" → `TrackMixerPanel`
-  - Uses: 42 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 43 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/sonata/document` ×8
     - `primitives/css/text` ×3
     - `network/live/live-state` ×2
@@ -124,6 +124,7 @@ plus a per-song reset.
     - `network/live.useLive`
     - `primitives/css/color-picker.SwatchGrid`
     - `primitives/css/fill.Fill`
+    - `primitives/css/halo.Halo`
     - `primitives/css/line.Line`
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/row.Row`

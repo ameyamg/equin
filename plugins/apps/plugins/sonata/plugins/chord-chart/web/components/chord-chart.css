@@ -104,19 +104,26 @@
 }
 
 /* The beat line: where the playhead is in the active bar, from the
- * `--chord-chart-progress` the display writes on every cursor move. */
+ * `--chord-chart-progress` the display writes on every cursor move. It is a
+ * 2px line in a 1px halo (css/halo) — its contrast edge over the chords — so
+ * the halo is what is placed: 1px further out on every side than the line
+ * was, centred on the same x, its corners the line's 2px plus the 1px. */
 .chord-chart-beatline {
   position: absolute;
-  top: -2px;
-  bottom: -2px;
+  top: -3px;
+  bottom: -3px;
   left: calc(100% * var(--chord-chart-progress, 0));
+  margin-left: -2px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.chord-chart-beatline-line {
   width: 2px;
-  margin-left: -1px;
   border-radius: 2px;
   background: var(--foreground);
-  /* outside-ring: the 2px playhead line has no inside to ring; the hairline is its contrast edge over the chords. */
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--background) 60%, transparent);
-  pointer-events: none;
+}
+.chord-chart-beatline-ring {
+  outline-color: color-mix(in srgb, var(--background) 60%, transparent);
 }
 
 /* A dot per beat, under the chords. */

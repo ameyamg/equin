@@ -18,6 +18,7 @@ import { InlinePopover } from "@plugins/primitives/plugins/overlay/plugins/popov
 import { Slider } from "@plugins/primitives/plugins/css/plugins/slider/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
 import {
@@ -69,9 +70,10 @@ interface InstrumentOption {
 
 /**
  * Round swatch that opens a categorical palette picker for one track. A soft
- * halo of its own colour rings it, so the swatch reads as the track's colour
- * rather than a dot on the surface. The colour is track data (an explicit hex
- * from the palette or the user's pick), not a theme token — hence inline.
+ * halo of its own colour rings it (a `<Halo>`, its room the button's own), so
+ * the swatch reads as the track's colour rather than a dot on the surface. The
+ * colour is track data (an explicit hex from the palette or the user's pick),
+ * not a theme token — hence inline.
  */
 function ColorSwatch({
   songId,
@@ -96,20 +98,28 @@ function ColorSwatch({
       width="content"
       layout="picker"
       trigger={
+        // The button is the halo's box (the dot plus its 3px ring), so the
+        // whole ringed swatch is the target and scales as one.
         <button
           type="button"
           aria-label="Track color"
           className={cn(
-            "size-3.5 rounded-full transition-transform hover:scale-110",
+            "rounded-full transition-transform hover:scale-110",
             rigidClass(),
             dimmed && "opacity-50",
           )}
-          style={{
-            background: accidental(color),
-            // eslint-disable-next-line ui-kit/no-outside-ring -- a track's colour dot halo (3px): the section panel's 16px inset holds it; nothing clips it (measured in the app)
-            boxShadow: `0 0 0 3px color-mix(in oklab, ${accidental(color)} 20%, transparent)`,
-          }}
-        />
+        >
+          <Halo
+            className="block"
+            spread={3}
+            ringColor={`color-mix(in oklab, ${accidental(color)} 20%, transparent)`}
+          >
+            <span
+              className="block size-3.5 rounded-full"
+              style={{ background: accidental(color) }}
+            />
+          </Halo>
+        </button>
       }
     >
       <SwatchGrid

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
 import {
   useCursorApi,
@@ -473,7 +475,16 @@ function BarCell({
             );
           })
         )}
-        {active && <span className="chord-chart-beatline" aria-hidden />}
+        {active && (
+          <Halo
+            spread={1}
+            shape="square"
+            className="chord-chart-beatline"
+            ringClassName={cn("chord-chart-beatline-ring")}
+          >
+            <span className="chord-chart-beatline-line" aria-hidden />
+          </Halo>
+        )}
       </div>
       <div className="chord-chart-beats" aria-hidden>
         {Array.from({ length: beats }, (_, k) => (

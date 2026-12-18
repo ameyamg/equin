@@ -25,6 +25,7 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Grid } from "@plugins/primitives/plugins/css/plugins/grid/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import {
   Inset,
@@ -278,9 +279,9 @@ export function HandBlock({
 
 /**
  * The hand's colour chip — its track's colour, with a soft halo of itself like
- * the mixer's swatch — that turns the hand on and off. Off, it is a hollow ring
- * of the same colour. The colour is track data (the user's pick), not a theme
- * token — hence inline.
+ * the mixer's swatch (a `<Halo>`) — that turns the hand on and off. Off, it is
+ * a hollow ring of the same colour. The colour is track data (the user's
+ * pick), not a theme token — hence inline.
  */
 function HandChip({
   color,
@@ -302,19 +303,31 @@ function HandChip({
         aria-pressed={enabled}
         onClick={onToggle}
         className={cn(
-          "size-3.5 rounded-full transition-transform hover:scale-110",
+          "rounded-full transition-transform hover:scale-110",
           rigidClass(),
         )}
-        style={
-          enabled
-            ? {
-                background: color,
-                // eslint-disable-next-line ui-kit/no-outside-ring -- a hand's colour chip halo (3px): the section panel's 16px inset holds it; nothing clips it (measured in the app)
-                boxShadow: `0 0 0 3px color-mix(in oklab, ${color} 20%, transparent)`,
-              }
-            : { boxShadow: `inset 0 0 0 1.5px ${color}` }
-        }
-      />
+      >
+        {/* The button is the halo's box (the chip plus its 3px ring), held
+            whether the hand is on or off so the chip never moves. */}
+        <Halo
+          className="block"
+          spread={3}
+          ringColor={
+            enabled
+              ? `color-mix(in oklab, ${color} 20%, transparent)`
+              : "transparent"
+          }
+        >
+          <span
+            className="block size-3.5 rounded-full"
+            style={
+              enabled
+                ? { background: color }
+                : { boxShadow: `inset 0 0 0 1.5px ${color}` }
+            }
+          />
+        </Halo>
+      </button>
     </WithTooltip>
   );
 }

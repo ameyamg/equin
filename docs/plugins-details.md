@@ -15228,7 +15228,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SonataPlayer.Display` "Chord grid" → `ChordChart`
               - `ConfigV2.WebRegister` "config"
               - `Sonata.ViewOption` "chord-chart-lyrics"
-            - Uses: 26 symbols — full list in [`plugins/apps/plugins/sonata/plugins/chord-chart/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/chord-chart/REFERENCE.md)
+            - Uses: 28 symbols — full list in [`plugins/apps/plugins/sonata/plugins/chord-chart/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/chord-chart/REFERENCE.md)
               - `apps/sonata/rich/chord-label` ×3
               - `apps/sonata/session` ×3
               - `apps/sonata/lyric-line` ×2
@@ -15241,9 +15241,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live/live-state.ResourceErrorInline`
               - `primitives/css/center.Center`
               - `primitives/css/column.Column`
+              - `primitives/css/halo.Halo`
               - `primitives/css/placeholder.Placeholder`
               - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/text.Text`
+              - `primitives/css/ui-kit.cn`
               - `primitives/dom/scroll-reveal.revealElement`
               - `primitives/loading.Loading`
           - Server:
@@ -16099,10 +16101,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/density --space-md`
               - `ui/tokens/density --space-sm`
               - `ui/tokens/density --space-xl`
-              - `ui/tokens/density --space-xs`
             - Imported by:
               - `apps/sonata/background-music`
               - `apps/sonata/chord-chart`
@@ -16390,7 +16390,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `SonataProgress.Describe` ← `apps.sonata.progress.keys`
                   - `SonataProgress.Describe` ← `apps.sonata.progress.sections`
                 - Contributes: `SonataPlayer.Transport` "progress-bar" → `ProgressBar`
-                - Uses: 23 symbols — full list in [`plugins/apps/plugins/sonata/plugins/progress/plugins/scrubber/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/progress/plugins/scrubber/REFERENCE.md)
+                - Uses: 24 symbols — full list in [`plugins/apps/plugins/sonata/plugins/progress/plugins/scrubber/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/progress/plugins/scrubber/REFERENCE.md)
                   - `primitives/css/coords` ×4
                   - `primitives/slot-render` ×3
                   - `apps/sonata/session` ×2
@@ -16398,6 +16398,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/sonata/player.SonataPlayer`
                   - `primitives/css/clip.Clip`
                   - `primitives/css/fill.fillClasses`
+                  - `primitives/css/halo.Halo`
                   - `primitives/css/layer.Layer`
                   - `primitives/css/line.Line`
                   - `primitives/css/rigid.rigidClass`
@@ -16845,7 +16846,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ConfigV2.WebRegister` "groove-presets"
                   - `SonataDocument.SongSetting` "rhythm-sync" → `RhythmObserver`
                   - `Library.SongLink` "groove"
-                - Uses: 62 symbols — full list in [`plugins/apps/plugins/sonata/plugins/rich/plugins/rhythm-controls/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/rich/plugins/rhythm-controls/REFERENCE.md)
+                - Uses: 63 symbols — full list in [`plugins/apps/plugins/sonata/plugins/rich/plugins/rhythm-controls/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/rich/plugins/rhythm-controls/REFERENCE.md)
                   - `apps/sonata/document` ×13
                   - `primitives/css/ui-kit` ×10
                   - `network/live/live-state` ×6
@@ -16863,6 +16864,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/center.Center`
                   - `primitives/css/fill.Fill`
                   - `primitives/css/grid.Grid`
+                  - `primitives/css/halo.Halo`
                   - `primitives/css/line.Line`
                   - `primitives/css/rigid.rigidClass`
                   - `primitives/css/switch.Switch`
@@ -17891,7 +17893,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `SonataDocument.SongSetting` "track-view-sync" → `TrackViewObserver`
               - `Sonata.Section` "Tracks" → `TrackMixerPanel`
-            - Uses: 42 symbols — full list in [`plugins/apps/plugins/sonata/plugins/track-mixer/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/track-mixer/REFERENCE.md)
+            - Uses: 43 symbols — full list in [`plugins/apps/plugins/sonata/plugins/track-mixer/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/track-mixer/REFERENCE.md)
               - `apps/sonata/document` ×8
               - `primitives/css/text` ×3
               - `network/live/live-state` ×2
@@ -17908,6 +17910,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.useLive`
               - `primitives/css/color-picker.SwatchGrid`
               - `primitives/css/fill.Fill`
+              - `primitives/css/halo.Halo`
               - `primitives/css/line.Line`
               - `primitives/css/rigid.rigidClass`
               - `primitives/css/row.Row`
@@ -18083,6 +18086,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/sonata/primitives/jog-wheel.JogWheel`
               - `apps/sonata/session.useSession`
               - `primitives/css/center.Center`
+              - `primitives/css/halo.Halo`
               - `primitives/css/rigid.rigidClass`
               - `primitives/css/ui-kit.cn`
               - `primitives/icon-button.IconButton`
@@ -62868,6 +62872,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `HaloChildRadius`
               - `HaloOptions`
               - `HaloProps`
+              - `HaloRing`
               - `HaloShape`
               - `HaloSpread`
             - Exports (values):
@@ -62875,6 +62880,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `haloElement`
           - Cross-plugin:
             - Imported by:
+              - `apps/sonata/chord-chart`
+              - `apps/sonata/progress/scrubber`
+              - `apps/sonata/rich/rhythm-controls`
+              - `apps/sonata/track-mixer`
+              - `apps/sonata/transport-bar`
               - `apps/website/landing/layers`
               - `apps/website/live-demo`
               - `apps/website/pages/apps`
@@ -64358,8 +64368,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 540 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×148
+            - Imported by: 541 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×149
               - `primitives` ×121
               - `conversations` ×55
               - `page` ×27

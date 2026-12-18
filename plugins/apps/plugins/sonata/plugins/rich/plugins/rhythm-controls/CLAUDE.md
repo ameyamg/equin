@@ -171,7 +171,7 @@ already-effective onsets (`effectiveOnsets(pattern)`, rotation applied) and maps
     - `ConfigV2.WebRegister` "groove-presets"
     - `SonataDocument.SongSetting` "rhythm-sync" → `RhythmObserver`
     - `Library.SongLink` "groove"
-  - Uses: 62 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 63 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/sonata/document` ×13
     - `primitives/css/ui-kit` ×10
     - `network/live/live-state` ×6
@@ -189,6 +189,7 @@ already-effective onsets (`effectiveOnsets(pattern)`, rotation applied) and maps
     - `primitives/css/center.Center`
     - `primitives/css/fill.Fill`
     - `primitives/css/grid.Grid`
+    - `primitives/css/halo.Halo`
     - `primitives/css/line.Line`
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/switch.Switch`

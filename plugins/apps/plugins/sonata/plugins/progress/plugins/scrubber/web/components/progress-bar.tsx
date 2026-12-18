@@ -21,6 +21,7 @@ import { Clip } from "@plugins/primitives/plugins/css/plugins/clip/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { fillClasses } from "@plugins/primitives/plugins/css/plugins/fill/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { SonataProgress } from "../slots";
@@ -44,9 +45,9 @@ const SEGMENT_GAP = 3;
 const PLAYED_FILL =
   "linear-gradient(90deg, color-mix(in oklab, var(--primary) 60%, var(--chord-6)), var(--primary))";
 
-/** The playhead's white knob, ringed and lit by the accent. */
-const PLAYHEAD_GLOW =
-  "0 0 0 4px color-mix(in oklab, var(--primary) 35%, transparent), 0 0 16px var(--primary)";
+/** The light the playhead's white knob casts in the accent (its 4px ring is
+ *  the knob's `<Halo>`). */
+const PLAYHEAD_LIGHT = "0 0 16px var(--primary)";
 
 /**
  * The Sonata Transport progression bar: `[elapsed / total][slider]`, the
@@ -459,14 +460,21 @@ export function ProgressBar() {
             >
               {/* The knob sits at the carrier's left edge, self-centered on both
                 axes; the carrier's own translateX is what places it along the
-                track (`translate` and `transform` compose). */}
-              <Placed
-                x={{ start: 0, shift: "-50%" }}
-                y={{ center: "50%" }}
-                className="size-4 rounded-full bg-white"
-                // eslint-disable-next-line ui-kit/no-outside-ring -- the playhead knob's glow: no ancestor of the rail clips, at either end of the song, in the player and in the song peek (measured in the app)
-                style={{ boxShadow: PLAYHEAD_GLOW }}
-              />
+                track (`translate` and `transform` compose). Its accent ring is
+                a halo: the placed box is the knob plus the ring, centred the
+                same, so the knob stays on the playhead. */}
+              <Placed x={{ start: 0, shift: "-50%" }} y={{ center: "50%" }}>
+                <Halo
+                  spread={4}
+                  ringClassName={cn("outline-primary/35")}
+                  className="block"
+                >
+                  <span
+                    className="block size-4 rounded-full bg-white"
+                    style={{ boxShadow: PLAYHEAD_LIGHT }}
+                  />
+                </Halo>
+              </Placed>
             </Layer>
           ) : null}
         </div>

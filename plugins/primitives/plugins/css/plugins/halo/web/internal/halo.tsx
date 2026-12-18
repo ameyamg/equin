@@ -23,9 +23,8 @@ export type HaloShape =
  *  a `rounded-md` button): the theme's `--radius-<step>`. */
 export type HaloChildRadius = "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
 
-/** What a halo is — everything but its child: the props of `<Halo>` and the
- *  options of `haloElement`, the same box either way. */
-export interface HaloOptions {
+/** What a halo is — everything but its child and its ring's colour. */
+interface HaloBase {
   /** How far the ring reaches past the child (and the room reserved for it). */
   spread: HaloSpread;
   /** `round` (default), `square`, or a `vertical-line` / `horizontal-line`
@@ -36,11 +35,6 @@ export interface HaloOptions {
    *  child's corners (and follows the theme's shape token). Overrides the
    *  shape's corners. */
   childRadius?: HaloChildRadius;
-  /** The ring's colour: `outline-<colour>` classes with their state variants
-   *  (`group-hover/x:outline-…`) and a transition / animation of that colour
-   *  or the ring's opacity — or a stylesheet's own class setting
-   *  `outline-color`. Nothing else: the ring's geometry is this primitive's. */
-  ringClassName: ClassName;
   /** The ring pulses: grows from the child's edge out to `spread` and fades,
    *  over and over (at rest at its full spread under reduced motion). */
   pulse?: boolean;
@@ -49,11 +43,30 @@ export interface HaloOptions {
   className?: string;
 }
 
-export interface HaloProps extends HaloOptions {
+/** Where the ring's colour comes from — at least one of:
+ *  - `ringClassName` — a theme colour: `outline-<colour>` classes with their
+ *    state variants (`group-hover/x:outline-…`) and a transition / animation
+ *    of that colour or the ring's opacity — or a stylesheet's own class
+ *    setting `outline-color`. Nothing else: the ring's geometry is this
+ *    primitive's.
+ *  - `ringColor` — a colour that is data, not a theme token (a track's colour
+ *    the user picked): any CSS colour, set on the ring as it is. It wins over
+ *    any colour in `ringClassName` (an inline style), so a state variant
+ *    cannot change it — the caller passes the colour of the state it is in;
+ *    `ringClassName` may still carry a transition of it. */
+export type HaloRing =
+  | { ringClassName: ClassName; ringColor?: string }
+  | { ringColor: string; ringClassName?: ClassName };
+
+/** What a halo is — everything but its child: the props of `<Halo>` and the
+ *  options of `haloElement`, the same box either way. */
+export type HaloOptions = HaloBase & HaloRing;
+
+export type HaloProps = HaloOptions & {
   /** What the halo surrounds: one element with no inside of its own (a dot,
    *  a knob, a line, a round button), laid out in flow. */
   children: ReactNode;
-}
+};
 
 /**
  * A glow around something with no inside — a status dot, a playhead knob, a
@@ -79,6 +92,7 @@ export function Halo({
   shape = "round",
   childRadius,
   ringClassName,
+  ringColor,
   pulse = false,
   className,
   children,
@@ -94,6 +108,9 @@ export function Halo({
       <span
         aria-hidden
         className={cn("halo-ring", ringClassName)}
+        style={
+          ringColor === undefined ? undefined : { outlineColor: ringColor }
+        }
         data-pulse={pulse ? "" : undefined}
       />
     </span>
@@ -115,6 +132,7 @@ export function haloElement(
     shape = "round",
     childRadius,
     ringClassName,
+    ringColor,
     pulse = false,
     className,
   }: HaloOptions,
@@ -127,6 +145,7 @@ export function haloElement(
   const ring = document.createElement("span");
   ring.setAttribute("aria-hidden", "true");
   ring.className = cn("halo-ring", ringClassName);
+  if (ringColor !== undefined) ring.style.outlineColor = ringColor;
   if (pulse) ring.dataset.pulse = "";
   halo.append(child, ring);
   return halo;

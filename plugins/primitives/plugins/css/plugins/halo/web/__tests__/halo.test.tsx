@@ -94,3 +94,20 @@ describe("childRadius", () => {
     expect(el.getAttribute("data-child-radius")).toBe("2xl");
   });
 });
+
+describe("ringColor", () => {
+  it("sets a data colour on the ring, the same on both forms", () => {
+    const { container } = render(
+      <Halo spread={3} ringColor="rgb(255, 0, 0)">
+        <span />
+      </Halo>,
+    );
+    const el = haloElement(document.createElement("span"), {
+      spread: 3,
+      ringColor: "rgb(255, 0, 0)",
+    });
+    expect(el.outerHTML).toBe(container.innerHTML);
+    const ring = el.lastElementChild as HTMLElement;
+    expect(ring.style.outlineColor).toBe("rgb(255, 0, 0)");
+  });
+});

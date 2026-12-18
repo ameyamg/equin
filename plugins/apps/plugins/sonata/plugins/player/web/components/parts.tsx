@@ -80,6 +80,11 @@ export function PlayerDisplay({
  * Two ways to sit in a host: `strip` (default) — a full-width band closed by a
  * rule, under a header; `capsule` — the inside of a floating pill (the
  * immersive player's progression bar), hugging the round play button.
+ *
+ * The play disc wears a 6px halo (its ring while playing) whose room is laid
+ * out with it, so the row's height is the disc plus that room: the capsule
+ * pads only its far end (the halo is its inset round the disc), and the strip
+ * pads its band a step less than its sides.
  */
 export function PlayerTransport({
   variant = "strip",
@@ -94,9 +99,7 @@ export function PlayerTransport({
       align="center"
       gap={variant === "capsule" ? "sm" : "md"}
       className={
-        variant === "capsule"
-          ? "py-xs pr-sm pl-xs"
-          : "border-b border-border px-xl py-md"
+        variant === "capsule" ? "pr-sm" : "border-b border-border px-xl py-sm"
       }
     >
       <SonataPlayer.Transport.Render>

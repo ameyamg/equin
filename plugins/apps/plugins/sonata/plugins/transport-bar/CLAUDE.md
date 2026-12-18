@@ -18,6 +18,7 @@
     - `apps/sonata/primitives/jog-wheel.JogWheel`
     - `apps/sonata/session.useSession`
     - `primitives/css/center.Center`
+    - `primitives/css/halo.Halo`
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/ui-kit.cn`
     - `primitives/icon-button.IconButton`
