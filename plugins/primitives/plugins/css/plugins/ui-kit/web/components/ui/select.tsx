@@ -9,6 +9,7 @@ import {
   MENU_SEPARATOR,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/menu-row";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/lib/utils";
+import { useUnownedScroller } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { usePortalForwardedAttrs } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/portal-forward";
 import { usePopupOpenMirror } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/popup-open-mirror";
 import { OverlayPanel } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/overlay-panel";
@@ -173,6 +174,13 @@ function SelectContent({
     /** Its form on a phone: a bottom sheet (default) or `anchored` (see `PhoneForm`). */
     phone?: PhoneForm;
   }) {
+  // The list is the one scroller ui-kit draws that the scroll owner does not
+  // own: base-ui writes its offset itself — the selected option laid over the
+  // trigger on open, the hover scroll arrows — from no reader input the owner
+  // hears, and owned, every such write was put back (the list opened at its
+  // end, the arrows moved nothing).
+  const [list, setList] = React.useState<HTMLDivElement | null>(null);
+  useUnownedScroller(list, { why: "third-party-writer" });
   const forwarded = usePortalForwardedAttrs();
   // On a phone the list is a sheet: never laid over its trigger (that
   // placement measures the popup into the trigger's place), and its header
@@ -243,16 +251,11 @@ function SelectContent({
                       {header}
                     </div>
                   )}
-                  {/* The list is the scroller (the panel around it only clamps) and
-                      the one scroller ui-kit draws that the scroll owner does not
-                      own: base-ui writes its offset itself — the selected option
-                      laid over the trigger on open, the hover scroll arrows — from
-                      no reader input the owner hears, and owned, every such write
-                      was put back (the list opened at its end, the arrows moved
-                      nothing). Compensates for: the owner has no way to take a
-                      third-party writer's scroll as a navigation
-                      (task-1797540610-ycf4t1). */}
-                  <SelectPrimitive.List>{children}</SelectPrimitive.List>
+                  {/* The list is the scroller (the panel around it only clamps),
+                      declared unowned: see `useUnownedScroller` above. */}
+                  <SelectPrimitive.List ref={setList}>
+                    {children}
+                  </SelectPrimitive.List>
                   <SelectScrollDownButton />
                 </OverlayPanel>
               }

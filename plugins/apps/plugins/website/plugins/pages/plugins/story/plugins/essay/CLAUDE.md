@@ -41,6 +41,7 @@ the design reference: port a change from it rather than editing the copy here.
     - `primitives/collapsible.FoldMotion`
     - `primitives/collapsible.useCollapsible`
     - `primitives/css/halo.haloElement`
+    - `primitives/css/scroll.Scroll`
     - `primitives/css/ui-kit.cn`
     - `primitives/dom/in-view.createInViewWatcher`
     - `primitives/overlay/image-viewer.ImageGallery`

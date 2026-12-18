@@ -171,6 +171,7 @@ export function DeckCard({
             progress={progress}
             generations={generations}
             presets={presets}
+            scrollSections
           />
           <div className="fc-deck-foot">
             <span

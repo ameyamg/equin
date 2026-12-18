@@ -119,7 +119,11 @@ changed since — single frames 25 px "short", never painted
 
 css/scroll's `scroll/owner-cost` (owned) and `scroll/owner-cost-unowned`:
 one `<Scroll>` of 2000 drawn rows, the first 60 changing their child list
-every frame while the script churns. Its windowed twin is virtual-rows'
+every frame while the script churns. Both run on the exhibit stage, which
+is owned since stage 2d: its owner reconciles on the churn inside either
+one (a nested scroller is one box to it, but its mutations still queue a
+look), so owned and unowned both carry it and the difference between them
+is still the inner scroller's owner. Its windowed twin is virtual-rows'
 `e2e/owned-scroll-cost.ts`. `owner-cost.ts` reads CDP's
 `Performance.getMetrics` (script, layout, style, task) over mount, 5 s of
 churn above a reader parked below the churning rows (checked) — per frame
@@ -193,8 +197,9 @@ sidebars' own scrollers: `resize-anchor` stands down on them) and most
 scrollers hosting a DataView (each flipped at its host: `PaneChrome ownScroll`, `<Scroll own>`, `Column
 own`, `Part.Panel own`, and data-view's own band-surface scrollers); since
 stage 2b the Pages editor's panes and the pickers inside a page; since
-stage 2c the Settings and Debug panes and the scrollers inside them (not
-the exhibit detail pane and stage, which draw unowned baselines) —
+stage 2c the Settings and Debug panes and the scrollers inside them;
+since stage 2d the exhibit detail pane and stage (an unowned baseline
+exhibit carries a scroller of its own, declared `test-control`) —
 the list, and what is left, is the plan's "Task 11" inventory. A nested scroller is one box to the owner around it: never its anchor's
 parent, and a press inside it claims the nested scroller. A press is on the control it landed in, never a glyph inside it (a fold chevron's `<svg>` turns as the fold runs); so a control pressed while partly above the top (a link card, a label row) comes down whole, as a header does. A greppable `ownScroll` /
 `own` each, all dropped when the default flips (stage 3).
@@ -403,6 +408,42 @@ rows drawn inside one column (a transcript, the follower exhibits) are one
 observation while it follows — parked, the placement tracker observes the
 rows above the anchor in that column (no tracker for an anchor that is a
 direct child itself). Measured in "What the owner costs" above.
+
+## Declared unowned scrollers
+
+Owning is the rule. A vertical scroller the owner cannot serve is declared,
+never left silently unowned: `unownedScroller(el, { why, task? })` (a DOM
+scroller; it returns the undo), `useUnownedScroller(el, { why })` (for a
+mounted element) or `<Scroll unowned={{ why }}>`. `why` is one of a closed
+set (`UNOWNED_REASONS`, owned-mark), written as a literal at the call site;
+`task` names the task that takes a debt away. The declaration stamps
+`data-scroll-unowned="<why>"`, and the owner refuses to own a scroller
+carrying it (owned and declared both is a bug either way).
+
+| Reason | When |
+|---|---|
+| `third-party-writer` | a library writes the offset from no input the owner hears; owned, every write is put back |
+| `never-scrolls` | a box that clips one full-height node and never scrolls; owning it only reconciles on every mutation inside |
+| `draws-its-own-scroll` | content that scrolls by drawing (a canvas, a map, a terminal grid) |
+| `library-owns-children` | a library manages the scroller's children (Lexical's editable root removes any node it did not make), so the owner's room marker cannot live there |
+| `figure` | a drawn picture of another product's UI (the website story's data views, in a shadow root): its scroll writes are the picture's own animation |
+| `test-control` | an e2e control showing what the reader sees without the owner |
+
+Every declaration, held to the code by `./equin check
+auto-scroll:unowned-listed` (one row per file and reason):
+
+<!-- unowned-scrollers:begin -->
+| File | Reason | Scroller |
+|---|---|---|
+| `plugins/primitives/plugins/css/plugins/ui-kit/web/components/ui/select.tsx` | `third-party-writer` | base-ui's Select list: the selected option laid over the trigger on open, the hover scroll arrows |
+| `plugins/primitives/plugins/data-view/web/components/band-surface.tsx` | `never-scrolls` | an overlay DataView's backdrop (Places' map) |
+| `plugins/primitives/plugins/text-editor/web/components/text-editor-impl.tsx` | `library-owns-children` | every text editor's editable root (the prompt composer, a capped `maxHeight`) |
+| `plugins/apps/plugins/website/plugins/pages/plugins/story/plugins/data-views/web/internal/app.ts` | `figure` | the story's Claude / Notion figures' lists (`.sbb`, `.ms`, `.nsc`) |
+| `plugins/primitives/plugins/data-view/exhibits/internal/owned-list.tsx` | `test-control` | the `list-unowned` exhibit: the anchor-invariant e2e's unowned baseline |
+| `plugins/primitives/plugins/virtual-rows/exhibits/internal/owned-window.tsx` | `test-control` | the windowed-rows exhibit's unowned baseline |
+| `plugins/apps/plugins/pages/plugins/page-tree/exhibits/internal/long-page.tsx` | `test-control` | the long page exhibit's unowned baseline |
+| `plugins/primitives/plugins/css/plugins/scroll/exhibits/internal/owner-cost.tsx` | `test-control` | the owner-cost exhibit's unowned baseline (the cost measured against it) |
+<!-- unowned-scrollers:end -->
 
 ## `holdScrollRoom` — content shrinking at the end must not move the reader
 
@@ -1015,19 +1056,22 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `ScrollRevival`
     - `scrollToBottom`
     - `scrollToTop`
+    - `unownedScroller`
     - `useEdgeAutoScroll`
     - `useKeptScroll`
     - `useScrollAcrossReload`
     - `useScrollOwner`
     - `useStickyScroll`
+    - `useUnownedScroller`
     - `watchScrollOwner`
 - Cross-plugin:
-  - Imported by: 37 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives` ×15
+  - Imported by: 40 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives` ×17
     - `apps` ×9
     - `conversations` ×6
     - `apps-core/tab-surface`
     - `layouts/miller`
+    - `media/player`
     - `page/editor`
     - `reports/scroll-anchor-moved`
     - `search/find-in-surface`

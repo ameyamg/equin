@@ -1,3 +1,4 @@
+import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { useEffect, useMemo, useRef } from "react";
 import {
   useCursorSelector,
@@ -93,7 +94,7 @@ export function ChordProgression() {
     [barLines],
   );
 
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLElement>(null);
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // Re-centre the active bar within the strip container ONLY when the active
@@ -111,17 +112,11 @@ export function ChordProgression() {
   }, [activeBar]);
 
   return (
-    // Bounded, self-scrolling lead sheet. Inline overflow/maxHeight + the
-    // relative positioning context bound the scroll: `scrollChildIntoView`
-    // re-centres the active bar within this container only, never the page.
-    <div
-      ref={containerRef}
-      style={{
-        position: "relative",
-        maxHeight: "18rem",
-        overflowY: "auto",
-      }}
-    >
+    // Bounded, self-scrolling lead sheet: `scrollChildIntoView` re-centres
+    // the active bar within this scroller only, never the page. It
+    // announces a navigation, so an owner (once Sonata's scrollers are
+    // owned) takes it as one and never puts it back.
+    <Scroll ref={containerRef} className="relative max-h-[18rem]">
       <ControlSizeProvider size="sm">
         <Stack gap="2xs">
           {barLines.map((line, i) => (
@@ -138,7 +133,7 @@ export function ChordProgression() {
           ))}
         </Stack>
       </ControlSizeProvider>
-    </div>
+    </Scroll>
   );
 }
 

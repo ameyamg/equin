@@ -10,7 +10,7 @@
     - `Browser.Viewport` "Viewport" → `Viewport`
     - `Browser.Actions` "Chrome actions" → `OpenExternal`
     - `Core.Root` → `RemotePageCloser`
-  - Uses: 38 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×10
     - `apps/browser/shell` ×6
     - `primitives/css/overlay` ×2
@@ -21,6 +21,7 @@
     - `primitives/css/fill.Fill`
     - `primitives/css/meter.Meter`
     - `primitives/css/placeholder.Placeholder`
+    - `primitives/css/scroll.Scroll`
     - `primitives/css/surface.Surface`
     - `primitives/css/text.Text`
     - `primitives/dom/element-size.useResizeObserver`

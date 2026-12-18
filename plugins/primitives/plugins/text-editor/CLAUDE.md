@@ -172,6 +172,7 @@ replaces it with real text through the one insert, as one undoable step.
     - `primitives/css/ui-kit.controlsGapClassFor`
     - `primitives/css/ui-kit.useControlSize`
     - `primitives/css/yield.yieldClass`
+    - `primitives/dom/auto-scroll.unownedScroller`
     - `primitives/latest-ref.useLatestRef`
     - `primitives/lazy-component.lazyComponent`
     - `primitives/overlay/image-viewer.ImageGallery`

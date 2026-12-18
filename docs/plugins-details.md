@@ -1223,7 +1223,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Browser.Viewport` "Viewport" → `Viewport`
               - `Browser.Actions` "Chrome actions" → `OpenExternal`
               - `Core.Root` → `RemotePageCloser`
-            - Uses: 38 symbols — full list in [`plugins/apps/plugins/browser/plugins/webview/REFERENCE.md`](../plugins/apps/plugins/browser/plugins/webview/REFERENCE.md)
+            - Uses: 39 symbols — full list in [`plugins/apps/plugins/browser/plugins/webview/REFERENCE.md`](../plugins/apps/plugins/browser/plugins/webview/REFERENCE.md)
               - `primitives/css/ui-kit` ×10
               - `apps/browser/shell` ×6
               - `primitives/css/overlay` ×2
@@ -1234,6 +1234,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/fill.Fill`
               - `primitives/css/meter.Meter`
               - `primitives/css/placeholder.Placeholder`
+              - `primitives/css/scroll.Scroll`
               - `primitives/css/surface.Surface`
               - `primitives/css/text.Text`
               - `primitives/dom/element-size.useResizeObserver`
@@ -8225,6 +8226,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.useLive`
               - `primitives/css/meter.Meter`
               - `primitives/css/number-stepper.NumberStepper`
+              - `primitives/css/scroll.Scroll`
               - `primitives/css/toggle-chip.ToggleChip`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.Input`
@@ -16673,6 +16675,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/sonata/session.useCursorSelector`
                   - `apps/sonata/session.useSession`
                   - `apps/sonata/shell.Sonata`
+                  - `primitives/css/scroll.Scroll`
                   - `primitives/css/spacing.Stack`
                   - `primitives/css/text.Text`
                   - `primitives/css/ui-kit.Button`
@@ -19048,6 +19051,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `primitives/dom/auto-scroll.glideScroll`
                       - `primitives/dom/auto-scroll.restoreScrollOffset`
                       - `primitives/dom/auto-scroll.scrollToTop`
+                      - `primitives/dom/auto-scroll.unownedScroller`
                       - `primitives/dom/in-view.createInViewWatcher`
                       - `primitives/dom/in-view.InViewWatcher`
                       - `primitives/dom/scroll-reveal.focusElement`
@@ -19077,6 +19081,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `primitives/collapsible.FoldMotion`
                       - `primitives/collapsible.useCollapsible`
                       - `primitives/css/halo.haloElement`
+                      - `primitives/css/scroll.Scroll`
                       - `primitives/css/ui-kit.cn`
                       - `primitives/dom/in-view.createInViewWatcher`
                       - `primitives/overlay/image-viewer.ImageGallery`
@@ -53531,7 +53536,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ThemeEngine.FixedTheme` "Media player controls"
           - `ThemeEngine.SubTheme` "Media player settings panel"
           - `ThemeEngine.SubTheme` "Media player volume"
-        - Uses: 32 symbols — full list in [`plugins/media/plugins/player/REFERENCE.md`](../plugins/media/plugins/player/REFERENCE.md)
+        - Uses: 33 symbols — full list in [`plugins/media/plugins/player/REFERENCE.md`](../plugins/media/plugins/player/REFERENCE.md)
           - `primitives/css/ui-kit` ×7
           - `primitives/shortcuts` ×3
           - `primitives/dom/media-element` ×2
@@ -53542,6 +53547,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/switch.SwitchIndicator`
           - `primitives/css/text.Text`
           - `primitives/css/theme-boundary.Theme`
+          - `primitives/dom/auto-scroll.useScrollOwner`
           - `primitives/dom/element-fullscreen.fullscreenSupport`
           - `primitives/dom/focus-group/boundary.createPortal`
           - `primitives/dom/in-view.useInView`
@@ -61674,7 +61680,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CHROME_PHONE_ATTR`
     - **`adaptive-bar`** — Overflow as relocation, not transformation: a bar that asks each widget for a smaller form of itself and moves the rest — as themselves, ONE live instance each, never rendered twice — into an always-mounted panel. Each occupant owns one stable portal container the bar re-parents imperatively, so a relocated slider is still the same slider mid-drag; measurement reads the real nodes, and every policy (which forms exist, how eagerly to yield) comes from the widget through action-presentation rather than from the host.
       - Web:
-        - Uses: 27 symbols — full list in [`plugins/primitives/plugins/adaptive-bar/REFERENCE.md`](../plugins/primitives/plugins/adaptive-bar/REFERENCE.md)
+        - Uses: 28 symbols — full list in [`plugins/primitives/plugins/adaptive-bar/REFERENCE.md`](../plugins/primitives/plugins/adaptive-bar/REFERENCE.md)
           - `primitives/css/ui-kit` ×6
           - `primitives/dom/element-size` ×3
           - `primitives/action-presentation/action-form` ×2
@@ -61686,6 +61692,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/viewport-overlay.ViewportOverlay`
           - `primitives/css/yield.yieldClass`
           - `primitives/dom/after-layout.watchMutations`
+          - `primitives/dom/auto-scroll.useScrollOwner`
           - `primitives/dom/box-presence.generatesBox`
           - `primitives/dom/focus-group/boundary.createPortal`
           - `primitives/dom/scroll-reveal.focusElement`
@@ -63487,9 +63494,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useScrollsSideways`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --space-sm`
-            - Imported by: 112 plugins — full list in [`plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md)
+            - Imported by: 116 plugins — full list in [`plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md)
+              - `apps` ×33
               - `conversations` ×31
-              - `apps` ×29
               - `primitives` ×19
               - `debug` ×9
               - `page` ×5
@@ -64141,12 +64148,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`ui-kit`** — Global UI kit: the cn() class-merge util, the 14 shadcn/ui primitives (on a phone — `useIsPhone()`: a real phone, or a tab in Mobile view — popovers, menus, listboxes and dialogs draw as bottom sheets by themselves: full width, a scrim, a grabber a finger drags down to dismiss, clear of the home bar and lifted by the keyboard; `phone="anchored"` keeps one beside its anchor), BottomSheet (the same sheet used directly for an app panel, modal or not), DetentSheet (a sheet standing on the bottom edge of its box at peek / half / full — dragged between them, the view behind it live, its resting height reported for the padding of a map), the theme/app.css global stylesheet, and the ControlSize affordance-sizing context, and the page's input modality (pointer / keyboard) the focus-ring utilities read.
           - Web:
             - Contributes: `Core.Root` → `InputModalityTracker`
-            - Uses: 39 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses: 40 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `primitives/overlay/popup-open` ×5
               - `primitives/dom/gestures` ×4
+              - `primitives/dom/auto-scroll` ×3
               - `primitives/dom/element-size` ×3
               - `primitives/dom/after-layout` ×2
-              - `primitives/dom/auto-scroll` ×2
               - `primitives/dom/input-mode` ×2
               - `primitives/latest-ref` ×2
               - `primitives/link-gesture` ×2
@@ -66266,19 +66273,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ScrollRevival`
               - `scrollToBottom`
               - `scrollToTop`
+              - `unownedScroller`
               - `useEdgeAutoScroll`
               - `useKeptScroll`
               - `useScrollAcrossReload`
               - `useScrollOwner`
               - `useStickyScroll`
+              - `useUnownedScroller`
               - `watchScrollOwner`
           - Cross-plugin:
-            - Imported by: 37 plugins — full list in [`plugins/primitives/plugins/dom/plugins/auto-scroll/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/auto-scroll/REFERENCE.md)
-              - `primitives` ×15
+            - Imported by: 40 plugins — full list in [`plugins/primitives/plugins/dom/plugins/auto-scroll/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/auto-scroll/REFERENCE.md)
+              - `primitives` ×17
               - `apps` ×9
               - `conversations` ×6
               - `apps-core/tab-surface`
               - `layouts/miller`
+              - `media/player`
               - `page/editor`
               - `reports/scroll-anchor-moved`
               - `search/find-in-surface`
@@ -66310,20 +66320,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/log-channels`
             - **`owned-mark`** — SCROLL_OWNED_ATTR / isScrollOwned(el): the mark the scroll owner (auto-scroll's useScrollOwner, <Scroll own>) puts on the scroller it owns, so a compensator that cannot import auto-scroll (resize-anchor, imported by ui-kit) leaves an owned scroller to its owner. A leaf with no imports.
               - Cross-plugin:
+                - Uses tokens: `ui/tokens/shadow --shadow`
                 - Imported by:
                   - `primitives/collapsible`
+                  - `primitives/css/scroll`
                   - `primitives/data-view/masonry`
                   - `primitives/dom/auto-scroll`
                   - `primitives/dom/auto-scroll/resize-anchor`
                   - `primitives/dom/overscroll-hint`
               - Core:
+                - Exports (types):
+                  - `UnownedReason`
+                  - `UnownedScroller`
                 - Exports (values):
+                  - `declaredUnowned`
                   - `isBouncing`
                   - `isScrollOwned`
                   - `isScrollRoom`
                   - `SCROLL_BOUNCE_ATTR`
                   - `SCROLL_OWNED_ATTR`
                   - `SCROLL_ROOM_ATTR`
+                  - `SCROLL_UNOWNED_ATTR`
+                  - `UNOWNED_REASONS`
             - **`reader-input`** — The one definition of "the reader acted on this scroller": listenForReaderInput(scope, onInput) reports a gesture (wheel, touchstart, touchmove — or input inside a frame of the scope, which only the frame's document hears: announceFrameInput(frame, input), called by the frame primitive with the wheel's deltas or the touch's place, and heard as itself through listenForFrameInput (the wasted-scroll bounce); inputUnheardIn(scope) says a frame in the scope is under the pointer or focused, so a scroll now may be the reader's with no input seen), a press (pointerdown — the scrollbar's target is the scroller itself; pressCanScroll says whether it scrolls before it drags), its drag (the held pointer past DRAG_PX) and its release, a scroll key not typed into an editable (focus in scope or on the body), find (⌘F / Ctrl+F, page-wide) and, beside them, an edit (a key or beforeinput on an editable inside the scope — the reader working there, not a scroll, which only a pending reload restore acts on); createReaderWindow is whether a scroll now is the reader's: open from input (or their scroll) until READER_SETTLE_MS has passed AND a rendering update has run after it — a frame boundary, never a wall-clock bound between an input and its own scroll event (WebKit delivers that event at the next rendering update, however late). A leaf with no imports, so auto-scroll and its resize-anchor child (imported by ui-kit) share it without the cycle auto-scroll → ui-kit.
               - Cross-plugin:
                 - Imported by:
@@ -71703,6 +71721,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit.controlsGapClassFor`
           - `primitives/css/ui-kit.useControlSize`
           - `primitives/css/yield.yieldClass`
+          - `primitives/dom/auto-scroll.unownedScroller`
           - `primitives/latest-ref.useLatestRef`
           - `primitives/lazy-component.lazyComponent`
           - `primitives/overlay/image-viewer.ImageGallery`
@@ -82751,9 +82770,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ShadowParamsSchema`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --popover`
-            - Tokens used by: 64 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
+            - Tokens used by: 65 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
               - `apps` ×29
-              - `primitives` ×14
+              - `primitives` ×15
               - `ui` ×6
               - `page` ×3
               - `apps-core` ×2

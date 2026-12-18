@@ -497,6 +497,44 @@ anchor-invariant cases `detail-unfold`, `detail-fold`, `detail-fold-end`,
 `detail-code-press` (a press on a nested owned `<pre>`) and
 `detail-reload`.
 
+## Task 11, stage 2d: the raw scrollers, the exhibits and the declared exceptions (2026-12-18)
+
+### The one way out: a declared unowned scroller
+
+A vertical scroller the owner cannot serve is declared, never left silently
+unowned: `unownedScroller(el, { why, task? })` / `useUnownedScroller` /
+`<Scroll unowned={{ why }}>` stamp `data-scroll-unowned="<why>"`; the owner
+refuses a scroller carrying it, `<Scroll>` throws on `unowned` with `own` or
+on `axis="x"`. `why` is the closed set `UNOWNED_REASONS` (owned-mark);
+`./equin check auto-scroll:unowned-listed` holds every declaration (file,
+reason) to the table in auto-scroll's CLAUDE.md, both ways.
+
+| Scroller | Reason | Why it cannot be owned |
+|---|---|---|
+| ui-kit Select's list | `third-party-writer` | base-ui writes its offset (selected option over the trigger, hover arrows) from no input the owner hears |
+| data-view band-surface backdrop (Places' map) | `never-scrolls` | clips one full-height map; owning it only reconciles on every map mutation |
+| text-editor's editable root | `library-owns-children` | Lexical removes every node it did not make from its root (`badDOMTargets`), the room marker included; its caret reveal is the reader's edit |
+| website story figures (`.sbb`, `.ms`, `.nsc`) | `figure` | a picture of another product in a shadow root; its scroll writes are the picture's own animation |
+| exhibits `data-view/owned-list` (`list-unowned`), `virtual-rows/owned-window` (`long-unowned`), `pages/long-page` (unowned stage), `scroll/owner-cost-unowned` | `test-control` | the e2e baselines: what the reader sees without the owner. Each carries its own scroller; they go with the opt-in at stage 3 where nothing measures against them |
+
+### Owned in 2d (P1/P2)
+
+| Scroller | How |
+|---|---|
+| exhibit stage and exhibit detail (`plugin-meta/exhibits`) | `<Scroll own>`; the unowned baselines carry their own declared scroller inside, one box to the stage's owner |
+| adaptive-bar overflow sheet | `useScrollOwner` on the sheet |
+| media player settings sheet (touch) | `useScrollOwner` while it is a sheet |
+| browser app start page host | raw `overflow-auto` → `<Scroll axis="both">` (owned with the app at P3) |
+| website story essay's update-skill `pre`, Isle's growth digest `pre` | → `<Scroll as="pre" axis="both">` |
+| Sonata chord progression | → `<Scroll>` (its `scrollChildIntoView` announces a navigation) |
+| Flashcards deck sections | → `<Scroll>` on the deck card only (`scrollSections`); unbounded elsewhere it is no scroller |
+| syntax-highlight `pre` | not a scroller (no height cap): its `<Scroll axis="both" max-h>` host is |
+
+Wrapper defaults that blocked `OwnScrollersBelow` (`own = false` written as a
+default, which wins over the context): surface-parts' `PartPane` /
+`PartPanel`, pane's `FloatingHeaderScroll` and `PaneChrome`'s `ownScroll` now
+default to unset.
+
 ## Risks
 
 - **A missed trigger is silent drift.** Why phase 1 keeps the browser's

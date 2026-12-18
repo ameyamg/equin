@@ -406,7 +406,7 @@ export function PaneChrome({
   floatingHeader,
   headerTheme,
   headerGlass = false,
-  ownScroll = false,
+  ownScroll,
   headerOverflow = "more",
   layout,
   toolbar,

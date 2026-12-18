@@ -57,6 +57,7 @@ export function DeckSelector({
   generations,
   presets,
   examples = true,
+  scrollSections = false,
 }: {
   deck: DeckRow;
   nodes: readonly NodeRow[];
@@ -69,6 +70,8 @@ export function DeckSelector({
   presets: readonly Preset[];
   /** Draw each section's example after its title (home does; the narrow settings pane does not). */
   examples?: boolean;
+  /** The section tree scrolls in its own box (home's deck card), else it flows in its pane. Default false. */
+  scrollSections?: boolean;
 }): ReactElement {
   const save = useDeckSettingsSave(deck.id);
   return (
@@ -87,6 +90,7 @@ export function DeckSelector({
         progress={progress}
         generations={generations}
         examples={examples}
+        scrolls={scrollSections}
         onPick={(next) => save({ pickedNodeIds: [...next] as NodeId[] })}
       />
       <DeckFaces deck={deck} onSave={save} />

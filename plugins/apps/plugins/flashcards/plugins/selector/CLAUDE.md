@@ -15,6 +15,7 @@
     - `network/live.useLive`
     - `primitives/css/meter.Meter`
     - `primitives/css/number-stepper.NumberStepper`
+    - `primitives/css/scroll.Scroll`
     - `primitives/css/toggle-chip.ToggleChip`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.Input`

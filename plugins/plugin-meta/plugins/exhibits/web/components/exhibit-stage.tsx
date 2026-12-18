@@ -86,7 +86,7 @@ function Stage({
       {/* The theme box is no flex column: the scroller takes its height
           (`fill` would size it to its content, and a tall exhibit — a
           windowed list — would never scroll). */}
-      <Scroll axis="both" className="size-full">
+      <Scroll own axis="both" className="size-full">
         <div data-exhibit-stage="">
           <ExhibitView exhibit={exhibit} width={width} />
         </div>

@@ -189,7 +189,7 @@ so a size or glass option later is one set switched as a whole.
     - `ThemeEngine.FixedTheme` "Media player controls"
     - `ThemeEngine.SubTheme` "Media player settings panel"
     - `ThemeEngine.SubTheme` "Media player volume"
-  - Uses: 32 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×7
     - `primitives/shortcuts` ×3
     - `primitives/dom/media-element` ×2
@@ -200,6 +200,7 @@ so a size or glass option later is one set switched as a whole.
     - `primitives/css/switch.SwitchIndicator`
     - `primitives/css/text.Text`
     - `primitives/css/theme-boundary.Theme`
+    - `primitives/dom/auto-scroll.useScrollOwner`
     - `primitives/dom/element-fullscreen.fullscreenSupport`
     - `primitives/dom/focus-group/boundary.createPortal`
     - `primitives/dom/in-view.useInView`

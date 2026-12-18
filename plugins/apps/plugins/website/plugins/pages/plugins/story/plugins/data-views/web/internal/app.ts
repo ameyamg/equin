@@ -2,6 +2,7 @@ import {
   glideScroll,
   restoreScrollOffset,
   scrollToTop,
+  unownedScroller,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import {
@@ -206,6 +207,7 @@ export class App implements DvHost {
       this.sr.innerHTML = `<style>${STYLES}</style><div class="fig cl native"><div class="frame solo"><main class="main" data-main></main><div class="layer"></div></div></div>`;
       this.frame = this.$(".frame")!;
       this.layer = this.$(".layer")!;
+      this.declareScrollers();
       return;
     }
     this.sr.innerHTML =
@@ -221,6 +223,15 @@ export class App implements DvHost {
       `<p class="cap">${A ? "My Claude version: conversation and artifacts share the same data view primitive" : "Claude: conversation and artifacts, two separate data-view reimplementations"}</p></div>`;
     this.frame = this.$(".frame")!;
     this.layer = this.$(".layer")!;
+    this.declareScrollers();
+  }
+  /* The figure's lists are not the scroll owner's: they are a picture of another app, drawn in this shadow
+     root, and their scroll writes (glideTo, toTop) are the picture's own animation. Each new list is
+     declared so (its innerHTML is drawn again on a route change). */
+  declareScrollers() {
+    for (const el of this.sr.querySelectorAll<HTMLElement>(".sbb, .ms, .nsc"))
+      if (!el.hasAttribute("data-scroll-unowned"))
+        unownedScroller(el, { why: "figure" });
   }
   features() {
     const A = this.after,
@@ -510,6 +521,7 @@ export class App implements DvHost {
       this.renderArtsBar();
       this.renderArtsBody(false);
     }
+    this.declareScrollers();
     this.markActive();
   }
   /* refresh whatever lists are on screen after a data change */

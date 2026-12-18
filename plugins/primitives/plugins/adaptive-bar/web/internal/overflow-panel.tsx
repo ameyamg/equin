@@ -12,6 +12,7 @@ import type { PortalForwardedAttrs } from "@plugins/primitives/plugins/css/plugi
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
+import { useScrollOwner } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import "./overflow-sheet.css";
 import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 
@@ -229,6 +230,9 @@ function SheetPanel({
   onDismiss,
 }: OverflowPanelProps & { sheet: HTMLElement | null }): ReactElement {
   const [panelEl, setPanelEl] = useState<HTMLElement | null>(null);
+  // The sheet scrolls its rows (a capped height): owned by the scroll owner,
+  // as every popup body is.
+  useScrollOwner(panelEl);
   const [place, setPlace] = useState<SheetPlace | null>(null);
   const shown = open && sheet !== null;
 

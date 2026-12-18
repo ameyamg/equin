@@ -46,6 +46,7 @@ import {
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/reader-input/web";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 import {
+  declaredUnowned,
   isBouncing,
   SCROLL_OWNED_ATTR,
   SCROLL_ROOM_ATTR,
@@ -434,6 +435,11 @@ class Owner implements ScrollOwner {
     this.pending.clear();
     if (owners.has(s))
       throw new Error("scroll owner: this scroller already has an owner");
+    const unowned = declaredUnowned(s);
+    if (unowned !== null)
+      throw new Error(
+        `scroll owner: this scroller is declared unowned (${unowned}) — own it or declare it, not both`,
+      );
     if (
       s === s.ownerDocument.documentElement ||
       s === s.ownerDocument.body ||

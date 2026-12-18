@@ -64,7 +64,7 @@ export function FloatingHeaderScroll({
   theme,
   glass = false,
   solid = false,
-  own = false,
+  own,
   children,
 }: {
   header: ReactNode;

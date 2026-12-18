@@ -95,7 +95,12 @@ export function LongPage({
       <blockContentScope.Provider>
         <FindScope>
           <div className="relative h-dvh">
-            <Scroll own={own} className="h-full" data-page-scroller="">
+            <Scroll
+              own={own}
+              unowned={own ? undefined : { why: "test-control" }}
+              className="h-full"
+              data-page-scroller=""
+            >
               <FindRoot>
                 <BlockEditor persist={false} initialContent={content} />
               </FindRoot>

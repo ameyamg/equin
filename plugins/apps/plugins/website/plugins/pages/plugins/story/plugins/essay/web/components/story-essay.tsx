@@ -1,3 +1,4 @@
+import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { useLayoutEffect, useRef } from "react";
 import { AnimationHost } from "@plugins/reports/plugins/render-loop/web";
 import { WebsiteBand } from "@plugins/apps/plugins/website/plugins/shell/web";
@@ -401,7 +402,9 @@ function UpdateSkill() {
         <span className="meta">skills are a program graph</span>
       </button>
       <FoldMotion {...contentProps}>
-        <pre>{UPDATE_SKILL}</pre>
+        <Scroll as="pre" axis="both">
+          {UPDATE_SKILL}
+        </Scroll>
       </FoldMotion>
     </div>
   );

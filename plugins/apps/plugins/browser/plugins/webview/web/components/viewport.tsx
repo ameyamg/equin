@@ -1,3 +1,4 @@
+import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { Overlay } from "@plugins/primitives/plugins/css/plugins/overlay/web";
 import { Placeholder } from "@plugins/primitives/plugins/css/plugins/placeholder/web";
@@ -56,10 +57,9 @@ function StartPageHost() {
   const startPages = Browser.StartPage.useContributions();
   if (startPages.length > 0) {
     return (
-      // eslint-disable-next-line layout/no-adhoc-layout -- start page scrolls within the fixed-height viewport box.
-      <div className="h-full w-full overflow-auto">
+      <Scroll axis="both" className="h-full w-full">
         <Browser.StartPage.Render />
-      </div>
+      </Scroll>
     );
   }
   return (

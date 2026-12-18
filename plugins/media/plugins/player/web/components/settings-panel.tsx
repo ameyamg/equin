@@ -1,4 +1,5 @@
-import type { CSSProperties, Ref } from "react";
+import { useCallback, useState, type CSSProperties, type Ref } from "react";
+import { useScrollOwner } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import {
   SURFACE_LEVELS,
   cn,
@@ -61,11 +62,23 @@ export function SettingsPanel({
   ref,
 }: SettingsPanelProps) {
   const atOne = sameRate(rate, 1);
+  // The sheet scrolls (a short screen), and is owned by the scroll owner like
+  // every popup body; the panel over the gear never scrolls.
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  useScrollOwner(sheet ? box : null);
+  const boxRef = useCallback(
+    (el: HTMLElement | null) => {
+      setBox(el);
+      if (typeof ref === "function") ref(el);
+      else if (ref) ref.current = el;
+    },
+    [ref],
+  );
   return (
     <Theme
       name={mediaSettingsThemeScope}
       surface="none"
-      ref={ref}
+      ref={boxRef}
       role="dialog"
       aria-label="Settings"
       aria-hidden={!open}

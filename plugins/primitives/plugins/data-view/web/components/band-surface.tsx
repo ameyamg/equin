@@ -161,10 +161,10 @@ export function BandSurface(props: {
     const view = backdrop ? (
       <>
         {/* The backdrop: the same box a full-bleed view gets, at a position
-            no view switch changes. Not owned: it holds one full-height
-            node (a map) and never scrolls, and the owner would reconcile on
-            every mutation of the map's DOM. */}
-        <Scroll fill isolate>
+            no view switch changes. Declared unowned: it holds one
+            full-height node (a map) and never scrolls, and the owner would
+            reconcile on every mutation of the map's DOM. */}
+        <Scroll fill isolate unowned={{ why: "never-scrolls" }}>
           <div className="h-full">{backdrop.node}</div>
         </Scroll>
         {backdrop.panel ? (

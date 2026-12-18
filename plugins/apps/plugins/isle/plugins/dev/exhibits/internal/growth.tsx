@@ -1,3 +1,4 @@
+import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { mulberry32 } from "@plugins/packages/plugins/seeded-random/core";
 import {
@@ -275,9 +276,14 @@ export default function IsleGrowth() {
         )}
       </div>
       {digest !== null ? (
-        <pre data-isle-digest className="isle-growth-digest-text">
+        <Scroll
+          as="pre"
+          axis="both"
+          data-isle-digest
+          className="isle-growth-digest-text"
+        >
           {digest}
-        </pre>
+        </Scroll>
       ) : null}
     </Stack>
   );

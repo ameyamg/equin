@@ -46,3 +46,50 @@ export function isBouncing(el: Element): boolean {
 export function isScrollOwned(el: Element): boolean {
   return el.hasAttribute(SCROLL_OWNED_ATTR);
 }
+
+/**
+ * Why a vertical scroller is NOT owned by the scroll owner — the closed set
+ * of written reasons a declaration may give (`unownedScroller`,
+ * `<Scroll unowned>`). Owning is the rule (one writer per scroller,
+ * `research/2026-12-15-global-single-scroll-owner.md`); each reason names a
+ * scroller the owner cannot serve, never a scroller nobody got round to.
+ */
+export const UNOWNED_REASONS = {
+  "third-party-writer":
+    "a library writes its offset itself, from no input the owner hears (base-ui's Select list: the selected option laid over the trigger, the hover arrows); owned, every such write is put back",
+  "never-scrolls":
+    "a box that clips one full-height node and never scrolls (a map backdrop): owning it would only reconcile on every mutation inside",
+  "draws-its-own-scroll":
+    "the content scrolls by drawing (a canvas, a map, a terminal grid), not by moving boxes the owner could anchor on",
+  "library-owns-children":
+    "a library manages the scroller's children (Lexical's editable root removes any node it did not make), so the owner's room marker, its first child, cannot live there",
+  figure:
+    "a drawn picture of another product's UI (the website story's data views, in a shadow root): no app content scrolls there, and its scroll writes are the picture's own animation",
+  "test-control":
+    "an e2e control: shows what the reader sees WITHOUT the owner, so a case can be told red without it",
+} as const;
+
+/** One of the closed reasons a scroller may be declared unowned for. */
+export type UnownedReason = keyof typeof UNOWNED_REASONS;
+
+/**
+ * A declaration that a vertical scroller is not owned: `why` from the closed
+ * set, and `task` when it is debt (the task that takes it away).
+ */
+export interface UnownedScroller {
+  readonly why: UnownedReason;
+  readonly task?: string;
+}
+
+/**
+ * On a vertical scroller declared unowned (`unownedScroller`, `<Scroll
+ * unowned>`): its value is the reason. The scroll owner refuses to own a
+ * scroller carrying it.
+ */
+export const SCROLL_UNOWNED_ATTR = "data-scroll-unowned";
+
+/** `el` is a scroller declared unowned, with the reason; else null. */
+export function declaredUnowned(el: Element): UnownedReason | null {
+  const why = el.getAttribute(SCROLL_UNOWNED_ATTR);
+  return why !== null && why in UNOWNED_REASONS ? (why as UnownedReason) : null;
+}

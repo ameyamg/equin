@@ -51,6 +51,7 @@ export type { HoldScrollRoomOptions, ScrollRoomHold } from "./hold-scroll-room";
 export { cloneWithScroll } from "./clone-with-scroll";
 export type { CloneWithScrollOptions } from "./clone-with-scroll";
 export { restoreScrollOffset } from "./restore-scroll-offset";
+export { unownedScroller, useUnownedScroller } from "./unowned-scroller";
 export { glideScroll } from "./glide-scroll";
 export type { CubicBezier, GlideScrollOptions } from "./glide-scroll";
 export { useScrollAcrossReload } from "./use-scroll-across-reload";

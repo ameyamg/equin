@@ -85,7 +85,12 @@ function Row({ i }: { i: number }): ReactNode {
 export function OwnerCost({ own }: { own: boolean }): ReactNode {
   useChurnClock();
   return (
-    <Scroll own={own} className="h-dvh" data-cost-scroller="">
+    <Scroll
+      own={own}
+      unowned={own ? undefined : { why: "test-control" }}
+      className="h-dvh"
+      data-cost-scroller=""
+    >
       {Array.from({ length: ROWS }, (_, i) => (
         <Row key={i} i={i} />
       ))}

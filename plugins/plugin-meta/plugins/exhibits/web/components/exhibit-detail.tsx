@@ -85,7 +85,7 @@ export function ExhibitDetail({
   const value = theme ?? defaultThemeOf(exhibit);
   const picked = options.find((o) => o.value === value);
   return (
-    <Scroll fill axis="both">
+    <Scroll own fill axis="both">
       <Inset pad="lg">
         <Stack gap="lg">
           <Stack gap="xs">

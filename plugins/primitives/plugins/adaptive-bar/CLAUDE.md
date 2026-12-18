@@ -546,7 +546,7 @@ half in the panel reads as two broken navigations.
 
 - Description: Overflow as relocation, not transformation: a bar that asks each widget for a smaller form of itself and moves the rest — as themselves, ONE live instance each, never rendered twice — into an always-mounted panel. Each occupant owns one stable portal container the bar re-parents imperatively, so a relocated slider is still the same slider mid-drag; measurement reads the real nodes, and every policy (which forms exist, how eagerly to yield) comes from the widget through action-presentation rather than from the host.
 - Web:
-  - Uses: 27 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×6
     - `primitives/dom/element-size` ×3
     - `primitives/action-presentation/action-form` ×2
@@ -558,6 +558,7 @@ half in the panel reads as two broken navigations.
     - `primitives/css/viewport-overlay.ViewportOverlay`
     - `primitives/css/yield.yieldClass`
     - `primitives/dom/after-layout.watchMutations`
+    - `primitives/dom/auto-scroll.useScrollOwner`
     - `primitives/dom/box-presence.generatesBox`
     - `primitives/dom/focus-group/boundary.createPortal`
     - `primitives/dom/scroll-reveal.focusElement`

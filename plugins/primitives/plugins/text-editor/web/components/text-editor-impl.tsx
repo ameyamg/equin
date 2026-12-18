@@ -11,6 +11,7 @@ import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { AutoFocusPlugin } from "@lexical/react/LexicalAutoFocusPlugin";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { DROP_COMMAND } from "lexical";
+import { unownedScroller } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { buildInitialConfig } from "../internal/lexical-config";
 import { EnterKeyPlugin } from "../internal/enter-key-plugin";
 import { DecoratorNavPlugin } from "@plugins/primitives/plugins/text-editor/plugins/decorator-nav/web";
@@ -180,6 +181,7 @@ export function TextEditor({
         {insertRef && <InsertPlugin insertRef={insertRef} />}
         <ProvisionalTextPlugin />
         <HistoryPlugin />
+        <RootUnownedPlugin />
       </ImageGallery>
     </LexicalComposer>
   );
@@ -413,5 +415,30 @@ function ValueSyncPlugin({
     });
   }, [editor]);
 
+  return null;
+}
+
+/**
+ * The editable root scrolls itself (its `maxHeight`), and is declared NOT
+ * owned by the scroll owner: Lexical removes every node in its root it did
+ * not make, the owner's room marker (the scroller's first child) included.
+ * Its one scroll write, the caret reveal while typing, is the reader's own.
+ */
+function RootUnownedPlugin(): null {
+  const [editor] = useLexicalComposerContext();
+  useEffect(() => {
+    let undo: (() => void) | null = null;
+    const off = editor.registerRootListener((root) => {
+      undo?.();
+      undo =
+        root === null
+          ? null
+          : unownedScroller(root, { why: "library-owns-children" });
+    });
+    return () => {
+      off();
+      undo?.();
+    };
+  }, [editor]);
   return null;
 }

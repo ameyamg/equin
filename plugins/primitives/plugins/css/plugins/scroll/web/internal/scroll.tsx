@@ -9,6 +9,10 @@ import {
   useKeptScroll,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import type { Transient } from "@plugins/primitives/plugins/kept-state/core";
+import {
+  SCROLL_UNOWNED_ATTR,
+  type UnownedScroller,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/owned-mark/core";
 import { isPhysicalTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import type { ScrollSite } from "../../core";
 import { useInPopupSurface } from "@plugins/primitives/plugins/overlay/plugins/popup-open/web";
@@ -212,6 +216,15 @@ export interface ScrollProps extends React.HTMLAttributes<HTMLElement> {
    */
   own?: boolean;
   /**
+   * `y` / `both`: this scroller is declared NOT owned by the scroll owner,
+   * for a reason from the closed set (`UNOWNED_REASONS`, auto-scroll's
+   * owned-mark): `unowned={{ why: "test-control" }}`. It wins over
+   * `OwnScrollersBelow`; with `own` it throws. Stamps
+   * `data-scroll-unowned`, and every declaration is listed in auto-scroll's
+   * CLAUDE.md (`./equin check auto-scroll:unowned-listed`).
+   */
+  unowned?: UnownedScroller;
+  /**
    * Not taken: a scroller draws children of its own around the caller's (the
    * owner's room marker, the sideways-scroll region), so it can never also
    * hold raw HTML — React refuses an element given both (#60). Put the HTML
@@ -373,6 +386,7 @@ export function Scroll({
   keep,
   pressFocus = true,
   own,
+  unowned,
   className,
   children,
   ...rest
@@ -383,8 +397,14 @@ export function Scroll({
     throw new Error(
       '<Scroll own axis="x">: the scroll owner owns a vertical offset only',
     );
+  if (unowned !== undefined && (own === true || axis === "x"))
+    throw new Error(
+      own === true
+        ? "<Scroll own unowned>: a scroller is owned or declared unowned, not both"
+        : '<Scroll unowned axis="x">: the scroll owner owns a vertical offset only — a sideways scroller needs no declaration',
+    );
   // Under OwnScrollersBelow, a sideways scroller (a wide table) stays unowned.
-  const owned = (own ?? ownBelow) && axis !== "x";
+  const owned = unowned === undefined && (own ?? ownBelow) && axis !== "x";
   // Owned or not, kept the same way: on an owned scroller the keep hands
   // the saved offset to the owner (its offset mode).
   const { name, instances, transientReason } = keptName(
@@ -429,6 +449,7 @@ export function Scroll({
             [SCROLLER_ATTR]: transientReason,
           })}
       // Bleed: the region and the bleeding scroller are keyed on in scroll.css.
+      {...(unowned === undefined ? {} : { [SCROLL_UNOWNED_ATTR]: unowned.why })}
       data-bleed-region={bleed && axis === "y" ? "" : undefined}
       data-bleed={bleeds ? "" : undefined}
       {...rest}

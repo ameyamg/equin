@@ -159,7 +159,7 @@ function PartPane({
   overlay,
   layout,
   keep,
-  own = false,
+  own,
   children,
 }: PartPaneProps) {
   return (
@@ -320,7 +320,7 @@ function PartPanel({
   media,
   footer,
   keep,
-  own = false,
+  own,
   children,
 }: PartPanelProps) {
   if (own && skin === "popover")

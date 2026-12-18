@@ -1,3 +1,4 @@
+import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import type { DeckFields } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import { useFieldTypeParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
@@ -50,6 +51,7 @@ export function SectionPicker({
   progress,
   generations,
   examples,
+  scrolls,
   onPick,
 }: {
   fields: DeckFields;
@@ -59,6 +61,8 @@ export function SectionPicker({
   generations: readonly GenerationRow[];
   /** Draw each section's example (as the deck's `example` field's type draws it) after its title. */
   examples: boolean;
+  /** The tree scrolls in its own box (the deck card caps it), else it flows in its pane. */
+  scrolls: boolean;
   onPick: (next: ReadonlySet<string>) => void;
 }): ReactElement {
   const partsOf = useFieldTypeParts();
@@ -127,7 +131,7 @@ export function SectionPicker({
   );
 
   return (
-    <div className="fc-sections" role="tree">
+    <SectionsBox scrolls={scrolls}>
       <div role="treeitem" aria-level={1} className="fc-section fc-section-all">
         <span />
         <PickButton
@@ -203,7 +207,7 @@ export function SectionPicker({
           );
         }}
       </RowFoldColumn>
-    </div>
+    </SectionsBox>
   );
 }
 
@@ -262,4 +266,29 @@ function deepParents(nodes: readonly NodeRow[]): Set<string> {
     nodes.filter((n) => n.parentId === null).map((n) => n.id),
   );
   return new Set([...parents].filter((id) => !top.has(id)));
+}
+
+/**
+ * The tree's box: its own scroller on the deck card (capped there by
+ * `.fc-deck-body .fc-sections`), so the faces and Play below stay on screen;
+ * a plain box in the round's settings pane, which scrolls whole. Never a
+ * scroller there: unbounded, it would be the row fold's window, every row
+ * drawn.
+ */
+function SectionsBox({
+  scrolls,
+  children,
+}: {
+  scrolls: boolean;
+  children: ReactNode;
+}): ReactElement {
+  return scrolls ? (
+    <Scroll className="fc-sections" role="tree">
+      {children}
+    </Scroll>
+  ) : (
+    <div className="fc-sections" role="tree">
+      {children}
+    </div>
+  );
 }
