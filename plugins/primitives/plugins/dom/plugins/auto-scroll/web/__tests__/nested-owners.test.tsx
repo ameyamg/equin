@@ -175,10 +175,12 @@ function resize(
 }
 
 describe("nested owned scrollers", () => {
-  it("what the reader pressed inside a scroller too short to scroll is kept once, by its own owner first", async () => {
+  it("what the reader pressed inside a scroller too short to scroll is kept once, by its own owner first, as far as its content reaches", async () => {
     // Mail's thread, too short to scroll, in the owned exhibit stage: the
     // block above the pressed "…" grows by 228 px (the quoted history
     // unfolding), queued through the mutation — the stage's owner first.
+    // The thread's content now ends at 368: it scrolls to that end (68),
+    // and the "…" comes down by the 160 px no offset reaches.
     const m = await mountPressed({ spacer: 0, block: 100, outerTop: 0 });
     expect(m.button.getBoundingClientRect().top).toBe(100);
     resize(m, 328);
@@ -186,10 +188,10 @@ describe("nested owned scrollers", () => {
       await Promise.resolve();
       phase();
     });
-    expect(m.button.getBoundingClientRect().top).toBe(100);
+    expect(m.button.getBoundingClientRect().top).toBe(260);
     // Kept by the thread's owner; the stage's, keeping the button inside
-    // the thread, read after it and found nothing left.
-    expect(m.thread.scrollTop).toBe(228);
+    // the thread, read after it and found nothing it could scroll by.
+    expect(m.thread.scrollTop).toBe(68);
     expect(outer.scrollTop).toBe(0);
   });
 
@@ -204,8 +206,8 @@ describe("nested owned scrollers", () => {
       await Promise.resolve();
       phase();
     });
-    expect(m.button.getBoundingClientRect().top).toBe(100);
-    expect(m.thread.scrollTop).toBe(228);
+    expect(m.button.getBoundingClientRect().top).toBe(260);
+    expect(m.thread.scrollTop).toBe(68);
     expect(outer.scrollTop).toBe(0);
     act(() => motion!.end());
   });
@@ -262,8 +264,8 @@ describe("nested owned scrollers", () => {
       await Promise.resolve();
       phase();
     });
-    expect(twin.getBoundingClientRect().top).toBe(100);
-    expect(m.thread.scrollTop).toBe(228);
+    expect(twin.getBoundingClientRect().top).toBe(260);
+    expect(m.thread.scrollTop).toBe(68);
     expect(outer.scrollTop).toBe(0);
     act(() => motion!.end());
   });
@@ -343,8 +345,8 @@ describe("an owner whose read a looping phase dropped", () => {
       await Promise.resolve();
       phase();
     });
-    expect(m.button.getBoundingClientRect().top).toBe(100);
-    expect(m.thread.scrollTop).toBe(228);
+    expect(m.button.getBoundingClientRect().top).toBe(260);
+    expect(m.thread.scrollTop).toBe(68);
     expect(outer.scrollTop).toBe(0);
   });
 });

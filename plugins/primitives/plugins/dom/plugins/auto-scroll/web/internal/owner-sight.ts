@@ -48,38 +48,6 @@ export function viewportHeightOf(
 }
 
 /**
- * Where the scroller's in-flow content ends, in content coordinates (what
- * `scrollTop + viewport height` is in): the bottom of its last in-flow box,
- * the room marker excluded — a `display: contents` child stands for its own
- * last child, an out-of-flow one (absolute, fixed) is skipped. Not floored at
- * the viewport's height, as `scrollHeight` is. 0 with no in-flow box.
- */
-export function contentEndOf(
-  scroller: HTMLElement,
-  marker: Element,
-  view: View,
-): number {
-  let el = scroller.lastElementChild;
-  while (el !== null) {
-    if (el === marker) return 0;
-    const style = getComputedStyle(el);
-    if (style.display === "contents" && el.lastElementChild !== null) {
-      el = el.lastElementChild;
-      continue;
-    }
-    const out =
-      style.display === "contents" ||
-      style.display === "none" ||
-      style.position === "absolute" ||
-      style.position === "fixed";
-    if (!out)
-      return el.getBoundingClientRect().bottom - view.top + scroller.scrollTop;
-    el = el.previousElementSibling;
-  }
-  return 0;
-}
-
-/**
  * The scroller's content edge below its padding box's top (where `viewOf`
  * measures from): its top padding — where a `position: sticky; top: 0`
  * descendant pins.

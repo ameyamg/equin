@@ -25,7 +25,6 @@ const geo = (p: Partial<Geometry> = {}): Geometry => ({
   scrollTop: 500,
   viewportHeight: 800,
   scrollHeight: 3000,
-  contentEnd: p.scrollHeight ?? 3000,
   devicePixelRatio: 1,
   ...p,
 });
@@ -246,10 +245,9 @@ describe("step — act", () => {
     ).toBe(f);
   });
 
-  test("an act keeps the room (it is the anchor's) and ends a drive", () => {
+  test("an act ends a drive", () => {
     const s = step(
       anchored("a", 0, {
-        room: 4000,
         drive: { why: "reader", fromEnd: false, last: null },
       }),
       {
@@ -259,41 +257,11 @@ describe("step — act", () => {
         now: 0,
       },
     );
-    expect(s.room).toBe(4000);
     expect(s.drive).toBeNull();
   });
 });
 
-describe("step — reader scroll lowers the room, and only it", () => {
-  test("the room follows the viewport's bottom up, never down", () => {
-    const s = anchored("a", 0, { room: 4000 });
-    const up = step(s, {
-      t: "reader-scroll",
-      geometry: geo({
-        scrollTop: 2000,
-        viewportHeight: 800,
-        scrollHeight: 4000,
-      }),
-      movedDown: false,
-    });
-    expect(up.room).toBe(2801); // 2800, snapped, + 1
-    const down = step(up, {
-      t: "reader-scroll",
-      geometry: geo({ scrollTop: 2600, scrollHeight: 4000 }),
-      movedDown: true,
-    });
-    expect(down.room).toBe(2801);
-  });
-
-  test("at the top the room is released", () => {
-    const s = step(anchored("a", 0, { room: 4000 }), {
-      t: "reader-scroll",
-      geometry: geo({ scrollTop: 0 }),
-      movedDown: false,
-    });
-    expect(s.room).toBeNull();
-  });
-
+describe("step — reader scroll", () => {
   test("it drives, ends the press claim, keeps the anchor until it settles", () => {
     const s = step(
       anchored("a", 5, { press: { until: 9e9, disturbed: true } }),
@@ -356,9 +324,9 @@ describe("step — settle", () => {
 });
 
 describe("step — restore, jump, navigate", () => {
-  test("restore sets the position and drops room, claim and drive", () => {
+  test("restore sets the position and drops claim and drive", () => {
     const s = step(
-      anchored("a", 1, { room: 5000, press: { until: 1, disturbed: false } }),
+      anchored("a", 1, { press: { until: 1, disturbed: false } }),
       {
         t: "restore",
         position: { kind: "offset", px: 1234 },
@@ -418,106 +386,75 @@ describe("reconcile — anchor", () => {
     });
   });
 
-  test("the room is raised, before the write, to what the anchor needs", () => {
-    // Content shrank: the end is at 1200, the anchor wants scrollTop 900.
+  test("the content's end wins: an anchor kept only by scrolling past it moves by what is missing", () => {
+    // Content below the anchor shrank (a fold at the end): the end is at
+    // 1200, the browser clamped the offset to 400, the anchor went 500 px down.
+    for (const motion of [false, true]) {
+      const r = reconcile(
+        anchored("a", 100),
+        frame({
+          geometry: geo({ scrollTop: 400, scrollHeight: 1200 }),
+          tops: { a: 600 },
+          motion,
+        }),
+      );
+      expect(r.write).toBeNull();
+      // Kept from where it landed: the next frame writes only for a new move.
+      expect(anchorOf(r.state).wantedTop).toBe(600);
+    }
+  });
+
+  test("capped part of the way: written to the end, kept from where it lands", () => {
     const r = reconcile(
       anchored("a", 100),
       frame({
-        geometry: geo({ scrollTop: 400, scrollHeight: 1200 }),
+        geometry: geo({ scrollTop: 300, scrollHeight: 1200 }),
         tops: { a: 600 },
       }),
     );
-    expect(r.write).toEqual({ kind: "top", px: 900 });
-    expect(r.state.room).toBe(1701);
+    expect(r.write).toEqual({ kind: "top", px: 400 });
+    expect(anchorOf(r.state).wantedTop).toBe(500);
   });
 
-  test("no room when the content reaches, or the anchor wants the top", () => {
-    expect(
-      reconcile(anchored("a", 100), frame({ tops: { a: 150 } })).state.room,
-    ).toBeNull();
-    const r = reconcile(
-      anchored("a", 100),
-      frame({
-        geometry: geo({ scrollTop: 50, scrollHeight: 600 }),
-        tops: { a: 0 },
-      }),
-    );
-    expect(r.write).toEqual({ kind: "top", px: 0 });
-    expect(r.state.room).toBeNull();
-  });
-
-  test("an anchor a layout moved, the content not grown: not kept past the offset it had", () => {
+  test("an anchor a layout moved in a scroller that cannot scroll: nothing is written", () => {
     // A `fill` pane: its column is exactly the viewport, the composer docked
     // at its bottom. A fold in the composer collapses: the transcript above
     // takes its height, the pressed header goes 200 px down. Nothing scrolls.
     const s = anchored("a", 214, {
-      shown: { top: 0, contentEnd: 855 },
       press: { until: 1e9, disturbed: false },
     });
-    const g = geo({
-      scrollTop: 0,
-      scrollHeight: 855,
-      contentEnd: 855,
-      viewportHeight: 855,
-    });
+    const g = geo({ scrollTop: 0, scrollHeight: 855, viewportHeight: 855 });
     for (const motion of [true, false]) {
       const r = reconcile(s, frame({ geometry: g, tops: { a: 414 }, motion }));
       expect(r.write).toBeNull();
-      expect(r.state.room).toBeNull();
-      // Kept from where it landed: the next frame writes nothing either.
       expect(anchorOf(r.state).wantedTop).toBe(414);
     }
   });
 
-  test("content grown above the anchor in a scroller too short to scroll: kept, by room", () => {
+  test("content grown above the anchor in a scroller too short to scroll: it moves down", () => {
     // Mail's thread: 140 px of content in an 800 px view; the history above
-    // the pressed "…" unfolds by 228 px.
+    // the pressed "…" unfolds by 228 px. Nothing can scroll: it moves.
     const r = reconcile(
-      anchored("a", 100, { shown: { top: 0, contentEnd: 140 } }),
+      anchored("a", 100),
       frame({
-        geometry: geo({ scrollTop: 0, scrollHeight: 800, contentEnd: 368 }),
+        geometry: geo({ scrollTop: 0, scrollHeight: 800 }),
         tops: { a: 328 },
       }),
     );
-    expect(r.write).toEqual({ kind: "top", px: 228 });
-    expect(r.state.room).toBe(1029);
+    expect(r.write).toBeNull();
+    expect(anchorOf(r.state).wantedTop).toBe(328);
   });
 
-  test("a clamp is undone: the offset the scroller had is in reach", () => {
-    // Scrolled to 900, rows below the anchor removed: the browser clamped
-    // the offset to 400, and the anchor went 500 px down with it.
+  test("content grown above the anchor, the end reaching: kept by a write", () => {
     const r = reconcile(
-      anchored("a", 100, { shown: { top: 900, contentEnd: 2000 } }),
+      anchored("a", 100),
       frame({
-        geometry: geo({ scrollTop: 400, scrollHeight: 1200 }),
+        geometry: geo({ scrollTop: 400, scrollHeight: 2000 }),
         tops: { a: 600 },
       }),
     );
     expect(r.write).toEqual({ kind: "top", px: 900 });
-    expect(r.state.room).toBe(1701);
-    expect(r.state.shown).toEqual({ top: 900, contentEnd: 1200 });
-  });
-
-  test("the room is released when the content alone reaches past it", () => {
-    const s = anchored("a", 100, { room: 1701 });
-    expect(
-      reconcile(
-        s,
-        frame({
-          geometry: geo({ scrollTop: 900, scrollHeight: 1701 }),
-          tops: { a: 100 },
-        }),
-      ).state.room,
-    ).toBe(1701);
-    expect(
-      reconcile(
-        s,
-        frame({
-          geometry: geo({ scrollTop: 900, scrollHeight: 2500 }),
-          tops: { a: 100 },
-        }),
-      ).state.room,
-    ).toBeNull();
+    expect(anchorOf(r.state).wantedTop).toBe(100);
   });
 
   test("a gone anchor hands over to its predecessor, the screen unmoved", () => {
@@ -863,16 +800,10 @@ const INTENTS: Intent<string>[] = [
 
 const STARTS: S[] = [
   anchored("a", 100),
-  anchored("a", 100, { shown: { top: 500, contentEnd: 3000 } }),
-  anchored("a", 100, {
-    shown: { top: 0, contentEnd: 800 },
-    press: { until: 1e9, disturbed: false },
-  }),
-  anchored("a", 100, { room: 3000 }),
   anchored("a", 100, { press: { until: 1e9, disturbed: false } }),
-  anchored("a", 100, { press: { until: 1e9, disturbed: true }, room: 1801 }),
+  anchored("a", 100, { press: { until: 1e9, disturbed: true } }),
   {
-    ...anchored("a", 100, { room: 1801 }),
+    ...anchored("a", 100),
     position: {
       kind: "anchor",
       target: "a",
@@ -896,9 +827,8 @@ const STARTS: S[] = [
  * - The anchor stays, with its wanted top — except when it is gone (its heir
  *   takes over at its distance, else what is on screen is re-captured with
  *   no write) or its press claim ends (rule 5: the first on screen).
- * - The room is kept, raised, or released by the content or the top: never
- *   lowered.
- * - Every write is against the wanted top.
+ * - Every write is against the wanted top, within the content's edges; an
+ *   anchor the end cannot keep is kept from where it lands.
  */
 function frameViolation(
   s: S,
@@ -914,14 +844,15 @@ function frameViolation(
     const moved = kept === null || now === null ? 0 : now - kept.offset;
     const want =
       Math.abs(moved) > 0.5 / f.geometry.devicePixelRatio
-        ? Math.max(0, f.geometry.scrollTop + moved)
+        ? Math.min(
+            Math.max(0, f.geometry.scrollTop + moved),
+            Math.max(0, f.geometry.scrollHeight - f.geometry.viewportHeight),
+          )
         : null;
     if (want === null && r.write !== null) return "a write during a drive";
     if (want !== null && (r.write?.kind !== "top" || r.write.px !== want))
       return "a drive's write is not the windowed row's move";
   }
-  if (s.room !== null && r.state.room !== null && r.state.room < s.room)
-    return "the room fell";
   if (s.position.kind !== "anchor" || s.drive !== null) {
     if (s.position.kind !== "anchor" && r.state.position !== s.position)
       return "a frame changed a non-anchor position";
@@ -948,39 +879,30 @@ function frameViolation(
       return "a lost anchor not re-captured";
     return null;
   }
-  // Kept no further than the reader's reach: past it, the anchor is kept
+  // Kept no further than the content's end: past it, the anchor is kept
   // from where it lands.
   const g = f.geometry;
-  const reach =
-    s.shown === null
-      ? Infinity
-      : Math.max(
-          Math.max(0, g.scrollHeight - g.viewportHeight),
-          g.scrollTop,
-          s.shown.top + Math.max(0, g.contentEnd - s.shown.contentEnd),
-        );
-  const wanted = Math.max(0, g.scrollTop + held.top - held.wantedTop);
-  const capped = wanted > reach + 0.5 / g.devicePixelRatio;
-  const keptTop = capped ? held.top - (reach - g.scrollTop) : held.wantedTop;
+  const reach = Math.max(0, g.scrollHeight - g.viewportHeight);
+  const want = g.scrollTop + held.top - held.wantedTop;
+  const atEnd = g.scrollHeight - g.scrollTop - g.viewportHeight <= END_SLACK_PX;
+  const desired =
+    want > g.scrollTop && atEnd
+      ? g.scrollTop
+      : Math.min(Math.max(0, want), reach);
+  const capped = desired < want - 0.5 / g.devicePixelRatio;
+  const keptTop = capped ? held.top - (desired - g.scrollTop) : held.wantedTop;
   const kept = after.target === held.target && after.wantedTop === keptTop;
   const recaptured =
     claimEnded && after.target === "first" && after.wantedTop === 5;
   if (!kept && !recaptured)
     return `the anchor changed to ${after.target}@${after.wantedTop}`;
-  const desired = Math.min(wanted, reach);
-  if (
-    s.room !== null &&
-    r.state.room === null &&
-    !(f.geometry.scrollHeight > s.room + 1 || desired <= 0)
-  )
-    return "the room was released while needed";
   if (r.write !== null && (r.write.kind !== "top" || r.write.px !== desired))
     return "a write not against the wanted top";
   return null;
 }
 
 describe("invariants — no sequence of non-reader signals changes intent", () => {
-  test("frames alone: the anchor holds, the room never falls, writes are against the wanted top", () => {
+  test("frames alone: the anchor holds, writes are against the wanted top within the edges", () => {
     // Plain checks inside the walk: an expect() per frame is slow.
     let checked = 0;
     for (const start of STARTS) {
@@ -1007,7 +929,7 @@ describe("invariants — no sequence of non-reader signals changes intent", () =
     go(follower(), 2);
   });
 
-  test("mixed with intents: frames obey the same rules, the room only falls at a reader scroll", () => {
+  test("mixed with intents: frames obey the same rules", () => {
     const alphabet = [
       ...FRAMES.filter((_, i) => i % 5 === 0).map((f) => ({ frame: f })),
       ...INTENTS.map((i) => ({ intent: i })),
@@ -1025,13 +947,6 @@ describe("invariants — no sequence of non-reader signals changes intent", () =
           if (a.intent.t === "jump" && s.follow === null) return;
           // Intents never write: `step` returns a state, nothing else.
           next = step(s, a.intent);
-          if (
-            s.room !== null &&
-            next.room !== null &&
-            next.room < s.room &&
-            a.intent.t !== "reader-scroll"
-          )
-            throw new Error(`${a.intent.t} lowered the room — ${path}${i}`);
         }
         go(next, d - 1, `${path}${i},`);
       });
@@ -1045,15 +960,13 @@ describe("invariants — no sequence of non-reader signals changes intent", () =
 /**
  * A scroller as Chrome lays it out at DPR 2: its box at a fractional screen
  * top (43.25), a fractional height (858.84), offsets snapped to device pixels
- * and clamped to an end that is the content's or the room's, `scrollHeight`
- * rounded.
+ * and clamped to the content's end, `scrollHeight` rounded.
  */
 class FakeScroller {
   readonly dpr = 2;
   readonly boxTop = 43.25;
   readonly height = 858.84;
   scrollTop = 0;
-  room: number | null = null;
   writes = 0;
   constructor(public rows: { key: string; h: number }[]) {}
 
@@ -1061,7 +974,7 @@ class FakeScroller {
     return this.rows.reduce((y, r) => y + r.h, 0);
   }
   private end(): number {
-    return Math.max(this.contentEnd(), this.room ?? 0);
+    return this.contentEnd();
   }
   private max(): number {
     return Math.max(
@@ -1085,7 +998,6 @@ class FakeScroller {
       scrollTop: this.scrollTop,
       viewportHeight: this.height,
       scrollHeight: Math.round(this.end()),
-      contentEnd: this.contentEnd(),
       devicePixelRatio: this.dpr,
     };
   }
@@ -1133,14 +1045,30 @@ class FakeScroller {
       },
     };
   }
-  /** One after-layout pass: the room first, then the write. */
+  /** One after-layout pass: the write. */
   apply(s: S, motion: boolean, now: number): S {
     const r = reconcile(s, this.frame(motion, now));
-    this.room = r.state.room;
     this.layout();
-    if (r.write?.kind === "top") this.set(r.write.px);
-    if (r.write?.kind === "end") this.set(Infinity);
-    return r.state;
+    if (r.write === null) return r.state;
+    const pos = r.state.position;
+    const topBefore =
+      pos.kind === "anchor" && r.state.drive === null
+        ? this.topOf(pos.target)
+        : null;
+    const before = this.scrollTop;
+    const asked = r.write.kind === "top" ? r.write.px : Infinity;
+    this.set(asked);
+    if (topBefore === null || pos.kind !== "anchor") return r.state;
+    const checked = afterWrite(r.state, {
+      before,
+      asked,
+      applied: this.scrollTop - before,
+      topBefore,
+      topAfter: this.topOf(pos.target),
+      geometry: { ...this.geometry(), scrollTop: this.scrollTop },
+    });
+    if (checked.rewrite !== null) this.set(checked.rewrite);
+    return checked.state;
   }
   row(key: string): { key: string; h: number } {
     return this.rows.find((r) => r.key === key)!;
@@ -1154,7 +1082,7 @@ const messages = (n: number) =>
   ]).flat();
 
 describe("a browser at 2x, box at 43.25, height 858.84", () => {
-  test("a fold at the end of a scrolled thread: nothing moves, during or after", () => {
+  test("a fold at the end of a scrolled thread: the pressed header slides down with it, in step, then rests", () => {
     const b = new FakeScroller(messages(6));
     b.scrollTop = 1e9;
     b.layout();
@@ -1165,28 +1093,31 @@ describe("a browser at 2x, box at 43.25, height 858.84", () => {
       sight: sight({ pressed: press, geometry: b.geometry() }),
       now: 0,
     });
-    const wanted = press.el.top;
     const tol = 0.5 / b.dpr + 1e-9;
-    let room = 0;
-    // The last body folds away over 12 frames.
+    let last = press.el.top;
+    // The last body folds away over 12 frames. The content's end wins: the
+    // header comes down by what each frame's shrink clamps, never more, and
+    // nothing is written past the end.
     for (let i = 1; i <= 12; i++) {
       b.row("b5").h = 301.37 * (1 - i / 12);
       b.layout(); // the browser's clamp
       s = b.apply(s, true, i * 8);
-      expect(Math.abs(b.topOf("h5")! - wanted)).toBeLessThanOrEqual(tol);
-      expect(s.room ?? 0).toBeGreaterThanOrEqual(room);
-      room = s.room ?? 0;
+      const now = b.topOf("h5")!;
+      expect(now).toBeGreaterThanOrEqual(last - tol);
+      expect(now - last).toBeLessThanOrEqual(301.37 / 12 + 2 * tol);
+      last = now;
     }
+    expect(b.writes).toBe(0);
+    // The view ends at the content's end: no empty space below it.
+    expect(b.topOf("h5")! + 48.5).toBeCloseTo(b.height, 0);
     // 600 frames at rest, the browser re-laying out each: no creep, no writes.
     const settledTop = b.scrollTop;
-    const writes = b.writes;
     for (let i = 0; i < 600; i++) {
       b.layout();
       s = b.apply(s, false, 200 + i * 8);
       expect(b.scrollTop).toBe(settledTop);
-      expect(s.room).toBe(room);
     }
-    expect(b.writes).toBe(writes);
+    expect(b.writes).toBe(0);
     expect(s.press).toBeNull();
   });
 
@@ -1235,49 +1166,19 @@ describe("a browser at 2x, box at 43.25, height 858.84", () => {
     b.row("b3").h = 0;
     b.layout();
     s = b.apply(s, false, 1);
+    // Where the end left it.
+    const landed = b.topOf("h3")!;
     const top = b.scrollTop;
-    const room = s.room;
     for (let i = 0; i < 2000; i++) {
       // A sub-pixel jiggle in content above (a late-settling block).
       b.row("b0").h = 301.37 + (i % 3) * 0.125;
       b.layout();
       s = b.apply(s, i % 5 === 0, 10 + i);
-      expect(Math.abs(b.topOf("h3")! - press.el.top)).toBeLessThanOrEqual(
+      expect(Math.abs(b.topOf("h3")! - landed)).toBeLessThanOrEqual(
         0.25 + 1e-9,
       );
-      expect(s.room).toBeGreaterThanOrEqual(room!);
     }
     expect(Math.abs(b.scrollTop - top)).toBeLessThanOrEqual(0.25);
-  });
-
-  test("the reader scrolling up gives the room back, and nothing moves as it goes", () => {
-    const b = new FakeScroller(messages(4));
-    b.scrollTop = 1e9;
-    b.layout();
-    let s = step(initialOwnerState<string>(), {
-      t: "act",
-      reveal: true,
-      sight: sight({
-        pressed: cand("h3", b.topOf("h3")!),
-        geometry: b.geometry(),
-      }),
-      now: 0,
-    });
-    b.row("b3").h = 0;
-    b.layout();
-    s = b.apply(s, false, 1);
-    const held = s.room!;
-    b.set(b.scrollTop - 100);
-    s = step(s, {
-      t: "reader-scroll",
-      geometry: b.geometry(),
-      movedDown: false,
-    });
-    expect(s.room!).toBeLessThan(held);
-    const at = b.scrollTop;
-    b.room = s.room;
-    b.layout();
-    expect(b.scrollTop).toBe(at);
   });
 });
 
@@ -1656,12 +1557,15 @@ describe("afterWrite — a correction is never repeated", () => {
     applied: number,
     topBefore: number,
     topAfter: number | null,
+    asked = before + applied,
+    scrollHeight = 3000,
   ) => ({
     before,
+    asked,
     applied,
     topBefore,
     topAfter,
-    geometry: geo({ devicePixelRatio: 2 }),
+    geometry: geo({ devicePixelRatio: 2, scrollHeight }),
   });
   test("an anchor that followed the write: nothing changes", () => {
     const s = anchored("a", 100);
@@ -1690,54 +1594,24 @@ describe("afterWrite — a correction is never repeated", () => {
     expect(afterWrite(s, seen(470, 30, 130, null)).state).toBe(s);
     expect(afterWrite(s, seen(500, 0.2, 100.2, 100.2)).state).toBe(s);
   });
-});
-
-describe("reconcile — layout motion holds the viewport's bottom", () => {
-  test("while motion runs the room covers the viewport's bottom, though the content reaches past it", () => {
+  test("a write the browser stopped short at its end: the anchor is kept where it landed", () => {
+    // Asked 500.5 (the rounded scrollHeight overstated the end), got 500.
     const s = anchored("a", 100);
-    const r = reconcile(
-      s,
-      frame({
-        motion: true,
-        geometry: geo({ scrollTop: 500 }),
-        tops: { a: 100 },
-      }),
-    );
-    expect(r.write).toBeNull();
-    expect(r.state.room).toBe(1301);
-    // The next motion frame keeps it, whatever the content.
-    const next = reconcile(
-      r.state,
-      frame({
-        motion: true,
-        geometry: geo({ scrollTop: 500 }),
-        tops: { a: 100 },
-      }),
-    );
-    expect(next.state.room).toBe(1301);
-    // After the motion, content past it releases it.
-    const after = reconcile(
-      next.state,
-      frame({ geometry: geo({ scrollTop: 500 }), tops: { a: 100 } }),
-    );
-    expect(after.state.room).toBeNull();
+    const r = afterWrite(s, seen(500, 0, 100.5, 100.5, 500.5, 1300));
+    expect(r.rewrite).toBeNull();
+    expect(anchorOf(r.state).wantedTop).toBe(100.5);
   });
-  test("at the top nothing is held", () => {
+  test("a write the browser rounded away from its end: the anchor's wanted top stays", () => {
+    // Asked 1500.4 mid-content, the engine snapped to 1500: no clamp, no drift.
     const s = anchored("a", 100);
-    const r = reconcile(
-      s,
-      frame({
-        motion: true,
-        geometry: geo({ scrollTop: 0 }),
-        tops: { a: 100 },
-      }),
-    );
-    expect(r.state.room).toBeNull();
+    const r = afterWrite(s, seen(1500, 0, 100.4, 100.4, 1500.4));
+    expect(r.rewrite).toBeNull();
+    expect(r.state).toBe(s);
   });
 });
 
-describe("reconcile — an anchor at rest at the very end raises no room", () => {
-  test("no write, no room: the browser's anchoring stays on", () => {
+describe("reconcile — an anchor at rest at the very end", () => {
+  test("no write: the browser's anchoring stays on", () => {
     // At the end of 3000 px: the anchor is where it is wanted.
     const s = anchored("a", 100);
     const r = reconcile(
@@ -1745,7 +1619,6 @@ describe("reconcile — an anchor at rest at the very end raises no room", () =>
       frame({ geometry: geo({ scrollTop: 2200 }), tops: { a: 100 } }),
     );
     expect(r.write).toBeNull();
-    expect(r.state.room).toBeNull();
     expect(holdsClaim(r.state)).toBe(false);
   });
 });
@@ -1797,15 +1670,6 @@ describe("held — scrolled with no anchor candidate, the offset stays", () => {
       s = r.state;
     }
     expect(s.position).toEqual({ kind: "held" });
-  });
-
-  test("it keeps a room it holds, and never raises one", () => {
-    const r = reconcile(
-      { ...held, room: 1301 },
-      frame({ geometry: geo({ scrollTop: 500, scrollHeight: 1200 }) }),
-    );
-    expect(r.state.room).toBe(1301);
-    expect(reconcile(held, frame()).state.room).toBeNull();
   });
 
   test("it is no claim: the browser's anchoring stays on", () => {

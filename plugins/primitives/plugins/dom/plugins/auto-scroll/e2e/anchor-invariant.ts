@@ -1,9 +1,13 @@
 /**
  * The scroll invariant, in a real layout: **what the reader pressed does not
- * move.** Scroll a pane, press a fold trigger (a message header, a section
- * header, Show fewer, a row's Done) with real mouse input, then sample the
- * pressed element's on-screen top every frame for 500 ms: it must stay
- * within one device pixel of where it was pressed. A pressed element that
+ * move, within the content's edges.** Scroll a pane, press a fold trigger (a
+ * message header, a section header, Show fewer, a row's Done) with real mouse
+ * input, then sample the pressed element's on-screen top every frame for
+ * 500 ms: it must stay within one device pixel of where it was pressed — but
+ * at the scroller's end, where the content no longer reaches (a fold at the
+ * end shrinking below it, a thread too short to scroll unfolding above it),
+ * it slides down with the content, never back up; and the scroller is never
+ * scrolled past its content's end (no room under it). A pressed element that
  * leaves (a Done row) is replaced by the row before it, which must stay.
  * Opening a message must also leave the start of its body under its header,
  * on screen.
@@ -593,6 +597,10 @@ interface Sample {
   /** The watched element's top, CSS px; null once it left the document. */
   top: number | null;
   scrollTop: number;
+  /** How far the content's end is below the viewport's bottom (0 at the end). */
+  toEnd: number;
+  /** The owner's marker's `top` (px): room raised past the content's end. */
+  room: number;
   /** The scroller's top on screen. */
   viewTop: number;
   /**
@@ -964,6 +972,12 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
         t: 0,
         top: watched.isConnected ? watched.getBoundingClientRect().top : null,
         scrollTop: sc.scrollTop,
+        toEnd: sc.scrollHeight - sc.scrollTop - sc.clientHeight,
+        room:
+          parseFloat(
+            sc.querySelector<HTMLElement>(":scope > [data-scroll-room]")?.style
+              .top ?? "",
+          ) || 0,
         viewTop: sc.getBoundingClientRect().top,
         gap: gapNow(),
         traced:
@@ -1403,21 +1417,42 @@ await withBrowser(async (h) => {
         clipped &&
         settled > 0 &&
         base + settled <= samples[0]!.viewTop + PIN_SLACK;
-      const moved = deltas.filter(
-        (d) =>
-          Math.abs(d) > tolerance &&
-          !(pinStep && Math.abs(d - settled) <= tolerance),
-      ).length;
-      const detail = `moved in ${moved}/${samples.length} frames, worst ${fmt(worst)} px`;
+      // The content's edges win: at the scroller's end, the pressed element
+      // may come DOWN by what the content no longer covers (a fold at the
+      // end shrinking below it, a thread too short to scroll unfolding above
+      // it) — sliding with the content, never back up.
+      let slid = 0;
+      const moved = deltas.filter((d, i) => {
+        if (Math.abs(d) <= tolerance) return false;
+        if (pinStep && Math.abs(d - settled) <= tolerance) return false;
+        const atEnd = samples[i]!.toEnd <= 1;
+        if (atEnd && d > 0 && d >= slid - tolerance) {
+          slid = d;
+          return false;
+        }
+        return true;
+      }).length;
+      const detail = `moved in ${moved}/${samples.length} frames, worst ${fmt(worst)} px${slid > 0 ? `, slid ${fmt(slid)} px with the content's end` : ""}`;
       r.ok(
-        `${label}: the pressed element stays within ${fmt(tolerance)} px for ${WATCH_MS} ms`,
+        `${label}: the pressed element stays within ${fmt(tolerance)} px for ${WATCH_MS} ms, but for what the content's end moves`,
         moved === 0,
         detail,
+      );
+      const roomy = samples.filter((x) => x.room > 0);
+      r.ok(
+        `${label}: never scrolled past the content's end (no room under it)`,
+        roomy.length === 0,
+        roomy.length === 0
+          ? `${samples.length} frames`
+          : `room in ${roomy.length}/${samples.length} frames, up to ${fmt(Math.max(...roomy.map((x) => x.room)))} px`,
       );
       if (moved > 0) {
         r.note(`  displacement per frame (px): ${deltas.map(fmt).join(", ")}`);
         r.note(
           `  scrollTop per frame: ${samples.map((s) => fmt(s.scrollTop)).join(", ")}`,
+        );
+        r.note(
+          `  distance to the end per frame: ${samples.map((s) => fmt(s.toEnd)).join(", ")}`,
         );
         r.note(
           `  scroller top on screen per frame: ${samples.map((s) => fmt(s.viewTop)).join(", ")}`,

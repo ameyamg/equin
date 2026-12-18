@@ -233,20 +233,22 @@ describe("the scroll owner", () => {
     }
   });
 
-  it("raises the end room before the write: content shrinking at the end does not move the pressed row", async () => {
+  it("the content's end wins: content shrinking at the end brings the pressed row down with it, nothing past the end", async () => {
     top = 600; // at the end: 800 - 200
     renderRows();
     press(row(17)); // on screen at 80
     // Rows 18 and 19 fold away: the content ends at 720 and the offset
-    // would clamp to 520.
+    // clamps to 520.
     content = 720;
     row(18).style.height = "0px";
+    const before = writes;
     await act(async () => {
       await Promise.resolve();
     });
-    expect(scroller.scrollTop).toBe(600);
-    expect(row(17).getBoundingClientRect().top).toBe(80);
-    expect(markerOffset()).toBeGreaterThanOrEqual(800);
+    expect(scroller.scrollTop).toBe(520);
+    expect(row(17).getBoundingClientRect().top).toBe(160);
+    expect(markerOffset()).toBe(0);
+    expect(writes).toBe(before);
   });
 
   it("a bounce drawing the content displaced is not content moving: nothing written until it ends", async () => {
@@ -872,14 +874,12 @@ describe("one writer: nothing but the owner writes an owned scroller", () => {
     expect(scroller.scrollTop).toBe(250);
   });
 
-  it("a declared layout motion (the fold clock's) has the owner hold the end, with one marker", () => {
+  it("a declared layout motion (the fold clock's) holds nothing past the end: one marker, at its place", () => {
     top = 600;
     renderRows();
     const motion = declareLayoutMotion(row(17));
     expect(scroller.querySelectorAll("[data-scroll-room]")).toHaveLength(1);
-    // The owner's own room covers the viewport's bottom through the motion.
-    expect(markerOffset()).toBe(801);
-    expect(scroller.style.overflowAnchor).toBe("none");
+    expect(markerOffset()).toBe(0);
     motion.end();
     expect(scroller.scrollTop).toBe(600);
   });

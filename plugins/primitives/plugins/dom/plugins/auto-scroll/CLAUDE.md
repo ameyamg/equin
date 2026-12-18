@@ -52,10 +52,12 @@ write it cannot see (a clone, the horizontal axis). The roles:
 
 ## The invariant, in a real layout (`e2e/anchor-invariant.ts`)
 
-**What the reader pressed does not move.** The script scrolls a pane with the
-wheel, presses a fold trigger with the real mouse, and samples the pressed
-element's on-screen top every frame for 500 ms: it must stay within one device
-pixel. A Done row leaving is replaced by the row before it; a header pressed
+**What the reader pressed does not move, within the content's edges.** The
+script scrolls a pane with the wheel, presses a fold trigger with the real
+mouse, and samples the pressed element's on-screen top every frame for 500 ms:
+it must stay within one device pixel — but at the scroller's end, where the
+content no longer reaches, it slides down with the content, never back up —
+and the scroller is never scrolled past its content's end (no room under it). A Done row leaving is replaced by the row before it; a header pressed
 while partly above the pane may come down once to its pinned place. Opening a
 message must leave the start of its body under its header. It runs at
 `deviceScaleFactor` 2 and 1 on exhibits, no account, no writes, among them `mail/thread`
@@ -370,30 +372,35 @@ which imports this plugin, and a report needs a kind of its own.
 `e2e/anchor-invariant.ts`' `unanchored-settle` (css/scroll's
 `scroll/unanchored` exhibit: one absolutely positioned drawing) holds it.
 
-**The end room** is the marker as before (below: three other designs
-failed), now rendered by `<Scroll>` and moved only by the owner: raised in
-the reconcile, before its write, to what the anchor needs (device-pixel
-snapped, +1); lowered only by a reader scroll; released when the content
-reaches past it or at the top. Never raised for an offset the scroller
-already has (no write, no room). **Never past the reader's reach**: keeping an
-anchor scrolls at most to the content's end, the offset it had at the last
-look (a clamp undone), or that offset plus what the content grew since
-(`contentEnd`: unlike `scrollHeight`, not floored at the viewport — a thread
-too short to scroll unfolding above the "…"). An anchor moved while the
-content did not grow was moved by a layout sized to the viewport (a `fill`
-pane with its composer docked at the bottom): room would lift the whole
-column, so the anchor moves with its layout and is kept from where it lands. A grid scroller cannot be owned (the marker
-would take a cell): it throws. The marker is `owned-mark`'s
-`SCROLL_ROOM_ATTR`: nothing else moves it or puts anything in it
+**The content's edges win.** The owner never writes an offset outside
+`[0, scrollHeight − viewport]`: no room past the content's end, at rest or
+in motion. Keeping an anchor still is bounded by the content: when only an
+offset past the end would keep it (a fold at the end shrinking below what the
+reader pressed, Mail's thread too short to scroll unfolding the history above
+the "…", a `fill` pane's column re-laid out at its own height), the anchor
+moves by what is missing — exactly as the browser's clamp moves it — and is
+kept from where it lands. Folds tween, so that move is a slide in step with
+the fold, never a jump. A write the browser stops short of what was asked (the
+rounded `scrollHeight` can put the end a fraction of a pixel past the real
+one) is the end too: `afterWrite` keeps the anchor where it landed. Before
+(until 2026-12-18), the owner raised an "end room" below the content to keep
+the pressed element still, and only a reader scroll lowered it: a collapse at
+the end of the transcript left the view scrolled into empty space under the
+last message, and a fold in a `fill` pane's docked composer lifted the whole
+column off the bottom (task-1797588478-d196ox). The owner's marker (still `OwnedScrollRoom`, `owned-mark`'s
+`SCROLL_ROOM_ATTR`, from when it held the end room) is the scroller's first
+child: where the owner attaches and where its walks start. A grid scroller
+cannot be owned (the marker would take a cell): it throws. Nothing else moves
+the marker or puts anything in it
 (overscroll-hint's bounce did both — 354 px into empty room at the end of
 Mail's Inbox, task-1797374219-g6rkgs). While a bounce draws the content
 displaced (`SCROLL_BOUNCE_ATTR` on the scroller) the reconcile keeps nothing:
-it read the drawing as the anchor moving and raised the room past the end. A press, a
+it read the drawing as the anchor moving. A press, a
 settle or an `actOn` that comes meanwhile waits for the release, read from
 the layout at rest.
 
 **Browser anchoring, phase 1**: on at rest; `overflow-anchor: none` only while
-the owner holds a claim (a press claim, room, an offset restore, the end),
+the owner holds a claim (a press claim, an offset restore, the end),
 written by the owner alone.
 
 **One writer, by construction.** No function here takes a delta, a snapshot
@@ -940,7 +947,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
 
 ## Plugin reference
 
-- Description: The scroll-owning primitive: the one sanctioned home for driving a scroll container. The scroll owner (every vertical <Scroll> renders OwnedScrollRoom unless declared unowned (its unowned prop, a reason from a closed set); a scroller not drawn by <Scroll> calls useScrollOwner or is declared with unownedScroller): one writer per scroller — its position is state (start / end / anchor / offset) that only reader input and declared navigations change, reconciled once per frame after layout against the anchor's wanted top (what the reader pressed does not move), its end room a first-child marker raised before the write and lowered only by reader scroll, the browser's scroll anchoring off only while it holds a claim; scrollOwnerOf(el) → reveal / actOn / locate / follow / restore, actOn(el) to hand an element to its scroll parent's owner to keep where it is, declareLayoutMotion(box) for a tween no event announces, and OwnerAnchored for a region whose rows the owner keeps (out of the browser's anchoring). No function takes a delta, a snapshot or an anchor to keep, so a second vertical writer has no spelling. Stick-to-bottom streaming (useStickyScroll: the scroll owner's end mode on an owned <Scroll>; its JumpToBottomButton is the jump-button child, drawn with ui-kit, which this plugin never imports so ui-kit's own scrollers can be owned), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), the horizontal offset put back across a swap (restoreScrollLeft), a deep copy that keeps its scroll offsets (cloneWithScroll), an owned scroller's offset kept across a page reload (useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — handed to the owner's offset mode) and across an unloaded subtree's revival (ScrollRevival), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (BrowserHoldRelease), the pressed-element watch (PressedWatch: a pressed element moving in its scroller with no reader scroll input emitted into pressedMovedSink) and the unowned-scroller watch (UnownedScrollWatch: a vertical scroller that moves while neither owned nor declared is reported once). The checks auto-scroll:unowned-listed and auto-scroll:vertical-scrollers hold every vertical scroller to the owner or a listed declaration.
+- Description: The scroll-owning primitive: the one sanctioned home for driving a scroll container. The scroll owner (every vertical <Scroll> renders OwnedScrollRoom unless declared unowned (its unowned prop, a reason from a closed set); a scroller not drawn by <Scroll> calls useScrollOwner or is declared with unownedScroller): one writer per scroller — its position is state (start / end / anchor / offset) that only reader input and declared navigations change, reconciled once per frame after layout against the anchor's wanted top (what the reader pressed does not move), never written past the content's edges (an anchor the content cannot keep moves by what is missing, as the browser's clamp moves it), the browser's scroll anchoring off only while it holds a claim; scrollOwnerOf(el) → reveal / actOn / locate / follow / restore, actOn(el) to hand an element to its scroll parent's owner to keep where it is, declareLayoutMotion(box) for a tween no event announces, and OwnerAnchored for a region whose rows the owner keeps (out of the browser's anchoring). No function takes a delta, a snapshot or an anchor to keep, so a second vertical writer has no spelling. Stick-to-bottom streaming (useStickyScroll: the scroll owner's end mode on an owned <Scroll>; its JumpToBottomButton is the jump-button child, drawn with ui-kit, which this plugin never imports so ui-kit's own scrollers can be owned), container-scoped scrollToBottom / scrollChildIntoView, a scroll glided frame by frame on a given CSS curve so it moves in step with a transition beside it (glideScroll), gesture-agnostic edge auto-scroll (useEdgeAutoScroll), the horizontal offset put back across a swap (restoreScrollLeft), a deep copy that keeps its scroll offsets (cloneWithScroll), an owned scroller's offset kept across a page reload (useKeptScroll(name) — keyed by the enclosing KeepScrollScope, the pane instance — handed to the owner's offset mode) and across an unloaded subtree's revival (ScrollRevival), each scroller's keep as DOM marks the dev loss detector reads (scrollerKeep), the shared findScrollParent discovery (throwing while the page's stylesheet has not applied), and — mounted once at Core.Root — the browser's hold on a fragment target released at the reader's first input (BrowserHoldRelease), the pressed-element watch (PressedWatch: a pressed element moving in its scroller with no reader scroll input emitted into pressedMovedSink) and the unowned-scroller watch (UnownedScrollWatch: a vertical scroller that moves while neither owned nor declared is reported once). The checks auto-scroll:unowned-listed and auto-scroll:vertical-scrollers hold every vertical scroller to the owner or a listed declaration.
 - Web:
   - Contributes:
     - `Core.Root` → `BrowserHoldRelease`

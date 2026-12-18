@@ -7,10 +7,8 @@
  * the only things that change it (`step`); everything else only QUEUES a
  * reconcile, which runs once per frame in the after-layout phase (before
  * paint), measures the anchor and writes the offset at most once, against
- * the anchor's wanted top (`reconcile`). The end room — a marker that is the
- * scroller's first child — is raised in that same pass, before the write,
- * and lowered only by reader scroll input. The browser's scroll anchoring is
- * on at rest and switched off by the owner alone, only while it holds a
+ * the anchor's wanted top (`reconcile`), never past the content's edges.
+ * The browser's scroll anchoring is on at rest and switched off by the owner alone, only while it holds a
  * claim (plan phase 1).
  *
  * Every vertical `<Scroll>` (css/scroll) not declared `unowned`, or
@@ -84,7 +82,6 @@ import {
   contentTopOf,
   pinHeadOf,
   actedBox,
-  contentEndOf,
   firstOnScreen,
   focusVisibleIn,
   keyOf,
@@ -489,8 +486,6 @@ class Owner implements ScrollOwner {
   private epoch = 0;
   /** The scroller's own inline `overflow-anchor` while we hold it at none. */
   private anchoring: string | null = null;
-  /** The marker's `top` now, px from its place in the flow. */
-  private markerOffset = 0;
   private readonly locators = new Set<Locator>();
   /** An anchor's offset inside its keyed row, at its last measurement. */
   private readonly inRow = new WeakMap<Element, number>();
@@ -643,8 +638,6 @@ class Owner implements ScrollOwner {
     const s = this.scroller;
     if (this.anchoring !== null) s.style.overflowAnchor = this.anchoring;
     this.anchoring = null;
-    this.marker.style.top = "";
-    this.markerOffset = 0;
     if (this.madeMarker) this.marker.remove();
     s.removeAttribute(SCROLL_OWNED_ATTR);
     s.removeAttribute(UNANCHORED_ATTR);
@@ -1062,7 +1055,6 @@ class Owner implements ScrollOwner {
       scrollTop: s.scrollTop,
       viewportHeight: view.bottom - view.top,
       scrollHeight: s.scrollHeight,
-      contentEnd: contentEndOf(s, this.marker, view),
       devicePixelRatio: window.devicePixelRatio || 1,
     };
   }
@@ -1263,19 +1255,11 @@ class Owner implements ScrollOwner {
       state.drive === null
         ? this.topOf(position.target, view)
         : null;
-    // Where the marker's bottom sits with no offset (content coordinates).
-    const natural =
-      marker.getBoundingClientRect().bottom -
-      view.top +
-      g.scrollTop -
-      this.markerOffset;
     const again = state.press !== null || motion;
     const epoch = this.epoch;
     return () => {
       // Detached between the read and the write (a commit in this phase).
       if (epoch !== this.epoch) return;
-      // The room first, so the write is never clamped by an end not raised.
-      this.showRoom(this.state.room, natural);
       if (write !== null) {
         const to = this.write(write, anchorTop, g);
         // It put back a scroll nobody explained: input made before now and
@@ -1292,13 +1276,6 @@ class Owner implements ScrollOwner {
       this.noticeAnchor();
       if (again) this.loop();
     };
-  }
-
-  private showRoom(room: number | null, natural: number): void {
-    const offset = room === null ? 0 : room - natural;
-    if (Math.abs(offset - this.markerOffset) < 0.001) return;
-    this.markerOffset = offset;
-    this.marker.style.top = offset === 0 ? "" : `${offset}px`;
   }
 
   /** The offset it left, or null when it wrote nothing. */
@@ -1323,6 +1300,7 @@ class Owner implements ScrollOwner {
     // A correction is never repeated: the anchor must have followed it.
     const checked = afterWrite(this.state, {
       before,
+      asked: px,
       applied: after - before,
       topBefore: anchorTop,
       topAfter: this.topOf(position.target, viewOf(s)),
