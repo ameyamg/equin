@@ -54,6 +54,32 @@ Over-content vouches left (7), and why part 1 did not take them:
   shadow-DOM copy of a prototype) a React primitive cannot reach; they need a
   CSS spelling of the role (a `::after` overlay) — part 4.
 
+## What part 3 removed
+
+All 13 own-box and all 6 panel-edge vouches (19), none kept:
+
+- Own box: the graph nodes (`subgraph.ts:93, 95`, `task-graph.tsx:117`) now
+  name an `emphasis: "strong" | "subtle"` and graph-canvas draws it as
+  `state-ring outline-primary` / `state-ring-thin outline-primary/40`, so no
+  caller passes a ring class (`ringClass` is gone). The task graph's selected
+  node was a primary border plus a 30% glow; it is now the plugin graph's
+  strong mark. The chord pad, the crop selection, the pager's window rects and
+  close button and the story picture's fields and compact cards draw an
+  `inset` shadow.
+- `styles.ts:119` `.pgx` was not purely own-box: the sheet thumbnail's
+  coloured header row (`.pgx.sh i`) fills its top edge, so its hairline is an
+  `::after` overlay (the over-content shape in CSS), not an inset shadow.
+- Panel edge: the overlay surface level is `border border-popover-border`
+  (was `ring-1`); the companion panel and `needs-extension` switch `ring-0`
+  for `border-0`, floating-action's collapsed variants restyle the border. The
+  desktop peek thins the border (`border-[0.5px] border-input`); the dock,
+  the tab ghost and the recorder's countdown disc draw a real border.
+- `use-window-motion.ts:445` was not a lone panel edge: the window already
+  drew its inner hairline on its `WindowEdge` layer (over its content), and the
+  shadow's 0.5px layer was a second, dark contrast line outside it. Both are
+  now on that layer: the contrast line as the outermost inset half pixel, the
+  hairline just inside it.
+
 Shapes:
 
 1. **own-box**: a ring on the element's own box. It becomes an inset outline

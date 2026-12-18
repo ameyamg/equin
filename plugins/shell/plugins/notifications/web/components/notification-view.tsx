@@ -789,7 +789,7 @@ export function NotificationToastCard({
         // toaster's `--width` itself, so a long line ellipsizes instead of
         // widening the card.
         "w-(--width) max-w-full",
-        n.variant === "error" ? "ring-destructive/40" : undefined,
+        n.variant === "error" ? "border-destructive/40" : undefined,
       )}
       data-testid="notification-toast"
     >

@@ -151,7 +151,9 @@ around:
    `focus-ring` only beside your own outline, `-within` / `-from` for a
    wrapper, `focus-border*` for a field), `state-ring(-thin)` +
    `outline-<colour>` for a state, and in a style or a stylesheet an `inset`
-   shadow or an outline with a negative offset.
+   shadow or an outline with a negative offset. A component that marks its
+   own items owns the mark as a role, so its callers never pass a ring class:
+   graph-canvas's `emphasis: "strong" | "subtle"` on a node.
 2. **Over content** — the box holds what is marked (a drop target around a row
    or a section, a cover frame around an image, a selected token around its
    thumbnail): `<Ring weight className="ring-<colour>">` from
@@ -171,8 +173,21 @@ around:
    class passed as `ringClassName`. The health report's dot draws it; the
    other halos are still vouched (below), to be moved onto it.
 
-Floating-panel edges are the other vouched kind left. The vouched rings, by
-shape, are listed in
+**A floating panel's edge is a border, never a ring.** The edge of a
+popover, menu, sheet or dialog panel is the `overlay` surface level's own 1px
+`border border-popover-border` (`SURFACE_LEVELS.overlay`, `theme/surface.ts`),
+and floating chrome's is the `float` level's `border-float-border` — inside the
+box, so nothing it is portaled into, no sheet and no clip can cut it, and no
+panel writes or vouches for one. A panel that wants another edge restyles that
+border (`border-[0.5px] border-input`, the desktop peek; `border-0`, a
+companion panel whose window is the edge), never adds a ring. Bespoke floating
+chrome that wears no surface level (the desktop dock, the tab-drag ghost, a
+content script's disc) draws a real `border` on its own box too; a desktop
+window, whose content fills it edge to edge, draws its contrast line on its
+`WindowEdge` layer over that content. The border counts in the box (Tailwind's
+`border-box`), so a fixed-size panel's content is 2px narrower than its box.
+
+The vouched rings left, by shape, are listed in
 `research/2026-12-17-global-outside-ring-vouch-classification.md`.
 
 One classifier says what an outside ring is (`core/outside-ring.ts`:
@@ -666,7 +681,7 @@ centring/offset change must keep the popup hugging the visible panel.
   full-viewport-wrapper bug in miniature, and it would swallow presses again.
 
 **Never wrap your own `<Surface>`/`<Clip>` inside `<DialogContent>`** — doubles the
-ring/shadow/bg. Imperative twin: `useOpenDialog()` → `openDialog(render, { size, className })`;
+border/shadow/bg. Imperative twin: `useOpenDialog()` → `openDialog(render, { size, className })`;
 yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
 `confirm`/`alert`/`prompt` banned by `imperative-dialog/no-native-dialog`.
 

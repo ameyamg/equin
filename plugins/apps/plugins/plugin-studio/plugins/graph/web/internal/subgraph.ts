@@ -89,12 +89,6 @@ export function focusSubgraph(
 
 // ── Mapping to the generic graph-canvas API ────────────────────────────────
 
-/** Strong ring for the focus node; subtle ring for entry points. Focus wins. */
-// eslint-disable-next-line ui-kit/no-outside-ring -- the focus node's ring on the pan/zoom graph canvas, which fits the graph with room around each node; panned to the viewport's edge, ring and box are cut together
-const FOCUS_RING = "ring-2 ring-primary";
-// eslint-disable-next-line ui-kit/no-outside-ring -- an entry node's ring on the pan/zoom graph canvas, which fits the graph with room around each node; panned to the viewport's edge, ring and box are cut together
-const ENTRY_RING = "ring-1 ring-primary/40";
-
 /**
  * Maps a derived {@link Subgraph} onto the domain-agnostic graph-canvas API.
  * `membership` is null when no composition is active (→ no tint).
@@ -108,14 +102,16 @@ export function toCanvas(
     const state = membership?.get(id) ?? "excluded";
     const tintClass =
       membership && state !== "excluded" ? (STATE_TINT[state] ?? null) : null;
-    const ringClass = id === focusId ? FOCUS_RING : state === "entry" ? ENTRY_RING : null;
+    // Strong for the focus node, subtle for entry points; focus wins.
+    const emphasis =
+      id === focusId ? "strong" : state === "entry" ? "subtle" : null;
     const segs = pluginIdSegments(id);
     return {
       id,
       label: segs[segs.length - 1] ?? id,
       title: id,
       tintClass,
-      ringClass,
+      emphasis,
     };
   });
 

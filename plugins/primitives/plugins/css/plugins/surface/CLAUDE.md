@@ -19,7 +19,7 @@ re-themes all surfaces of a role at once.
 | `sunken`  | `bg-muted`                                               | recessed well / band *below* the base plane     |
 | `base`    | `bg-background`                                           | page / pane canvas, toolbar bands, sticky headers |
 | `raised`  | `rounded-card border border-border bg-card shadow-sm`    | a card lifted one step above base               |
-| `overlay` | `rounded-popover bg-popover-fill backdrop-popover text-popover-foreground shadow-popover ring-1 ring-popover-border` (+ `--hover-fill: var(--popover-hover)`, default `--selected`) | floats above all: popovers, menus, floating panels |
+| `overlay` | `rounded-popover border border-popover-border bg-popover-fill backdrop-popover text-popover-foreground shadow-popover` (+ `--hover-fill: var(--popover-hover)`, default `--selected`) | floats above all: popovers, menus, floating panels |
 | `float`   | `rounded-float border border-popover-border bg-float-fill backdrop-float text-popover-foreground shadow-float` (+ `--hover-fill: var(--accent)`) | floating chrome over content: a toolbar card, a dock, a button floated over a canvas — never a menu |
 
 `overlay`'s material is the [`material`](../../../../../ui/plugins/tokens/plugins/material/CLAUDE.md)

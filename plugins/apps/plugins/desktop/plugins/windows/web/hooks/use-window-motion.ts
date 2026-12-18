@@ -108,9 +108,8 @@ const WINDOW_RADIUS = 12;
  * purpose: no theme token describes a window lifted off a desktop.
  */
 const SHADOW_FOCUSED =
-  "0 0 0 0.5px rgba(0,0,0,0.7), 0 2px 4px rgba(0,0,0,0.25), 0 16px 32px -6px rgba(0,0,0,0.45), 0 40px 80px -16px rgba(0,0,0,0.6)";
-const SHADOW_UNFOCUSED =
-  "0 0 0 0.5px rgba(0,0,0,0.6), 0 8px 20px -6px rgba(0,0,0,0.4)";
+  "0 2px 4px rgba(0,0,0,0.25), 0 16px 32px -6px rgba(0,0,0,0.45), 0 40px 80px -16px rgba(0,0,0,0.6)";
+const SHADOW_UNFOCUSED = "0 8px 20px -6px rgba(0,0,0,0.4)";
 /** The peeked window: lifted like the focused one. Its accent ring is its
  *  edge (`WindowStyle.edge`), not a shadow layer: a `0 0 0 2px` layer is
  *  painted outside the box, past the screen edge on a maximised window. */
@@ -196,8 +195,14 @@ export function usePrefersReducedMotion(): boolean {
  *                  settle phase — the host unmounts the chrome after the
  *                  exit-presence retention elapses.
  */
-/** The window's edge: its inner hairline, or the peeked window's accent ring. */
-export type WindowEdgeLook = "hairline" | "peek";
+/**
+ * The window's edge: the mockup's dark contrast line against the wallpaper
+ * (stronger on the focused window) with its inner hairline, the peeked
+ * window's accent ring, or the hairline alone on a window that fills the work
+ * area or the screen (square, edge to edge: no wallpaper beside it to set it
+ * off from).
+ */
+export type WindowEdgeLook = "focused" | "unfocused" | "peek" | "flush";
 
 type Phase =
   "intro" | "normal" | "minimizing" | "minimized" | "restoring" | "closing";
@@ -213,8 +218,7 @@ export interface WindowStyle {
   hidden: boolean;
   /** The window is playing its open pop (a fresh window: no way back to play). */
   opening: boolean;
-  /** What the window's edge draws (floating-placement's `WindowEdge`): the
-   *  inner hairline, or the peeked window's accent ring. */
+  /** What the window's edge draws (floating-placement's `WindowEdge`). */
   edge: WindowEdgeLook;
 }
 
@@ -442,7 +446,6 @@ export function useFloatingWindowStyle(
       zIndex: fullscreen ? FULLSCREEN_Z : isPeeked ? PEEK_Z : geo.z,
       borderRadius:
         fullscreen === "grown" || geo.snap === "maximize" ? 0 : WINDOW_RADIUS,
-      // eslint-disable-next-line ui-kit/no-outside-ring -- a floating window's 0.5px contrast edge beside its drop shadow, against the wallpaper; a maximised window has no neighbour to separate from
       boxShadow:
         fullscreen === "grown"
           ? "none"
@@ -461,7 +464,14 @@ export function useFloatingWindowStyle(
       containerStyle,
       hidden,
       opening: phase === "intro",
-      edge: isPeeked && fullscreen !== "grown" ? "peek" : "hairline",
+      edge:
+        fullscreen === "grown" || geo.snap === "maximize"
+          ? "flush"
+          : isPeeked
+            ? "peek"
+            : focused
+              ? "focused"
+              : "unfocused",
     };
   }, [
     geo,

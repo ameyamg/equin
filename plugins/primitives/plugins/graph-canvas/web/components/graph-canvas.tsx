@@ -7,6 +7,7 @@ export type {
   GraphCanvasEdgeTone,
   GraphCanvasGroup,
   GraphCanvasProps,
+  GraphNodeEmphasis,
 } from "./graph-canvas-impl";
 
 /**

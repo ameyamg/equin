@@ -114,8 +114,7 @@ function buildGraph(
       label: task.title || "Untitled",
       title: `${task.title} — ${meta.label}`,
       tintClass: isTerminal ? "text-muted-foreground" : null,
-      // eslint-disable-next-line ui-kit/no-outside-ring -- the selected node's ring on the pan/zoom graph canvas, which fits the graph with room around each node; panned to the viewport's edge, ring and box are cut together
-      ringClass: selected ? "border-primary ring-primary/30 ring-2" : null,
+      emphasis: selected ? "strong" : null,
       labelClassName:
         task.status === "dropped" ? cn("italic line-through") : null,
       leading: (

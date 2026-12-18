@@ -233,10 +233,10 @@
  * it, so those pads are lit and each shows the number that picks it. */
 .chord-pad[data-picking] {
   border-color: var(--foreground);
-  /* outside-ring: the chord pads' picking ring (2px); the pad row sits in its card's padding and nothing between clips it (measured in the app at 1400 and 390 wide). */
+  /* The picking ring (2px), inside the pad's border, beside its sunk edge. */
   box-shadow:
     0 3px 0 var(--chord-sunk),
-    0 0 0 2px color-mix(in srgb, var(--foreground) 30%, transparent);
+    inset 0 0 0 2px color-mix(in srgb, var(--foreground) 30%, transparent);
 }
 /* The number that picks this chord once its digit has been pressed. */
 .chord-pad-pick {

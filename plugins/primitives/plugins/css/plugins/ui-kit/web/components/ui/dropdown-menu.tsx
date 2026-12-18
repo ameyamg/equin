@@ -511,7 +511,7 @@ function DropdownMenuSubContent({
     <DropdownMenuContent
       data-slot="dropdown-menu-sub-content"
       width={width}
-      // The surface bundle (fill, ring, the theme's `shadow-popover`,
+      // The surface bundle (fill, border, the theme's `shadow-popover`,
       // animation, padding) is the shared panel's: a submenu is a menu. A
       // `shadow-lg` override here once replaced the popover role with a
       // light-tuned tier, which on a dark theme left the submenu no visible

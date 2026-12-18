@@ -13772,7 +13772,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --primary`
               - `ui/tokens/density --space-2xs`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
@@ -67884,6 +67883,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GraphCanvasGroup`
           - `GraphCanvasNode`
           - `GraphCanvasProps`
+          - `GraphNodeEmphasis`
         - Exports (values): `GraphCanvas`
       - Cross-plugin:
         - Uses tokens:
@@ -67891,6 +67891,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --foreground`
           - `ui/tokens/color-palette --muted`
           - `ui/tokens/color-palette --muted-foreground`
+          - `ui/tokens/color-palette --primary`
           - `ui/tokens/color-palette --success`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --radius`

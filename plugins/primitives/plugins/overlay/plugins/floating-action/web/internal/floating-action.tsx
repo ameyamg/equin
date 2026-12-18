@@ -325,7 +325,7 @@ function FloatingActionPanel({
         <OverlayPanel
           ref={panelRef}
           // THE popover panel — the one every popover, menu and floating
-          // surface renders — so the open panel's paint (`--popover`, its ring,
+          // surface renders — so the open panel's paint (`--popover`, its border,
           // radius and shadow roles) and its inset (a part's) are the theme's, never
           // a lookalike of it. It is not a scroller here (`scroll={false}`): the
           // panel owns its overflow, clipping the morph below.
@@ -360,15 +360,18 @@ function FloatingActionPanel({
             fit === "content"
               ? FIT_PIN_CLASS[anchor]
               : FLOW_CLASS[direction][triggerAt],
-            "transition-[width,height,max-width,max-height,padding,background-color,box-shadow] duration-200 ease-out",
+            "transition-[width,height,max-width,max-height,padding,background-color,border-color,box-shadow] duration-200 ease-out",
             // Collapsed, `outlined` / `ghost` lay their resting look over the
             // popover paint; open, the popover paint is the whole look.
             !open &&
               variant === "outlined" &&
-              "[--popover-fill:color-mix(in_oklab,var(--background)_80%,transparent)] [--popover-backdrop:blur(8px)] shadow-sm ring-border/60",
+              "[--popover-fill:color-mix(in_oklab,var(--background)_80%,transparent)] [--popover-backdrop:blur(8px)] shadow-sm border-border/60",
+            // Ghost has no edge at rest at all — not a transparent border,
+            // which would still take 1px a side and squeeze a trigger that a
+            // caller's max-w clamps the collapsed panel to.
             !open &&
               variant === "ghost" &&
-              "bg-transparent shadow-none ring-transparent",
+              "bg-transparent shadow-none border-0",
             // Glass is its own surface over whatever app is behind it, so
             // every tone is a translucent mix rather than an opaque step:
             // - ground: the background at 72% under an 18px, 1.6× saturated

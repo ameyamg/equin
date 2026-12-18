@@ -48,15 +48,14 @@ const APP_PEEK_GAP = 16;
 const DESKTOP_PEEK_GAP = 20;
 
 /**
- * The peek's own look over the shared overlay panel: its hairline-plus-lift
- * shadow in place of the panel's ring (no token spells this shadow), and its
- * entry. Its frosted glass is the panel's own — the desktop theme's overlay
- * material.
+ * The peek's own look over the shared overlay panel: the panel's border thinned
+ * to a 0.5px hairline in `--input`, its lift shadow (no token spells either),
+ * and its entry. Its frosted glass is the panel's own — the desktop theme's
+ * overlay material.
  */
-// eslint-disable-next-line ui-kit/no-outside-ring -- the peek panel's hairline edge: the panel floats over the wallpaper, where nothing clips it
 const PEEK_CHROME = cn(
-  "ring-0",
-  "shadow-[0_0_0_0.5px_var(--input),0_16px_40px_-10px_rgba(0,0,0,0.35),0_2px_6px_rgba(0,0,0,0.08)]",
+  "border-[0.5px] border-input",
+  "shadow-[0_16px_40px_-10px_rgba(0,0,0,0.35),0_2px_6px_rgba(0,0,0,0.08)]",
   "animate-in fade-in-0 slide-in-from-bottom-1 zoom-in-98 duration-[140ms] ease-[cubic-bezier(.2,.8,.2,1)]",
 );
 
@@ -227,7 +226,7 @@ export function Shelf({ tabIds }: { tabIds: string[] }) {
       >
         <div
           ref={dockRef}
-          // eslint-disable-next-line layout/no-adhoc-layout, ui-kit/no-outside-ring -- the mockup's `.sh-dock` row: gap 4px, padding 6px. Its ring: the dock's hairline edge: the dock floats over the wallpaper, where nothing clips it
+          // eslint-disable-next-line layout/no-adhoc-layout -- the mockup's `.sh-dock` row: gap 4px, padding 6px
           className={cn(
             "flex max-w-full items-center gap-xs p-xsm rounded-3xl",
             "whitespace-nowrap max-[760px]:overflow-hidden",
@@ -236,9 +235,11 @@ export function Shelf({ tabIds }: { tabIds: string[] }) {
             "transition-[transform,opacity] duration-[250ms] ease-in-out",
             overview && "pointer-events-none translate-y-[130%] opacity-0",
             // The mockup's frosted dock glass (`--dock-bg`, blur 30 saturate
-            // 1.8) and its hairline / top highlight / drop; no token spells it.
+            // 1.8), its hairline edge (a real border, inside the box) and its
+            // top highlight / drop; no token spells them.
             "bg-background/55 backdrop-blur-[30px] backdrop-saturate-[1.8]",
-            "shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),inset_0_0.5px_0_rgba(255,255,255,0.4),0_10px_30px_-8px_rgba(0,0,0,0.3)]",
+            "border-[0.5px] border-black/12",
+            "shadow-[inset_0_0.5px_0_rgba(255,255,255,0.4),0_10px_30px_-8px_rgba(0,0,0,0.3)]",
           )}
         >
           <button

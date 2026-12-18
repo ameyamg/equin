@@ -476,8 +476,10 @@ function FloatingChrome({
 
 /**
  * The window's edge, drawn INSIDE the box on a layer of its own over the
- * window's content and titlebar: the mockup's inner hairline (`outline
- * 0.5px`), or the peeked window's 2px accent ring. Inside, because a maximised
+ * window's content and titlebar: the mockup's 0.5px dark contrast line against
+ * the wallpaper (an inset shadow, the outermost half pixel) with its inner
+ * hairline just inside it (`outline 0.5px`), or the peeked window's 2px accent
+ * ring. Inside, because a maximised
  * window fills the work area (a `0 0 0 2px` shadow ring was past the screen
  * edge); its own layer, because an outline on the window's box is painted
  * under its positioned children (the titlebar, the app's sidebar), which hid
@@ -489,18 +491,25 @@ function WindowEdge({ look }: { look: WindowEdgeLook }) {
 }
 
 const EDGE_TRANSITION =
-  "outline-color 200ms ease, outline-width 200ms ease, outline-offset 200ms ease";
+  "outline-color 200ms ease, outline-width 200ms ease, outline-offset 200ms ease, box-shadow 200ms ease";
+/** The mockup's contrast line, as `rgba(0,0,0,α)` (its `--shadow-active` / `--shadow-idle` first layer). */
+const contrastLine = (alpha: number) =>
+  `inset 0 0 0 0.5px rgba(0,0,0,${alpha})`;
+const HAIRLINE = {
+  borderRadius: "inherit",
+  outline: "0.5px solid var(--border)",
+  outlineOffset: -1,
+  transition: EDGE_TRANSITION,
+} as const satisfies CSSProperties;
 const WINDOW_EDGE: Record<WindowEdgeLook, CSSProperties> = {
-  hairline: {
-    borderRadius: "inherit",
-    outline: "0.5px solid var(--border)",
-    outlineOffset: -0.5,
-    transition: EDGE_TRANSITION,
-  },
+  focused: { ...HAIRLINE, boxShadow: contrastLine(0.7) },
+  unfocused: { ...HAIRLINE, boxShadow: contrastLine(0.6) },
+  flush: { ...HAIRLINE, outlineOffset: -0.5, boxShadow: "none" },
   peek: {
     borderRadius: "inherit",
     outline: "2px solid var(--primary)",
     outlineOffset: -2,
+    boxShadow: contrastLine(0.7),
     transition: EDGE_TRANSITION,
   },
 };

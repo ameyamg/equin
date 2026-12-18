@@ -53,7 +53,7 @@ export function CompanionPanel({
         // The host's window IS the panel: it owns the shadow, and its fill is
         // the window's (`bg-window-fill`) — clear over a system material,
         // while the popovers opening inside keep the overlay's own fill.
-        className="size-full rounded-none bg-window-fill shadow-none ring-0"
+        className="size-full rounded-none bg-window-fill shadow-none border-0"
       >
         <StatusLineProvider onAttention={onAttention}>
           <Scroll className="h-full">

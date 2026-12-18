@@ -26,6 +26,7 @@
     - `GraphCanvasGroup`
     - `GraphCanvasNode`
     - `GraphCanvasProps`
+    - `GraphNodeEmphasis`
   - Exports (values): `GraphCanvas`
 - Cross-plugin:
   - Uses tokens:
@@ -33,6 +34,7 @@
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --muted`
     - `ui/tokens/color-palette --muted-foreground`
+    - `ui/tokens/color-palette --primary`
     - `ui/tokens/color-palette --success`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --radius`

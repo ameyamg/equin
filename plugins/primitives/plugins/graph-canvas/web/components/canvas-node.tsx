@@ -12,11 +12,24 @@ import { Rigid } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 
 export const CANVAS_NODE_TYPE = "graphCanvas";
 
+/**
+ * How strongly a node is marked: `strong` — the one node the graph is about (a
+ * focus, a selection); `subtle` — one of a set worth noticing (entry points).
+ * Drawn as an inset outline on the node's own box, so a node panned to the
+ * canvas edge is never cut apart from its mark.
+ */
+export type GraphNodeEmphasis = "strong" | "subtle";
+
+const EMPHASIS_CLASS: Record<GraphNodeEmphasis, string> = {
+  strong: "state-ring outline-primary",
+  subtle: "state-ring-thin outline-primary/40",
+};
+
 export type CanvasNodeData = {
   label: string;
   title?: string;
   tintClass?: string | null;
-  ringClass?: string | null;
+  emphasis?: GraphNodeEmphasis | null;
   /** Extra classes on the truncating label span (e.g. `italic line-through`). */
   labelClassName?: ClassName | null;
   /** Shrink-0 content rendered before the label (e.g. a status icon). */
@@ -41,7 +54,7 @@ export function CanvasNode({ data }: NodeProps<CanvasFlowNode>) {
     label,
     title,
     tintClass,
-    ringClass,
+    emphasis,
     labelClassName,
     leading,
     badge,
@@ -74,13 +87,13 @@ export function CanvasNode({ data }: NodeProps<CanvasFlowNode>) {
         // through the single source of truth, so a preset swap re-themes nodes
         // with every other card. We use the class map directly (not <Surface>) to
         // avoid the component's baked-in Ctrl+A select-scope, which is unwanted on
-        // an interactive xyflow node. tintClass/ringClass intentionally trail so a
-        // node's accent overrides the base border/bg.
+        // an interactive xyflow node. tintClass intentionally trails so a
+        // node's accent overrides the base bg.
         SURFACE_LEVELS.raised,
         "text-foreground relative h-9 px-sm text-caption transition-colors",
         "hover:border-foreground/40 focus:outline-none cursor-pointer",
         tintClass,
-        ringClass,
+        emphasis != null && EMPHASIS_CLASS[emphasis],
       )}
       style={{ width: NODE_WIDTH, height: NODE_HEIGHT }}
       onMouseEnter={() => setHovered(true)}

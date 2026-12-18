@@ -24,6 +24,7 @@ import {
   NODE_HEIGHT,
   NODE_WIDTH,
   type CanvasFlowNode,
+  type GraphNodeEmphasis,
 } from "./canvas-node";
 import { CanvasEdge, CANVAS_EDGE_TYPE } from "./canvas-edge";
 import {
@@ -34,6 +35,8 @@ import {
   type GroupBgFlowNode,
 } from "./group-background";
 
+export type { GraphNodeEmphasis };
+
 /** A single node in the generic graph canvas. */
 export interface GraphCanvasNode {
   id: string;
@@ -42,8 +45,8 @@ export interface GraphCanvasNode {
   title?: string;
   /** Background tint (Tailwind class). */
   tintClass?: string | null;
-  /** Emphasis ring (focus / entry, Tailwind class). */
-  ringClass?: string | null;
+  /** How strongly the node is marked (the primitive draws the mark). */
+  emphasis?: GraphNodeEmphasis | null;
   /** Extra classes on the truncating label span (e.g. `italic line-through`). */
   labelClassName?: ClassName | null;
   /** Shrink-0 content rendered before the label (e.g. a status icon). */
@@ -161,7 +164,7 @@ function layout(
         label: n.label,
         title: n.title,
         tintClass: n.tintClass,
-        ringClass: n.ringClass,
+        emphasis: n.emphasis,
         labelClassName: n.labelClassName,
         leading: n.leading,
         badge: n.badge,

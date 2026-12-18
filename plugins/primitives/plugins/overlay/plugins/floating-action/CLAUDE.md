@@ -53,7 +53,7 @@ consumer: the prompt templates' ✎ panel.
 The morphing panel renders ui-kit's `OverlayPanel` — the one panel every
 popover, menu, select and floating surface renders — with `scroll={false}` (it
 owns its overflow: it clips its own morph). So the open panel wears the theme's
-overlay surface (`--popover`, `--popover-border` ring, `rounded-popover`,
+overlay surface (`--popover`, `--popover-border` border, `rounded-popover`,
 `shadow-popover`) and stands on a panel part, and cannot drift from a popover's look.
 Collapsed, the `variant` lays its resting look over that paint (`ghost`:
 nothing; `outlined`: a translucent chip); open, the popover paint is the whole

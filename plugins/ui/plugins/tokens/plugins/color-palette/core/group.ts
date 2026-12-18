@@ -214,8 +214,8 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
     default: "currentColor",
     label: "Pane title text",
   },
-  // A floating panel's outline (popover / dropdown / select content, drawn as
-  // a 1px ring). Default = the 10% foreground ring it always drew on light; on
+  // A floating panel's edge (popover / dropdown / select content, drawn as
+  // the overlay surface's 1px border). Default = the 10% foreground line it always drew on light; on
   // dark a firmer 24% hairline — the inner, light half of the double stroke a
   // dark menu's edge is (the dark outer half is `shadow-popover`'s), so a
   // submenu drawn over its parent keeps a visible edge.

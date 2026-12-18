@@ -9,7 +9,7 @@ export function NeedsExtension() {
   return (
     <Surface
       level="overlay"
-      className="size-full rounded-none shadow-none ring-0"
+      className="size-full rounded-none shadow-none border-0"
     >
       <Center className="size-full">
         <Stack gap="xs" align="center" className="max-w-80 text-center">

@@ -63,7 +63,7 @@ const STYLE = `
 .countdown { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.35); cursor: pointer; pointer-events: auto; }
 .countdown span { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; background: rgba(20,20,24,.7);
   color: #fff; font: 700 56px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; backdrop-filter: blur(10px);
-  /* outside-ring: the countdown's disc, centred in a fixed full-viewport layer of its own, far from any edge */ box-shadow: 0 0 0 1px rgba(255,255,255,.12); animation: tick 1s ease-out; }
+  box-sizing: border-box; border: 1px solid rgba(255,255,255,.12); animation: tick 1s ease-out; }
 @keyframes tick { from { transform: scale(1.25); opacity: 0; } 30% { transform: scale(1); opacity: 1; } }
 .ripple { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; opacity: 0;
   background: color-mix(in srgb, ${ACCENT} 35%, transparent); }

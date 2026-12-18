@@ -122,9 +122,9 @@ export function Pager({
                   return (
                     <i
                       key={w.id}
-                      // eslint-disable-next-line layout/no-adhoc-layout, radius/no-adhoc-radius, ui-kit/no-outside-ring -- a window's box at its fractional desktop position; the mockup's 1.5px corner. Its ring: a window rect's 0.5px separator inside a mini-desktop: cut only where the window meets the desktop's edge, where there is no neighbour to separate it from
+                      // eslint-disable-next-line layout/no-adhoc-layout, radius/no-adhoc-radius -- a window's box at its fractional desktop position; the mockup's 1.5px corner. Its 0.5px separator from the windows it overlaps is drawn inside it
                       className={cn(
-                        "absolute block rounded-[1.5px] shadow-[0_0_0_0.5px_color-mix(in_oklab,var(--background)_55%,transparent)]",
+                        "absolute block rounded-[1.5px] shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--background)_55%,transparent)]",
                         active && w.id === focusedWindowId
                           ? "bg-primary"
                           : "bg-foreground/32",
@@ -155,10 +155,10 @@ export function Pager({
                 title="Close desktop"
                 aria-label={`Close desktop ${index + 1}`}
                 onClick={() => onRemove(d.id)}
-                // eslint-disable-next-line layout/no-adhoc-layout, ui-kit/no-outside-ring -- the mockup's `.mini-x`: overhangs the mini's top-right corner by 6px. Its ring: the close button's 0.5px hairline beside its drop shadow, overhanging its mini's corner in the pager row, which has room around each mini and does not clip
+                // eslint-disable-next-line layout/no-adhoc-layout -- the mockup's `.mini-x`: overhangs the mini's top-right corner by 6px
                 className={cn(
                   "absolute -top-1.5 -right-1.5 z-raised size-4 rounded-full bg-card text-muted-foreground",
-                  "shadow-[0_0_0_0.5px_var(--input),0_1px_3px_rgba(0,0,0,0.2)]",
+                  "shadow-[inset_0_0_0_0.5px_var(--input),0_1px_3px_rgba(0,0,0,0.2)]",
                   hoverRevealTarget,
                   "scale-80 transition-[opacity,transform] duration-[120ms] group-hover/hover-reveal:scale-100",
                   "hover:bg-destructive hover:text-destructive-foreground",

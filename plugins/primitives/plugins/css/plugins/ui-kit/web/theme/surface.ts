@@ -53,8 +53,9 @@ export const SURFACE_LEVELS: Record<SurfaceLevel, string> = {
   // Hovers to `--accent`, the tone base-ui's own menu/select items highlight
   // with, so a ghost button in a popover matches the items beside it.
   overlay:
-    // The outline is `--popover-border` (default: the 10% foreground ring it
-    // always drew); a row hovers at the overlay's own hover tone
+    // The edge is a real 1px border in `--popover-border` (default: the 10%
+    // foreground line it always drew), inside the box like `float`'s, so no
+    // clipping ancestor or sheet can cut it and no panel writes its own; a row hovers at the overlay's own hover tone
     // (`--popover-hover`, default = the selected tier `--selected`, itself
     // default = the accent it always hovered to), so a theme whose accent IS
     // its popover tone still shows the hover. A selected row is filled with
@@ -71,8 +72,7 @@ export const SURFACE_LEVELS: Record<SurfaceLevel, string> = {
     // header paint, stays opaque. The colour roles (mask, hover, selected,
     // field) are the `surface-roles-overlay` utility (app.css), the one
     // definition a theme-scope root nested in the panel re-applies.
-    // eslint-disable-next-line ui-kit/no-outside-ring -- the overlay surface's edge (ring-popover-border): the panel is portaled above the page, where nothing clips it
-    "rounded-popover bg-popover-fill backdrop-popover text-popover-foreground shadow-popover ring-1 ring-popover-border surface-roles-overlay",
+    "rounded-popover border border-popover-border bg-popover-fill backdrop-popover text-popover-foreground shadow-popover surface-roles-overlay",
   // Floating CHROME over content — a toolbar card, a dock, a button floated
   // over a canvas — never a menu (that is `overlay`). Glass: the material
   // group's `--float-fill` (default the card at 86%) under its

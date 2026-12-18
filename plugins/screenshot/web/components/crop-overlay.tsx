@@ -124,8 +124,8 @@ export function CropOverlay({ displayed, natural, onCommit }: Props) {
             decorative
             x={{ start: displayedRect.x, size: displayedRect.w }}
             y={{ start: displayedRect.y, size: displayedRect.h }}
-            // eslint-disable-next-line ui-kit/no-outside-ring -- the crop selection's 1px dark edge: the selection stays inside the image, which the editor centres with --space-lg of padding, and the overlay does not clip
-            className="border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
+            // The white border with a 1px dark line inside it, so the edge reads on any picture.
+            className="border-2 border-white shadow-[inset_0_0_0_1px_rgba(0,0,0,0.5)]"
           />
         </>
       )}

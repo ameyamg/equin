@@ -266,7 +266,7 @@
         "box-shadow",
         "border"
       ],
-      "note": "the app outlines a floating panel with a 1px ring in the box-shadow (the overlay surface's ring-popover-border), not a border: the ring's colour is the mock's border colour (--line-2, the theme's popover border) and the drop after it is the mock's --shadow, so border-width reads 0 and box-shadow lists the ring first"
+      "note": "the app outlines a floating panel with the overlay surface's 1px border (border-popover-border): its colour is the mock's border colour (--line-2, the theme's popover border) and the box-shadow is the mock's --shadow drop alone"
     },
     {
       "label": "model menu heading",
