@@ -85,18 +85,20 @@ A theme is one way to close a difference, never the whole job.
 
 1. **Pixel-perfect, animations included**, unless the context shows the
    mockup was only about structure (a flow, a layout). The app rises to the
-   mock; **the mock never moves** to fit what a component draws, unless the
-   user decides it is wrong. If you edit the prototype at all, say so in
-   your report.
+   mock; **the mock's look is never edited**, to match the app or to get a
+   tool past it (declaring a view as a scene, § Scenes, is not a look
+   change). Only the user decides the mock is wrong.
 2. **A theme measured off the mock** in every token group the mock decides
    (type roles, density, shape, data-view chrome, sidebar, chart, …), not
    just colour and font ([`theme` skill](../.claude/skills/theme/SKILL.md);
    the Prototypes app's theme, `apps/prototypes/shell`, is the precedent).
-3. **The token set is not fixed.** A look no token reaches, shared chrome
-   included, is a token to **add to its shared group**, its default being
-   today's look. It is never a waiver: "it's the shared component" or "a
-   theme can't reach it" is not a reason to differ. Check the group's
-   CLAUDE.md first, under [`ui/tokens`](../plugins/ui/plugins/tokens/CLAUDE.md):
+3. **Find the setting that exists before calling a value out of reach.**
+   Each `✗` row of step 5 names what sets the app's value: `→ token --x
+   (group "g", file)` is a theme setting; `…, but set here by the app's own
+   CSS` is a hand override to remove; `computed from`, `no token` or `no
+   <prop> declared` is one the theme does not reach yet. Read the named
+   group's CLAUDE.md, or look across [`ui/tokens`](../plugins/ui/plugins/tokens/CLAUDE.md).
+   Often missed:
    - `sidebar-palette`: `sidebarActive`
    - `sidebar-metrics`: `sidebarHeading*` (case, tracking, role, emphasis,
      family)
@@ -119,9 +121,9 @@ A theme is one way to close a difference, never the whole job.
    first](../plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md#shared-content-first);
    an app-wide bar (a player, a transport) is app-shell's
    [`bottomBarSlot`](../plugins/primitives/plugins/app-shell/CLAUDE.md#a-bar-for-the-whole-app-bottombarslot).
-   A missing variant of a shared part is added to that part. A local-part
-   exemption is the last resort, and its `tried` names the parts weighed
-   ([`exempt`](../plugins/framework/plugins/tooling/plugins/exempt/CLAUDE.md)).
+   A local-part exemption is the last resort for a part only this app draws,
+   never for a look a shared part lacks (step 7); its `tried` names the parts
+   weighed ([`exempt`](../plugins/framework/plugins/tooling/plugins/exempt/CLAUDE.md)).
    A hand-built grid, sideways scroller or hover reveal is refused
    ([`css` § Hand-built shapes](../plugins/primitives/plugins/css/CLAUDE.md#hand-built-shapes-outside-class-names)).
 5. **Measure every view, in each scheme the mock draws.** Every view of the
@@ -143,10 +145,19 @@ A theme is one way to close a difference, never the whole job.
    `<out>[-<state>]-mock.png`, `afterPath` = `<out>[-<state>]-app.png`, labels
    `mock` / `app`; plus main → this build (`route`, `colorScheme`) for each
    screen changed. Cite every `ba-…` id.
-7. **What the platform can't express yet** (a shared part or slot that
-   needs a redesign beyond this task): `add_task` it, naming the difference
-   and the view, and list those tasks in your report. A missing token is
-   never one of these: add it (step 3).
+7. **What the parts and settings can't draw is filed, never faked.**
+   - A mock value no token, part or setting reaches (steps 3–4): `add_task`
+     to the UI Design background supervisor (`background_supervisor:
+     "srole-1796404424-6pdu1o"`, `start: "manual"`), naming the component,
+     the missing setting and the mock's measured value. No hand CSS, inline
+     style or app-local override stands in for it.
+   - A compare tool failure (a crash, a value it misreads, a mock it can't
+     drive): `add_task` to the Harness background supervisor
+     (`background_supervisor: "srole-1794590912-980ltp"`, `start:
+     "manual"`). Never route around it by editing the mock.
+   - Your report lists every value this run leaves off the mock (part,
+     property, mock vs app) with the task filed for it. Those are this run's
+     own: another task, open or done, never covers them.
 
 ## Metadata (in `<head>`)
 

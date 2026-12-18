@@ -10,7 +10,7 @@ description: >
 
 High-level map of where to look. Open the linked `CLAUDE.md` for details.
 
-**Theming an app after a mockup (`proto-…`)?** Follow [§ Matching an app to its prototype](../../../prototypes/CLAUDE.md#matching-an-app-to-its-prototype) first: the token set is not fixed, a look no token reaches is a token to add.
+**Theming an app after a mockup (`proto-…`)?** Follow [§ Matching an app to its prototype](../../../prototypes/CLAUDE.md#matching-an-app-to-its-prototype) first: find the token that already sets a value before calling it out of reach, and file what none reaches — never fake it in app code.
 
 Theme work stops being theme work the moment it moves, aligns or splits anything (a chip to the right, a new row, a re-wrap): load the [`css` skill](../css/SKILL.md) before touching layout. In particular, positioning a slot's items is a spacer in its order config, not a new slot.
 
