@@ -25,6 +25,13 @@ export interface OneShotWsOptions {
    * One socket per true run: a lost one is never reopened behind the caller.
    */
   enabled: boolean;
+  /**
+   * The server-side session this socket is for (default 0). A new value
+   * closes the socket and opens one for the new session — how a caller that
+   * decided to start over after a loss (`onLost`) says so. Never changed
+   * behind the caller: a socket is still never reopened on its own.
+   */
+  session?: number;
   binaryType?: BinaryType;
   onOpen?: (ws: WebSocket) => void;
   onMessage: (ev: MessageEvent) => void;
@@ -125,8 +132,9 @@ export function useOneShotWebSocket(
       end();
       handleRef.current = null;
     };
-    // Re-runs only on url/enabled/servesUrls — every other opt is read live.
-  }, [url, opts.enabled, servesUrls]);
+    // Re-runs only on url/enabled/session/servesUrls — every other opt is
+    // read live.
+  }, [url, opts.enabled, opts.session, servesUrls]);
 
   return servesUrls ? available : UNAVAILABLE_SOCKET;
 }

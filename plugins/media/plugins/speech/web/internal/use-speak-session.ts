@@ -52,12 +52,16 @@ export type SpeakSessionState =
    * sentences or with nothing to say); `waiting` the ones said after it.
    * `stalled`: nothing has played for a moment although a sentence is owed —
    * the voice is generating slower than it speaks (a starved machine).
+   * `reconnecting`: the link to the host dropped under a working session (a
+   * backend restart) and a new session is being opened; what was wholly made
+   * plays on, the rest is made again from its sentence's start.
    */
   | {
       kind: "ready";
       now: SpeakingNow | null;
       waiting: readonly SpokenSentence[];
       stalled: boolean;
+      reconnecting: boolean;
     }
   /** `end()` was called: what is queued is said, then the session closes. */
   | {
@@ -65,6 +69,7 @@ export type SpeakSessionState =
       now: SpeakingNow | null;
       waiting: readonly SpokenSentence[];
       stalled: boolean;
+      reconnecting: boolean;
     }
   | { kind: "error"; error: SpeechErrorKind; message: string }
   /**
@@ -109,8 +114,15 @@ const OPEN = new Set<SpeakSessionState["kind"]>([
  * short pause between sentences. `stop()` silences at once, drops everything
  * queued and says what was heard; the session stays open for the next
  * `say`. `end()` says what is queued, then closes. Nothing is loaded or
- * connected before `start()`. One-shot like dictation: a lost socket is an
- * error, never a silent new session.
+ * connected before `start()`.
+ *
+ * A lost link is never a silent new session. A session that never got ready
+ * fails (`error`). One that was working — the voice ready — when its link
+ * dropped without the host saying why (a backend restart: the host and its
+ * relay are the backend's) opens ONE new session at once, on the same
+ * playback (no new gesture), state `reconnecting` meanwhile: sentences the
+ * voice had wholly made play on, the rest is said again from its start, in
+ * order, under the same ids. A new session lost before it is ready fails.
  *
  * Switching voice is a new session (`voice` is read by `start()`). `pace`
  * (`SPEECH_PACES`; 1 is the voice's own) is not: a change is heard from the
@@ -162,8 +174,22 @@ export function useSpeakSession(opts: {
   const stopsRef = useRef(0);
   const nextIdRef = useRef(0);
   const doneRef = useRef(false);
-  /** Messages sent before the socket existed (a `say` right after `start()`). */
+  /**
+   * Messages sent before the socket existed (a `say` right after `start()`),
+   * or while a new session is being opened after a lost link.
+   */
   const outboxRef = useRef<string[]>([]);
+  /** The server-side session the socket is for: bumped to open a new one. */
+  const [session, setSession] = useState(0);
+  /** This session's voice said `ready`: a lost link reopens it. */
+  const readyRef = useRef(false);
+  /** A lost link is being replaced: sends wait in the outbox. */
+  const [reconnecting, setReconnectingState] = useState(false);
+  const reconnectingRef = useRef(false);
+  function setReconnecting(on: boolean): void {
+    reconnectingRef.current = on;
+    setReconnectingState(on);
+  }
 
   function publish(): void {
     setView(viewOf(playerRef.current, textsRef.current));
@@ -171,7 +197,8 @@ export function useSpeakSession(opts: {
 
   function send(message: SpeakClientMessage): void {
     const socket = ws.current;
-    if (socket) socket.send(JSON.stringify(message));
+    if (socket && !reconnectingRef.current)
+      socket.send(JSON.stringify(message));
     else outboxRef.current.push(JSON.stringify(message));
   }
 
@@ -186,7 +213,41 @@ export function useSpeakSession(opts: {
     stopsRef.current = 0;
     doneRef.current = false;
     outboxRef.current = [];
+    readyRef.current = false;
+    reconnectingRef.current = false;
+    setReconnectingState(false);
     setView(EMPTY_VIEW);
+  }
+
+  /**
+   * The link dropped under a working session: a new session, on the same
+   * playback. What the voice had not wholly made is said again, in order,
+   * then `finish` if `end()` was called and not answered.
+   */
+  function reopen(): void {
+    const player = playerRef.current;
+    if (!player)
+      throw new Error("useSpeakSession: a ready session has no player");
+    readyRef.current = false;
+    currentRef.current = null;
+    // The old session's stops died with it; what they silenced stays silent.
+    stopsRef.current = 0;
+    const again = player.remake();
+    outboxRef.current = [
+      ...again.map((id) =>
+        JSON.stringify({
+          t: "say",
+          id,
+          text: textsRef.current.get(id) ?? "",
+        } satisfies SpeakClientMessage),
+      ),
+      ...(kindRef.current === "ending" && !doneRef.current
+        ? [JSON.stringify({ t: "finish" } satisfies SpeakClientMessage)]
+        : []),
+    ];
+    setReconnecting(true);
+    setSession((n) => n + 1);
+    publish();
   }
 
   function fail(error: SpeechErrorKind, message: string): void {
@@ -207,7 +268,18 @@ export function useSpeakSession(opts: {
     path: SPEECH_WS_PATH,
     binaryType: "arraybuffer",
     enabled: OPEN.has(phase.kind),
+    session,
     onLost(lost) {
+      // `done` came: the host owes nothing more, only playback is left.
+      if (doneRef.current) return;
+      if (
+        lost.opened &&
+        readyRef.current &&
+        (kindRef.current === "ready" || kindRef.current === "ending")
+      ) {
+        reopen();
+        return;
+      }
       fail(
         "failed",
         lost.opened
@@ -224,6 +296,7 @@ export function useSpeakSession(opts: {
       };
       socket.send(JSON.stringify(open));
       for (const message of outboxRef.current.splice(0)) socket.send(message);
+      reconnectingRef.current = false;
     },
     onMessage(ev) {
       if (typeof ev.data !== "string") {
@@ -274,6 +347,12 @@ export function useSpeakSession(opts: {
       throw new Error(
         `useSpeakSession: the voice speaks at ${sampleRate} Hz, the catalogue says ${audio.ctx.sampleRate}`,
       );
+    }
+    readyRef.current = true;
+    if (playerRef.current) {
+      // A session opened after a lost link: the playback carries on.
+      setReconnecting(false);
+      return;
     }
     const player = new PcmPlayer(audio.ctx, {
       sampleRate,
@@ -383,7 +462,7 @@ export function useSpeakSession(opts: {
     socket.kind === "unavailable"
       ? { kind: "unavailable" }
       : phase.kind === "ready" || phase.kind === "ending"
-      ? { kind: phase.kind, ...view }
+        ? { kind: phase.kind, ...view, reconnecting }
       : phase;
   return { state, start, say, stop, duck, end };
 }

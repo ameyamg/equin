@@ -45,7 +45,12 @@ export const partialMessageServed = serveValue(conversationPartialMessage, {
   whileSubscribed: async ({ id }, notify) => {
     const found = await runtimeOfConversationLookup.run(id);
     if (!found.found) throw new Error(`Conversation ${id} not found`);
-    const stop = Runtime.get(found.row.runtime).watchPartial(id, (message) => {
+    // Awaited: the runtime answers once it knows what the agent holds, and
+    // the first read waits on this start (resource-runtime's
+    // `startFirstSubscribe`).
+    const stop = await Runtime.get(found.row.runtime).watchPartial(
+      id,
+      (message) => {
       held.set(id, message);
       notify();
     });

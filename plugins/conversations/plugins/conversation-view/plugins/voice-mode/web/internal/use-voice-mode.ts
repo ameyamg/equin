@@ -367,6 +367,35 @@ export function useVoiceMode({
 
   const dropQueuedRef = useLatestRef(dropQueued);
 
+  // A dropped link (the backend restarted) reopens the voice and the
+  // microphone on their own (`media/speech`): logged with how long each took
+  // to be usable again, so a restart is measured, never silent.
+  const voiceReconnecting =
+    (speak.state.kind === "ready" || speak.state.kind === "ending") &&
+    speak.state.reconnecting;
+  const earReconnecting =
+    listening.session.kind === "listening" && listening.session.reconnecting;
+  useReconnectLog(
+    conversationId,
+    "voice",
+    voiceReconnecting,
+    speak.state.kind === "ready" || speak.state.kind === "ending"
+      ? "usable"
+      : speak.state.kind === "error"
+        ? "failed"
+        : "ended",
+  );
+  useReconnectLog(
+    conversationId,
+    "microphone",
+    earReconnecting,
+    listening.session.kind === "listening"
+      ? "usable"
+      : listening.session.kind === "error"
+        ? "failed"
+        : "ended",
+  );
+
   // ── The reader ─────────────────────────────────────────────────────────
   const value = feed.kind === "ready" ? feed.value : undefined;
   const readerRef = useRef<ReaderState | null>(null);
@@ -886,4 +915,40 @@ export function combineSetup(
     if (ear.kind === kind) return ear;
   }
   return voice;
+}
+
+/**
+ * Logs a part's reconnect: when its link dropped, and how long until it was
+ * usable again (or that it never was — the part's own error then says why).
+ */
+function useReconnectLog(
+  conversationId: string,
+  part: "voice" | "microphone",
+  reconnecting: boolean,
+  /** Where the part is once it no longer reconnects. */
+  outcome: "usable" | "failed" | "ended",
+): void {
+  const sinceRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (reconnecting) {
+      sinceRef.current = performance.now();
+      clientLog(
+        LOG,
+        `${conversationId} ${part} link dropped: opening a new session`,
+      );
+      return;
+    }
+    const since = sinceRef.current;
+    if (since === null) return;
+    sinceRef.current = null;
+    const ms = Math.round(performance.now() - since);
+    clientLog(
+      LOG,
+      outcome === "usable"
+        ? `${conversationId} ${part} reconnected: usable again ${ms} ms after its link dropped`
+        : outcome === "failed"
+          ? `${conversationId} ${part} could not reconnect (${ms} ms after its link dropped)`
+          : `${conversationId} ${part} ended while reconnecting (${ms} ms after its link dropped)`,
+    );
+  }, [conversationId, part, reconnecting, outcome]);
 }

@@ -209,12 +209,15 @@ export interface ConversationRuntime {
    * message reaches the transcript. Called once per watched conversation (the
    * `conversations.partial-message` value refcounts its readers). A runtime
    * that cannot stream reports null; an agent not running is null too, and
-   * the runtime starts reporting again on its own when one starts.
+   * the runtime starts reporting again on its own when one starts. Resolves
+   * once what the agent holds is known (its first report made, or no agent
+   * to ask): the value's first read follows it, so a `null` it serves is
+   * "nothing streams", never "not asked yet".
    */
   watchPartial(
     conversationId: string,
     onChange: (message: PartialMessage | null) => void,
-  ): () => void;
+  ): Promise<() => void>;
   // No context-window read: a runtime records each reading its agent reports
   // (conversations/context-usage's `recordContextUsage`), so no reader waits
   // on the agent process.

@@ -161,4 +161,35 @@ describe("useOneShotWebSocket", () => {
     expect(FakeSocket.all[1]!.readyState).toBe(WebSocket.CLOSED);
     expect(lost).toEqual([]);
   });
+
+  it("opens a socket for a new session only when the caller names one", () => {
+    const lost: OneShotWsLost[] = [];
+    const hook = renderHook(
+      ({ session }: { session: number }) =>
+        useOneShotWebSocket({
+          path: "/ws/session",
+          enabled: true,
+          session,
+          onMessage: () => {},
+          onLost: (l) => lost.push(l),
+        }),
+      {
+        initialProps: { session: 0 },
+        wrapper: transportWrapper(testTransport()),
+      },
+    );
+    act(() => FakeSocket.all[0]!.open());
+    act(() => FakeSocket.all[0]!.serverClose(1006));
+    expect(lost).toHaveLength(1);
+    // Lost: nothing is reopened until the caller starts a new session.
+    expect(FakeSocket.all).toHaveLength(1);
+    hook.rerender({ session: 1 });
+    expect(FakeSocket.all).toHaveLength(2);
+    act(() => FakeSocket.all[1]!.open());
+    // A new session while one is open: the old one is closed by the caller.
+    hook.rerender({ session: 2 });
+    expect(FakeSocket.all[1]!.closedWith).toBe(1000);
+    expect(FakeSocket.all).toHaveLength(3);
+    expect(lost).toHaveLength(1);
+  });
 });

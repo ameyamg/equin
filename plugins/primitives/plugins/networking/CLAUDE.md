@@ -212,6 +212,10 @@ the same URL. `fetchWithRetry` takes the transport's `fetch` as an option.
   through the required `onLost` — never reopening. A protocol with a last
   message (`done`) calls `close()` on it, so the server's own close after it
   is not a loss.
+  A caller that decides to start a NEW session after a loss names it
+  (`session`, a number it bumps): the hook then opens a fresh socket — the
+  decision, and saying so, stay the caller's (`media/speech`'s hooks reopen a
+  working session whose link dropped, e.g. a backend restart).
 - **`transportScoped(make)` / `useTransportScoped(scoped)`** — one value per
   transport (a `WeakMap`), for a module that needs one store / cache / client
   per server it talks to: the endpoints fetcher, live-state's pipeline, the

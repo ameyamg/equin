@@ -135,6 +135,45 @@ describe("PcmPlayer", () => {
     expect(audio.all.at(-1)?.startAt).toBeCloseTo(0.14);
   });
 
+  it("remake: wholly made utterances play on, the rest is heard again from its start", () => {
+    const { audio, player, played } = setup();
+    player.expect("a", "sentence");
+    player.expect("b", "sentence");
+    player.expect("c", "sentence");
+    player.push("a", frame(160, RATE));
+    player.end("a");
+    player.push("b", frame(400, RATE));
+    // a plays out, b is being heard (100 ms of it) when the voice is lost.
+    audio.advance(20 + 160 + 250 + 100);
+    expect(played).toEqual(["a"]);
+    expect(player.snapshot().now?.id).toBe("b");
+    const scheduledB = audio.all.filter((s) => !s.stopped && s.startAt! > 0.2);
+    expect(player.remake()).toEqual(["b", "c"]);
+    expect(scheduledB.every((s) => s.stopped)).toBe(true);
+    expect(player.snapshot().now).toBeNull();
+    expect(player.snapshot().waiting).toEqual(["b", "c"]);
+    // The new session makes b again: heard from its start, nothing doubled.
+    const before = audio.all.length;
+    player.push("b", frame(80, RATE));
+    player.end("b");
+    expect(audio.all.length).toBe(before + 1);
+    audio.advance(500);
+    expect(played).toEqual(["a", "b"]);
+    expect(player.snapshot().waiting).toEqual(["c"]);
+  });
+
+  it("remake leaves a wholly made utterance playing", () => {
+    const { audio, player, played } = setup();
+    player.expect("a", "sentence");
+    player.push("a", frame(400, RATE));
+    player.end("a");
+    audio.advance(100);
+    expect(player.remake()).toEqual([]);
+    expect(audio.all.some((s) => s.stopped)).toBe(false);
+    audio.advance(400);
+    expect(played).toEqual(["a"]);
+  });
+
   it("an utterance with no audio is played at once", () => {
     const { player, played } = setup();
     player.expect("a", "sentence");

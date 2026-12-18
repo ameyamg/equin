@@ -1,8 +1,9 @@
 /**
  * The speak session over a fake socket and a fake audio clock: sentences are
  * sent as `say`, played as their audio arrives, reported as they end; a stop
- * silences at once and ignores the host's stale audio until `stopped`; a lost
- * socket is an error.
+ * silences at once and ignores the host's stale audio until `stopped`; a
+ * session lost before it was ready is an error, a working one whose link
+ * dropped opens one new session on the same playback.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
@@ -136,6 +137,7 @@ describe("useSpeakSession", () => {
       now: null,
       waiting: [],
       stalled: false,
+      reconnecting: false,
     });
   });
 
@@ -270,15 +272,96 @@ describe("useSpeakSession", () => {
     expect(ws.readyState).toBe(WebSocket.CLOSED);
   });
 
-  it("a socket lost mid-session is an error, never a new session", () => {
+  it("a socket lost before the voice was ready is an error, never a new session", () => {
     const { hook } = mount();
-    const { ws } = ready(hook);
+    act(() => hook.result.current.start());
+    const ws = FakeSocket.all[0]!;
+    act(() => ws.open());
+    act(() => ws.json({ t: "warming" }));
     act(() => ws.serverClose(1006));
     expect(hook.result.current.state).toMatchObject({
       kind: "error",
       error: "failed",
     });
     expect(FakeSocket.all).toHaveLength(1);
+  });
+
+  it("a working session whose link dropped opens one new session: made sentences play on, the rest is said again", () => {
+    const { hook, played } = mount();
+    const { ws, audio } = ready(hook);
+    let a = "";
+    let b = "";
+    let c = "";
+    act(() => {
+      a = hook.result.current.say("Made whole.");
+      b = hook.result.current.say("Cut while made.");
+      c = hook.result.current.say("Not started.");
+    });
+    act(() => {
+      ws.json({ t: "started", id: a });
+      ws.audio(frame(160, RATE));
+      ws.json({ t: "spoken", id: a });
+      ws.json({ t: "started", id: b });
+      ws.audio(frame(80, RATE));
+    });
+    // The backend restarts: the link drops with no word from the host.
+    act(() => ws.serverClose(1006));
+    let state = hook.result.current.state;
+    expect(state).toMatchObject({ kind: "ready", reconnecting: true });
+    expect(FakeSocket.all).toHaveLength(2);
+    // Said while the new session opens: queued behind what is said again.
+    let d = "";
+    act(() => {
+      d = hook.result.current.say("Said meanwhile.");
+    });
+    const ws2 = FakeSocket.all[1]!;
+    act(() => ws2.open());
+    expect(ws2.messages()).toEqual([
+      {
+        t: "open",
+        protocol: SPEECH_PROTOCOL,
+        capability: "speak",
+        voice: "phonon-en-reuben",
+      },
+      { t: "say", id: b, text: "Cut while made." },
+      { t: "say", id: c, text: "Not started." },
+      { t: "say", id: d, text: "Said meanwhile." },
+    ]);
+    act(() => ws2.json({ t: "ready", sampleRate: RATE }));
+    state = hook.result.current.state;
+    expect(state).toMatchObject({ kind: "ready", reconnecting: false });
+    // The same playback: no second audio context.
+    expect(audios).toHaveLength(1);
+    act(() => {
+      ws2.json({ t: "started", id: b });
+      ws2.audio(frame(80, RATE));
+      ws2.json({ t: "spoken", id: b });
+      ws2.json({ t: "started", id: c });
+      ws2.audio(frame(80, RATE));
+      ws2.json({ t: "spoken", id: c });
+      ws2.json({ t: "started", id: d });
+      ws2.audio(frame(80, RATE));
+      ws2.json({ t: "spoken", id: d });
+    });
+    act(() => audio.advance(3000));
+    expect(played).toEqual([
+      "Made whole.",
+      "Cut while made.",
+      "Not started.",
+      "Said meanwhile.",
+    ]);
+  });
+
+  it("a new session lost before it is ready is an error", () => {
+    const { hook } = mount();
+    const { ws } = ready(hook);
+    act(() => ws.serverClose(1006));
+    act(() => FakeSocket.all[1]!.serverClose(1006));
+    expect(hook.result.current.state).toMatchObject({
+      kind: "error",
+      error: "failed",
+    });
+    expect(FakeSocket.all).toHaveLength(2);
   });
 
   it("a host error is the session's error", () => {

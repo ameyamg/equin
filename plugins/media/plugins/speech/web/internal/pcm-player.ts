@@ -292,6 +292,42 @@ export class PcmPlayer {
     };
   }
 
+  /**
+   * The voice lost what it was making (its session ended under it): every
+   * utterance it had not wholly made forgets the audio it got, to be made
+   * again from its start by another session — answered in order (the voice
+   * makes them in order, so they follow every wholly made one). One being
+   * heard is silenced now and heard again from its start; wholly made ones
+   * play on untouched.
+   */
+  remake(): string[] {
+    const again: string[] = [];
+    let restored: Tail | null = null;
+    for (const u of this.queue) {
+      if (u.complete) continue;
+      again.push(u.id);
+      for (const s of u.scheduled) this.silence(s.source);
+      // The first one scheduled: what comes next is scheduled behind what it
+      // was (as a pace change does).
+      restored ??= u.behind;
+      u.frames = [];
+      u.pending = [];
+      u.pendingMs = 0;
+      u.stretcher = null;
+      u.flushed = false;
+      u.behind = null;
+      u.scheduled = [];
+      u.playedMs = 0;
+      u.outMs = 0;
+      u.madeMs = 0;
+      u.needMs = this.opts.prebufferMs;
+    }
+    if (restored) this.tail = restored;
+    this.settle();
+    this.opts.onChange();
+    return again;
+  }
+
   /** Silence now: every scheduled frame stopped, every utterance dropped. */
   stop(): PlayerStopped {
     const now = this.ctx.currentTime;

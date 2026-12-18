@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { arch, platform } from "node:process";
+import { arch, pid, platform } from "node:process";
 import { readyNow } from "@plugins/infra/plugins/deps/deps";
 import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
-import { runtimeNamespace } from "@plugins/infra/plugins/runtime-identity/core";
 import {
   defineDaemon,
   type SupervisedDaemonInstance,
@@ -132,7 +131,13 @@ export async function prepareSpeechSession(
 
 function startHost(pythonDir: string): Host {
   const key = envKey(pythonDir);
-  const socketPath = speechHostDir.file(`${runtimeNamespace()}-${key}.sock`);
+  // Per backend PROCESS (its pid), not per namespace: a hot restart runs the
+  // new backend beside the old one, and each starts its own host. On one
+  // shared `<namespace>-<env>` path the new host took the file over and the
+  // old one, exiting with its backend, unlinked it — leaving the new host
+  // unreachable (task-1797622991-pj1suu). The pid alone is unique on the
+  // machine and keeps the path well under the 104-byte socket limit.
+  const socketPath = speechHostDir.file(`${pid}-${key}.sock`);
   const projectDir = join(REPO_ROOT, PROJECT);
   let markListening = (): void => {};
   let markFailed = (_err: Error): void => {};

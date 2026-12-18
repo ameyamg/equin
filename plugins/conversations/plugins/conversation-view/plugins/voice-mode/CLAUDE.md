@@ -123,11 +123,25 @@ its voices, dictation and playback are `media/speech`'s.
 - A runtime that does not stream (`runtimeStreamsReplies`), or no computer
   behind the page, says "Not read aloud" instead of staying quiet.
 
+## When the backend restarts
+
+Main's backend restarts on every auto-build; the speech host is its child
+and the page's speech sockets go through its relay, so both sessions lose
+their link at once. They come back on their own (`media/speech`'s *One-shot,
+reopened once in the open*): the surface says "Reconnecting", a voice
+sentence that was being made is heard again from its start, the user's
+draft is kept as heard, and the reply being read stays intact — the reader
+goes on with the same speak session, and the reply's stream's first read
+after the restart is the agent's held message (`watchPartial` resolves once
+its first connect settled), never a `null` that would mark the tail lost.
+The voice-mode log says `<conv> voice|microphone link dropped` and
+`… reconnected: usable again N ms after its link dropped` (or `could not
+reconnect`). A part that cannot come back fails as below.
+
 ## When a part fails
 
 The voice, the microphone or the reply's stream can fail while voice mode is
-on — all three at once when the backend restarts (the speech host is its
-child, and main's backend restarts on every auto-build). The surface turns
+on (a reconnect that fails, a host error, a microphone lost). The surface turns
 yellow ("Voice stopped", "Not listening", "Not read aloud") with Restart
 voice, and the takeover files a `voice-mode-failed` report
 (`useVoiceFailureReport`: once per part and message until it clears, with a

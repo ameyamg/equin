@@ -147,6 +147,22 @@ export function voiceLine(
   }
   if (mode.listening.muted)
     return { tone: "muted", who: "Muted", caption: null };
+  // The link to the computer dropped (its backend restarted) and the voice
+  // or the microphone is opening a new session on its own: said, so a
+  // pause in the voice is never a mystery.
+  if (
+    ((session.kind === "ready" || session.kind === "ending") &&
+      session.reconnecting) ||
+    (ear.kind === "listening" && ear.reconnecting)
+  ) {
+    return {
+      tone: "waiting",
+      who: "Reconnecting",
+      caption: (
+        <Soft>The connection to this computer dropped; coming back…</Soft>
+      ),
+    };
+  }
   // The box is the user's side: their words come first, whatever the voice
   // does — and the agent's words are never drawn here (the transcript follows
   // the reply being said, bright up to the word heard).

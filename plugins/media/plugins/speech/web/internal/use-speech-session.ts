@@ -28,7 +28,17 @@ export type SpeechSessionState =
   | { kind: "starting" }
   /** The host is loading its model; what is said is buffered meanwhile. */
   | { kind: "warming" }
-  | { kind: "listening"; partial: string }
+  | {
+      kind: "listening";
+      partial: string;
+      /**
+       * The link to the host dropped (a backend restart) and a new session is
+       * opening on the same microphone: what is said meanwhile is held and
+       * sent once it opens. The draft shown at the loss was handed to
+       * `onFinal`; the words the engine had not drafted yet are lost.
+       */
+      reconnecting: boolean;
+    }
   /** The microphone is off; the host is settling the last words. */
   | { kind: "finishing"; partial: string }
   | {
@@ -80,12 +90,16 @@ function micMessage(err: unknown): string {
 
 /** A `settle()` waiting for its `settled`. */
 interface PendingSettle {
+  /** Its wire message, asked again on a new session after a lost link. */
+  message: TranscribeClientMessage;
   resolve: () => void;
   reject: (err: Error) => void;
 }
 
 /** A `judge()` waiting for its `judged`. */
 interface PendingJudge {
+  /** The sample it judges from, in the page's count (`sentRef`). */
+  from: number;
   resolve: (complete: number) => void;
   reject: (err: Error) => void;
 }
@@ -102,8 +116,20 @@ export class SpeechSettleAbandonedError extends Error {}
  * `SpeechSettleAbandonedError` if the session ends first). With a `turn`
  * engine, `judge(from)` asks whether the turn since sample `from` sounds
  * finished (see `onVoice`'s `at`). Nothing is loaded
- * or connected until `start()`. The session is one-shot: a socket lost
- * before `done` is an error, never a silent new session.
+ * or connected until `start()`.
+ *
+ * A session lost before it was listening is an error. A listening session
+ * whose link dropped with no word from the host (a backend restart: the
+ * relay and the host go with it) opens ONE new session on the same
+ * microphone, in the open (`listening.reconnecting`): the draft shown is
+ * handed to `onFinal` (its words were heard), audio captured meanwhile is
+ * held and sent once the new session opens, behind the settles and judges
+ * still owed, asked again there in their order (so each answer still goes
+ * to its own ask; a judge then hears what the new session has — little or
+ * nothing, so its verdict only bounds the wait: the turn is sent either
+ * way). A new session lost before it is ready is an
+ * error. A link lost while finishing hands the draft to `onFinal` and ends
+ * the session.
  */
 export function useSpeechSession(opts: {
   engine: string;
@@ -154,6 +180,69 @@ export function useSpeechSession(opts: {
   // Samples sent this session: the position `onVoice` and `judge` count in,
   // the same count as the host's.
   const sentRef = useRef(0);
+  // Where the current host session's first sample is in `sentRef`'s count:
+  // the host counts from its own first sample.
+  const baseRef = useRef(0);
+  // The draft shown, kept in step with the host's messages (the state's
+  // reaches a render later).
+  const partialRef = useRef("");
+  // The current session reached `ready`: a link lost after it reopens.
+  const readyRef = useRef(false);
+  // A new session is opening: frames and requests wait in `heldRef`.
+  const reconnectingRef = useRef(false);
+  const heldRef = useRef<(string | ArrayBuffer)[]>([]);
+  // Bumped by a reopen: the one-shot socket opens for the new session.
+  const [session, setSession] = useState(0);
+
+  /** Sent on the socket, or held while a new session opens. */
+  function send(data: string | ArrayBuffer): void {
+    const socket = ws.current;
+    if (reconnectingRef.current || !socket) {
+      heldRef.current.push(data);
+      return;
+    }
+    socket.send(data);
+  }
+
+  function judgeMessage(from: number): string {
+    const message: TranscribeClientMessage = {
+      t: "judge",
+      from: Math.max(0, from - baseRef.current),
+    };
+    return JSON.stringify(message);
+  }
+
+  /** The words drafted so far are final: they were heard. */
+  function keepDraft(): void {
+    const draft = partialRef.current;
+    partialRef.current = "";
+    if (draft !== "") optsRef.current.onFinal(draft);
+  }
+
+  function resetLink(): void {
+    readyRef.current = false;
+    reconnectingRef.current = false;
+    heldRef.current = [];
+    partialRef.current = "";
+  }
+
+  /** The link dropped while listening: a new session on the same microphone. */
+  function reopen(): void {
+    keepDraft();
+    readyRef.current = false;
+    reconnectingRef.current = true;
+    baseRef.current = sentRef.current;
+    // Asked again ahead of the audio held meanwhile, in their order, so
+    // each answer reaches its own ask.
+    heldRef.current = [
+      ...settlesRef.current.map((s) => JSON.stringify(s.message)),
+      ...judgesRef.current.map((j) => judgeMessage(j.from)),
+    ];
+    setSession((n) => n + 1);
+    setState((s) =>
+      s.kind === "listening" ? { ...s, partial: "", reconnecting: true } : s,
+    );
+  }
 
   function abandonSettles(why: string): void {
     for (const s of settlesRef.current.splice(0)) {
@@ -170,6 +259,7 @@ export function useSpeechSession(opts: {
     release(captureRef.current);
     captureRef.current = null;
     ws.current?.close();
+    resetLink();
     abandonSettles(message);
     setState({ kind: "error", error, message });
   }
@@ -178,7 +268,22 @@ export function useSpeechSession(opts: {
     path: SPEECH_WS_PATH,
     binaryType: "arraybuffer",
     enabled: ACTIVE.has(state.kind),
+    session,
     onLost(lost) {
+      if (lost.opened && readyRef.current) {
+        if (state.kind === "listening") {
+          reopen();
+          return;
+        }
+        if (state.kind === "finishing") {
+          // The microphone is off: what was drafted is all there is.
+          keepDraft();
+          resetLink();
+          abandonSettles("The speech session's link dropped while finishing.");
+          setState({ kind: "idle" });
+          return;
+        }
+      }
       failSession(
         "failed",
         lost.opened
@@ -196,6 +301,11 @@ export function useSpeechSession(opts: {
         ...(turn === undefined ? {} : { turn }),
       };
       socket.send(JSON.stringify(open));
+      if (reconnectingRef.current) {
+        // A new session: what waited is sent behind its `open`.
+        reconnectingRef.current = false;
+        for (const data of heldRef.current.splice(0)) socket.send(data);
+      }
     },
     onMessage(ev) {
       if (typeof ev.data !== "string") {
@@ -207,13 +317,17 @@ export function useSpeechSession(opts: {
           setState((s) => (s.kind === "starting" ? { kind: "warming" } : s));
           break;
         case "ready":
+          readyRef.current = true;
           setState((s) =>
             s.kind === "starting" || s.kind === "warming"
-              ? { kind: "listening", partial: "" }
-              : s,
+              ? { kind: "listening", partial: "", reconnecting: false }
+              : s.kind === "listening" && s.reconnecting
+                ? { ...s, reconnecting: false }
+                : s,
           );
           break;
         case "partial":
+          partialRef.current = msg.text;
           optsRef.current.onPartial?.(msg.text);
           setState((s) =>
             s.kind === "listening" || s.kind === "finishing"
@@ -222,6 +336,7 @@ export function useSpeechSession(opts: {
           );
           break;
         case "final":
+          partialRef.current = "";
           if (msg.text !== "") optsRef.current.onFinal(msg.text);
           setState((s) =>
             s.kind === "listening" || s.kind === "finishing"
@@ -249,6 +364,7 @@ export function useSpeechSession(opts: {
           // The session's last message: the host's close after it is not a
           // loss.
           ws.current?.close();
+          resetLink();
           abandonSettles("The session finished before it settled.");
           setState({ kind: "idle" });
           break;
@@ -306,9 +422,8 @@ export function useSpeechSession(opts: {
       // Silence of the same length, so the host's clock runs on.
       if (optsRef.current.muted) pcm.fill(0);
       else if (step.voice) optsRef.current.onVoice?.(sentRef.current);
-      const socket = ws.current;
-      if (!socket) return;
-      socket.send(pcm.buffer as ArrayBuffer);
+      if (!reconnectingRef.current && !ws.current) return;
+      send(pcm.buffer as ArrayBuffer);
       sentRef.current += pcm.length;
     };
     context.createMediaStreamSource(stream).connect(node);
@@ -320,6 +435,8 @@ export function useSpeechSession(opts: {
     if (socket.kind === "unavailable" || ACTIVE.has(state.kind)) return;
     const generation = ++generationRef.current;
     sentRef.current = 0;
+    baseRef.current = 0;
+    resetLink();
     setState({ kind: "starting" });
     // Built and resumed inside the click: a context made after the
     // microphone prompt would have lost the gesture and stay suspended.
@@ -347,12 +464,13 @@ export function useSpeechSession(opts: {
     if (state.kind === "starting") {
       // No audio was sent yet: drop the session.
       abandonSettles("The session was stopped before it started.");
+      resetLink();
       setState({ kind: "idle" });
       return;
     }
     // While warming, what was said is buffered by the host: still settle it.
     const finish: TranscribeClientMessage = { t: "finish" };
-    ws.current?.send(JSON.stringify(finish));
+    send(JSON.stringify(finish));
     setState((s) =>
       s.kind === "listening" || s.kind === "warming"
         ? {
@@ -369,13 +487,12 @@ export function useSpeechSession(opts: {
         new SpeechSettleAbandonedError(`No session to settle (${state.kind}).`),
       );
     }
-    const socket = ws.current;
-    if (!socket)
+    if (!ws.current && !reconnectingRef.current)
       throw new Error("useSpeechSession: an active session has no socket");
     const message: TranscribeClientMessage = { t: "settle" };
-    socket.send(JSON.stringify(message));
+    send(JSON.stringify(message));
     return new Promise((resolve, reject) => {
-      settlesRef.current.push({ resolve, reject });
+      settlesRef.current.push({ message, resolve, reject });
     });
   }
 
@@ -387,18 +504,16 @@ export function useSpeechSession(opts: {
         new SpeechSettleAbandonedError(`No session to judge (${state.kind}).`),
       );
     }
-    const socket = ws.current;
-    if (!socket)
+    if (!ws.current && !reconnectingRef.current)
       throw new Error("useSpeechSession: an active session has no socket");
     const start = Math.round(from);
     if (start < 0 || start > sentRef.current)
       throw new Error(
         `useSpeechSession: judge from sample ${start}, outside the ${sentRef.current} sent`,
       );
-    const message: TranscribeClientMessage = { t: "judge", from: start };
-    socket.send(JSON.stringify(message));
+    send(judgeMessage(start));
     return new Promise((resolve, reject) => {
-      judgesRef.current.push({ resolve, reject });
+      judgesRef.current.push({ from: start, resolve, reject });
     });
   }
 

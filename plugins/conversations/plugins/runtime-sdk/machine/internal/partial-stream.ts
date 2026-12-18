@@ -86,12 +86,18 @@ async function connect(id: string, watch: Watch): Promise<void> {
 /**
  * Hear `id`'s partial message (null when none is being written) until the
  * returned stop. One watcher per conversation: the live runtime refcounts
- * readers above this.
+ * readers above this. Resolves once the first connect settled: the agent's
+ * snapshot was heard (`onChange` called with it), or there is no agent to
+ * hear (not running, a broken stream) — so the value's first read is what
+ * the agent holds, never a `null` that only means "not asked yet". A
+ * backend restarted under a streaming reply answered null first, then the
+ * same message again: voice mode read that as the reply lost and never said
+ * the rest (task-1797622991-pj1suu).
  */
-export function watchPartialMessage(
+export async function watchPartialMessage(
   id: string,
   onChange: (message: PartialMessage | null) => void,
-): () => void {
+): Promise<() => void> {
   if (watches.has(id))
     throw new Error(
       `runtime-sdk: the partial message of ${id} is already watched`,
@@ -104,7 +110,8 @@ export function watchPartialMessage(
     stopped: false,
   };
   watches.set(id, watch);
-  void connect(id, watch);
+  // `connect` never throws (a failure is a report and no partial text).
+  await connect(id, watch);
   return () => {
     watch.stopped = true;
     watches.delete(id);

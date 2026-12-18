@@ -28,7 +28,7 @@ Nothing here costs an install that never opts in:
   child of the backend, spawned by a session's first `open` once the engine's
   deps are ready. It exits on its own 10 min after its last session
   (`--idle-exit-s`), and with its backend. One host per **env**: its socket
-  (`services/speech-host/<namespace>-<env key>.sock`) and daemon instance are
+  (`services/speech-host/<backend pid>-<env key>.sock`) and daemon instance are
   keyed by the `speech-python` folder, so when the env moves (a voice set up
   after dictating, an upgrade) the next session starts a host on the new env
   and the old one finishes its sessions and idles out. The relay never
@@ -111,12 +111,37 @@ WebSocket over the host's Unix socket). The first client message is `open`
   engine and its name for it). It speaks only `error`: no host to reach, an unknown
   engine or voice, or the host's socket closed with a code other than 1000
   (the host died mid-session).
-- **One-shot.** The page's socket is `useOneShotWebSocket`
-  (`primitives/networking`): a close before `done` / `error` is an error,
-  never a reconnect into a new, empty session. The page closes the socket
-  itself on `done` and `error`. Under a transport no URL reaches (the
-  demo's in-browser server) no socket can open: both session hooks answer
-  state `unavailable` and `start()` does nothing.
+- **One-shot, reopened once in the open.** The page's socket is
+  `useOneShotWebSocket` (`primitives/networking`): a close the page did not
+  ask for is never turned into a new session behind its back. The page
+  closes the socket itself on `done` and `error`. What a loss becomes is
+  each hook's decision, by where the session was:
+  - lost before `ready`, a host `error`, or a new session lost before its
+    `ready`: an error (the caller's Restart);
+  - lost after `ready` with no word from the host — the link dropped (the
+    backend restarted: the relay and the host are its) — ONE new session on
+    the same playback / microphone, so no new gesture is needed (the
+    AudioContext and the capture are kept; sticky activation is never
+    asked again). The state says `reconnecting` until the new `ready`.
+    - **speak**: sentences the player holds whole play on; every other
+      sentence (cut while made, or not started) is said again from its
+      start under its own id (`PcmPlayer.remake`), then what was said
+      meanwhile. A sentence heard in part is heard again from its start.
+    - **transcribe**: the draft shown is handed to `onFinal` (its words
+      were heard); the words the engine had not drafted yet are lost (≈ the
+      last second or two). Audio captured meanwhile is held and sent once
+      the new session opens, behind the settles and judges still owed,
+      asked again (a judge then hears only the new session's audio — the
+      turn is sent either way). While finishing, the draft is kept and the
+      session ends.
+  - The host's socket is per backend PROCESS
+    (`<backend pid>-<env key>.sock`): during a hot restart the new backend
+    starts its own host beside the old one. On one shared path the old
+    host, exiting with its backend, unlinked the new one's socket file and
+    left it unreachable (task-1797622991-pj1suu).
+- Under a transport no URL reaches (the demo's in-browser server) no socket
+  can open: both session hooks answer state `unavailable` and `start()` does
+  nothing.
 
 Bump `SPEECH_PROTOCOL` on any change; the host refuses another.
 
@@ -277,7 +302,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
 
 ## Plugin reference
 
-- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, with a turn engine judge(from) answers whether the turn since that sample sounds finished (Smart Turn, on-device), stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; duck(on) turns it down while a caller decides whether the user is talking; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
+- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a session lost before it listens is an error; one whose link drops later — a backend restart — opens one new session on the same microphone, its draft kept and what was said meanwhile held, the state saying reconnecting), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, with a turn engine judge(from) answers whether the turn since that sample sounds finished (Smart Turn, on-device), stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket (a link dropped after ready opens one new session on the same playback: whole sentences play on, the rest is said again from its start), say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; duck(on) turns it down while a caller decides whether the user is talking; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
 - Web:
   - Contributes: `ConfigV2.WebRegister` "config"
   - Uses:
