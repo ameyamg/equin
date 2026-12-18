@@ -369,7 +369,14 @@ failed), now rendered by `<Scroll>` and moved only by the owner: raised in
 the reconcile, before its write, to what the anchor needs (device-pixel
 snapped, +1); lowered only by a reader scroll; released when the content
 reaches past it or at the top. Never raised for an offset the scroller
-already has (no write, no room). A grid scroller cannot be owned (the marker
+already has (no write, no room). **Never past the reader's reach**: keeping an
+anchor scrolls at most to the content's end, the offset it had at the last
+look (a clamp undone), or that offset plus what the content grew since
+(`contentEnd`: unlike `scrollHeight`, not floored at the viewport — a thread
+too short to scroll unfolding above the "…"). An anchor moved while the
+content did not grow was moved by a layout sized to the viewport (a `fill`
+pane with its composer docked at the bottom): room would lift the whole
+column, so the anchor moves with its layout and is kept from where it lands. A grid scroller cannot be owned (the marker
 would take a cell): it throws. The marker is `owned-mark`'s
 `SCROLL_ROOM_ATTR`: nothing else moves it or puts anything in it
 (overscroll-hint's bounce did both — 354 px into empty room at the end of

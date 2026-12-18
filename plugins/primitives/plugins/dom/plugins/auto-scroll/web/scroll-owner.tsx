@@ -84,6 +84,7 @@ import {
   contentTopOf,
   pinHeadOf,
   actedBox,
+  contentEndOf,
   firstOnScreen,
   focusVisibleIn,
   keyOf,
@@ -1009,6 +1010,7 @@ class Owner implements ScrollOwner {
       scrollTop: s.scrollTop,
       viewportHeight: view.bottom - view.top,
       scrollHeight: s.scrollHeight,
+      contentEnd: contentEndOf(s, this.marker, view),
       devicePixelRatio: window.devicePixelRatio || 1,
     };
   }

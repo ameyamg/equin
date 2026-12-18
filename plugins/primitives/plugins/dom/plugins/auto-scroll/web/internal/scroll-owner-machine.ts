@@ -112,11 +112,24 @@ export interface OwnerState<A> {
    */
   room: number | null;
   /**
+   * The scroller as the owner last saw it (after its write, or a reader's
+   * scroll): the offset it had and where its content ended. Null until the
+   * first look. What bounds an anchor's keep ({@link reconcileAnchor}): room
+   * undoes a clamp or makes way for content that grew, never more.
+   */
+  shown: Shown | null;
+  /**
    * The first row on screen of a windowed region (one that registered with
    * `locate`), and its offset from the region's top, as of the last
    * reconcile. What a reader's drive keeps: see {@link reconcile}.
    */
   windowRow: WindowRow<A> | null;
+}
+
+/** The scroller at the owner's last look (content coordinates). */
+export interface Shown {
+  top: number;
+  contentEnd: number;
 }
 
 /** A windowed row and its offset from its region's top (CSS px). */
@@ -151,6 +164,7 @@ export function initialOwnerState<A>(): OwnerState<A> {
     drive: null,
     press: null,
     room: null,
+    shown: null,
     windowRow: null,
   };
 }
@@ -167,6 +181,13 @@ export interface Geometry {
   viewportHeight: number;
   /** As read (an integer in browsers; includes the end room). */
   scrollHeight: number;
+  /**
+   * Where the scroller's in-flow content ends (content coordinates): its
+   * last box's bottom, the room excluded and NOT floored at the viewport's
+   * height as `scrollHeight` is — so content shorter than the viewport says
+   * how much it grew.
+   */
+  contentEnd: number;
   /**
    * Sets the grid the engine snaps `scrollTop` to, read and written alike
    * (1 / devicePixelRatio in Chromium): an error under half a step is the
@@ -474,6 +495,7 @@ export function step<A>(s: OwnerState<A>, intent: Intent<A>): OwnerState<A> {
       return {
         ...s,
         room,
+        shown: { top: g.scrollTop, contentEnd: g.contentEnd },
         press: null,
         drive: {
           why: s.drive?.why ?? "reader",
@@ -612,6 +634,22 @@ function lowerRoom(room: number | null, g: Geometry): number | null {
  * pass, so the write is never clamped by an end not raised yet.
  */
 export function reconcile<A>(s: OwnerState<A>, frame: Frame<A>): Reconciled<A> {
+  const r = reconcileFrame(s, frame);
+  const shown = {
+    top: offsetLeft(r.write, frame),
+    contentEnd: frame.geometry.contentEnd,
+  };
+  return { ...r, state: { ...r.state, shown } };
+}
+
+/** The offset a reconcile leaves: its write's, else the one it read. */
+function offsetLeft<A>(write: ScrollWrite | null, frame: Frame<A>): number {
+  const g = frame.geometry;
+  if (write === null) return g.scrollTop;
+  return write.kind === "top" ? write.px : maxScrollTop(g);
+}
+
+function reconcileFrame<A>(s: OwnerState<A>, frame: Frame<A>): Reconciled<A> {
   const g = frame.geometry;
   if (s.drive !== null) return reconcileDrive(s, s.drive, frame);
   const windowRow = frame.windowRow();
@@ -718,7 +756,15 @@ function reconcileAnchor<A>(
     };
   }
   const moved = found.top - found.position.wantedTop;
-  const desired = Math.max(0, g.scrollTop + moved);
+  const reach = reachOf(s.shown, g);
+  const desired = clamp(g.scrollTop + moved, 0, reach);
+  const kept =
+    desired < g.scrollTop + moved - halfDevicePx(g)
+      ? {
+          ...found.position,
+          wantedTop: found.top - (desired - g.scrollTop),
+        }
+      : found.position;
   const press = pressAfter(s.press, frame, Math.abs(moved) > halfDevicePx(g));
   const writes = Math.abs(desired - g.scrollTop) > halfDevicePx(g);
   // A press anchor lasts as long as its claim; then rule 5, the first
@@ -733,9 +779,7 @@ function reconcileAnchor<A>(
   return {
     state: {
       ...s,
-      position: first
-        ? anchorAt(first)
-        : withHeir(found.position, found.top, frame),
+      position: first ? anchorAt(first) : withHeir(kept, found.top, frame),
       press,
       room: frame.motion
         ? holdRoomThroughMotion(s.room, desired, g)
@@ -743,6 +787,25 @@ function reconcileAnchor<A>(
     },
     write: writes ? top(desired) : null,
   };
+}
+
+/**
+ * How far keeping an anchor may scroll: the content's end (room included),
+ * the offset the scroller had at the last look (a clamp undone), or that
+ * offset plus what the content grew since (content above the anchor grew:
+ * Mail's thread, too short to scroll, unfolding the history above the "…"
+ * it keeps). Never further: an anchor moved down while the content did not
+ * grow was moved by a layout laid out against the viewport — a `fill`
+ * pane's column, exactly the viewport's height, its composer docked at the
+ * bottom, a fold in the composer giving its height to the transcript above.
+ * Room there would lift the whole column off the bottom; the anchor moves
+ * with its layout and is kept from where it lands. Unbounded before the
+ * first look.
+ */
+function reachOf(shown: Shown | null, g: Geometry): number {
+  if (shown === null) return Number.POSITIVE_INFINITY;
+  const grown = Math.max(0, g.contentEnd - shown.contentEnd);
+  return Math.max(maxScrollTop(g), g.scrollTop, shown.top + grown);
 }
 
 /** The anchor's top now, through its handover once it is gone. */
@@ -916,12 +979,18 @@ export function afterWrite<A>(
   if (Math.abs(followed - seen.applied) <= half)
     return { state: s, rewrite: null };
   const pinned = Math.abs(followed) < Math.abs(seen.applied) / 2;
+  const rewrite = pinned ? Math.max(0, seen.before - seen.applied) : null;
   return {
     state: {
       ...s,
       position: { ...s.position, wantedTop: seen.topAfter },
+      // What the write reached: a clamp can leave it short of what was asked.
+      shown: {
+        top: rewrite ?? seen.before + seen.applied,
+        contentEnd: seen.geometry.contentEnd,
+      },
     },
-    rewrite: pinned ? Math.max(0, seen.before - seen.applied) : null,
+    rewrite,
   };
 }
 

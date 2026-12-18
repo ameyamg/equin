@@ -25,6 +25,7 @@ const geo = (p: Partial<Geometry> = {}): Geometry => ({
   scrollTop: 500,
   viewportHeight: 800,
   scrollHeight: 3000,
+  contentEnd: p.scrollHeight ?? 3000,
   devicePixelRatio: 1,
   ...p,
 });
@@ -445,6 +446,58 @@ describe("reconcile — anchor", () => {
     expect(r.state.room).toBeNull();
   });
 
+  test("an anchor a layout moved, the content not grown: not kept past the offset it had", () => {
+    // A `fill` pane: its column is exactly the viewport, the composer docked
+    // at its bottom. A fold in the composer collapses: the transcript above
+    // takes its height, the pressed header goes 200 px down. Nothing scrolls.
+    const s = anchored("a", 214, {
+      shown: { top: 0, contentEnd: 855 },
+      press: { until: 1e9, disturbed: false },
+    });
+    const g = geo({
+      scrollTop: 0,
+      scrollHeight: 855,
+      contentEnd: 855,
+      viewportHeight: 855,
+    });
+    for (const motion of [true, false]) {
+      const r = reconcile(s, frame({ geometry: g, tops: { a: 414 }, motion }));
+      expect(r.write).toBeNull();
+      expect(r.state.room).toBeNull();
+      // Kept from where it landed: the next frame writes nothing either.
+      expect(anchorOf(r.state).wantedTop).toBe(414);
+    }
+  });
+
+  test("content grown above the anchor in a scroller too short to scroll: kept, by room", () => {
+    // Mail's thread: 140 px of content in an 800 px view; the history above
+    // the pressed "…" unfolds by 228 px.
+    const r = reconcile(
+      anchored("a", 100, { shown: { top: 0, contentEnd: 140 } }),
+      frame({
+        geometry: geo({ scrollTop: 0, scrollHeight: 800, contentEnd: 368 }),
+        tops: { a: 328 },
+      }),
+    );
+    expect(r.write).toEqual({ kind: "top", px: 228 });
+    expect(r.state.room).toBe(1029);
+  });
+
+  test("a clamp is undone: the offset the scroller had is in reach", () => {
+    // Scrolled to 900, rows below the anchor removed: the browser clamped
+    // the offset to 400, and the anchor went 500 px down with it.
+    const r = reconcile(
+      anchored("a", 100, { shown: { top: 900, contentEnd: 2000 } }),
+      frame({
+        geometry: geo({ scrollTop: 400, scrollHeight: 1200 }),
+        tops: { a: 600 },
+      }),
+    );
+    expect(r.write).toEqual({ kind: "top", px: 900 });
+    expect(r.state.room).toBe(1701);
+    expect(r.state.shown).toEqual({ top: 900, contentEnd: 1200 });
+  });
+
   test("the room is released when the content alone reaches past it", () => {
     const s = anchored("a", 100, { room: 1701 });
     expect(
@@ -810,6 +863,11 @@ const INTENTS: Intent<string>[] = [
 
 const STARTS: S[] = [
   anchored("a", 100),
+  anchored("a", 100, { shown: { top: 500, contentEnd: 3000 } }),
+  anchored("a", 100, {
+    shown: { top: 0, contentEnd: 800 },
+    press: { until: 1e9, disturbed: false },
+  }),
   anchored("a", 100, { room: 3000 }),
   anchored("a", 100, { press: { until: 1e9, disturbed: false } }),
   anchored("a", 100, { press: { until: 1e9, disturbed: true }, room: 1801 }),
@@ -890,13 +948,26 @@ function frameViolation(
       return "a lost anchor not re-captured";
     return null;
   }
-  const kept =
-    after.target === held.target && after.wantedTop === held.wantedTop;
+  // Kept no further than the reader's reach: past it, the anchor is kept
+  // from where it lands.
+  const g = f.geometry;
+  const reach =
+    s.shown === null
+      ? Infinity
+      : Math.max(
+          Math.max(0, g.scrollHeight - g.viewportHeight),
+          g.scrollTop,
+          s.shown.top + Math.max(0, g.contentEnd - s.shown.contentEnd),
+        );
+  const wanted = Math.max(0, g.scrollTop + held.top - held.wantedTop);
+  const capped = wanted > reach + 0.5 / g.devicePixelRatio;
+  const keptTop = capped ? held.top - (reach - g.scrollTop) : held.wantedTop;
+  const kept = after.target === held.target && after.wantedTop === keptTop;
   const recaptured =
     claimEnded && after.target === "first" && after.wantedTop === 5;
   if (!kept && !recaptured)
     return `the anchor changed to ${after.target}@${after.wantedTop}`;
-  const desired = Math.max(0, f.geometry.scrollTop + held.top - held.wantedTop);
+  const desired = Math.min(wanted, reach);
   if (
     s.room !== null &&
     r.state.room === null &&
@@ -1014,6 +1085,7 @@ class FakeScroller {
       scrollTop: this.scrollTop,
       viewportHeight: this.height,
       scrollHeight: Math.round(this.end()),
+      contentEnd: this.contentEnd(),
       devicePixelRatio: this.dpr,
     };
   }
