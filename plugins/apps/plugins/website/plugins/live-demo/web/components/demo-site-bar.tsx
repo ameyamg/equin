@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Movable } from "@plugins/primitives/plugins/dom/plugins/movable/web";
-import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { LiveDemo } from "../slots";
@@ -56,6 +57,7 @@ export function DemoSiteBar({
  * One link of the demo page's site bar (a `LiveDemo.BarLink` contribution):
  * the site's call-to-action pill (its inverted fill), small. A link onward,
  * so no glyph — an icon read as the action itself (a download starting).
+ * Ringed in the brand on hover, in a halo of its own.
  */
 export function DemoBarLink({
   label,
@@ -66,14 +68,18 @@ export function DemoBarLink({
 > & {
   label: string;
 }): ReactNode {
+  // Its hover glow owns its room: the halo's spread is the bar's padding
+  // the link used to overflow into (demo-site-bar.css).
   return (
-    <Button
-      variant="secondary"
-      shape="pill"
-      className="demo-site-bar-link demo-site-bar-cta"
-      {...rest}
-    >
-      {label}
-    </Button>
+    <Halo spread={3} ringClassName={cn("demo-site-bar-cta-ring")}>
+      <Button
+        variant="secondary"
+        shape="pill"
+        className="demo-site-bar-link demo-site-bar-cta"
+        {...rest}
+      >
+        {label}
+      </Button>
+    </Halo>
   );
 }

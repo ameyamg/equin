@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { Halo } from "../internal/halo";
+import { Halo, haloElement } from "../internal/halo";
 
 afterEach(cleanup);
 
@@ -56,5 +56,41 @@ describe("Halo", () => {
     expect(container.firstElementChild!.getAttribute("data-shape")).toBe(
       "vertical-line",
     );
+  });
+});
+
+describe("haloElement", () => {
+  it("builds the same box as <Halo> around a DOM child", () => {
+    const child = document.createElement("button");
+    const { container } = render(
+      <Halo spread={6} pulse ringClassName={cn("my-ring")} className="x">
+        <button />
+      </Halo>,
+    );
+    const halo = haloElement(child, {
+      spread: 6,
+      pulse: true,
+      ringClassName: cn("my-ring"),
+      className: "x",
+    });
+    expect(halo.outerHTML).toBe(container.innerHTML);
+    expect(halo.firstElementChild).toBe(child);
+  });
+});
+
+describe("childRadius", () => {
+  it("marks the child's radius step on both forms", () => {
+    const { container } = render(
+      <Halo spread={3} childRadius="2xl" ringClassName={cn("r")}>
+        <span />
+      </Halo>,
+    );
+    const el = haloElement(document.createElement("span"), {
+      spread: 3,
+      childRadius: "2xl",
+      ringClassName: cn("r"),
+    });
+    expect(el.outerHTML).toBe(container.innerHTML);
+    expect(el.getAttribute("data-child-radius")).toBe("2xl");
   });
 });

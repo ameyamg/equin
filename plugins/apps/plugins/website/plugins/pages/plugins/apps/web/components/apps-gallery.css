@@ -289,21 +289,34 @@
 
 /* The card the page was opened on (`;app=`, from a homepage tile): ringed in
  * the brand colour for a moment after it is scrolled to, so the eye lands on
- * it, then back to rest. */
+ * it, then back to rest. The ring is the card's halo (<Halo spread 3>, app-card.tsx),
+ * its room reserved round every card. */
 .website-app-card.is-focused {
   animation: website-app-focused 2.4s ease-out 0.3s both;
+}
+
+.website-app-card-ring {
+  outline-color: transparent;
+}
+
+.website-app-card.is-focused ~ .website-app-card-ring {
+  animation: website-app-focused-ring 2.4s ease-out 0.3s both;
 }
 
 @keyframes website-app-focused {
   0%,
   45% {
     border-color: var(--primary);
-    /* outside-ring: a deep-linked card's arrival halo (3px); the grid's gaps and the band's margins hold it, nothing clips it (measured at 1400 and 390 wide). */
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 35%, transparent);
+  }
+}
+
+@keyframes website-app-focused-ring {
+  0%,
+  45% {
+    outline-color: color-mix(in srgb, var(--primary) 35%, transparent);
   }
   100% {
-    /* outside-ring: the same arrival halo, faded out. */
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 0%, transparent);
+    outline-color: color-mix(in srgb, var(--primary) 0%, transparent);
   }
 }
 
@@ -311,5 +324,9 @@
   .website-app-card.is-focused {
     animation: none;
     border-color: var(--primary);
+  }
+
+  .website-app-card.is-focused ~ .website-app-card-ring {
+    animation: none;
   }
 }

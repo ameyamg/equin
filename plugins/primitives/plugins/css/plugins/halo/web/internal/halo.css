@@ -71,6 +71,16 @@
     );
   }
 
+  /* A child with corners of its own: the halo's are the child's plus the
+     spread, so the ring's inner edge meets the child's corner. */
+  .halo[data-child-radius="sm"] { border-radius: calc(var(--radius-sm) + var(--halo-spread)); }
+  .halo[data-child-radius="md"] { border-radius: calc(var(--radius-md) + var(--halo-spread)); }
+  .halo[data-child-radius="lg"] { border-radius: calc(var(--radius-lg) + var(--halo-spread)); }
+  .halo[data-child-radius="xl"] { border-radius: calc(var(--radius-xl) + var(--halo-spread)); }
+  .halo[data-child-radius="2xl"] { border-radius: calc(var(--radius-2xl) + var(--halo-spread)); }
+  .halo[data-child-radius="3xl"] { border-radius: calc(var(--radius-3xl) + var(--halo-spread)); }
+  .halo[data-child-radius="4xl"] { border-radius: calc(var(--radius-4xl) + var(--halo-spread)); }
+
   .halo[data-spread="1"] { --halo-spread: 1px; }
   .halo[data-spread="2"] { --halo-spread: 2px; }
   .halo[data-spread="3"] { --halo-spread: 3px; }

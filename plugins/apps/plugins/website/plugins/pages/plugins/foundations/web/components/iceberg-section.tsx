@@ -10,6 +10,8 @@ import {
 import { WebsiteScrollCue } from "@plugins/apps/plugins/website/plugins/shell/web";
 import { InlineAnimationHost } from "@plugins/reports/plugins/render-loop/web";
 import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { CARDS } from "../internal/cards";
 import { AgentCrew } from "./agent-crew";
 import { LAYERS, type IcebergPiece } from "../internal/iceberg/data";
@@ -232,20 +234,28 @@ const IcebergMarkup = memo(function IcebergMarkup({
           </a>
         ))}
       </nav>
-      <button type="button" className="iceberg-expander" aria-pressed="false">
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <path
-            d="M4 6l4 4 4-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <span>Expand all</span>
-        <kbd aria-hidden="true">E</kbd>
-      </button>
+      {/* Its hover glow owns its room: the halo is what is pinned to the
+          viewport's corner, the pill sits in it (iceberg.css). */}
+      <Halo
+        spread={4}
+        className="iceberg-expander-halo"
+        ringClassName={cn("iceberg-expander-ring")}
+      >
+        <button type="button" className="iceberg-expander" aria-pressed="false">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path
+              d="M4 6l4 4 4-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>Expand all</span>
+          <kbd aria-hidden="true">E</kbd>
+        </button>
+      </Halo>
     </div>
   );
 });

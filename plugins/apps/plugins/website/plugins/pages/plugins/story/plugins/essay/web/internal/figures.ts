@@ -1,4 +1,6 @@
 import { createInViewWatcher } from "@plugins/primitives/plugins/dom/plugins/in-view/web";
+import { haloElement } from "@plugins/primitives/plugins/css/plugins/halo/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 
 /* The essay's three small scripted figures, ported verbatim from the prototype's inline script
    (`proto-1794207359-w7ez6h`): each owns the empty box React rendered for it (an `<AnimationHost>`) from
@@ -44,6 +46,12 @@ const STEPS = [
   },
   { goal: "Too many sessions", fix: "Design a queue system" },
 ];
+/* A pulsing button's pulse is a halo's ring (story-essay.css: `.pulse ~ .story-pulse-ring`), so its
+   room is laid out: every goal sits in one from the start — a word now, the button later — so the
+   row is as tall, and the word where it was, before and after it turns into a button. */
+const pulseHalo = (child: Element) =>
+  haloElement(child, { spread: 6, ringClassName: cn("story-pulse-ring") });
+
 export function mountFrictionChain(box: HTMLElement): () => void {
   const still = reducedMotion();
   const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -75,7 +83,8 @@ export function mountFrictionChain(box: HTMLElement): () => void {
     r.className = "r";
     const ln = document.createElement("div");
     ln.className = "ln";
-    r.append(text("span", "", "Me"), ln, text("span", "", st.goal));
+    const goal = pulseHalo(text("span", "goal", st.goal));
+    r.append(text("span", "", "Me"), ln, goal);
     el.append(r, text("span", "desc", st.fix));
     const arm = () => {
       if (last) {
@@ -90,7 +99,7 @@ export function mountFrictionChain(box: HTMLElement): () => void {
           g.classList.remove("pulse", "appear");
           void unwind();
         });
-        r.lastElementChild!.replaceWith(g);
+        goal.firstElementChild!.replaceWith(g);
         return;
       }
       const b = document.createElement("button");
@@ -102,14 +111,14 @@ export function mountFrictionChain(box: HTMLElement): () => void {
         b.className = "on";
         box.append(step(i + 1, true));
       });
-      ln.append(b);
+      ln.append(pulseHalo(b));
     };
     if (delay && !still) pending = later(arm, 1400);
     else arm();
     return el;
   }
   const reach = (row: Element) => {
-    const goal = row.querySelector(".r > :last-child")!;
+    const goal = row.querySelector(".r .goal")!;
     goal.classList.add("reached");
     goal.append(text("span", "tick", " ✓"));
   };
@@ -126,7 +135,7 @@ export function mountFrictionChain(box: HTMLElement): () => void {
       await wait(480);
       if (id !== run || disposed) return;
       rows[k]!.remove();
-      rows[k - 1]!.querySelector(".ln .on")?.remove();
+      rows[k - 1]!.querySelector(".ln > .halo")?.remove();
     }
     box.append(again());
   }

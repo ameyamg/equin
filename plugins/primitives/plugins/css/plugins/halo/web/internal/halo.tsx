@@ -19,12 +19,23 @@ export type HaloSpread = 1 | 2 | 3 | 4 | 6 | 8 | 14;
 export type HaloShape =
   "round" | "square" | "vertical-line" | "horizontal-line";
 
-export interface HaloProps {
+/** The radius step of a child with corners of its own (a `rounded-2xl` card,
+ *  a `rounded-md` button): the theme's `--radius-<step>`. */
+export type HaloChildRadius = "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
+
+/** What a halo is — everything but its child: the props of `<Halo>` and the
+ *  options of `haloElement`, the same box either way. */
+export interface HaloOptions {
   /** How far the ring reaches past the child (and the room reserved for it). */
   spread: HaloSpread;
   /** `round` (default), `square`, or a `vertical-line` / `horizontal-line`
    *  ringed on its long sides only. */
   shape?: HaloShape;
+  /** The child's own corner radius, when it has one: the halo's corners are
+   *  then that radius plus the spread, so the ring's inner edge meets the
+   *  child's corners (and follows the theme's shape token). Overrides the
+   *  shape's corners. */
+  childRadius?: HaloChildRadius;
   /** The ring's colour: `outline-<colour>` classes with their state variants
    *  (`group-hover/x:outline-…`) and a transition / animation of that colour
    *  or the ring's opacity — or a stylesheet's own class setting
@@ -36,6 +47,9 @@ export interface HaloProps {
   /** Where the halo sits in its parent (a margin, an alignment, a position):
    *  the halo's box is what its parent lays out — the child is inside it. */
   className?: string;
+}
+
+export interface HaloProps extends HaloOptions {
   /** What the halo surrounds: one element with no inside of its own (a dot,
    *  a knob, a line, a round button), laid out in flow. */
   children: ReactNode;
@@ -63,6 +77,7 @@ export interface HaloProps {
 export function Halo({
   spread,
   shape = "round",
+  childRadius,
   ringClassName,
   pulse = false,
   className,
@@ -73,6 +88,7 @@ export function Halo({
       className={cn("halo", className)}
       data-spread={spread}
       data-shape={shape}
+      data-child-radius={childRadius}
     >
       {children}
       <span
@@ -82,4 +98,36 @@ export function Halo({
       />
     </span>
   );
+}
+
+/**
+ * The same halo as `<Halo>`, built in the DOM — for a figure a script draws
+ * imperatively (the story essay's friction chain), where there is no React
+ * tree to render `<Halo>` into. Answers the halo's box with `child` in it and
+ * the ring after it; the caller places the box where the child went. Swap the
+ * child later with `halo.firstElementChild.replaceWith(…)`: the ring stays
+ * the box's last child.
+ */
+export function haloElement(
+  child: Element,
+  {
+    spread,
+    shape = "round",
+    childRadius,
+    ringClassName,
+    pulse = false,
+    className,
+  }: HaloOptions,
+): HTMLSpanElement {
+  const halo = document.createElement("span");
+  halo.className = cn("halo", className);
+  halo.dataset.spread = String(spread);
+  halo.dataset.shape = shape;
+  if (childRadius !== undefined) halo.dataset.childRadius = childRadius;
+  const ring = document.createElement("span");
+  ring.setAttribute("aria-hidden", "true");
+  ring.className = cn("halo-ring", ringClassName);
+  if (pulse) ring.dataset.pulse = "";
+  halo.append(child, ring);
+  return halo;
 }

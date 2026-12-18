@@ -2,6 +2,9 @@ import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 
 export {
   Halo,
+  haloElement,
+  type HaloChildRadius,
+  type HaloOptions,
   type HaloProps,
   type HaloShape,
   type HaloSpread,

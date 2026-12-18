@@ -8,8 +8,10 @@
 .demo-site-bar {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px;
+  /* 1px, not the mockup's 4px: each call to action sits in a 3px halo (its
+     hover glow's room), which makes up the rest; the Back link takes the 3px
+     as its own margin, so every control is still 4px in from the edge. */
+  padding: 1px;
   border-radius: 9999px;
   /* A hairline a step brighter than the page's rules: it outlines a piece
      floating over another app. */
@@ -39,8 +41,7 @@
   font-weight: 600;
   transition:
     background-color 0.15s,
-    color 0.15s,
-    box-shadow 0.15s;
+    color 0.15s;
 }
 .demo-site-bar .demo-site-bar-link svg {
   width: 16px;
@@ -49,6 +50,7 @@
 }
 /* Back: a plain text link, no box of its own until the pointer is on it. */
 .demo-site-bar .demo-site-bar-back {
+  margin: 3px 0 3px 3px;
   padding: 0 12px 0 9px;
   font-weight: 500;
   color: var(--muted-foreground);
@@ -69,8 +71,13 @@
 }
 .demo-site-bar .demo-site-bar-cta:hover {
   background: var(--secondary);
-  /* outside-ring: the Download hover glow (3px) sits inside the bar's own padding and nothing clips it (measured at 1400 and 390 wide). */
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 36%, transparent);
+}
+.demo-site-bar .demo-site-bar-cta-ring {
+  outline-color: transparent;
+  transition: outline-color 0.15s;
+}
+.demo-site-bar .demo-site-bar-cta:hover ~ .demo-site-bar-cta-ring {
+  outline-color: color-mix(in srgb, var(--primary) 36%, transparent);
 }
 .demo-site-bar-short {
   display: none;

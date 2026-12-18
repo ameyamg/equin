@@ -35,6 +35,8 @@ Props:
   else: the geometry is the primitive's.
 - `pulse` — the ring grows from the child's edge out to `spread` and fades,
   looping; at rest at its full spread under reduced motion.
+- `childRadius` — the child's own radius step (`sm` … `4xl`), when it has
+  corners: the halo's are that plus the spread.
 - `className` — where the halo sits in its parent (margin, alignment,
   position). The halo's box is what the parent lays out.
 
@@ -54,10 +56,14 @@ Props:
   (`inline-flex`, shrink-wrapped, `relative`, round): `flex w-full` makes it
   fill a cell (and the child fills the halo), a position class moves it.
 - **Other corners.** `round` is `rounded-full`, `square` is none. A child
-  with its own radius (a `rounded-md` button, a card) gets a halo whose radius
-  is the child's PLUS the spread, on the halo's `className`
-  (`rounded-[calc(var(--radius-md)+3px)]`) — the ring layer inherits it and
-  its inner edge then meets the child's corner.
+  with its own radius token (a `rounded-md` button, a `rounded-2xl` card)
+  passes it as `childRadius="md"`: the halo's corners are then the child's
+  radius PLUS the spread (from the theme's `--radius-<step>`), so the ring's
+  inner edge meets the child's corner. A stylesheet child with a literal
+  radius sets the halo's `border-radius` (radius + spread) on its own class.
+- **Filling a grid cell.** A grid item stretches both ways by default, so a
+  halo in a cell already fills it; the child fills the halo with
+  `fillClasses("x")` (css/fill) — the gallery's app cards.
 - **From a stylesheet** (a site whose ring was a `box-shadow` in its `.css`):
   pass the site's own class as `ringClassName` (`cn("my-button-halo")`) and set `outline-color` on it
   there, with whatever selectors the old ring used — the ring layer is the
@@ -97,6 +103,14 @@ Props:
   a state of the element (focus) reaches the ring through `group` on it
   (`group-focus-visible/x:outline-ring`).
 
+- **Built by a script** (a figure that draws its own DOM, with no React tree
+  to render into): `haloElement(child, { spread, shape, ringClassName,
+  pulse, className })` builds the same box around a DOM element and answers
+  it; the script places it where the child went. To turn the child into
+  something else later (a word into a button) without moving it, replace the
+  halo's first child — the ring stays last. The story essay's friction chain
+  does this.
+
 ## Which ring
 
 A ring is one of three shapes ([`ui-kit` CLAUDE.md](../ui-kit/CLAUDE.md),
@@ -115,12 +129,21 @@ A ring is one of three shapes ([`ui-kit` CLAUDE.md](../ui-kit/CLAUDE.md),
 - Web:
   - Uses: `primitives/css/ui-kit.cn`
   - Exports (types):
+    - `HaloChildRadius`
+    - `HaloOptions`
     - `HaloProps`
     - `HaloShape`
     - `HaloSpread`
-  - Exports (values): `Halo`
+  - Exports (values):
+    - `Halo`
+    - `haloElement`
 - Cross-plugin:
   - Imported by:
+    - `apps/website/landing/layers`
+    - `apps/website/live-demo`
+    - `apps/website/pages/apps`
+    - `apps/website/pages/foundations`
+    - `apps/website/pages/story/essay`
     - `map/google`
     - `media/player`
     - `primitives/css/color-picker`

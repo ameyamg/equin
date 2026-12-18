@@ -40,6 +40,8 @@ the design reference: port a change from it rather than editing the copy here.
     - `apps/website/shell.websitePagePart`
     - `primitives/collapsible.FoldMotion`
     - `primitives/collapsible.useCollapsible`
+    - `primitives/css/halo.haloElement`
+    - `primitives/css/ui-kit.cn`
     - `primitives/dom/in-view.createInViewWatcher`
     - `primitives/overlay/image-viewer.ImageGallery`
     - `primitives/overlay/image-viewer.useImageViewerTrigger`

@@ -177,8 +177,11 @@ around:
    container (a divider, a separator) is `shape="vertical-line"` /
    `"horizontal-line"`: ringed on its long sides only. The health report's
    dot, the colour picker's thumb, the resize separator, the swipe divider,
-   the media dial's needle and the map's you-are-here dot draw it; the other
-   halos are still vouched (below), to be moved onto it.
+   the media dial's needle, the map's you-are-here dot and the website's
+   glows (the demo bar's call to action, the All-apps button, the gallery's
+   arrival ring, the iceberg's Expand-all pill, the story's pulsing goals —
+   built in the DOM by `haloElement`) draw it; the other halos are still
+   vouched (below), to be moved onto it.
 
 Two shadows past the box are not rings, and each is a named utility here
 (`app.css`), so no feature writes one:
@@ -927,8 +930,8 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `ui/tokens/chart` ×5
     - `ui/tokens/font-family` ×4
     - `ui/tokens/scrollbar --scrollbar-color`
-  - Imported by: 538 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×146
+  - Imported by: 540 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×148
     - `primitives` ×121
     - `conversations` ×55
     - `page` ×27

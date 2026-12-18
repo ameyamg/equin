@@ -107,8 +107,11 @@ export function AppsGallery({
                   {c.body}
                 </Text>
               </Stack>
-              {/* Four to a row on the 1040px measure: 4 × 248px + 3 × 16px. */}
-              <Grid minCellWidth="15rem" mode="fill" gap="lg">
+              {/* Four to a row on the 1040px measure: 4 × 248px cards, each
+                  in its 3px halo (so 4 × 254px cells + 3 × 8px gaps), so
+                  14px between two cards; the cells are 6px wider than a
+                  15rem card, so the columns break where they did. */}
+              <Grid minCellWidth="15.375rem" mode="fill" gap="xs">
                 {apps.map((app) => (
                   <AppCard
                     key={app.id}

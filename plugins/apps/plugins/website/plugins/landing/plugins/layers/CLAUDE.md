@@ -32,7 +32,7 @@ gives the app — the gallery's own tile.
 - Description: Landing layers band: 'What is equin?' as three stacked, clickable layers — the technical foundations, the applications built on them (a shelf of apps to try live and every other app's tile), and the vision of one OS-like surface — each opening its own page.
 - Web:
   - Contributes: `Website.Section` "Layers" → `LayersSection`
-  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/website/pages/apps` ×4
     - `apps/website/shell` ×2
     - `primitives/pane` ×2
@@ -45,6 +45,7 @@ gives the app — the gallery's own tile.
     - `primitives/css/center.Center`
     - `primitives/css/fill.Fill`
     - `primitives/css/grid.Grid`
+    - `primitives/css/halo.Halo`
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/ring.Ring`
     - `primitives/css/spacing.Stack`

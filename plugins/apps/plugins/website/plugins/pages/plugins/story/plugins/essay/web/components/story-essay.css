@@ -181,20 +181,36 @@
   margin-left: 21%;
 }
 
+/* in the chain the line is as tall as the friction's halo on it (so the ring is inside the line's
+   box, not overflowing a 1.5px one), still drawn 1.5px thick through its middle */
+.story-essay .chain .ln {
+  align-self: stretch;
+  height: auto;
+  background: linear-gradient(var(--fg), var(--fg)) center / 100% 1.5px
+    no-repeat;
+}
+.story-essay .chain .ln::after {
+  top: calc(50% - 5px);
+}
+
 /* the chain: click a friction and it becomes the next objective */
-/* rows clip so they can collapse; the slack around them (padding, cancelled by the box's negative
-   margin) keeps a pulse ring inside the clip */
+/* rows clip so they can collapse; a pulse ring is inside its row (a halo: its room is the row's own
+   height), and the slack beside them (padding, cancelled by the box's negative margin) holds the
+   goal's on the right */
 .story-essay .chain {
   gap: 0 !important;
   margin-inline: -16px;
 }
 .story-essay .chain .step {
   display: grid;
-  gap: 4px;
   animation: story-rowin 0.45s ease both;
   overflow: hidden;
   max-height: 160px;
-  padding: 10px 16px 8px;
+  /* Each row's goal and friction sit in a 6px pulse halo (figures.ts) around 2px × 10px of button
+     padding: the halo's 8px below the words is the space to the fix under them (no grid gap), the
+     10px above plus the halo's 8px the space to the row above, and its 16px on the right the slack
+     the box's negative margin gives (so no right padding). */
+  padding: 10px 0 0 16px;
   transition:
     max-height 0.45s cubic-bezier(0.4, 0, 0.2, 1),
     padding 0.45s cubic-bezier(0.4, 0, 0.2, 1),
@@ -208,37 +224,41 @@
 }
 .story-essay .chain .desc {
   justify-self: end;
+  margin-right: 16px;
   font-size: 13px;
   color: var(--fg3);
   text-align: right;
   animation: story-rowin 0.5s 0.3s ease both;
 }
-.story-essay .ln .on.appear {
-  animation:
-    story-rowin 0.5s ease both,
-    story-pulse 2.6s 0.5s ease-in-out infinite;
-}
 .story-essay .ln span.on.appear {
   animation: story-rowin 0.6s ease both;
 }
 .story-essay .ln button.on,
-.story-essay .chain button.goal {
+.story-essay .chain .goal {
   font: inherit;
-  font-weight: 600;
   border: 0;
-  cursor: pointer;
   border-radius: 999px;
   padding: 2px 10px;
 }
-.story-essay .ln button.on.pulse,
-.story-essay .chain button.goal.pulse {
-  animation: story-pulse 2.6s ease-in-out infinite;
+.story-essay .ln button.on,
+.story-essay .chain button.goal {
+  font-weight: 600;
+  cursor: pointer;
 }
 .story-essay .ln button.on.appear,
 .story-essay .chain button.goal.appear {
-  animation:
-    story-rowin 0.5s ease both,
-    story-pulse 2.6s 0.5s ease-in-out infinite;
+  animation: story-rowin 0.5s ease both;
+}
+/* The pulse: a 6px ring breathing in and out, in the room its halo reserves (figures.ts). */
+.story-essay .story-pulse-ring {
+  outline-color: color-mix(in srgb, var(--hl) 22%, transparent);
+  opacity: 0;
+}
+.story-essay .pulse ~ .story-pulse-ring {
+  animation: story-pulse 2.6s ease-in-out infinite;
+}
+.story-essay .pulse.appear ~ .story-pulse-ring {
+  animation-delay: 0.5s;
 }
 .story-essay .ln button.on:disabled {
   cursor: default;
@@ -247,7 +267,6 @@
 }
 /* the last goal is the one to click: no friction left on its line */
 .story-essay .chain button.goal {
-  margin: -2px -10px;
   background: none;
   color: var(--hl);
 }
@@ -260,12 +279,11 @@
   opacity: 0;
   transition: opacity 0.45s ease;
   animation: none;
-  box-shadow: none;
 }
-.story-essay .chain .r > :last-child {
+.story-essay .chain .goal {
   transition: color 0.5s ease;
 }
-.story-essay .chain .r > .reached {
+.story-essay .chain .goal.reached {
   color: var(--hl);
 }
 .story-essay .chain .tick {
@@ -298,13 +316,8 @@
   color: var(--fg);
 }
 @keyframes story-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--hl) 0%, transparent);
-  }
   50% {
-    /* outside-ring: the next-step buttons' pulse (6px); the step row pads 10px above and 8px below and the buttons sit inside the text column (measured at 1400 and 390 wide). */
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--hl) 22%, transparent);
+    opacity: 1;
   }
 }
 @keyframes story-rowin {
@@ -450,8 +463,14 @@
     justify-self: start;
     text-align: left;
   }
+  /* the goal wraps under the line: its halo's 8px above is the space between them (no row gap),
+     and the line stops 16px short of the row's right edge, as the step has no right padding */
   .story-essay .chain .r {
     grid-template-columns: max-content 1fr;
+    row-gap: 0;
+  }
+  .story-essay .chain .ln {
+    margin-right: 16px;
   }
   .story-essay .ln:has(.on) {
     padding: 0 10px;

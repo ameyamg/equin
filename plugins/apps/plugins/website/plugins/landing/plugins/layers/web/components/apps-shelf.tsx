@@ -7,6 +7,7 @@ import { Ring } from "@plugins/primitives/plugins/css/plugins/ring/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
 import { track } from "@plugins/apps/plugins/deploy/plugins/analytics/plugins/collect/web";
 import {
   APPS,
@@ -174,19 +175,27 @@ function AppChip({ app }: { app: CatalogApp }) {
   );
 }
 
-/** The one filled control at rest: the whole gallery. */
+/** The one filled control at rest: the whole gallery. Its hover glow owns
+ *  its room (a halo, its corners the button's plus the spread). */
 function AllApps({ count }: { count: number }) {
   const openPane = useOpenPane();
   return (
-    <button
-      type="button"
-      className="website-shelf-all"
-      {...openPane.link(appsPane, {}, { mode: "root" })}
+    <Halo
+      spread={4}
+      shape="square"
+      className="website-shelf-all-halo"
+      ringClassName={cn("website-shelf-all-ring")}
     >
-      <Text as="span" variant="label" className="font-semibold">
-        All {count} apps
-      </Text>
-      <Icon icon={arrowForwardIcon} className="website-shelf-all-arrow" />
-    </button>
+      <button
+        type="button"
+        className="website-shelf-all"
+        {...openPane.link(appsPane, {}, { mode: "root" })}
+      >
+        <Text as="span" variant="label" className="font-semibold">
+          All {count} apps
+        </Text>
+        <Icon icon={arrowForwardIcon} className="website-shelf-all-arrow" />
+      </button>
+    </Halo>
   );
 }

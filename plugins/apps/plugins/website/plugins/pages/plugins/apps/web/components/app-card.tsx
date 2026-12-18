@@ -7,8 +7,12 @@ import { WebsiteAppTile } from "@plugins/apps/plugins/website/plugins/app-tiles/
 import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
 import { paintClass } from "@plugins/primitives/plugins/css/plugins/badge/core";
 import { Card } from "@plugins/primitives/plugins/css/plugins/card/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
-import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
+import {
+  Fill,
+  fillClasses,
+} from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -64,81 +68,91 @@ export function AppCard({
   const livePath = tryLivePath(app);
   // The app's tile colour, read by the drawn picture's accent (see the CSS).
   const tint = appTintVar.style(oklchCss(WEBSITE_TILE_COLORS[app.color]));
+  // In a halo filling its grid cell (a grid item stretches), the card filling
+  // the halo: the arrival ring (`is-focused`) is
+  // drawn in room the card owns, its corners the card's plus the spread.
   return (
-    <Card
-      ref={revealRef}
-      className={cn(
-        "website-app-card rounded-2xl shadow-none",
-        focused && "is-focused",
-        app.soon && "is-soon",
-        livePath !== undefined && "is-live",
-      )}
-      style={tint}
+    <Halo
+      spread={3}
+      childRadius="2xl"
+      ringClassName={cn("website-app-card-ring")}
     >
-      {livePath !== undefined && (
-        <button
-          type="button"
-          className="website-app-open"
-          aria-label={`Try ${app.name} live`}
-          {...appLinkProps(livePath)}
-          onClickCapture={() => track("apps_try_live", { app: app.id })}
-        />
-      )}
-      <Stack gap="lg" className="website-app-body h-full">
-        <AppThumb app={app} live={livePath !== undefined} />
-        <Fill>
-          <Stack gap="md">
-            <Stack direction="row" gap="md" align="start">
-              <WebsiteAppTile
-                symbol={app.icon}
-                color={app.color}
-                className={cn("website-app-tile size-13", rigidClass())}
-              />
-              <Stack gap="none">
-                <Text
-                  as="h4"
-                  variant="subheading"
-                  className="font-semibold tracking-[-0.01em]"
-                >
-                  {app.name}
-                </Text>
-                <Text
-                  variant="label"
-                  tone="faint"
-                  className="website-app-category font-normal"
-                >
-                  {category.name}
-                </Text>
+      <Card
+        ref={revealRef}
+        className={cn(
+          "website-app-card rounded-2xl shadow-none",
+          fillClasses("x"),
+          focused && "is-focused",
+          app.soon && "is-soon",
+          livePath !== undefined && "is-live",
+        )}
+        style={tint}
+      >
+        {livePath !== undefined && (
+          <button
+            type="button"
+            className="website-app-open"
+            aria-label={`Try ${app.name} live`}
+            {...appLinkProps(livePath)}
+            onClickCapture={() => track("apps_try_live", { app: app.id })}
+          />
+        )}
+        <Stack gap="lg" className="website-app-body h-full">
+          <AppThumb app={app} live={livePath !== undefined} />
+          <Fill>
+            <Stack gap="md">
+              <Stack direction="row" gap="md" align="start">
+                <WebsiteAppTile
+                  symbol={app.icon}
+                  color={app.color}
+                  className={cn("website-app-tile size-13", rigidClass())}
+                />
+                <Stack gap="none">
+                  <Text
+                    as="h4"
+                    variant="subheading"
+                    className="font-semibold tracking-[-0.01em]"
+                  >
+                    {app.name}
+                  </Text>
+                  <Text
+                    variant="label"
+                    tone="faint"
+                    className="website-app-category font-normal"
+                  >
+                    {category.name}
+                  </Text>
+                </Stack>
               </Stack>
+              <Text as="p" variant="body" tone="muted">
+                {app.description}
+              </Text>
             </Stack>
-            <Text as="p" variant="body" tone="muted">
-              {app.description}
-            </Text>
+          </Fill>
+          <Stack direction="row" gap="none" justify="end">
+            {app.soon ? (
+              <Badge
+                shape="pill"
+                colorClass={paintClass(
+                  "border border-foreground/16 text-faint-foreground font-semibold tracking-[0.07em] uppercase",
+                )}
+              >
+                Soon
+              </Badge>
+            ) : (
+              <Button
+                variant="outline"
+                shape="pill"
+                className="website-app-install font-semibold"
+                {...openPane.link(downloadPane, {}, { mode: "root" })}
+              >
+                Install
+              </Button>
+            )}
           </Stack>
-        </Fill>
-        <Stack direction="row" gap="none" justify="end">
-          {app.soon ? (
-            <Badge
-              shape="pill"
-              colorClass={paintClass(
-                "border border-foreground/16 text-faint-foreground font-semibold tracking-[0.07em] uppercase",
-              )}
-            >
-              Soon
-            </Badge>
-          ) : (
-            <Button
-              variant="outline"
-              shape="pill"
-              className="website-app-install font-semibold"
-              {...openPane.link(downloadPane, {}, { mode: "root" })}
-            >
-              Install
-            </Button>
-          )}
         </Stack>
-      </Stack>
-    </Card>
+      </Card>
+    </Halo>
   );
 }
 

@@ -18498,7 +18498,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - **`layers`** — Landing layers band: 'What is equin?' as three stacked, clickable layers — the technical foundations, the applications built on them (a shelf of apps to try live and every other app's tile), and the vision of one OS-like surface — each opening its own page.
               - Web:
                 - Contributes: `Website.Section` "Layers" → `LayersSection`
-                - Uses: 23 symbols — full list in [`plugins/apps/plugins/website/plugins/landing/plugins/layers/REFERENCE.md`](../plugins/apps/plugins/website/plugins/landing/plugins/layers/REFERENCE.md)
+                - Uses: 24 symbols — full list in [`plugins/apps/plugins/website/plugins/landing/plugins/layers/REFERENCE.md`](../plugins/apps/plugins/website/plugins/landing/plugins/layers/REFERENCE.md)
                   - `apps/website/pages/apps` ×4
                   - `apps/website/shell` ×2
                   - `primitives/pane` ×2
@@ -18511,6 +18511,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/center.Center`
                   - `primitives/css/fill.Fill`
                   - `primitives/css/grid.Grid`
+                  - `primitives/css/halo.Halo`
                   - `primitives/css/rigid.rigidClass`
                   - `primitives/css/ring.Ring`
                   - `primitives/css/spacing.Stack`
@@ -18638,17 +18639,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `Website.Resident` "Live demo" → `DemoResident`
               - `Pane.Register` "website-demo"
-            - Uses: 27 symbols — full list in [`plugins/apps/plugins/website/plugins/live-demo/REFERENCE.md`](../plugins/apps/plugins/website/plugins/live-demo/REFERENCE.md)
+            - Uses: 29 symbols — full list in [`plugins/apps/plugins/website/plugins/live-demo/REFERENCE.md`](../plugins/apps/plugins/website/plugins/live-demo/REFERENCE.md)
               - `primitives/pane` ×5
               - `apps/website/landing/screenshot/chrome` ×4
               - `apps-core/app-embed` ×2
               - `apps-core/tabs` ×2
               - `apps/website/shell` ×2
               - `framework/browser-server/demo/scope` ×2
+              - `primitives/css/ui-kit` ×2
               - `primitives/scope/scoped-store` ×2
               - `apps/deploy/analytics/collect.track`
+              - `primitives/css/halo.Halo`
               - `primitives/css/inline.Inline`
-              - `primitives/css/ui-kit.Button`
               - `primitives/dom/focus-group/boundary.createPortal`
               - `primitives/dom/movable.Movable`
               - `primitives/pane/route-prefix.withActiveRoutePrefix`
@@ -18713,10 +18715,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `WebsiteHeader` "apps" → `AppsNavItem`
                   - `ThemeEngine.SubTheme` "equin closing"
                   - `ThemeEngine.SubTheme` "equin gallery"
-                - Uses: 36 symbols — full list in [`plugins/apps/plugins/website/plugins/pages/plugins/apps/REFERENCE.md`](../plugins/apps/plugins/website/plugins/pages/plugins/apps/REFERENCE.md)
+                - Uses: 38 symbols — full list in [`plugins/apps/plugins/website/plugins/pages/plugins/apps/REFERENCE.md`](../plugins/apps/plugins/website/plugins/pages/plugins/apps/REFERENCE.md)
                   - `apps/website/shell` ×6
                   - `primitives/css/ui-kit` ×4
                   - `primitives/pane` ×3
+                  - `primitives/css/fill` ×2
                   - `primitives/dom/scroll-reveal` ×2
                   - `primitives/kept-state` ×2
                   - `apps-core/tabs.useAppLinkProps`
@@ -18725,8 +18728,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/website/pages/download.downloadPane`
                   - `primitives/css/badge.Badge`
                   - `primitives/css/card.Card`
-                  - `primitives/css/fill.Fill`
                   - `primitives/css/grid.Grid`
+                  - `primitives/css/halo.Halo`
                   - `primitives/css/rigid.rigidClass`
                   - `primitives/css/script-var.defineScriptVar`
                   - `primitives/css/spacing.Stack`
@@ -18844,13 +18847,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `Website.LearnEntry` "Foundations" → `FoundationsNavItem`
                   - `ThemeEngine.SubTheme` "iceberg sea header"
                   - `ThemeEngine.SubTheme` "iceberg sky header"
-                - Uses: 23 symbols — full list in [`plugins/apps/plugins/website/plugins/pages/plugins/foundations/REFERENCE.md`](../plugins/apps/plugins/website/plugins/pages/plugins/foundations/REFERENCE.md)
+                - Uses: 25 symbols — full list in [`plugins/apps/plugins/website/plugins/pages/plugins/foundations/REFERENCE.md`](../plugins/apps/plugins/website/plugins/pages/plugins/foundations/REFERENCE.md)
                   - `apps/website/shell` ×6
                   - `primitives/dom/auto-scroll` ×3
                   - `primitives/pane` ×3
                   - `apps/deploy/analytics/collect` ×2
                   - `primitives/css/script-var` ×2
                   - `primitives/dom/in-view` ×2
+                  - `primitives/css/halo.Halo`
+                  - `primitives/css/ui-kit.cn`
                   - `primitives/dom/element-size.useResizeObserver`
                   - `primitives/dom/page-styles.usePageStylesApplied`
                   - `primitives/shortcuts.useSurfaceShortcuts`
@@ -19071,6 +19076,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `apps/website/shell.websitePagePart`
                       - `primitives/collapsible.FoldMotion`
                       - `primitives/collapsible.useCollapsible`
+                      - `primitives/css/halo.haloElement`
+                      - `primitives/css/ui-kit.cn`
                       - `primitives/dom/in-view.createInViewWatcher`
                       - `primitives/overlay/image-viewer.ImageGallery`
                       - `primitives/overlay/image-viewer.useImageViewerTrigger`
@@ -62851,12 +62858,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Web:
             - Uses: `primitives/css/ui-kit.cn`
             - Exports (types):
+              - `HaloChildRadius`
+              - `HaloOptions`
               - `HaloProps`
               - `HaloShape`
               - `HaloSpread`
-            - Exports (values): `Halo`
+            - Exports (values):
+              - `Halo`
+              - `haloElement`
           - Cross-plugin:
             - Imported by:
+              - `apps/website/landing/layers`
+              - `apps/website/live-demo`
+              - `apps/website/pages/apps`
+              - `apps/website/pages/foundations`
+              - `apps/website/pages/story/essay`
               - `map/google`
               - `media/player`
               - `primitives/css/color-picker`
@@ -64335,8 +64351,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 538 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×146
+            - Imported by: 540 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×148
               - `primitives` ×121
               - `conversations` ×55
               - `page` ×27
