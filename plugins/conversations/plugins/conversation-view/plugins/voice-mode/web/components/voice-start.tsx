@@ -181,6 +181,16 @@ function startLine(
         </Soft>
       ),
     };
+  if (ear.session.kind === "unavailable")
+    return {
+      tone: "warn",
+      who: "Not available",
+      caption: (
+        <Soft>
+          The voice needs this computer, and none is behind this page.
+        </Soft>
+      ),
+    };
   if (ear.session.kind !== "listening")
     return {
       tone: "working",

@@ -1,7 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { nativeWebSocket } from "@plugins/primitives/plugins/networking/plugins/request-guard/web";
 import type { ReconnectingWsData } from "./use-reconnecting-ws";
+import type { PerTabSocket } from "./per-tab-socket";
+import { UNAVAILABLE_SOCKET } from "./per-tab-socket";
 import { useTransport } from "./transport";
 import { publishWsStatus } from "./ws-status-bus";
 import { wsUrl } from "./ws-url";
@@ -52,17 +54,24 @@ const SEND_QUEUE_LIMIT = 1000;
  * `useReconnectingWebSocket` reconnects on any close and replays `onOpen`
  * (right for a feed the server can serve again from nothing), this one
  * reports the close through `onLost` and stays closed.
+ *
+ * Under a transport no URL reaches (`servesUrls: false`, an in-browser
+ * server) nothing is opened and the hook answers `unavailable`
+ * ({@link PerTabSocket}).
  */
-export function useOneShotWebSocket(opts: OneShotWsOptions): {
-  current: OneShotWsHandle | null;
-} {
+export function useOneShotWebSocket(
+  opts: OneShotWsOptions,
+): PerTabSocket<OneShotWsHandle> {
   const handleRef = useRef<OneShotWsHandle | null>(null);
+  const [available] = useState(
+    () => ({ kind: "available", handle: handleRef }) as const,
+  );
   const optsRef = useLatestRef(opts);
   const { servesUrls } = useTransport();
   const url = wsUrl(opts.path);
 
   useEffect(() => {
-    if (!opts.enabled) return;
+    if (!opts.enabled || !servesUrls) return;
     // Past the page request guard: this socket IS a sanctioned channel.
     const ws = nativeWebSocket(url);
     const { binaryType } = optsRef.current;
@@ -116,14 +125,8 @@ export function useOneShotWebSocket(opts: OneShotWsOptions): {
       end();
       handleRef.current = null;
     };
-    // Re-runs only on url/enabled — every other opt is read live.
-  }, [url, opts.enabled]);
+    // Re-runs only on url/enabled/servesUrls — every other opt is read live.
+  }, [url, opts.enabled, servesUrls]);
 
-  if (!servesUrls) {
-    throw new Error(
-      `useOneShotWebSocket("${opts.path}"): this subtree's transport serves no URL (an in-browser server), so no per-tab socket reaches it. Check useTransport().servesUrls before mounting it.`,
-    );
-  }
-
-  return handleRef;
+  return servesUrls ? available : UNAVAILABLE_SOCKET;
 }

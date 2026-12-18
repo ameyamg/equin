@@ -24,7 +24,7 @@ export default [
     ],
     kind: "sanctioned",
     reason:
-      "useReconnectingWebSocket and useOneShotWebSocket are the per-tab socket primitives (opened on the subtree's transport, refused where no URL reaches it), and SharedWebSocket's in-page host (a browser without SharedWorker / Web Locks) is the page's shared socket run in the page: all three open their socket past the request guard with nativeWebSocket.",
+      "useReconnectingWebSocket and useOneShotWebSocket are the per-tab socket primitives (opened on the subtree's transport, answering unavailable where no URL reaches it), and SharedWebSocket's in-page host (a browser without SharedWorker / Web Locks) is the page's shared socket run in the page: all three open their socket past the request guard with nativeWebSocket.",
   },
   {
     rule: "dom-access-safety/no-module-scope-dom",

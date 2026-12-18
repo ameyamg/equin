@@ -114,7 +114,9 @@ WebSocket over the host's Unix socket). The first client message is `open`
 - **One-shot.** The page's socket is `useOneShotWebSocket`
   (`primitives/networking`): a close before `done` / `error` is an error,
   never a reconnect into a new, empty session. The page closes the socket
-  itself on `done` and `error`.
+  itself on `done` and `error`. Under a transport no URL reaches (the
+  demo's in-browser server) no socket can open: both session hooks answer
+  state `unavailable` and `start()` does nothing.
 
 Bump `SPEECH_PROTOCOL` on any change; the host refuses another.
 

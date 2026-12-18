@@ -116,6 +116,17 @@ export function voiceLine(
       caption: <Soft>{ear.message}</Soft>,
     };
   }
+  if (session.kind === "unavailable" || ear.kind === "unavailable") {
+    return {
+      tone: "warn",
+      who: "Not available",
+      caption: (
+        <Soft>
+          The voice needs this computer, and none is behind this page.
+        </Soft>
+      ),
+    };
+  }
   if (
     session.kind === "idle" ||
     session.kind === "starting" ||

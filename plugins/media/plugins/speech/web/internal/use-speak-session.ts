@@ -66,7 +66,12 @@ export type SpeakSessionState =
       waiting: readonly SpokenSentence[];
       stalled: boolean;
     }
-  | { kind: "error"; error: SpeechErrorKind; message: string };
+  | { kind: "error"; error: SpeechErrorKind; message: string }
+  /**
+   * No speech host behind this subtree (an in-browser server: the demo).
+   * `start()` does nothing.
+   */
+  | { kind: "unavailable" };
 
 /** What `stop()` silenced. */
 export interface SpeakStopped {
@@ -84,6 +89,9 @@ type Phase =
   | { kind: "ready" }
   | { kind: "ending" }
   | { kind: "error"; error: SpeechErrorKind; message: string };
+
+/** The handle of a socket this subtree cannot open: never one. */
+const NO_SOCKET = { current: null } as const;
 
 const OPEN = new Set<SpeakSessionState["kind"]>([
   "starting",
@@ -195,7 +203,7 @@ export function useSpeakSession(opts: {
     setPhase({ kind: "idle" });
   }
 
-  const ws = useOneShotWebSocket({
+  const socket = useOneShotWebSocket({
     path: SPEECH_WS_PATH,
     binaryType: "arraybuffer",
     enabled: OPEN.has(phase.kind),
@@ -257,6 +265,7 @@ export function useSpeakSession(opts: {
       }
     },
   });
+  const ws = socket.kind === "available" ? socket.handle : NO_SOCKET;
 
   function ready(sampleRate: number): void {
     const audio = audioRef.current;
@@ -304,7 +313,7 @@ export function useSpeakSession(opts: {
   }, [opts.pace]);
 
   function start(): void {
-    if (OPEN.has(kindRef.current)) return;
+    if (socket.kind === "unavailable" || OPEN.has(kindRef.current)) return;
     const engine = voiceEngine(speechVoice(optsRef.current.voice));
     teardown();
     // Built and resumed inside the click, at the voice's own rate: no
@@ -371,7 +380,9 @@ export function useSpeakSession(opts: {
   }
 
   const state: SpeakSessionState =
-    phase.kind === "ready" || phase.kind === "ending"
+    socket.kind === "unavailable"
+      ? { kind: "unavailable" }
+      : phase.kind === "ready" || phase.kind === "ending"
       ? { kind: phase.kind, ...view }
       : phase;
   return { state, start, say, stop, duck, end };

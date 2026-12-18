@@ -7,6 +7,7 @@ export type {
   ReconnectingWsData,
 } from "./use-reconnecting-ws";
 export { useOneShotWebSocket } from "./use-one-shot-ws";
+export type { PerTabSocket } from "./per-tab-socket";
 export type {
   OneShotWsHandle,
   OneShotWsLost,

@@ -151,7 +151,7 @@ function AttachedTab({
   } | null>(null);
   const uploadRef = useRef<UploadSender | null>(null);
 
-  const ws = useReconnectingWebSocket({
+  const socket = useReconnectingWebSocket({
     path: ENGINE_WS_PATH,
     binaryType: "arraybuffer",
     onOpen(socket) {
@@ -265,6 +265,13 @@ function AttachedTab({
       }
     },
   });
+  // Viewport mounts a remote tab only where the transport serves URLs.
+  if (socket.kind === "unavailable") {
+    throw new Error(
+      "AttachedTab: mounted under a transport that serves no URL — Viewport shows the unavailable state instead",
+    );
+  }
+  const ws = socket.handle;
 
   const send = (msg: ClientMessage) => ws.current?.send(JSON.stringify(msg));
 

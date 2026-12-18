@@ -5,7 +5,12 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { useOneShotWebSocket, type OneShotWsLost } from "../use-one-shot-ws";
+import {
+  useOneShotWebSocket,
+  type OneShotWsHandle,
+  type OneShotWsLost,
+} from "../use-one-shot-ws";
+import type { PerTabSocket } from "../per-tab-socket";
 import { testTransport, transportWrapper } from "../testing";
 
 class FakeSocket extends EventTarget {
@@ -77,7 +82,30 @@ function mount(enabled = true) {
   return { hook, lost, messages, onOpen };
 }
 
+function handleOf(socket: PerTabSocket<OneShotWsHandle>): OneShotWsHandle {
+  if (socket.kind !== "available") throw new Error("socket unavailable");
+  if (!socket.handle.current) throw new Error("no socket open");
+  return socket.handle.current;
+}
+
 describe("useOneShotWebSocket", () => {
+  it("answers unavailable and opens nothing under a transport no URL reaches", () => {
+    const onLost = vi.fn();
+    const hook = renderHook(
+      () =>
+        useOneShotWebSocket({
+          path: "/ws/session",
+          enabled: true,
+          onMessage: () => {},
+          onLost,
+        }),
+      { wrapper: transportWrapper(testTransport({ servesUrls: false })) },
+    );
+    expect(hook.result.current).toEqual({ kind: "unavailable" });
+    expect(FakeSocket.all).toHaveLength(0);
+    expect(onLost).not.toHaveBeenCalled();
+  });
+
   it("reports a server close as lost and never reopens", () => {
     vi.useFakeTimers();
     const { lost, onOpen } = mount();
@@ -104,7 +132,7 @@ describe("useOneShotWebSocket", () => {
   it("queues sends until open, after onOpen's own", () => {
     const { hook } = mount();
     const ws = FakeSocket.all[0]!;
-    hook.result.current.current!.send("audio");
+    handleOf(hook.result.current).send("audio");
     act(() => ws.open());
     expect(ws.sent).toEqual(["open", "audio"]);
   });
@@ -114,7 +142,7 @@ describe("useOneShotWebSocket", () => {
     const ws = FakeSocket.all[0]!;
     act(() => ws.open());
     act(() => ws.serverSend("done"));
-    hook.result.current.current!.close();
+    handleOf(hook.result.current).close();
     act(() => ws.serverSend("late"));
     act(() => ws.serverClose(1000));
     expect(messages).toEqual(["done"]);

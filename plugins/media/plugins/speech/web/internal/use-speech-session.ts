@@ -35,7 +35,18 @@ export type SpeechSessionState =
       kind: "error";
       error: SpeechErrorKind | "microphone";
       message: string;
-    };
+    }
+  /**
+   * No speech host behind this subtree (an in-browser server: the demo).
+   * `start()` does nothing.
+   */
+  | { kind: "unavailable" };
+
+/** One object, so a consumer comparing states by identity sees no change. */
+const UNAVAILABLE = { kind: "unavailable" } as const;
+
+/** The handle of a socket this subtree cannot open: never one. */
+const NO_SOCKET = { current: null } as const;
 
 const ACTIVE = new Set<SpeechSessionState["kind"]>([
   "starting",
@@ -163,7 +174,7 @@ export function useSpeechSession(opts: {
     setState({ kind: "error", error, message });
   }
 
-  const ws = useOneShotWebSocket({
+  const socket = useOneShotWebSocket({
     path: SPEECH_WS_PATH,
     binaryType: "arraybuffer",
     enabled: ACTIVE.has(state.kind),
@@ -247,6 +258,7 @@ export function useSpeechSession(opts: {
       }
     },
   });
+  const ws = socket.kind === "available" ? socket.handle : NO_SOCKET;
 
   useEffect(
     () => () => {
@@ -305,7 +317,7 @@ export function useSpeechSession(opts: {
   }
 
   function start(): void {
-    if (ACTIVE.has(state.kind)) return;
+    if (socket.kind === "unavailable" || ACTIVE.has(state.kind)) return;
     const generation = ++generationRef.current;
     sentRef.current = 0;
     setState({ kind: "starting" });
@@ -390,5 +402,11 @@ export function useSpeechSession(opts: {
     });
   }
 
-  return { state, start, settle, judge, stop };
+  return {
+    state: socket.kind === "unavailable" ? UNAVAILABLE : state,
+    start,
+    settle,
+    judge,
+    stop,
+  };
 }

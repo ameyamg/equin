@@ -592,7 +592,9 @@ export function useVoiceListening({
 
   const ready = setup.kind === "ready";
   const active =
-    session.state.kind !== "idle" && session.state.kind !== "error";
+    session.state.kind !== "idle" &&
+    session.state.kind !== "error" &&
+    session.state.kind !== "unavailable";
 
   // A session counts its audio from 0: the turn's start and the voice
   // heard belong to the session before it.

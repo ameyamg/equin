@@ -30,6 +30,8 @@ export default function LocalVoiceButton({ show, settle }: VoiceInputProps) {
       : "";
   useEffect(() => show(partial), [show, partial]);
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
+  // No speech host behind this subtree (the demo's in-browser server).
+  if (session.state.kind === "unavailable") return null;
 
   switch (setup.kind) {
     case "loading":
@@ -106,6 +108,8 @@ function labelOf(state: SpeechSessionState): string {
       return "Transcribing the last words…";
     case "error":
       return `${state.message} — click to try again`;
+    case "unavailable":
+      return "Voice input needs this computer, and none is behind this page";
   }
 }
 
@@ -120,7 +124,10 @@ function SessionButton({
   stop: () => void;
   keepFocus: (e: React.MouseEvent) => void;
 }) {
-  const active = state.kind !== "idle" && state.kind !== "error";
+  const active =
+    state.kind !== "idle" &&
+    state.kind !== "error" &&
+    state.kind !== "unavailable";
   const label = labelOf(state);
   return (
     <IconButton

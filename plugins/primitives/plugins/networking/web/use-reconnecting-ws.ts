@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { nativeWebSocket } from "@plugins/primitives/plugins/networking/plugins/request-guard/web";
 import { publishWsStatus, type WsStatus } from "./ws-status-bus";
 import { ReconnectSchedule } from "./reconnect-backoff";
+import type { PerTabSocket } from "./per-tab-socket";
+import { UNAVAILABLE_SOCKET } from "./per-tab-socket";
 import { useTransport } from "./transport";
 import { wsUrl } from "./ws-url";
 
@@ -11,10 +13,9 @@ export interface ReconnectingWsOptions {
    * The socket's path on the subtree's server (`/ws/logs`). A per-tab socket
    * is opened at it by URL, so only a transport whose paths a URL reaches
    * (`servesUrls`: the page's own server) carries one — under any other the
-   * hook throws: an in-browser server serves no such socket, and a socket
-   * opened by URL there would reach the page's real server instead. A caller
-   * that may render under one checks `useTransport().servesUrls` first and
-   * says the feed is unavailable.
+   * hook opens nothing and answers `unavailable` ({@link PerTabSocket}): an
+   * in-browser server serves no such socket, and a socket opened by URL there
+   * would reach the page's real server instead.
    */
   path: string;
   onOpen?: (ws: WebSocket) => void;
@@ -41,16 +42,19 @@ export interface ReconnectingWsHandle {
 const SEND_QUEUE_LIMIT = 1000;
 const CLOSE_SENTINEL = 4000;
 
-export function useReconnectingWebSocket(opts: ReconnectingWsOptions): {
-  current: ReconnectingWsHandle | null;
-} {
+export function useReconnectingWebSocket(
+  opts: ReconnectingWsOptions,
+): PerTabSocket<ReconnectingWsHandle> {
   const handleRef = useRef<ReconnectingWsHandle | null>(null);
+  const [available] = useState(
+    () => ({ kind: "available", handle: handleRef }) as const,
+  );
   const optsRef = useLatestRef(opts);
   const { servesUrls } = useTransport();
   const url = wsUrl(opts.path);
 
   useEffect(() => {
-    if (opts.enabled === false) return;
+    if (opts.enabled === false || !servesUrls) return;
 
     let ws: WebSocket | null = null;
     const reconnect = new ReconnectSchedule();
@@ -131,15 +135,7 @@ export function useReconnectingWebSocket(opts: ReconnectingWsOptions): {
     };
     // The effect intentionally re-runs only on url/enabled — every other opt is
     // read live off the stable `optsRef.current`.
-  }, [url, opts.enabled]);
+  }, [url, opts.enabled, servesUrls]);
 
-  // Thrown from render, so the effect above never commits under such a
-  // transport.
-  if (!servesUrls) {
-    throw new Error(
-      `useReconnectingWebSocket("${opts.path}"): this subtree's transport serves no URL (an in-browser server), so no per-tab socket reaches it — a socket opened by URL would reach the page's own server instead. Check useTransport().servesUrls before mounting a live feed.`,
-    );
-  }
-
-  return handleRef;
+  return servesUrls ? available : UNAVAILABLE_SOCKET;
 }

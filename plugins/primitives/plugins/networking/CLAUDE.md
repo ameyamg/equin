@@ -195,9 +195,12 @@ the same URL. `fetchWithRetry` takes the transport's `fetch` as an option.
   asks over the subtree's transport, never the global `fetch`.
 - **Per-tab sockets go through the transport too.**
   `useReconnectingWebSocket({ path })` opens its socket by URL on the
-  subtree's transport and throws under one no URL reaches (`servesUrls:
-  false`), so a consumer that may render in a scope checks `servesUrls` first
-  (`LiveLogChannel` says "not available"). There is no exported `wsUrl`: a
+  subtree's transport. Under one no URL reaches (`servesUrls: false`, an
+  in-browser server) it opens nothing and answers `{ kind: "unavailable" }`
+  (`PerTabSocket`), as `useOneShotWebSocket` does — a state the consumer
+  draws ("not available here", or hides itself), never a throw: a feature
+  mounted in a scope (the demo's conversation) cannot crash it by forgetting
+  a `servesUrls` check (report-1797602593-71i1va). There is no exported `wsUrl`: a
   socket URL built from `window.location` would reach the page's server from
   inside a scope.
 - **A session socket is one-shot (`useOneShotWebSocket`).** A reconnect is
@@ -282,6 +285,7 @@ built on them — see
     - `OneShotWsLost`
     - `OneShotWsOptions`
     - `PageLifecycleLike`
+    - `PerTabSocket`
     - `ReconnectingWsData`
     - `ReconnectingWsHandle`
     - `ReconnectingWsOptions`
