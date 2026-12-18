@@ -17,8 +17,6 @@ import { compactionHookEntry } from "@plugins/conversations/plugins/compaction-c
 import { stopGateHookEntry } from "@plugins/conversations/plugins/stop-gate/machine";
 import { recordReport } from "@plugins/reports/plugins/engine/server";
 import { crashFieldsOf } from "@plugins/packages/plugins/error-subject/core";
-import { exists } from "@plugins/packages/plugins/timed-fs/core";
-import { claudeTranscriptPath } from "@plugins/infra/plugins/paths/server";
 import { noteClaudeCodeFailure } from "@plugins/infra/plugins/claude-cli/plugins/availability/server";
 import {
   type AgentLaunchIntent,
@@ -27,8 +25,8 @@ import {
   TurnReplySchema,
 } from "../../core";
 import {
-  continueRelaunchOptions,
-  rewindRelaunchOptions,
+  type LaunchSession,
+  relaunchOptions,
   sdkLaunchOptions,
 } from "../../server/internal/launch-options";
 import { currentAgentRow, currentAgentRows } from "./agent-row-lease";
@@ -48,7 +46,11 @@ import {
 } from "./consumer";
 import { agentEventsExist } from "./paths";
 import { rewindAnchorUuid } from "./rewind-anchor";
-import { isUnwrittenFreshSession } from "./unwritten-session";
+import {
+  assertTranscriptGone,
+  isUnwrittenFreshSession,
+  setTranscriptAside,
+} from "./start-over";
 import {
   clearPendingRewind,
   readPendingRewind,
@@ -598,17 +600,25 @@ async function moveToLaunchAccount(id: string): Promise<void> {
   // A session the agent started fresh that has written nothing yet is started
   // over again, never resumed: Claude Code has no conversation under it, and a
   // failed `--resume` here would also leave launch.json naming a resume of it.
-  const relaunch = (await isUnwrittenFreshSession(
-    id,
-    previous.cwd,
-    row.sessionId,
-  ))
-    ? { ...previous, prompt: null }
-    : continueRelaunchOptions(previous, row.sessionId);
+  const relaunch = relaunchOptions(previous, {
+    kind: (await isUnwrittenFreshSession(id, previous.cwd, row.sessionId))
+      ? "start-over"
+      : "resume",
+    id: row.sessionId,
+  });
   await stopAgent(id);
   await recordLaunchSession(id, relaunch.sessionId);
   await launchAgent(id, relaunch);
 }
+
+type CreateOptions = NonNullable<Parameters<ConversationRuntime["create"]>[3]>;
+
+/**
+ * A turn to drop that is not its session's first: there is a message to resume
+ * at. A first turn is no rewind — its session starts over
+ * ({@link takeBackFirstTurn}).
+ */
+type AnchoredRewind = PendingRewind & { anchorUuid: string };
 
 type RewoundLaunch =
   /** The agent runs, the turn dropped from its session. */
@@ -634,10 +644,24 @@ type RewoundLaunch =
  */
 async function launchRewound(
   id: string,
-  rewind: PendingRewind,
-  rewound: AgentLaunchIntent,
-  plain: AgentLaunchIntent,
+  rewind: AnchoredRewind,
+  previous: AgentLaunchIntent,
+  // A `create` carries its own first prompt to either start; a Stop has none.
+  prompt: AgentLaunchIntent["prompt"] = null,
 ): Promise<RewoundLaunch> {
+  const rewound = {
+    ...relaunchOptions(previous, {
+      kind: "rewind",
+      id: rewind.sessionId,
+      anchorUuid: rewind.anchorUuid,
+      promptUuid: rewind.promptUuid,
+    }),
+    prompt,
+  };
+  const plain = {
+    ...relaunchOptions(previous, { kind: "resume", id: rewind.sessionId }),
+    prompt,
+  };
   await writePendingRewind(id, rewind);
   await recordLaunchSession(id, rewound.sessionId);
   try {
@@ -648,9 +672,6 @@ async function launchRewound(
     return { kind: "dropped" };
   } catch (err) {
     if (!(err instanceof Error)) throw err;
-    // A rewind of the session's first turn starts a fresh session: failed,
-    // the conversation stays on the one that holds its history.
-    await recordLaunchSession(id, plain.sessionId);
     try {
       await launchAgent(id, plain);
     } catch (plainErr) {
@@ -667,6 +688,88 @@ async function launchRewound(
     });
     return { kind: "kept", err };
   }
+}
+
+/**
+ * Stop taking back the turn that opened its session, once its transcript is set
+ * aside (by `stop`, before the agent stops): the agent is stopped and nothing in
+ * the session is kept, so it starts over under its own id — the move IS the
+ * drop, so nothing is owed whether the start runs or not. A new id would leave
+ * the conversation's row on the old one until the new session wrote a line,
+ * and a close and resume before that resumed the old transcript with the
+ * taken-back turn in it. Failed, the agent is down and the next start starts
+ * the same session over ({@link isUnwrittenFreshSession}: the set-aside copy).
+ */
+async function takeBackFirstTurn(
+  id: string,
+  previous: AgentLaunchIntent,
+  turn: { sessionId: string; promptUuid: string },
+): Promise<StopResult> {
+  try {
+    // The move is done: from here every failure still hands the turn back.
+    await stopAgent(id);
+    // An owed drop of an earlier turn of this session went with its file.
+    await clearPendingRewind(id);
+    await recordLaunchSession(id, turn.sessionId);
+    await assertTranscriptGone(id, previous.cwd, turn.sessionId);
+    await launchAgent(
+      id,
+      relaunchOptions(previous, { kind: "start-over", id: turn.sessionId }),
+    );
+  } catch (err) {
+    if (!(err instanceof Error)) throw err;
+    await recordReport({
+      kind: "crash",
+      source: "server-caught",
+      message: `SDK agent ${id}: Stop took turn ${turn.promptUuid} back (the first of session ${turn.sessionId}, set aside), but the agent could not be started over — ${err.message}`,
+      data: { ...crashFieldsOf(err), label: "runtime-sdk.stop" },
+    });
+    return {
+      returnedPromptUuid: turn.promptUuid,
+      relaunchFailure: `The agent could not be restarted: ${err.message}. Your message is back in the composer and out of the conversation.`,
+    };
+  }
+  return { returnedPromptUuid: turn.promptUuid, relaunchFailure: null };
+}
+
+/**
+ * The session a `create` launches, from the server's options: a fork, a resume,
+ * a start-over (asked for, or a resume of a session that has nothing to
+ * resume), or a conversation's first start.
+ */
+async function createSession(
+  id: string,
+  cwd: string,
+  opts: CreateOptions | undefined,
+  pending: PendingRewind | null,
+): Promise<LaunchSession> {
+  const { resumeSessionId, forkSession, freshSessionId } = opts ?? {};
+  if (freshSessionId !== undefined) {
+    if (resumeSessionId !== undefined)
+      throw new Error(
+        `SDK agent ${id}: a start-over of session ${freshSessionId} cannot also resume ${resumeSessionId}`,
+      );
+    return { kind: "start-over", id: freshSessionId };
+  }
+  if (resumeSessionId === undefined) {
+    if (forkSession)
+      throw new Error(`SDK agent ${id}: a fork names no session to fork`);
+    return { kind: "new" };
+  }
+  if (forkSession) return { kind: "fork", from: resumeSessionId };
+  // A session this agent last started fresh and that never wrote a line is
+  // started over, not resumed: Claude Code has no conversation under it.
+  if (await isUnwrittenFreshSession(id, cwd, resumeSessionId))
+    return { kind: "start-over", id: resumeSessionId };
+  // An owed drop of the session's FIRST turn (a Stop before first turns
+  // started over, task-1797609981): nothing in the session is kept.
+  if (pending?.sessionId === resumeSessionId && pending.anchorUuid === null) {
+    await setTranscriptAside(id, cwd, resumeSessionId);
+    // The move is the drop; a retry of this start finds the set-aside copy.
+    await clearPendingRewind(id);
+    return { kind: "start-over", id: resumeSessionId };
+  }
+  return { kind: "resume", id: resumeSessionId };
 }
 
 async function sendTurn(id: string, turn: OutgoingTurn): Promise<void> {
@@ -755,29 +858,12 @@ export const sdkRuntime: ConversationRuntime = {
   ): Promise<void> {
     // Idempotent under durable-job retry: a live agent already took the launch.
     if (await this.isRunning(id)) return;
-    // A session this agent last started fresh and that never wrote a line is
-    // started over, not resumed: Claude Code has no conversation under it.
-    const startsOver =
-      opts?.resumeSessionId !== undefined &&
-      !opts.forkSession &&
-      (await isUnwrittenFreshSession(id, cwd, opts.resumeSessionId));
-    const session = startsOver
-      ? { freshSessionId: opts.resumeSessionId }
-      : {
-          resumeSessionId: opts?.resumeSessionId,
-          forkSession: opts?.forkSession,
-          freshSessionId: opts?.freshSessionId,
-        };
-    if (
-      session.freshSessionId !== undefined &&
-      (await exists(claudeTranscriptPath(cwd, session.freshSessionId)))
-    )
-      // No flaw: Claude Code owns the file, and a process stopped after a
-      // rewind moved it could still write one back. A fresh start would then
-      // append to lines nobody chose to keep.
-      throw new Error(
-        `SDK agent ${id}: cannot start session ${session.freshSessionId} over — its transcript is on disk (${claudeTranscriptPath(cwd, session.freshSessionId)})`,
-      );
+    // A Stop whose relaunch failed took the turn back without dropping it
+    // from the session: this start, resuming that session, owes the drop.
+    const pending = await readPendingRewind(id);
+    const session = await createSession(id, cwd, opts, pending);
+    if (session.kind === "start-over")
+      await assertTranscriptGone(id, cwd, session.id);
     const options = sdkLaunchOptions({
       cwd,
       launch,
@@ -787,42 +873,39 @@ export const sdkRuntime: ConversationRuntime = {
       },
       model: opts?.model,
       effort: opts?.effort,
-      ...session,
+      session,
       prompt: opts?.prompt,
       appendSystemPrompt: opts?.appendSystemPrompt,
     });
     const fresh = !(await agentEventsExist(id));
     await prepareLaunchRow(id, cwd, !fresh, options.sessionId);
-    // A Stop whose relaunch failed took the turn back without dropping it
-    // from the session: this start, resuming that session, owes the drop.
-    const pending = await readPendingRewind(id);
     // That session started over under its own id (a rewind to the first
-    // message): the turn owed a drop is gone with the file, and the session
-    // resumed later is the new one — a drop applied to it would name lines
-    // it does not hold.
+    // message, or the owed drop was of its first turn): the turn owed a drop
+    // is gone with the file, and a drop applied to the session started now
+    // would name lines it does not hold.
     if (
       pending !== null &&
-      options.resume === null &&
-      !options.fork &&
-      options.sessionId === pending.sessionId
-    ) {
+      session.kind === "start-over" &&
+      session.id === pending.sessionId
+    )
       await clearPendingRewind(id);
-      await launchAgent(id, options);
-      return;
-    }
     if (
       pending === null ||
-      options.fork ||
-      options.resume !== pending.sessionId
+      session.kind !== "resume" ||
+      session.id !== pending.sessionId
     ) {
       await launchAgent(id, options);
       return;
     }
+    if (pending.anchorUuid === null)
+      throw new Error(
+        `SDK agent ${id}: an owed drop of session ${pending.sessionId}'s first turn reached a resume — it starts over (createSession)`,
+      );
     const outcome = await launchRewound(
       id,
-      pending,
-      { ...rewindRelaunchOptions(options, pending), prompt: options.prompt },
+      { ...pending, anchorUuid: pending.anchorUuid },
       options,
+      options.prompt,
     );
     // `kept`: the agent runs, the turn still in its session although its
     // text went back to the draft — reported by launchRewound; the start
@@ -858,22 +941,27 @@ export const sdkRuntime: ConversationRuntime = {
       );
     }
     const previous = await readAgentOptions(id);
-    const rewind: PendingRewind = {
+    const anchorUuid = await rewindAnchorUuid(
+      previous.cwd,
+      settled.sessionId,
+      settled.lastPromptUuid,
+    );
+    // The session's first turn: its transcript is set aside before anything
+    // changes, so a move that fails leaves the agent running, turn kept.
+    if (anchorUuid === null) {
+      await setTranscriptAside(id, previous.cwd, settled.sessionId);
+      return takeBackFirstTurn(id, previous, {
+        sessionId: settled.sessionId,
+        promptUuid: settled.lastPromptUuid,
+      });
+    }
+    await stopAgent(id);
+    const rewind: AnchoredRewind = {
       sessionId: settled.sessionId,
-      anchorUuid: await rewindAnchorUuid(
-        previous.cwd,
-        settled.sessionId,
-        settled.lastPromptUuid,
-      ),
+      anchorUuid,
       promptUuid: settled.lastPromptUuid,
     };
-    await stopAgent(id);
-    const outcome = await launchRewound(
-      id,
-      rewind,
-      rewindRelaunchOptions(previous, rewind),
-      continueRelaunchOptions(previous, settled.sessionId),
-    );
+    const outcome = await launchRewound(id, rewind, previous);
     switch (outcome.kind) {
       case "dropped":
         return { returnedPromptUuid: rewind.promptUuid, relaunchFailure: null };

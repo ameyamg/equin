@@ -243,7 +243,7 @@ async function ownSessionUnwritten(
 // Kept current by every plan of the row (`planFor`); bounded by the active rows.
 //
 // `reborn`: the session is the row's OWN, started over with no file yet (a
-// rewind to the first message, `runtime-sdk`'s unwritten-session start). No
+// rewind or a Stop back to the first message, `runtime-sdk`'s start-over). No
 // id is adopted at its birth, so nothing else would refresh the chain: a
 // transcript room opened meanwhile resolved no file and waits, pending, for
 // `refreshConversationChain` — which the birth now fires.

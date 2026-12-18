@@ -267,10 +267,26 @@ agents without tmux, per-namespace paths, the Claude Code health row:
   [`research/2026-10-25-conversations-turn-identity-and-fresh-projection.md`](../../../../research/2026-10-25-conversations-turn-identity-and-fresh-projection.md).
 - **Stop answers a uuid, not text.** `stop` interrupts the running turn and,
   when it got no reply, relaunches on the session rewound to before it
-  (`rewindRelaunchOptions`), answering `{ returnedPromptUuid }` — the
+  (`relaunchOptions`, a `rewind` session; a first turn has nothing to resume
+  at, so its session starts over — below), answering `{ returnedPromptUuid }` — the
   projection's `lastPromptUuid`, the transcript line of the turn taken back.
   The conversations server returns the ledger row confirmed as that line and
   hands back the row's own text; the agent's prompt text is never read back.
+- **A launch's session is one `LaunchSession`** (`server/internal/launch-options.ts`:
+  `new`, `fork`, `resume`, `rewind`, `start-over`), and `sessionFields` is the
+  only place an intent's `resume` / `resumeAt` / `resumeDropsTurn` / `fork` /
+  `sessionId` are spelled. Only `new` (a conversation's first start) and `fork`
+  (a new conversation) mint an id; a relaunch (`relaunchOptions`) takes a
+  `RelaunchSession`, which has no spelling for one. Every fresh start of an
+  existing conversation is a `start-over` under its OWN session id, its
+  transcript off disk first (`machine/internal/start-over.ts`: set aside into
+  the agent dir by a Stop taking back the session's first turn, before the
+  agent stops — that move is the drop, so nothing is owed, and the copy is the
+  record a later start reads to start over too; moved by a rewind to the first message; or never written, a resume
+  of an unwritten fresh start). A new id would leave the row on the old session
+  until the new one wrote a line, and a resume before that brought the
+  taken-back turn back (rewind: conv-1797608609-5afjap; Stop:
+  task-1797609981).
 - **A Stop whose relaunch fails still ends the turn in a defined state**
   (`launchRewound`, `machine/internal/pending-rewind.ts`). The drop is written
   as the agent's pending rewind (`pending-rewind.json`, beside launch.json)

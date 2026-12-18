@@ -5,7 +5,7 @@ import {
 } from "@plugins/framework/plugins/tooling/plugins/guards/plugins/agent-policy/core";
 import type { CompactionHookEntry } from "@plugins/conversations/plugins/compaction-context/core";
 import type { StopGateHookEntry } from "@plugins/conversations/plugins/stop-gate/core";
-import { rewindRelaunchOptions, sdkLaunchOptions } from "./launch-options";
+import { relaunchOptions, sdkLaunchOptions } from "./launch-options";
 
 const COMPACTION: CompactionHookEntry = {
   type: "command",
@@ -25,7 +25,8 @@ const OWN_HOOKS = {
 const base = {
   cwd: "/w",
   hookEntries: { compaction: COMPACTION, stopGate: STOP_GATE },
-};
+  session: { kind: "new" },
+} as const;
 const CHECKOUT = { guards: { from: "checkout" }, settings: {} } as const;
 
 describe("sdkLaunchOptions", () => {
@@ -120,15 +121,13 @@ describe("sdkLaunchOptions", () => {
     ).toThrow(/hooks/);
   });
 
-  test("resume and fork", () => {
+  test("a fork runs under a new id, decided now", () => {
     const o = sdkLaunchOptions({
       ...base,
       launch: CHECKOUT,
-      resumeSessionId: "sid",
-      forkSession: true,
+      session: { kind: "fork", from: "sid" },
     });
     expect(o).toMatchObject({ resume: "sid", fork: true });
-    // A fork runs under a new id, decided now.
     expect(o.sessionId).not.toBe("sid");
   });
 
@@ -136,13 +135,10 @@ describe("sdkLaunchOptions", () => {
     const resumed = sdkLaunchOptions({
       ...base,
       launch: CHECKOUT,
-      resumeSessionId: "sid",
+      session: { kind: "resume", id: "sid" },
     });
-    expect(resumed.sessionId).toBe("sid");
-    const fresh = sdkLaunchOptions({
-      ...base,
-      launch: CHECKOUT,
-    });
+    expect(resumed).toMatchObject({ resume: "sid", sessionId: "sid" });
+    const fresh = sdkLaunchOptions({ ...base, launch: CHECKOUT });
     expect(fresh.sessionId).toMatch(/^[0-9a-f-]{36}$/);
   });
 
@@ -150,37 +146,26 @@ describe("sdkLaunchOptions", () => {
     const o = sdkLaunchOptions({
       ...base,
       launch: CHECKOUT,
-      freshSessionId: "sid",
+      session: { kind: "start-over", id: "sid" },
     });
     expect(o).toMatchObject({ resume: null, fork: false, sessionId: "sid" });
   });
-
-  test("a session started over cannot also be resumed", () => {
-    expect(() =>
-      sdkLaunchOptions({
-        ...base,
-        launch: CHECKOUT,
-        freshSessionId: "sid",
-        resumeSessionId: "other",
-      }),
-    ).toThrow(/cannot also resume/);
-  });
 });
 
-describe("rewindRelaunchOptions", () => {
+describe("relaunchOptions", () => {
   const prev = sdkLaunchOptions({
     ...base,
     launch: CHECKOUT,
     prompt: { turnId: "turn-0", text: "first" },
     appendSystemPrompt: "be terse",
-    forkSession: true,
-    resumeSessionId: "src",
+    session: { kind: "fork", from: "src" },
   });
 
-  test("resumes at the message before the turn, dropping it", () => {
+  test("a rewind resumes at the message before the turn, dropping it", () => {
     expect(
-      rewindRelaunchOptions(prev, {
-        sessionId: "sid",
+      relaunchOptions(prev, {
+        kind: "rewind",
+        id: "sid",
         anchorUuid: "a-1",
         promptUuid: "p-2",
       }),
@@ -196,28 +181,24 @@ describe("rewindRelaunchOptions", () => {
     });
   });
 
-  test("the session's first turn: a fresh session", () => {
-    expect(
-      rewindRelaunchOptions(prev, {
-        sessionId: "sid",
-        anchorUuid: null,
-        promptUuid: "p-1",
-      }),
-    ).toMatchObject({
+  test("a start-over keeps the conversation's own session id", () => {
+    expect(relaunchOptions(prev, { kind: "start-over", id: "sid" })).toEqual({
+      ...prev,
       resume: null,
       resumeAt: null,
       resumeDropsTurn: null,
+      fork: false,
       prompt: null,
+      sessionId: "sid",
     });
   });
 
-  test("a fresh session never reuses the stopped session's id", () => {
-    const o = rewindRelaunchOptions(prev, {
+  test("a resume carries the session on from its end", () => {
+    expect(relaunchOptions(prev, { kind: "resume", id: "sid" })).toMatchObject({
+      resume: "sid",
+      resumeAt: null,
+      fork: false,
       sessionId: "sid",
-      anchorUuid: null,
-      promptUuid: "p-1",
     });
-    expect(o.sessionId).not.toBe("sid");
-    expect(o.sessionId).not.toBe(prev.sessionId);
   });
 });

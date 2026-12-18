@@ -24,6 +24,81 @@ import type { AgentLaunchIntent, AgentLaunchPrompt } from "../../core";
 /** The CLI's own default when a workspace names no sources: all of them. */
 const DEFAULT_SETTING_SOURCES = ["user", "project", "local"] as const;
 
+/**
+ * The session a launch runs, the one decision behind an intent's `resume`,
+ * `resumeAt`, `resumeDropsTurn`, `fork` and `sessionId` ({@link sessionFields}).
+ * Only a conversation's first start (`new`) and a `fork` — a new conversation —
+ * mint a session id; every other kind names the conversation's own session, so
+ * no launch of an existing conversation can move it onto an id its row does not
+ * hold ({@link RelaunchSession}).
+ */
+export type LaunchSession =
+  /** A conversation's first start: a new id the agent passes the SDK. */
+  | { kind: "new" }
+  /** A new conversation forked from session `from`: the SDK forks it under a new id. */
+  | { kind: "fork"; from: string }
+  | RelaunchSession;
+
+/** The sessions an existing conversation can be launched on: always its own `id`. */
+export type RelaunchSession =
+  /** Carry on session `id` from its end. */
+  | { kind: "resume"; id: string }
+  /**
+   * Session `id` resumed at `anchorUuid` with `promptUuid` dropped: a Stop
+   * taking back an unanswered turn that is not the session's first.
+   */
+  | { kind: "rewind"; id: string; anchorUuid: string; promptUuid: string }
+  /**
+   * Session `id` started over, fresh, under the same id: nothing in it is kept
+   * (a rewind or Stop back to its first message, or a resume of a session
+   * whose fresh start never wrote its transcript). Its transcript must be off
+   * disk first — the machine's start-over.ts moves it aside or refuses.
+   */
+  | { kind: "start-over"; id: string };
+
+type SessionFields = Pick<
+  AgentLaunchIntent,
+  "resume" | "resumeAt" | "resumeDropsTurn" | "fork" | "sessionId"
+>;
+
+/** The intent fields a {@link LaunchSession} decides — the only place they are spelled. */
+export function sessionFields(session: LaunchSession): SessionFields {
+  const none = { resumeAt: null, resumeDropsTurn: null };
+  switch (session.kind) {
+    case "new":
+      return {
+        ...none,
+        resume: null,
+        fork: false,
+        sessionId: crypto.randomUUID(),
+      };
+    case "fork":
+      return {
+        ...none,
+        resume: session.from,
+        fork: true,
+        sessionId: crypto.randomUUID(),
+      };
+    case "resume":
+      return {
+        ...none,
+        resume: session.id,
+        fork: false,
+        sessionId: session.id,
+      };
+    case "rewind":
+      return {
+        resume: session.id,
+        resumeAt: session.anchorUuid,
+        resumeDropsTurn: session.promptUuid,
+        fork: false,
+        sessionId: session.id,
+      };
+    case "start-over":
+      return { ...none, resume: null, fork: false, sessionId: session.id };
+  }
+}
+
 export interface SdkLaunchInput {
   cwd: string;
   launch: LaunchFragment;
@@ -35,15 +110,8 @@ export interface SdkLaunchInput {
   hookEntries: { compaction: CompactionHookEntry; stopGate: StopGateHookEntry };
   model?: ConversationModel;
   effort?: EffortLevel;
-  resumeSessionId?: string;
-  forkSession?: boolean;
-  /**
-   * A fresh start under this id rather than a new one: the conversation's own
-   * session, started over (a rewind to its first message, or a resume of a
-   * session whose fresh start never wrote its transcript). Never with
-   * `resumeSessionId`.
-   */
-  freshSessionId?: string;
+  /** Which session the launch runs, and how: {@link LaunchSession}. */
+  session: LaunchSession;
   /** The first turn: its ledger id and text. */
   prompt?: AgentLaunchPrompt;
   appendSystemPrompt?: string;
@@ -96,11 +164,7 @@ export function sdkLaunchOptions(input: SdkLaunchInput): AgentLaunchIntent {
     settingSources,
     mcpServers: launch.mcpServers ? { ...launch.mcpServers } : null,
     strictMcpConfig: launch.strictMcpConfig ?? false,
-    resume: input.resumeSessionId ?? null,
-    resumeAt: null,
-    resumeDropsTurn: null,
-    fork: input.forkSession ?? false,
-    sessionId: launchSessionId(input),
+    ...sessionFields(input.session),
     prompt: input.prompt && input.prompt.text.length > 0 ? input.prompt : null,
     appendSystemPrompt: input.appendSystemPrompt || null,
   };
@@ -118,75 +182,15 @@ function launchPermissions(
 }
 
 /**
- * The session a launch runs under: the resumed one; the one a fresh start was
- * given (`freshSessionId`); or — a fork or any other fresh start — a new id
- * the agent passes the SDK as `sessionId`.
+ * A stopped agent's launch again, on one of the conversation's own sessions
+ * ({@link RelaunchSession}): the same options, no first prompt (the session
+ * holds its turns), and the session fields `session` decides. A relaunch has no
+ * spelling for a new id: an id the conversation's row does not hold is one a
+ * later resume never finds, so a turn taken back would come back with it.
  */
-function launchSessionId({
-  resumeSessionId,
-  forkSession,
-  freshSessionId,
-}: Pick<
-  SdkLaunchInput,
-  "resumeSessionId" | "forkSession" | "freshSessionId"
->): string {
-  if (freshSessionId !== undefined) {
-    if (resumeSessionId !== undefined)
-      throw new Error(
-        `launch: a fresh start under session ${freshSessionId} cannot also resume ${resumeSessionId}`,
-      );
-    return freshSessionId;
-  }
-  return resumeSessionId && !forkSession
-    ? resumeSessionId
-    : crypto.randomUUID();
-}
-
-/**
- * The options that relaunch a stopped agent with its last turn taken back out
- * of the session: the same launch, resumed at the message before the turn,
- * the turn dropped — the transcript gains a branch, never a truncation under
- * a live CLI. No anchor (the turn was the session's first): a fresh session.
- */
-export function rewindRelaunchOptions(
+export function relaunchOptions(
   previous: AgentLaunchIntent,
-  rewind: { sessionId: string; anchorUuid: string | null; promptUuid: string },
+  session: RelaunchSession,
 ): AgentLaunchIntent {
-  const base = { ...previous, fork: false, prompt: null };
-  if (rewind.anchorUuid === null) {
-    return {
-      ...base,
-      resume: null,
-      resumeAt: null,
-      resumeDropsTurn: null,
-      sessionId: crypto.randomUUID(),
-    };
-  }
-  return {
-    ...base,
-    sessionId: rewind.sessionId,
-    resume: rewind.sessionId,
-    resumeAt: rewind.anchorUuid,
-    resumeDropsTurn: rewind.promptUuid,
-  };
-}
-
-/**
- * The options of a relaunch that carries on the same session from its end —
- * a new process (so a new account) for an agent whose turn stopped at its
- * account's usage limit.
- */
-export function continueRelaunchOptions(
-  previous: AgentLaunchIntent,
-  sessionId: string,
-): AgentLaunchIntent {
-  return {
-    ...previous,
-    fork: false,
-    prompt: null,
-    sessionId,
-    resume: sessionId,
-    resumeAt: null,
-    resumeDropsTurn: null,
-  };
+  return { ...previous, prompt: null, ...sessionFields(session) };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { previousLaunchStartedFresh } from "./unwritten-session";
+import { previousLaunchStartedFresh, setAsideHolds } from "./start-over";
 
 const SESSION = "edca4c2c-81d7-4790-8eb7-385897c35cda";
 
@@ -42,5 +42,27 @@ describe("previousLaunchStartedFresh", () => {
         SESSION,
       ),
     ).toBe(false);
+  });
+});
+
+describe("setAsideHolds", () => {
+  const copy = `taken-back.${SESSION}.2000.jsonl`;
+
+  test("a copy set aside since the last launch", () => {
+    expect(setAsideHolds(["events.jsonl", copy], SESSION, 1000)).toBe(true);
+    expect(setAsideHolds([copy], SESSION, null)).toBe(true);
+  });
+
+  test("a copy older than the last launch: that launch started it over", () => {
+    expect(setAsideHolds([copy], SESSION, 3000)).toBe(false);
+  });
+
+  test("none, or another session's", () => {
+    expect(setAsideHolds(["events.jsonl", "launch.json"], SESSION, 1000)).toBe(
+      false,
+    );
+    expect(setAsideHolds(["taken-back.other.2000.jsonl"], SESSION, 1000)).toBe(
+      false,
+    );
   });
 });

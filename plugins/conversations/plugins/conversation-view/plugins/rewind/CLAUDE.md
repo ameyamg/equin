@@ -71,7 +71,7 @@ session id never names a file the rewind moved away), a fork is a blank
 conversation in the same worktree. Until that next message the session has no
 file, so a resume in between (a close, a hibernation) would ask Claude Code
 for a conversation it does not have: the sdk runtime starts such a session
-over instead (`runtime-sdk`'s `unwritten-session.ts` — its previous launch
+over instead (`runtime-sdk`'s `start-over.ts` — its previous launch
 started that id fresh and no transcript is on disk; an account move's
 relaunch asks the same). The file's birth refreshes the conversation's
 transcript rooms (the status reconciler's `reborn` wait), since no new id is
