@@ -444,6 +444,18 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
     default: "var(--foreground)",
     label: "Outline control hover text",
   },
+  // The round primary action's fill and glyph (`icon-button`'s
+  // `PrimaryActionLook`: a card's Play, a player's transport Play). Default =
+  // the accent button's pair; a theme drawing it in the page ink (an inverse
+  // disc) sets `var(--foreground)` / `var(--background)`.
+  primaryAction: {
+    default: "var(--primary)",
+    label: "Primary action fill",
+  },
+  primaryActionForeground: {
+    default: "var(--primary-foreground)",
+    label: "Primary action glyph",
+  },
   // The inline-code chip's hairline (only drawn where a theme gives the chip a
   // border width, `borderCode` in density).
   codeBorder: {

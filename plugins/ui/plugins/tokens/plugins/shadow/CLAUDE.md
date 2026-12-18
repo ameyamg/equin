@@ -50,7 +50,9 @@ checked.
     - `shadowParamsOf`
     - `ShadowParamsSchema`
 - Cross-plugin:
-  - Uses tokens: `ui/tokens/color-palette --popover`
+  - Uses tokens:
+    - `ui/tokens/color-palette --popover`
+    - `ui/tokens/color-palette --primary-action`
   - Tokens used by: 65 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×29
     - `primitives` ×15

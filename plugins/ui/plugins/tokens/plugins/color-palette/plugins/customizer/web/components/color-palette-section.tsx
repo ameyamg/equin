@@ -50,6 +50,8 @@ const GROUPS: GroupDef[] = [
       "outlineFill",
       "outlineHover",
       "outlineHoverForeground",
+      "primaryAction",
+      "primaryActionForeground",
       "toolbarForeground",
     ],
   },

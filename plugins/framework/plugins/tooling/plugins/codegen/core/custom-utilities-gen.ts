@@ -60,6 +60,7 @@ const BUILTIN_GROUP_IDS = new Set([
   "rounded",
   "shadow",
   "animate",
+  "border-w",
   "border-w-b",
   "backdrop-filter",
   "backdrop-blur",

@@ -64441,15 +64441,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 436 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 441 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×115
-              - `ui/tokens/density` ×102
-              - `ui/tokens/color-palette` ×72
+              - `ui/tokens/density` ×104
+              - `ui/tokens/color-palette` ×74
               - `ui/tokens/type-scale` ×47
               - `ui/tokens/shape` ×18
               - `ui/tokens/overlay` ×17
               - `ui/tokens/sidebar-metrics` ×14
-              - `ui/tokens/shadow` ×12
+              - `ui/tokens/shadow` ×13
               - `ui/tokens/categorical` ×11
               - `ui/tokens/sidebar-palette` ×11
               - `ui/tokens/material` ×7
@@ -68107,7 +68107,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `music/background`
           - `plugin-meta/exhibits`
           - `tasks/task-description`
-    - **`icon-button`** — Ghost icon button with tooltip. Composes Button + Tooltip into a single component. PrimaryActionLook: the region hosting a view's one primary action (a card's Play) wraps it in this, and every IconButton inside draws as the round, filled, raised lg button — the action gives only its icon, label and handler.
+    - **`icon-button`** — Ghost icon button with tooltip. Composes Button + Tooltip into a single component. PrimaryActionLook: the region hosting a view's one primary action (a card's Play) wraps it in this, and every IconButton inside draws as the round, filled, raised lg button — the action gives only its icon, label and handler (a card's Play, a player's transport Play). Its fill, glyph, shadow, size and edge are theme tokens (primaryAction / primaryActionForeground, shadow-primary-action, primaryActionSize / primaryActionBorder; default the accent disc) — a mock's ink-filled round Play is a theme setting, never hand CSS.
       - Web:
         - Uses:
           - `primitives/action-presentation.ActionGlyph`
@@ -68129,7 +68129,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PrimaryActionLook`
       - Cross-plugin:
         - Uses tokens:
-          - `ui/tokens/shadow --shadow-cover`
+          - `ui/tokens/color-palette --primary-action`
+          - `ui/tokens/color-palette --primary-action-foreground`
+          - `ui/tokens/density --primary-action-border`
+          - `ui/tokens/density --primary-action-size`
+          - `ui/tokens/shadow --shadow-primary-action`
           - `ui/tokens/shape --spacing`
         - Imported by: 172 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
           - `apps` ×62
@@ -82385,10 +82389,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `colorPaletteGroup`
               - `DEFAULT_DARK_PRIMARY_TEXT`
           - Cross-plugin:
-            - Tokens used by: 619 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 620 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×153
               - `conversations` ×97
-              - `primitives` ×91
+              - `primitives` ×92
               - `debug` ×45
               - `page` ×34
               - `plugin-meta` ×27
@@ -82543,9 +82547,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 383 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+            - Tokens used by: 384 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
               - `apps` ×89
-              - `primitives` ×75
+              - `primitives` ×76
               - `conversations` ×51
               - `ui` ×30
               - `debug` ×27
@@ -82941,7 +82945,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shadowParamsOf`
               - `ShadowParamsSchema`
           - Cross-plugin:
-            - Uses tokens: `ui/tokens/color-palette --popover`
+            - Uses tokens:
+              - `ui/tokens/color-palette --popover`
+              - `ui/tokens/color-palette --primary-action`
             - Tokens used by: 65 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
               - `apps` ×29
               - `primitives` ×15

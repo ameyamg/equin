@@ -36,6 +36,29 @@ filled (`default`, whatever `variant` it was given), raised (`shadow-cover`)
 button at the `lg` density. The action gives only its icon, label and handler;
 the round button has one spelling, owned by the slot.
 
+Any region whose one main verb is a round filled button uses it too — a
+player bar's transport Play between ghost Previous / Next — so that button
+is never hand-drawn per app.
+
+**Its paint is the theme's** — every part a token, the defaults the accent
+disc it always drew, so a theme that says nothing changes nothing:
+
+| Part | Token (group) | Default |
+|---|---|---|
+| fill | `primaryAction` (color-palette) | `var(--primary)` |
+| glyph | `primaryActionForeground` (color-palette) | `var(--primary-foreground)` |
+| shadow | `shadow-primary-action` (shadow) | `var(--shadow-cover)` |
+| box | `primaryActionSize` (density) | `var(--control-height-lg)` |
+| edge | `primaryActionBorder` (density) | `1px` (transparent; the fill is clipped inside it) |
+
+A mock's ink disc (a 38px circle in the page ink, glyph in the background
+colour, no border, no shadow) is `primaryAction: "var(--foreground)"`,
+`primaryActionForeground: "var(--background)"`, `shadow-primary-action:
+"0 0 #0000"`, `primaryActionSize: "2.375rem"`, `primaryActionBorder: "0px"`
+in the app's theme (exhibit `icon-button/primary-action-ink`). A gallery
+cover's primary can still be set apart on covers alone (data-view's
+`coverPrimary*` tokens).
+
 ## Enforcement
 
 `lint/prefer-icon-button.ts` (contributed by this plugin, registered repo-wide)
@@ -62,7 +85,7 @@ icon+count button it stands in for — carries a per-site
 
 ## Plugin reference
 
-- Description: Ghost icon button with tooltip. Composes Button + Tooltip into a single component. PrimaryActionLook: the region hosting a view's one primary action (a card's Play) wraps it in this, and every IconButton inside draws as the round, filled, raised lg button — the action gives only its icon, label and handler.
+- Description: Ghost icon button with tooltip. Composes Button + Tooltip into a single component. PrimaryActionLook: the region hosting a view's one primary action (a card's Play) wraps it in this, and every IconButton inside draws as the round, filled, raised lg button — the action gives only its icon, label and handler (a card's Play, a player's transport Play). Its fill, glyph, shadow, size and edge are theme tokens (primaryAction / primaryActionForeground, shadow-primary-action, primaryActionSize / primaryActionBorder; default the accent disc) — a mock's ink-filled round Play is a theme setting, never hand CSS.
 - Web:
   - Uses:
     - `primitives/action-presentation.ActionGlyph`
@@ -84,7 +107,11 @@ icon+count button it stands in for — carries a per-site
     - `PrimaryActionLook`
 - Cross-plugin:
   - Uses tokens:
-    - `ui/tokens/shadow --shadow-cover`
+    - `ui/tokens/color-palette --primary-action`
+    - `ui/tokens/color-palette --primary-action-foreground`
+    - `ui/tokens/density --primary-action-border`
+    - `ui/tokens/density --primary-action-size`
+    - `ui/tokens/shadow --shadow-primary-action`
     - `ui/tokens/shape --spacing`
   - Imported by: 172 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×62

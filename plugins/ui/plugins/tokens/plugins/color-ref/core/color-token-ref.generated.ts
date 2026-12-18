@@ -81,6 +81,8 @@ export type ColorTokenRef =
   | "--popover-hover"
   | "--popover-selected"
   | "--primary"
+  | "--primary-action"
+  | "--primary-action-foreground"
   | "--primary-foreground"
   | "--primary-text"
   | "--ring"

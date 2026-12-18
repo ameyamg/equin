@@ -76,6 +76,14 @@ const group = defineTokenGroup("shadow", {
     default: "var(--shadow-xl)",
     label: "Shadow cover hover",
   },
+  // The round primary action (`icon-button`'s `PrimaryActionLook`: a card's
+  // Play, a player's transport Play). Default = the cover's: the button sits
+  // on a cover and casts the shadow it does. A flat disc sets
+  // `0 0 #0000` (no shadow, still a shadow list).
+  "shadow-primary-action": {
+    default: "var(--shadow-cover)",
+    label: "Shadow primary action",
+  },
   // A slider's knob (`css/slider`), under its halo. Default none (a
   // transparent zero shadow, so it composes in a shadow list): a knob on a
   // plain track sits flat; one floated over a picture (the media player's

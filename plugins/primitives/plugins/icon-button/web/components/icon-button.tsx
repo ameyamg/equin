@@ -74,6 +74,16 @@ export interface IconButtonProps
 const ICON_BUTTON_LADDER = { shrinksTo: ["row", "menu-item"] } as const;
 
 /**
+ * The round primary action's paint, every part a theme token: fill and glyph
+ * (`primaryAction` / `primaryActionForeground`, color palette), shadow
+ * (`shadow-primary-action`, shadow group), box and edge (`primaryActionSize` /
+ * `primaryActionBorder`, density). Defaults draw the accent disc it always was:
+ * `bg-primary`, `shadow-cover`, the `lg` icon control's square, 1px edge.
+ */
+const PRIMARY_ACTION_LOOK =
+  "rounded-full bg-primary-action text-primary-action-foreground [a]:hover:bg-primary-action/80 shadow-cast-primary-action control-icon-primary-action border-edge-primary-action";
+
+/**
  * `IconButton` IS the generic `{ icon, label, onClick }` action shape, so it is
  * the one widget for which "a labelled row" is a lossless smaller form of
  * itself — and therefore the one that declares the `"row"` rung. When a bar runs
@@ -176,7 +186,7 @@ export function IconButton({
       aspect="icon"
       aria-label={label}
       tooltip={content}
-      className={cn(primaryLook && "rounded-full shadow-cover", className)}
+      className={cn(primaryLook && PRIMARY_ACTION_LOOK, className)}
       {...props}
     >
       {renderActionGlyph(icon, {

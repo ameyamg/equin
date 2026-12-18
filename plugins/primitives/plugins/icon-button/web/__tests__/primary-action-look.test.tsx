@@ -22,9 +22,18 @@ describe("PrimaryActionLook — the slot owns the round button", () => {
     );
     const cls = screen.getByRole("button", { name: "Play" }).className;
     expect(cls).toContain("rounded-full");
-    expect(cls).toContain("shadow-cover");
-    expect(cls).toContain("bg-primary");
-    expect(cls).toContain("control-icon-lg");
+    // Every part of the paint is a theme token (defaults: the accent disc).
+    expect(cls).toContain("bg-primary-action");
+    expect(cls).toContain("text-primary-action-foreground");
+    expect(cls).toContain("shadow-cast-primary-action");
+    expect(cls).toContain("control-icon-primary-action");
+    expect(cls).toContain("border-edge-primary-action");
+    // The tokens replace the default variant's paint and the density's box.
+    expect(cls.split(" ")).not.toContain("bg-primary");
+    expect(cls.split(" ")).not.toContain("text-primary-foreground");
+    expect(cls.split(" ")).not.toContain("control-icon-lg");
+    expect(cls.split(" ")).not.toContain("border");
+    expect(cls.split(" ")).not.toContain("[a]:hover:bg-primary/80");
   });
 
   it("overrides a variant the action asked for", () => {
@@ -34,7 +43,7 @@ describe("PrimaryActionLook — the slot owns the round button", () => {
       </PrimaryActionLook>,
     );
     const cls = screen.getByRole("button", { name: "Play" }).className;
-    expect(cls).toContain("bg-primary");
+    expect(cls).toContain("bg-primary-action");
     expect(cls).not.toContain("hover:bg-hover-fill");
   });
 

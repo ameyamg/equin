@@ -62,6 +62,7 @@ export type BuiltinGroupId =
   | "rounded"
   | "shadow"
   | "animate"
+  | "border-w"
   | "border-w-b"
   | "backdrop-filter"
   | "backdrop-blur"

@@ -102,6 +102,16 @@ export const densityGroup = defineTokenGroup("density", {
   controlIconSm: { default: "1rem", label: "Control icon SM" },
   controlIconMd: { default: "1rem", label: "Control icon MD" },
   controlIconLg: { default: "1rem", label: "Control icon LG" },
+  // The round primary action (`icon-button`'s `PrimaryActionLook`: a card's
+  // Play, a player's transport Play): its box (default the `lg` icon
+  // control's square) and the transparent edge every Button keeps, its fill
+  // clipped inside it (default 1px — so the disc drawn is 2px narrower than
+  // the box). A theme matching a mock's 38px disc sets `2.375rem` and `0px`.
+  primaryActionSize: {
+    default: "var(--control-height-lg)",
+    label: "Primary action size",
+  },
+  primaryActionBorder: { default: "1px", label: "Primary action edge" },
   // A track segmented control's segment (`SegmentedControl variant="track"`):
   // its height and inline padding. Unset (`initial`), the segment's control
   // size's own (`control-xs/-sm`, `px-control-xs/-sm`) — a theme that draws
