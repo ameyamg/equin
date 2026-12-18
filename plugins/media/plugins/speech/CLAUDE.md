@@ -73,12 +73,16 @@ WebSocket over the host's Unix socket). The first client message is `open`
   `useSpeechSession().settle()` resolves on its `settled`.
   `useSpeechSession({ muted })`: while `muted` is true the microphone keeps
   streaming, as silence (the frames zeroed in the page) — the engine's clock
-  and draft go on, it just hears nothing (voice mode: the user's mute, and
-  the agent's own voice never transcribed).
+  and draft go on, it just hears nothing (voice mode: the user's mute).
   `useSpeechSession({ onVoice })`: called for each captured frame carrying
-  voice (RMS over `VOICE_RMS`, about −40 dBFS), never while muted — the
-  pause a caller ends a turn on is the voice's, since the engine's draft
-  trails it by a second or two.
+  voice, never while muted — the pause a caller ends a turn on is the
+  voice's, since the engine's draft trails it by a second or two. Voice is
+  judged by the **voice gate** (`core/voice-gate.ts`, `gateFrame`): a frame
+  over `VOICE_RMS_MIN` (about −50 dBFS) and `VOICE_OVER_FLOOR` (×4, 12 dB)
+  times the room's floor — the floor falls at once to a quieter frame and
+  rises `FLOOR_RISE_DB_PER_S` only, so a loud room raises it instead of
+  holding a pause open, while a sentence (pauses between words) never
+  lifts it to the voice's level.
 - **speak** — client: `open { protocol, capability: "speak", voice }` (a
   voice, never an engine), then `say { id, text }` (one sentence each,
   queued), `stop`, `finish`. Host: `warming`, `ready { sampleRate }`,
@@ -218,6 +222,11 @@ prompt's latents moved the rate by noise only). So, at each cause:
   a change re-plays every sentence not heard yet from its frames
   (`PcmPlayer.setPace`), since the host generates far ahead of playback.
 
+`duck(on)` turns the voice down to `DUCKED_GAIN` (20 %) in 30 ms, and back
+up — for a caller that heard something that may be the user and is still
+deciding (voice mode: a backchannel, or one word over the voice). `stop()`
+undoes it.
+
 ## Checking the host by hand
 
 From `python/`, against the `speech-python` env:
@@ -240,7 +249,7 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
 
 ## Plugin reference
 
-- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
+- Description: The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; duck(on) turns it down while a caller decides whether the user is talking; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
 - Web:
   - Contributes: `ConfigV2.WebRegister` "config"
   - Uses:
@@ -292,7 +301,12 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `TranscribeClientMessage`
     - `TranscribeEngine`
     - `TranscribeHostMessage`
+    - `VoiceGate`
   - Exports (values):
+    - `FLOOR_RISE_DB_PER_S`
+    - `frameRms`
+    - `gateFrame`
+    - `NEW_VOICE_GATE`
     - `PARAKEET_ENGINE`
     - `PARAKEET_MODEL_DEP_ID`
     - `PHONON_EN_DEFAULT_VOICE`
@@ -322,6 +336,8 @@ Platform: macOS on Apple Silicon (MLX). Elsewhere a session answers
     - `speechVoicesFor`
     - `TranscribeClientMessageSchema`
     - `TranscribeHostMessageSchema`
+    - `VOICE_OVER_FLOOR`
+    - `VOICE_RMS_MIN`
     - `voiceEngine`
 - Deps:
   - Uses:

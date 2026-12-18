@@ -8,6 +8,7 @@ import type {
 } from "@plugins/infra/plugins/endpoints/core";
 import {
   interruptConversationTurn,
+  interruptConversationWriting,
   postConversationTurn,
   retryConversationTurn,
   withdrawConversationTurn,
@@ -85,6 +86,36 @@ export const postTurnDelivery: TurnDelivery = {
     );
   },
 };
+
+/**
+ * A turn said over a reply being written: posted like the default, then the
+ * agent interrupted — only if it is still writing `messageId`, the message
+ * the page saw being written (decided on the computer,
+ * `interruptConversationWriting`), so the CLI starts the turn at once. Once
+ * the agent moved on (a tool runs — a build —, the reply ended) nothing is
+ * interrupted and the turn waits like a typed one. Nothing is taken back.
+ */
+export function postTurnWhileWritingDelivery(messageId: string): TurnDelivery {
+  return {
+    kind: "turn",
+    async send(fetchEndpoint, conversationId, text, turnId, signal) {
+      await postTurnDelivery.send(
+        fetchEndpoint,
+        conversationId,
+        text,
+        turnId,
+        signal,
+      );
+      delivered(
+        await fetchEndpoint(
+          interruptConversationWriting,
+          { id: conversationId },
+          { body: { messageId }, signal },
+        ),
+      );
+    },
+  };
+}
 
 /** Type a `failed` ledger row again (the server's Retry). */
 export async function retryLedgerTurn(

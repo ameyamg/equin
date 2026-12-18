@@ -13,6 +13,10 @@ import {
   type SpeechErrorKind,
   type SpeechOpen,
   type TranscribeClientMessage,
+  NEW_VOICE_GATE,
+  frameRms,
+  gateFrame,
+  type VoiceGate,
 } from "../../core";
 import { CAPTURE_PROCESSOR, captureWorkletUrl } from "./capture-worklet";
 import { PcmEncoder } from "./pcm";
@@ -73,19 +77,6 @@ interface PendingSettle {
 export class SpeechSettleAbandonedError extends Error {}
 
 /**
- * The level (RMS, full scale 1) above which a captured frame carries voice:
- * about −40 dBFS, over a quiet room's noise floor (−50 to −60) and under
- * speech at a laptop's microphone (−30 to −15).
- */
-export const VOICE_RMS = 0.01;
-
-function rms(samples: Float32Array): number {
-  let sum = 0;
-  for (const v of samples) sum += v * v;
-  return samples.length === 0 ? 0 : Math.sqrt(sum / samples.length);
-}
-
-/**
  * One speech-to-text session against the local speech host: `start()` opens
  * the microphone and the session, every settled piece of text is handed to
  * `onFinal`, `stop()` closes the microphone and waits for the last words.
@@ -106,8 +97,8 @@ export function useSpeechSession(opts: {
    */
   muted?: boolean;
   /**
-   * Called for each captured frame that carries voice — its RMS above
-   * {@link VOICE_RMS} — never while `muted`. For a caller that decides a
+   * Called for each captured frame that carries voice — its level well
+   * above the room's floor (`core/voice-gate.ts`) — never while `muted`. For a caller that decides a
    * pause ends a turn: the engine's draft trails the voice by a second or
    * two, so a pause in the TEXT is no pause in the speech.
    */
@@ -247,13 +238,21 @@ export function useSpeechSession(opts: {
     if (generation !== generationRef.current) return;
     const encoder = new PcmEncoder(context.sampleRate, SPEECH_SAMPLE_RATE);
     const node = new AudioWorkletNode(context, CAPTURE_PROCESSOR);
+    // The room's floor, followed for this capture (the browser's processing
+    // moves it within seconds of opening).
+    let gate: VoiceGate = NEW_VOICE_GATE;
     node.port.onmessage = (e: MessageEvent<Float32Array>) => {
       if (generation !== generationRef.current) return;
       const pcm = encoder.encode(e.data);
+      const step = gateFrame(
+        gate,
+        frameRms(e.data),
+        (e.data.length / context.sampleRate) * 1000,
+      );
+      gate = step.gate;
       // Silence of the same length, so the host's clock runs on.
       if (optsRef.current.muted) pcm.fill(0);
-      else if (optsRef.current.onVoice && rms(e.data) > VOICE_RMS)
-        optsRef.current.onVoice();
+      else if (step.voice) optsRef.current.onVoice?.();
       ws.current?.send(pcm.buffer as ArrayBuffer);
     };
     context.createMediaStreamSource(stream).connect(node);

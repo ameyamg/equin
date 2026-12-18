@@ -13,10 +13,16 @@
  *   what they say next joins it and the next pause decides again.
  * - Words heard while settling mean they went on talking: the settle decides
  *   nothing, the next pause does.
+ * - A **held** turn is sent anyway after {@link HELD_PAUSE_MS} with no voice:
+ *   "and so…" then silence is a turn that trailed off, not one still coming.
+ *   (Stage 4's held turn waited for the user's voice forever.)
  */
 
 /** No new words for this long ends what is being said: the engine is asked to settle it. */
 export const END_OF_TURN_PAUSE_MS = 800;
+
+/** A held turn with no voice for this long is sent as it is. */
+export const HELD_PAUSE_MS = 3_000;
 
 /**
  * Endings that say the speaker has not finished: a filler, or a word that
@@ -121,7 +127,14 @@ export type ListenEvent =
   /** The caller's timer: {@link END_OF_TURN_PAUSE_MS} without a new word, while `hearing`. */
   | { kind: "pause" }
   /** The engine answered the settle: every word heard before it is final. */
-  | { kind: "settled" };
+  | { kind: "settled" }
+  /** The caller's timer: {@link HELD_PAUSE_MS} without voice, while `holding`. */
+  | { kind: "held-pause" }
+  /**
+   * The user cut in over the agent's voice (`barge-in.ts`): what they said so
+   * far starts the turn, which ends at the next pause as any turn.
+   */
+  | { kind: "cut-in"; finals: string; partial: string };
 
 export type ListenAction =
   | { kind: "none" }
@@ -180,6 +193,19 @@ export function listen(
       return {
         state: { ...state, phase: "settling" },
         action: { kind: "settle" },
+      };
+    case "held-pause":
+      if (state.phase !== "holding") return { state, action: none };
+      return { state: QUIET, action: { kind: "send", text: state.finals } };
+    case "cut-in":
+      return {
+        state: {
+          phase: "hearing",
+          finals: join(state.finals, event.finals),
+          // The engine's draft goes on: its next partial replaces this one.
+          partial: event.partial,
+        },
+        action: none,
       };
     case "settled": {
       if (state.phase !== "settling") return { state, action: none };

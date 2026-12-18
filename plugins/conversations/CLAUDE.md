@@ -234,6 +234,7 @@ is the pure `planConversationUpdate` (`plan-update.ts`).
     - `POST /api/conversations/:id/turns/:turnId/retry`
     - `POST /api/conversations/:id/turns/:turnId/withdraw`
     - `POST /api/conversations/:id/interrupt`
+    - `POST /api/conversations/:id/interrupt-writing`
     - `POST /api/conversations/:id/stop`
     - `POST /api/conversations/:id/effort`
 - Core:
@@ -291,6 +292,7 @@ is the pure `planConversationUpdate` (`plan-update.ts`).
     - `hasLiveProcess`
     - `hibernationConfig`
     - `interruptConversationTurn`
+    - `interruptConversationWriting`
     - `isActiveStatus`
     - `isAgentBusy`
     - `isAttachmentDiskPath`

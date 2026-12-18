@@ -20,7 +20,12 @@ export function useReadAloudPaint(
 ): { ref: React.RefObject<HTMLElement | null>; [READ_ALOUD_ATTR]: "" } {
   const ref = useRef<HTMLElement>(null);
   const key = useMemo(() => Symbol("read-aloud"), []);
-  const reading = mark?.state === "reading" ? mark.heard : null;
+  const reading =
+    mark?.state === "reading" || mark?.state === "cut"
+      ? mark.heard
+      : mark?.state === "unheard"
+        ? ""
+        : null;
   useLayoutEffect(() => {
     const el = ref.current;
     if (reading === null || !el) {

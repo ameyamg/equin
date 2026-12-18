@@ -21,11 +21,12 @@
  * reads the real dependency states); the host itself is never started.
  *
  * Usage:
- *   ./equin run plugins/conversations/plugins/conversation-view/plugins/voice-mode/e2e/scripted-reply.ts [--headed]
+ *   ./equin run plugins/conversations/plugins/conversation-view/plugins/voice-mode/e2e/scripted-reply.ts [--headed] [--shots <dir>]
  */
 
 import type { WebSocketRoute } from "playwright";
 import {
+  arg,
   boot,
   fakeMicSpeaks,
   pathUrl,
@@ -42,6 +43,8 @@ export const e2e = {
   run: "auto",
 } satisfies E2eScript;
 
+/** `--shots <dir>`: screenshots of the surface listening and of a cut-in, for a before / after. */
+const shots = arg("shots");
 const r = report("voice mode · a spoken turn is sent, its reply said");
 
 /** The exhibit's state line ("Session: … · ear: … · turn: … · setup: …"), its marker. */
@@ -63,6 +66,10 @@ await withBrowser(
 
     const says: string[] = [];
     const opens: string[] = [];
+    /** When each `stop` reached the voice's socket (performance clock of this script). */
+    const stops: number[] = [];
+    /** Frames per sentence: one (said at once) until a test needs the voice to go on playing. */
+    let framesPerSentence = 1;
     let ear: WebSocketRoute | null = null;
     /** The engine's draft: made final by the next settle. */
     let draft = "";
@@ -97,20 +104,25 @@ await withBrowser(
         ) {
           says.push(m.text);
           ws.send(JSON.stringify({ t: "started", id: m.id }));
-          ws.send(FRAME);
+          for (let i = 0; i < framesPerSentence; i++) ws.send(FRAME);
           ws.send(JSON.stringify({ t: "spoken", id: m.id }));
         } else if (m.t === "stop") {
+          stops.push(performance.now());
           ws.send(JSON.stringify({ t: "stopped" }));
         } else if (m.t === "finish") {
           ws.send(JSON.stringify({ t: "done" }));
         }
       });
     });
-    /** Words as the engine reports them: a draft growing, then its first part final. */
-    const hear = async (words: string[], finalAfter: number): Promise<void> => {
+    /** Words as the engine reports them: a draft growing, then its first part final. Returns when the voice began. */
+    const hear = async (
+      words: string[],
+      finalAfter: number,
+    ): Promise<number> => {
       if (ear === null) throw new Error("no transcribe session is open");
       let said = "";
       // The voice first: an engine's draft always trails it.
+      const voiceAt = performance.now();
       await fakeMicSpeaks(page, true);
       await page.waitForTimeout(300);
       for (const [i, w] of words.entries()) {
@@ -126,6 +138,7 @@ await withBrowser(
         await page.waitForTimeout(150);
       }
       await fakeMicSpeaks(page, false);
+      return voiceAt;
     };
 
     await boot(page, pathUrl("/debug/exhibit/voice-mode/scripted"), {
@@ -147,6 +160,7 @@ await withBrowser(
       ready.ok,
       await state.innerText(),
     );
+    if (shots) await page.screenshot({ path: `${shots}/listening.png` });
     r.eq("one speak and one transcribe session", opens.sort(), [
       "speak",
       "transcribe",
@@ -230,6 +244,127 @@ await withBrowser(
       "Should I push it now?",
       "Push now or Wait?",
     ]);
+
+    // ── Talking over the voice ──────────────────────────────────────────
+    // From here each sentence plays 3.2 s (silence: the stub's frames), so
+    // there is a voice to talk over; the reply is written slowly, so the
+    // agent is still writing when the user cuts in.
+    framesPerSentence = 40;
+    const intents = page.locator("[data-turn-intents]");
+    const intentList = async (): Promise<string[]> =>
+      (await intents.innerText())
+        .replace(/^Turns: /, "")
+        .split(", ")
+        .filter((x) => x !== "none");
+    const saysBefore = says.length;
+    await button("Stream slowly").click();
+    const playing = await waitFor(
+      async () => says.length,
+      (n) => n > saysBefore,
+      { timeoutMs: 10_000 },
+    );
+    r.ok("a slow reply starts being said", playing.ok, says.join(" | "));
+
+    // Its own echo: the sentence being said, heard back. Never a cut-in.
+    const stopsBefore = stops.length;
+    const sentBefore = await sent.count();
+    await hear(["Sure,", "I", "looked", "at", "the", "build."], 6);
+    await page.waitForTimeout(400);
+    r.eq("the voice's own echo does not stop it", stops.length, stopsBefore);
+
+    // A backchannel: "mm-hmm" while it talks. Never a cut-in, never a turn.
+    await hear(["Mm-hmm."], 1);
+    await page.waitForTimeout(400);
+    r.eq("'mm-hmm' does not stop it", stops.length, stopsBefore);
+
+    // Real words over it: the voice stops at once, they become the turn.
+    const talking = hear(
+      ["Wait,", "actually", "look", "at", "the", "report", "first."],
+      4,
+    );
+    if (shots) {
+      // The moment after the cut: the voice silenced, the user's words live.
+      await waitFor(
+        async () => stops.length,
+        (n) => n > stopsBefore,
+        {
+          timeoutMs: 5_000,
+        },
+      );
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${shots}/cut-in.png`, fullPage: true });
+    }
+    const voiceAt = await talking;
+    r.ok(
+      "words over the voice stop it",
+      stops.length > stopsBefore,
+      `${stops.length - stopsBefore} stops`,
+    );
+    const cutMs =
+      stops.length > stopsBefore ? stops[stopsBefore]! - voiceAt : NaN;
+    r.ok(
+      "…within a second of the first word",
+      cutMs < 1000,
+      `voice stopped ${Math.round(cutMs)} ms after the voice began`,
+    );
+    const cutTurn = await waitFor(
+      async () => await sent.count(),
+      (n) => n > sentBefore,
+      { timeoutMs: 6_000 },
+    );
+    r.ok("what they said is sent as their turn", cutTurn.ok);
+    r.eq(
+      "echo and 'mm-hmm' never became turns",
+      await sent.count(),
+      sentBefore + 1,
+    );
+    const cutText = await sent.nth(sentBefore).innerText();
+    r.ok(
+      "the turn is the words said over the voice",
+      cutText.startsWith("Wait, actually look at the report first."),
+      cutText.slice(0, 80),
+    );
+    const heardLine = /heard up to: (.*?)\. If that/.exec(cutText)?.[1] ?? "";
+    r.ok(
+      "the agent is told how far the reply was heard — not to the end",
+      heardLine !== "" && heardLine !== "the end",
+      heardLine,
+    );
+    r.eq(
+      "it reaches the agent at once (it was writing)",
+      (await intentList()).at(-1),
+      "send now",
+    );
+
+    // "Stop" alone: the voice stops, and so does the agent's turn.
+    const busy = await waitFor(
+      async () => says.length,
+      (n) => n > saysBefore + 1,
+      { timeoutMs: 10_000 },
+    );
+    r.ok(
+      "the reply to the cut-in is being said",
+      busy.ok,
+      says.slice(saysBefore).join(" | "),
+    );
+    // The reply to that turn streamed fast and is done: a slow one to stop.
+    const saysBeforeStop = says.length;
+    await page.waitForTimeout(2_000);
+    await button("Stream slowly").click();
+    await waitFor(
+      async () => says.length,
+      (n) => n > saysBeforeStop,
+      { timeoutMs: 15_000 },
+    );
+    const stopsBeforeStop = stops.length;
+    const sentBeforeStop = await sent.count();
+    await hear(["Stop."], 1);
+    r.ok("'stop' stops the voice", stops.length > stopsBeforeStop);
+    const stopped = await waitFor(intentList, (l) => l.at(-1) === "stop", {
+      timeoutMs: 6_000,
+    });
+    r.ok("…and the agent's turn", stopped.ok, (await intentList()).join(", "));
+    r.eq("'stop' is not sent as a turn", await sent.count(), sentBeforeStop);
   },
   { microphone: "scripted" },
 );

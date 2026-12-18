@@ -174,6 +174,7 @@ render (`reports/turn-unconfirmed`).
   - Exports (values):
     - `conversationPromptDraft`
     - `PendingTurnCard`
+    - `postTurnWhileWritingDelivery`
     - `takenByAgent`
     - `useOptimisticConversationStatus`
     - `usePendingTurns`

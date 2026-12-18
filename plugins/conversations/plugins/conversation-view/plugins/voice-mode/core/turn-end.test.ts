@@ -127,3 +127,42 @@ describe("listen", () => {
     expect(state).toEqual(QUIET);
   });
 });
+
+describe("a held turn", () => {
+  test("is sent after a long pause with no voice, as it is", () => {
+    const { actions, state } = run([
+      { kind: "final", text: "Run the build, and so" },
+      { kind: "pause" },
+      { kind: "settled" },
+      { kind: "held-pause" },
+    ]);
+    expect(actions).toEqual([
+      { kind: "settle" },
+      { kind: "hold", text: "Run the build, and so" },
+      { kind: "send", text: "Run the build, and so" },
+    ]);
+    expect(state).toEqual(QUIET);
+  });
+  test("the held pause means nothing outside holding", () => {
+    expect(
+      run([{ kind: "final", text: "hi" }, { kind: "held-pause" }]).actions,
+    ).toEqual([]);
+  });
+});
+
+describe("a cut-in", () => {
+  test("starts the turn with what was said over the voice; the engine's draft goes on", () => {
+    const { state, actions } = run([
+      { kind: "cut-in", finals: "Wait.", partial: "hold" },
+      { kind: "partial", text: "hold on" },
+      { kind: "pause" },
+      { kind: "final", text: "hold on." },
+      { kind: "settled" },
+    ]);
+    expect(actions).toEqual([
+      { kind: "settle" },
+      { kind: "send", text: "Wait. hold on." },
+    ]);
+    expect(state).toEqual(QUIET);
+  });
+});

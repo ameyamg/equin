@@ -28,8 +28,12 @@ function sync(): void {
   else CSS.highlights.set(HIGHLIGHT, new Highlight(...painted.values()));
 }
 
-/** Text the voice never says: code blocks, tables, and the row's own controls. */
-const UNSPOKEN = "pre, table, button, [aria-hidden='true']";
+/**
+ * Text the voice never says: code blocks, tables, the row's own controls and
+ * the "heard to here" mark.
+ */
+const UNSPOKEN =
+  "pre, table, button, [aria-hidden='true'], [data-read-aloud-cut]";
 
 const WORD = /[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu;
 

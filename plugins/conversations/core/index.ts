@@ -48,6 +48,7 @@ export {
   retryConversationTurn,
   withdrawConversationTurn,
   interruptConversationTurn,
+  interruptConversationWriting,
   setConversationEffort,
   LiveEffortSchema,
   stopConversation,

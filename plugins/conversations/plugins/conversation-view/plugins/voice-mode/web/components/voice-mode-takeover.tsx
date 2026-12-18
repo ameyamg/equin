@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useConfigResult } from "@plugins/config_v2/web";
-import { useSendConversationTurn } from "@plugins/conversations/plugins/conversation-view/plugins/pending-turn/web";
+import {
+  postTurnWhileWritingDelivery,
+  useSendConversationTurn,
+} from "@plugins/conversations/plugins/conversation-view/plugins/pending-turn/web";
+import { useSetConversationPromptDraft } from "@plugins/conversations/plugins/conversation-view/plugins/prompt-input/web";
+import { useEndpointMutation } from "@plugins/infra/plugins/endpoints/web";
+import { draftFromSentTurn } from "@plugins/primitives/plugins/text-editor/plugins/inline-chip/web";
+import { clientLog } from "@plugins/primitives/plugins/log-channels/web";
+import { useToast } from "@plugins/shell/plugins/notifications/web";
 import { pendingQuestions } from "@plugins/conversations/plugins/question-relay/core";
 import type { SpeechVoice } from "@plugins/media/plugins/speech/core";
 import { renderPrompt } from "@plugins/packages/plugins/prompt-template/core";
@@ -8,6 +16,7 @@ import { writtenPrompt } from "@plugins/primitives/plugins/text-editor/core";
 import {
   conversationPartialMessage,
   isTurnRunning,
+  stopConversation,
   type PartialMessage,
 } from "@plugins/conversations/core";
 import { runtimeStreamsReplies } from "@plugins/conversations/plugins/runtime-catalog/core";
@@ -16,14 +25,20 @@ import { useLive } from "@plugins/network/plugins/live/web";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import type { Conversation as ConversationRecord } from "@plugins/tasks/plugins/tasks-core/core";
-import { formatSpokenTurn, voiceModeConfig } from "../../core";
+import {
+  formatSpokenTurn,
+  heardUpTo,
+  spokenIntent,
+  voiceModeConfig,
+  type AgentActivity,
+} from "../../core";
 import {
   useVoiceMode,
   type OpenQuestion,
+  type SpokenTurn,
   type VoiceFeed,
 } from "../internal/use-voice-mode";
 import { useVoiceEffort } from "../internal/use-voice-effort";
-import type { HeardTurn } from "../internal/use-voice-listening";
 import {
   registerVoiceBegin,
   showPromptInVoiceMode,
@@ -88,12 +103,52 @@ export function VoiceModeTakeover({
     ready: (c) => c.instructions,
   });
   const sendConversationTurn = useSendConversationTurn();
+  const setPromptDraft = useSetConversationPromptDraft();
+  const toast = useToast();
+  // "stop", said: the agent's turn stopped as by the Stop button — what it
+  // takes back goes to the prompt's draft.
+  const stop = useEndpointMutation(stopConversation, {
+    onSuccess: (data) => {
+      if (data.rewindText)
+        setPromptDraft(id, draftFromSentTurn(data.rewindText));
+      if (data.relaunchFailure !== null)
+        toast({
+          type: "conversation-stop-relaunch-failed",
+          title: "Stopped, but the agent couldn't restart",
+          description: data.relaunchFailure,
+          category: "conversations",
+          variant: "error",
+        });
+    },
+    onError: (err) =>
+      toast({
+        type: "conversation-stop-failed",
+        title: "Couldn't stop the agent",
+        description: err instanceof Error ? err.message : String(err),
+        category: "conversations",
+        variant: "error",
+      }),
+  });
+  const value = feed.kind === "ready" ? feed.value : null;
+  const agent = agentActivity(value, isTurnRunning(live));
   // A turn heard before the settings are read waits for them, never goes
   // out without its note.
-  const waitingRef = useRef<{ turn: HeardTurn; voice: SpeechVoice } | null>(
+  const waitingRef = useRef<{ turn: SpokenTurn; voice: SpeechVoice } | null>(
     null,
   );
-  const send = (turn: HeardTurn, voice: SpeechVoice): void => {
+  const send = (turn: SpokenTurn, voice: SpeechVoice): void => {
+    const intent = spokenIntent(turn.text, agent);
+    if (intent.kind === "stop") {
+      clientLog("voice-mode", `${id} "stop" said: stopping the agent's turn`);
+      // Voice mode reads replies only with a computer behind the page.
+      if (stop.kind !== "available") throw new Error(stop.message);
+      stop.mutate({ params: { id } });
+      return;
+    }
+    if (intent.kind === "silence") {
+      clientLog("voice-mode", `${id} "stop" said with no turn running`);
+      return;
+    }
     if (template === null) {
       waitingRef.current = { turn, voice };
       return;
@@ -101,6 +156,7 @@ export function VoiceModeTakeover({
     const note = renderPrompt(template, {
       language: LANGUAGE_NAMES.of(voice.language) ?? voice.language,
       voiceGender: voice.gender,
+      heardUpTo: heardUpTo(turn.cut),
     });
     if (!note.ok)
       throw new Error(
@@ -113,6 +169,13 @@ export function VoiceModeTakeover({
           language: voice.language,
         }),
       ),
+      // Said over a reply being written: it runs now — if the agent is
+      // still writing that message when it lands (checked on the computer).
+      // While a tool runs it waits for it, as a typed turn does: a side
+      // remark never kills a build.
+      ...(intent.now && value !== null
+        ? { delivery: postTurnWhileWritingDelivery(value.messageId) }
+        : {}),
     });
   };
   const sendRef = useLatestRef(send);
@@ -167,6 +230,22 @@ export function VoiceModeTakeover({
 }
 
 const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
+
+/** What the agent is doing, for what a spoken turn does (`spokenIntent`). */
+function agentActivity(
+  value: PartialMessage | null,
+  running: boolean,
+): AgentActivity {
+  if (!running) return "idle";
+  const last = value?.blocks.at(-1);
+  if (
+    last &&
+    !last.closed &&
+    (last.kind === "text" || last.kind === "thinking")
+  )
+    return "writing";
+  return "tool";
+}
 
 /** What the agent is doing in the message it writes, in a few words. */
 function activityOf(value: PartialMessage | null): string | null {

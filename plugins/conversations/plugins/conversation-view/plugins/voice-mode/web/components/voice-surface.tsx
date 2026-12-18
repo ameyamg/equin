@@ -22,10 +22,12 @@ import {
   ComposerActions,
   ComposerBox,
   ComposerLine,
+  type ComposerBoxEdge,
 } from "@plugins/primitives/plugins/text-editor/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import { spokenPart, type VoiceMode } from "../internal/use-voice-mode";
+import { spokenPart } from "../../core";
+import type { VoiceMode } from "../internal/use-voice-mode";
 import "./voice-wave.css";
 
 const keyboardIcon = symbol("keyboard");
@@ -231,10 +233,7 @@ export function VoiceSurface({
     return <VoiceSetup mode={mode} onEnd={onEnd} />;
   }
   return (
-    <ComposerBox
-      edge={line.tone === "warn" ? "attention" : "active"}
-      data-voice-surface={line.tone}
-    >
+    <ComposerBox edge={EDGE[line.tone]} data-voice-surface={line.tone}>
       <ComposerLine>
         <Wave tone={line.tone} />
         <Text
@@ -276,7 +275,7 @@ export function VoiceSurface({
             mode.listening.muted ? "text-warning bg-warning/10" : undefined
           }
         />
-        <Button variant="outline" onClick={onEnd}>
+        <Button variant="secondary" onClick={onEnd}>
           <Icon icon={closeIcon} />
           End
         </Button>
@@ -284,6 +283,22 @@ export function VoiceSurface({
     </ComposerBox>
   );
 }
+
+/**
+ * The box's edge per tone, as the mock draws it: lit (the accent) while voice
+ * mode listens, speaks or works; the text colour while the user talks or is
+ * held; the warning colour when something is not read aloud.
+ */
+const EDGE: Record<VoiceTone, ComposerBoxEdge> = {
+  listening: "active",
+  speaking: "active",
+  working: "active",
+  waiting: "active",
+  muted: "active",
+  you: "user",
+  hold: "user",
+  warn: "attention",
+};
 
 function Wave({ tone }: { tone: VoiceTone }) {
   return (

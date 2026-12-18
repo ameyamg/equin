@@ -196,4 +196,20 @@ describe("PcmPlayer", () => {
     audio.advance(2000);
     expect(player.idle).toBe(true);
   });
+
+  it("ducks the voice and brings it back up; a stop leaves the next sentence at full level", () => {
+    const { audio, player } = setup();
+    const out = audio.gains[0]!;
+    player.expect("a", "sentence");
+    player.push("a", frame(200, RATE));
+    player.duck(true);
+    expect(out.gain.value).toBeCloseTo(0.2);
+    expect(player.isDucked).toBe(true);
+    player.duck(false);
+    expect(out.gain.value).toBe(1);
+    player.duck(true);
+    player.stop();
+    expect(out.gain.value).toBe(1);
+    expect(player.isDucked).toBe(false);
+  });
 });

@@ -223,6 +223,7 @@ might show one.
     - `InlineChip.Tag` ← `active-data.task-link`
     - `InlineChip.Tag` ← `apps.image-studio.image-chip`
     - `InlineChip.Tag` ← `apps.mail.thread-chip`
+    - `InlineChip.Tag` ← `conversations.conversation-view.jsonl-viewer.assistant-text`
     - `InlineChip.Tag` ← `conversations.conversation-view.voice-mode`
     - `InlineChip.Tag` ← `hints.ask`
     - `InlineChip.Tag` ← `primitives.ui-context.element-picker`
@@ -261,6 +262,7 @@ might show one.
     - `active-data/song`
     - `active-data/task-link`
     - `conversations/agent-thread`
+    - `conversations/conversation-view/jsonl-viewer/assistant-text`
     - `conversations/conversation-view/push-and-exit`
     - `conversations/conversation-view/rewind`
     - `conversations/conversation-view/voice-mode`

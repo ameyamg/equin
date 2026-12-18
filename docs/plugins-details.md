@@ -24316,6 +24316,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `POST /api/conversations/:id/turns/:turnId/retry`
       - `POST /api/conversations/:id/turns/:turnId/withdraw`
       - `POST /api/conversations/:id/interrupt`
+      - `POST /api/conversations/:id/interrupt-writing`
       - `POST /api/conversations/:id/stop`
       - `POST /api/conversations/:id/effort`
   - Core:
@@ -24373,6 +24374,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `hasLiveProcess`
       - `hibernationConfig`
       - `interruptConversationTurn`
+      - `interruptConversationWriting`
       - `isActiveStatus`
       - `isAgentBusy`
       - `isAttachmentDiskPath`
@@ -26457,14 +26459,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/icons.Icon`
               - Cross-plugin:
                 - Uses tokens: `ui/tokens/shape --spacing`
-            - **`assistant-text`** — Renders assistant text events in the JSONL viewer, with optional markdown rendering; a text block the agent is still writing (a jsonl-viewer streaming stand-in) is revealed at a steady pace with a soft fading edge rather than in the bursts it arrives in. Exports AgentProse — the agent's words (markdown with active-data, steadily revealed while still written) as every surface shows them: the transcript row and an agent thread's answer.
+            - **`assistant-text`** — Renders assistant text events in the JSONL viewer, with optional markdown rendering; a text block the agent is still writing (a jsonl-viewer streaming stand-in) is revealed at a steady pace with a soft fading edge rather than in the bursts it arrives in. A reply read aloud by voice mode is painted from its setReadAloud marks: the words not said yet faint, 'Not read aloud' under a rest that will never be said, or — where the user cut in — a 'heard to here' chip at the point, the rest faint. Exports AgentProse — the agent's words (markdown with active-data, steadily revealed while still written) as every surface shows them: the transcript row and an agent thread's answer.
               - Web:
                 - Contributes:
                   - `JsonlViewer.EventRenderer` "assistant-text" → `AssistantTextRow`
                   - `JsonlRowActions.Item` "markdown-toggle" → `MarkdownToggleAction`
                   - `JsonlRowActions.Item` "copy-assistant-text" → `CopyAssistantTextAction`
+                  - `InlineChip.Tag` "read-aloud-cut" → `CutMarkChip`
                 - Uses:
                   - `active-data.ActiveDataMarkdown`
+                  - `active-data.maskCode`
                   - `conversations/conversation-view.conversationPane`
                   - `conversations/conversation-view/jsonl-viewer.JsonlViewer`
                   - `conversations/conversation-view/jsonl-viewer.useRowMarkdown`
@@ -26476,9 +26480,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `conversations/conversation-view/jsonl-viewer/row-actions.useCopyAction`
                   - `conversations/conversation-view/jsonl-viewer/steady-reveal.useSteadyReveal`
                   - `infra/host-account.useHomeDisplay`
+                  - `primitives/css/badge.Badge`
                   - `primitives/css/spacing.Stack`
                   - `primitives/css/text.Text`
                   - `primitives/select-scope.ContentScope`
+                  - `primitives/text-editor/inline-chip.inlineChip`
+                  - `primitives/text-editor/inline-chip.InlineChip`
                   - `ui/icons.Icon`
                 - Exports (types):
                   - `AgentProseProps`
@@ -29110,6 +29117,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `conversationPromptDraft`
               - `PendingTurnCard`
+              - `postTurnWhileWritingDelivery`
               - `takenByAgent`
               - `useOptimisticConversationStatus`
               - `usePendingTurns`
@@ -29181,7 +29189,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shell/notifications.useToast`
             - Exports (values): `useSetConversationPromptDraft`
           - Cross-plugin:
-            - Imported by: `conversations/conversation-view/rewind`
+            - Imported by:
+              - `conversations/conversation-view/rewind`
+              - `conversations/conversation-view/voice-mode`
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/prompt-input.tsx` (debt)
         - **`prompt-templates`** — Template chips inside the prompt editor that prepend text to the draft. A floating icon expands on hover to reveal available templates. Exports the chip bar itself (TemplateChipBar: usage-ranked pinned split chips plus the hover panel of every template and the config gear, always drawn — even with no templates; the panel lists every template (click inserts, ➤ sends) and, where the host lets it, manages them in place: + New template (prefilled from the draft) and ✎ on each row to rename, rewrite or delete it, sized to its content as it changes) and its one split chip (TemplateChip: ✎ name inserts, ➤ sends) for other template-like surfaces. Named template chips that prepend text to the conversation prompt editor for editing before sending.
@@ -29806,23 +29816,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/pending-turn`
               - `tasks/decisions`
               - `tasks/decisions/answer-echo`
-        - **`voice-mode`** — Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause — the engine's draft settled first so the ending is intact, an ending on a filler ('uh', 'and so', 'euh') held as unfinished — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The agent's voice never reaches the microphone as a turn (deaf while it plays). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
+        - **`voice-mode`** — Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause — the engine's draft settled first so the ending is intact, an ending on a filler ('uh', 'and so', 'euh') held as unfinished — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). A turn held on a filler goes after a 3 s pause. The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender).
           - Web:
             - Contributes:
               - `PromptEditorSlots.FloatingAction` → `VoiceModeEntry`
               - `Conversation.PromptTakeover` → `VoiceModeTakeover`
               - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
               - `ConfigV2.WebRegister` "config"
-            - Uses: 45 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
+            - Uses: 50 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
               - `media/speech` ×9
               - `primitives/css/ui-kit` ×8
               - `conversations/conversation-view` ×4
-              - `primitives/text-editor` ×3
+              - `primitives/text-editor` ×4
+              - `primitives/text-editor/inline-chip` ×3
               - `config_v2` ×2
               - `conversations/conversation-view/jsonl-viewer/assistant-text` ×2
+              - `conversations/conversation-view/pending-turn` ×2
               - `primitives/latest-ref` ×2
-              - `primitives/text-editor/inline-chip` ×2
-              - `conversations/conversation-view/pending-turn.useSendConversationTurn`
+              - `conversations/conversation-view/prompt-input.useSetConversationPromptDraft`
               - `conversations.useLiveConversation`
               - `infra/endpoints.useEndpointMutation`
               - `network/live/live-state.foldResource`
@@ -29834,6 +29845,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/icon-button.IconButton`
               - `primitives/log-channels.clientLog`
               - `primitives/prompt-editor.PromptEditorSlots`
+              - `shell/notifications.useToast`
               - `ui/icons.Icon`
           - Server:
             - Contributes: `ConfigV2.Register` "config"
@@ -29844,6 +29856,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `config_v2/prompts.promptField`
               - `media/speech.speakableSentences`
             - Exports (types):
+              - `AgentActivity`
+              - `BargeAction`
+              - `BargeClass`
+              - `BargeEvent`
+              - `BargeState`
               - `ListenAction`
               - `ListenEvent`
               - `ListenPhase`
@@ -29853,26 +29870,46 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ReaderState`
               - `ReaderStep`
               - `ReadingMessage`
+              - `SpokenIntent`
               - `SpokenQuestion`
               - `Utterance`
             - Exports (values):
+              - `BACKCHANNELS`
+              - `bargeIn`
+              - `bargeText`
+              - `classifyOverlap`
+              - `ECHO_SHARE`
               - `END_OF_TURN_PAUSE_MS`
               - `endsUnfinished`
               - `formatSpokenTurn`
+              - `HEARD_QUOTE_WORDS`
               - `heardText`
+              - `heardUpTo`
+              - `HELD_PAUSE_MS`
+              - `IMAGINED`
+              - `isStopCommand`
+              - `judgeOverlap`
               - `listen`
+              - `NO_BARGE`
+              - `passReading`
               - `questionSentences`
               - `QUIET`
               - `readStep`
+              - `spokenIntent`
+              - `spokenPart`
               - `spokenTurnLanguage`
               - `startReading`
+              - `STOP_PHRASES`
               - `stripSpokenTurn`
               - `UNFINISHED_ENDINGS`
+              - `UNSURE_EXPIRES_MS`
               - `VOICE_MODE_RE`
               - `VOICE_MODE_TAG`
               - `VOICE_NOTE_TEMPLATE`
               - `VOICE_NOTE_VARIABLES`
               - `voiceModeConfig`
+              - `withoutEchoPrefix`
+              - `wordsOf`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --faint-foreground`
@@ -29883,7 +29920,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --toolbar-foreground`
               - `ui/tokens/color-palette --warning`
           - Exemptions:
-            - Exempts itself from: `e2e-harness/no-request-interception` — `e2e/scripted-reply.ts` (sanctioned)
+            - Exempts itself from: `e2e-harness/no-request-interception` — `e2e/scripted-reply.ts`, `e2e/voice-pick.ts` (sanctioned)
         - **`vscode`** — Opens the conversation's worktree in VSCode.
           - Web:
             - Contributes: `Conversation.ActionBar` → `VscodeButton`
@@ -53604,7 +53641,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
           - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
           - `css:no-hand-built-shape:hover-reveal` — `web/internal/media-player.css` (debt)
-    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
+    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session's one-shot socket (a lost socket is an error, never a silent new session), settled text goes to onFinal, settle() makes everything said so far final while listening goes on, stop() waits for the last words. useSpeakSession({ voice, onPlayed }): one text-to-speech session in a catalogue voice — start() (in the user's gesture) opens playback at the voice's rate and the one-shot socket, say(text) queues one sentence and returns its id, each played as the voice makes it with a pause between sentences; the state says which sentence is playing, how far, what waits, and when the voice stalls (generating slower than it speaks); stop() silences at once and says what was heard; duck(on) turns it down while a caller decides whether the user is talking; end() says the rest, then closes. Nothing loads or connects before start(). usePreferredVoice(language): the user's voice for a language (the speechVoiceConfig setting, Settings → Config) and pick(id) to change it. usePreferredPace(): the pace replies are played at (the pace field of speechVoiceConfig), passed to useSpeakSession({ pace }) — speech time-stretched at its pitch, pauses shortened alike, heard from the next sentence on. Registers the preferred voice per language (speechVoiceConfig) and the speaking pace (the pace field of speechVoiceConfig) for Settings → Config.
       - Web:
         - Contributes: `ConfigV2.WebRegister` "config"
         - Uses:
@@ -53656,7 +53693,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TranscribeClientMessage`
           - `TranscribeEngine`
           - `TranscribeHostMessage`
+          - `VoiceGate`
         - Exports (values):
+          - `FLOOR_RISE_DB_PER_S`
+          - `frameRms`
+          - `gateFrame`
+          - `NEW_VOICE_GATE`
           - `PARAKEET_ENGINE`
           - `PARAKEET_MODEL_DEP_ID`
           - `PHONON_EN_DEFAULT_VOICE`
@@ -53686,6 +53728,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `speechVoicesFor`
           - `TranscribeClientMessageSchema`
           - `TranscribeHostMessageSchema`
+          - `VOICE_OVER_FLOOR`
+          - `VOICE_RMS_MIN`
           - `voiceEngine`
       - Deps:
         - Uses:
@@ -62391,10 +62435,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 221 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+            - Imported by: 222 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
               - `apps` ×45
               - `debug` ×44
-              - `conversations` ×35
+              - `conversations` ×36
               - `reports` ×25
               - `tasks` ×14
               - `primitives` ×12
@@ -71962,6 +72006,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `InlineChip.Tag` ← `active-data.task-link`
               - `InlineChip.Tag` ← `apps.image-studio.image-chip`
               - `InlineChip.Tag` ← `apps.mail.thread-chip`
+              - `InlineChip.Tag` ← `conversations.conversation-view.jsonl-viewer.assistant-text`
               - `InlineChip.Tag` ← `conversations.conversation-view.voice-mode`
               - `InlineChip.Tag` ← `hints.ask`
               - `InlineChip.Tag` ← `primitives.ui-context.element-picker`
@@ -72000,6 +72045,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `active-data/song`
               - `active-data/task-link`
               - `conversations/agent-thread`
+              - `conversations/conversation-view/jsonl-viewer/assistant-text`
               - `conversations/conversation-view/push-and-exit`
               - `conversations/conversation-view/rewind`
               - `conversations/conversation-view/voice-mode`
@@ -75667,9 +75713,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×8
           - `ui/tokens/density` ×6
           - `ui/tokens/shape` ×2
-        - Imported by: 97 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
+        - Imported by: 98 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
           - `apps` ×26
-          - `conversations` ×19
+          - `conversations` ×20
           - `tasks` ×14
           - `debug` ×5
           - `config_v2` ×4

@@ -12,9 +12,9 @@ describe("the voice-mode token", () => {
     language: "en",
   });
 
-  test("the words, then one token holding the note", () => {
+  test("the words, then one token holding the note, on their line (the chip follows the words)", () => {
     expect(turn).toBe(
-      'Why did it fail?\n\n<voice-mode language="en">\nTalk as on the phone.\n- Short sentences.\n</voice-mode>',
+      'Why did it fail? <voice-mode language="en">\nTalk as on the phone.\n- Short sentences.\n</voice-mode>',
     );
     expect([...turn.matchAll(VOICE_MODE_RE)].map((m) => m[0])).toEqual([
       turn.slice(turn.indexOf("<voice-mode")),

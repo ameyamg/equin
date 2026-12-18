@@ -25,6 +25,17 @@ export class FakeSource {
   }
 }
 
+export class FakeGain {
+  readonly gain = {
+    value: 1,
+    setTargetAtTime: (v: number) => {
+      this.gain.value = v;
+    },
+  };
+  connect(): void {}
+  disconnect(): void {}
+}
+
 export class FakeAudio {
   currentTime = 0;
   readonly destination = {};
@@ -33,6 +44,13 @@ export class FakeAudio {
   constructor(readonly sampleRate: number) {}
   createBuffer(_channels: number, length: number, sampleRate: number) {
     return { length, sampleRate, copyToChannel() {} };
+  }
+  /** The gain every source plays through; `gain` records its last target. */
+  readonly gains: FakeGain[] = [];
+  createGain(): FakeGain {
+    const g = new FakeGain();
+    this.gains.push(g);
+    return g;
   }
   createBufferSource(): FakeSource {
     const s = new FakeSource(this);

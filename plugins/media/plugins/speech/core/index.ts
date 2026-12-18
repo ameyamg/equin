@@ -50,3 +50,12 @@ export { speechVoiceConfig } from "./voice-config";
 export { speakableBreak, speakableSentences } from "./speakable";
 export { SPEECH_PACES, speechPace, speechPaceLabel } from "./pace-config";
 export type { SpeechPace } from "./pace-config";
+export {
+  FLOOR_RISE_DB_PER_S,
+  NEW_VOICE_GATE,
+  VOICE_OVER_FLOOR,
+  VOICE_RMS_MIN,
+  frameRms,
+  gateFrame,
+} from "./voice-gate";
+export type { VoiceGate } from "./voice-gate";

@@ -136,3 +136,15 @@ function readBlock(
     closed: closed || (prev?.closed ?? false),
   };
 }
+
+/**
+ * The user cut in: the message being read is never said further — its rest,
+ * still streaming or not, is passed (no lost tail: it was the user's choice).
+ */
+export function passReading(state: ReaderState): ReaderState {
+  if (!state.reading) return state;
+  return {
+    reading: null,
+    passed: pass(state.passed, state.reading.messageId),
+  };
+}

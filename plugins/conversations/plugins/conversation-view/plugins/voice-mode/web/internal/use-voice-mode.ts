@@ -20,8 +20,10 @@ import {
 import { clientLog } from "@plugins/primitives/plugins/log-channels/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import {
+  passReading,
   questionSentences,
   readStep,
+  spokenPart,
   startReading,
   type SpokenQuestion,
   type LostTail,
@@ -31,6 +33,7 @@ import {
 } from "../../core";
 import {
   useVoiceListening,
+  type CutIn,
   type HeardTurn,
   type VoiceListening,
 } from "./use-voice-listening";
@@ -59,6 +62,25 @@ export interface OpenQuestion {
   questions: readonly SpokenQuestion[];
 }
 
+/** A reply the user cut in on: where, per text block, the voice was. */
+interface Interrupted {
+  messageId: string;
+  /** The text block the voice was in, and the words of it heard. */
+  block: number;
+  heard: string;
+  /** The reply's text blocks as the reader had them. */
+  blocks: readonly { index: number; text: string }[];
+}
+
+/** A spoken turn as voice mode hands it to be sent. */
+export interface SpokenTurn extends HeardTurn {
+  /**
+   * The words heard of the reply the user cut in on before this turn
+   * (`heardUpTo`, core), or null when nothing was cut.
+   */
+  cut: { heard: string } | null;
+}
+
 /** What voice mode is doing, for its surface. */
 export interface VoiceMode {
   voice: SpeechVoice;
@@ -83,12 +105,6 @@ export interface VoiceMode {
 
 /** Log channel for voice mode's timings (`~/.equin/worktrees/<wt>/logs/voice-mode.jsonl`). */
 const LOG = "voice-mode";
-
-/**
- * How long the microphone stays deaf after the voice falls silent: the room's
- * echo of the last word, which the browser's echo cancellation may leave.
- */
-const ECHO_TAIL_MS = 300;
 
 /** The language replies are read in (the only one the catalogue speaks today). */
 const REPLY_LANGUAGE = "en";
@@ -121,7 +137,7 @@ export function useVoiceMode({
   /** The agent's open questions (null: not known yet). Each is said once. */
   questions: readonly OpenQuestion[] | null;
   /** A turn the user spoke is over: send it (with the voice it will be answered in). */
-  onTurn: (turn: HeardTurn, voice: SpeechVoice) => void;
+  onTurn: (turn: SpokenTurn, voice: SpeechVoice) => void;
 }): VoiceMode {
   // The user's voice (a setting, so it holds across reloads and tabs). Not
   // known yet → its setup is loading, so no session opens: the default stands
@@ -152,6 +168,8 @@ export function useVoiceMode({
   /** Older cut messages, drawn whole with their note. */
   const [lost, setLost] = useState<readonly LostTail[]>([]);
   const [lostSinceSpoken, setLostSinceSpoken] = useState(false);
+  /** The reply the user last cut in on, marked "heard to here". */
+  const [interrupted, setInterrupted] = useState<Interrupted | null>(null);
   /** When each sentence was handed to the voice, for its latency. */
   const saidAtRef = useRef(new Map<string, number>());
 
@@ -180,27 +198,41 @@ export function useVoiceMode({
   const open = OPEN.has(speak.state.kind);
 
   // ── The ear ────────────────────────────────────────────────────────────
-  // Deaf while the voice plays (and its echo's tail): what the microphone
-  // picks up then is the agent's voice, never the user's turn.
-  const voicing =
+  // The microphone stays open while the voice plays: words heard over it are
+  // judged (`bargeIn`), and the user's cut in. The voice counts as playing
+  // while a sentence plays or waits, and while the reply read still streams
+  // (the gap before its next sentence is not the end of it).
+  const readingOpen =
+    reading !== null &&
+    interrupted?.messageId !== reading.messageId &&
+    cut?.messageId !== reading.messageId &&
+    reading.blocks.some((b) => !b.closed);
+  const audible =
     (speak.state.kind === "ready" || speak.state.kind === "ending") &&
     (speak.state.now !== null || speak.state.waiting.length > 0);
-  const [echoTail, setEchoTail] = useState(false);
-  const [wasVoicing, setWasVoicing] = useState(voicing);
-  if (wasVoicing !== voicing) {
-    setWasVoicing(voicing);
-    if (!voicing) setEchoTail(true);
-  }
-  useEffect(() => {
-    if (!echoTail) return;
-    const timer = setTimeout(() => setEchoTail(false), ECHO_TAIL_MS);
-    return () => clearTimeout(timer);
-  }, [echoTail]);
+  const voicing = audible || (open && readingOpen);
   const sentAtRef = useRef<number | null>(null);
   const firstTokenLoggedRef = useRef(false);
+  /** The reply last cut in on, for the next turn's note. */
+  const cutForTurnRef = useRef<{ heard: string } | null>(null);
+  const saidRef = useLatestRef(said);
   const listening = useVoiceListening({
     on,
-    deaf: voicing || echoTail,
+    voicing,
+    audible,
+    spoken: () => {
+      const s = speakRef.current.state;
+      const playing =
+        s.kind === "ready" || s.kind === "ending"
+          ? [...(s.now ? [s.now.text] : []), ...s.waiting.map((w) => w.text)]
+          : [];
+      // The echo arrives late: the last sentences heard count too.
+      const heard = saidRef.current
+        .filter((x) => x.fate === "heard")
+        .slice(-3)
+        .map((x) => x.text);
+      return [...heard, ...playing];
+    },
     onTurn(turn) {
       const now = performance.now();
       sentAtRef.current = now;
@@ -209,10 +241,18 @@ export function useVoiceMode({
         LOG,
         `${conversationId} turn sent ${Math.round(now - turn.voiceEndedAt)} ms after the voice was last heard (${turn.text.length} chars)`,
       );
-      onTurn(turn, voice);
+      const cutBefore = cutForTurnRef.current;
+      cutForTurnRef.current = null;
+      onTurn({ ...turn, cut: cutBefore }, voice);
     },
+    // A turn dropped (echo, no voice): the cut it followed is not carried
+    // into a later, unrelated turn.
+    onDropped: () => {
+      cutForTurnRef.current = null;
+    },
+    onCut: (cutIn) => cutInRef.current(cutIn),
+    onDuck: (down) => speakRef.current.duck(down),
   });
-
   const setup = combineSetup(voiceSetup.setup, listening.setup);
   const install = (): void => {
     if (voiceSetup.setup.kind !== "ready") voiceSetup.install();
@@ -348,6 +388,7 @@ export function useVoiceMode({
       setCut(null);
       setLost([]);
       setLostSinceSpoken(false);
+      setInterrupted(null);
     }
   }
 
@@ -378,6 +419,77 @@ export function useVoiceMode({
     s.end();
   }, [voiceId, speakRef, dropQueuedRef]);
 
+  /**
+   * The user talked over the voice: silence it, never say the rest of that
+   * reply, and remember how far it was heard — for the transcript's mark
+   * and the next turn's note.
+   */
+  const cutIn = (event: CutIn): void => {
+    // The sentence playing, as its length and pace stood: what was heard of
+    // it is the share of it played.
+    const playing =
+      speak.state.kind === "ready" || speak.state.kind === "ending"
+        ? speak.state.now
+        : null;
+    const stopped = speak.stop();
+    const silencedAt = performance.now();
+    clientLog(
+      LOG,
+      `${conversationId} cut in${event.stop ? " (stop)" : ""}: voice silenced ${Math.round(silencedAt - event.voiceAt)} ms after the user's first voiced frame — ${JSON.stringify(event.text.slice(0, 60))}`,
+    );
+    const gone = new Set([
+      ...(stopped.cut ? [stopped.cut.id] : []),
+      ...stopped.dropped.map((x) => x.id),
+    ]);
+    setSaid((all) =>
+      all.map((x) => (gone.has(x.id) ? { ...x, fate: "dropped" } : x)),
+    );
+    if (readerRef.current) readerRef.current = passReading(readerRef.current);
+    const message = reading;
+    if (!message) {
+      cutForTurnRef.current = null;
+      return;
+    }
+    // What was heard of it: the sentences played whole, then the share of
+    // the one cut.
+    const mine = said.filter((x) => x.messageId === message.messageId);
+    const cutSentence = stopped.cut
+      ? mine.find((x) => x.id === stopped.cut!.id)
+      : undefined;
+    // A sentence of the reply's — a question said is not part of it.
+    const partOfCut =
+      stopped.cut && cutSentence
+        ? spokenPart({
+            text: stopped.cut.text,
+            playedMs: stopped.cut.playedMs,
+            durationMs:
+              playing?.id === stopped.cut.id ? playing.durationMs : null,
+            pace: playing?.id === stopped.cut.id ? playing.pace : 1,
+          })
+        : "";
+    const lastHeard = [...mine].reverse().find((x) => x.fate === "heard");
+    const block =
+      cutSentence?.block ?? lastHeard?.block ?? message.blocks[0]?.index ?? 0;
+    const heardInBlock = [
+      ...mine
+        .filter((x) => x.block === block && x.fate === "heard")
+        .map((x) => x.text),
+      ...(partOfCut ? [partOfCut] : []),
+    ].join(" ");
+    const heardWhole = [
+      ...mine.filter((x) => x.fate === "heard").map((x) => x.text),
+      ...(partOfCut ? [partOfCut] : []),
+    ].join(" ");
+    cutForTurnRef.current = { heard: heardWhole };
+    setInterrupted({
+      messageId: message.messageId,
+      block,
+      heard: heardInBlock,
+      blocks: message.blocks.map((b) => ({ index: b.index, text: b.text })),
+    });
+  };
+  const cutInRef = useLatestRef(cutIn);
+
   const pickVoice = (id: string): void => {
     if (id === voiceId || preferred.kind !== "ready") return;
     introRef.current = id;
@@ -386,9 +498,14 @@ export function useVoiceMode({
 
   // ── The transcript's marks ─────────────────────────────────────────────
   const now = speak.state.kind === "ready" ? speak.state.now : null;
+  const interruptedId = interrupted?.messageId ?? null;
   const marks = useMemo(
-    () => readingMarks(reading, cut, said, now),
-    [reading, cut, said, now],
+    () =>
+      // A reply cut in on keeps its own marks (below).
+      reading !== null && reading.messageId === interruptedId
+        ? null
+        : readingMarks(reading, cut, said, now),
+    [reading, cut, said, now, interruptedId],
   );
   useEffect(() => {
     if (marks) setReadAloud(conversationId, marks.messageId, marks.marks);
@@ -400,6 +517,13 @@ export function useVoiceMode({
     if (markedId === null) return;
     return () => setReadAloud(conversationId, markedId, null);
   }, [conversationId, markedId]);
+  // The reply cut in on: "heard to here", kept while voice mode is on.
+  useEffect(() => {
+    if (!interrupted) return;
+    const { messageId, marks: cutMarks } = interruptedMarks(interrupted);
+    setReadAloud(conversationId, messageId, cutMarks);
+    return () => setReadAloud(conversationId, messageId, null);
+  }, [conversationId, interrupted]);
   useEffect(() => {
     const ids = [...new Set(lost.map((t) => t.messageId))];
     for (const id of ids) {
@@ -488,21 +612,21 @@ function readingMarks(
   return { messageId: reading.messageId, marks };
 }
 
-/** Speaking rate used while a sentence's length is not known yet (ms per character, at pace 1). */
-const MS_PER_CHAR = 65;
-
-/** The words of the playing sentence heard so far, by the share of it played. */
-export function spokenPart(now: {
-  text: string;
-  playedMs: number;
-  durationMs: number | null;
-  pace: number;
-}): string {
-  // Both heard time: at a pace, the estimate shrinks as the audio does.
-  const total = now.durationMs ?? (now.text.length * MS_PER_CHAR) / now.pace;
-  const share = total > 0 ? Math.min(1, now.playedMs / total) : 0;
-  const words = now.text.split(/\s+/).filter(Boolean);
-  return words.slice(0, Math.round(words.length * share)).join(" ");
+/**
+ * The marks of a reply the user cut in on: its blocks before the cut drawn
+ * whole (heard), the cut block bright up to "heard to here", the rest faint.
+ */
+function interruptedMarks(cutIn: Interrupted): {
+  messageId: string;
+  marks: readonly ReadAloudMark[];
+} {
+  const marks = cutIn.blocks.flatMap((b): ReadAloudMark[] => {
+    if (b.index < cutIn.block) return [];
+    if (b.index === cutIn.block)
+      return [{ text: b.text, heard: cutIn.heard, state: "cut" }];
+    return [{ text: b.text, heard: "", state: "unheard" }];
+  });
+  return { messageId: cutIn.messageId, marks };
 }
 
 /** The setup voice mode waits on: the first of the two engines not ready. */

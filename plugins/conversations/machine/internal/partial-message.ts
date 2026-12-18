@@ -18,6 +18,19 @@ const held = new Map<string, PartialMessage | null>();
  * `conversations` table re-ran every watched tuple on every write and shipped
  * an empty patch).
  */
+/**
+ * Whether the agent is still writing `messageId`: the message held for a
+ * watching page is that one and its last block is text or thinking (a
+ * `tool_use` block means a tool is about to run or runs). Nothing watched →
+ * not known here → false.
+ */
+export function isWritingMessage(id: string, messageId: string): boolean {
+  const message = held.get(id);
+  if (!message || message.messageId !== messageId) return false;
+  const last = message.blocks.at(-1);
+  return last !== undefined && last.kind !== "tool_use";
+}
+
 export const partialMessageServed = serveValue(conversationPartialMessage, {
   source: "external",
   changes: "notified",

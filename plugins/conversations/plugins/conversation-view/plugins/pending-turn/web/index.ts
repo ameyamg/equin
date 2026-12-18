@@ -19,7 +19,10 @@ export type {
 } from "./internal/pending";
 export { useSentTurnFollowKey } from "./internal/follow-key";
 export type { TurnDelivery } from "./internal/delivery";
-export { useTurnSendAvailability } from "./internal/delivery";
+export {
+  postTurnWhileWritingDelivery,
+  useTurnSendAvailability,
+} from "./internal/delivery";
 export { conversationPromptDraft } from "./internal/prompt-draft";
 export {
   PendingTurnCard,

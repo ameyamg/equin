@@ -4,7 +4,8 @@ import { useCallback, useSyncExternalStore } from "react";
  * How far a voice has read one text block of an agent's reply aloud — what a
  * reader (voice mode) publishes, and what the reply's prose draws: the words
  * not said yet faint, the rest bright; or, for a block whose rest will never
- * be said, a "Not read aloud" note under it.
+ * be said, a "Not read aloud" note under it; or, where the user cut in, the
+ * heard words bright, a "heard to here" mark, and the rest faint.
  */
 export interface ReadAloudMark {
   /**
@@ -23,8 +24,11 @@ export interface ReadAloudMark {
    * `reading`: being read — the words after `heard` are drawn faint.
    * `unread`: its rest will not be said (the stream was cut, the voice could
    * not keep it) — drawn whole, with a note saying so.
+   * `cut`: the user talked over the voice after `heard` — the rest faint, a
+   * "heard to here" mark at the point.
+   * `unheard`: a block after the cut one — never heard, all of it faint.
    */
-  state: "reading" | "unread";
+  state: "reading" | "unread" | "cut" | "unheard";
 }
 
 const marks = new Map<string, readonly ReadAloudMark[]>();

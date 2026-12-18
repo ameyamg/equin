@@ -39,7 +39,9 @@ cleared by it.
     - `shell/notifications.useToast`
   - Exports (values): `useSetConversationPromptDraft`
 - Cross-plugin:
-  - Imported by: `conversations/conversation-view/rewind`
+  - Imported by:
+    - `conversations/conversation-view/rewind`
+    - `conversations/conversation-view/voice-mode`
 - Exemptions:
   - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/prompt-input.tsx` (debt)
 

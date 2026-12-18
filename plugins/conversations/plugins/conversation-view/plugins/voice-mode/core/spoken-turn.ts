@@ -1,14 +1,12 @@
 /**
  * The `<voice-mode>` token: a spoken turn's note to the agent — that the user
  * is listening, and how to talk — appended after the words the user said,
- * like Ask equin's `<page-context>`. The user's bubble draws it as a small
- * "Spoken" chip (`InlineChip.Tag`, `sentOnly`: a stopped turn handed back to
+ * like Ask equin's `<page-context>` — on the same line, so the user's bubble
+ * draws it as a small "Spoken" chip right after their words (`InlineChip.Tag`, `sentOnly`: a stopped turn handed back to
  * the draft drops it). Typed turns carry none.
  *
  * ```
- * Why did the build fail?
- *
- * <voice-mode language="en">
+ * Why did the build fail? <voice-mode language="en">
  * …the note: voiceModeConfig.instructions, filled for this turn…
  * </voice-mode>
  * ```
@@ -22,7 +20,7 @@ export const VOICE_MODE_RE =
 const OPEN_RE = /^<voice-mode((?:\s+[\w-]+="[^"]*")*)\s*>/;
 const ATTR_RE = /([\w-]+)="([^"]*)"/g;
 
-/** The words the user said, then the note, as the turn's text. */
+/** The words the user said, then the note on their line, as the turn's text. */
 export function formatSpokenTurn(
   words: string,
   note: { text: string; language: string },
@@ -33,7 +31,7 @@ export function formatSpokenTurn(
     .trim()
     .replaceAll(`</${VOICE_MODE_TAG}`, `<\\/${VOICE_MODE_TAG}`);
   const language = note.language.replace(/[^\w-]/g, "");
-  return `${words.trim()}\n\n<${VOICE_MODE_TAG} language="${language}">\n${body}\n</${VOICE_MODE_TAG}>`;
+  return `${words.trim()} <${VOICE_MODE_TAG} language="${language}">\n${body}\n</${VOICE_MODE_TAG}>`;
 }
 
 /** The language a token names (`null` without one). */

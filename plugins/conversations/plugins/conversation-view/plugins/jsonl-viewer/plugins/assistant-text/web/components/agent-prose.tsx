@@ -6,6 +6,7 @@ import { useSteadyReveal } from "@plugins/conversations/plugins/conversation-vie
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import { insertCutMark } from "../internal/cut-mark";
 import { useReadAloudMark } from "../internal/read-aloud";
 import { useReadAloudPaint } from "../internal/use-read-aloud-paint";
 
@@ -44,12 +45,14 @@ function Prose({ text, conversationId, messageId, leading }: AgentProseProps) {
   // yet are painted faint, or a note says its rest will not be said.
   const mark = useReadAloudMark(conversationId, messageId, text);
   const paint = useReadAloudPaint(mark, text);
+  // Cut in on: "heard to here" where the voice was, in the text drawn.
+  const shown = mark?.state === "cut" ? insertCutMark(text, mark.heard) : text;
   return (
     <Stack gap="xs" {...paint}>
       <Text as="div" variant="body">
         {leading}
         <ActiveDataMarkdown
-          text={homeDisplay(text)}
+          text={homeDisplay(shown)}
           conversationId={conversationId}
           messageId={messageId}
         />

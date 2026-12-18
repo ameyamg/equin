@@ -124,6 +124,11 @@ export function useSpeakSession(opts: {
   start: () => void;
   say: (text: string) => string;
   stop: () => SpeakStopped;
+  /**
+   * Turn the voice down while someone may be talking over it (`true`), or
+   * back up. A `stop()` brings it back up for what is said next.
+   */
+  duck: (on: boolean) => void;
   end: () => void;
 } {
   const [phase, setPhaseState] = useState<Phase>({ kind: "idle" });
@@ -355,6 +360,10 @@ export function useSpeakSession(opts: {
     return stopped;
   }
 
+  function duck(on: boolean): void {
+    playerRef.current?.duck(on);
+  }
+
   function end(): void {
     if (!OPEN.has(kindRef.current) || kindRef.current === "ending") return;
     send({ t: "finish" });
@@ -365,7 +374,7 @@ export function useSpeakSession(opts: {
     phase.kind === "ready" || phase.kind === "ending"
       ? { kind: phase.kind, ...view }
       : phase;
-  return { state, start, say, stop, end };
+  return { state, start, say, stop, duck, end };
 }
 
 interface PlaybackView {

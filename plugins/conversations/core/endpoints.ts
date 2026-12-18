@@ -165,6 +165,23 @@ export const interruptConversationTurn = defineEndpoint({
 });
 
 /**
+ * Interrupt the running turn only while the agent is still WRITING the
+ * message the caller saw (`messageId`, from `conversations.partial-message`):
+ * its last block is text or thinking. Voice mode sends a turn the user said
+ * over a reply this way: once the agent moved on (a tool runs, the reply
+ * ended, another turn started) the interrupt would stop that instead, so it
+ * is not sent and the turn waits like a typed one (`interrupted: false`).
+ * Decided on the computer, from the partial message it holds while a page
+ * watches; nothing watched → not interrupted.
+ */
+export const interruptConversationWriting = defineEndpoint({
+  route: "POST /api/conversations/:id/interrupt-writing",
+  body: z.object({ messageId: z.string() }),
+  response: z.object({ interrupted: z.boolean() }),
+  needsMachine: { feature: "Sending a spoken message now" },
+});
+
+/**
  * How much a running agent thinks, set live: a thinking level, or
  * `as-launched` — back to the level it was started with.
  */

@@ -23,6 +23,8 @@ import { TimeStretcher } from "./time-stretch";
  *   stutters less with each stall; and once dry for
  *   {@link PlayerOptions.stallMs} with audio still owed, `stalled` turns true
  *   — silence that is a stall, shown as one.
+ * - **Duck**: the voice turned down (not stopped) while someone may be
+ *   talking over it — undone as soon as they were not.
  * - **Stop** silences at once and says what was heard.
  */
 export interface PlayerOptions {
@@ -92,8 +94,17 @@ export interface PlayerStopped {
 
 export type PlayerContext = Pick<
   AudioGraphContext,
-  "currentTime" | "createBuffer" | "createBufferSource" | "destination"
+  | "currentTime"
+  | "createBuffer"
+  | "createBufferSource"
+  | "createGain"
+  | "destination"
 >;
+
+/** The voice's gain while ducked (−14 dB): still heard, clearly lower. */
+export const DUCKED_GAIN = 0.2;
+/** How fast a duck moves the gain (time constant, s): fast, without a click. */
+const DUCK_TIME_S = 0.03;
 
 interface Scheduled {
   source: AudioBufferSourceNode;
@@ -158,12 +169,32 @@ export class PcmPlayer {
   private stalled = false;
   private stallTimer: ReturnType<typeof setTimeout> | null = null;
   private closed = false;
+  private ducked = false;
+  /** Every frame plays through it: the voice's level, for `duck`. */
+  private readonly out: GainNode;
 
   constructor(
     private readonly ctx: PlayerContext,
     private readonly opts: PlayerOptions,
   ) {
     this.pace = opts.pace;
+    this.out = ctx.createGain();
+    this.out.connect(ctx.destination);
+  }
+
+  /** Turn the voice down (`true`) or back up — what plays and what will. */
+  duck(on: boolean): void {
+    if (this.ducked === on || this.closed) return;
+    this.ducked = on;
+    this.out.gain.setTargetAtTime(
+      on ? DUCKED_GAIN : 1,
+      this.ctx.currentTime,
+      DUCK_TIME_S,
+    );
+  }
+
+  get isDucked(): boolean {
+    return this.ducked;
   }
 
   /**
@@ -273,6 +304,8 @@ export class PcmPlayer {
     }
     this.tail = { end: now, brk: "sentence" };
     this.setStalled(false);
+    // The next sentence is heard at full level.
+    this.duck(false);
     this.opts.onChange();
     return { cut, dropped };
   }
@@ -280,6 +313,7 @@ export class PcmPlayer {
   close(): void {
     this.stop();
     this.closed = true;
+    this.out.disconnect();
   }
 
   /** Whether everything said has played. */
@@ -356,7 +390,7 @@ export class PcmPlayer {
       buffer.copyToChannel(samples, 0);
       const source = this.ctx.createBufferSource();
       source.buffer = buffer;
-      source.connect(this.ctx.destination);
+      source.connect(this.out);
       const ms = (samples.length / this.opts.sampleRate) * 1000;
       const entry: Scheduled = { source, start: at, ms };
       source.onended = () => this.ended(u, entry);

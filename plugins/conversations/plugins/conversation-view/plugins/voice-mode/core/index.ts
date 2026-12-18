@@ -1,4 +1,4 @@
-export { readStep, startReading } from "./reader";
+export { passReading, readStep, startReading } from "./reader";
 export type {
   LostTail,
   ReadBlock,
@@ -9,6 +9,7 @@ export type {
 } from "./reader";
 export {
   END_OF_TURN_PAUSE_MS,
+  HELD_PAUSE_MS,
   QUIET,
   UNFINISHED_ENDINGS,
   endsUnfinished,
@@ -32,3 +33,27 @@ export { voiceModeConfig } from "./config";
 export { VOICE_NOTE_TEMPLATE, VOICE_NOTE_VARIABLES } from "./instructions";
 export { questionSentences } from "./question-speech";
 export type { SpokenQuestion } from "./question-speech";
+export {
+  BACKCHANNELS,
+  ECHO_SHARE,
+  IMAGINED,
+  NO_BARGE,
+  STOP_PHRASES,
+  bargeIn,
+  bargeText,
+  classifyOverlap,
+  judgeOverlap,
+  withoutEchoPrefix,
+  UNSURE_EXPIRES_MS,
+  isStopCommand,
+  wordsOf,
+} from "./barge-in";
+export type {
+  BargeAction,
+  BargeClass,
+  BargeEvent,
+  BargeState,
+} from "./barge-in";
+export { HEARD_QUOTE_WORDS, heardUpTo, spokenPart } from "./heard";
+export { spokenIntent } from "./spoken-intent";
+export type { AgentActivity, SpokenIntent } from "./spoken-intent";
