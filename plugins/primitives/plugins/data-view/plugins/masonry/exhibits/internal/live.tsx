@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { mulberry32 } from "@plugins/packages/plugins/seeded-random/core";
 import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
@@ -22,7 +23,7 @@ const START = pictures(90, 2, 5);
  * picture removes it. Scrolled down, nothing on screen moves; at the top, the
  * new pictures show there.
  */
-export default function MasonryLiveExhibit(): ReactNode {
+export function MasonryLive(): ReactNode {
   const [rows, setRows] = useState<Picture[]>(START);
   const [made, setMade] = useState(0);
   const [rand] = useState(() => mulberry32(77));
@@ -65,5 +66,22 @@ export default function MasonryLiveExhibit(): ReactNode {
 function newestFirst(rows: Picture[]): Picture[] {
   return [...rows].sort(
     (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+  );
+}
+
+/**
+ * The live gallery in a scroller of its own nobody owns: masonry's own
+ * keeping (`keepInPlaceAfter`) is what holds the reader here — the baseline
+ * `e2e/live-inserts.ts` runs by default. Its own box, since the exhibit stage
+ * around it is owned. Goes with the old compensators (stage 3).
+ */
+export default function MasonryLiveExhibit(): ReactNode {
+  return (
+    <Scroll
+      unowned={{ why: "test-control", task: "task-1797538775-gp8lt5" }}
+      className="h-dvh"
+    >
+      <MasonryLive />
+    </Scroll>
   );
 }

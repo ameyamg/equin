@@ -1,3 +1,4 @@
+import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   acceptBridgePort,
@@ -41,7 +42,7 @@ import {
  * time, in the order they come (the offscreen side sends chunks serially).
  * Opened in a plain tab it does nothing and says what it is.
  */
-export function RecorderRelayPage() {
+function RecorderRelayPageBody() {
   const fetchEndpoint = useFetchEndpoint();
   // The page lives as long as one recording's offscreen document: an update
   // reload mid-upload would cut the port the recording streams through.
@@ -264,4 +265,14 @@ async function relay(
       );
       return null;
   }
+}
+
+/** RecorderRelayPage, every scroller in it owned by the scroll owner (stage 2d; goes
+ * when the default flips, task-1797538775-gp8lt5). */
+export function RecorderRelayPage() {
+  return (
+    <OwnScrollersBelow>
+      <RecorderRelayPageBody />
+    </OwnScrollersBelow>
+  );
 }

@@ -1,3 +1,4 @@
+import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { MillerColumns } from "@plugins/layouts/plugins/miller/web";
 import { AppShellLayout } from "@plugins/primitives/plugins/app-shell/web";
 import { ComposeSurface } from "@plugins/apps/plugins/mail/plugins/compose/web";
@@ -13,12 +14,14 @@ import { MailShell } from "../slots";
  */
 export function MailLayout() {
   return (
-    <ComposeSurface>
-      <MailShell.Provider.Wrap>
-        <AppShellLayout sidebarSlot={MailShell.Sidebar}>
-          <MillerColumns />
-        </AppShellLayout>
-      </MailShell.Provider.Wrap>
-    </ComposeSurface>
+    <OwnScrollersBelow>
+      <ComposeSurface>
+        <MailShell.Provider.Wrap>
+          <AppShellLayout sidebarSlot={MailShell.Sidebar}>
+            <MillerColumns />
+          </AppShellLayout>
+        </MailShell.Provider.Wrap>
+      </ComposeSurface>
+    </OwnScrollersBelow>
   );
 }

@@ -1,3 +1,4 @@
+import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { PaneOverlayHost } from "@plugins/layouts/plugins/miller/web";
 import { PartyStage } from "@plugins/apps/plugins/keyboard-party/plugins/party/web";
 
@@ -8,9 +9,11 @@ import { PartyStage } from "@plugins/apps/plugins/keyboard-party/plugins/party/w
  */
 export function KeyboardPartyLayout() {
   return (
-    <>
-      <PartyStage />
-      <PaneOverlayHost />
-    </>
+    <OwnScrollersBelow>
+      <>
+        <PartyStage />
+        <PaneOverlayHost />
+      </>
+    </OwnScrollersBelow>
   );
 }

@@ -1095,6 +1095,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/fill.Fill`
               - `primitives/css/line.Line`
               - `primitives/css/rigid.rigidClass`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/spacing.Stack`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.ControlSizeProvider`
@@ -1578,6 +1579,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `music/chord-box.chordColour`
               - `primitives/app-shell.AppShellLayout`
               - `primitives/css/rigid.rigidClass`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/ui-kit.cn`
               - `ui/theme-engine.ThemeEngine`
           - Core:
@@ -2045,6 +2047,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
             - Exports (values): `DebugApp`
           - Core:
@@ -4420,6 +4423,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
               - `ui/theme-engine.ThemeEngine`
             - Exports (values): `Deploy`
@@ -6619,6 +6623,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
               - `primitives/css/center.Center`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/pane.defineRoute`
@@ -7395,6 +7400,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
               - `ui/icons.Icon`
               - `ui/theme-engine.ThemeEngine`
@@ -8276,6 +8282,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/coords.pct`
               - `primitives/css/coords.Placed`
               - `primitives/css/rigid.rigidClass`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/ui-kit.cn`
               - `ui/theme-engine.ThemeEngine`
           - Core:
@@ -8489,6 +8496,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
               - `primitives/css/column.Column`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/pane.Pane`
@@ -8763,6 +8771,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `ui/theme-engine.ThemeEngine`
           - Core:
             - Uses:
@@ -9120,6 +9129,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/full-pane.FullPane`
               - `layouts/miller.PaneOverlayHost`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `ui/theme-engine.ThemeEngine`
           - Core:
             - Uses:
@@ -9839,6 +9849,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
             - Exports (values): `JukeboxShell`
           - Core:
@@ -9927,6 +9938,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/keyboard-party/party.PartySettingsSheet`
               - `apps/keyboard-party/party.PartyStage`
               - `layouts/miller.PaneOverlayHost`
+              - `primitives/css/scroll.OwnScrollersBelow`
           - Core:
             - Uses:
               - `primitives/pane.defineApp`
@@ -11124,6 +11136,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/compose.ComposeSurface`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
               - `primitives/slot-render.defineWrapperSlot`
               - `ui/theme-engine.ThemeEngine`
@@ -12377,6 +12390,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/app-shell.SidebarStrip`
               - `primitives/css/center.Center`
               - `primitives/css/row.Row`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.cn`
               - `primitives/loading.Loading`
@@ -13087,6 +13101,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/ui-kit.cn`
               - `ui/theme-engine.ThemeEngine`
           - Core:
@@ -13816,6 +13831,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
             - Exports (values): `Studio`
           - Core:
@@ -13972,7 +13988,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Pane.Register` "projects-debug"
               - `Pane.Register` "projects-home"
               - `DebugApp.Sidebar` "Projects"
-            - Uses: 26 symbols — full list in [`plugins/apps/plugins/projects/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/projects/plugins/shell/REFERENCE.md)
+            - Uses: 27 symbols — full list in [`plugins/apps/plugins/projects/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/projects/plugins/shell/REFERENCE.md)
               - `primitives/pane` ×4
               - `network/live/live-state` ×3
               - `primitives/data-view` ×3
@@ -13983,6 +13999,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.useLive`
               - `primitives/app-shell.AppShellLayout`
               - `primitives/css/placeholder.Placeholder`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/spacing.Stack`
               - `primitives/css/surface-parts.Part`
               - `primitives/css/text.Text`
@@ -14762,6 +14779,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `ui/theme-engine.ThemeEngine`
           - Core:
             - Uses:
@@ -15019,6 +15037,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core.Apps`
               - `layouts/miller.MillerColumns`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/slot-render.defineRenderSlot`
             - Exports (values): `Settings`
           - Core:
@@ -17176,6 +17195,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/sonata/player.SonataPlayerScope`
               - `layouts/full-pane.FullPane`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/detail-sections.defineDetailSections`
               - `primitives/detail-sections.DetailSection`
               - `primitives/scope/surface-id.useSurfaceTabId`
@@ -19360,7 +19380,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ThemeEngine.Theme` "equin"
               - `ThemeEngine.SubTheme` "equin document"
               - `ThemeEngine.SubTheme` "equin page heading"
-            - Uses: 39 symbols — full list in [`plugins/apps/plugins/website/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/website/plugins/shell/REFERENCE.md)
+            - Uses: 40 symbols — full list in [`plugins/apps/plugins/website/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/website/plugins/shell/REFERENCE.md)
               - `primitives/pane` ×7
               - `primitives/action-presentation/action-form` ×3
               - `primitives/css/spacing` ×3
@@ -19376,6 +19396,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/coords.Placed`
               - `primitives/css/fill.Fill`
               - `primitives/css/inline.Inline`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/theme-boundary.Theme`
               - `primitives/dom/auto-scroll.findScrollParent`
               - `primitives/dom/page-styles.usePageStylesApplied`
@@ -22807,7 +22828,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `BrowserExtension.Section` "Header" → `CompanionHeader`
           - `BrowserExtension.Section` "Page actions" → `PageActionsSection`
           - `BrowserExtension.Section` "Footer" → `ExtensionFooter`
-        - Uses: 27 symbols — full list in [`plugins/companions/plugins/browser-extension/REFERENCE.md`](../plugins/companions/plugins/browser-extension/REFERENCE.md)
+        - Uses: 28 symbols — full list in [`plugins/companions/plugins/browser-extension/REFERENCE.md`](../plugins/companions/plugins/browser-extension/REFERENCE.md)
           - `companions/panel` ×5
           - `primitives/slot-render` ×3
           - `apps-core.Apps`
@@ -22817,6 +22838,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/center.Center`
           - `primitives/css/line.Line`
           - `primitives/css/row.Row`
+          - `primitives/css/scroll.OwnScrollersBelow`
           - `primitives/css/spacing.Stack`
           - `primitives/css/spinner.Spinner`
           - `primitives/css/surface.Surface`
@@ -23060,7 +23082,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConfigV2.WebRegister` "recorder"
               - `BrowserExtension.Section` "Record" → `RecordSection`
               - `Apps.App` "Recorder relay" → `RecorderRelayPage`
-            - Uses: 33 symbols — full list in [`plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md`](../plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md)
+            - Uses: 34 symbols — full list in [`plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md`](../plugins/companions/plugins/browser-extension/plugins/recorder/REFERENCE.md)
               - `primitives/css/ui-kit` ×6
               - `companions/browser-extension` ×4
               - `infra/endpoints` ×3
@@ -23074,6 +23096,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/line.Line`
               - `primitives/css/ring.Ring`
               - `primitives/css/row.Row`
+              - `primitives/css/scroll.OwnScrollersBelow`
               - `primitives/css/spacing.Stack`
               - `primitives/css/spinner.Spinner`
               - `primitives/css/text.Text`
@@ -23180,6 +23203,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `companions/panel.CompanionFooter`
           - `companions/panel.CompanionHeader`
           - `companions/panel.CompanionPanel`
+          - `primitives/css/scroll.OwnScrollersBelow`
           - `primitives/loading.Loading`
           - `primitives/log-channels.clientLog`
           - `primitives/slot-render.defineMountSlot`
@@ -63558,14 +63582,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useScrollsSideways`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --space-sm`
-            - Imported by: 116 plugins — full list in [`plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md)
-              - `apps` ×33
+            - Imported by: 140 plugins — full list in [`plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md)
+              - `apps` ×54
               - `conversations` ×31
               - `primitives` ×19
               - `debug` ×9
+              - `companions` ×5
               - `page` ×5
               - `build` ×2
-              - `companions` ×2
               - `config_v2` ×2
               - `infra` ×2
               - `plugin-meta` ×2

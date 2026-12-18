@@ -20,6 +20,7 @@
     - `apps-core.Apps`
     - `layouts/full-pane.FullPane`
     - `primitives/app-shell.AppShellLayout`
+    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/slot-render.defineRenderSlot`
   - Exports (values): `JukeboxShell`
 - Core:

@@ -451,6 +451,7 @@ auto-scroll:unowned-listed` (one row per file and reason):
 | `plugins/primitives/plugins/virtual-rows/exhibits/internal/owned-window.tsx` | `test-control` | the windowed-rows exhibit's unowned baseline |
 | `plugins/apps/plugins/pages/plugins/page-tree/exhibits/internal/long-page.tsx` | `test-control` | the long page exhibit's unowned baseline |
 | `plugins/primitives/plugins/css/plugins/scroll/exhibits/internal/owner-cost.tsx` | `test-control` | the owner-cost exhibit's unowned baseline (the cost measured against it) |
+| `plugins/primitives/plugins/data-view/plugins/masonry/exhibits/internal/live.tsx` | `test-control` | `masonry/live`: masonry's own `keepInPlaceAfter` baseline (`e2e/live-inserts.ts`'s default); goes at stage 3 |
 <!-- unowned-scrollers:end -->
 
 ## `holdScrollRoom` — content shrinking at the end must not move the reader

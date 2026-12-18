@@ -535,6 +535,49 @@ default, which wins over the context): surface-parts' `PartPane` /
 `PartPanel`, pane's `FloatingHeaderScroll` and `PaneChrome`'s `ownScroll` now
 default to unset.
 
+`masonry/live` (masonry's own `keepInPlaceAfter` baseline, `e2e/live-inserts.ts`'s
+default) scrolled the stage once the stage was owned, so it measured the
+owner, not the compensator: it carries its own scroller now, declared
+`test-control` with task-1797538775-gp8lt5 (it goes at stage 3);
+`masonry/live-owned` draws the same component in an owned `<Scroll>`.
+
+### P3a: every app's root but the agent manager
+
+`<OwnScrollersBelow>` wraps each app's layout component (`Apps.App`'s
+`component`): Home, Pages, Mail, Files, Places, Events, Sonata, Flashcards,
+Image Studio, Jukebox, Chord, Isle, Keyboard Party, Browser, Prototypes,
+Plugin Studio, Projects, Deploy, Settings, Debug, the website, the menu-bar
+panel, the browser-extension panel and the recorder relay page. A layout with
+several returns is renamed `<X>Body` and wrapped once by `<X>`. Not wrapped:
+the agent manager (P3b, its own push), Desktop (no layout component of its
+own: its windows draw the apps above, each under its own provider) and the
+circle prototype layout (a frame, no scroller).
+
+The website wraps its pages only (`FullPane`, inside `Website.Resident.Wrap`):
+the live demo's resident portals its embedded apps from outside them, and a
+provider above it would have owned the embedded Agent Manager ahead of P3b
+(React context crosses portals). An embedded app is owned by its own layout's
+provider.
+
+What it takes in: every `<Scroll>` whose `own` is unset under those roots,
+`PartPane` / `PartPanel` / `FloatingHeaderScroll` / `PaneChrome` included
+since the wrapper defaults went (Places' search results and page overlay,
+Events' panes without `ownScroll`).
+
+`auto-scroll/e2e/scroller-sweep.ts` checks it in a browser: it opens every
+app root and classifies each vertical scroller that scrolls (or carries
+`data-scroller`; open shadow roots included) as owned, declared or neither
+(`--strict 1` fails on neither); `--drive 1` wheels the tallest owned
+`[data-sweep-main]` scroller 3 notches, reloads, requires the offset back
+within 2 px, then one more notch to move it. On this build: no page error
+anywhere; every root scroller owned or declared but the agent manager's
+(P3b); reload kept and the wheel moved on Agents, Mail, Places, Sonata,
+Image Studio, Jukebox, Chord, Prototypes, Settings, Debug and the three
+website pages (and no page error while driven); nothing owned scrolls at the root of the others with no
+data (Home, Pages, Files, Events, Flashcards, Isle, Keyboard Party, Browser,
+Plugin Studio, Projects, Deploy, the two panels). Files by hand: a long
+folder wheeled to 1500 px, reloaded at 1500.
+
 ## Risks
 
 - **A missed trigger is silent drift.** Why phase 1 keeps the browser's

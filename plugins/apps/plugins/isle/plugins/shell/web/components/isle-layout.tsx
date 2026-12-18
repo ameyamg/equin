@@ -1,3 +1,4 @@
+import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { FullPane } from "@plugins/layouts/plugins/full-pane/web";
 import { PaneOverlayHost } from "@plugins/layouts/plugins/miller/web";
 
@@ -9,9 +10,11 @@ import { PaneOverlayHost } from "@plugins/layouts/plugins/miller/web";
  */
 export function IsleLayout() {
   return (
-    <>
-      <FullPane />
-      <PaneOverlayHost />
-    </>
+    <OwnScrollersBelow>
+      <>
+        <FullPane />
+        <PaneOverlayHost />
+      </>
+    </OwnScrollersBelow>
   );
 }

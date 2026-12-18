@@ -32,7 +32,7 @@
     - `Pane.Register` "projects-debug"
     - `Pane.Register` "projects-home"
     - `DebugApp.Sidebar` "Projects"
-  - Uses: 26 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 27 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×4
     - `network/live/live-state` ×3
     - `primitives/data-view` ×3
@@ -43,6 +43,7 @@
     - `network/live.useLive`
     - `primitives/app-shell.AppShellLayout`
     - `primitives/css/placeholder.Placeholder`
+    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/css/spacing.Stack`
     - `primitives/css/surface-parts.Part`
     - `primitives/css/text.Text`

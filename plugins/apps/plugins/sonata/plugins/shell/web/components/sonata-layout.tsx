@@ -1,3 +1,4 @@
+import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { FullPane } from "@plugins/layouts/plugins/full-pane/web";
 import { AppShellLayout } from "@plugins/primitives/plugins/app-shell/web";
 import { SonataPlayerScope } from "@plugins/apps/plugins/sonata/plugins/player/web";
@@ -29,15 +30,20 @@ import { Sonata } from "../slots";
 export function SonataLayout() {
   const key = useSurfaceTabId();
   return (
-    <SonataPlayerScope instance={key} effects={<Sonata.PlaybackEffect.Mount />}>
-      <Sonata.Provider.Wrap>
-        <div className="h-full min-h-0">
-          <AppShellLayout>
-            <FullPane />
-          </AppShellLayout>
-          <Sonata.Effect.Mount />
-        </div>
-      </Sonata.Provider.Wrap>
-    </SonataPlayerScope>
+    <OwnScrollersBelow>
+      <SonataPlayerScope
+        instance={key}
+        effects={<Sonata.PlaybackEffect.Mount />}
+      >
+        <Sonata.Provider.Wrap>
+          <div className="h-full min-h-0">
+            <AppShellLayout>
+              <FullPane />
+            </AppShellLayout>
+            <Sonata.Effect.Mount />
+          </div>
+        </Sonata.Provider.Wrap>
+      </SonataPlayerScope>
+    </OwnScrollersBelow>
   );
 }

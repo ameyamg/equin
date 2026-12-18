@@ -13,6 +13,7 @@
     - `apps-core.Apps`
     - `layouts/full-pane.FullPane`
     - `layouts/miller.PaneOverlayHost`
+    - `primitives/css/scroll.OwnScrollersBelow`
     - `ui/theme-engine.ThemeEngine`
 - Core:
   - Uses:

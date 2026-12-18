@@ -219,7 +219,7 @@ Install once: `chrome://extensions` → Developer mode → Load unpacked →
     - `BrowserExtension.Section` "Header" → `CompanionHeader`
     - `BrowserExtension.Section` "Page actions" → `PageActionsSection`
     - `BrowserExtension.Section` "Footer" → `ExtensionFooter`
-  - Uses: 27 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `companions/panel` ×5
     - `primitives/slot-render` ×3
     - `apps-core.Apps`
@@ -229,6 +229,7 @@ Install once: `chrome://extensions` → Developer mode → Load unpacked →
     - `primitives/css/center.Center`
     - `primitives/css/line.Line`
     - `primitives/css/row.Row`
+    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/css/spacing.Stack`
     - `primitives/css/spinner.Spinner`
     - `primitives/css/surface.Surface`

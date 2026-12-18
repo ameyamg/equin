@@ -1,3 +1,4 @@
+import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { MillerColumns } from "@plugins/layouts/plugins/miller/web";
 import { AppShellLayout } from "@plugins/primitives/plugins/app-shell/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
@@ -18,11 +19,13 @@ export function PagesLayout() {
   // header owns the surface top — it hosts the sidebar toggle and the page
   // breadcrumb in a single bar, instead of stacking an empty toolbar above it.
   return (
-    <AppShellLayout
-      sidebarSlot={Pages.Sidebar}
-      sidebarToggleIcons={sidebarToggleIcons}
-    >
-      <MillerColumns />
-    </AppShellLayout>
+    <OwnScrollersBelow>
+      <AppShellLayout
+        sidebarSlot={Pages.Sidebar}
+        sidebarToggleIcons={sidebarToggleIcons}
+      >
+        <MillerColumns />
+      </AppShellLayout>
+    </OwnScrollersBelow>
   );
 }

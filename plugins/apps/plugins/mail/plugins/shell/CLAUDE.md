@@ -30,6 +30,7 @@ groups without counts), selected in `config/ui/theme-engine/@app/mail/theme.json
     - `apps/mail/compose.ComposeSurface`
     - `layouts/miller.MillerColumns`
     - `primitives/app-shell.AppShellLayout`
+    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/slot-render.defineRenderSlot`
     - `primitives/slot-render.defineWrapperSlot`
     - `ui/theme-engine.ThemeEngine`

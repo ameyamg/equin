@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
-import MasonryLiveExhibit from "./live";
+import { MasonryLive } from "./live";
 
 /**
  * The live gallery (`masonry/live`) in a scroller the scroll owner owns
@@ -12,7 +12,7 @@ import MasonryLiveExhibit from "./live";
 export default function MasonryLiveOwnedExhibit(): ReactNode {
   return (
     <Scroll own className="h-dvh">
-      <MasonryLiveExhibit />
+      <MasonryLive />
     </Scroll>
   );
 }

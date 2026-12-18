@@ -16,6 +16,7 @@
     - `primitives/css/coords.pct`
     - `primitives/css/coords.Placed`
     - `primitives/css/rigid.rigidClass`
+    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/css/ui-kit.cn`
     - `ui/theme-engine.ThemeEngine`
 - Core:

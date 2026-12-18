@@ -1,3 +1,4 @@
+import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { useCallback } from "react";
 import { CompanionPanel } from "@plugins/companions/plugins/panel/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
@@ -18,7 +19,7 @@ import { NeedsExtension } from "./needs-extension";
  * open, and logging a served shell other than the popup's. Opened in a plain tab, it says it runs inside
  * the extension.
  */
-export function BrowserExtensionPanel() {
+function BrowserExtensionPanelBody() {
   const host = useExtensionHost();
   if (host.kind === "pending")
     return <Loading variant="block" className="size-full" />;
@@ -47,5 +48,15 @@ function PresentPanel({
         <PopupTraceLog lastPopupTrace={host.lastPopupTrace} />
       )}
     </CompanionPanel>
+  );
+}
+
+/** BrowserExtensionPanel, every scroller in it owned by the scroll owner (stage 2d; goes
+ * when the default flips, task-1797538775-gp8lt5). */
+export function BrowserExtensionPanel() {
+  return (
+    <OwnScrollersBelow>
+      <BrowserExtensionPanelBody />
+    </OwnScrollersBelow>
   );
 }

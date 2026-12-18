@@ -83,6 +83,7 @@ finds it as it is.
     - `apps/sonata/player.SonataPlayerScope`
     - `layouts/full-pane.FullPane`
     - `primitives/app-shell.AppShellLayout`
+    - `primitives/css/scroll.OwnScrollersBelow`
     - `primitives/detail-sections.defineDetailSections`
     - `primitives/detail-sections.DetailSection`
     - `primitives/scope/surface-id.useSurfaceTabId`

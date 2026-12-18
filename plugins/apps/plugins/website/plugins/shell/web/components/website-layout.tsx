@@ -1,3 +1,4 @@
+import { OwnScrollersBelow } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { FullPane } from "@plugins/layouts/plugins/full-pane/web";
 import { SurfaceOverlay } from "@plugins/primitives/plugins/overlay/plugins/surface-overlay/web";
 import { AnalyticsTracker } from "@plugins/apps/plugins/deploy/plugins/analytics/plugins/collect/web";
@@ -30,7 +31,12 @@ export function WebsiteLayout() {
     <div className="h-full min-h-0">
       <AnalyticsTracker app={websiteApp} destinationOf={websiteDestinationOf} />
       <Website.Resident.Wrap>
-        <FullPane />
+        {/* The site's own pages only: a resident portals what it draws (the
+            live demo's embedded apps) from outside them, so an embedded app
+            is owned by its own layout's provider, never by the site's. */}
+        <OwnScrollersBelow>
+          <FullPane />
+        </OwnScrollersBelow>
       </Website.Resident.Wrap>
       <SurfaceOverlay className="pointer-events-none">
         <Website.Layer.Render />
