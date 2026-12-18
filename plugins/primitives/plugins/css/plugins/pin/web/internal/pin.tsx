@@ -318,7 +318,7 @@ export interface PinProps<
  *
  * Use Pin only for offsets expressible on the semantic ramp. JS/pixel/fractional
  * coordinates (drag handles, canvas overlays, floating-UI popovers) are NOT this
- * primitive's job — those keep a per-site `// eslint-disable -- reason`.
+ * primitive's job — those keep a per-site disable naming `layout/no-adhoc-layout`, with its reason.
  *
  * Caller `className` composes last; caller `style` overrides the anchor insets.
  */

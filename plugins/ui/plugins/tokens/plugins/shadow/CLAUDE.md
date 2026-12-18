@@ -53,7 +53,7 @@ checked.
   - Uses tokens:
     - `ui/tokens/color-palette --popover`
     - `ui/tokens/color-palette --primary-action`
-  - Tokens used by: 65 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Tokens used by: 66 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×29
     - `primitives` ×15
     - `ui` ×6
@@ -66,6 +66,7 @@ checked.
     - `framework/web-sdk`
     - `hints`
     - `media/player`
+    - `reports/ring-cut`
   - Imported by:
     - `apps-core/chrome-theme`
     - `apps/deploy/shell`

@@ -356,8 +356,8 @@ marker is *additive* alongside it; nothing here reads or writes it.
     - `useRecordScope`
     - `watchPickableFrames`
 - Cross-plugin:
-  - Imported by: 24 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `reports` ×8
+  - Imported by: 25 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `reports` ×9
     - `primitives` ×6
     - `layouts` ×2
     - `tasks` ×2

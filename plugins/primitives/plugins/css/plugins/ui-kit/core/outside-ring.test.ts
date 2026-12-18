@@ -132,4 +132,15 @@ describe("outsideRingDirectives", () => {
     ].join("\n");
     expect(outsideRingDirectives(src)).toEqual([]);
   });
+
+  test("a blanket disable naming no rule silences this one too", () => {
+    const off = "eslint-" + "disable";
+    const src = [
+      `/* ${off} */`,
+      `// ${off}-next-line`,
+      `a(); // ${off}-line -- a reason, no rule`,
+      `/* eslint-enable */`,
+    ].join("\n");
+    expect(outsideRingDirectives(src)).toHaveLength(3);
+  });
 });

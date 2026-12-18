@@ -43088,7 +43088,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 237 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+            - Imported by: 238 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
               - `apps` ×73
               - `primitives` ×37
               - `conversations` ×28
@@ -43097,11 +43097,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks` ×9
               - `apps-core` ×7
               - `framework` ×4
+              - `reports` ×4
               - `active-data` ×3
               - `companions` ×3
               - `config_v2` ×3
               - `infra` ×3
-              - `reports` ×3
               - `shell` ×3
               - `ui` ×3
               - `hints` ×2
@@ -44009,8 +44009,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots:
           - `Core.Root`
           - `Core.Boot`
-        - Slot contributors: 58 contributors — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
-          - `Core.Root` ×56
+        - Slot contributors: 59 contributors — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
+          - `Core.Root` ×57
           - `Core.Boot` ×2
       - Core:
         - Uses:
@@ -44103,11 +44103,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenPageCanFetch`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 134 plugins — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
+        - Imported by: 135 plugins — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
           - `primitives` ×31
           - `apps` ×24
           - `ui` ×11
-          - `reports` ×9
+          - `reports` ×10
           - `apps-core` ×7
           - `debug` ×6
           - `shell` ×5
@@ -56393,16 +56393,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withForegroundPriority`
     - **`string-hash`** — Portable string hashes in plain JS (no node:crypto, no Bun.hash), so every host — the Bun server, central and a browser page — computes the same value: hash53 (cyrb53, a 53-bit number, optionally seeded), hashHex (two seeded cyrb53s, ~106 bits as hex), hash64 (a 64-bit bigint), fnv1a32 (32-bit FNV-1a, for seeding), sha256Hex (a synchronous SHA-256, identical to node:crypto's hex digest), createSha256 (the same SHA-256, incremental over strings and bytes) and sha1Hex (SHA-1 for values already stored as one).
       - Cross-plugin:
-        - Imported by: 66 plugins — full list in [`plugins/packages/plugins/string-hash/REFERENCE.md`](../plugins/packages/plugins/string-hash/REFERENCE.md)
+        - Imported by: 67 plugins — full list in [`plugins/packages/plugins/string-hash/REFERENCE.md`](../plugins/packages/plugins/string-hash/REFERENCE.md)
           - `apps` ×19
           - `database` ×7
           - `network` ×5
           - `framework` ×4
+          - `reports` ×4
           - `conversations` ×3
           - `debug` ×3
           - `infra` ×3
           - `page` ×3
-          - `reports` ×3
           - `tasks` ×3
           - `ui` ×3
           - `companions` ×2
@@ -62467,11 +62467,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 222 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+            - Imported by: 223 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
               - `apps` ×45
               - `debug` ×44
               - `conversations` ×36
-              - `reports` ×25
+              - `reports` ×26
               - `tasks` ×14
               - `primitives` ×12
               - `plugin-meta` ×8
@@ -62993,8 +62993,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `InlineProps`
             - Exports (values): `Inline`
           - Cross-plugin:
-            - Imported by: 131 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
-              - `reports` ×26
+            - Imported by: 132 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
+              - `reports` ×27
               - `apps` ×23
               - `debug` ×23
               - `primitives` ×15
@@ -64456,7 +64456,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 541 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Imported by: 542 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `apps` ×149
               - `primitives` ×121
               - `conversations` ×55
@@ -64479,10 +64479,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `framework` ×3
               - `hints` ×3
               - `integrations` ×3
+              - `reports` ×3
               - `backup` ×2
               - `layouts` ×2
               - `map` ×2
-              - `reports` ×2
               - `screenshot` ×2
               - `search` ×2
               - `stats` ×2
@@ -66250,12 +66250,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Plugins:
         - **`after-layout`** — Read layout where the browser already computed it: afterLayout(read) runs `read` once the current frame is styled and laid out, before it paints (a ResizeObserver delivery), batched with every other read of that frame — reads first, then the writes they return, then one React commit (flushSync) — so a layout or style read never forces a synchronous recalc on React's commit path, and a write never sits between two reads. layoutRead(read) is the same read as a handle queued at most once at a time, whose state (queued / writing / idle) the primitive keeps — every exit settles it, a read the loop guard dropped included — so no caller keeps an 'is my read queued' flag that outlives a dropped read. runAsAfterLayout(fn, delivered) lets a ResizeObserver callback join the phase; commitInPhase(update) is its one way to commit before paint — whatever that commit resizes at or above the delivery (which the browser could only deliver a frame late, with a 'ResizeObserver loop' error) is answered in the same phase through the observer's onHeldBack, and its observation restarted at the next frame; observeInPhase(observer, el, onHeldBack?) starts and keeps an observation where the browser can deliver it — at once, or (a target the running delivery can no longer reach) at the next frame — and arms the root trigger with one started outside a phase, so its first callback shares the root's broadcast. A library's own observer (floating-ui's autoUpdate) is kept the same way: the page's ResizeObserver is replaced so its observe() joins the set. element-size and layout-host read through it. watchPaintedFrames(measure, onFrame) hands onFrame every painted frame: measure reads it inside its rendering step, after the step's last ResizeObserver callback (after-layout's writes included), and onFrame gets that value in a task after the paint — never a read of whatever a React commit or timer changed since; its core installer is injected as is by e2e scripts (after-layout/e2e), so the detector and the tests read painted frames one way (auto-scroll's pressed-element watch, its e2e samplers). watchMutations(target, init, onChange) is the one MutationObserver of app code: a delivery only holds its records, and onChange runs once per frame in the after-layout phase with every change since ("overflow" past 2,000 held records), so no subtree watch walks or reads style per delivery (lint no-raw-mutation-observer).
           - Cross-plugin:
-            - Imported by: 21 plugins — full list in [`plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md)
+            - Imported by: 22 plugins — full list in [`plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/after-layout/REFERENCE.md)
               - `primitives` ×15
               - `reorder` ×2
               - `apps/pages/page-tree`
               - `hints`
               - `layouts/miller`
+              - `reports/ring-cut`
               - `search/find-in-surface`
           - Exemptions:
             - Exempts itself from:
@@ -72523,8 +72524,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useRecordScope`
           - `watchPickableFrames`
       - Cross-plugin:
-        - Imported by: 24 plugins — full list in [`plugins/primitives/plugins/ui-context/REFERENCE.md`](../plugins/primitives/plugins/ui-context/REFERENCE.md)
-          - `reports` ×8
+        - Imported by: 25 plugins — full list in [`plugins/primitives/plugins/ui-context/REFERENCE.md`](../plugins/primitives/plugins/ui-context/REFERENCE.md)
+          - `reports` ×9
           - `primitives` ×6
           - `layouts` ×2
           - `tasks` ×2
@@ -73342,8 +73343,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`reports`** — Reports uncaught browser errors to the server, and registers the reports engine's fan-out ceiling config (per-window distinct-fingerprint budget, window, storm roster cap) for Settings → Config. The reports table and its live read (reports.list), the ReportKind / ReportNoiseRule slots every kind and rule contributes to, and the fan-out ceiling config; recording is the engine's (reports/plugins/engine).
   - Web:
     - Slots: `Reports.KindView`
-    - Slot contributors: 60 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `Reports.KindView` ×60
+    - Slot contributors: 61 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `Reports.KindView` ×61
     - Contributes:
       - `IdKinds.Kind` "report|crash"
       - `ConfigV2.WebRegister` "reports"
@@ -73506,8 +73507,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `versionSkewExplains`
       - `withoutFitNote`
   - Cross-plugin:
-    - Imported by: 112 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `reports` ×39
+    - Imported by: 113 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `reports` ×40
       - `debug` ×25
       - `apps` ×8
       - `conversations` ×8
@@ -74438,6 +74439,40 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `RESOURCE_ERROR_KIND`
           - `resourceErrorFingerprint`
           - `ResourceErrorPayloadSchema`
+    - **`ring-cut`** — Ring-cut detector: a Core.Root controller that reads every ring the page paints from its computed style and layout (so a var() spread, a ring held in a custom property, an arbitrary property or a shadow built in script are all seen) — after each state change that can draw one (an attribute or subtree mutation, focus, hover, drag enter), in idle time — and files a deduped ring-cut report when a clipping ancestor or the window cuts it on a side where its element is whole, or something opaque in the same scroller paints over it; plus the Debug → Reports summary view. The page half of ui-kit's outside-ring guards. Ring-cut report kind: validates the page ring watch's faults (a painted ring cut by a clipping ancestor or the window on a side where its element is whole, or painted over by something opaque in its scroller), fingerprints by cause + the ring's element (its source line, else lineage), and renders a task naming the element, the ring as computed, what cuts or covers it and the primitive to draw it with. Re-arms every 6h.
+      - Web:
+        - Contributes:
+          - `Core.Root` → `RingCutController`
+          - `Reports.KindView` → `RingCutKindView`
+        - Uses:
+          - `primitives/css/badge.Badge`
+          - `primitives/css/inline.Inline`
+          - `primitives/dom/after-layout.watchMutations`
+          - `primitives/ui-context.collectMeta`
+          - `reports.report`
+          - `reports.Reports`
+      - Server:
+        - Contributes: `report-kind` "ring-cut"
+        - Uses: `reports.ReportKind`
+      - Core:
+        - Uses: `packages/string-hash.sha256Hex`
+        - Exports (types):
+          - `PaintedRing`
+          - `PaintedRingStyle`
+          - `Rect`
+          - `RingCutPayload`
+          - `RingReach`
+          - `RingSide`
+        - Exports (values):
+          - `colorAlpha`
+          - `colorIsInvisible`
+          - `cutSides`
+          - `paintedRingOf`
+          - `ringBandPoints`
+          - `ringCutFingerprint`
+          - `RingCutPayloadSchema`
+      - Cross-plugin:
+        - Uses tokens: `ui/tokens/shadow --shadow`
     - **`scoped-out-dispatch`** — Scoped-out-dispatch collector: drains slot-render's scopedOutDispatchSink into a deduped report whenever a dispatch slot renders its fallback inside a PluginScope though the page holds a contribution for that key which the scope's composition neither bundles nor negates (the demo's tool cards falling back to the generic card), plus the Debug → Reports summary view. Scoped-out-dispatch report kind: validates slot-render's fault for a dispatch slot that rendered its fallback inside a PluginScope though the page holds a matching contribution the scope's composition neither bundles nor negates, fingerprints by scope + slot + plugin, and renders a task naming them. Re-arms daily.
       - Web:
         - Contributes:
@@ -82948,7 +82983,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --popover`
               - `ui/tokens/color-palette --primary-action`
-            - Tokens used by: 65 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
+            - Tokens used by: 66 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
               - `apps` ×29
               - `primitives` ×15
               - `ui` ×6
@@ -82961,6 +82996,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `framework/web-sdk`
               - `hints`
               - `media/player`
+              - `reports/ring-cut`
             - Imported by:
               - `apps-core/chrome-theme`
               - `apps/deploy/shell`

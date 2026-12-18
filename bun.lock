@@ -8252,6 +8252,10 @@
       "name": "@equin/plugin-reports-resource-errors",
       "version": "0.0.1",
     },
+    "plugins/reports/plugins/ring-cut": {
+      "name": "@equin/plugin-reports-ring-cut",
+      "version": "0.0.1",
+    },
     "plugins/reports/plugins/scoped-out-dispatch": {
       "name": "@equin/plugin-reports-scoped-out-dispatch",
       "version": "0.0.1",
@@ -13183,6 +13187,8 @@
     "@equin/plugin-reports-render-loop-activity": ["@equin/plugin-reports-render-loop-activity@workspace:plugins/reports/plugins/render-loop/plugins/activity"],
 
     "@equin/plugin-reports-resource-errors": ["@equin/plugin-reports-resource-errors@workspace:plugins/reports/plugins/resource-errors"],
+
+    "@equin/plugin-reports-ring-cut": ["@equin/plugin-reports-ring-cut@workspace:plugins/reports/plugins/ring-cut"],
 
     "@equin/plugin-reports-scoped-out-dispatch": ["@equin/plugin-reports-scoped-out-dispatch@workspace:plugins/reports/plugins/scoped-out-dispatch"],
 

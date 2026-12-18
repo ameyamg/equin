@@ -97,9 +97,10 @@ const disableCheck = defineFoldCheck<null, OutsideRingSite[], null>({
     if (sites.length === 0) return { ok: true };
     return {
       ok: false,
-      message: `${sites.length} eslint comment(s) naming ${OUTSIDE_RING_RULE}:\n    ${sites.map(describe).join("\n    ")}`,
+      message: `${sites.length} eslint comment(s) that switch ${OUTSIDE_RING_RULE} off (naming it, or a blanket disable naming no rule):\n    ${sites.map(describe).join("\n    ")}`,
       hint:
-        `An outside ring is never vouched for: delete the comment and draw the ring through its primitive. ` +
+        `A blanket disable silences every rule, this one included: name the rule it is for. ` +
+        `An outside ring is never vouched for: delete a comment naming ${OUTSIDE_RING_RULE} and draw the ring through its primitive. ` +
         ringPrimitivesText(),
     };
   },

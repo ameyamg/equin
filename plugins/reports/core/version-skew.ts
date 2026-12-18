@@ -65,6 +65,7 @@ export const SKEW_PROOF: Record<
   "client-scroll-anchor-moved": "none",
   "client-rail-cell-fault": "none",
   "client-unanimated-disclosure": "none",
+  "client-ring-cut": "none",
   "client-scoped-out-dispatch": "none",
   "client-tool-input-drift": "none",
   "client-collab-hydration": "none",

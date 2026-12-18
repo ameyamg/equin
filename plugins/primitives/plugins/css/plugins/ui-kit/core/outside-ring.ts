@@ -391,9 +391,12 @@ export const OUTSIDE_RING_RULE = "ui-kit/no-outside-ring";
  * rule that reports on it, so the lint cannot refuse its own disable: the
  * `ui-kit:no-outside-ring-disable` check does, from this.
  *
+ * A blanket disable naming no rule (`eslint-disable`, `-next-line`, `-line`
+ * with nothing before its ` -- ` reason) switches it off with every other
+ * rule, so it counts too.
+ *
  * Read from the text: a string holding such a comment's spelling is a false
- * finding (loud, never a pass). A blanket `eslint-disable` naming no rule is
- * not read.
+ * finding (loud, never a pass).
  */
 export function outsideRingDirectives(src: string): number[] {
   const out: number[] = [];
@@ -411,7 +414,10 @@ export function outsideRingDirectives(src: string): number[] {
     }
     // Everything after a ` -- ` is the reason, never a rule.
     const rules = (m[1] ?? m[2]!).split(/\s--(?:\s|$)/)[0]!;
-    if (rules.split(/[\s,]+/).includes(OUTSIDE_RING_RULE)) out.push(m.index);
+    const named = rules.split(/[\s,]+/).filter((r) => r !== "");
+    // A disable naming no rule silences every rule, this one included.
+    const blanket = named.length === 0 && /^\/[/*]\s*eslint-disable/.test(m[0]);
+    if (blanket || named.includes(OUTSIDE_RING_RULE)) out.push(m.index);
   }
   return out;
 }

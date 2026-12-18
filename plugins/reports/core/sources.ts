@@ -178,6 +178,9 @@ export const CLIENT_REPORT_SOURCES = [
   // A collapsible's trigger opened onto content that did not fold with motion
   // (reports/unanimated-disclosure).
   "client-unanimated-disclosure",
+  // A painted ring cut by a clip or covered by an opaque box
+  // (reports/ring-cut).
+  "client-ring-cut",
   // A dispatch slot fell back inside a PluginScope though the page holds a
   // matching contribution the scope dropped (reports/scoped-out-dispatch).
   "client-scoped-out-dispatch",

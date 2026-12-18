@@ -9,7 +9,8 @@ import type { OutsideRingSite } from "./no-outside-ring-css.scan";
 export const outsideRingDisableFold: FileFold<null, OutsideRingSite[]> = {
   url: import.meta.url,
   scan(raw, rel) {
-    if (!raw.includes("no-outside-ring")) return [];
+    if (!raw.includes("no-outside-ring") && !raw.includes("eslint-disable"))
+      return [];
     return outsideRingDirectives(raw).map((index) => ({
       path: rel,
       line: raw.slice(0, index).split("\n").length,

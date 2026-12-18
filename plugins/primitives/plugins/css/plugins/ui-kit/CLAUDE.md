@@ -230,7 +230,8 @@ message prints:
   `@apply` of an outside ring.
 - `ui-kit:no-outside-ring-disable` (check) — no eslint directive (`disable`,
   `-next-line`, `-line`, `enable`) and no inline rule config
-  (`/* eslint ui-kit/no-outside-ring: "off" */`) names the lint, in the lint's
+  (`/* eslint ui-kit/no-outside-ring: "off" */`) names the lint, and no
+  blanket disable naming no rule (it silences this one too), in the lint's
   own scope (app code, not tests or e2e drivers). ESLint lets a directive
   silence the rule that would report on it, so the refusal lives outside
   ESLint.
@@ -247,21 +248,36 @@ inset shadow, `<Halo>` an outline pulled back by its spread, and the
 app.css), which the classifier does not resolve (`spotlight`'s
 `--spotlight` too, though its `vmax` spread is not read as a ring anyway).
 
-Not seen (the guards are a syntax read):
+The guards are a syntax read, so a list of spellings stays out of their
+reach. **What the user suffers is a painted ring cut or covered, so that is
+also what is reported**: [`reports/ring-cut`](../../../../../reports/plugins/ring-cut/CLAUDE.md)
+reads every ring the page paints from its computed style and layout, after
+each change that can draw one, and files a `ring-cut` report when a clipping
+ancestor or the window cuts it on a side where its element is whole, or an
+opaque box in its scroller paints over it. The computed style is the
+browser's own resolution of every spelling (`paintedRingOf`,
+ring-cut's `core/painted-ring.ts`, the classifier's painted side), so for what the
+syntax read cannot see:
 
-- a length or a whole value written through `var()` / `calc()` (not resolved
-  — the cut-out relies on it, and so could a feature), a ring set on a custom
-  property (`--x: 0 0 0 2px`), a length in a unit other than `px` / `rem` /
-  `em` (`0 0 0 1vw`), a `drop-shadow()` filter;
-- in classes: the bare `ring` (1px) and bare `outline` (each also a plain
-  word — a variant key, the button variant `"outline"`), Tailwind v4's
-  `ring-(<var>)` / `outline-(<var>)`, an arbitrary property
-  (`[box-shadow:0_0_0_2px_red]`), and an inset marker under another variant
-  (`hover:-outline-offset-2` lets a resting `outline-2` through — the read is
-  variant-blind);
-- a ring built in script at runtime from numbers or set through
-  `element.style`;
-- a blanket `eslint-disable` that names no rule.
+| Spelling | Now |
+|---|---|
+| a length or whole value through `var()` / `calc()` | reported when painted cut |
+| a ring set on a custom property (`--x: 0 0 0 2px`) | reported when painted cut |
+| a unit other than `px` / `rem` / `em` (`0 0 0 1vw`) | reported when painted cut |
+| bare `ring` / `outline` classes, `ring-(<var>)` / `outline-(<var>)` | reported when painted cut |
+| an arbitrary property (`[box-shadow:0_0_0_2px_red]`) | reported when painted cut |
+| an inset marker under another variant (`hover:-outline-offset-2`) | reported when painted cut (the computed offset is the one in force) |
+| a ring built in script or set through `element.style` | reported when painted cut |
+| a blanket `eslint-disable` naming no rule | refused: `ui-kit:no-outside-ring-disable` counts it (it silences this rule too) |
+| a `drop-shadow()` filter | **open**: it follows the painted content's alpha, not the box, so its reach cannot be read from layout; a blurred one is a glow |
+
+A cut-out and a spotlight are outside their box by design and are not
+reported (read by their class, the role's name). Still open, at run time: a
+ring that becomes cut only when its scroller is scrolled after it appeared
+(it is read when its state changes, not on scroll), a ring in a shadow root
+or an iframe, a clip by `clip-path`, a cover with `pointer-events: none`, and
+a cover from another surface (a popover, a window, a toast — there to cover,
+so a cover is only looked for inside the ring's own scroller or clip).
 
 ## Boundary
 
@@ -942,7 +958,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `ui/tokens/chart` ×5
     - `ui/tokens/font-family` ×4
     - `ui/tokens/scrollbar --scrollbar-color`
-  - Imported by: 541 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 542 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×149
     - `primitives` ×121
     - `conversations` ×55
@@ -965,10 +981,10 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `framework` ×3
     - `hints` ×3
     - `integrations` ×3
+    - `reports` ×3
     - `backup` ×2
     - `layouts` ×2
     - `map` ×2
-    - `reports` ×2
     - `screenshot` ×2
     - `search` ×2
     - `stats` ×2
