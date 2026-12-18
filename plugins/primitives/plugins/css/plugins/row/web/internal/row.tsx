@@ -137,7 +137,7 @@ export type RowControlProps = Pick<
 export interface RowProps extends RowControlProps, Passthrough {
   /** Persistent selection → bg-selected-fill + text-selected-foreground; aria-current on buttons. */
   selected?: boolean;
-  /** Text+gap density: sm=caption gap-xs, md=body gap-sm (PADDING p-row); nav=the sidebar-metrics row (its own height, padding, glyph and gap). Default "md". */
+  /** Text+gap density: sm=caption gap-xs, md=body gap-row (density `rowGap`, default the sm step; PADDING p-row); nav=the sidebar-metrics row (its own height, padding, glyph and gap). Default "md". */
   size?: RowSize;
   /**
    * A row in a sidebar's icon rail (`nav`, or any size drawn in a sidebar
@@ -450,7 +450,7 @@ export function Row({
     rowActionsAnchor,
     "disabled:pointer-events-none disabled:opacity-50",
     size === "sm" && "gap-xs text-caption",
-    size === "md" && "gap-sm text-body",
+    size === "md" && "gap-row text-body",
     // A place to go reads in its sidebar's ink, brightening under the pointer.
     size === "nav" && "gap-sidebar-icon text-label",
     size === "nav" && !selected && "hover:text-foreground",
@@ -622,7 +622,7 @@ export function Row({
               ? "gap-xs"
               : size === "nav"
                 ? "gap-sidebar-icon"
-                : "gap-sm",
+                : "gap-row",
             disabled && "opacity-50",
           )}
         >
@@ -669,7 +669,7 @@ export function Row({
               ? "gap-xs"
               : size === "nav"
                 ? "gap-sidebar-icon"
-                : "gap-sm",
+                : "gap-row",
             "disabled:pointer-events-none disabled:opacity-50",
           )}
         >

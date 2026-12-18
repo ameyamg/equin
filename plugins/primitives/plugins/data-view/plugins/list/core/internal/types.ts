@@ -183,6 +183,18 @@ export interface ListViewOptions<TRow> {
    */
   lines?: 1;
   /**
+   * How a two-line row draws its trailing fields (`trail`, then `edge`).
+   * `"column"` (default): one right-aligned column, a field per line — the
+   * row reads as two columns (what it is, what state it is in), and grows to
+   * that column's height when it holds more fields than the row has lines.
+   * `"slots"`: the one-line row's aligned slots (a chip starts its slot,
+   * anything else ends it, each slot as wide as its widest row), on one line
+   * centred beside the stacked title and subtitle — the dense media row
+   * (thumbnail · title over subtitle · tags · date) whose height stays the
+   * thumbnail's. A one-line row always draws slots.
+   */
+  stackedTrailing?: "column" | "slots";
+  /**
    * Row density. Default follows the surface's `DataViewProps.density`:
    * "sm" when the surface declared itself compact, "md" otherwise. Set it here
    * to pin a density regardless of what the surface asked for.

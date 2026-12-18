@@ -401,10 +401,10 @@ the `""` entry.
     - `ThemeEngine.SubTheme`
     - `ThemeEngine.FixedTheme`
     - `ThemeEngine.ThemeSource`
-  - Slot contributors: 62 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 63 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `ThemeEngine.TokenGroup` ×21
     - `ThemeEngine.Theme` ×18
-    - `ThemeEngine.SubTheme` ×10
+    - `ThemeEngine.SubTheme` ×11
     - `ThemeEngine.VariantGroup` ×6
     - `ThemeEngine.FixedTheme` ×5
     - `ThemeEngine.ThemeSource` ×2
@@ -562,7 +562,7 @@ the `""` entry.
     - `tokenGroupMatchesSearch`
     - `transformValues`
 - Cross-plugin:
-  - Imported by: 84 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 85 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui` ×53
     - `apps` ×24
     - `apps-core` ×2
@@ -570,6 +570,7 @@ the `""` entry.
     - `hints`
     - `map`
     - `media/player`
+    - `primitives/data-view`
     - `reports/theme-resolution`
 - Exemptions:
   - Exempts itself from: `check-thread-safety/no-blocking-check-work` — `check/index.ts` (debt)

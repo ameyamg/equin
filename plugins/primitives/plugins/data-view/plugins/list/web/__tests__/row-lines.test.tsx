@@ -100,6 +100,32 @@ describe("data-view list row shape", () => {
     expect(line?.textContent).toContain("alpha · todo");
   });
 
+  it("keeps a stacked row's trailing fields on one line under stackedTrailing slots", () => {
+    const fields: FieldDef<Row>[] = [
+      ...FIELDS,
+      { id: "tag", label: "Tag", type: "text", value: () => "rock" },
+    ];
+    const place = { status: "line2", tag: "trail", when: "edge" } as const;
+    const column = renderList(undefined, ROW, place, fields);
+    const columnCell = column
+      .getByText("rock")
+      .closest("[data-list-slot]")!.parentElement!;
+    // The default: one column of lines, a field per line, no aligned slots.
+    expect(columnCell.className).not.toContain("gap-list-slot");
+    cleanup();
+
+    const slots = renderList({ stackedTrailing: "slots" }, ROW, place, fields);
+    const tag = slots.getByText("rock").closest("[data-list-slot]")!;
+    const when = slots.getByText("5m").closest("[data-list-slot]")!;
+    // "slots": both fields are aligned slots of ONE trailing cell (side by
+    // side, spaced by `listSlotGap`), outside the stacked title column.
+    expect(tag.parentElement).toBe(when.parentElement);
+    expect(tag.parentElement!.className).toContain("gap-list-slot");
+    expect(tag.getAttribute("style")).toContain("--list-slot-w-0");
+    const title = slots.getByText("alpha");
+    expect(title.parentElement?.parentElement?.contains(tag)).toBe(false);
+  });
+
   it("stacks the subtitle under the title when line 2 holds a field", () => {
     const { getByText } = renderList();
 

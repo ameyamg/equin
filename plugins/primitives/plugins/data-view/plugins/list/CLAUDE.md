@@ -174,7 +174,32 @@ line with nothing placed on it has no spelling.
 (`Row` composes `Line`: each `<Text>` ellipsizes on its own, an empty `<Fill>`
 absorbs the slack, the trailing cell is a rigid leaf). `lines: 2` stacks the
 `line2` run under the title inside a `Stack` (each `<Text>` asks for its own
-`truncate`), the trailing cell pushed by `ml-auto`.
+`truncate`), the trailing cell beside it (below).
+
+**A two-line row's trailing fields** (`options.stackedTrailing`):
+
+- `"column"` (default) — one right-aligned column beside the stacked cell, a
+  field per line. A row with more trailing fields than lines grows to the
+  column's height: a tag chip over a date is ~50px of text beside a 34px
+  thumbnail.
+- `"slots"` — the one-line row's aligned slots (`TrailingSlots`, a chip
+  starting its slot, each slot as wide as its widest row), on one line,
+  centred beside the stacked cell after a `<Fill>`. The row keeps its lead's
+  height: the **dense media row** of a mock (thumbnail · title over artist ·
+  tags column · date column). The column captions caption its slots.
+
+A dense media row is then all settings, no hand CSS: `place` the subtitle on
+`line2` (`{ artist: "line2" }`), `stackedTrailing: "slots"`, and the theme's
+density tokens — `coverThumbW` / `coverThumbH` (the thumbnail), `padRowY` /
+`padRowX` (the row's padding), `rowGap` (thumbnail ↔ text) — with
+data-view's `listSlotGap` between the trailing slots. The text ↔ trailing
+room is the slack (at least 2 × `rowGap`, either side of the `<Fill>`): the
+trailing cell is flush right, its slots aligned down the list. The density
+tokens reach every `md` `Row` of the theme's scope; when only this list is
+dense, set them in a sub-theme around it (`<Theme name={subThemeScope(…)}>`,
+as the exhibit does). Exhibit:
+`data-view/list-dense-media` (the mock's 72 × 40.5 thumbnail, 5 / 8px padding
+and 14px gaps: a 50.5px row).
 
 **Which fields appear (and their order)** follows the view's per-instance
 `properties` — the placement hides what the list hides, and the user's order
@@ -475,6 +500,9 @@ conditional hook.
   card), so a windowed section draws the same and an open fold row can lift
   out of it (see "Fold rows"). Mail's day groups.
 - `lines?` — rows per item, `1 | 2` (default: 2 when `line2` holds a field — see above).
+- `stackedTrailing?` — a two-line row's trailing fields, `"column"` (default)
+  or `"slots"` (aligned slots on one line, the row keeping its lead's
+  height) — see "One or two lines".
 - `columnCaptions?` — a caption row over the list (title label, each trailing
   label over its slot). Default off; also the view type's `configSchema`
   option (a switch in the view's settings).

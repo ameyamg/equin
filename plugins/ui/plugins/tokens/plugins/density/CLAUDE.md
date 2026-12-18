@@ -27,6 +27,11 @@ value.
   utilities `gap-x-gallery` / `gap-y-gallery`.
 - `coverThumbW` / `coverThumbH` (`--cover-thumb-w/-h`, 3.25rem × 2.125rem) — a
   list row's cover thumbnail, utility `size-cover-thumb`.
+- `rowGap` (`--row-gap`, default the `sm` step) — the gap between a `md`
+  `Row`'s cells (glyph or thumbnail ↔ text, and either side of the slack
+  before a trailing cell), utility `gap-row`.
+  With `padRowX/Y` and the cover thumb, what a mock's dense media row sets
+  (data-view list CLAUDE.md, "One or two lines").
 - `stickyFadeTail` (`--sticky-fade-tail`, 1.75rem) — how far `Sticky
   mask="fade"`'s gradient tail hangs past its band.
 

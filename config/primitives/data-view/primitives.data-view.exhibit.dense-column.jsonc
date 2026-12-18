@@ -1,0 +1,9 @@
+// @hash 6ec84829688d
+// The list-dense-media exhibit (primitives/data-view exhibits:
+// data-view/list-dense-media): one list view over the fixture songs.
+{
+  "views": [{ "id": "songs", "name": "Songs", "view": { "type": "list" } }],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

@@ -2506,7 +2506,10 @@ line has no spelling).
 
 - At `1` the title and subtitle are sibling truncating leaves of the row's
   `Line`, an empty `<Fill>` before the rigid trailing cell.
-- At `2` the subtitle stacks (each `<Text>` asks for `truncate`).
+- At `2` the subtitle stacks (each `<Text>` asks for `truncate`), the
+  trailing fields one right-aligned column beside it — or, with
+  `stackedTrailing: "slots"`, the one-line row's aligned slots, so the row
+  keeps its thumbnail's height (a mock's dense media row; list CLAUDE.md).
 - Both shrink by content width — no shrink-priority primitive.
 
 **Trailing fields sit in aligned slots**: each slot's `min-width` is
@@ -3286,12 +3289,13 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ← `primitives.data-view`
     - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
     - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-  - Contributes: 155 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.WebRegister` ×145
+  - Contributes: 158 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.WebRegister` ×147
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
-  - Uses: 208 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ThemeEngine.SubTheme` "DataView dense media row (example)"
+  - Uses: 209 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live` ×31
     - `primitives/css/ui-kit` ×20
     - `primitives/data-view/view-core` ×12
@@ -3365,6 +3369,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `shell/notifications.useToast`
     - `shell/toast.isInToast`
     - `ui/icons.Icon`
+    - `ui/theme-engine.ThemeEngine`
   - Exports (types):
     - `CardFields`
     - `CardMetaProps`
@@ -3534,6 +3539,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `defineDataView`
     - `defineDataViewSources`
     - `defineItemActions`
+    - `denseMediaRowExampleScope`
+    - `denseMediaRowExampleTheme`
     - `drawnFields`
     - `drawnSubtitleTerms`
     - `DROP_RING`
@@ -3631,8 +3638,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `wearsTimeInk`
     - `withRowReadCells`
 - Server:
-  - Contributes: 147 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.Register` ×145
+  - Contributes: 149 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.Register` ×147
     - `ids.kind` ×2
   - Uses:
     - `config_v2.getAllDescriptors`

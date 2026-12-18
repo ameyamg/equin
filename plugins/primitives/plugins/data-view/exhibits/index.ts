@@ -17,4 +17,11 @@ export default [
     widths: [1280],
     load: () => import("./internal/owned-list"),
   }),
+  appExhibit({
+    id: "data-view/list-dense-media",
+    label:
+      'A mock\'s dense media row: two-line list rows, trailing column vs stackedTrailing "slots"',
+    widths: [960],
+    load: () => import("./internal/list-dense-media"),
+  }),
 ];

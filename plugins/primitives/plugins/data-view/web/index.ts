@@ -18,6 +18,8 @@ import { summarizeFilter } from "./internal/summarize-filter";
 import { summarizeSort } from "./internal/summarize-sort";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { IdKinds } from "@plugins/ids/web";
+import { ThemeEngine } from "@plugins/ui/plugins/theme-engine/web";
+import { denseMediaRowExampleTheme } from "./internal/dense-media-row-example";
 import { presetIdKind, filterNodeIdKind } from "../core";
 
 export { DataView } from "./components/data-view";
@@ -327,6 +329,11 @@ export type {
   FieldExtensionYield,
 } from "./internal/field-extension-types";
 
+export {
+  denseMediaRowExampleScope,
+  denseMediaRowExampleTheme,
+} from "./internal/dense-media-row-example";
+
 export default {
   description:
     "Notion-like multi-view data surface: one typed field schema rendered through swappable views with per-view sort/search/filter.",
@@ -336,6 +343,8 @@ export default {
   // per-slot registration — no per-consumer barrel boilerplate.
   contributions: [
     IdKinds.Kind({ kind: presetIdKind }),
+    // The dense media row's example values (`data-view/list-dense-media`).
+    ThemeEngine.SubTheme(denseMediaRowExampleTheme),
     IdKinds.Kind({ kind: filterNodeIdKind }),
     ...dataViewConfigContributions,
     // Per-view (view scope) DataView settings, rendered in the gear menu's

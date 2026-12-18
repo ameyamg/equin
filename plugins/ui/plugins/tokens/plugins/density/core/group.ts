@@ -12,6 +12,12 @@ export const densityGroup = defineTokenGroup("density", {
   // On touch a row's block padding brings a one-line row (a 20px label) to
   // 44px, a finger's target (research/2026-11-30-global-phone-primitives-*.md).
   padRowY: { default: "0.375rem", touchMin: "0.75rem", label: "Row padding Y" },
+  // The gap between a `Row`'s cells at its default (`md`) size (`gap-row`):
+  // glyph or cover thumbnail ↔ text, and on either side of the slack before
+  // a trailing cell. Default = the `sm` step, the look before it was a
+  // token; a theme matching a mock's dense media row (a 14px gap beside a
+  // wide thumbnail) sets it — scoped by a sub-theme when only one list is.
+  rowGap: { default: "var(--space-sm)", label: "Row gap" },
   padCard: { default: "0.75rem", label: "Card padding" },
   // The compact row rung — a table on a surface that declared itself compact
   // (`DataTable density="compact"`, `py-row-compact`). Default = a third of the

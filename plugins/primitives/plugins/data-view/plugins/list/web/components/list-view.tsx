@@ -326,6 +326,10 @@ interface ListRowConfig {
   resolveCell: ReturnType<typeof useResolveCell>;
   resolveEditor: ReturnType<typeof useResolveCellEditor>;
   lines: 1 | 2;
+  /** A two-line row's trailing fields as one right-aligned column, a field
+   *  per line (`ListViewOptions.stackedTrailing` "column", the default) —
+   *  false for a one-line row and for "slots", which draw aligned slots. */
+  trailingColumn: boolean;
   rowSize: "sm" | "md";
   rowChrome: ListViewOptions<unknown>["rowChrome"];
   renderRow: ListViewOptions<unknown>["renderRow"];
@@ -1143,6 +1147,9 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
   // with nothing on it.
   const lines: 1 | 2 =
     options.lines === 1 || terms.subtitleFields.length === 0 ? 1 : 2;
+  // A stacked row's trailing fields: one column of lines (the default), or
+  // the one-line row's aligned slots beside the stacked cell (`"slots"`).
+  const trailingColumn = lines === 2 && options.stackedTrailing !== "slots";
   // The trailing slots' shared widths, as CSS variables on the list root.
   const {
     rootRef: slotRootRef,
@@ -1152,7 +1159,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
   } = useSlotWidths(
     terms.trailingFields.map((f) => f.id).join("\u0000"),
     terms.trailingFields.length,
-    { dropOrders: terms.trailingDropOrders, stacked: lines === 2 },
+    { dropOrders: terms.trailingDropOrders, stacked: trailingColumn },
   );
   // The list's root: the slot widths' variables, and where a step finds its row.
   const rootRef = useCallback<RefCallback<HTMLElement>>(
@@ -1205,6 +1212,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
       resolveCell,
       resolveEditor,
       lines,
+      trailingColumn,
       rowSize,
       rowChrome,
       renderRow,
@@ -1252,6 +1260,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
     resolveCell,
     resolveEditor,
     lines,
+    trailingColumn,
     rowSize,
     rowChrome,
     renderRow,
@@ -1326,6 +1335,7 @@ function ListViewBody(props: DataViewRenderProps<unknown>): ReactNode {
           resolveCell,
           resolveEditor,
           lines: 1,
+          trailingColumn: false,
           rowSize,
           rowChrome: undefined,
           renderRow: memberRenderRow as ListRowConfig["renderRow"],
@@ -2103,18 +2113,27 @@ function ListCaptions({
         <Text variant="caption" className="text-faint-foreground">
           {config.titleField?.label ?? ""}
         </Text>
-        {/* A stacked row's trailing fields are one column of lines, not
+        {/* A stacked row's trailing column is one column of lines, not
             slots: there is no column per field to caption. */}
-        {config.trailingFields.length > 0 && config.lines === 1 ? (
+        {config.trailingFields.length > 0 && !config.trailingColumn ? (
           <>
             <Fill />
-            <TrailingSlots config={config}>
-              {(field) => (
-                <Text variant="caption" className="text-faint-foreground">
-                  {field.label}
-                </Text>
-              )}
-            </TrailingSlots>
+            {/* The rows' trailing cell, spaced as theirs (`gap-list-slot`,
+                not the row's own gap), so each caption sits over its slot. */}
+            <Stack
+              direction="row"
+              gap="none"
+              align="center"
+              className={cn("gap-list-slot", rigidClass())}
+            >
+              <TrailingSlots config={config}>
+                {(field) => (
+                  <Text variant="caption" className="text-faint-foreground">
+                    {field.label}
+                  </Text>
+                )}
+              </TrailingSlots>
+            </Stack>
           </>
         ) : null}
       </Row>
@@ -2770,9 +2789,17 @@ function listRowNode(
               </Text>
             ))}
           </Stack>
-          {trailing
-            ? renderStackedTrailing(config, row, aggregateCount, presentation)
-            : null}
+          {!trailing ? null : config.trailingColumn ? (
+            renderStackedTrailing(config, row, aggregateCount, presentation)
+          ) : (
+            // `stackedTrailing: "slots"` — the one-line row's aligned slots,
+            // centred on the row's line beside the stacked cell, so the row
+            // keeps its lead's height (the dense media row).
+            <>
+              <Fill />
+              {renderTrailing(config, row, aggregateCount)}
+            </>
+          )}
         </>
       ) : (
         // ONE LINE (the default) — title and subtitle are sibling truncating

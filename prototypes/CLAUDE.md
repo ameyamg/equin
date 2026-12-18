@@ -103,7 +103,12 @@ A theme is one way to close a difference, never the whole job.
    - `type-scale`: `*Headline` for page titles, `lineHeightBase`
    - `chart`: the palette (`chart-1` … `chart-5`; `chart-1` is every
      one-series chart's colour — charts never follow the accent)
-   - `data-view`: `listTitle`
+   - `data-view`: `listTitle`, `listSlotGap`
+   - `density`: every `md` row's `padRowX/Y`, `rowGap`, `coverThumbW/H`
+     (a sub-theme around one list when only it is dense; a
+     dense media row: thumbnail · title over subtitle · tags · date is
+     these plus the list's `stackedTrailing: "slots"`, [list § One or two
+     lines](../plugins/primitives/plugins/data-view/plugins/list/CLAUDE.md#one-or-two-lines-optionslines))
    - `shape`: [pill buttons](../plugins/ui/plugins/tokens/plugins/shape/CLAUDE.md#pill-buttons),
      `radiusNavRow`
    - `surface-parts`: `Part.Card wash`

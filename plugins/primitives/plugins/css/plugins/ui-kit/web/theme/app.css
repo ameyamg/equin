@@ -1301,6 +1301,8 @@
  * @twmerge group sg-pad excludes: p */
 @utility p-chip    { padding: var(--pad-chip-y) var(--pad-chip-x); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; --part-out-edge-end: 0px; --part-owed-end: 0px; }     /* twmerge: sg-pad */
 @utility p-row    { padding: var(--pad-row-y) var(--pad-row-x); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; --part-out-edge-end: 0px; --part-owed-end: 0px; }       /* twmerge: sg-pad */
+/* A `Row`'s gap between its cells at the `md` size (density `rowGap`, default the `sm` step). */
+@utility gap-row { gap: var(--row-gap); } /* twmerge: extend gap */
 @utility p-card    { padding: var(--pad-card); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; --part-out-edge-end: 0px; --part-owed-end: 0px; }                         /* twmerge: sg-pad */
 /* The compact (`xs`) chip rung — Badge at `xs` density reads it instead of
  * `p-chip`, so a theme can give a dense list's count chip its own shape. Its

@@ -677,7 +677,7 @@ export const dataViewGroup = defineTokenGroup("data-view", {
     label: "Group pill fill",
   },
   groupPillPadX: { default: "var(--space-sm)", label: "Group pill padding" },
-  // The header row's gap (`gap-sm`) and block padding (`p-row`), the room
+  // The header row's gap (the row's `gap-row`, default the `sm` step) and block padding (`p-row`), the room
   // under it, the room between two groups, its chevron (`icon-auto`).
   groupHeaderGap: { default: "var(--space-sm)", label: "Group header gap" },
   groupHeaderPadY: {

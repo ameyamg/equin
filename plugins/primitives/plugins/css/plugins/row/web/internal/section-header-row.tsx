@@ -110,7 +110,7 @@ export type SectionHeaderDisclosure = "lead" | "trailing" | "none" | "end";
 /**
  * Which token family sizes the header.
  *
- * - **`row`** (default) — the row's own metrics: `p-row`, the row's `gap-sm`,
+ * - **`row`** (default) — the row's own metrics: `p-row`, the row's `gap-row`,
  *   an `icon-auto` chevron.
  * - **`group-header`** — a DataView group header's (`ui/tokens/data-view`):
  *   the label run's gap (`gap-group-header`), its block padding
