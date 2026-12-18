@@ -2721,13 +2721,17 @@ a `ResourceResult<Row | null>`, `undefined` off screen):
 
 - The body makes ONE `useLive(value, tuples, { release: "now" })` per such field
   (`web/internal/row-reads.tsx`, `RowReadsHost`) over the rows NEAR the screen —
-  `useVisibleRowKeys`' `nearKeys`: a second watcher over the same rows, its
+  `useVisibleRowKeys`' `nearRows`: a second watcher over the same rows, its
   root the rows' scroller widened by `ROW_READ_MARGIN_PX` (the virtual list's
   overscan, `VIRTUAL_ROWS_OVERSCAN_PX`: every row a windowed list mounts ahead
   of the screen, none it has not), published on a leading + trailing throttle
   (`ROW_READ_PUBLISH_MS`, 200 ms — never a settle: B0 measured the settle
   keeping a row ~300–480 ms p50, up to 1 s, past its entry), the last set held
   while the next is taken — and releases a row's tuple the moment it leaves.
+  The near set is a store (`nearRows`), subscribed to by `RowReadsHost`
+  alone: a publish re-renders the reads and the rows' scopes, never the body
+  (as body state it re-rendered every section, header and window of a
+  grouped list ~1.2 times per wheel notch).
   A collection field's `{ ids }` read is keyed by its id set and draws
   nothing — it reports its answer beside the rows, so a change of the set
   (a scroll) never remounts the view (it dropped the focused row of a

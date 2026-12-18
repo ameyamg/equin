@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
@@ -32,6 +33,7 @@ import type {
   FieldRowRead,
   FieldValueRowRead,
 } from "../../core";
+import type { NearRows } from "./use-visible-row-keys";
 
 // A field's per-row live read (`FieldDef.rowRead`), read by the DataView for
 // the rows on screen — never by each row's cell. A `useLive` per row is one
@@ -191,11 +193,19 @@ export function RowReadsHost(props: {
   fields: readonly FieldDef<unknown>[];
   rows: readonly unknown[];
   rowKey: (row: unknown, index: number) => string;
-  onScreen: ReadonlySet<string> | null;
+  /** The rows near the screen (`useVisibleRowKeys`' `nearRows`): read
+   *  here, so a publish re-renders this host and the rows' scopes, never
+   *  the body that draws the rows. */
+  onScreen: NearRows;
   onReaders: () => void;
   children: ReactNode;
 }): ReactNode {
-  const { fields, rows, rowKey, onScreen, onReaders, children } = props;
+  const { fields, rows, rowKey, onReaders, children } = props;
+  const onScreen = useSyncExternalStore(
+    props.onScreen.subscribe,
+    props.onScreen.get,
+    props.onScreen.get,
+  );
   const reading = useMemo(
     () => fields.filter((f) => f.rowRead !== undefined),
     [fields],

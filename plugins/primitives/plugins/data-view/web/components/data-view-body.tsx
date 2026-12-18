@@ -1734,23 +1734,16 @@ function DataViewBodyInner<TRow>(
   // A member drawn away from its place takes no room there.
   const away = useMemo(() => new Set(folded.away), [folded.away]);
   const rowsRead = readsRows || rowsHoldReads;
-  const { nearKeys, pagingKeys, advances, rowPitch } = useVisibleRowKeys(
+  // The rows a row read reads: the rows NEAR the screen (read before they
+  // scroll in, on a throttle — `useVisibleRowKeys`' `nearRows`, a store only
+  // `RowReadsHost` subscribes to, so a publish never re-renders this body).
+  // Pages follow the strict, settled set (`pagingKeys`).
+  const { nearRows, pagingKeys, advances, rowPitch } = useVisibleRowKeys(
     rowsHost,
     viewportReads ?? (rowsRead ? ROW_READS_ONLY : null),
     away,
     rowsRead,
   );
-  // The rows a row read reads: the rows NEAR the screen (read before they
-  // scroll in, on a throttle — `useVisibleRowKeys`' `nearKeys`), the last
-  // published set held while none is (`measuring`) — re-measuring after the
-  // rows change must not release every tuple and read it again. Pages follow
-  // the strict, settled set (`pagingKeys`).
-  const [rowsOnScreen, setRowsOnScreen] = useState<ReadonlySet<string> | null>(
-    null,
-  );
-  if (nearKeys !== "measuring" && nearKeys !== rowsOnScreen) {
-    setRowsOnScreen(nearKeys);
-  }
   // The room the rows last took: a query starting over holds it while it
   // loads, so the page never shrinks under a reader scrolled down.
   const heldHeight = useHeldHeight(rowsHost, bodyState.kind === "view");
@@ -2280,7 +2273,7 @@ function DataViewBodyInner<TRow>(
                         rowKey={
                           rowKey as (row: unknown, index: number) => string
                         }
-                        onScreen={rowsOnScreen}
+                        onScreen={nearRows}
                         onReaders={onRowReaders}
                       >
                         {/* A live page that could not refresh keeps its rows on

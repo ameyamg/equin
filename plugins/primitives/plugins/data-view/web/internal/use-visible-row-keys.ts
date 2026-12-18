@@ -31,11 +31,14 @@ export interface RowsOnScreen {
    * scroller's visible box — published on a throttle
    * ({@link ROW_READ_PUBLISH_MS}), not a settle: what a row's own reads
    * follow (`rowRead`, `LiveRowScope`), so a row is read before it scrolls
-   * in. `measuring` until the first publish, and always unless asked for
-   * (`useVisibleRowKeys`' `near`). Never what pages follow: a fling would
-   * page every page it flies past.
+   * in. Never what pages follow: a fling would page every page it flies
+   * past. A store (one per hook, stable), never a value of this result:
+   * it publishes every 200 ms while the list scrolls, and as a value it
+   * re-rendered the whole DataView body on each — every section, group
+   * header and window of a grouped list (Jukebox's All songs: ~1.2 body
+   * renders per wheel notch). Only its reader (`RowReadsHost`) subscribes.
    */
-  nearKeys: VisibleRowKeys;
+  nearRows: NearRows;
   /**
    * The rows whose pages must stay live: `keys`, plus every row a row on
    * screen holds (a closed fold row's members, `HELD_ROW_KEYS_ATTR`) —
@@ -61,6 +64,38 @@ export interface RowsOnScreen {
    * before one did. The fallback for rows never measured.
    */
   rowPitch: number | null;
+}
+
+/**
+ * The rows near the screen, as a store: the last set published (held while
+ * the next is taken — a re-measure after the rows change must not release
+ * every row's read), `null` before the first publish and always unless asked
+ * for (`useVisibleRowKeys`' `near`).
+ */
+export interface NearRows {
+  get: () => ReadonlySet<string> | null;
+  subscribe: (onChange: () => void) => () => void;
+}
+
+/** A {@link NearRows} store and its writer; `publish` of the same keys is
+ *  no change. */
+export function createNearRows(
+  initial: ReadonlySet<string> | null = null,
+): NearRows & { publish: (next: ReadonlySet<string>) => void } {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => current,
+    subscribe: (onChange) => {
+      listeners.add(onChange);
+      return () => listeners.delete(onChange);
+    },
+    publish: (next) => {
+      if (current !== null && sameKeys(current, next)) return;
+      current = next;
+      for (const l of [...listeners]) l();
+    },
+  };
 }
 
 /**
@@ -145,7 +180,7 @@ export function useVisibleRowKeys(
    */
   away: ReadonlySet<string> = NO_AWAY,
   /**
-   * Measure the rows near the screen too (`nearKeys`): the list's rows read
+   * Measure the rows near the screen too (`nearRows`): the list's rows read
    * on their own. A list measured for its pages alone watches the strict set
    * only.
    */
@@ -158,7 +193,7 @@ export function useVisibleRowKeys(
   );
   const [measured, setMeasured] = useState<Measured | null>(null);
   const [sizes, setSizes] = useState<Sizes>(NO_SIZES);
-  const [nearSet, setNearSet] = useState<ReadonlySet<string> | null>(null);
+  const [nearRows] = useState(createNearRows);
   // The near watcher's root is the rows' scroller, decided by the page's
   // styles: none is known before they apply.
   const styled = usePageStylesApplied();
@@ -264,7 +299,7 @@ export function useVisibleRowKeys(
           : 0,
       );
     };
-    // The rows near the screen (`nearKeys`): a second watcher over the same
+    // The rows near the screen (`nearRows`): a second watcher over the same
     // rows, its root the rows' scroller widened by the margin, published on
     // a leading + trailing throttle.
     const nearIntersecting = new Set<Element>();
@@ -300,9 +335,7 @@ export function useVisibleRowKeys(
         }
         noteRowsMeasured(next, { at: performance.now(), list, rows, seen });
       }
-      setNearSet((prev) =>
-        prev !== null && sameKeys(prev, next) ? prev : next,
-      );
+      nearRows.publish(next);
       return true;
     };
     const nearChanged = () => {
@@ -415,7 +448,7 @@ export function useVisibleRowKeys(
       watcher.disconnect();
       nearWatcher?.disconnect();
     };
-  }, [container, enabled, near, styled]);
+  }, [container, enabled, near, styled, nearRows]);
   // A new epoch: re-measure — in the commit, so no settle armed before its
   // rows were drawn can publish under it.
   useLayoutEffect(() => {
@@ -440,11 +473,10 @@ export function useVisibleRowKeys(
       : null;
   const keys = current === null ? "measuring" : current.keys;
   const pagingKeys = current === null ? "measuring" : current.paging;
-  const nearKeys = near && enabled && nearSet !== null ? nearSet : "measuring";
   const { advances, rowPitch } = sizes;
   return useMemo(
-    () => ({ keys, nearKeys, pagingKeys, advances, rowPitch }),
-    [keys, nearKeys, pagingKeys, advances, rowPitch],
+    () => ({ keys, nearRows, pagingKeys, advances, rowPitch }),
+    [keys, nearRows, pagingKeys, advances, rowPitch],
   );
 }
 

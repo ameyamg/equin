@@ -22,6 +22,16 @@
   commit snapshots each one (1.9–2.6 s of a load). Shared: 2.6k, ~9k calls,
   0.2 s.
 
+- **A window re-renders only for what it draws** (`useDrawnVirtualizer`,
+  in place of react-virtual's `useVirtualizer`): a virtual-core notify
+  re-renders it only when its rows (index, key, place, size, lane) or its
+  total size changed — never on an `isScrolling` flip, which every window of
+  a scroller heard twice per wheel notch, the first synchronously. Jukebox's
+  All songs (16 grouped windows): 17–20 → 5 React commits per notch, 37–43 →
+  5–7 window renders (`e2e/wheel-cost.ts --renders 1`). A far region's
+  near/far crossing is checked against what its last commit drew. Pinned by
+  `web/__tests__/drawn-renders.test.tsx`.
+
 - **A size learned against a stale margin scrolls nothing.** The commit that
   changes `items` draws the window against the margin measured for the old
   ones (it is re-measured in that commit's layout phase, after the rows'
@@ -223,7 +233,7 @@
     - `primitives/icon-picker`
     - `reports/unbounded-window`
 - Exemptions:
-  - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/virtual-rows.tsx` (sanctioned)
+  - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/virtual-rows.tsx`, `web/internal/use-drawn-virtualizer.ts` (sanctioned)
 - Sub-plugins:
   - **`row-fold`** [exempt] — Disclosure motion for flat lists: useRowFold — given the rows and the open keys they were flattened under, rows a disclosure reveals grow in, rows it hides fold out (kept drawn until gone) and the…
 

@@ -23,7 +23,6 @@ import {
   elementScroll,
   measureElement as measureRowElement,
   observeElementOffset,
-  useVirtualizer,
   type Range,
   type Virtualizer,
   type VirtualItem,
@@ -60,6 +59,7 @@ import {
   type SpanAlign,
   type VisibleSpan,
 } from "./visible-span";
+import { useDrawnVirtualizer } from "./use-drawn-virtualizer";
 
 /**
  * How far past the viewport a window draws, in px, on each side: the distance
@@ -442,10 +442,13 @@ export function useVirtualRows<T>({
   // The items `scrollMargin` was last measured with (see the adjustment gate
   // below the virtualizer).
   const [marginItems, setMarginItems] = useState<readonly T[] | null>(null);
-  // Whether the region was near the viewport at the last scroll (the
-  // listener below): set to re-render when it flips, read nowhere — the
-  // render reads the virtualizer's own numbers.
-  const [, setNearAtScroll] = useState(true);
+  // Whether the region was near the viewport in the last COMMITTED render
+  // (written in a layout effect below): a scroll or resize re-renders the
+  // window when its answer differs from what is drawn. Never a state of its
+  // own — one seeded `true` missed the crossing of a window that mounted
+  // far (nothing else re-renders a far window: its range sits at its edge).
+  const drawnNear = useRef<boolean | null>(null);
+  const [, renderNear] = useReducer((n: number) => n + 1, 0);
   // What the scroller shows when it does not bound the window (it grows with
   // its content): the span of its content inside every box that clips it and
   // the screen (`visible-span`). `null` while it bounds the window — its own
@@ -652,6 +655,7 @@ export function useVirtualRows<T>({
       // The gate is set in render from `owner`: until that re-render, an
       // owner already writes — so the adjustment goes off with it, now.
       if (next !== null)
+        // eslint-disable-next-line react-hooks/immutability -- the virtualizer is a mutable instance by design (virtual-core sets its own fields outside render, and the window sets these on it); this hook is uncompiled ("use no memo") — see useDrawnVirtualizer.
         latestVirtualizer.current.shouldAdjustScrollPositionOnItemSizeChange =
           () => false;
       setOwner(next);
@@ -665,8 +669,9 @@ export function useVirtualRows<T>({
     probedSize ??
     (typeof estimateSize === "number" ? estimateSize : estimateSize(0));
 
-  // eslint-disable-next-line react-hooks/incompatible-library -- @tanstack/react-virtual is genuinely compiler-incompatible (returns a mutable Virtualizer mutated outside render); this hook is the sanctioned exempt, opted out of compilation via the "use no memo" directive above.
-  const virtualizer = useVirtualizer({
+  // Re-renders only when the rows drawn or the extent change — never on an
+  // `isScrolling` flip (`useDrawnVirtualizer`).
+  const virtualizer = useDrawnVirtualizer({
     count: items.length,
     // Off until the scroller is known. The virtualizer WRITES its initial offset
     // to the scroller the moment it attaches, and caches that offset the first
@@ -711,6 +716,7 @@ export function useVirtualRows<T>({
           instance.options.estimateSize(index)
         );
       }
+      // eslint-disable-next-line react-hooks/immutability -- the virtualizer is a mutable instance by design (virtual-core sets its own fields outside render, and the window sets these on it); this hook is uncompiled ("use no memo") — see useDrawnVirtualizer.
       if (learnedSize.size === null && size > 0) learnedSize.size = size;
       return size;
     },
@@ -783,6 +789,7 @@ export function useVirtualRows<T>({
   // key at rest, by its offset in this region while the reader scrolls
   // (auto-scroll's scroll owner) — and a second compensation would move it
   // twice.
+  // eslint-disable-next-line react-hooks/immutability -- the virtualizer is a mutable instance by design (virtual-core sets its own fields outside render, and the window sets these on it); this hook is uncompiled ("use no memo") — see useDrawnVirtualizer.
   virtualizer.shouldAdjustScrollPositionOnItemSizeChange =
     owner === null && marginItems === items ? undefined : () => false;
   const latestVirtualizer = useLatestRef(virtualizer);
@@ -791,6 +798,7 @@ export function useVirtualRows<T>({
   // of the latest render — set here, like the options `useVirtualizer` sets
   // in render. A row whose key left the items is out of range (-1), as a
   // stale `data-index` was.
+  // eslint-disable-next-line react-hooks/immutability -- the virtualizer is a mutable instance by design (virtual-core sets its own fields outside render, and the window sets these on it); this hook is uncompiled ("use no memo") — see useDrawnVirtualizer.
   virtualizer.indexFromElement = (node) => {
     const key = node.getAttribute(VIRTUAL_KEY_ATTR);
     if (key === null)
@@ -937,7 +945,14 @@ export function useVirtualRows<T>({
     );
   };
   const near = nearNow();
+  useLayoutEffect(() => {
+    drawnNear.current = near;
+  });
   const latestNearNow = useLatestRef(nearNow);
+  const recheckNear = () => {
+    if (latestNearNow.current() !== drawnNear.current) renderNear();
+  };
+  const latestRecheckNear = useLatestRef(recheckNear);
   useEffect(() => {
     if (scrollEl === null) return;
     // The document's own scroller reports its scrolls on the window.
@@ -947,10 +962,10 @@ export function useVirtualRows<T>({
     const target: EventTarget = isDocument ? window : scrollEl;
     // virtual-core's own listener (attached when the virtualizer mounted,
     // in a layout effect — before this one) has updated its offset.
-    const onScroll = () => setNearAtScroll(latestNearNow.current());
+    const onScroll = () => latestRecheckNear.current();
     target.addEventListener("scroll", onScroll, { passive: true });
     return () => target.removeEventListener("scroll", onScroll);
-  }, [scrollEl, latestNearNow]);
+  }, [scrollEl, latestRecheckNear]);
   // A viewport that grows (or shrinks) without a scroll can bring a region
   // within reach too. Debounced to the next frame: virtual-core's own
   // observer has updated its `scrollRect` by then.
@@ -983,7 +998,7 @@ export function useVirtualRows<T>({
           ? [scrollEl, ...clippingAncestors(scrollEl)]
           : scrollEl,
     () => {
-      setNearAtScroll(latestNearNow.current());
+      latestRecheckNear.current();
       latestRefreshSpan.current();
     },
     { deps: [scrollEl, unbounded] },

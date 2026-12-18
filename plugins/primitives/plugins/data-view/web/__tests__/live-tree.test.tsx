@@ -142,6 +142,7 @@ import { defineDataViewSources } from "../internal/define-data-view-sources";
 import { useHierarchyTree } from "../internal/hierarchy/use-hierarchy-tree";
 import { withLiveParentField } from "../internal/flat-hierarchy";
 import { RowReadsHost, withRowReadCells } from "../internal/row-reads";
+import { createNearRows } from "../internal/use-visible-row-keys";
 import { DataViewSwitcher } from "../components/data-view-switcher";
 import { DataViewSlots } from "../slots";
 import { fakeViewGetter } from "@plugins/primitives/plugins/data-view/plugins/view-core/web/testing";
@@ -1081,7 +1082,7 @@ describe("rowRead over a collection row", () => {
           fields={[parentField] as FieldDef<unknown>[]}
           rows={rowsShown}
           rowKey={(r) => (r as Node).id}
-          onScreen={new Set(["a1", "b1", "r"])}
+          onScreen={createNearRows(new Set(["a1", "b1", "r"]))}
         >
           <ul data-testid="cells">
             {rowsShown.map((r) => (
@@ -1127,7 +1128,7 @@ describe("rowRead over a collection row", () => {
           fields={[own] as FieldDef<unknown>[]}
           rows={rowsShown}
           rowKey={(r) => (r as Node).id}
-          onScreen={new Set(["a1"])}
+          onScreen={createNearRows(new Set(["a1"]))}
         >
           <ul data-testid="cells">
             {rowsShown.map((r) => (
@@ -1178,20 +1179,20 @@ describe("rowRead over a collection row", () => {
         </ul>
       );
     }
-    const host = (onScreen: ReadonlySet<string>) => (
+    const near = createNearRows(new Set(["a1"]));
+    render(
       <PluginProvider plugins={[]}>
         <RowReadsHost
           onReaders={() => {}}
           fields={[own] as FieldDef<unknown>[]}
           rows={rowsShown}
           rowKey={(r) => (r as Node).id}
-          onScreen={onScreen}
+          onScreen={near}
         >
           <View />
         </RowReadsHost>
-      </PluginProvider>
+      </PluginProvider>,
     );
-    const { rerender } = render(host(new Set(["a1"])));
     const idsRead = (ids: string[]) =>
       reads(c).find((r) => JSON.stringify(r.query.ids) === JSON.stringify(ids));
     await waitFor(() => expect(idsRead(["a"])).toBeDefined());
@@ -1208,7 +1209,7 @@ describe("rowRead over a collection row", () => {
     // A scroll: the set read changes. The view stays mounted (the focused
     // row and every row's state with it), and a row still on screen keeps
     // its answer while the new set loads.
-    rerender(host(new Set(["a1", "b1"])));
+    act(() => near.publish(new Set(["a1", "b1"])));
     await waitFor(() => expect(idsRead(["a", "b"])).toBeDefined());
     expect(cells()).toEqual(["a", ""]);
     answer(idsRead(["a", "b"]), {
