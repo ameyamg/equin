@@ -65,14 +65,41 @@ export const sidebarPaletteGroup = defineTokenGroup("sidebar-palette", {
     default: "currentColor",
     label: "Sidebar icon",
   },
-  // A nav row's count (app-shell `SidebarCount`): its fill and its number.
-  // Defaults = no fill and the faint text `<Text variant="count"
-  // tone="faint">` draws; a theme with count pills sets a fill (and sizes the
-  // pill with sidebar-metrics' `sidebarCountHeight` / `Pad`).
+  // A count (app-shell nav-count: a nav entry's, a pane section head's, a
+  // tree row's): its fill and its number. Defaults = no fill and the faint
+  // text `<Text variant="count" tone="faint">` draws; a theme with count
+  // pills sets a fill (and sizes the pill with sidebar-metrics'
+  // `sidebarCountHeight` / `Pad`).
   sidebarCount: { default: "transparent", label: "Sidebar count fill" },
   sidebarCountForeground: {
     default: "var(--faint-foreground)",
     label: "Sidebar count text",
+  },
+  // A count with the `attention` tone (one asking for action): its fill and
+  // number. Defaults = the plain count's, so the tone draws nothing of its
+  // own until a theme sets these (an accent pill: the accent fill, a dark
+  // ink).
+  sidebarCountAttention: {
+    default: "var(--sidebar-count)",
+    label: "Sidebar attention count fill",
+  },
+  sidebarCountAttentionForeground: {
+    default: "var(--sidebar-count-foreground)",
+    label: "Sidebar attention count text",
+  },
+  // The brand header's launcher tile (sidebar-metrics `sidebarBrandTileSize`
+  // / `Radius`): its fill and the mark's ink. Defaults = no fill and
+  // `currentColor` (the launcher button's own ink, which its hover changes:
+  // the ghost button it always was); a theme with a filled brand tile sets
+  // both (an accent fill, a dark glyph). A mark that paints its own colours
+  // (a drawn logo) keeps them.
+  sidebarBrandTile: {
+    default: "transparent",
+    label: "Sidebar brand tile fill",
+  },
+  sidebarBrandTileForeground: {
+    default: "currentColor",
+    label: "Sidebar brand tile ink",
   },
   sidebarRing: {
     default: "oklch(0.708 0 0)",

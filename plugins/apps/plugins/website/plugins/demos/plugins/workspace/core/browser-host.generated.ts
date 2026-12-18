@@ -670,6 +670,7 @@ export const browserHost = {
     "primitives.adaptive-bar",
     "primitives.announce",
     "primitives.app-shell",
+    "primitives.app-shell.nav-count",
     "primitives.avatar",
     "primitives.bar",
     "primitives.breadcrumb",

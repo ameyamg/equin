@@ -25,6 +25,11 @@
     - `AGENT_MANAGER_READY_ATTR`
     - `agentManagerApp`
 - Cross-plugin:
+  - Uses tokens:
+    - `ui/tokens/color-palette --muted`
+    - `ui/tokens/density --pad-chip-x`
+    - `ui/tokens/density --pad-chip-y`
+    - `ui/tokens/shape --radius`
   - Imported by: 43 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×18
     - `tasks` ×10

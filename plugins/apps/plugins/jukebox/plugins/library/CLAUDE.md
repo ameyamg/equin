@@ -39,9 +39,9 @@
     - `song-actions` "go-to-artist" → `GoToArtistAction`
     - `song-actions` "open-source" → `OpenSourceAction`
     - `song-actions` "info" → `SongInfoAction`
-  - Uses: 64 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 65 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×12
-    - `network/live/live-state` ×6
+    - `network/live/live-state` ×7
     - `primitives/pane` ×5
     - `network/live` ×4
     - `primitives/tree` ×4

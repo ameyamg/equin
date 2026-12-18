@@ -9,7 +9,7 @@ Every read is a bounded read of tasks-core's `taskWindow` through the ONE
 definition of a backlog and a session (`roleBacklogWhere` /
 `roleSessionsWhere` in background-supervisors core) — `web/internal/reads.ts`.
 
-- **Backlog counts are a window, never a grouping.** The sidebar's trail
+- **Backlog counts are a window, never a grouping.** The sidebar count
   holds them on every page. A window is routed row by row; a `:groups`
   grouping recomputes and re-pushes on every write to the tasks tables (a
   `tasks.tree.v2:groups` no-op-push report fired while it was one). One

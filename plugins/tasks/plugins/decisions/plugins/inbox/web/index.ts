@@ -7,7 +7,7 @@ import { symbol } from "@plugins/ui/plugins/icons/core";
 import { decisionIdKind } from "@plugins/tasks/plugins/decisions/core";
 import { DECISION_CHIP_SURFACES } from "../core";
 import { DecisionsSource, decisionsSource } from "./components/decisions-view";
-import { NeedsYouCount } from "./components/needs-count";
+import { useNeedsYouCount } from "./components/needs-count";
 import { useDecisionPane, useDecisionReferent } from "./internal/presenter";
 import { decisionDetailPane, decisionsPane } from "./panes";
 import { DecisionsSources } from "./slots";
@@ -27,7 +27,7 @@ export default {
       title: "Decisions",
       icon: symbol("inbox"),
       opens: opensPane(decisionsPane, {}),
-      trail: NeedsYouCount,
+      useCount: useNeedsYouCount,
     }),
     // The pane's one source: every decision. Its views (Inbox, Answered,
     // Closed) are filters over the derived tab, in the surface's config.

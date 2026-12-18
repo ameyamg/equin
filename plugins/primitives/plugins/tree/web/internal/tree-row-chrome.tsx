@@ -14,6 +14,8 @@ import {
   rowActionsAnchor,
 } from "@plugins/primitives/plugins/row-actions/web";
 import { TreeLeading } from "./tree-leading";
+import { NavCount } from "@plugins/primitives/plugins/app-shell/plugins/nav-count/web";
+import type { Counts } from "@plugins/primitives/plugins/app-shell/plugins/nav-count/core";
 import { treeRowGestures } from "./tree-row-gestures";
 import { useJoinedRef } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
 import type { FocusStopProps } from "@plugins/primitives/plugins/dom/plugins/focus-group/web";
@@ -42,6 +44,18 @@ type TreeRowChromeBase = {
   /** Chevron click. Stops propagation internally so it never triggers onSelect. */
   onToggle?: () => void;
   children: ReactNode;
+  /**
+   * The row's count ("Rock 42"), as DATA: drawn after the label by
+   * app-shell's nav-count in the theme's count look (sidebar-metrics /
+   * sidebar-palette `sidebarCount…`, an `attention` one its own), and not in
+   * an icon rail. A number is one plain count; an empty list draws nothing.
+   * Never draw a count as a child: the theme cannot reach it there.
+   */
+  count?: Counts;
+  /**
+   * Graphic marks after the count — a check on a picked row. Never words.
+   */
+  trailing?: ReactNode;
   actions?: ReactNode;
   /**
    * Leading control rendered between the chevron block and the label (e.g. the
@@ -147,6 +161,8 @@ export function TreeRowChrome({
   onOpen,
   clickOpens = false,
   children,
+  count,
+  trailing,
   actions,
   leading,
   icon,
@@ -232,6 +248,8 @@ export function TreeRowChrome({
         guides={guides}
       />
       {children}
+      {count !== undefined && <NavCount counts={count} />}
+      {trailing}
       {/* The shared cluster, not a second hand-rolled one: it reveals with
           opacity behind a right-edge `Pin mask`, so it reserves no flow width
           and its geometry — hence the anchor of any menu launched from it — is

@@ -762,6 +762,11 @@ function TagTreeRow<Row extends TagPickerRow>({
         node.dimmed && "text-muted-foreground",
         droppable && controls.isOverChild && "ring-1 ring-primary ring-inset",
       )}
+      // A zero count is no count (the name fades instead, `fadeEmpty`).
+      count={showCount && !renaming && count ? count : undefined}
+      trailing={
+        indicator === "check" && selected && !renaming ? <Check /> : undefined
+      }
       actions={
         renaming ||
         (writes === undefined && onNegate === undefined) ? undefined : (
@@ -840,12 +845,6 @@ function TagTreeRow<Row extends TagPickerRow>({
           />
         )}
       </Fill>
-      {showCount && !renaming ? (
-        <Text variant="count" tone="faint" className="rail:hidden">
-          {count ? String(count) : ""}
-        </Text>
-      ) : null}
-      {indicator === "check" && selected && !renaming ? <Check /> : null}
     </TreeRowChrome>
   );
 }
@@ -996,6 +995,10 @@ function SearchResultRow<Row extends TagPickerRow>({
       isOpen={false}
       selected={mark === "picked"}
       onSelect={() => onPick(tag.id)}
+      count={count ? count : undefined}
+      trailing={
+        indicator === "check" && mark === "picked" ? <Check /> : undefined
+      }
     >
       {indicator === "checkbox" ? <MarkBox mark={mark} /> : null}
       <TagMark tag={tag} tags={tags} flat={flatMarks} />
@@ -1004,12 +1007,6 @@ function SearchResultRow<Row extends TagPickerRow>({
           <PathLabel tagId={tag.id} tags={tags} highlight={highlight} />
         </Text>
       </Fill>
-      {count !== undefined ? (
-        <Text variant="count" tone="faint">
-          {count ? String(count) : ""}
-        </Text>
-      ) : null}
-      {indicator === "check" && mark === "picked" ? <Check /> : null}
     </TreeRowChrome>
   );
 }

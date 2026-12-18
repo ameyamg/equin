@@ -8,7 +8,7 @@ import {
   supervisorsPane,
   supervisorsSharedPane,
 } from "./panes";
-import { SupervisorsSidebarTrail } from "./components/sidebar-trail";
+import { useSupervisorsCount } from "./components/sidebar-count";
 import {
   AdhocActions,
   RoleActions,
@@ -40,7 +40,7 @@ export default {
       title: "Supervisors",
       icon: symbol("cell-tower"),
       opens: opensPane(supervisorsPane, {}),
-      trail: SupervisorsSidebarTrail,
+      useCount: useSupervisorsCount,
     }),
     ...supervisorsListActions,
     ...backlogActions,

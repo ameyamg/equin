@@ -20,13 +20,26 @@ The row's geometry (height, padding, icon size, icon gap, label weight) and the
 panel width are the `ui/tokens/sidebar-metrics` theme tokens; the icon wears
 `--sidebar-icon` at rest and the row's text colour on hover / when active.
 
-A row's `trail` that shows a count draws `<SidebarCount count={n}/>`, never
-its own `Text`/`Badge`: the theme owns every sidebar count's look — its type
-pick (`sidebarCountRole` / `Emphasis` / `Family`) and box
-(`sidebarCountHeight` / `sidebarCountPad`) in sidebar-metrics, its fill and
-number colour (`sidebarCount` / `sidebarCountForeground`) in sidebar-palette.
-Unset, it is the bare number in faint compact type (`<Text variant="count"
-tone="faint">`); a mock with count pills sets the box and fill.
+**A row's count is data, never a node.** A nav entry takes `useCount` (a
+`CountSource`: a hook answering a `ResourceResult<Counts>`), a pane section
+(`SidebarPaneSection`) takes the read itself, `count`, and a tree row
+(`TreeRowChrome`, the tag tree's rows) takes `count` (a `Counts`). There is
+no `trail` slot: the row draws the count itself, through
+[`nav-count`](plugins/nav-count/CLAUDE.md), so a theme's count settings reach
+every sidebar count and none can be an app's own component. `Counts` is a
+number, a `{ n, tone?, label? }`, or a list of them (an empty list draws
+nothing); a `tone` is `plain`, `attention` (the one count to look at — an
+inbox's) or `live` (a running count, led by the live dot). Loading draws
+nothing, a failed read a destructive `!` with the error as its title.
+
+The theme owns the look — sidebar-metrics: the type pick
+(`sidebarCountRole` / `Emphasis` / `Family`), box (`sidebarCountHeight` /
+`sidebarCountPad`) and, for an `attention` count, `sidebarCountAttentionRole` / `Emphasis` / `Height` / `Pad` / `Radius`; sidebar-palette: `sidebarCount` /
+`sidebarCountForeground` and `sidebarCountAttention` /
+`sidebarCountAttentionForeground`. Unset, every count is the bare number in
+faint compact type (`<Text variant="count" tone="faint">`), and an attention
+count is the same; a mock's amber Inbox pill beside plain numbers sets the
+attention fill, box and emphasis only.
 
 ## The icon rail: every sidebar has a narrow form
 
@@ -262,6 +275,15 @@ No contribution → nothing is drawn and no empty header is reserved. An app
 whose chrome bar is its own rather than `AppShellLayout`'s renders
 `<AppShellBrand form="icon"/>` at that bar's leading edge.
 
+Its look is the theme's, never app code: the header's mark sits in a tile —
+sidebar-metrics `sidebarBrandTileSize` / `sidebarBrandTileRadius` (defaults
+the control button's box), `sidebarBrandMarkSize` (the glyph), sidebar-palette
+`sidebarBrandTile` / `sidebarBrandTileForeground` (defaults `transparent` /
+`currentColor`: no tile) — and the name is the `sidebarBrandName*` pick
+(default the bold label). A mock's 28px amber tile with a dark glyph is
+`sidebarBrandTileSize: "28px"`, a radius, and the two colours. The mark itself
+is the app's (`Apps.App({ mark })`, else its icon).
+
 Every mounted `AppShellBrand` is recorded against its surface (the tab id from
 `surface-id`); `useBrandDrawnOn(surfaceId)` answers whether a surface shows the
 brand, so global chrome that stands in for it (the solo-mode floating launcher)
@@ -311,9 +333,10 @@ hands `AppShellLayout` a `bottomBarSlot` (`RenderSlot<AppShellBottomBarItem>`,
     - `primitives/css/ui-kit` ×19
     - `primitives/pane` ×5
     - `primitives/collapsible` ×3
-    - `primitives/css/text` ×3
+    - `primitives/app-shell/nav-count` ×2
     - `primitives/css/spacing` ×2
     - `primitives/css/status-dot` ×2
+    - `primitives/css/text` ×2
     - `primitives/slot-render` ×2
     - `ui/icons` ×2
     - `primitives/avatar.Avatar`
@@ -322,7 +345,6 @@ hands `AppShellLayout` a `bottomBarSlot` (`RenderSlot<AppShellBottomBarItem>`,
     - `primitives/css/clip.Clip`
     - `primitives/css/column.Column`
     - `primitives/css/fill.fillClasses`
-    - `primitives/css/inline.Inline`
     - `primitives/css/pin.Pin`
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/script-var.defineScriptVar`
@@ -348,7 +370,6 @@ hands `AppShellLayout` a `bottomBarSlot` (`RenderSlot<AppShellBottomBarItem>`,
     - `AppShellBrand`
     - `AppShellLayout`
     - `opensPane`
-    - `SidebarCount`
     - `SidebarItem`
     - `SidebarPaneSection`
     - `SidebarStatusMark`
@@ -357,12 +378,24 @@ hands `AppShellLayout` a `bottomBarSlot` (`RenderSlot<AppShellBottomBarItem>`,
     - `useRecordBrandDrawn`
     - `useSidebarDrawnOn`
 - Cross-plugin:
-  - Uses tokens: 21 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/sidebar-metrics` ×7
-    - `ui/tokens/density` ×6
-    - `ui/tokens/sidebar-palette` ×6
+  - Uses tokens:
     - `ui/tokens/color-palette --bottom-bar`
+    - `ui/tokens/density --bottom-bar-pad-x`
+    - `ui/tokens/density --bottom-bar-pad-y`
+    - `ui/tokens/density --bottom-bar-rule-bottom`
+    - `ui/tokens/density --bottom-bar-rule-top`
+    - `ui/tokens/density --space-2xs`
+    - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --spacing`
+    - `ui/tokens/sidebar-metrics --sidebar-brand-height`
+    - `ui/tokens/sidebar-metrics --sidebar-brand-pad`
+    - `ui/tokens/sidebar-metrics --sidebar-end-pad`
+    - `ui/tokens/sidebar-metrics --sidebar-icon-size`
+    - `ui/tokens/sidebar-metrics --sidebar-rail`
+    - `ui/tokens/sidebar-palette --sidebar`
+    - `ui/tokens/sidebar-palette --sidebar-accent`
+    - `ui/tokens/sidebar-palette --sidebar-foreground`
+    - `ui/tokens/sidebar-palette --sidebar-icon`
   - Imported by: 44 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×33
     - `tasks` ×4
@@ -372,5 +405,7 @@ hands `AppShellLayout` a `bottomBarSlot` (`RenderSlot<AppShellBottomBarItem>`,
     - `ui/sidebar-framing`
 - Core:
   - Exports (types): `SidebarFramingProps`
+- Sub-plugins:
+  - **`nav-count`** [exempt] — The one count a row draws at its end ("Inbox 12"), from data: NavCount draws Counts (a number, a Count — n, tone plain | attention | live, label — or a list), LiveNavCount a read of them (nothing…
 
 <!-- AUTOGENERATED:END -->

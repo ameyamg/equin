@@ -735,6 +735,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `AGENT_MANAGER_READY_ATTR`
               - `agentManagerApp`
           - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/density --pad-chip-x`
+              - `ui/tokens/density --pad-chip-y`
+              - `ui/tokens/shape --radius`
             - Imported by: 43 plugins — full list in [`plugins/apps/plugins/agent-manager/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/agent-manager/plugins/shell/REFERENCE.md)
               - `conversations` ×18
               - `tasks` ×10
@@ -9353,12 +9358,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `inbox-actions` "play" → `PlayInboxAction`
               - `inbox-actions` "file-artist" → `FileUnderArtistAction`
               - `inbox-actions` "file-tag" → `FileUnderTagAction`
-            - Uses: 31 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/inbox/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/inbox/REFERENCE.md)
+            - Uses: 33 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/inbox/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/inbox/REFERENCE.md)
               - `primitives/data-view` ×5
               - `apps/jukebox/library-core` ×4
+              - `network/live/live-state` ×4
               - `primitives/pane` ×4
               - `primitives/css/ui-kit` ×3
-              - `network/live/live-state` ×2
               - `apps/jukebox/library.usePlayScope`
               - `apps/jukebox/player.useJukeboxPlayer`
               - `apps/jukebox/shell.JukeboxShell`
@@ -9407,9 +9412,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `song-actions` "go-to-artist" → `GoToArtistAction`
               - `song-actions` "open-source" → `OpenSourceAction`
               - `song-actions` "info" → `SongInfoAction`
-            - Uses: 64 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
+            - Uses: 65 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
               - `primitives/data-view` ×12
-              - `network/live/live-state` ×6
+              - `network/live/live-state` ×7
               - `primitives/pane` ×5
               - `network/live` ×4
               - `primitives/tree` ×4
@@ -19829,7 +19834,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `FieldPresentation.Register` "collection:apps.installed-app"
           - `Fields.Identity` "app-icon"
           - `Hints.Hint` "app-launcher.switch-apps"
-        - Uses: 63 symbols — full list in [`plugins/apps-core/plugins/app-launcher/REFERENCE.md`](../plugins/apps-core/plugins/app-launcher/REFERENCE.md)
+        - Uses: 64 symbols — full list in [`plugins/apps-core/plugins/app-launcher/REFERENCE.md`](../plugins/apps-core/plugins/app-launcher/REFERENCE.md)
           - `apps-core` ×8
           - `apps-core/tabs` ×6
           - `apps-core/phone-actions` ×4
@@ -19851,6 +19856,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/action-presentation/action-form.useActionForm`
           - `primitives/action-presentation.PanelActionRow`
           - `primitives/avatar.useAvatarPresentation`
+          - `primitives/css/center.Center`
           - `primitives/css/line.Line`
           - `primitives/css/spacing.Stack`
           - `primitives/css/text.Text`
@@ -19896,8 +19902,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/sidebar-metrics --sidebar-brand-gap`
           - `ui/tokens/sidebar-metrics --sidebar-brand-mark-size`
           - `ui/tokens/sidebar-metrics --sidebar-brand-name-pad-x`
+          - `ui/tokens/sidebar-metrics --sidebar-brand-tile-radius`
+          - `ui/tokens/sidebar-metrics --sidebar-brand-tile-size`
           - `ui/tokens/sidebar-palette --sidebar-accent-foreground`
-          - `ui/tokens/type-scale --font-weight-bold`
+          - `ui/tokens/sidebar-palette --sidebar-brand-tile`
+          - `ui/tokens/sidebar-palette --sidebar-brand-tile-foreground`
         - Imported by:
           - `apps-core/app-category`
           - `apps/desktop/windows`
@@ -61942,9 +61951,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit` ×19
           - `primitives/pane` ×5
           - `primitives/collapsible` ×3
-          - `primitives/css/text` ×3
+          - `primitives/app-shell/nav-count` ×2
           - `primitives/css/spacing` ×2
           - `primitives/css/status-dot` ×2
+          - `primitives/css/text` ×2
           - `primitives/slot-render` ×2
           - `ui/icons` ×2
           - `primitives/avatar.Avatar`
@@ -61953,7 +61963,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/clip.Clip`
           - `primitives/css/column.Column`
           - `primitives/css/fill.fillClasses`
-          - `primitives/css/inline.Inline`
           - `primitives/css/pin.Pin`
           - `primitives/css/rigid.rigidClass`
           - `primitives/css/script-var.defineScriptVar`
@@ -61979,7 +61988,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `AppShellBrand`
           - `AppShellLayout`
           - `opensPane`
-          - `SidebarCount`
           - `SidebarItem`
           - `SidebarPaneSection`
           - `SidebarStatusMark`
@@ -61988,12 +61996,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useRecordBrandDrawn`
           - `useSidebarDrawnOn`
       - Cross-plugin:
-        - Uses tokens: 21 vars — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
-          - `ui/tokens/sidebar-metrics` ×7
-          - `ui/tokens/density` ×6
-          - `ui/tokens/sidebar-palette` ×6
+        - Uses tokens:
           - `ui/tokens/color-palette --bottom-bar`
+          - `ui/tokens/density --bottom-bar-pad-x`
+          - `ui/tokens/density --bottom-bar-pad-y`
+          - `ui/tokens/density --bottom-bar-rule-bottom`
+          - `ui/tokens/density --bottom-bar-rule-top`
+          - `ui/tokens/density --space-2xs`
+          - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
+          - `ui/tokens/sidebar-metrics --sidebar-brand-height`
+          - `ui/tokens/sidebar-metrics --sidebar-brand-pad`
+          - `ui/tokens/sidebar-metrics --sidebar-end-pad`
+          - `ui/tokens/sidebar-metrics --sidebar-icon-size`
+          - `ui/tokens/sidebar-metrics --sidebar-rail`
+          - `ui/tokens/sidebar-palette --sidebar`
+          - `ui/tokens/sidebar-palette --sidebar-accent`
+          - `ui/tokens/sidebar-palette --sidebar-foreground`
+          - `ui/tokens/sidebar-palette --sidebar-icon`
         - Imported by: 44 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
           - `apps` ×33
           - `tasks` ×4
@@ -62003,6 +62023,43 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/sidebar-framing`
       - Core:
         - Exports (types): `SidebarFramingProps`
+      - Plugins:
+        - **`nav-count`** — The one count a row draws at its end ("Inbox 12"), from data: NavCount draws Counts (a number, a Count — n, tone plain | attention | live, label — or a list), LiveNavCount a read of them (nothing while loading, a destructive ! when it failed), SourceNavCount a CountSource hook's read. Its type, box and colours are the theme's sidebar-metrics / sidebar-palette sidebarCount… tokens (the attention tone its own fill, ink, weight and box, defaulting to the plain count's), so an app hands a count over as data and never draws one out of the theme's reach. App-shell nav entries (useCount, a CountSource), pane section heads (count, a read) and tree rows (count) draw through it.
+          - Web:
+            - Uses:
+              - `primitives/css/center.Center`
+              - `primitives/css/inline.Inline`
+              - `primitives/css/status-dot.StatusDot`
+              - `primitives/css/text.Text`
+              - `primitives/css/ui-kit.cn`
+            - Exports (types): `CountSource`
+            - Exports (values):
+              - `LiveNavCount`
+              - `NavCount`
+              - `SourceNavCount`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/sidebar-metrics --sidebar-count-attention-height`
+              - `ui/tokens/sidebar-metrics --sidebar-count-attention-pad`
+              - `ui/tokens/sidebar-metrics --sidebar-count-attention-radius`
+              - `ui/tokens/sidebar-metrics --sidebar-count-height`
+              - `ui/tokens/sidebar-metrics --sidebar-count-pad`
+              - `ui/tokens/sidebar-metrics --sidebar-count-radius`
+              - `ui/tokens/sidebar-palette --sidebar-count`
+              - `ui/tokens/sidebar-palette --sidebar-count-attention`
+              - `ui/tokens/sidebar-palette --sidebar-count-attention-foreground`
+              - `ui/tokens/sidebar-palette --sidebar-count-foreground`
+            - Imported by:
+              - `primitives/app-shell`
+              - `primitives/tree`
+          - Exemptions:
+            - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/source-nav-count.tsx` (sanctioned)
+          - Core:
+            - Exports (types):
+              - `Count`
+              - `Counts`
+              - `CountTone`
+            - Exports (values): `COUNT_TONES`
     - **`avatar`** — Reusable circular avatar (icon + color) with an optional status-dot overlay and a chooser popover.
       - Web:
         - Uses:
@@ -62595,13 +62652,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CenterProps`
             - Exports (values): `Center`
           - Cross-plugin:
-            - Imported by: 166 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
+            - Imported by: 168 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
               - `apps` ×59
-              - `primitives` ×33
+              - `primitives` ×34
               - `page` ×18
               - `conversations` ×13
+              - `apps-core` ×6
               - `debug` ×6
-              - `apps-core` ×5
               - `ui` ×5
               - `fields` ×3
               - `plugin-meta` ×3
@@ -63854,12 +63911,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --status-dot-sm`
               - `ui/tokens/density --status-dot-xs`
               - `ui/tokens/shape --spacing`
-            - Imported by: 59 plugins — full list in [`plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md)
+            - Imported by: 60 plugins — full list in [`plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md)
               - `apps` ×14
               - `conversations` ×12
               - `debug` ×10
+              - `primitives` ×5
               - `tasks` ×5
-              - `primitives` ×4
               - `shell` ×3
               - `active-data` ×2
               - `build` ×2
@@ -64135,10 +64192,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×52
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 509 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 510 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×147
               - `conversations` ×91
-              - `primitives` ×53
+              - `primitives` ×54
               - `debug` ×40
               - `page` ×26
               - `tasks` ×23
@@ -64489,24 +64546,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 474 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 484 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×123
               - `ui/tokens/density` ×108
               - `ui/tokens/color-palette` ×78
               - `ui/tokens/type-scale` ×56
-              - `ui/tokens/sidebar-metrics` ×19
+              - `ui/tokens/sidebar-metrics` ×25
               - `ui/tokens/shape` ×18
+              - `ui/tokens/sidebar-palette` ×18
               - `ui/tokens/overlay` ×17
-              - `ui/tokens/sidebar-palette` ×14
               - `ui/tokens/shadow` ×13
               - `ui/tokens/categorical` ×11
               - `ui/tokens/material` ×7
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 542 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Imported by: 543 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `apps` ×149
-              - `primitives` ×121
+              - `primitives` ×122
               - `conversations` ×55
               - `page` ×27
               - `debug` ×26
@@ -72400,13 +72457,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Web:
         - Slots: `Tree.Disclosure`
         - Slot contributors: `Tree.Disclosure` ← `ui.tree-disclosure`
-        - Uses: 38 symbols — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
+        - Uses: 39 symbols — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
           - `primitives/css/ui-kit` ×7
           - `primitives/dom/focus-group` ×5
           - `primitives/latest-ref` ×5
           - `primitives/css/spacing` ×2
           - `primitives/link-gesture` ×2
           - `primitives/row-actions` ×2
+          - `primitives/app-shell/nav-count.NavCount`
           - `primitives/collapsible.CollapsibleChevron`
           - `primitives/css/center.Center`
           - `primitives/css/coords.Placed`
@@ -78242,12 +78300,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `sources` "Decisions" → `DecisionsSource`
               - `IdKinds.Presenter` "dec"
               - `InlineChip.Tag` "dec" → `GenericIdChip`
-            - Uses: 51 symbols — full list in [`plugins/tasks/plugins/decisions/plugins/inbox/REFERENCE.md`](../plugins/tasks/plugins/decisions/plugins/inbox/REFERENCE.md)
+            - Uses: 52 symbols — full list in [`plugins/tasks/plugins/decisions/plugins/inbox/REFERENCE.md`](../plugins/tasks/plugins/decisions/plugins/inbox/REFERENCE.md)
               - `tasks/decisions` ×9
               - `primitives/pane` ×7
               - `primitives/data-view` ×6
               - `network/live` ×5
-              - `network/live/live-state` ×3
+              - `network/live/live-state` ×4
               - `active-data/id-chip` ×2
               - `primitives/css/spacing` ×2
               - `primitives/css/ui-kit` ×2
@@ -82543,8 +82601,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `colorPaletteGroup`
               - `DEFAULT_DARK_PRIMARY_TEXT`
           - Cross-plugin:
-            - Tokens used by: 621 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×153
+            - Tokens used by: 622 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×154
               - `conversations` ×97
               - `primitives` ×92
               - `debug` ×45
@@ -82701,8 +82759,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 385 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×90
+            - Tokens used by: 386 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×91
               - `primitives` ×76
               - `conversations` ×51
               - `ui` ×30
@@ -83179,13 +83237,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 449 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
-              - `apps` ×96
+            - Tokens used by: 451 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+              - `apps` ×97
               - `conversations` ×96
               - `primitives` ×65
               - `page` ×36
               - `debug` ×28
-              - `ui` ×26
+              - `ui` ×27
               - `tasks` ×16
               - `fields` ×14
               - `plugin-meta` ×8
@@ -83256,6 +83314,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/theme-engine/token-var-name.tokenVarName`
             - Exports (types): `SidebarMetricsTokenValues`
             - Exports (values):
+              - `SIDEBAR_BRAND_NAME_PICK`
+              - `SIDEBAR_COUNT_ATTENTION_PICK`
               - `SIDEBAR_COUNT_PICK`
               - `SIDEBAR_HEADING_PICKS`
               - `sidebarMetricsGroup`
@@ -83263,9 +83323,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/density --chrome-bar-h`
               - `ui/tokens/density --chrome-pad-x`
+              - `ui/tokens/density --control-height-md`
               - `ui/tokens/density --control-pad-md`
               - `ui/tokens/density --space-2xs`
               - `ui/tokens/density --space-sm`
+              - `ui/tokens/shape --radius-control`
             - Tokens used by:
               - `apps-core/app-launcher`
               - `apps/file-explorer/places`
@@ -83275,6 +83337,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-ui/item`
               - `conversations/runtime-sdk`
               - `primitives/app-shell`
+              - `primitives/app-shell/nav-count`
               - `primitives/css/row`
               - `primitives/css/ui-kit`
               - `primitives/data-view/view-core`
@@ -83282,12 +83345,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/sidebar-framing/flush`
               - `ui/sidebar-framing/inset`
             - Imported by:
+              - `apps-core/app-launcher`
               - `apps/agent-manager/shell`
               - `apps/file-explorer/shell`
               - `apps/mail/shell`
               - `apps/pages/content-search`
               - `apps/pages/shell`
               - `primitives/app-shell`
+              - `primitives/app-shell/nav-count`
               - `reorder/node-types/header`
               - `ui/tokens/sidebar-metrics/customizer`
           - Plugins:
@@ -83323,6 +83388,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/threads`
               - `conversations/conversations-view/data-view`
               - `primitives/app-shell`
+              - `primitives/app-shell/nav-count`
               - `primitives/css/theme-boundary`
               - `primitives/css/ui-kit`
               - `reorder/node-types/header`
@@ -83440,7 +83506,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `TypeScaleTokenValues`
             - Exports (values): `typeScaleGroup`
           - Cross-plugin:
-            - Tokens used by: 261 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
+            - Tokens used by: 260 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
               - `apps` ×76
               - `conversations` ×41
               - `primitives` ×40
@@ -83461,7 +83527,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `code-explorer` ×2
               - `infra` ×2
               - `search` ×2
-              - `apps-core/app-launcher`
               - `backup/runs-arm`
               - `framework/web-core`
               - `integrations/youtube`

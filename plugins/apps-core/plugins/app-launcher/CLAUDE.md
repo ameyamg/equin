@@ -115,7 +115,7 @@ never draw their own header (the shell places it; see
     - `FieldPresentation.Register` "collection:apps.installed-app"
     - `Fields.Identity` "app-icon"
     - `Hints.Hint` "app-launcher.switch-apps"
-  - Uses: 63 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 64 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps-core` ×8
     - `apps-core/tabs` ×6
     - `apps-core/phone-actions` ×4
@@ -137,6 +137,7 @@ never draw their own header (the shell places it; see
     - `primitives/action-presentation/action-form.useActionForm`
     - `primitives/action-presentation.PanelActionRow`
     - `primitives/avatar.useAvatarPresentation`
+    - `primitives/css/center.Center`
     - `primitives/css/line.Line`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
@@ -182,8 +183,11 @@ never draw their own header (the shell places it; see
     - `ui/tokens/sidebar-metrics --sidebar-brand-gap`
     - `ui/tokens/sidebar-metrics --sidebar-brand-mark-size`
     - `ui/tokens/sidebar-metrics --sidebar-brand-name-pad-x`
+    - `ui/tokens/sidebar-metrics --sidebar-brand-tile-radius`
+    - `ui/tokens/sidebar-metrics --sidebar-brand-tile-size`
     - `ui/tokens/sidebar-palette --sidebar-accent-foreground`
-    - `ui/tokens/type-scale --font-weight-bold`
+    - `ui/tokens/sidebar-palette --sidebar-brand-tile`
+    - `ui/tokens/sidebar-palette --sidebar-brand-tile-foreground`
   - Imported by:
     - `apps-core/app-category`
     - `apps/desktop/windows`

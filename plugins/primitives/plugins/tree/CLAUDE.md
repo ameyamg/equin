@@ -360,13 +360,14 @@ the row as drawn, a search's forced-open rows included.
 - Web:
   - Slots: `Tree.Disclosure`
   - Slot contributors: `Tree.Disclosure` ← `ui.tree-disclosure`
-  - Uses: 38 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×7
     - `primitives/dom/focus-group` ×5
     - `primitives/latest-ref` ×5
     - `primitives/css/spacing` ×2
     - `primitives/link-gesture` ×2
     - `primitives/row-actions` ×2
+    - `primitives/app-shell/nav-count.NavCount`
     - `primitives/collapsible.CollapsibleChevron`
     - `primitives/css/center.Center`
     - `primitives/css/coords.Placed`

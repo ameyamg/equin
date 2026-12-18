@@ -1,35 +1,26 @@
-import type { ReactElement } from "react";
 import { useLive } from "@plugins/network/plugins/live/web";
-import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
-import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import {
+  mapResource,
+  type ResourceResult,
+} from "@plugins/network/plugins/live/plugins/live-state/web";
+import type { Counts } from "@plugins/primitives/plugins/app-shell/plugins/nav-count/core";
 import { decisionsList } from "@plugins/tasks/plugins/decisions/core";
 import { INBOX_TABS } from "./decisions-view";
 
 /**
- * The Decisions entry's trailing count: how many decisions wait on the user
- * (the Inbox tab's: Needs you and FYI) — one grouping of the derived `tab`, the only attention signal (no bell).
- * Nothing while unknown or zero; a failed read says so instead of a count.
+ * The Decisions entry's count: how many decisions wait on the user (the
+ * Inbox tab's: Needs you and FYI) — one grouping of the derived `tab`, the
+ * only attention signal (no bell). Nothing at zero; the shell draws a failed
+ * read as a `!` and nothing while it loads.
  */
-export function NeedsYouCount(): ReactElement | null {
+export function useNeedsYouCount(): ResourceResult<Counts> {
   const groups = useLive(decisionsList, { groupBy: "tab" });
-  return foldResource(groups, {
-    loading: () => null,
-    error: (error) => (
-      <Text variant="count" tone="destructive" title={error.message}>
-        !
-      </Text>
-    ),
-    ready: (data) => {
-      const tabs: readonly string[] = INBOX_TABS;
-      const n = data.reduce(
-        (sum, g) => (tabs.includes(g.value as string) ? sum + g.count : sum),
-        0,
-      );
-      return n === 0 ? null : (
-        <Text variant="count" tone="muted">
-          {n}
-        </Text>
-      );
-    },
+  return mapResource(groups, (data) => {
+    const tabs: readonly string[] = INBOX_TABS;
+    const n = data.reduce(
+      (sum, g) => (tabs.includes(g.value as string) ? sum + g.count : sum),
+      0,
+    );
+    return n === 0 ? [] : n;
   });
 }

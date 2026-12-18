@@ -6,9 +6,11 @@ import {
   useOpenPane,
 } from "@plugins/primitives/plugins/pane/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
-import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import type { CountSource } from "@plugins/primitives/plugins/app-shell/plugins/nav-count/web";
+import type { Counts } from "@plugins/primitives/plugins/app-shell/plugins/nav-count/core";
 import { useLive } from "@plugins/network/plugins/live/web";
 import {
+  combineResources,
   foldResource,
   mapResource,
   ResourceView,
@@ -145,27 +147,19 @@ function SavedViewSongs({
   );
 }
 
-/** A sidebar entry's trail: how many songs the view holds, once counted. */
-export function savedViewCount(viewId: SavedViewId) {
-  return function SavedViewCount(): ReactNode {
+/** A sidebar entry's count: how many songs the view holds, once counted. */
+export function savedViewCount(viewId: SavedViewId): CountSource {
+  return function useSavedViewCount(): ResourceResult<Counts> {
     const filters = useSavedViewFilters();
-    return foldResource(filters, {
-      loading: () => null,
-      error: () => null,
-      ready: (f) => <ViewCount where={f[viewId]} />,
-    });
+    const where = filters.status === "ready" ? filters.data[viewId] : null;
+    const count = useLive(
+      where === null ? null : jukeboxSongs,
+      where === null ? null : { count: true, where },
+    );
+    // Both reads at once: the count is only asked once the filters are known.
+    return mapResource(
+      combineResources({ filters, count }),
+      (both): Counts => both.count,
+    );
   };
-}
-
-function ViewCount({ where }: { where: SongsWhere }): ReactNode {
-  const count = useLive(jukeboxSongs, { count: true, where });
-  return foldResource(count, {
-    loading: () => null,
-    error: () => null,
-    ready: (n) => (
-      <Text variant="count" tone="faint">
-        {n.toLocaleString()}
-      </Text>
-    ),
-  });
 }

@@ -8,7 +8,8 @@ import {
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
 import { fillClasses } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
-import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
+import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
+import { SourceNavCount } from "@plugins/primitives/plugins/app-shell/plugins/nav-count/web";
 import {
   useOpenPane,
   usePaneMatch,
@@ -105,12 +106,12 @@ function SidebarNavRow({
   icon,
   title,
   badge: Badge,
-  trail: Trail,
+  useCount,
   isActive,
   onClick,
   onAuxClick,
   onMouseDown,
-}: Pick<AppShellSidebarNav, "icon" | "title" | "badge" | "trail"> &
+}: Pick<AppShellSidebarNav, "icon" | "title" | "badge" | "useCount"> &
   // The row's click gesture: a plain `onClick`, or a pane link's click /
   // aux-click / mousedown trio (see primitives/link-gesture).
   Pick<
@@ -139,12 +140,14 @@ function SidebarNavRow({
           ) : (
             <Icon icon={icon} active={isActive} className={iconClass} />
           )}
-          {Trail ? (
+          {useCount ? (
             <>
               <span className={`${fillClasses("x")} truncate`}>{title}</span>
-              <Inline gap="xs" className={rigidClass()}>
-                <Trail />
-              </Inline>
+              {/* Centred on the row's line, as the count sat in the row's own
+                  centred flex before it was data. */}
+              <Center as="span" className={rigidClass()}>
+                <SourceNavCount useCount={useCount} />
+              </Center>
             </>
           ) : (
             <span>{title}</span>

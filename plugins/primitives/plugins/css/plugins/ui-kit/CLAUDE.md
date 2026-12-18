@@ -960,24 +960,24 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `useSingleLine`
     - `WithTooltip`
 - Cross-plugin:
-  - Uses tokens: 474 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 484 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/data-view` ×123
     - `ui/tokens/density` ×108
     - `ui/tokens/color-palette` ×78
     - `ui/tokens/type-scale` ×56
-    - `ui/tokens/sidebar-metrics` ×19
+    - `ui/tokens/sidebar-metrics` ×25
     - `ui/tokens/shape` ×18
+    - `ui/tokens/sidebar-palette` ×18
     - `ui/tokens/overlay` ×17
-    - `ui/tokens/sidebar-palette` ×14
     - `ui/tokens/shadow` ×13
     - `ui/tokens/categorical` ×11
     - `ui/tokens/material` ×7
     - `ui/tokens/chart` ×5
     - `ui/tokens/font-family` ×4
     - `ui/tokens/scrollbar --scrollbar-color`
-  - Imported by: 542 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 543 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×149
-    - `primitives` ×121
+    - `primitives` ×122
     - `conversations` ×55
     - `page` ×27
     - `debug` ×26

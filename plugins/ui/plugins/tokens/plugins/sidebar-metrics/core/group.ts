@@ -127,8 +127,9 @@ export const sidebarMetricsGroup = defineTokenGroup("sidebar-metrics", {
     label: "Sidebar heading family",
     values: PICK_FAMILIES,
   },
-  // A nav row's count (app-shell `SidebarCount`, the number a row's `trail`
-  // draws: "Inbox 12"): its type, picked as the heads' is (a rung, a shared
+  // A count (app-shell nav-count: the count a nav entry's `useCount`, a pane
+  // section head's `count` read or a tree row's `count` hands the shell as
+  // data, "Inbox 12"): its type, picked as the heads' is (a rung, a shared
   // weight, a family — never a size), and its box. The rung defaults to
   // `initial` (UNSET: `caption`) and the weight to `control` (the control
   // role's weight token): the compact control type `<Text variant="count">`
@@ -152,13 +153,82 @@ export const sidebarMetricsGroup = defineTokenGroup("sidebar-metrics", {
   },
   sidebarCountHeight: { default: "auto", label: "Sidebar count height" },
   sidebarCountPad: { default: "0px", label: "Sidebar count padding" },
+  // Its corners: a pill by default (with no fill — the default — they draw
+  // nothing).
+  sidebarCountRadius: { default: "9999px", label: "Sidebar count corners" },
+  // A count with the `attention` tone (one that asks for action: an inbox
+  // waiting to be filed): its weight and box, its colours sidebar-palette's
+  // `sidebarCountAttention…`. Its family is the plain count's. Defaults =
+  // the plain count's look (the same rung, weight, height, padding and
+  // corners), so marking a count `attention` changes nothing until a theme
+  // sets these: a mock with one amber pill among plain numbers is
+  // `2xs`, `semibold`, `15px`, `1px 7px` plus the attention fill and ink; a chip
+  // (the agent manager's waiting backlog) is the `tag` rung, `role`, the
+  // chip padding and `calc(var(--radius) * 0.8)`.
+  sidebarCountAttentionRole: {
+    default: "initial",
+    label: "Sidebar attention count type role",
+    values: PICK_RUNGS,
+  },
+  sidebarCountAttentionEmphasis: {
+    default: "control",
+    label: "Sidebar attention count emphasis",
+    values: PICK_EMPHASES,
+  },
+  sidebarCountAttentionHeight: {
+    default: "var(--sidebar-count-height)",
+    label: "Sidebar attention count height",
+  },
+  sidebarCountAttentionPad: {
+    default: "var(--sidebar-count-pad)",
+    label: "Sidebar attention count padding",
+  },
+  sidebarCountAttentionRadius: {
+    default: "var(--sidebar-count-radius)",
+    label: "Sidebar attention count corners",
+  },
   // The brand heading the sidebar (`AppShell.Brand`'s header form): the
   // launcher mark's size, the gap after the launcher, and the app name
   // button's inline padding. Defaults = the 24px mark, `2xs` gap and `md`
   // control padding it always had; a theme that wants the name tight to a
   // smaller mark (a 16px glyph, 8px to its name) sets them.
   sidebarBrandMarkSize: { default: "1.5rem", label: "Sidebar brand mark size" },
+  // The launcher's own box in the brand header — the TILE the mark sits on:
+  // its size and corners (its fill and ink are sidebar-palette's
+  // `sidebarBrandTile` / `sidebarBrandTileForeground`). Defaults = the
+  // `md` icon button it always was (`--control-height-md` square, the
+  // control's corners, no fill), so a theme that sets nothing keeps a ghost
+  // button. A mock's 28px accent tile with 8px corners and a 16px glyph is
+  // `sidebarBrandTileSize: "28px"`, `sidebarBrandTileRadius: "8px"`,
+  // `sidebarBrandMarkSize: "16px"` plus the tile's fill and ink.
+  sidebarBrandTileSize: {
+    default: "var(--control-height-md)",
+    label: "Sidebar brand tile size",
+  },
+  sidebarBrandTileRadius: {
+    default: "var(--radius-control)",
+    label: "Sidebar brand tile corners",
+  },
   sidebarBrandGap: { default: "var(--space-2xs)", label: "Sidebar brand gap" },
+  // The app name beside the launcher: its type, picked (a rung, a weight, a
+  // family — never a size). Defaults = the `label` rung, bold, the role's
+  // family: the name it always drew. A mock's 16px/700 name is `body` (or
+  // whichever rung is 16px in the theme) + `bold`.
+  sidebarBrandNameRole: {
+    default: "initial",
+    label: "Sidebar brand name type role",
+    values: PICK_RUNGS,
+  },
+  sidebarBrandNameEmphasis: {
+    default: "bold",
+    label: "Sidebar brand name emphasis",
+    values: PICK_EMPHASES,
+  },
+  sidebarBrandNameFamily: {
+    default: "role",
+    label: "Sidebar brand name family",
+    values: PICK_FAMILIES,
+  },
   sidebarBrandNamePadX: {
     default: "var(--control-pad-md)",
     label: "Sidebar brand name padding X",
@@ -208,7 +278,7 @@ export const SIDEBAR_HEADING_PICKS = {
 
 /**
  * A nav row's count's type pick (`sidebarCountRole` / `Emphasis` / `Family`),
- * for `<Text pick step="base">` in app-shell's `SidebarCount`. Unset, it
+ * for `<Text pick step="base">` in app-shell's nav-count. Unset, it
  * draws `caption` at the control weight (the emphasis token's default,
  * `control`) — `<Text variant="count">`'s look, which never steps down.
  */
@@ -217,4 +287,27 @@ export const SIDEBAR_COUNT_PICK = {
   emphasis: tokenVarName("sidebarCountEmphasis"),
   family: tokenVarName("sidebarCountFamily"),
   fallback: "caption",
+} as const satisfies RolePart;
+
+/**
+ * An `attention` count's type pick: the plain count's family, its own rung
+ * and weight (`sidebarCountAttentionRole` / `Emphasis`, unset = the plain
+ * count's defaults: `caption` at `control`).
+ */
+export const SIDEBAR_COUNT_ATTENTION_PICK = {
+  ...SIDEBAR_COUNT_PICK,
+  role: tokenVarName("sidebarCountAttentionRole"),
+  emphasis: tokenVarName("sidebarCountAttentionEmphasis"),
+} as const satisfies RolePart;
+
+/**
+ * The brand name's type pick (`sidebarBrandNameRole` / `Emphasis` /
+ * `Family`), for app-launcher's header form. Unset, it draws the `label`
+ * rung, bold.
+ */
+export const SIDEBAR_BRAND_NAME_PICK = {
+  role: tokenVarName("sidebarBrandNameRole"),
+  emphasis: tokenVarName("sidebarBrandNameEmphasis"),
+  family: tokenVarName("sidebarBrandNameFamily"),
+  fallback: "label",
 } as const satisfies RolePart;

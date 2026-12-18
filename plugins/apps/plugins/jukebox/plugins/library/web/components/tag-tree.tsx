@@ -18,9 +18,10 @@ import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import {
-  foldResource,
+  mapResource,
   matchResource,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
+import type { Counts } from "@plugins/primitives/plugins/app-shell/plugins/nav-count/core";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { youtubeThumbnailUrl } from "@plugins/integrations/plugins/youtube/core";
@@ -55,8 +56,9 @@ const fewerIcon = symbol("expand-less");
  */
 export function TagTreeRegion(): ReactNode {
   const reads = useLibraryReads();
+  const tagCount = mapResource(useJukeboxTags(), (data): Counts => data.length);
   return (
-    <SidebarPaneSection icon={tagIcon} title="Tags" labelExtra={TagCount}>
+    <SidebarPaneSection icon={tagIcon} title="Tags" count={tagCount}>
       <Scroll fill>
         {matchResource(reads, {
           loading: () => <Loading variant="rows" count={6} />,
@@ -67,20 +69,6 @@ export function TagTreeRegion(): ReactNode {
       </Scroll>
     </SidebarPaneSection>
   );
-}
-
-/** The heading's count: how many tags the tree holds, once read. */
-function TagCount(): ReactNode {
-  const tags = useJukeboxTags();
-  return foldResource(tags, {
-    loading: () => null,
-    error: () => null,
-    ready: (data) => (
-      <Text variant="count" tone="faint">
-        {String(data.length)}
-      </Text>
-    ),
-  });
 }
 
 type TreeLine =
@@ -396,23 +384,26 @@ function TreeLineRow({
               className="size-tree-icon text-muted-foreground"
             />
           }
+          count={node.songs}
           actions={<PlayTagActions tagId={node.tag.id} name={node.tag.name} />}
         >
           <Fill as={Line} className="rail:sr-only">
             <Text className="truncate">{node.tag.name}</Text>
           </Fill>
-          <Count n={node.songs} />
         </TreeRowChrome>
       );
     case "artist":
       return (
-        <TreeRowChrome {...chrome} icon={<ArtistAvatar cover={node.cover} />}>
+        <TreeRowChrome
+          {...chrome}
+          icon={<ArtistAvatar cover={node.cover} />}
+          count={node.songs}
+        >
           <Fill as={Line} className="rail:sr-only">
             <Text tone="muted" className="truncate">
               {node.artist.name}
             </Text>
           </Fill>
-          <Count n={node.songs} />
         </TreeRowChrome>
       );
     case "more":
@@ -439,14 +430,6 @@ function TreeLineRow({
         </TreeRowChrome>
       );
   }
-}
-
-function Count({ n }: { n: number }): ReactNode {
-  return (
-    <Text variant="count" tone="faint" className="rail:hidden">
-      {String(n)}
-    </Text>
-  );
 }
 
 function ArtistAvatar({ cover }: { cover: string | null }): ReactNode {

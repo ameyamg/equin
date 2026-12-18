@@ -45,7 +45,7 @@ export default {
         title: SAVED_VIEWS[viewId].short,
         icon: SAVED_VIEWS[viewId].icon,
         opens: opensPane(savedViewPane, { viewId }),
-        trail: savedViewCount(viewId),
+        useCount: savedViewCount(viewId),
       }),
     ),
     JukeboxShell.Sidebar({

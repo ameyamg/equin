@@ -11,7 +11,7 @@ import {
   PlayInboxAction,
   useInboxSongPlaying,
 } from "./components/inbox-pane";
-import { InboxCount } from "./components/inbox-count";
+import { useInboxCount } from "./components/inbox-count";
 
 export default {
   description:
@@ -23,7 +23,7 @@ export default {
       title: "Inbox",
       icon: symbol("inbox"),
       opens: opensPane(inboxPane, {}),
-      trail: InboxCount,
+      useCount: useInboxCount,
     }),
     InboxActions({
       id: "play",

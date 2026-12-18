@@ -34,6 +34,7 @@ import {
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
+import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import {
   DataView,
   defineDataView,
@@ -177,6 +178,10 @@ function LauncherMark({
   return <AppIconView icon={app.icon} className={className} />;
 }
 
+/** The mark's spring on hover / open / press. */
+const MARK_MOTION =
+  "transition-transform duration-200 ease-[cubic-bezier(.34,1.56,.64,1)] motion-safe:group-hover/button:scale-110 motion-safe:group-aria-expanded/button:scale-110 motion-safe:group-active/button:scale-95";
+
 /**
  * The launcher: the current app's mark as an icon button. A click goes to the
  * deployed composition's home app (`useHomeApp` — declared by the composition's
@@ -245,7 +250,16 @@ export function AppLauncher({
             // In an app sidebar's icon rail the launcher is the brand's
             // glyph: a rail cell.
             {...railCellProps}
-            className="aria-expanded:bg-hover-fill"
+            // In the sidebar header the button is the brand TILE: its size
+            // and corners are sidebar-metrics' `sidebarBrandTileSize` /
+            // `Radius` (defaults: this `md` icon button's own), so a theme
+            // sets a mock's 28px tile; its fill and ink are the tile span's
+            // below.
+            className={cn(
+              "aria-expanded:bg-hover-fill",
+              form === "header" &&
+                "sidebar-brand-tile rounded-sidebar-brand-tile",
+            )}
             // The icon form's mark (density `chromeBrandMarkSize`) is larger
             // than the `sm` icon a pane header's lead hang assumes: marked so,
             // the hang widens this box by as much there (ui-kit's
@@ -253,15 +267,27 @@ export function AppLauncher({
             // pane edge. Nowhere else does the mark change the box.
             data-lead-mark={form === "icon" ? "" : undefined}
           >
-            <LauncherMark
-              app={active}
-              className={cn(
-                form === "header"
-                  ? "size-sidebar-brand-mark"
-                  : "size-chrome-brand-mark",
-                "transition-transform duration-200 ease-[cubic-bezier(.34,1.56,.64,1)] motion-safe:group-hover/button:scale-110 motion-safe:group-aria-expanded/button:scale-110 motion-safe:group-active/button:scale-95",
-              )}
-            />
+            {form === "header" ? (
+              // The tile's paint: sidebar-palette `sidebarBrandTile` (fill,
+              // default none) and `sidebarBrandTileForeground` (the mark's
+              // ink, default `currentColor` — the button's own, so its hover
+              // ink still shows). It fills the button, so the button's hover
+              // fill shows only where the tile has none.
+              <Center
+                as="span"
+                className="size-full rounded-sidebar-brand-tile bg-sidebar-brand-tile text-sidebar-brand-tile-foreground"
+              >
+                <LauncherMark
+                  app={active}
+                  className={cn("size-sidebar-brand-mark", MARK_MOTION)}
+                />
+              </Center>
+            ) : (
+              <LauncherMark
+                app={active}
+                className={cn("size-chrome-brand-mark", MARK_MOTION)}
+              />
+            )}
           </Button>
         }
         content={({ close }) => (

@@ -12,6 +12,9 @@ import {
   rolePickClass,
   rolePickScope,
 } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { LiveNavCount } from "@plugins/primitives/plugins/app-shell/plugins/nav-count/web";
+import type { Counts } from "@plugins/primitives/plugins/app-shell/plugins/nav-count/core";
+import type { ResourceResult } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { SIDEBAR_HEADING_PICKS } from "@plugins/ui/plugins/tokens/plugins/sidebar-metrics/core";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import {
@@ -21,8 +24,9 @@ import {
 } from "@plugins/primitives/plugins/collapsible/web";
 
 /**
- * A collapsible sidebar section: its heading (icon, title, an optional extra
- * such as a "+", the fold chevron) over its rows. In the icon rail (`rail:`)
+ * A collapsible sidebar section: its heading (icon, title, its count — as
+ * data, `count`, drawn by nav-count in the theme's count look — an
+ * optional extra such as a "+", the fold chevron) over its rows. In the icon rail (`rail:`)
  * the heading is a hairline — the rail lists places to go, its rows draw
  * their glyph alone, and the heading's words, "+" and fold are the peek's.
  * The fold is the same in both forms: a section folded in the full sidebar
@@ -31,12 +35,16 @@ import {
 export function SidebarPaneSection({
   icon,
   title,
+  count,
   labelExtra: LabelExtra,
   defaultOpen = true,
   children,
 }: {
   icon: IconRef;
   title: string;
+  /** The section's count ("Tags 9"), as a read: drawn after the title. */
+  count?: ResourceResult<Counts>;
+  /** An action beside the title (a "+"), never a count: that is `count`. */
   labelExtra?: ComponentType;
   defaultOpen?: boolean;
   children: ReactNode;
@@ -73,6 +81,7 @@ export function SidebarPaneSection({
         >
           <Icon icon={icon} className="size-4" />
           {title}
+          {count && <LiveNavCount read={count} />}
           {LabelExtra && <LabelExtra />}
           <CollapsibleChevron open={open} className="ml-auto size-4" />
         </SidebarGroupLabel>

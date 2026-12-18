@@ -4,7 +4,8 @@ import { appExhibit } from "@plugins/plugin-meta/plugins/exhibits/core";
 export default [
   appExhibit({
     id: "app-shell/sidebar-count",
-    label: "Sidebar nav row count (default, and a theme's count pill)",
+    label:
+      "Row counts (nav-count): plain, attention and live, at the defaults and under a theme with an attention pill",
     widths: [240],
     load: () => import("./internal/sidebar-count"),
   }),

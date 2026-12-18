@@ -183,6 +183,7 @@ export const staticHosts: Record<string, StaticHost> = {
       "primitives/plugins/adaptive-bar",
       "primitives/plugins/announce",
       "primitives/plugins/app-shell",
+      "primitives/plugins/app-shell/plugins/nav-count",
       "primitives/plugins/avatar",
       "primitives/plugins/bar",
       "primitives/plugins/collapsible",

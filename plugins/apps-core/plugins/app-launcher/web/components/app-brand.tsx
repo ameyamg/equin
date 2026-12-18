@@ -5,6 +5,7 @@ import { linkProps } from "@plugins/primitives/plugins/link-gesture/web";
 import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { SIDEBAR_BRAND_NAME_PICK } from "@plugins/ui/plugins/tokens/plugins/sidebar-metrics/core";
 import { fillClasses } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import type { AppShellBrandForm } from "@plugins/primitives/plugins/app-shell/web";
 import { useIsPhone } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
@@ -51,11 +52,13 @@ export function AppBrand({ form }: { form: AppShellBrandForm }) {
         {active.brandName ? (
           <active.brandName />
         ) : (
-          // The label rung, bold and tight, in the sidebar's emphasised text:
-          // a brand in the sidebar chrome, not a heading of the page.
+          // The theme's brand-name pick (sidebar-metrics `sidebarBrandName…`;
+          // unset, the label rung, bold), tight, in the sidebar's emphasised
+          // text: a brand in the sidebar chrome, not a heading of the page.
           <Text
-            variant="label"
-            className="font-bold tracking-tight text-sidebar-accent-foreground"
+            pick={SIDEBAR_BRAND_NAME_PICK}
+            step="base"
+            className="tracking-tight text-sidebar-accent-foreground"
           >
             {active.app.name}
           </Text>

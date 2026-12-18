@@ -6922,6 +6922,10 @@
       "name": "@equin/plugin-primitives-app-shell",
       "version": "0.0.1",
     },
+    "plugins/primitives/plugins/app-shell/plugins/nav-count": {
+      "name": "@equin/plugin-primitives-app-shell-nav-count",
+      "version": "0.0.1",
+    },
     "plugins/primitives/plugins/avatar": {
       "name": "@equin/plugin-primitives-avatar",
       "version": "0.0.1",
@@ -12577,6 +12581,8 @@
     "@equin/plugin-primitives-announce": ["@equin/plugin-primitives-announce@workspace:plugins/primitives/plugins/announce"],
 
     "@equin/plugin-primitives-app-shell": ["@equin/plugin-primitives-app-shell@workspace:plugins/primitives/plugins/app-shell"],
+
+    "@equin/plugin-primitives-app-shell-nav-count": ["@equin/plugin-primitives-app-shell-nav-count@workspace:plugins/primitives/plugins/app-shell/plugins/nav-count"],
 
     "@equin/plugin-primitives-avatar": ["@equin/plugin-primitives-avatar@workspace:plugins/primitives/plugins/avatar"],
 

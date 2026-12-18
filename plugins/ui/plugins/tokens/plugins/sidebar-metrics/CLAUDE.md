@@ -62,8 +62,9 @@ tree's own tokens, not this group's: ink color-palette `treeRowForeground`,
 end inset density `treeRowPadEnd`, icon density `treeIconSize`, height
 `treeRowH`, gap `treeRowGap` (see `primitives/tree`).
 
-A nav row's count (app-shell `SidebarCount`, what a row's `trail` draws for
-"Inbox 12") is themed here and in sidebar-palette:
+A sidebar count — a nav row's, a pane section head's, a tag-tree row's — is
+data the row draws (app-shell `nav-count`, "Inbox 12"), themed here and in
+sidebar-palette:
 
 - Type: a pick, as the heads' — `sidebarCountRole` (default `initial`: the
   `caption` rung), `sidebarCountEmphasis` (default `control`: the control
@@ -73,12 +74,28 @@ A nav row's count (app-shell `SidebarCount`, what a row's `trail` draws for
   `RolePart`. An 11px semibold count is `2xs` + `semibold`.
 - Box: `sidebarCountHeight` (default `auto`) and `sidebarCountPad` (a
   `padding` shorthand, default `0px`), via `h-sidebar-count` /
-  `p-sidebar-count`. A pill is always round.
+  `p-sidebar-count`; corners `sidebarCountRadius` (default a pill).
 - Colour: sidebar-palette `sidebarCount` (fill, default `transparent`) and
   `sidebarCountForeground` (default the faint text).
 
-A mock's `15px`-tall pill padded `1px 7px` is `sidebarCountHeight: "15px"`,
-`sidebarCountPad: "1px 7px"` plus a fill.
+- An `attention` count (the one to look at — an inbox's) has its own
+  `sidebarCountAttentionRole` / `Emphasis` / `Height` / `Pad` / `Radius`
+  (and palette `sidebarCountAttention*`), each defaulting to the plain
+  count's value. Mist draws its waiting backlog as a chip this way (`tag`,
+  `role`, chip padding, `calc(var(--radius) * 0.8)`).
+  `SIDEBAR_COUNT_ATTENTION_PICK` is its `RolePart`.
+
+A mock's amber `15px`-tall Inbox pill padded `1px 7px`, beside plain numbers,
+is `sidebarCountAttentionHeight: "15px"`, `sidebarCountAttentionPad: "1px
+7px"`, `sidebarCountAttentionRole: "2xs"`, `sidebarCountAttentionEmphasis: "semibold"` plus the attention fill.
+
+The brand (app-launcher's header form): its mark sits in a tile —
+`sidebarBrandTileSize` (default `var(--control-height-md)`, the icon
+button's), `sidebarBrandTileRadius` (default `var(--radius-control)`),
+`sidebarBrandMarkSize` the glyph; fill and ink are sidebar-palette's. The
+app name is a pick: `sidebarBrandNameRole` (default `initial` = `label`),
+`sidebarBrandNameEmphasis` (default `bold`), `sidebarBrandNameFamily`
+(`SIDEBAR_BRAND_NAME_PICK`).
 
 Every default equals the value the sidebar had when these were hard-coded, so a
 theme that leaves this group out paints the old sidebar pixel for pixel. The
@@ -115,6 +132,8 @@ agent manager's conversation rows and view switcher) sizes it with the same
     - `ui/theme-engine/token-var-name.tokenVarName`
   - Exports (types): `SidebarMetricsTokenValues`
   - Exports (values):
+    - `SIDEBAR_BRAND_NAME_PICK`
+    - `SIDEBAR_COUNT_ATTENTION_PICK`
     - `SIDEBAR_COUNT_PICK`
     - `SIDEBAR_HEADING_PICKS`
     - `sidebarMetricsGroup`
@@ -122,9 +141,11 @@ agent manager's conversation rows and view switcher) sizes it with the same
   - Uses tokens:
     - `ui/tokens/density --chrome-bar-h`
     - `ui/tokens/density --chrome-pad-x`
+    - `ui/tokens/density --control-height-md`
     - `ui/tokens/density --control-pad-md`
     - `ui/tokens/density --space-2xs`
     - `ui/tokens/density --space-sm`
+    - `ui/tokens/shape --radius-control`
   - Tokens used by:
     - `apps-core/app-launcher`
     - `apps/file-explorer/places`
@@ -134,6 +155,7 @@ agent manager's conversation rows and view switcher) sizes it with the same
     - `conversations/conversation-ui/item`
     - `conversations/runtime-sdk`
     - `primitives/app-shell`
+    - `primitives/app-shell/nav-count`
     - `primitives/css/row`
     - `primitives/css/ui-kit`
     - `primitives/data-view/view-core`
@@ -141,12 +163,14 @@ agent manager's conversation rows and view switcher) sizes it with the same
     - `ui/sidebar-framing/flush`
     - `ui/sidebar-framing/inset`
   - Imported by:
+    - `apps-core/app-launcher`
     - `apps/agent-manager/shell`
     - `apps/file-explorer/shell`
     - `apps/mail/shell`
     - `apps/pages/content-search`
     - `apps/pages/shell`
     - `primitives/app-shell`
+    - `primitives/app-shell/nav-count`
     - `reorder/node-types/header`
     - `ui/tokens/sidebar-metrics/customizer`
 - Sub-plugins:

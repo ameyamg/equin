@@ -41,13 +41,13 @@ layout set orthogonal (each primitive owns one distinct mechanic, no overlap).
     - `CenterProps`
   - Exports (values): `Center`
 - Cross-plugin:
-  - Imported by: 166 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 168 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×59
-    - `primitives` ×33
+    - `primitives` ×34
     - `page` ×18
     - `conversations` ×13
+    - `apps-core` ×6
     - `debug` ×6
-    - `apps-core` ×5
     - `ui` ×5
     - `fields` ×3
     - `plugin-meta` ×3

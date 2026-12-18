@@ -44,6 +44,7 @@ import { KeepScrollScope } from "@plugins/primitives/plugins/dom/plugins/auto-sc
 import { AppShellBrand, useHasAppShellBrand } from "./app-shell-brand";
 import { useRecordSidebarDrawn } from "../internal/sidebar-presence";
 import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+import type { CountSource } from "@plugins/primitives/plugins/app-shell/plugins/nav-count/web";
 
 /** The sidebar's ground, re-published for what paints over it (a pinned bar's mask, a badge's cut-out ring). */
 const chromeMaskVar = defineScriptVar({
@@ -88,11 +89,13 @@ export function opensPane<Params>(
  * ({@link SidebarItem}), so every nav entry in every app shares one inset,
  * height, icon size and hover by construction. `badge` is an optional
  * attention overlay pinned to the icon's corner; it renders `null` when there
- * is nothing to flag. `trail` is an optional quiet summary drawn at the row's
- * trailing edge (a count, a live dot) — it renders `null` when there is
- * nothing to say. A count is `<SidebarCount count={n}/>`, so the theme sizes
- * and tones every sidebar count alike (sidebar-metrics / sidebar-palette
- * `sidebarCount…`). `component` is forbidden.
+ * is nothing to flag. `useCount` is the row's count, as DATA: a hook reading
+ * it live (`ResourceResult<Counts>` — a number, or counts with a tone:
+ * `plain`, `attention`, `live`; an empty list draws nothing), which the row
+ * draws at its trailing edge through nav-count — so every count in every
+ * app wears the theme's `sidebarCount…` tokens, and a highlighted one
+ * (`attention`) its own. There is no component slot at the row's end: a
+ * count cannot be drawn out of the theme's reach. `component` is forbidden.
  *
  * What a click does is one of two arms: `opens` (a pane, as data — the shell
  * opens it as the route root AND highlights the row while that pane is the
@@ -103,7 +106,7 @@ export type AppShellSidebarNav = {
   title: string;
   icon: IconRef;
   badge?: React.ComponentType;
-  trail?: React.ComponentType;
+  useCount?: CountSource;
   component?: never;
 } & (
   | { opens: SidebarNavTarget; onClick?: never }
@@ -143,7 +146,7 @@ export type AppShellSidebarComponent = {
   onClick?: never;
   opens?: never;
   badge?: never;
-  trail?: never;
+  useCount?: never;
 };
 
 /**

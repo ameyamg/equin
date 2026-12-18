@@ -18,12 +18,12 @@
     - `inbox-actions` "play" → `PlayInboxAction`
     - `inbox-actions` "file-artist" → `FileUnderArtistAction`
     - `inbox-actions` "file-tag" → `FileUnderTagAction`
-  - Uses: 31 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×5
     - `apps/jukebox/library-core` ×4
+    - `network/live/live-state` ×4
     - `primitives/pane` ×4
     - `primitives/css/ui-kit` ×3
-    - `network/live/live-state` ×2
     - `apps/jukebox/library.usePlayScope`
     - `apps/jukebox/player.useJukeboxPlayer`
     - `apps/jukebox/shell.JukeboxShell`

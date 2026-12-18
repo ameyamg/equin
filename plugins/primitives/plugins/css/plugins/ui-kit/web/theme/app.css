@@ -423,6 +423,10 @@
     --color-sidebar-icon: var(--sidebar-icon);
     --color-sidebar-count: var(--sidebar-count);
     --color-sidebar-count-foreground: var(--sidebar-count-foreground);
+    --color-sidebar-count-attention: var(--sidebar-count-attention);
+    --color-sidebar-count-attention-foreground: var(--sidebar-count-attention-foreground);
+    --color-sidebar-brand-tile: var(--sidebar-brand-tile);
+    --color-sidebar-brand-tile-foreground: var(--sidebar-brand-tile-foreground);
     /* A section head's ink (sidebar-palette `sidebarHeadingForeground`). Unset
        (`initial`, the default), each head keeps its own: a pane section's the
        sidebar text at 70% (the `text-sidebar-foreground/70` it always was), a
@@ -1514,10 +1518,20 @@
 @utility h-sidebar-heading { height: var(--sidebar-heading-height); } /* twmerge: extend h */
 @utility p-sidebar-heading { padding: var(--sidebar-heading-pad); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; --part-out-edge-end: 0px; --part-owed-end: 0px; } /* twmerge: extend p */
 @utility mt-sidebar-heading-fold { margin-top: calc(-1 * var(--sidebar-heading-height)); } /* twmerge: standalone -- the icon rail's fold of a pane section head, on a group variant; no other margin class sits beside it on the head. */
-/* A nav row's count's box (app-shell `SidebarCount`; sidebar-metrics
- * `sidebarCountHeight` / `sidebarCountPad`, defaults auto / 0: the bare number). */
+/* A count's box (app-shell nav-count; sidebar-metrics `sidebarCountHeight` /
+ * `sidebarCountPad`, defaults auto / 0: the bare number), and an `attention`
+ * count's (`sidebarCountAttentionHeight` / `Pad`, defaults the plain count's). */
 @utility h-sidebar-count { height: var(--sidebar-count-height); } /* twmerge: extend h */
 @utility p-sidebar-count { padding: var(--sidebar-count-pad); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; --part-out-edge-end: 0px; --part-owed-end: 0px; } /* twmerge: extend p */
+@utility rounded-sidebar-count { border-radius: var(--sidebar-count-radius); } /* twmerge: extend rounded */
+@utility rounded-sidebar-count-attention { border-radius: var(--sidebar-count-attention-radius); } /* twmerge: extend rounded */
+@utility h-sidebar-count-attention { height: var(--sidebar-count-attention-height); } /* twmerge: extend h */
+@utility p-sidebar-count-attention { padding: var(--sidebar-count-attention-pad); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: 0px; --part-out-edge-end: 0px; --part-owed-end: 0px; } /* twmerge: extend p */
+/* The brand header's launcher tile (sidebar-metrics `sidebarBrandTileSize` /
+ * `sidebarBrandTileRadius`; defaults the `md` icon button's square and
+ * corners). In the icon button's own group, so it replaces `control-icon-md`. */
+@utility sidebar-brand-tile { height: var(--sidebar-brand-tile-size); width: var(--sidebar-brand-tile-size); } /* twmerge: sg-control-icon */
+@utility rounded-sidebar-brand-tile { border-radius: var(--sidebar-brand-tile-radius); } /* twmerge: extend rounded */
 /* The sidebar brand (app-launcher's header form): mark size, the gap after the
  * launcher, the name button's inline padding. */
 @utility size-sidebar-brand-mark { width: var(--sidebar-brand-mark-size); height: var(--sidebar-brand-mark-size); } /* twmerge: extend size */
@@ -1576,7 +1590,7 @@
  * `<input>` / `<select>` draws no `::after`: a field is a wide target, its
  * height the control token's touch value. */
 @layer base {
-  :where(.control-xs, .control-sm, .control-md, .control-lg, .control-icon-xs, .control-icon-sm, .control-icon-md, .control-icon-lg, .control-icon-primary-action, .hit-area) {
+  :where(.control-xs, .control-sm, .control-md, .control-lg, .control-icon-xs, .control-icon-sm, .control-icon-md, .control-icon-lg, .control-icon-primary-action, .sidebar-brand-tile, .hit-area) {
     @variant touch {
       position: relative;
       &::after {

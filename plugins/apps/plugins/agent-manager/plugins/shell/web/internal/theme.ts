@@ -213,6 +213,11 @@ const sidebarPalette = sidebarPaletteGroup.fragment({
     sidebarAccentForeground: DARK.textStrong,
     sidebarIcon: DARK.mutedText,
     sidebarRing: DARK.ring,
+    // Counts (Decisions, Supervisors): muted numbers; one asking for action
+    // (the supervisors' waiting backlog) a muted chip.
+    sidebarCountForeground: DARK.mutedText,
+    sidebarCountAttention: "var(--muted)",
+    sidebarCountAttentionForeground: DARK.mutedText,
   },
   light: {
     sidebar: LIGHT.panel,
@@ -224,6 +229,11 @@ const sidebarPalette = sidebarPaletteGroup.fragment({
     sidebarAccentForeground: LIGHT.textStrong,
     sidebarIcon: LIGHT.mutedText,
     sidebarRing: LIGHT.ring,
+    // Counts (Decisions, Supervisors): muted numbers; one asking for action
+    // (the supervisors' waiting backlog) a muted chip.
+    sidebarCountForeground: LIGHT.mutedText,
+    sidebarCountAttention: "var(--muted)",
+    sidebarCountAttentionForeground: LIGHT.mutedText,
   },
 });
 
@@ -278,6 +288,13 @@ const sidebarMetrics = sidebarMetricsGroup.fragment(
     // The Claude account foot, the sidebar's last item, sits 8px off the
     // bottom edge (the account-menu mock's foot padding).
     sidebarEndPad: "0.5rem",
+    // The waiting backlog's count is a chip, as the Badge it was drawn with.
+    sidebarCountAttentionRole: "tag",
+    sidebarCountAttentionEmphasis: "role",
+    sidebarCountAttentionPad: "var(--pad-chip-y) var(--pad-chip-x)",
+    // rounded-md's value, read from the runtime var (the `--radius-md`
+    // bridge is resolved at :root, outside this scope).
+    sidebarCountAttentionRadius: "calc(var(--radius) * 0.8)",
   }),
 );
 

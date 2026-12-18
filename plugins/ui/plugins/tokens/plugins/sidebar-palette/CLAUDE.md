@@ -11,9 +11,15 @@ at rest, and three row states:
   and a hovered one look alike unless a theme marks the current view apart
   (an accent wash under a grey hover).
 
-A nav row's count (app-shell `SidebarCount`) wears `sidebarCount` (its fill,
+A sidebar count (app-shell `nav-count`) wears `sidebarCount` (its fill,
 default `transparent`) and `sidebarCountForeground` (its number, default the
-faint text); its size and type are sidebar-metrics' `sidebarCount…`.
+faint text); an `attention` count `sidebarCountAttention` /
+`sidebarCountAttentionForeground` (defaults: the plain pair). Size and type
+are sidebar-metrics' `sidebarCount…`.
+
+The brand tile behind the app mark: `sidebarBrandTile` (default
+`transparent`) and `sidebarBrandTileForeground` (the glyph, default
+`currentColor`); its size is sidebar-metrics'.
 
 A tree's selected row inside the sidebar wears the app's selection tier
 (`selected` in the colour palette), not these.
@@ -39,6 +45,7 @@ A tree's selected row inside the sidebar wears the app's selection tier
     - `apps/mail/threads`
     - `conversations/conversations-view/data-view`
     - `primitives/app-shell`
+    - `primitives/app-shell/nav-count`
     - `primitives/css/theme-boundary`
     - `primitives/css/ui-kit`
     - `reorder/node-types/header`

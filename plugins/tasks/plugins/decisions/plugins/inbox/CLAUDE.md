@@ -4,7 +4,7 @@ The Decisions inbox in the agent manager — where the user sees every decision
 an agent opened (`tasks/decisions`). Design:
 [`research/2026-11-24-agent-decisions.md`](../../../../../../research/2026-11-24-agent-decisions.md) §6, phases 2–3.
 
-- **Sidebar**: a `Shell.Sidebar` entry, its `trail` the Inbox's count
+- **Sidebar**: a `Shell.Sidebar` entry, its `useCount` the Inbox's count
   (Needs you + FYI, `INBOX_TABS`) — one `useLive(decisionsList, { groupBy:
   "tab" })`. The only attention signal (no bell).
 - **`decisionsPane`** (`/agents/decisions`): a `DataViewSwitcher` with ONE
@@ -61,12 +61,12 @@ an agent opened (`tasks/decisions`). Design:
     - `sources` "Decisions" → `DecisionsSource`
     - `IdKinds.Presenter` "dec"
     - `InlineChip.Tag` "dec" → `GenericIdChip`
-  - Uses: 51 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 52 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `tasks/decisions` ×9
     - `primitives/pane` ×7
     - `primitives/data-view` ×6
     - `network/live` ×5
-    - `network/live/live-state` ×3
+    - `network/live/live-state` ×4
     - `active-data/id-chip` ×2
     - `primitives/css/spacing` ×2
     - `primitives/css/ui-kit` ×2
