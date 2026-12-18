@@ -1,3 +1,4 @@
+import { typedPrompt } from "@plugins/primitives/plugins/launch/web";
 import { asPluginId } from "@plugins/framework/plugins/plugin-id/core";
 import { useConfigResult } from "@plugins/config_v2/web";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
@@ -49,7 +50,7 @@ export function useStartDecisionChat(decision: DecisionRow) {
   const ask = (question: string) =>
     start({
       title: `Ask about ${decision.label}: ${decision.question}`,
-      prompt: question,
+      prompt: typedPrompt(question),
       input: { decisionId: decision.id },
       subject: subjectOf(decision.id),
     });

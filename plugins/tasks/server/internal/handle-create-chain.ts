@@ -21,6 +21,8 @@ import { rewireDependencies } from "./rewire-dependencies";
 import { setTaskCategory } from "@plugins/tasks/plugins/task-category/server";
 import { setTaskSourceUrl } from "@plugins/tasks/plugins/task-source-url/server";
 import { wakeTaskAutoStart } from "./arm-auto-start";
+import { recordDescriptionWords } from "@plugins/tasks/plugins/task-request/server";
+import { missingPersonWord } from "@plugins/tasks/plugins/task-request/core";
 
 export const handleCreateChain = implement(
   createTaskChain,
@@ -89,6 +91,17 @@ export const handleCreateChain = implement(
       resolveLaunchOptions(card.options ?? {}, `card ${i}`),
     );
 
+    // And for the typed words: each must be part of its card, or nothing is
+    // filed (recordPersonWords would throw mid-chain).
+    body.cards.forEach((card, i) => {
+      const missing = missingPersonWord(card.text, card.personWords);
+      if (missing !== null)
+        throw new HttpError(
+          400,
+          `card ${i}: personWords ${JSON.stringify(missing)} is not part of its text`,
+        );
+    });
+
     const groupId = body.relate ? body.relate.taskId : null;
     const taskIds: string[] = [];
 
@@ -119,6 +132,11 @@ export const handleCreateChain = implement(
       });
       await scheduleTaskTitleUpdate(newTask.id, card.text, fallbackTitle);
       taskIds.push(newTask.id);
+      // Before the launcher wakes (below), so the task's agent can cite them.
+      await recordDescriptionWords(newTask.id, {
+        description,
+        parts: card.personWords,
+      });
 
       if (categoryId) {
         await setTaskCategory(newTask.id, categoryId);

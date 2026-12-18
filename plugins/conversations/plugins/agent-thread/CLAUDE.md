@@ -198,7 +198,7 @@ waking a hibernated agent with nothing new to show. A refused resume is a toast.
     - `AgentThreadSlots.StepLabel` "TodoWrite" → `TodoWriteStepLabel`
     - `AgentThreadSlots.StepLabel` "AskUserQuestion" → `AskUserQuestionStepLabel`
     - `AgentThreadSlots.StepLabel` "^(Agent|Task)$" → `AgentStepLabel`
-  - Uses: 80 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 81 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations/conversation-view/pending-turn` ×10
     - `network/live/live-state` ×7
     - `primitives/collapsible` ×5
@@ -211,6 +211,7 @@ waking a hibernated agent with nothing new to show. A refused resume is a toast.
     - `primitives/css/ui-kit` ×2
     - `primitives/kept-state` ×2
     - `primitives/latest-ref` ×2
+    - `primitives/launch` ×2
     - `primitives/slot-render` ×2
     - `primitives/text-editor` ×2
     - `shell/notifications` ×2
@@ -235,7 +236,6 @@ waking a hibernated agent with nothing new to show. A refused resume is a toast.
     - `primitives/dom/auto-scroll.useStickyScroll`
     - `primitives/dom/in-view.useInView`
     - `primitives/icon-button.IconButton`
-    - `primitives/launch.useTaskLaunch`
     - `primitives/link-gesture.linkProps`
     - `primitives/loading.Loading`
     - `primitives/pane.useOpenPane`

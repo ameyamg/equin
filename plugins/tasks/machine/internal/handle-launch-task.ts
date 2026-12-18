@@ -15,6 +15,11 @@ import { assertClaudeCodeReady } from "@plugins/infra/plugins/claude-cli/plugins
 import { synthesiseTitleFallback } from "@plugins/tasks/plugins/task-title/core";
 import { scheduleTaskTitleUpdate } from "@plugins/tasks/plugins/task-title/server";
 import { launchTask } from "../../core/endpoints";
+import { missingPersonWord } from "@plugins/tasks/plugins/task-request/core";
+import {
+  recordDescriptionWords,
+  recordLaunchWords,
+} from "@plugins/tasks/plugins/task-request/server";
 
 // File a task with its launch options, and start it now — the operation the
 // auto-start queue performs, invoked inline instead of from a job. So a launch
@@ -38,6 +43,12 @@ export const handleLaunchTask = implementMachine(
     // Before any task exists, so an unknown id or a bad value leaves nothing
     // half-filed behind.
     const resolved = resolveLaunchOptions(body.options, "launch");
+    const missing = missingPersonWord(body.prompt, body.personWords);
+    if (missing !== null)
+      throw new HttpError(
+        400,
+        `personWords ${JSON.stringify(missing)} is not part of the prompt`,
+      );
     const launchedFrom = asPluginId(body.launchedFrom);
     // Likewise a machine that cannot run the agent: refused before the task is
     // filed, or its marker would launch it by itself the moment Claude Code
@@ -70,6 +81,13 @@ export const handleLaunchTask = implementMachine(
           },
           mandate: interactiveMandate,
       });
+        // The new task's description IS the prompt: what the person typed of
+        // it stays theirs while the description is unchanged (so a later
+        // launch from the task, or their own edit of it, still counts).
+        await recordDescriptionWords(task.id, {
+          description: body.prompt,
+          parts: body.personWords,
+        });
       await setTaskCategory(task.id, categoryId);
         if (derivedFrom !== null && fallback)
           await scheduleTaskTitleUpdate(task.id, derivedFrom, fallback);
@@ -93,6 +111,13 @@ export const handleLaunchTask = implementMachine(
     for (const { entry, value } of resolved) {
       await entry.apply({ taskId, armedFrom: launchedFrom }, value);
     }
+
+    // The words a person typed into this prompt, on the task before its
+    // agent starts — what lets that agent cite them as the user's ask.
+    await recordLaunchWords(taskId, {
+      prompt: body.prompt,
+      parts: body.personWords,
+    });
 
     // `prepareConversation` reads the preprompt and thinking mode off the rows
     // the applies just wrote, so they need no threading here.

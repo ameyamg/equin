@@ -479,13 +479,26 @@ export async function latestPersonTurnAt(
  * option labels around the pick), `launch` (the prompt a conversation was
  * launched with — a person's typed words on a Home prompt, but an app template
  * around a report on Investigate or a saved agent's stored prompt, and the
- * row does not say which), `push-and-exit` (a configured prompt the user only
- * clicked), `event` or `compact`. The one mislabel of
- * {@link PERSON_TURN_KINDS} applies: the sdk runtime's auto-resume is a `turn`
- * whose text the app wrote (`resumeTurnText`).
+ * row does not say which: {@link findLaunchTurnSaying} finds it, and
+ * tasks/task-request checks the words against what a person typed for the
+ * task), `push-and-exit` (a configured prompt the user only clicked), `event`
+ * or `compact`. The one mislabel of {@link PERSON_TURN_KINDS} applies: the sdk
+ * runtime's auto-resume is a `turn` whose text the app wrote
+ * (`resumeTurnText`).
  */
 export const USER_WORDS_TURN_KINDS = [
   "turn",
+] as const satisfies readonly TurnKind[];
+
+/**
+ * The kinds of accepted turn a claim that "the user asked" may point to, kept
+ * for the conversation's life by the retention sweep: the user's own messages
+ * ({@link USER_WORDS_TURN_KINDS}) and the launch prompt (one per
+ * conversation).
+ */
+export const CITABLE_TURN_KINDS = [
+  ...USER_WORDS_TURN_KINDS,
+  "launch",
 ] as const satisfies readonly TurnKind[];
 
 /**
@@ -496,20 +509,42 @@ export const USER_WORDS_TURN_KINDS = [
  * {@link USER_WORDS_TURN_KINDS}. Null when none says it. The retention sweep
  * keeps exactly these rows, so a long conversation's first ask is still found.
  */
-export async function findUserTurnSaying(
+export function findUserTurnSaying(
   conversationId: string,
   words: string,
   conn: Pick<NodePgDatabase, "select"> = db,
 ): Promise<{ id: TurnId } | null> {
-  const needle = words.replace(/\s+/g, " ").trim();
-  if (needle === "") throw new Error("findUserTurnSaying: empty words");
+  return findTurnSaying(conversationId, words, USER_WORDS_TURN_KINDS, conn);
+}
+
+/**
+ * This conversation's launch prompt, when the agent got it (`accepted`) and
+ * it holds `words` (matched as {@link findUserTurnSaying} does). It says
+ * nothing about who wrote the prompt: the caller checks that elsewhere
+ * (tasks/task-request: words a person typed for the task).
+ */
+export function findLaunchTurnSaying(
+  conversationId: string,
+  words: string,
+  conn: Pick<NodePgDatabase, "select"> = db,
+): Promise<{ id: TurnId } | null> {
+  return findTurnSaying(conversationId, words, ["launch"], conn);
+}
+
+async function findTurnSaying(
+  conversationId: string,
+  words: string,
+  kinds: readonly (typeof CITABLE_TURN_KINDS)[number][],
+  conn: Pick<NodePgDatabase, "select">,
+): Promise<{ id: TurnId } | null> {
+  const needle = normalizeQuoted(words);
   const [row] = await conn
     .select({ id: _conversationTurns.id })
     .from(_conversationTurns)
     .where(
       and(
         eq(_conversationTurns.conversationId, conversationId),
-        inArray(_conversationTurns.kind, [...USER_WORDS_TURN_KINDS]),
+        inArray(_conversationTurns.kind, [...kinds]),
         eq(_conversationTurns.state, "accepted"),
         sql`strpos(lower(regexp_replace(${_conversationTurns.text}, '\\s+', ' ', 'g')), lower(${needle})) > 0`,
       ),
@@ -517,6 +552,13 @@ export async function findUserTurnSaying(
     .orderBy(desc(_conversationTurns.createdAt))
     .limit(1);
   return row ?? null;
+}
+
+/** Quoted words as they are matched: every whitespace run one space, trimmed. */
+function normalizeQuoted(words: string): string {
+  const needle = words.replace(/\s+/g, " ").trim();
+  if (needle === "") throw new Error("findTurnSaying: empty words");
+  return needle;
 }
 
 /**

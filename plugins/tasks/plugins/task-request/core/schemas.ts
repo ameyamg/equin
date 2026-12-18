@@ -3,6 +3,14 @@ import { jsonField } from "@plugins/fields/plugins/json/plugins/config/core";
 import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
 import { defineExtensionShape } from "@plugins/infra/plugins/entity-extensions/core";
 import { liveCollection } from "@plugins/network/plugins/live/core";
+import { defineIdKind } from "@plugins/ids/core";
+
+/** One recorded part of a person's typed words (`task_request_person_words.id`). */
+export const personWordsIdKind = defineIdKind({
+  prefix: "ptw",
+  label: "Typed words",
+  shape: "uuid",
+});
 
 /** The fewest words a `said` citation quotes: a word or two ("yes", "go on")
  * is in almost every conversation, so it would prove no ask. */
@@ -24,7 +32,7 @@ export const UserRequestCitationSchema = z.union([
           message: `quote at least ${SAID_MIN_WORDS} words of the user's message: a word or two ("yes", "go") is found in almost any conversation`,
         })
         .describe(
-          `The user's own words (at least ${SAID_MIN_WORDS}), copied verbatim from a message they typed in THIS conversation (not your task's prompt). Matched case-insensitively, whitespace-collapsed, as a substring.`,
+          `The user's own words (at least ${SAID_MIN_WORDS}), copied verbatim from a message they typed in THIS conversation, or from your task's prompt where they typed it (not a template around their words). Matched case-insensitively, whitespace-collapsed, as a substring.`,
         ),
     })
     .strict(),
@@ -46,6 +54,16 @@ export type UserRequestCitation = z.infer<typeof UserRequestCitationSchema>;
 export const UserRequestEvidenceSchema = z.discriminatedUnion("kind", [
   /** A message the user typed (turn-ledger kind `turn`). */
   z.object({ kind: z.literal("turn"), turnId: z.string() }),
+  /**
+   * The prompt the filing conversation was launched with (turn-ledger kind
+   * `launch`), in words a person typed for its task — a composer said so
+   * (`personWords`, recorded as the `task_request_person_words` row named).
+   */
+  z.object({
+    kind: z.literal("launch"),
+    turnId: z.string(),
+    personWordsId: z.string(),
+  }),
   /** The user's answer in a decision's thread. */
   z.object({
     kind: z.literal("decision"),
@@ -55,6 +73,34 @@ export const UserRequestEvidenceSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export type UserRequestEvidence = z.infer<typeof UserRequestEvidenceSchema>;
+
+/**
+ * The words a person typed into a composer, sent beside the text the composer
+ * submits (a launch prompt, a drafted card, a saved description): each one a
+ * verbatim part of that text — the whole of it for a plain prompt, only the
+ * typed context for a form that wraps it in a template. Empty, or absent on
+ * the wire, for text the app wrote: such a prompt credits nobody. The server
+ * refuses a part the text does not hold.
+ */
+export const PersonWordsSchema = z
+  .array(z.string().refine((s) => s.trim() !== "", "an empty typed part"))
+  .max(16);
+export type PersonWords = z.infer<typeof PersonWordsSchema>;
+
+/** The first typed part `text` does not hold verbatim, or null when it holds
+ *  them all — checked by every endpoint before it writes (a 400). */
+export function missingPersonWord(
+  text: string,
+  parts: PersonWords | undefined,
+): string | null {
+  return (parts ?? []).find((part) => !text.includes(part)) ?? null;
+}
+
+/** Where a person's words were typed (`task_request_person_words.source`):
+ *  a launch prompt (fixed once sent), or the task's description (counted
+ *  while the description is unchanged). */
+export const PersonWordsSourceSchema = z.enum(["launch", "description"]);
+export type PersonWordsSource = z.infer<typeof PersonWordsSourceSchema>;
 
 // The `tasks_ext_user_request` entity-extension table (1:1 per task): written
 // once, by `add_task`, when the filing agent cited a user request the server

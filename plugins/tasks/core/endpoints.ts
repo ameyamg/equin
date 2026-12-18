@@ -7,6 +7,7 @@ import {
   TASK_AUTHOR_KINDS,
 } from "@plugins/tasks/plugins/tasks-core/core";
 import { TaskSubjectSchema } from "@plugins/tasks/plugins/task-subject/core";
+import { PersonWordsSchema } from "@plugins/tasks/plugins/task-request/core";
 import {
   TaskChainSubmitBodySchema,
   TaskChainSubmitResponseSchema,
@@ -46,6 +47,10 @@ export const UpdateTaskBodySchema = z.object({
   drop: z.boolean().optional(),
   hold: z.boolean().optional(),
   folderId: z.string().nullable().optional(),
+  // The parts of `description` a person typed (task-request's
+  // PersonWordsSchema): the description editor sends the whole of it. Absent
+  // — any other writer — records nothing, so the saved text credits nobody.
+  personWords: PersonWordsSchema.optional(),
 });
 export type UpdateTaskBody = z.infer<typeof UpdateTaskBodySchema>;
 
@@ -95,6 +100,13 @@ export type DepsMoveBody = z.infer<typeof DepsMoveBodySchema>;
 // subject's live task is reused when it has one (`tasks/task-subject`).
 export const LaunchTaskBodySchema = z.object({
   prompt: z.string().min(1),
+  // The parts of `prompt` a person typed (task-request's PersonWordsSchema):
+  // the whole prompt from a plain composer, the typed context from a form
+  // that wraps it in a template, none for a prompt the app wrote. Recorded on
+  // the task, so its agent may cite them as the user's ask. Optional on the
+  // wire only for a tab on an older build: absent records nothing; the web
+  // launch hook (primitives/launch's useTaskLaunch) makes every caller say.
+  personWords: PersonWordsSchema.optional(),
   // Contributed launch-option values, keyed by option id — the same shape as a
   // chain card's `options` (see `TaskChainCardSchema`): the registry in
   // `tasks/launch-options` owns what an id means, and an unknown id is a 400.

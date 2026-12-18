@@ -21,6 +21,8 @@ export type TaskPatch = Partial<{
   drop: boolean;
   hold: boolean;
   folderId: string | null;
+  /** The parts of `description` a person typed (see `UpdateTaskBody`). */
+  personWords: string[];
 }>;
 
 /**

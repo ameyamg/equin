@@ -17,6 +17,7 @@ import {
   useFlushAll,
   useRegisterFlush,
 } from "@plugins/tasks/plugins/task-detail/web";
+import { typedParts } from "@plugins/tasks/plugins/task-request/core";
 import { DescriptionView } from "./description-view";
 import { LaunchOptions } from "./launch-options";
 
@@ -38,7 +39,11 @@ function TaskDescriptionInner({
 
   const descField = useEditableField({
     value: description ?? "",
-    onSave: (v) => patchTask(taskId, { description: v }),
+    // The editor's text, chips aside, is what the person typed: saved as
+    // theirs when the description was theirs before (the server judges),
+    // so the task's agent may cite it as their ask (task-request).
+    onSave: (v) =>
+      patchTask(taskId, { description: v, personWords: typedParts(v) }),
     keep: { field: "tasks.description", subject: taskId },
   });
   useRegisterFlush(descField.flush);

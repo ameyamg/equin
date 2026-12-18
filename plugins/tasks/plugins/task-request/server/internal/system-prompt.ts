@@ -43,6 +43,8 @@ export function evidenceWords(
   switch (evidence.kind) {
     case "turn":
       return `they wrote “${words}” (${evidence.turnId}).`;
+    case "launch":
+      return `they typed “${words}” in the prompt the filing conversation was launched with (${evidence.turnId}).`;
     case "decision":
       return `they answered decision ${evidence.label} (${evidence.decisionId}): ${words}.`;
   }

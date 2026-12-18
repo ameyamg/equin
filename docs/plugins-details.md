@@ -756,9 +756,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Pane.Register` "welcome"
               - `Pane.Register` "welcome-column"
               - `Shell.Sidebar` "New conversation"
-            - Uses: 32 symbols — full list in [`plugins/apps/plugins/agent-manager/plugins/welcome/REFERENCE.md`](../plugins/apps/plugins/agent-manager/plugins/welcome/REFERENCE.md)
+            - Uses: 34 symbols — full list in [`plugins/apps/plugins/agent-manager/plugins/welcome/REFERENCE.md`](../plugins/apps/plugins/agent-manager/plugins/welcome/REFERENCE.md)
               - `conversations/conversation-view/voice-mode` ×4
               - `primitives/kept-state` ×4
+              - `primitives/launch` ×3
               - `primitives/pane` ×3
               - `network/live/live-state` ×2
               - `tasks/launch-options` ×2
@@ -776,7 +777,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.ControlSizeProvider`
               - `primitives/dom/web-storage.defineStore`
               - `primitives/icon-button.IconButton`
-              - `primitives/launch.useTaskLaunch`
               - `primitives/text-editor/composer.ComposerField`
               - `shell.Shell`
             - Exports (values):
@@ -12970,7 +12970,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `AgentThreadSlots.StepLabel` "places_search_text" → `SearchStepLabel`
               - `AgentThreadSlots.StepLabel` "places_show_picks" → `PicksStepLabel`
               - `renderer` "mcp__equin__places_show_picks" → `ParsedToolView`
-            - Uses: 163 symbols — full list in [`plugins/apps/plugins/places/plugins/places-map/REFERENCE.md`](../plugins/apps/plugins/places/plugins/places-map/REFERENCE.md)
+            - Uses: 164 symbols — full list in [`plugins/apps/plugins/places/plugins/places-map/REFERENCE.md`](../plugins/apps/plugins/places/plugins/places-map/REFERENCE.md)
               - `primitives/data-view` ×15
               - `apps/places/places-core` ×11
               - `primitives/css/ui-kit` ×9
@@ -13033,6 +13033,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/scroll-reveal.revealElement`
               - `primitives/dom/web-storage.defineStore`
               - `primitives/icon-button.IconButton`
+              - `primitives/launch.typedPrompt`
               - `primitives/loading.Loading`
               - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
               - `primitives/overlay/tooltip.Kbd`
@@ -24475,7 +24476,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `AgentThreadSlots.StepLabel` "TodoWrite" → `TodoWriteStepLabel`
           - `AgentThreadSlots.StepLabel` "AskUserQuestion" → `AskUserQuestionStepLabel`
           - `AgentThreadSlots.StepLabel` "^(Agent|Task)$" → `AgentStepLabel`
-        - Uses: 80 symbols — full list in [`plugins/conversations/plugins/agent-thread/REFERENCE.md`](../plugins/conversations/plugins/agent-thread/REFERENCE.md)
+        - Uses: 81 symbols — full list in [`plugins/conversations/plugins/agent-thread/REFERENCE.md`](../plugins/conversations/plugins/agent-thread/REFERENCE.md)
           - `conversations/conversation-view/pending-turn` ×10
           - `network/live/live-state` ×7
           - `primitives/collapsible` ×5
@@ -24488,6 +24489,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit` ×2
           - `primitives/kept-state` ×2
           - `primitives/latest-ref` ×2
+          - `primitives/launch` ×2
           - `primitives/slot-render` ×2
           - `primitives/text-editor` ×2
           - `shell/notifications` ×2
@@ -24512,7 +24514,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/auto-scroll.useStickyScroll`
           - `primitives/dom/in-view.useInView`
           - `primitives/icon-button.IconButton`
-          - `primitives/launch.useTaskLaunch`
           - `primitives/link-gesture.linkProps`
           - `primitives/loading.Loading`
           - `primitives/pane.useOpenPane`
@@ -31604,7 +31605,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/decisions/ask`
       - Exemptions:
         - Exempts itself from: `boundaries/no-platform-api` — `server/internal/chain-signature.ts`, `server/internal/find-transcript-path.ts`, `server/internal/session-writes.ts`, `server/internal/watcher.ts` (debt)
-    - **`turn-ledger`** — Registers the turn id kind (turn) with the web id registry — the server barrel registers the same kind. The turn ledger's backend: the conversation_turns table (one row per turn sent to an agent, its state moved only by applyTurnEvent's pure transition), the accept that holds a turn while its conversation starts, confirmTurn (the agent's confirmation that it took a turn, applied to that row by the turn id it echoed, with the transcript line's uuid; resolvePromptSubmit is its temporary equality-matched fallback for an agent started before turn ids), Stop's and rewind's returnTurnByPromptUuid (the turn taken back, by its transcript line), the turn-ledger.turns live collection, the conversation.userTurnSent event (emitted once the agent confirmed a user's turn) findUserTurnSaying (the newest turn in which the user wrote given words — what a claim that the user asked is checked against) and the 7-day retention sweep of settled rows, which keeps the user's own accepted turns.
+    - **`turn-ledger`** — Registers the turn id kind (turn) with the web id registry — the server barrel registers the same kind. The turn ledger's backend: the conversation_turns table (one row per turn sent to an agent, its state moved only by applyTurnEvent's pure transition), the accept that holds a turn while its conversation starts, confirmTurn (the agent's confirmation that it took a turn, applied to that row by the turn id it echoed, with the transcript line's uuid; resolvePromptSubmit is its temporary equality-matched fallback for an agent started before turn ids), Stop's and rewind's returnTurnByPromptUuid (the turn taken back, by its transcript line), the turn-ledger.turns live collection, the conversation.userTurnSent event (emitted once the agent confirmed a user's turn) findUserTurnSaying (the newest turn in which the user wrote given words — what a claim that the user asked is checked against), findLaunchTurnSaying (the accepted launch prompt holding given words, whoever wrote it) and the 7-day retention sweep of settled rows, which keeps the accepted turns and launch prompt those read.
       - Web:
         - Contributes: `IdKinds.Kind` "turn"
         - Uses: `ids.IdKinds`
@@ -31642,6 +31643,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `applyTurnEvent`
           - `confirmTurn`
           - `dropTypedTurns`
+          - `findLaunchTurnSaying`
           - `findUserTurnSaying`
           - `getTurn`
           - `hasHeldTurns`
@@ -33595,13 +33597,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens: `ui/tokens/color-palette --muted-foreground`
     - **`sql-column`** — Decoded columns: `parsedText` / `parsedJson` derive a column's type from a zod schema that really decodes it — on every read and every write — so a column can no longer declare a string-literal union, or a jsonb shape, that nothing verifies. `withWire` declares a column type's JSON wire form (a codec applied in JS by whatever projects the column onto the wire), carried on the built column's type so a row schema must match it.
       - Cross-plugin:
-        - Imported by: 51 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
+        - Imported by: 52 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
           - `apps` ×21
           - `fields` ×6
           - `infra` ×6
+          - `tasks` ×4
           - `conversations` ×3
           - `debug` ×3
-          - `tasks` ×3
           - `network` ×2
           - `companions/browser-extension/recorder`
           - `database/table-mirror/replica`
@@ -44370,7 +44372,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ConfigV2.WebRegister` "config"
           - `DynamicEnum.Options` "Model for filed tasks"
           - `DynamicEnum.Options` "Model"
-        - Uses: 68 symbols — full list in [`plugins/hints/plugins/ask/REFERENCE.md`](../plugins/hints/plugins/ask/REFERENCE.md)
+        - Uses: 69 symbols — full list in [`plugins/hints/plugins/ask/REFERENCE.md`](../plugins/hints/plugins/ask/REFERENCE.md)
           - `conversations/agent-thread` ×6
           - `primitives/kept-state` ×4
           - `apps-core` ×2
@@ -44411,6 +44413,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/web-storage.defineStore`
           - `primitives/file-links.FileLinksWorkspaceProvider`
           - `primitives/icon-button.IconButton`
+          - `primitives/launch.typedPrompt`
           - `primitives/link-gesture.activationProps`
           - `primitives/loading.Loading`
           - `primitives/pane.useOpenPane`
@@ -44635,8 +44638,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Slots:
       - `IdKinds.Kind`
       - `IdKinds.Presenter`
-    - Slot contributors: 67 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `IdKinds.Kind` ×53
+    - Slot contributors: 68 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `IdKinds.Kind` ×54
       - `IdKinds.Presenter` ×14
     - Exports (types):
       - `IdPresenter`
@@ -44693,10 +44696,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `storedIdSchema`
       - `UUID_BODY`
   - Cross-plugin:
-    - Imported by: 84 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+    - Imported by: 85 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
       - `apps` ×36
       - `conversations` ×10
-      - `tasks` ×8
+      - `tasks` ×9
       - `infra` ×4
       - `primitives` ×3
       - `active-data` ×2
@@ -68433,6 +68436,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `LaunchAgentPopoverProps`
           - `LaunchAgentRequest`
           - `LaunchControlProps`
+          - `LaunchPrompt`
           - `LaunchRequest`
           - `LaunchToggle`
           - `TaskLaunchTarget`
@@ -68442,6 +68446,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `LaunchAgentPopover`
           - `LaunchControl`
           - `LaunchModelMenuContent`
+          - `typedPrompt`
           - `useLaunchConversation`
           - `useTaskLaunch`
       - Cross-plugin:
@@ -68452,14 +68457,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-sm`
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --spacing`
-        - Imported by: 23 plugins — full list in [`plugins/primitives/plugins/launch/REFERENCE.md`](../plugins/primitives/plugins/launch/REFERENCE.md)
-          - `apps` ×6
+        - Imported by: 26 plugins — full list in [`plugins/primitives/plugins/launch/REFERENCE.md`](../plugins/primitives/plugins/launch/REFERENCE.md)
+          - `apps` ×7
           - `conversations` ×4
-          - `tasks` ×3
+          - `tasks` ×4
           - `infra` ×2
           - `page` ×2
           - `active-data/task`
           - `config_v2/settings/conflict-agent`
+          - `hints/ask`
           - `primitives/launch/investigate`
           - `reports/launch-fix`
           - `screenshot`
@@ -72556,11 +72562,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useRecordScope`
           - `watchPickableFrames`
       - Cross-plugin:
-        - Imported by: 25 plugins — full list in [`plugins/primitives/plugins/ui-context/REFERENCE.md`](../plugins/primitives/plugins/ui-context/REFERENCE.md)
+        - Imported by: 26 plugins — full list in [`plugins/primitives/plugins/ui-context/REFERENCE.md`](../plugins/primitives/plugins/ui-context/REFERENCE.md)
           - `reports` ×9
           - `primitives` ×6
+          - `tasks` ×3
           - `layouts` ×2
-          - `tasks` ×2
           - `active-data/show-me`
           - `apps/website/improve`
           - `conversations/transcript-source`
@@ -76630,7 +76636,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `trigger` "watch.ingest"
       - `trigger` "watch.ingest"
       - `trigger` "watch.ingest"
-    - Uses: 56 symbols — full list in [`plugins/tasks/REFERENCE.md`](../plugins/tasks/REFERENCE.md)
+    - Uses: 57 symbols — full list in [`plugins/tasks/REFERENCE.md`](../plugins/tasks/REFERENCE.md)
       - `tasks/tasks-core` ×20
       - `tasks/orchestration/mandate` ×5
       - `tasks/task-mandate/manage-grant` ×5
@@ -76648,6 +76654,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `tasks/background-supervisors.handOffToBacklog`
       - `tasks/launch-options.resolveLaunchOptions`
       - `tasks/task-category.setTaskCategory`
+      - `tasks/task-request.recordDescriptionWords`
       - `tasks/task-source-url.setTaskSourceUrl`
       - `tasks/task-title.scheduleTaskTitleUpdate`
     - Exports (values):
@@ -76687,6 +76694,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `infra/endpoints.defineEndpoint`
       - `network/live.liveValue`
       - `primitives/dom/input-mode.PageViewSchema`
+      - `tasks/task-request.PersonWordsSchema`
       - `tasks/task-subject.TaskSubjectSchema`
       - `tasks/tasks-core.ConversationSchema`
       - `tasks/tasks-core.TASK_AUTHOR_KINDS`
@@ -78103,7 +78111,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `DecisionCardSlots.AnswerAction` → `DecisionAskToggle`
               - `ConfigV2.WebRegister` "config"
               - `DynamicEnum.Options` "Model"
-            - Uses: 29 symbols — full list in [`plugins/tasks/plugins/decisions/plugins/ask/REFERENCE.md`](../plugins/tasks/plugins/decisions/plugins/ask/REFERENCE.md)
+            - Uses: 30 symbols — full list in [`plugins/tasks/plugins/decisions/plugins/ask/REFERENCE.md`](../plugins/tasks/plugins/decisions/plugins/ask/REFERENCE.md)
               - `conversations/agent-thread` ×4
               - `primitives/kept-state` ×3
               - `config_v2` ×2
@@ -78120,6 +78128,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/web-storage.defineStore`
               - `primitives/file-links.FileLinksWorkspaceProvider`
               - `primitives/icon-button.IconButton`
+              - `primitives/launch.typedPrompt`
               - `primitives/loading.Loading`
               - `primitives/text-editor.TextEditor`
               - `shell/notifications.useToast`
@@ -79906,11 +79915,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `deleteTaskPreprompt`
           - `putTaskPreprompt`
           - `TaskPrepromptSchema`
-    - **`task-request`** — Reads back who asked for a task: the task header's Who asked row (WhoAskedRow) — for a task an agent filed, You with the words of yours it cited, or the agent when it cited none; registers the Who asked instructions config (Settings → Config). Who asked for a task, as a recorded fact rather than the filing agent's words. Owns the tasks_ext_user_request side-table: the user request an agent cited when filing (`add_task`'s `user_request`) — a turn the user wrote in the filing conversation that holds the quoted words, or a decision of the filer's task the user answered (looked up through the DecisionAnswers contribution, which the owner of decisions provides) — checked by verifyUserRequest before the task is written and recorded with the user's words. Served as task-user-requests (by task id); every tree line says who asked (`user filed`, `user asked`, `agent-filed` — the who-asked digest annotation); and a task an agent filed tells its own agents who asked (the `who-asked` system-prompt section, its words the Who asked instructions config).
+    - **`task-request`** — Reads back who asked for a task: the task header's Who asked row (WhoAskedRow) — for a task an agent filed, You with the words of yours it cited, or the agent when it cited none; registers the Who asked instructions config (Settings → Config). Who asked for a task, as a recorded fact rather than the filing agent's words. Owns the tasks_ext_user_request side-table: the user request an agent cited when filing (`add_task`'s `user_request`) — a turn the user wrote in the filing conversation that holds the quoted words, or its launch prompt when a person typed those words for the task (the task_request_person_words table: words a composer sent as typed by the person — recordLaunchWords and recordDescriptionWords, from the launch, chain and update endpoints; a description record counts only while the description is unchanged — so a prompt no path says a person typed credits nobody), or a decision of the filer's task the user answered (looked up through the DecisionAnswers contribution, which the owner of decisions provides) — checked by verifyUserRequest before the task is written and recorded with the user's words. Served as task-user-requests (by task id); every tree line says who asked (`user filed`, `user asked`, `agent-filed` — the who-asked digest annotation); and a task an agent filed tells its own agents who asked (the `who-asked` system-prompt section, its words the Who asked instructions config).
       - Web:
-        - Contributes: `ConfigV2.WebRegister` "agent-instructions"
+        - Contributes:
+          - `ConfigV2.WebRegister` "agent-instructions"
+          - `IdKinds.Kind` "ptw"
         - Uses:
           - `config_v2.ConfigV2`
+          - `ids.IdKinds`
           - `network/live.useLive`
           - `primitives/css/fill.Fill`
           - `primitives/css/spacing.Stack`
@@ -79920,6 +79932,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Server:
         - Contributes:
           - `ConfigV2.Register` "agent-instructions"
+          - `ids.kind` "ptw"
           - `resource.declare` "task-user-requests:rows"
           - `treeDigestAnnotation` "who-asked"
           - `conversations.system-prompt.section` "who-asked"
@@ -79927,8 +79940,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2.ConfigV2`
           - `config_v2/prompts.renderConfigPrompt`
           - `conversations/system-prompt.SystemPrompt`
+          - `conversations/turn-ledger.findLaunchTurnSaying`
           - `conversations/turn-ledger.findUserTurnSaying`
           - `database.db`
+          - `database.DbExecutor`
+          - `database/sql-column.parsedText`
+          - `ids.idColumn`
+          - `ids.IdKinds`
           - `infra/entity-extensions.defineExtension`
           - `network/live.serveCollection`
           - `tasks/orchestration/tree-digest.TreeDigest`
@@ -79942,7 +79960,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DecisionAnswerSource`
           - `VerifiedUserRequest`
         - Exports (values):
+          - `_personWords`
           - `DecisionAnswers`
+          - `findPersonWordsSaying`
+          - `recordDescriptionWords`
+          - `recordLaunchWords`
           - `recordUserRequest`
           - `tasksUserRequest`
           - `verifyUserRequest`
@@ -79953,16 +79975,25 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2/prompts.promptField`
           - `fields/json/config.jsonField`
           - `fields/text/config.textField`
+          - `ids.defineIdKind`
           - `infra/entity-extensions.defineExtensionShape`
           - `network/live.liveCollection`
+          - `primitives/ui-context.splitUiContext`
         - Exports (types):
+          - `PersonWords`
+          - `PersonWordsSource`
           - `UserRequestCitation`
           - `UserRequestEvidence`
           - `WhoAsked`
         - Exports (values):
+          - `missingPersonWord`
+          - `personWordsIdKind`
+          - `PersonWordsSchema`
+          - `PersonWordsSourceSchema`
           - `SAID_MIN_WORDS`
           - `taskUserRequests`
           - `taskUserRequestShape`
+          - `typedParts`
           - `UserRequestCitationSchema`
           - `UserRequestEvidenceSchema`
           - `WHO_ASKED_WORDS`
@@ -79970,8 +80001,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whoAskedPromptsConfig`
       - Cross-plugin:
         - Imported by:
+          - `apps/home/new-app`
+          - `apps/image-studio/thread`
+          - `primitives/launch`
           - `tasks`
           - `tasks/decisions`
+          - `tasks/task-description`
+          - `tasks/task-draft-form`
           - `tasks/task-header`
     - **`task-source-url`** — Reads back the page a task was filed from: by attempt (useAttemptSourceUrl), and by task as the task header's read-only Filed from row (TaskSourceUrlRow); registers the Source page instructions config (Settings → Config). Owns the tasks_ext_source_url side-table: the page a task was filed from (the draft form files the draft page's URL with every task), stored as data rather than as prompt text: handed to the task's agents as the `source-page` system-prompt section at every spawn (its words the Source page instructions config), and read back by attempt (falling back to the url of the first <ui-context> in the task's prompt).
       - Web:

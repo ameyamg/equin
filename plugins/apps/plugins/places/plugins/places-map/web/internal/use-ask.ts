@@ -1,3 +1,4 @@
+import { typedPrompt } from "@plugins/primitives/plugins/launch/web";
 import { asPluginId } from "@plugins/framework/plugins/plugin-id/core";
 import { useState } from "react";
 import { useToast } from "@plugins/shell/plugins/notifications/web";
@@ -110,7 +111,7 @@ export function useAsk(camera: CameraRestStore): AskState {
     };
     const result = await startThread({
       title: `${ASK_TITLE_PREFIX}${question}`,
-      prompt: question,
+      prompt: typedPrompt(question),
       input,
     });
     if (result.kind !== "ok") {

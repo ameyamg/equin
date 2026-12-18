@@ -1,3 +1,4 @@
+import { typedParts } from "@plugins/tasks/plugins/task-request/core";
 import { useMemo } from "react";
 import { asPluginId } from "@plugins/framework/plugins/plugin-id/core";
 import { useConfigResult } from "@plugins/config_v2/web";
@@ -184,7 +185,11 @@ export function useStartStudioThread(): {
       if (blocked !== null) return { kind: "refused", message: blocked };
       const result = await start({
         title: synthesiseTitleFallback(request.prompt),
-        prompt: studioThreadFirstPrompt(request, focus, words),
+        // The words are the person's; the request's context around them the app's.
+        prompt: {
+          text: studioThreadFirstPrompt(request, focus, words),
+          personWords: typedParts(words.trim()),
+        },
         input: { requestId: request.id },
         subject: { kind: IMAGE_REQUEST_SUBJECT_KIND, id: request.id },
       });

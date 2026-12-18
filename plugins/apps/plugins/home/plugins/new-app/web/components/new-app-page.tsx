@@ -39,6 +39,7 @@ import { homeRootPane } from "@plugins/apps/plugins/home/plugins/shell/web";
 import { APPS_CATEGORY_ID } from "@plugins/apps/plugins/home/core";
 import { APP_IDEAS, dealIdeas } from "../internal/ideas";
 import { newAppPrompt } from "../internal/prompt";
+import { typedParts } from "@plugins/tasks/plugins/task-request/core";
 import { newAppPromptTheme } from "../internal/theme";
 
 const backIcon = symbol("arrow-back");
@@ -101,7 +102,14 @@ export function NewAppPage() {
     // The draft clears once the task is filed, so a reload while it launches
     // keeps the description.
     await submitKept(draftKept, async () => {
-      const result = await launch(newAppPrompt(description), draft.picked, {
+      const result = await launch(
+        // The description is the person's; the wrapper around it the app's.
+        {
+          text: newAppPrompt(description),
+          personWords: typedParts(description),
+        },
+        draft.picked,
+        {
         // Titled from the description (not the wrapped prompt) by the server,
         // then by the title model.
         title: { derivedFrom: description },

@@ -20,6 +20,7 @@ import type {
   LaunchOptionSetting,
 } from "@plugins/tasks/plugins/launch-options/core";
 import { launchTask, type LaunchTaskResponse } from "@plugins/tasks/core";
+import { typedParts } from "@plugins/tasks/plugins/task-request/core";
 import type { TaskSubject } from "@plugins/tasks/plugins/task-subject/core";
 
 /**
@@ -41,6 +42,25 @@ export type TaskLaunchTarget =
       /** The plugin id of the surface filing it (the task's `filedFrom`). */
       filedFrom: PluginId;
     };
+
+/**
+ * A launch's first message and the parts of it a person typed — the whole of
+ * a prompt they wrote, the typed context of a form that wraps it in a
+ * template, none (`[]`) for text the app wrote. Required, so every launch
+ * surface says which: the server records the typed parts on the task, the
+ * only thing that lets its agent cite the prompt as the user's ask
+ * (tasks/task-request). Each part must appear verbatim in `text`.
+ */
+export interface LaunchPrompt {
+  text: string;
+  personWords: readonly string[];
+}
+
+/** A prompt the person typed (a composer's text, sent as is): all of it but
+ *  its `<ui-context>` chips (task-request's `typedParts`). */
+export function typedPrompt(text: string): LaunchPrompt {
+  return { text, personWords: typedParts(text) };
+}
 
 export interface UseTaskLaunchOptions {
   /** Whether a launch that started also OPENS its conversation. Default `false`. */
@@ -101,7 +121,7 @@ export function useTaskLaunch({
   });
 
   const launch = async (
-    prompt: string,
+    prompt: LaunchPrompt,
     picked: LaunchOptionValues,
     task: TaskLaunchTarget,
     hostSet: readonly LaunchOptionSetting[] = [],
@@ -111,7 +131,8 @@ export function useTaskLaunch({
       {},
       {
         body: {
-          prompt,
+          prompt: prompt.text,
+          personWords: [...prompt.personWords],
           options: {
             ...pickKnownOptions(resolveOptions(picked), registered),
             ...Object.fromEntries(hostSet.map((o) => [o.id, o.value])),

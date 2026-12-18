@@ -151,8 +151,10 @@ Who asked is recorded by the tooling, not by your words: every tree line,
 the task's header and its agent's prompt say \`user asked\` only when you
 pass \`user_request\` and the server finds it — the user's own words in THIS
 conversation (\`{ "said": "<their words, verbatim>" }\`, three words or
-more, from a message they typed here — not your task's prompt, a
-supervisor's message, an event, or your question's options), or a
+more, from a message they typed here, or from your task's prompt where
+the user typed it (a Home prompt, a Wish, the context they added in a launch
+form, their edit of the task's description — never a template around it), not
+a supervisor's message, an event, or your question's options), or a
 decision of your task they answered with a pick (\`{ "decision": "D23" }\`). A citation that is not there refuses the
 filing. Without it the task is recorded as filed by you on your own. Never
 write in the title or description that the user asked: the record says it.
@@ -294,7 +296,7 @@ nothing unless you name an \`after\`).`,
           "`prerequisite` (main only): it depends on the new task, its deps transfer.",
       ),
     user_request: UserRequestCitationSchema.optional().describe(
-      'Only when the USER asked for this task: where they did, checked before the task is written and recorded with it. `{ "said": "<the user\'s words, verbatim, 3+ words>" }` — a message the user typed in this conversation (not your task\'s prompt); `{ "decision": "dec-…" | "D23" }` — a decision of your task the user answered with a pick. Absent: recorded as filed by you on your own.',
+      'Only when the USER asked for this task: where they did, checked before the task is written and recorded with it. `{ "said": "<the user\'s words, verbatim, 3+ words>" }` — a message the user typed in this conversation, or their own typed words in your task\'s prompt (never a template around them); `{ "decision": "dec-…" | "D23" }` — a decision of your task the user answered with a pick. Absent: recorded as filed by you on your own.',
     ),
     background_supervisor: z
       .string()

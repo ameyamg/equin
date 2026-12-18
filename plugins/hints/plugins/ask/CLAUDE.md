@@ -170,7 +170,7 @@ portable `server/` half.
     - `ConfigV2.WebRegister` "config"
     - `DynamicEnum.Options` "Model for filed tasks"
     - `DynamicEnum.Options` "Model"
-  - Uses: 68 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 69 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations/agent-thread` ×6
     - `primitives/kept-state` ×4
     - `apps-core` ×2
@@ -211,6 +211,7 @@ portable `server/` half.
     - `primitives/dom/web-storage.defineStore`
     - `primitives/file-links.FileLinksWorkspaceProvider`
     - `primitives/icon-button.IconButton`
+    - `primitives/launch.typedPrompt`
     - `primitives/link-gesture.activationProps`
     - `primitives/loading.Loading`
     - `primitives/pane.useOpenPane`

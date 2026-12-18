@@ -38,7 +38,7 @@
     - `trigger` "watch.ingest"
     - `trigger` "watch.ingest"
     - `trigger` "watch.ingest"
-  - Uses: 56 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 57 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `tasks/tasks-core` ×20
     - `tasks/orchestration/mandate` ×5
     - `tasks/task-mandate/manage-grant` ×5
@@ -56,6 +56,7 @@
     - `tasks/background-supervisors.handOffToBacklog`
     - `tasks/launch-options.resolveLaunchOptions`
     - `tasks/task-category.setTaskCategory`
+    - `tasks/task-request.recordDescriptionWords`
     - `tasks/task-source-url.setTaskSourceUrl`
     - `tasks/task-title.scheduleTaskTitleUpdate`
   - Exports (values):
@@ -95,6 +96,7 @@
     - `infra/endpoints.defineEndpoint`
     - `network/live.liveValue`
     - `primitives/dom/input-mode.PageViewSchema`
+    - `tasks/task-request.PersonWordsSchema`
     - `tasks/task-subject.TaskSubjectSchema`
     - `tasks/tasks-core.ConversationSchema`
     - `tasks/tasks-core.TASK_AUTHOR_KINDS`

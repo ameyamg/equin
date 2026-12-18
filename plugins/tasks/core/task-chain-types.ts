@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PageViewSchema } from "@plugins/primitives/plugins/dom/plugins/input-mode/core";
+import { PersonWordsSchema } from "@plugins/tasks/plugins/task-request/core";
 
 export const TaskChainTargetSchema = z.discriminatedUnion("kind", [
   // Root task stamped with a category (system filing paths, e.g. Improve).
@@ -23,6 +24,9 @@ export type TaskChainRelate = z.infer<typeof TaskChainRelateSchema>;
 
 export const TaskChainCardSchema = z.object({
   text: z.string().min(1),
+  // The parts of `text` a person typed (task-request's PersonWordsSchema):
+  // the draft form sends the whole card. Absent records nothing.
+  personWords: PersonWordsSchema.optional(),
   // Contributed launch-option values, keyed by option id — the registry in
   // `tasks/launch-options` owns what an id means and how its value is applied,
   // so this contract does not name a single option. Each value is validated by

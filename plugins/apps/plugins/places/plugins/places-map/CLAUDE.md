@@ -584,7 +584,7 @@ away closes it — a click in the thread is not away (`useClickAway`'s
     - `AgentThreadSlots.StepLabel` "places_search_text" → `SearchStepLabel`
     - `AgentThreadSlots.StepLabel` "places_show_picks" → `PicksStepLabel`
     - `renderer` "mcp__equin__places_show_picks" → `ParsedToolView`
-  - Uses: 163 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 164 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×15
     - `apps/places/places-core` ×11
     - `primitives/css/ui-kit` ×9
@@ -647,6 +647,7 @@ away closes it — a click in the thread is not away (`useClickAway`'s
     - `primitives/dom/scroll-reveal.revealElement`
     - `primitives/dom/web-storage.defineStore`
     - `primitives/icon-button.IconButton`
+    - `primitives/launch.typedPrompt`
     - `primitives/loading.Loading`
     - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
     - `primitives/overlay/tooltip.Kbd`

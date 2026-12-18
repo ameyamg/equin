@@ -84,6 +84,7 @@ started" notification confirms it), so its props are the form's minus
     - `LaunchAgentPopoverProps`
     - `LaunchAgentRequest`
     - `LaunchControlProps`
+    - `LaunchPrompt`
     - `LaunchRequest`
     - `LaunchToggle`
     - `TaskLaunchTarget`
@@ -93,6 +94,7 @@ started" notification confirms it), so its props are the form's minus
     - `LaunchAgentPopover`
     - `LaunchControl`
     - `LaunchModelMenuContent`
+    - `typedPrompt`
     - `useLaunchConversation`
     - `useTaskLaunch`
 - Cross-plugin:
@@ -103,14 +105,15 @@ started" notification confirms it), so its props are the form's minus
     - `ui/tokens/density --space-sm`
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shape --spacing`
-  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×6
+  - Imported by: 26 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×7
     - `conversations` ×4
-    - `tasks` ×3
+    - `tasks` ×4
     - `infra` ×2
     - `page` ×2
     - `active-data/task`
     - `config_v2/settings/conflict-agent`
+    - `hints/ask`
     - `primitives/launch/investigate`
     - `reports/launch-fix`
     - `screenshot`

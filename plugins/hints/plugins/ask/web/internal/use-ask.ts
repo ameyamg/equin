@@ -1,3 +1,4 @@
+import { typedPrompt } from "@plugins/primitives/plugins/launch/web";
 import { asPluginId } from "@plugins/framework/plugins/plugin-id/core";
 import {
   writtenPrompt,
@@ -135,7 +136,7 @@ export function useAskQuestion(): {
     const input = capture(card);
     const result = await start({
       title: synthesiseTitleFallback(question.trim()),
-      prompt: question,
+      prompt: typedPrompt(question),
       input,
     });
     if (result.kind !== "ok") {

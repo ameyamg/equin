@@ -12,6 +12,7 @@ import {
 } from "@plugins/tasks/plugins/launch-options/web";
 import type { ToastArgs } from "@plugins/shell/plugins/notifications/web";
 import { synthesiseTitleFallback } from "@plugins/tasks/plugins/task-title/core";
+import { typedParts } from "@plugins/tasks/plugins/task-request/core";
 import { taskDetailRoute } from "@plugins/tasks/plugins/tasks-core/core";
 import { agentManagerApp } from "@plugins/apps/plugins/agent-manager/plugins/shell/core";
 import { symbol } from "@plugins/ui/plugins/icons/core";
@@ -68,6 +69,12 @@ export async function submitChain(
       const attachmentIds = Array.from(new Set(extractAttachmentIds(c.text)));
       return {
         text: c.text,
+        // A card is what the person typed into the draft, but for its
+        // `<ui-context>` chips (a picked element's on-page text) — the record
+        // that lets its agent cite it as their ask (task-request). A seeded
+        // suggestion (the tour's first request) they sent is theirs too:
+        // launching it is asking for it.
+        personWords: typedParts(c.text),
         // Every registered option, the card's choice or else its default —
         // resolved here, since the draft stores only choices. Values whose
         // option is no longer registered are never sent: a stale localStorage

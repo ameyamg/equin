@@ -8,7 +8,11 @@ import {
   CONVERSATIONS_CATEGORY_ID,
   type ConversationEntry,
 } from "@plugins/conversations/core";
-import { useTaskLaunch } from "@plugins/primitives/plugins/launch/web";
+import {
+  typedPrompt,
+  useTaskLaunch,
+  type LaunchPrompt,
+} from "@plugins/primitives/plugins/launch/web";
 import {
   LaunchOptionPills,
   type LaunchOptionValues,
@@ -173,7 +177,7 @@ function HomePrompt() {
     // The draft clears once the task is filed, so a reload while it launches
     // keeps the prompt.
     await submitKept(draftKept, async () => {
-      const result = await launch(prompt, draft.picked, {
+      const result = await launch(typedPrompt(prompt), draft.picked, {
         // Titled by the server from the prompt, then by the title model.
         title: { derivedFrom: prompt },
         categoryId: CONVERSATIONS_CATEGORY_ID,
@@ -189,7 +193,7 @@ function HomePrompt() {
   // The wave: the same launch, its prompt the first turn the user speaks
   // (sent as a spoken turn), the conversation opened in voice mode.
   const launchSpoken: VoiceStartLaunch = async ({ words, prompt }) => {
-    const result = await launch(prompt, draft.picked, {
+    const result = await launch(spokenPrompt(prompt, words), draft.picked, {
       title: { derivedFrom: words },
       categoryId: CONVERSATIONS_CATEGORY_ID,
       filedFrom: asPluginId("apps.agent-manager.welcome"),
@@ -312,4 +316,17 @@ function Count({ tone, label }: { tone: StatusTone; label: string }) {
       </Text>
     </Line>
   );
+}
+
+/**
+ * A spoken launch: the person's words (as transcribed) are theirs wherever
+ * the prompt sent as their spoken turn holds them verbatim.
+ */
+function spokenPrompt(prompt: string, words: string): LaunchPrompt {
+  return {
+    text: prompt,
+    personWords: typedPrompt(words).personWords.filter((part) =>
+      prompt.includes(part),
+    ),
+  };
 }

@@ -59,6 +59,8 @@ function whereWords(evidence: UserRequestEvidence): string {
   switch (evidence.kind) {
     case "turn":
       return "You wrote";
+    case "launch":
+      return "You wrote, in its task's prompt";
     case "decision":
       return `Your answer to ${evidence.label}`;
   }

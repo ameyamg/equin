@@ -15,7 +15,9 @@ export {
   type LaunchToggle,
 } from "./components/launch-agent-popover";
 export {
+  typedPrompt,
   useTaskLaunch,
+  type LaunchPrompt,
   type TaskLaunchTarget,
   type UseTaskLaunchOptions,
 } from "./components/use-task-launch";

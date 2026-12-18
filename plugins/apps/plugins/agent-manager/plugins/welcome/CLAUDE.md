@@ -12,9 +12,10 @@
     - `Pane.Register` "welcome"
     - `Pane.Register` "welcome-column"
     - `Shell.Sidebar` "New conversation"
-  - Uses: 32 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations/conversation-view/voice-mode` ×4
     - `primitives/kept-state` ×4
+    - `primitives/launch` ×3
     - `primitives/pane` ×3
     - `network/live/live-state` ×2
     - `tasks/launch-options` ×2
@@ -32,7 +33,6 @@
     - `primitives/css/ui-kit.ControlSizeProvider`
     - `primitives/dom/web-storage.defineStore`
     - `primitives/icon-button.IconButton`
-    - `primitives/launch.useTaskLaunch`
     - `primitives/text-editor/composer.ComposerField`
     - `shell.Shell`
   - Exports (values):

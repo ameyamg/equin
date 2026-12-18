@@ -1,3 +1,4 @@
+import { typedParts } from "@plugins/tasks/plugins/task-request/core";
 import type { PluginId } from "@plugins/framework/plugins/plugin-id/core";
 import { useId, useRef, useState } from "react";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
@@ -238,7 +239,7 @@ export function LaunchAgentForm({
     const { launched } = await submitKept(draftKept, async () => {
       const req = await getRequest(text, toggleValues);
       const result = await launch(
-        req.prompt,
+        { text: req.prompt, personWords: typedContext(text, req.prompt) },
         picked,
         "taskId" in req
           ? { id: req.taskId, launchedFrom: req.launchedFrom }
@@ -405,4 +406,14 @@ export function LaunchAgentPopover({
       />
     </InlinePopover>
   );
+}
+
+/**
+ * What the person typed into the form (its `<ui-context>` chips aside), as
+ * parts of the prompt the caller built around it: those the prompt holds
+ * verbatim (the caller's template quotes them) — a caller that rewrote the
+ * words sends text the person did not type, so it credits nobody.
+ */
+function typedContext(text: string, prompt: string): string[] {
+  return typedParts(text).filter((part) => prompt.includes(part));
 }

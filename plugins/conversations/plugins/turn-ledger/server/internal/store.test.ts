@@ -36,6 +36,7 @@ import {
   pendingTurnsSince,
   dropTypedTurns,
   failOrphanedTypingTurns,
+  findLaunchTurnSaying,
   findUserTurnSaying,
   getTurn,
   hasHeldTurns,
@@ -731,10 +732,34 @@ describe("findUserTurnSaying: the user's own words, as written", () => {
     expect(await find(id, "please file the scroll bug")).toBeNull();
   });
 
-  test("retention keeps the user's accepted turns, sweeps the rest settled", async () => {
+  test("findLaunchTurnSaying: only the accepted launch prompt of this conversation", async () => {
+    const id = await seedConversation("waiting");
+    const other = await seedConversation("waiting");
+    const launch = await row(
+      id,
+      "launch",
+      "Investigate:\n\nplease  FIX the scroll bug",
+    );
+    await row(id, "turn", "and the theme pass too");
+    await row(other, "launch", "and the theme pass too");
+    expect(await findLaunchTurnSaying(id, "fix the scroll bug", conn)).toEqual({
+      id: launch,
+    });
+    expect(
+      await findLaunchTurnSaying(id, "the theme pass too", conn),
+    ).toBeNull();
+    const held = await seedConversation("waiting");
+    await row(held, "launch", "fix the scroll bug", "held");
+    expect(
+      await findLaunchTurnSaying(held, "fix the scroll bug", conn),
+    ).toBeNull();
+  });
+
+  test("retention keeps the accepted turns and launch, sweeps the rest settled", async () => {
     const id = await seedConversation("waiting");
     const keptTurn = await row(id, "turn", "kept");
-    const launch = await row(id, "launch", "swept launch");
+    const keptLaunch = await row(id, "launch", "kept launch");
+    const launch = await row(id, "launch", "swept returned launch", "returned");
     const answer = await row(id, "answer", "swept answer");
     const event = await row(id, "event", "swept event");
     const returned = await row(id, "turn", "swept returned", "returned");
@@ -747,6 +772,8 @@ describe("findUserTurnSaying: the user's own words, as written", () => {
       );
     const swept = new Set(rows.map((r) => r.id));
     expect(swept).toEqual(new Set([launch, answer, event, returned]));
-    expect(swept.has(keptTurn) || swept.has(held)).toBe(false);
+    expect(
+      swept.has(keptTurn) || swept.has(keptLaunch) || swept.has(held),
+    ).toBe(false);
   });
 });

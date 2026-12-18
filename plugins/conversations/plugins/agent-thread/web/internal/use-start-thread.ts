@@ -1,5 +1,8 @@
 import type { PluginId } from "@plugins/framework/plugins/plugin-id/core";
-import { useTaskLaunch } from "@plugins/primitives/plugins/launch/web";
+import {
+  useTaskLaunch,
+  type LaunchPrompt,
+} from "@plugins/primitives/plugins/launch/web";
 import type { MachineResult } from "@plugins/infra/plugins/endpoints/core";
 import { workspaceLaunchOption } from "@plugins/conversations/plugins/workspace/plugins/launch-option/core";
 import { autoStartLaunchOption } from "@plugins/tasks/plugins/auto-start/plugins/launch-option/core";
@@ -22,8 +25,8 @@ export interface StartThreadOptions {
 export interface StartThreadRequest {
   /** The task's title, as the Agent Manager lists it. */
   title: string;
-  /** The agent's first turn. */
-  prompt: string;
+  /** The agent's first turn, and the parts of it the person typed. */
+  prompt: LaunchPrompt;
   /** The profile's input (validated by the profile's own schema on the server). */
   input?: unknown;
   /**
