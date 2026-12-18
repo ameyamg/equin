@@ -46,13 +46,25 @@ function originIsLocal(origin: string): boolean {
 }
 
 /**
- * Starts following replay commands, when this page is served locally in a
- * frame; returns whether it did. Tells the parent it is ready (no data but
- * the protocol: the target origin is unknown until a command arrives).
+ * Whether this page is a replay's frame: served on this computer's gateway
+ * (an app namespace's host) and framed. Such a page plays a recorded visit
+ * back — or is any other local framing of the app (a prototype comparison, an
+ * app preview) — and is not a visit, so its tracker records nothing
+ * (`instance.ts`). A page on a public host never is one.
+ */
+export function isReplayFrame(host: string, parent: Window | null): boolean {
+  return parent !== null && isNamespaceHost(host);
+}
+
+/**
+ * Starts following replay commands, when this page is a replay frame
+ * ({@link isReplayFrame}); returns whether it did. Tells the parent it is
+ * ready (no data but the protocol: the target origin is unknown until a
+ * command arrives).
  */
 export function followReplay(deps: ReplayFollowDeps): boolean {
   const parent = deps.parent;
-  if (parent === null || !isNamespaceHost(deps.host)) return false;
+  if (parent === null || !isReplayFrame(deps.host, parent)) return false;
   deps.addMessageListener((e) => {
     if (e.source !== parent || !originIsLocal(e.origin)) return;
     const parsed = ReplayCommandSchema.safeParse(e.data);

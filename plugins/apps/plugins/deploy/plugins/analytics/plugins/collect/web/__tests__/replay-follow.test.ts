@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { REPLAY_PROTOCOL } from "../../core";
-import { followReplay, type ReplayFollowDeps } from "../internal/replay-follow";
+import {
+  followReplay,
+  isReplayFrame,
+  type ReplayFollowDeps,
+} from "../internal/replay-follow";
 
 /** A follower over fakes; `send` delivers one message as if posted to the page. */
 function harness(over: Partial<ReplayFollowDeps> = {}) {
@@ -39,6 +43,15 @@ function harness(over: Partial<ReplayFollowDeps> = {}) {
     },
   };
 }
+
+describe("isReplayFrame", () => {
+  const parent = {} as Window;
+  it("is a framed page on an app namespace only", () => {
+    expect(isReplayFrame("website.att-1.localhost:9000", parent)).toBe(true);
+    expect(isReplayFrame("website.att-1.localhost:9000", null)).toBe(false);
+    expect(isReplayFrame("equin.ai", parent)).toBe(false);
+  });
+});
 
 describe("followReplay", () => {
   it("installs nothing on a public host, or when not framed", () => {

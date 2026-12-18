@@ -395,6 +395,16 @@ through the page-section registry (`elementOf`) and revealed with
 `scroll-reveal`'s `revealElement`; a section this build does not mount is
 skipped.
 
+**A replay frame records nothing.** Such a page (`isReplayFrame`: framed, on
+an app namespace) plays a recorded visit back; it is not a visit. The test is
+any local framing, so the app framed elsewhere on this computer (a prototype
+comparison, an app preview) records nothing either — none of those are visits. Its tracker
+still starts — the replay waits on its `ready` and steers its paths — but is
+built with sends that post nothing (`instance.ts`), so watching a replay never
+writes a pageview, event or engagement to this instance's tables. (Before
+2026-12-18 it did, into the local instance's own `analytics_visits` — never
+the box's, which the dashboard reads through the mirror.)
+
 ## The mirror
 
 The `analytics` mirror set (`server/internal/mirror.ts`, table-mirror's

@@ -27,7 +27,7 @@ import {
 } from "./owner-mark";
 import { navigate } from "@plugins/apps-core/plugins/tabs/web";
 import { createPageSectionRegistry } from "./page-sections";
-import { followReplay } from "./replay-follow";
+import { followReplay, isReplayFrame } from "./replay-follow";
 import { watchOutboundLinks, type OutboundScope } from "./outbound";
 import { createNavClickCauses, watchNavClicks } from "./nav-click";
 import {
@@ -85,6 +85,15 @@ function beacon(body: EngagementBody): void {
       "[analytics] engagement not counted — the browser refused the beacon",
     );
 }
+
+/**
+ * A replay frame's sends: none. The frame plays a recorded visit back on this
+ * computer (`replay-follow.ts`); it is not a visit, so its tracker runs — the
+ * replay waits on its start and steers its paths — but records nothing.
+ */
+const playbackSend = (): Promise<CollectSent> =>
+  Promise.resolve({ delivered: false });
+const playbackBeacon = (): void => {};
 
 let instance: Tracker | null = null;
 
@@ -203,6 +212,8 @@ export function getTracker(): Tracker {
   readOwnerFragment();
   window.addEventListener("hashchange", readOwnerFragment);
   const host = window.location.host;
+  const parent = window.parent === window ? null : window.parent;
+  const replaying = isReplayFrame(host, parent);
   const tracker = createTracker({
     host,
     landing: landingSource({
@@ -212,8 +223,8 @@ export function getTracker(): Tracker {
     }),
     isOwner: () => isOwnerMarked(ownerMarkStore),
     consentKey: () => consentKeyOf(consentStore),
-    send,
-    beacon,
+    send: replaying ? playbackSend : send,
+    beacon: replaying ? playbackBeacon : beacon,
     mintId: () => crypto.randomUUID(),
     now: () => performance.now(),
     wallNow: () => Date.now(),
@@ -249,8 +260,8 @@ export function getTracker(): Tracker {
   // A local page framed by the Sessions tab's replay follows its commands;
   // anywhere else this installs nothing.
   followReplay({
-    host: window.location.host,
-    parent: window.parent === window ? null : window.parent,
+    host,
+    parent,
     navigate: (path) => navigate(path),
     currentPath: currentRoutePath,
     sectionElement: (path, name) => pageSections.elementOf(path, name),
