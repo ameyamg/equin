@@ -203,11 +203,11 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `Conversation.PromptTakeover` → `VoiceModeTakeover`
     - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
     - `ConfigV2.WebRegister` "config"
-  - Uses: 50 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 51 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `media/speech` ×9
     - `primitives/css/ui-kit` ×8
+    - `primitives/text-editor` ×5
     - `conversations/conversation-view` ×4
-    - `primitives/text-editor` ×4
     - `primitives/text-editor/inline-chip` ×3
     - `config_v2` ×2
     - `conversations/conversation-view/jsonl-viewer/assistant-text` ×2

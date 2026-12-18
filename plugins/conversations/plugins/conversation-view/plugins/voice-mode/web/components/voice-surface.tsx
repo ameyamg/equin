@@ -22,6 +22,7 @@ import {
   ComposerActions,
   ComposerBox,
   ComposerLine,
+  ComposerText,
   type ComposerBoxEdge,
 } from "@plugins/primitives/plugins/text-editor/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
@@ -312,22 +313,26 @@ export function VoiceLineBox({
 }) {
   return (
     <ComposerBox edge={EDGE[line.tone]} data-voice-surface={line.tone}>
-      <ComposerLine>
-        <Wave tone={line.tone} />
-        <Text
-          variant="label"
-          tone={
-            line.tone === "speaking" || line.tone === "working"
-              ? "primary"
-              : "muted"
-          }
-        >
-          {line.who}
-        </Text>
-        <Fill>
-          <Text variant="body">{line.caption}</Text>
-        </Fill>
-      </ComposerLine>
+      {/* Wraps: what is said or heard can run for several lines. */}
+      <ComposerText
+        lead={
+          <>
+            <Wave tone={line.tone} />
+            <Text
+              variant="label"
+              tone={
+                line.tone === "speaking" || line.tone === "working"
+                  ? "primary"
+                  : "muted"
+              }
+            >
+              {line.who}
+            </Text>
+          </>
+        }
+      >
+        <Text variant="body">{line.caption}</Text>
+      </ComposerText>
       <ComposerActions>{children}</ComposerActions>
     </ComposerBox>
   );

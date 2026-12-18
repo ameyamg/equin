@@ -29840,11 +29840,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Conversation.PromptTakeover` → `VoiceModeTakeover`
               - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
               - `ConfigV2.WebRegister` "config"
-            - Uses: 50 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
+            - Uses: 51 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
               - `media/speech` ×9
               - `primitives/css/ui-kit` ×8
+              - `primitives/text-editor` ×5
               - `conversations/conversation-view` ×4
-              - `primitives/text-editor` ×4
               - `primitives/text-editor/inline-chip` ×3
               - `config_v2` ×2
               - `conversations/conversation-view/jsonl-viewer/assistant-text` ×2
@@ -62894,9 +62894,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 222 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+            - Imported by: 223 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
               - `apps` ×72
-              - `primitives` ×36
+              - `primitives` ×37
               - `conversations` ×29
               - `debug` ×19
               - `tasks` ×13
@@ -63462,10 +63462,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Rigid`
               - `rigidClass`
           - Cross-plugin:
-            - Imported by: 172 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
+            - Imported by: 173 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
               - `apps` ×52
               - `conversations` ×31
-              - `primitives` ×22
+              - `primitives` ×23
               - `debug` ×14
               - `tasks` ×10
               - `page` ×8
@@ -71860,7 +71860,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TextEditorSlots.Plugin` ← `primitives.text-editor.paste-images`
           - `TextEditorSlots.Plugin` ← `primitives.text-editor.pasted-text`
         - Uses:
+          - `primitives/css/fill.Fill`
           - `primitives/css/line.Line`
+          - `primitives/css/rigid.rigidClass`
           - `primitives/css/spacing.Stack`
           - `primitives/css/ui-kit.cn`
           - `primitives/css/ui-kit.controlsGapClassFor`
@@ -71888,6 +71890,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ComposerActions`
           - `ComposerBox`
           - `ComposerLine`
+          - `ComposerText`
           - `SUBMIT_KEY_COMMAND`
           - `TextEditor`
           - `TextEditorSlots`

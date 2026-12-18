@@ -166,7 +166,9 @@ replaces it with real text through the one insert, as one undoable step.
     - `TextEditorSlots.Plugin` ← `primitives.text-editor.paste-images`
     - `TextEditorSlots.Plugin` ← `primitives.text-editor.pasted-text`
   - Uses:
+    - `primitives/css/fill.Fill`
     - `primitives/css/line.Line`
+    - `primitives/css/rigid.rigidClass`
     - `primitives/css/spacing.Stack`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.controlsGapClassFor`
@@ -194,6 +196,7 @@ replaces it with real text through the one insert, as one undoable step.
     - `ComposerActions`
     - `ComposerBox`
     - `ComposerLine`
+    - `ComposerText`
     - `SUBMIT_KEY_COMMAND`
     - `TextEditor`
     - `TextEditorSlots`

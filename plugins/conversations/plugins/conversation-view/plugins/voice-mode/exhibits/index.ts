@@ -1,4 +1,5 @@
 import { appExhibit } from "@plugins/plugin-meta/plugins/exhibits/core";
+import { longLineExhibits } from "./internal/long-line";
 
 // An app exhibit: voice mode over a SCRIPTED reply (no conversation, no
 // agent) — the speech host is this machine's, opened by the Turn on press.
@@ -18,4 +19,5 @@ export default [
     widths: [720],
     load: () => import("./internal/ear"),
   }),
+  ...longLineExhibits,
 ];

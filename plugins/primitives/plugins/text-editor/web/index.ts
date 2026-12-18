@@ -6,6 +6,7 @@ export {
   ComposerActions,
   ComposerBox,
   ComposerLine,
+  ComposerText,
   type ComposerBoxEdge,
 } from "./components/composer-box";
 export type {

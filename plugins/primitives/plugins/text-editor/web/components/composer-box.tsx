@@ -4,7 +4,9 @@ import {
   controlsGapClassFor,
   useControlSize,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
+import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 
@@ -67,6 +69,35 @@ export function ComposerBox({
  */
 export function ComposerLine({ children }: { children: ReactNode }) {
   return <Line className="gap-smd p-composer-text text-body">{children}</Line>;
+}
+
+/**
+ * `ComposerLine`'s wrapping twin, for words that run long (a reply being
+ * said, the person's words being heard): its `lead` (a mark, a label) stays
+ * on the first line, centred on it (`h-lh`), and the text beside it wraps
+ * over as many lines as it takes instead of ellipsizing after the first.
+ */
+export function ComposerText({
+  lead,
+  children,
+}: {
+  lead: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Stack
+      direction="row"
+      gap="smd"
+      align="start"
+      className="p-composer-text text-body"
+    >
+      <Line className={cn("h-lh gap-smd", rigidClass())}>{lead}</Line>
+      <Fill>
+        {/* A flow region whatever surrounds the box: its leaves wrap. */}
+        <Stack gap="none">{children}</Stack>
+      </Fill>
+    </Stack>
+  );
 }
 
 /**
