@@ -17,14 +17,14 @@
     - `colorPaletteGroup`
     - `DEFAULT_DARK_PRIMARY_TEXT`
 - Cross-plugin:
-  - Tokens used by: 620 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Tokens used by: 621 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×153
     - `conversations` ×97
     - `primitives` ×92
     - `debug` ×45
     - `page` ×34
+    - `ui` ×28
     - `plugin-meta` ×27
-    - `ui` ×27
     - `tasks` ×20
     - `reports` ×19
     - `fields` ×15

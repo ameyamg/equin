@@ -46,8 +46,8 @@ export const ROLE_PICK_CLASS = "role-pick";
 export const ROLE_PICK_COMPACT_CLASS = "role-pick-compact";
 
 /**
- * Each emphasis's weight: a shared weight token, the rung's own (`role`), or
- * the parent's (`parent`). A `Record` over the vocabulary, so a new emphasis
+ * Each emphasis's weight: a shared weight token, the rung's own (`role`), the
+ * parent's (`parent`), or the control role's (`control`). A `Record` over the vocabulary, so a new emphasis
  * is a tsc error here until it says what it draws.
  */
 const EMPHASIS_WEIGHT: Record<PickEmphasis, string | "rung"> = {
@@ -57,6 +57,10 @@ const EMPHASIS_WEIGHT: Record<PickEmphasis, string | "rung"> = {
   semibold: "var(--font-weight-semibold)",
   bold: "var(--font-weight-bold)",
   parent: "inherit",
+  // The control role's weight token (`fontWeightControl`): a pick that draws
+  // what `<Text variant="count">` draws (caption metrics at the control
+  // weight) follows a theme's control weight, as that treatment does.
+  control: "var(--font-weight-control)",
 };
 
 /** Each family's font: forced, or the rung's own (`role`: mono for `code`). */

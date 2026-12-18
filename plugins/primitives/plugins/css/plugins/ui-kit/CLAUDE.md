@@ -943,17 +943,17 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `useSingleLine`
     - `WithTooltip`
 - Cross-plugin:
-  - Uses tokens: 441 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 445 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/data-view` ×115
     - `ui/tokens/density` ×104
     - `ui/tokens/color-palette` ×74
     - `ui/tokens/type-scale` ×47
     - `ui/tokens/shape` ×18
     - `ui/tokens/overlay` ×17
-    - `ui/tokens/sidebar-metrics` ×14
+    - `ui/tokens/sidebar-metrics` ×16
     - `ui/tokens/shadow` ×13
+    - `ui/tokens/sidebar-palette` ×13
     - `ui/tokens/categorical` ×11
-    - `ui/tokens/sidebar-palette` ×11
     - `ui/tokens/material` ×7
     - `ui/tokens/chart` ×5
     - `ui/tokens/font-family` ×4

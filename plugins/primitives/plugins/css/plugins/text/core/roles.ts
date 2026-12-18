@@ -142,6 +142,7 @@ export const PICK_EMPHASES = [
   "semibold",
   "bold",
   "parent",
+  "control",
 ] as const;
 export type PickEmphasis = (typeof PICK_EMPHASES)[number];
 

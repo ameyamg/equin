@@ -90,7 +90,9 @@ export function opensPane<Params>(
  * attention overlay pinned to the icon's corner; it renders `null` when there
  * is nothing to flag. `trail` is an optional quiet summary drawn at the row's
  * trailing edge (a count, a live dot) — it renders `null` when there is
- * nothing to say. `component` is forbidden.
+ * nothing to say. A count is `<SidebarCount count={n}/>`, so the theme sizes
+ * and tones every sidebar count alike (sidebar-metrics / sidebar-palette
+ * `sidebarCount…`). `component` is forbidden.
  *
  * What a click does is one of two arms: `opens` (a pane, as data — the shell
  * opens it as the route root AND highlights the row while that pane is the

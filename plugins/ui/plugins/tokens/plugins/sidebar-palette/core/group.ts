@@ -56,6 +56,15 @@ export const sidebarPaletteGroup = defineTokenGroup("sidebar-palette", {
     default: "currentColor",
     label: "Sidebar icon",
   },
+  // A nav row's count (app-shell `SidebarCount`): its fill and its number.
+  // Defaults = no fill and the faint text `<Text variant="count"
+  // tone="faint">` draws; a theme with count pills sets a fill (and sizes the
+  // pill with sidebar-metrics' `sidebarCountHeight` / `Pad`).
+  sidebarCount: { default: "transparent", label: "Sidebar count fill" },
+  sidebarCountForeground: {
+    default: "var(--faint-foreground)",
+    label: "Sidebar count text",
+  },
   sidebarRing: {
     default: "oklch(0.708 0 0)",
     darkDefault: "oklch(0.556 0 0)",

@@ -94,6 +94,31 @@ export const sidebarMetricsGroup = defineTokenGroup("sidebar-metrics", {
     label: "Sidebar heading family",
     values: PICK_FAMILIES,
   },
+  // A nav row's count (app-shell `SidebarCount`, the number a row's `trail`
+  // draws: "Inbox 12"): its type, picked as the heads' is (a rung, a shared
+  // weight, a family — never a size), and its box. The rung defaults to
+  // `initial` (UNSET: `caption`) and the weight to `control` (the control
+  // role's weight token): the compact control type `<Text variant="count">`
+  // draws, in every theme; height `auto` and padding 0
+  // draw the bare number. A theme with count pills sets a box (`15px`,
+  // `1px 7px`) and sidebar-palette's `sidebarCount` fill.
+  sidebarCountRole: {
+    default: "initial",
+    label: "Sidebar count type role",
+    values: PICK_RUNGS,
+  },
+  sidebarCountEmphasis: {
+    default: "control",
+    label: "Sidebar count emphasis",
+    values: PICK_EMPHASES,
+  },
+  sidebarCountFamily: {
+    default: "role",
+    label: "Sidebar count family",
+    values: PICK_FAMILIES,
+  },
+  sidebarCountHeight: { default: "auto", label: "Sidebar count height" },
+  sidebarCountPad: { default: "0px", label: "Sidebar count padding" },
   // The brand heading the sidebar (`AppShell.Brand`'s header form): the
   // launcher mark's size, the gap after the launcher, and the app name
   // button's inline padding. Defaults = the 24px mark, `2xs` gap and `md`
@@ -147,3 +172,16 @@ export const SIDEBAR_HEADING_PICKS = {
   section: sidebarHeadingPick("label"),
   group: sidebarHeadingPick("group"),
 } as const satisfies Record<string, RolePart>;
+
+/**
+ * A nav row's count's type pick (`sidebarCountRole` / `Emphasis` / `Family`),
+ * for `<Text pick step="base">` in app-shell's `SidebarCount`. Unset, it
+ * draws `caption` at the control weight (the emphasis token's default,
+ * `control`) — `<Text variant="count">`'s look, which never steps down.
+ */
+export const SIDEBAR_COUNT_PICK = {
+  role: tokenVarName("sidebarCountRole"),
+  emphasis: tokenVarName("sidebarCountEmphasis"),
+  family: tokenVarName("sidebarCountFamily"),
+  fallback: "caption",
+} as const satisfies RolePart;

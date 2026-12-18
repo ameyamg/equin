@@ -11,6 +11,10 @@ at rest, and three row states:
   and a hovered one look alike unless a theme marks the current view apart
   (an accent wash under a grey hover).
 
+A nav row's count (app-shell `SidebarCount`) wears `sidebarCount` (its fill,
+default `transparent`) and `sidebarCountForeground` (its number, default the
+faint text); its size and type are sidebar-metrics' `sidebarCount…`.
+
 A tree's selected row inside the sidebar wears the app's selection tier
 (`selected` in the colour palette), not these.
 
@@ -27,6 +31,7 @@ A tree's selected row inside the sidebar wears the app's selection tier
   - Exports (types): `SidebarPaletteTokenValues`
   - Exports (values): `sidebarPaletteGroup`
 - Cross-plugin:
+  - Uses tokens: `ui/tokens/color-palette --faint-foreground`
   - Tokens used by:
     - `apps-core/app-launcher`
     - `apps/browser/shell`

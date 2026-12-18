@@ -99,9 +99,11 @@ A theme is one way to close a difference, never the whole job.
    <prop> declared` is one the theme does not reach yet. Read the named
    group's CLAUDE.md, or look across [`ui/tokens`](../plugins/ui/plugins/tokens/CLAUDE.md).
    Often missed:
-   - `sidebar-palette`: `sidebarActive`
+   - `sidebar-palette`: `sidebarActive`, `sidebarCount*` (a nav count's fill
+     and text)
    - `sidebar-metrics`: `sidebarHeading*` (case, tracking, role, emphasis,
-     family)
+     family), `sidebarCount*` (a nav count's type pick, height, padding — the
+     count is app-shell's `SidebarCount` in the row's `trail`)
    - `type-scale`: `*Headline` for page titles, `lineHeightBase`
    - `chart`: the palette (`chart-1` … `chart-5`; `chart-1` is every
      one-series chart's colour — charts never follow the accent)

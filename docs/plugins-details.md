@@ -61896,17 +61896,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slot contributors:
           - `AppShell.Framing` ← `ui.sidebar-framing`
           - `AppShell.Brand` ← `apps-core.app-launcher`
-        - Uses: 50 symbols — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
+        - Uses: 52 symbols — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
           - `primitives/css/ui-kit` ×19
           - `primitives/pane` ×5
           - `primitives/collapsible` ×3
+          - `primitives/css/text` ×3
           - `primitives/css/spacing` ×2
           - `primitives/css/status-dot` ×2
-          - `primitives/css/text` ×2
           - `primitives/slot-render` ×2
           - `ui/icons` ×2
           - `primitives/avatar.Avatar`
           - `primitives/bar.Bar`
+          - `primitives/css/center.Center`
           - `primitives/css/clip.Clip`
           - `primitives/css/column.Column`
           - `primitives/css/fill.fillClasses`
@@ -61936,6 +61937,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `AppShellBrand`
           - `AppShellLayout`
           - `opensPane`
+          - `SidebarCount`
           - `SidebarItem`
           - `SidebarPaneSection`
           - `SidebarStatusMark`
@@ -61953,11 +61955,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape --spacing`
           - `ui/tokens/sidebar-metrics --sidebar-brand-height`
           - `ui/tokens/sidebar-metrics --sidebar-brand-pad`
+          - `ui/tokens/sidebar-metrics --sidebar-count-height`
+          - `ui/tokens/sidebar-metrics --sidebar-count-pad`
           - `ui/tokens/sidebar-metrics --sidebar-end-pad`
           - `ui/tokens/sidebar-metrics --sidebar-icon-size`
           - `ui/tokens/sidebar-metrics --sidebar-rail`
           - `ui/tokens/sidebar-palette --sidebar`
           - `ui/tokens/sidebar-palette --sidebar-accent`
+          - `ui/tokens/sidebar-palette --sidebar-count`
+          - `ui/tokens/sidebar-palette --sidebar-count-foreground`
           - `ui/tokens/sidebar-palette --sidebar-foreground`
           - `ui/tokens/sidebar-palette --sidebar-icon`
         - Imported by: 44 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
@@ -62561,9 +62567,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CenterProps`
             - Exports (values): `Center`
           - Cross-plugin:
-            - Imported by: 165 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
+            - Imported by: 166 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
               - `apps` ×59
-              - `primitives` ×32
+              - `primitives` ×33
               - `page` ×18
               - `conversations` ×13
               - `debug` ×6
@@ -64448,17 +64454,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 441 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 445 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×115
               - `ui/tokens/density` ×104
               - `ui/tokens/color-palette` ×74
               - `ui/tokens/type-scale` ×47
               - `ui/tokens/shape` ×18
               - `ui/tokens/overlay` ×17
-              - `ui/tokens/sidebar-metrics` ×14
+              - `ui/tokens/sidebar-metrics` ×16
               - `ui/tokens/shadow` ×13
+              - `ui/tokens/sidebar-palette` ×13
               - `ui/tokens/categorical` ×11
-              - `ui/tokens/sidebar-palette` ×11
               - `ui/tokens/material` ×7
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
@@ -82431,14 +82437,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `colorPaletteGroup`
               - `DEFAULT_DARK_PRIMARY_TEXT`
           - Cross-plugin:
-            - Tokens used by: 620 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 621 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×153
               - `conversations` ×97
               - `primitives` ×92
               - `debug` ×45
               - `page` ×34
+              - `ui` ×28
               - `plugin-meta` ×27
-              - `ui` ×27
               - `tasks` ×20
               - `reports` ×19
               - `fields` ×15
@@ -83126,7 +83132,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/theme-engine/theme-customizer.useTokenGroupEditor`
               - Cross-plugin:
                 - Uses tokens: `ui/tokens/density --space-sm`
-        - **`sidebar-metrics`** — Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap, and the section heads' case, tracking and type pick — no type size: the nav label is the `label` role). Its customizer section is the `customizer` child.
+        - **`sidebar-metrics`** — Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap, the section heads' case, tracking and type pick, and a nav row count's type pick and box — no type size: the nav label is the `label` role). Its customizer section is the `customizer` child.
           - Web:
             - Contributes: `ThemeEngine.TokenGroup` "Sidebar Metrics"
             - Uses:
@@ -83144,6 +83150,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/theme-engine/token-var-name.tokenVarName`
             - Exports (types): `SidebarMetricsTokenValues`
             - Exports (values):
+              - `SIDEBAR_COUNT_PICK`
               - `SIDEBAR_HEADING_PICKS`
               - `sidebarMetricsGroup`
           - Cross-plugin:
@@ -83202,6 +83209,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `SidebarPaletteTokenValues`
             - Exports (values): `sidebarPaletteGroup`
           - Cross-plugin:
+            - Uses tokens: `ui/tokens/color-palette --faint-foreground`
             - Tokens used by:
               - `apps-core/app-launcher`
               - `apps/browser/shell`

@@ -35,6 +35,24 @@ node in a sidebar, reorder's `HeaderBox`: "Views", "More").
   pick itself — text web imports ui-kit — so it keeps `text-label`, the
   fallback a bare use draws.
 
+A nav row's count (app-shell `SidebarCount`, what a row's `trail` draws for
+"Inbox 12") is themed here and in sidebar-palette:
+
+- Type: a pick, as the heads' — `sidebarCountRole` (default `initial`: the
+  `caption` rung), `sidebarCountEmphasis` (default `control`: the control
+  role's weight, so the unset count is `<Text variant="count">` in every
+  theme),
+  `sidebarCountFamily` (default `role`). `SIDEBAR_COUNT_PICK` (core) is its
+  `RolePart`. An 11px semibold count is `2xs` + `semibold`.
+- Box: `sidebarCountHeight` (default `auto`) and `sidebarCountPad` (a
+  `padding` shorthand, default `0px`), via `h-sidebar-count` /
+  `p-sidebar-count`. A pill is always round.
+- Colour: sidebar-palette `sidebarCount` (fill, default `transparent`) and
+  `sidebarCountForeground` (default the faint text).
+
+A mock's `15px`-tall pill padded `1px 7px` is `sidebarCountHeight: "15px"`,
+`sidebarCountPad: "1px 7px"` plus a fill.
+
 Every default equals the value the sidebar had when these were hard-coded, so a
 theme that leaves this group out paints the old sidebar pixel for pixel. The
 padding and gap defaults are `var(--space-sm)`, so a density preset still moves
@@ -52,7 +70,7 @@ agent manager's conversation rows and view switcher) sizes it with the same
 
 ## Plugin reference
 
-- Description: Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap, and the section heads' case, tracking and type pick — no type size: the nav label is the `label` role). Its customizer section is the `customizer` child.
+- Description: Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap, the section heads' case, tracking and type pick, and a nav row count's type pick and box — no type size: the nav label is the `label` role). Its customizer section is the `customizer` child.
 - Web:
   - Contributes: `ThemeEngine.TokenGroup` "Sidebar Metrics"
   - Uses:
@@ -70,6 +88,7 @@ agent manager's conversation rows and view switcher) sizes it with the same
     - `ui/theme-engine/token-var-name.tokenVarName`
   - Exports (types): `SidebarMetricsTokenValues`
   - Exports (values):
+    - `SIDEBAR_COUNT_PICK`
     - `SIDEBAR_HEADING_PICKS`
     - `sidebarMetricsGroup`
 - Cross-plugin:

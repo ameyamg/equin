@@ -20,6 +20,14 @@ The row's geometry (height, padding, icon size, icon gap, label weight) and the
 panel width are the `ui/tokens/sidebar-metrics` theme tokens; the icon wears
 `--sidebar-icon` at rest and the row's text colour on hover / when active.
 
+A row's `trail` that shows a count draws `<SidebarCount count={n}/>`, never
+its own `Text`/`Badge`: the theme owns every sidebar count's look — its type
+pick (`sidebarCountRole` / `Emphasis` / `Family`) and box
+(`sidebarCountHeight` / `sidebarCountPad`) in sidebar-metrics, its fill and
+number colour (`sidebarCount` / `sidebarCountForeground`) in sidebar-palette.
+Unset, it is the bare number in faint compact type (`<Text variant="count"
+tone="faint">`); a mock with count pills sets the box and fill.
+
 ## The icon rail: every sidebar has a narrow form
 
 On a desktop surface narrower than 800px (`SIDEBAR_RAIL_BELOW_PX`, ui-kit
@@ -297,17 +305,18 @@ hands `AppShellLayout` a `bottomBarSlot` (`RenderSlot<AppShellBottomBarItem>`,
   - Slot contributors:
     - `AppShell.Framing` ← `ui.sidebar-framing`
     - `AppShell.Brand` ← `apps-core.app-launcher`
-  - Uses: 50 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 52 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×19
     - `primitives/pane` ×5
     - `primitives/collapsible` ×3
+    - `primitives/css/text` ×3
     - `primitives/css/spacing` ×2
     - `primitives/css/status-dot` ×2
-    - `primitives/css/text` ×2
     - `primitives/slot-render` ×2
     - `ui/icons` ×2
     - `primitives/avatar.Avatar`
     - `primitives/bar.Bar`
+    - `primitives/css/center.Center`
     - `primitives/css/clip.Clip`
     - `primitives/css/column.Column`
     - `primitives/css/fill.fillClasses`
@@ -337,6 +346,7 @@ hands `AppShellLayout` a `bottomBarSlot` (`RenderSlot<AppShellBottomBarItem>`,
     - `AppShellBrand`
     - `AppShellLayout`
     - `opensPane`
+    - `SidebarCount`
     - `SidebarItem`
     - `SidebarPaneSection`
     - `SidebarStatusMark`
@@ -354,11 +364,15 @@ hands `AppShellLayout` a `bottomBarSlot` (`RenderSlot<AppShellBottomBarItem>`,
     - `ui/tokens/shape --spacing`
     - `ui/tokens/sidebar-metrics --sidebar-brand-height`
     - `ui/tokens/sidebar-metrics --sidebar-brand-pad`
+    - `ui/tokens/sidebar-metrics --sidebar-count-height`
+    - `ui/tokens/sidebar-metrics --sidebar-count-pad`
     - `ui/tokens/sidebar-metrics --sidebar-end-pad`
     - `ui/tokens/sidebar-metrics --sidebar-icon-size`
     - `ui/tokens/sidebar-metrics --sidebar-rail`
     - `ui/tokens/sidebar-palette --sidebar`
     - `ui/tokens/sidebar-palette --sidebar-accent`
+    - `ui/tokens/sidebar-palette --sidebar-count`
+    - `ui/tokens/sidebar-palette --sidebar-count-foreground`
     - `ui/tokens/sidebar-palette --sidebar-foreground`
     - `ui/tokens/sidebar-palette --sidebar-icon`
   - Imported by: 44 plugins — full list in [REFERENCE.md](./REFERENCE.md)
