@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from "react";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { CheckboxIndicator } from "@plugins/primitives/plugins/css/plugins/selection-indicator/web";
+import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import type { GoItem } from "../internal/parse-go";
 import { GoItemText } from "./go-item-text";
@@ -61,12 +62,14 @@ export function GoTable({
                     onKeyDown={known ? onToggleKey(onToggleAll) : undefined}
                     className={cn("select-none", known && "cursor-pointer")}
                   >
-                    <span className="pr-xs align-middle">
+                    {/* Inline, as PickedBox: the indicator is display:flex, so a plain
+                        span would put the box on a line of its own. */}
+                    <Inline gap="none" className="pr-xs align-middle">
                       <CheckboxIndicator
                         checked={all}
                         className={known ? undefined : "animate-pulse"}
                       />
-                    </span>
+                    </Inline>
                     <GoItemText text={cell} />
                   </span>
                 ) : (
