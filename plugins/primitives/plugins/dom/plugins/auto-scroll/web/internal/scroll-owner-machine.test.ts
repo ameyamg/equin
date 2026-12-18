@@ -674,6 +674,21 @@ describe("reconcile — the press claim", () => {
     expect(anchorOf(r.state).wantedTop).toBe(100);
   });
 
+  test("a drag is the reader driving: the dragged anchor is not written into the scroll", () => {
+    // A sortable row pressed, then dragged 30 px down (a translate on the
+    // row): its rect moved, the content did not.
+    const dragged = step(pressed(), { t: "drag" });
+    expect(dragged.drive?.why).toBe("reader");
+    const r = reconcile(dragged, frame({ now: 50, tops: { p: 130 } }));
+    expect(r.write).toBeNull();
+    // The claim's cap passed before the drag began: the same.
+    const late = step({ ...pressed(), press: null }, { t: "drag" });
+    expect(late.drive?.why).toBe("reader");
+    expect(
+      reconcile(late, frame({ now: 50, tops: { p: 130 } })).write,
+    ).toBeNull();
+  });
+
   test("at rest, the scroller moving keeps its anchor in the viewport", () => {
     const r = reconcile(
       anchored("a", 100),

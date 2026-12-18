@@ -319,6 +319,7 @@ wants it.
     - `layouts/full-pane`
     - `map/google`
     - `primitives/css/ui-kit`
+    - `primitives/dom/auto-scroll/reader-input`
     - `primitives/dom/overscroll-hint`
     - `primitives/multi-select`
     - `primitives/overlay/image-viewer`

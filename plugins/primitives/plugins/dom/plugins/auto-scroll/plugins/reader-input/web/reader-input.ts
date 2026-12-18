@@ -1,3 +1,5 @@
+import { DRAG_ACTIVATION } from "@plugins/primitives/plugins/dom/plugins/gestures/core";
+
 /**
  * What the reader did that may scroll a scroller:
  *
@@ -34,8 +36,15 @@
 export type ReaderInput =
   "gesture" | "press" | "drag" | "release" | "key" | "find" | "edit";
 
-/** How far a held press's pointer moves before it is a `drag`, in CSS px. */
-export const DRAG_PX = 6;
+/**
+ * How far a held press's pointer moves before it is a `drag`, in CSS px: the
+ * distance at which every drag in the app picks its item up (gestures'
+ * `DRAG_ACTIVATION.pointer`), never a number of its own. With a larger one, an
+ * item already following the pointer was still, to a listener here, a press
+ * held on it: the scroll owner kept the pressed row where it was while the
+ * drag moved it, and the list scrolled under a row dragged 5 px.
+ */
+export const DRAG_PX = DRAG_ACTIVATION.pointer.distance;
 
 /**
  * Whether a press can scroll `scope` by itself, before any drag: its target

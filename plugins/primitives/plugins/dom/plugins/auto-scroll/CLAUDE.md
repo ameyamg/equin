@@ -528,7 +528,7 @@ rule, from the 2026-10-23 rebuttal table:
 |---|---|---|
 | `gesture`: wheel, touchstart, touchmove | inside the scope | the reader moving content |
 | `press`: pointerdown, any button | inside the scope, the scroller itself included | a scrollbar drag's target is the scroller; middle-click and drag-select autoscroll start here |
-| `drag` | the held press's pointer moved past `DRAG_PX` (6) | from here a press on content can scroll (drag-select autoscroll) |
+| `drag` | the held press's pointer moved past `DRAG_PX` (gestures' `DRAG_ACTIVATION.pointer` distance, 4: where every drag picks its item up) | from here a press on content can scroll (drag-select autoscroll) |
 | `release` | the pointerup / pointercancel ending that press | a press held still (a paused scrollbar drag) is still the reader's |
 | `key`: arrows, PageUp/PageDown, Home, End, Space | not typed into an editable; focus in the scope or on the body | the browser scrolls the focused scroller, or the one under the last click |
 | `find`: ⌘F / Ctrl+F | anywhere | find-in-page scrolls to its match; the find bar's own keys never reach the page |
@@ -883,7 +883,7 @@ agent drives (plan: `research/2026-12-15-global-single-scroll-owner.md`).
   would file every such disclosure. The single owner (plan task 4) is what
   would hold it.
 - **Not judged**: reader input (`reader-input`: gesture, key, find — a new
-  press starts the next watch), a drag (> 6 px while down, `dragstart`), the
+  press starts the next watch), a drag (> `DRAG_PX` while down, `dragstart`), the
   element leaving (disconnected, no box, `inert` under a modal), a navigation
   (a link pressed, the URL changing, `announceNavigation` on the scroller),
   the scroller's width or the zoom changing, a follower at its end, and a

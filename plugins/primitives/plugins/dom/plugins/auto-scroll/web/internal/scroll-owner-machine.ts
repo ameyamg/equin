@@ -257,7 +257,9 @@ export type Intent<A> =
    * act on what it pressed — its claim ends. Held, the claim kept the pressed
    * element still ON SCREEN as the scroller moved (`viewMoved`): a finger
    * dragging a bottom sheet (translated) had its content written against the
-   * drag, frame after frame (task-1797538702-36e1fl).
+   * drag, frame after frame (task-1797538702-36e1fl). And at an anchor the
+   * drag is a reader drive until its release settles: what it moves by a
+   * transform (the pressed row itself, dragged) is no content movement.
    */
   | { t: "drag" }
   /**
@@ -490,8 +492,23 @@ export function step<A>(s: OwnerState<A>, intent: Intent<A>): OwnerState<A> {
         ...capture(intent.sight, s.follow !== null),
       };
     }
-    case "drag":
-      return s.press === null ? s : { ...s, press: null };
+    case "drag": {
+      // An anchor is kept by its rect, which follows a transform: the
+      // pressed element stays the anchor after its claim, and a drag that
+      // moves it (a sortable row following the pointer, its neighbours
+      // sliding out of its way) would read as content moving and be written
+      // into the scroll on every reconcile — the list ran away under a row
+      // dragged a few px. So the drag is the reader driving: nothing is kept
+      // against an element until the release settles it (`reconcileDrive`
+      // keeps only a windowed row, by its layout offset).
+      const drive: Drive | null =
+        s.drive === null && s.position.kind === "anchor"
+          ? { why: "reader", fromEnd: false, last: null }
+          : s.drive;
+      return s.press === null && drive === s.drive
+        ? s
+        : { ...s, press: null, drive };
+    }
     case "navigate":
     case "find":
       return {

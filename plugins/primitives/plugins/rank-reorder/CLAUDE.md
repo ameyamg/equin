@@ -7,7 +7,9 @@ rank model:
 
 - **Flat views slide** (`RankReorderProvider` + `useRankSortableItem`): the
   dragged row itself follows the pointer and the other rows of its group slide
-  out of its way, like `sortable-list`.
+  out of its way, like `sortable-list`. In a column (`layout="vertical"`) the
+  dragged row or group keeps its x — it only moves up and down; in a grid it
+  moves both ways.
 - **The tree marks** (`RankReorderDndContext` + `useRankReorderItem`): rows stay
   put, a line marks the drop point and a chip follows the pointer. Its third
   `child` zone (make a row a child of another) does not fit sliding rows.

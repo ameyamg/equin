@@ -10,6 +10,7 @@ import {
   type DragOverEvent,
   type DragStartEvent,
   type MeasuringConfiguration,
+  type Modifier,
 } from "@dnd-kit/core";
 import { useDragSensors } from "@plugins/primitives/plugins/sortable-list/web";
 import {
@@ -61,7 +62,9 @@ export interface RankReorderProviderProps {
    *  rows slide through. */
   items: readonly RankReorderItem[];
   /** One column (`vertical`, the default) or a wrapping grid (`grid`): picks
-   *  how the neighbours slide out of the dragged item's way. */
+   *  how the neighbours slide out of the dragged item's way, and the axes the
+   *  dragged item moves on — a column's stays in its column (it only moves up
+   *  and down), a grid's follows the pointer both ways. */
   layout?: RankSortableLayout;
   /**
    * Persist a reorder **within one group**. `dest.group` is that group (the drop
@@ -439,6 +442,7 @@ export function RankReorderProvider({
         sensors={sensors}
         collisionDetection={collisionDetection}
         measuring={measuring}
+        modifiers={layout === "vertical" ? COLUMN_MODIFIERS : undefined}
         autoScroll={autoScroll.options}
         onDragStart={onDragStart}
         onDragOver={onDragOver}
@@ -452,6 +456,15 @@ export function RankReorderProvider({
     </RankDragContext.Provider>
   );
 }
+
+/**
+ * A column's dragged item (a row, a whole group) keeps its x: every slot it
+ * can land in is above or below it, so sideways travel says nothing — and a
+ * row pulled out of the side of its scroller made the scroller overflow
+ * sideways, which dnd-kit's auto-scroll then scrolled the whole list by.
+ */
+const lockToColumn: Modifier = ({ transform }) => ({ ...transform, x: 0 });
+const COLUMN_MODIFIERS: Modifier[] = [lockToColumn];
 
 /** What `over` is, for the preview. */
 function previewOver(over: DragOverEvent["over"]): PreviewOver {
