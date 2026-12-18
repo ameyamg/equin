@@ -1,13 +1,21 @@
 import type { MachinePluginDefinition } from "@plugins/framework/plugins/server-core/core";
 import { createPrototype } from "../core";
-import { PrototypeHistoryStore } from "../server";
+import { FileRootLocation } from "@plugins/infra/plugins/paths/plugins/data-files/machine";
+import { keptScansDir } from "../data-dirs";
+import { PrototypeHistoryStore, PrototypeKeptScans } from "../server";
+import { keptScansFiles } from "../server/internal/kept-scans-root";
 import { handleCreate } from "./internal/create";
 import { gitHistory } from "./internal/history-provider";
+import { diskKeptScans } from "./internal/kept-scans";
 
 export default {
   description:
-    "Prototype files, desktop half: provides the PrototypeHistoryStore host service as one private git repo per prototype under _history/ (the store ./equin prototype log|checkpoint|restore read too), and mints new prototypes from the running checkout's prototypes/_template/ (POST /api/prototypes, needsMachine).",
-  contributions: [PrototypeHistoryStore.provide(gitHistory)],
+    "Prototype files, desktop half: provides the PrototypeHistoryStore host service as one private git repo per prototype under _history/ (the store ./equin prototype log|checkpoint|restore read too), provides PrototypeKeptScans as one file per digest of the scanning code in the prototypes-scans cache dir (so a restart reads only the folders that moved while it was down), and mints new prototypes from the running checkout's prototypes/_template/ (POST /api/prototypes, needsMachine).",
+  contributions: [
+    PrototypeHistoryStore.provide(gitHistory),
+    PrototypeKeptScans.provide(diskKeptScans),
+    FileRootLocation(keptScansFiles, keptScansDir),
+  ],
   httpRoutes: {
     [createPrototype.route]: handleCreate,
   },

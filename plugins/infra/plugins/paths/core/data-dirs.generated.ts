@@ -23,6 +23,7 @@ export const dataDirsEntries: CollectedEntry[] = [
   { pluginPath: "apps/plugins/desktop", id: "apps.desktop", loader: () => import("@plugins/apps/plugins/desktop/data-dirs"), dependsOn: ["infra/plugins/paths"] },
   { pluginPath: "apps/plugins/places/plugins/place-details", id: "apps.places.place-details", loader: () => import("@plugins/apps/plugins/places/plugins/place-details/data-dirs"), dependsOn: ["infra/plugins/paths"] },
   { pluginPath: "apps/plugins/prototypes", id: "apps.prototypes", loader: () => import("@plugins/apps/plugins/prototypes/data-dirs"), dependsOn: ["infra/plugins/paths"] },
+  { pluginPath: "apps/plugins/prototypes/plugins/files", id: "apps.prototypes.files", loader: () => import("@plugins/apps/plugins/prototypes/plugins/files/data-dirs"), dependsOn: ["infra/plugins/paths"] },
   { pluginPath: "apps/plugins/prototypes/plugins/thumbnails", id: "apps.prototypes.thumbnails", loader: () => import("@plugins/apps/plugins/prototypes/plugins/thumbnails/data-dirs"), dependsOn: ["infra/plugins/paths"] },
   { pluginPath: "apps/plugins/sonata", id: "apps.sonata", loader: () => import("@plugins/apps/plugins/sonata/data-dirs"), dependsOn: ["infra/plugins/paths"] },
   { pluginPath: "apps/plugins/sonata/plugins/covers", id: "apps.sonata.covers", loader: () => import("@plugins/apps/plugins/sonata/plugins/covers/data-dirs"), dependsOn: ["infra/plugins/paths"] },

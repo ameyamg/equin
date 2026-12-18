@@ -166,7 +166,14 @@ export interface PrototypeScan {
   nonTokenNames: readonly string[];
 }
 
-interface ScannedFile {
+/**
+ * A scan without the entry facts — all {@link problemsOf} reads, and what a
+ * lister keeps per folder once it has taken the meta from the entry.
+ */
+export type PrototypeScanRefs = Omit<PrototypeScan, "entry">;
+
+/** One scanned file of a {@link PrototypeScan}. */
+export interface ScannedFile {
   name: string;
   problems: PrototypeProblem[];
   /** {@link pathTokens} of its text — every token-shaped name it references. */
@@ -196,7 +203,7 @@ export function validatePrototypeFolder(
  * Linear in the folder's files times its siblings, reading no text.
  */
 export function problemsOf(
-  scan: PrototypeScan,
+  scan: PrototypeScanRefs,
   siblings: readonly string[],
 ): PrototypeProblem[] {
   const problems = [...scan.folderProblems];

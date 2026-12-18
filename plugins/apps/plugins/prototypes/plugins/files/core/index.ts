@@ -39,6 +39,8 @@ export type {
   PrototypeProblem,
   PrototypeFolder,
   PrototypeScan,
+  PrototypeScanRefs,
+  ScannedFile,
 } from "./validate";
 export {
   NO_SUCH_PROTOTYPE,

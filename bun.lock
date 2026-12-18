@@ -1401,6 +1401,10 @@
       "name": "@equin/plugin-apps-prototypes-files",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/prototypes/plugins/files/plugins/no-kept-scans": {
+      "name": "@equin/plugin-apps-prototypes-files-no-kept-scans",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/prototypes/plugins/files/plugins/snapshot-history": {
       "name": "@equin/plugin-apps-prototypes-files-snapshot-history",
       "version": "0.0.1",
@@ -9945,6 +9949,8 @@
     "@equin/plugin-apps-prototypes-copy-id": ["@equin/plugin-apps-prototypes-copy-id@workspace:plugins/apps/plugins/prototypes/plugins/copy-id"],
 
     "@equin/plugin-apps-prototypes-files": ["@equin/plugin-apps-prototypes-files@workspace:plugins/apps/plugins/prototypes/plugins/files"],
+
+    "@equin/plugin-apps-prototypes-files-no-kept-scans": ["@equin/plugin-apps-prototypes-files-no-kept-scans@workspace:plugins/apps/plugins/prototypes/plugins/files/plugins/no-kept-scans"],
 
     "@equin/plugin-apps-prototypes-files-snapshot-history": ["@equin/plugin-apps-prototypes-files-snapshot-history@workspace:plugins/apps/plugins/prototypes/plugins/files/plugins/snapshot-history"],
 

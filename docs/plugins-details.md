@@ -14352,12 +14352,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "prototypes.picks"
               - `resource.declare` "prototypes.versionCounts"
               - `host-service:prototypes.history` "prototypes.history"
+              - `host-service:prototypes.kept-scans` "prototypes.kept-scans"
+              - `data-files.root-location` "apps.prototypes.kept-scans"
             - Uses:
               - `apps/prototypes.prototypesFiles`
               - `ids.IdKinds`
               - `infra/endpoints.HttpError`
               - `infra/endpoints.implement`
               - `infra/endpoints.rawEndpointHandler`
+              - `infra/paths/data-files.defineFileRoot`
               - `infra/warmup.defineWarmup`
               - `network/live.serveValue`
             - Exports (types):
@@ -14366,6 +14369,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `EnsureHistoryResult`
               - `HistoryRead`
               - `HistoryStore`
+              - `KeptScansStore`
               - `RestoreResult`
               - `VersionEntry`
               - `VersionFileRead`
@@ -14385,6 +14389,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `onPrototypesChanged`
               - `prototypeExists`
               - `PrototypeHistoryStore`
+              - `PrototypeKeptScans`
               - `readPrototypeMeta`
               - `readPrototypeTitle`
               - `settlePrototypesWatcher`
@@ -14405,6 +14410,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `infra/endpoints.implementMachine`
               - `infra/paths/data-files.diskDirMount`
+              - `infra/paths/data-files.FileRootLocation`
             - Routes: `POST /api/prototypes`
           - Core:
             - Uses:
@@ -14444,10 +14450,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PrototypeProblem`
               - `PrototypeQualifier`
               - `PrototypeScan`
+              - `PrototypeScanRefs`
               - `PrototypeScene`
               - `PrototypeVersion`
               - `PrototypeVersionKind`
               - `PrototypeViewport`
+              - `ScannedFile`
               - `SceneGroup`
               - `SceneSourceGroup`
               - `SceneSourceLine`
@@ -14541,6 +14549,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/prototypes/checkpoints`
               - `apps/prototypes/commands`
               - `apps/prototypes/compare`
+              - `apps/prototypes/files/no-kept-scans`
               - `apps/prototypes/files/snapshot-history`
               - `apps/prototypes/fixtures`
               - `apps/prototypes/gallery`
@@ -14569,6 +14578,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `describeHistoryContract` — The `HistoryStore` contract, against the provider `make` builds. `name` labels the suite (`"git"`, `"snapshots"`).
               - Types: `HistoryHarness`
           - Plugins:
+            - **`no-kept-scans`** (excluded) — The prototypes list's scans on a host without the computer (the browser composition): provides the PrototypeKeptScans host service as keeping nothing — nothing of a browser host outlives its page, so there is no restart to keep them for. Never booted by the desktop, whose scans are kept in a cache file per code digest.
+              - Server:
+                - Contributes: `host-service:prototypes.kept-scans` "prototypes.kept-scans"
+                - Uses: `apps/prototypes/files.PrototypeKeptScans`
             - **`snapshot-history`** (excluded) — Prototype version history for a host without the computer (the browser composition): provides the PrototypeHistoryStore host service as content-addressed snapshots over the prototypesFiles root — per prototype a log of versions, each file's bytes stored once by sha256, and the same latest.json stamp the tree's watch turns into a notify. Never booted by the desktop, whose history is git.
               - Server:
                 - Contributes: `host-service:prototypes.history` "prototypes.history"
@@ -55440,9 +55453,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/document-head`
     - **`deadline`** — Bound an await, on AWAKE time: withDeadline(work, budgetMs, onTimeout) races a promise against armAwakeDeadline — the one timer a machine sleep does not spend (performance.now pauses through sleep; a setTimeout does not, so it re-arms for what is left) — rejecting with the caller's own error on expiry (the work's own rejection wins when it comes first) and always clearing the timer. It never cancels the work — the caller keeps its handle and decides what a still-running promise means. wallNow(reason) is Date.now() with the reason the wall clock is right stated as a typed WallClockReason (retention, expiry, external, schedule, fail-open-lease, human-time, lookback, sleep-detection); the lint no-unstated-wall-age reports a bare Date.now() used as an age or a deadline check, so a deliberate wall-clock judgement can be told from one that forgot the machine sleeps.
       - Cross-plugin:
-        - Imported by: 116 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
+        - Imported by: 117 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
           - `infra` ×28
-          - `apps` ×20
+          - `apps` ×21
           - `debug` ×15
           - `framework` ×14
           - `conversations` ×7
@@ -56281,6 +56294,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `apps/pages/content-search`
+          - `apps/prototypes/files`
           - `build/central-build-id`
           - `build/restart-skip`
           - `conversations/usage`

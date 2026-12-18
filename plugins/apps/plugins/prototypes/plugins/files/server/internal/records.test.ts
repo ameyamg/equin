@@ -7,6 +7,7 @@ import {
 import { createMemoryDataFiles } from "@plugins/infra/plugins/paths/plugins/data-files/plugins/memory/server/testing";
 import { systemOrigin } from "@plugins/infra/plugins/request-origin/core";
 import { listPrototypeMetas } from "../../shared/list-metas";
+import type { KeptScansStore } from "./kept-scans-store";
 import { PrototypeRecords } from "./records";
 
 // The server's per-folder records: a list composes every meta from them and
@@ -34,8 +35,21 @@ function tree() {
       return root.read(path);
     },
   };
+  // What a previous process kept: the host's store, outliving each records.
+  let keptText: string | null = null;
+  let keptWrites = 0;
+  const kept: KeptScansStore = {
+    read: () => Promise.resolve(keptText),
+    write: (encoded) => {
+      keptText = encoded;
+      keptWrites += 1;
+      return Promise.resolve();
+    },
+  };
   return {
     mount,
+    kept,
+    keptWrites: () => keptWrites,
     write: (path: string, text: string) =>
       root.write(parseRelPath(path), text, { writer }),
     remove: (name: string) =>
@@ -49,7 +63,7 @@ async function seeded() {
   await t.write(`${A}/index.html`, "<title>A</title>");
   await t.write(`${A}/app.js`, "const a = 1;");
   await t.write(`${B}/index.html`, `<title>B</title><a href="${C}/x">c</a>`);
-  const records = new PrototypeRecords(t.mount);
+  const records = new PrototypeRecords(t.mount, t.kept);
   await records.refresh("all");
   return { ...t, records };
 }
@@ -66,7 +80,7 @@ async function list(t: Awaited<ReturnType<typeof seeded>>) {
 describe("PrototypeRecords", () => {
   test("a list before the first refresh of the tree fails loudly", () => {
     const t = tree();
-    const records = new PrototypeRecords(t.mount);
+    const records = new PrototypeRecords(t.mount, t.kept);
     expect(records.list()).rejects.toThrow(/before their first refresh/);
   });
 
@@ -159,5 +173,35 @@ describe("PrototypeRecords", () => {
       `${B}/index.html`,
       `${C}/index.html`,
     ]);
+  });
+
+  test("a restart reads only the folders that moved since the scans were kept", async () => {
+    const t = await seeded();
+    await list(t);
+    await t.records.list();
+    // The keep runs after the list answered.
+    await Promise.resolve();
+    expect(t.keptWrites()).toBe(1);
+
+    // Down: one folder edited, one minted.
+    await t.write(`${B}/index.html`, "<title>B two</title>");
+    await t.write(`${C}/index.html`, "<title>C</title>");
+    const restarted = { ...t, records: new PrototypeRecords(t.mount, t.kept) };
+    await restarted.records.refresh("all");
+    const { metas, reads } = await list(restarted);
+    expect(reads).toEqual([`${B}/index.html`, `${C}/index.html`]);
+    expect(metas.find((m) => m.name === B)?.title).toBe("B two");
+    // A sibling minted while down is judged from the kept tokens.
+    expect(metas.find((m) => m.name === B)?.problems).toEqual([]);
+  });
+
+  test("a list that read nothing keeps nothing", async () => {
+    const t = await seeded();
+    await list(t);
+    await Promise.resolve();
+    const writes = t.keptWrites();
+    await list(t);
+    await Promise.resolve();
+    expect(t.keptWrites()).toBe(writes);
   });
 });

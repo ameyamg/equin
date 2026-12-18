@@ -123,6 +123,7 @@ backfill runs once per change of its derivation code: `page/links`,
 - Cross-plugin:
   - Imported by:
     - `apps/pages/content-search`
+    - `apps/prototypes/files`
     - `build/central-build-id`
     - `build/restart-skip`
     - `conversations/usage`

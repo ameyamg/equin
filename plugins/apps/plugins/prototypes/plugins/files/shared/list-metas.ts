@@ -31,7 +31,7 @@ import {
   type PrototypeFolder,
   type PrototypeMeta,
   type PrototypeProblem,
-  type PrototypeScan,
+  type PrototypeScanRefs,
   type PrototypeViewport,
 } from "../core";
 import { listPrototypeDirNames, readFolderTexts } from "./read-folder";
@@ -41,6 +41,11 @@ import {
   signatureOfFiles,
   type FolderFile,
 } from "./folder-signature";
+import { keptScanCode } from "./kept-scans";
+
+// What this module computes is kept across restarts (`kept-scans.ts`): its
+// code is part of the digest a kept scan is stamped with.
+keptScanCode.include(import.meta);
 
 /** What `index.html` declares about itself, before defaults are folded in. */
 interface HtmlMeta {
@@ -200,17 +205,20 @@ export function listingKey(listing: FolderListing): string {
  * `readable: false` is a folder that could not be read — its error is the
  * moment's, not the bytes', so a lister must not keep it.
  */
-export type ScannedPrototype =
-  | {
-      readable: true;
-      base: Omit<PrototypeMeta, "problems">;
-      scan: PrototypeScan;
-    }
-  | {
-      readable: false;
-      base: Omit<PrototypeMeta, "problems">;
-      problems: PrototypeProblem[];
-    };
+export type ScannedPrototype = ReadableScan | UnreadableScan;
+
+/** A folder read whole: its meta but the problems, and what they are joined from. */
+export interface ReadableScan {
+  readable: true;
+  base: Omit<PrototypeMeta, "problems">;
+  scan: PrototypeScanRefs;
+}
+
+type UnreadableScan = {
+  readable: false;
+  base: Omit<PrototypeMeta, "problems">;
+  problems: PrototypeProblem[];
+};
 
 /**
  * Read, validate and parse one folder — the one place its bytes are read.
@@ -261,10 +269,12 @@ export async function scanPrototype(
     };
   }
 
-  const scan = scanPrototypeFolder(folder, nonTokenNames);
-  if (scan.entry === undefined) return { readable: true, base, scan };
+  // The entry facts are read into the meta here and not kept: the rest of the
+  // scan is what the problems are joined from.
+  const { entry, ...scan } = scanPrototypeFolder(folder, nonTokenNames);
+  if (entry === undefined) return { readable: true, base, scan };
 
-  const parsed = htmlMetaOf(scan.entry);
+  const parsed = htmlMetaOf(entry);
   return {
     readable: true,
     base: {
@@ -275,8 +285,8 @@ export async function scanPrototype(
       mocks: parsed.mocks,
       // Valid options only; each broken line is already in the scan's
       // problems, folded from the same read.
-      options: foldOptions(scan.entry.optionSource).options,
-      scenes: foldScenes(scan.entry.sceneSource).scenes,
+      options: foldOptions(entry.optionSource).options,
+      scenes: foldScenes(entry.sceneSource).scenes,
     },
     scan,
   };

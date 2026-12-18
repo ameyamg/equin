@@ -1,5 +1,6 @@
 import type { Mount } from "@plugins/infra/plugins/paths/plugins/data-files/core";
 import { createSemaphore } from "@plugins/packages/plugins/semaphore/core";
+import { createCoalescer } from "@plugins/packages/plugins/coalesce/core";
 import { nonTokenNamesOf, type PrototypeMeta } from "../../core";
 import {
   listingKey,
@@ -7,12 +8,19 @@ import {
   readFolderListing,
   scanPrototype,
   type FolderListing,
+  type ReadableScan,
   type ScannedPrototype,
 } from "../../shared/list-metas";
 import {
   isPrototypeDirName,
   listPrototypeDirNames,
 } from "../../shared/read-folder";
+import {
+  decodeKeptScans,
+  encodeKeptScans,
+  type KeptScan,
+} from "../../shared/kept-scans";
+import type { KeptScansStore } from "./kept-scans-store";
 
 // The prototypes tree as the server holds it: one record per folder, moved by
 // the watch and nothing else. The gallery list is composed from the records —
@@ -24,6 +32,14 @@ import {
 // on a host whose stats stall took 5–24 s, held a read-admission slot the whole
 // time, and left other tabs' subscriptions unanswered behind it. The watch
 // already names the folders that moved; the records are what it moves.
+//
+// Why the scans are kept across restarts (`shared/kept-scans.ts`, through the
+// `PrototypeKeptScans` store): the records are the process's, so every restart
+// used to read and validate every folder's bytes again in its first list
+// (~620 files, 22 MB on main, 2026-12-18: 2–8 s of I/O queued behind the
+// restart's own). A scan is a function of its folder's listing and of the
+// scanning code, so the first load takes the kept scan of every folder whose
+// listing key still matches, and reads only the folders that moved since.
 
 /** One folder: its listing, and its bytes read once some reader asked. */
 interface FolderRecord {
@@ -35,6 +51,8 @@ interface FolderRecord {
    * prototype's bytes). Kept only while readable.
    */
   scanned: Promise<ScannedPrototype> | null;
+  /** That scan once read, while readable — what the records keep across restarts. */
+  readable: ReadableScan | null;
 }
 
 /** What one refresh moved. */
@@ -64,8 +82,19 @@ export class PrototypeRecords {
    * files), which must not open them all together.
    */
   private readonly reads = createSemaphore(8);
+  /** A scan was read since the scans were last kept. */
+  private unkept = false;
+  /** One keep at a time; a list that read meanwhile folds into the next. */
+  private readonly keeps = createCoalescer({
+    name: "prototypes-files.keep-scans",
+    rootEntry: "prototypes:keep-scans",
+    run: () => this.keep(),
+  });
 
-  constructor(private readonly mount: Mount) {}
+  constructor(
+    private readonly mount: Mount,
+    private readonly kept: KeptScansStore,
+  ) {}
 
   /** Whether a refresh of `"all"` has completed — what a scoped refresh needs. */
   loaded(): boolean {
@@ -118,24 +147,37 @@ export class PrototypeRecords {
   }
 
   private async refreshAll(): Promise<RecordsRefresh> {
-    const names = await listPrototypeDirNames(this.mount);
+    const previous = this.records;
+    // The first load seeds the scans a previous process kept, beside the
+    // listings (a later rescan has its own records to compare against).
+    const [names, kept] = await Promise.all([
+      listPrototypeDirNames(this.mount),
+      previous === null ? this.readKept() : null,
+    ]);
     // Every folder at once, not one after another: each is a stat and a
     // listing, and in series each await queues behind whatever else holds the
     // event loop.
     const listings = await Promise.all(
       names.map((name) => readFolderListing(this.mount, name)),
     );
-    const previous = this.records;
     const records = new Map<string, FolderRecord>();
     names.forEach((name, i) => {
       const listing = listings[i] ?? null;
       if (listing === null) return;
       const known = previous?.get(name);
       const key = listingKey(listing);
-      records.set(
-        name,
-        known?.key === key ? known : { listing, key, scanned: null },
-      );
+      if (known?.key === key) {
+        records.set(name, known);
+        return;
+      }
+      const keptScan = kept?.get(name);
+      const seed = keptScan?.key === key ? keptScan.scanned : null;
+      records.set(name, {
+        listing,
+        key,
+        scanned: seed === null ? null : Promise.resolve(seed),
+        readable: seed,
+      });
     });
     const moved: string[] = [];
     let listChanged = previous === null;
@@ -168,7 +210,7 @@ export class PrototypeRecords {
     }
     const key = listingKey(listing);
     if (known?.key === key) return { moved: false, changed: false };
-    records.set(name, { listing, key, scanned: null });
+    records.set(name, { listing, key, scanned: null, readable: null });
     return {
       moved: known?.listing.signature !== listing.signature,
       changed: true,
@@ -195,7 +237,28 @@ export class PrototypeRecords {
         return this.scanned(name, record, nonTokenNames);
       }),
     );
+    // Keep what this list read, after it answered: nobody waits on it.
+    if (this.unkept) this.keeps.trigger();
     return scanned.map((s) => metaOf(s, names));
+  }
+
+  /** The scans a previous process kept, by folder name — none when it kept none. */
+  private async readKept(): Promise<Map<string, KeptScan>> {
+    const encoded = await this.kept.read();
+    return encoded === null ? new Map() : decodeKeptScans(encoded);
+  }
+
+  /** Keep every readable scan the records hold now, in place of the last kept. */
+  private async keep(): Promise<void> {
+    const records = this.records;
+    if (records === null) return;
+    this.unkept = false;
+    const scans = new Map<string, KeptScan>();
+    for (const [name, record] of records) {
+      if (record.readable !== null)
+        scans.set(name, { key: record.key, scanned: record.readable });
+    }
+    await this.kept.write(encodeKeptScans(scans));
   }
 
   /** `record`'s scan, read now when it has none (or one judged against other non-token names). */
@@ -226,11 +289,22 @@ export class PrototypeRecords {
       .run(() => scanPrototype(this.mount, name, record.listing, nonTokenNames))
       .then(
         (s) => {
-          if (!s.readable && record.scanned === read) record.scanned = null;
+          if (record.scanned === read) {
+            if (s.readable) {
+              record.readable = s;
+              this.unkept = true;
+            } else {
+              record.scanned = null;
+              record.readable = null;
+            }
+          }
           return s;
         },
         (err: unknown) => {
-          if (record.scanned === read) record.scanned = null;
+          if (record.scanned === read) {
+            record.scanned = null;
+            record.readable = null;
+          }
           throw err;
         },
       );

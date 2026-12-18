@@ -52,6 +52,11 @@ export { checkpointPrototype } from "./internal/history";
 // Whether a prototype folder exists — the `state` plugin's 404 for a write
 // about a prototype that is not there.
 export { prototypeExists } from "./internal/paths";
+// Where the list's per-folder scans are kept across restarts (`records.ts`), provided per
+// host: a file per code digest by this plugin's machine half, nothing by
+// `files/no-kept-scans`.
+export { PrototypeKeptScans } from "./internal/kept-scans-store";
+export type { KeptScansStore } from "./internal/kept-scans-store";
 // The version store's contract, provided per host: git repos by this plugin's
 // machine half, snapshots over the file root by `files/snapshot-history`.
 export {
