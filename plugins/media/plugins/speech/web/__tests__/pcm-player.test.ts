@@ -115,11 +115,24 @@ describe("PcmPlayer", () => {
     expect(audio.all.every((s) => s.stopped)).toBe(true);
     audio.advance(1000);
     expect(played).toEqual([]);
-    // The next utterance plays after the gap from the stop.
+    // The next utterance plays as from silence.
     player.expect("c", "sentence");
     player.push("c", frame(80, RATE));
     player.end("c");
     expect(audio.all.at(-1)?.startAt).toBeCloseTo(1.14);
+  });
+
+  it("a stop owes no pause: what is said right after starts at once", () => {
+    const { audio, player } = setup();
+    player.expect("a", "sentence");
+    player.push("a", frame(400, RATE));
+    audio.advance(120);
+    player.stop();
+    // Said again from another sentence (a reader jumping in the reply).
+    player.expect("b", "sentence");
+    player.push("b", frame(200, RATE));
+    // Not 400 ms after the stop (a sentence's pause): the lead only.
+    expect(audio.all.at(-1)?.startAt).toBeCloseTo(0.14);
   });
 
   it("an utterance with no audio is played at once", () => {

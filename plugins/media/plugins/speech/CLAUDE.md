@@ -223,7 +223,11 @@ prompt's latents moved the rate by noise only). So, at each cause:
 - **The pause is the player's, by how the sentence ends**
   (`speakableBreak(text)`: `clause` 120 ms — the short first clause — or
   `sentence` 400 ms; with the voice's own ~130 ms lead-in, ~0.25 / ~0.53 s).
-  At pace 1 that is 196–223 wpm as heard (Reuben 173 → 212).
+  At pace 1 that is 196–223 wpm as heard (Reuben 173 → 212). The pause
+  belongs between two sentences said in a row only: after a `stop()` the
+  next sentence plays as from silence (just the lead), so a caller that
+  stops and says again (a jump inside a message) is heard at once, not
+  ~400 ms later.
 - **A pace setting** (`speechVoiceConfig.pace`, `SPEECH_PACES` 0.8–1.5, default 1;
   Settings → Config and the voice surface's voice menu; `usePreferredPace()`):
   the page plays speech `pace` times faster through WSOLA

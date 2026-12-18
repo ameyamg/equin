@@ -41,3 +41,23 @@ export function heardCount(
   }
   return next;
 }
+
+/**
+ * The sentence the drawn word `at` belongs to: the first of `sentences`
+ * whose words, matched against the drawn ones as heard words are
+ * (`heardCount`), reach past it. `null` when no sentence covers it — a word
+ * the voice never says after the last sentence (a trailing code block), or
+ * one the voice has not been handed yet.
+ */
+export function sentenceOfWord(
+  drawn: readonly DrawnWord[],
+  sentences: readonly string[],
+  at: number,
+): number | null {
+  const heard: string[] = [];
+  for (let i = 0; i < sentences.length; i++) {
+    heard.push(...wordKeys(sentences[i]!));
+    if (heardCount(drawn, heard) > at) return i;
+  }
+  return null;
+}

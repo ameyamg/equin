@@ -4,37 +4,31 @@
 
 ## Plugin reference
 
-- Description: Renders assistant text events in the JSONL viewer, with optional markdown rendering; a text block the agent is still writing (a jsonl-viewer streaming stand-in) is revealed at a steady pace with a soft fading edge rather than in the bursts it arrives in. A reply read aloud by voice mode is painted from its setReadAloud marks: the words not said yet faint, 'Not read aloud' under a rest that will never be said, or — where the user cut in — a 'heard to here' chip at the point, the rest faint. Exports AgentProse — the agent's words (markdown with active-data, steadily revealed while still written) as every surface shows them: the transcript row and an agent thread's answer.
+- Description: Renders assistant text events in the JSONL viewer, with optional markdown rendering; a text block the agent is still writing (a jsonl-viewer streaming stand-in) is revealed at a steady pace with a soft fading edge rather than in the bursts it arrives in. A reply read aloud by voice mode is painted from its setReadAloud marks: the words not said yet faint, 'Not read aloud' under a rest that will never be said, or — where the user cut in — a 'heard to here' chip at the point, the rest faint; while a reply is read, a click on its words (not a link, control, chip or code, nor a drag that selects) moves the voice to the sentence clicked (the mark's seek). Exports AgentProse — the agent's words (markdown with active-data, steadily revealed while still written) as every surface shows them: the transcript row and an agent thread's answer.
 - Web:
   - Contributes:
     - `JsonlViewer.EventRenderer` "assistant-text" → `AssistantTextRow`
     - `JsonlRowActions.Item` "markdown-toggle" → `MarkdownToggleAction`
     - `JsonlRowActions.Item` "copy-assistant-text" → `CopyAssistantTextAction`
     - `InlineChip.Tag` "read-aloud-cut" → `CutMarkChip`
-  - Uses:
-    - `active-data.ActiveDataMarkdown`
-    - `active-data.maskCode`
-    - `conversations/conversation-view.conversationPane`
-    - `conversations/conversation-view/jsonl-viewer.JsonlViewer`
-    - `conversations/conversation-view/jsonl-viewer.useRowMarkdown`
-    - `conversations/conversation-view/jsonl-viewer.useStreamingRow`
-    - `conversations/conversation-view/jsonl-viewer/row-actions.EventRowActions`
-    - `conversations/conversation-view/jsonl-viewer/row-actions.JsonlRowActions`
-    - `conversations/conversation-view/jsonl-viewer/row-actions.rowAction`
-    - `conversations/conversation-view/jsonl-viewer/row-actions.RowAction`
-    - `conversations/conversation-view/jsonl-viewer/row-actions.useCopyAction`
+  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations/conversation-view/jsonl-viewer/row-actions` ×5
+    - `conversations/conversation-view/jsonl-viewer` ×3
+    - `active-data` ×2
+    - `primitives/dom/dom-selection` ×2
+    - `primitives/text-editor/inline-chip` ×2
     - `conversations/conversation-view/jsonl-viewer/steady-reveal.useSteadyReveal`
+    - `conversations/conversation-view.conversationPane`
     - `infra/host-account.useHomeDisplay`
     - `primitives/css/badge.Badge`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `primitives/select-scope.ContentScope`
-    - `primitives/text-editor/inline-chip.inlineChip`
-    - `primitives/text-editor/inline-chip.InlineChip`
     - `ui/icons.Icon`
   - Exports (types):
     - `AgentProseProps`
     - `ReadAloudMark`
+    - `ReadAloudSeek`
   - Exports (values):
     - `AgentProse`
     - `setReadAloud`

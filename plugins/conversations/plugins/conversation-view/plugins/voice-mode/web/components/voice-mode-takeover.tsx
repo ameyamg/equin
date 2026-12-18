@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfigResult } from "@plugins/config_v2/web";
 import {
   postTurnWhileWritingDelivery,
@@ -41,6 +41,7 @@ import {
   type VoiceFeed,
 } from "../internal/use-voice-mode";
 import { useVoiceEffort } from "../internal/use-voice-effort";
+import { publishReadAloudPlayer } from "../internal/read-aloud-store";
 import {
   useVoiceFailureReport,
   voiceFailureOf,
@@ -229,6 +230,46 @@ export function VoiceModeTakeover({
     [id, beginRef],
   );
   useEffect(() => () => turnOffVoiceMode(id), [id]);
+
+  // The transcript's Read aloud reads through this voice (one per
+  // conversation, so a message played and a reply never talk over each
+  // other). Published when what it shows changes; the press calls through.
+  const playRef = useLatestRef(mode.play);
+  const stopPlayingRef = useLatestRef(mode.stopPlaying);
+  const playerSetup =
+    mode.session.kind === "unavailable"
+      ? { kind: "unavailable" as const }
+      : mode.setups.voice;
+  const playerSetupKey = JSON.stringify(playerSetup);
+  const playingId = mode.playing?.messageId ?? null;
+  const playingText = mode.playing?.text ?? "";
+  const playingWaiting = mode.playing?.waiting ?? false;
+  const [owner] = useState(() => Symbol(id));
+  useEffect(() => {
+    publishReadAloudPlayer(id, owner, {
+      setup: JSON.parse(playerSetupKey) as typeof playerSetup,
+      playing:
+        playingId === null
+          ? null
+          : {
+              messageId: playingId,
+              text: playingText,
+              waiting: playingWaiting,
+            },
+      play: (message) => playRef.current(message),
+      stop: () => stopPlayingRef.current(),
+    });
+  }, [
+    id,
+    owner,
+    playerSetupKey,
+    playingId,
+    playingText,
+    playingWaiting,
+    playRef,
+    stopPlayingRef,
+  ]);
+  useEffect(() => () => publishReadAloudPlayer(id, owner, null), [id, owner]);
 
   if (!on || !holds) return null;
   const blocked: VoiceBlocked = !runtimeStreamsReplies(conversation.runtime)

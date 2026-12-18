@@ -1,4 +1,4 @@
-// @hash 5d87911ee261
+// @hash ee942cef6e27
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -18,6 +18,7 @@
     "conversations.conversation-view.jsonl-viewer.user-text:scroll-to-message",
     "conversations.conversation-view.jsonl-viewer.user-text:raw-text-toggle",
     "conversations.conversation-view.rewind:rewind",
-    "conversations.conversation-view.rewind:fork-from-message"
+    "conversations.conversation-view.rewind:fork-from-message",
+    "conversations.conversation-view.voice-mode:read-aloud"
   ]
 }

@@ -35,8 +35,10 @@ import {
   type TextNode,
 } from "lexical";
 import {
+  caretAtPoint,
   hasBox,
   selectionRange,
+  type DomCaret,
 } from "@plugins/primitives/plugins/dom/plugins/dom-selection/web";
 import { marksOfTextNode, type Mark } from "../../core";
 import {
@@ -551,30 +553,8 @@ function measureFocusLines(
 
 // --- caret placement (target editor) ---------------------------------------
 
-export interface DomCaret {
-  node: Node;
-  offset: number;
-}
-
-/** Cross-browser caret hit-test: WebKit/Chrome `caretRangeFromPoint`, Firefox `caretPositionFromPoint`. */
-export function caretFromPoint(x: number, y: number): DomCaret | null {
-  const doc = document as Document & {
-    caretRangeFromPoint?: (x: number, y: number) => Range | null;
-    caretPositionFromPoint?: (
-      x: number,
-      y: number,
-    ) => { offsetNode: Node; offset: number } | null;
-  };
-  if (typeof doc.caretRangeFromPoint === "function") {
-    const r = doc.caretRangeFromPoint(x, y);
-    if (r) return { node: r.startContainer, offset: r.startOffset };
-  }
-  if (typeof doc.caretPositionFromPoint === "function") {
-    const p = doc.caretPositionFromPoint(x, y);
-    if (p) return { node: p.offsetNode, offset: p.offset };
-  }
-  return null;
-}
+/** Cross-browser caret hit-test (`primitives/dom/dom-selection`'s `caretAtPoint`). */
+export const caretFromPoint = caretAtPoint;
 
 /**
  * Focus `editor` and place a collapsed caret at the linear `offset` (the stored-

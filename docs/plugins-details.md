@@ -26606,37 +26606,31 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/icons.Icon`
               - Cross-plugin:
                 - Uses tokens: `ui/tokens/shape --spacing`
-            - **`assistant-text`** — Renders assistant text events in the JSONL viewer, with optional markdown rendering; a text block the agent is still writing (a jsonl-viewer streaming stand-in) is revealed at a steady pace with a soft fading edge rather than in the bursts it arrives in. A reply read aloud by voice mode is painted from its setReadAloud marks: the words not said yet faint, 'Not read aloud' under a rest that will never be said, or — where the user cut in — a 'heard to here' chip at the point, the rest faint. Exports AgentProse — the agent's words (markdown with active-data, steadily revealed while still written) as every surface shows them: the transcript row and an agent thread's answer.
+            - **`assistant-text`** — Renders assistant text events in the JSONL viewer, with optional markdown rendering; a text block the agent is still writing (a jsonl-viewer streaming stand-in) is revealed at a steady pace with a soft fading edge rather than in the bursts it arrives in. A reply read aloud by voice mode is painted from its setReadAloud marks: the words not said yet faint, 'Not read aloud' under a rest that will never be said, or — where the user cut in — a 'heard to here' chip at the point, the rest faint; while a reply is read, a click on its words (not a link, control, chip or code, nor a drag that selects) moves the voice to the sentence clicked (the mark's seek). Exports AgentProse — the agent's words (markdown with active-data, steadily revealed while still written) as every surface shows them: the transcript row and an agent thread's answer.
               - Web:
                 - Contributes:
                   - `JsonlViewer.EventRenderer` "assistant-text" → `AssistantTextRow`
                   - `JsonlRowActions.Item` "markdown-toggle" → `MarkdownToggleAction`
                   - `JsonlRowActions.Item` "copy-assistant-text" → `CopyAssistantTextAction`
                   - `InlineChip.Tag` "read-aloud-cut" → `CutMarkChip`
-                - Uses:
-                  - `active-data.ActiveDataMarkdown`
-                  - `active-data.maskCode`
-                  - `conversations/conversation-view.conversationPane`
-                  - `conversations/conversation-view/jsonl-viewer.JsonlViewer`
-                  - `conversations/conversation-view/jsonl-viewer.useRowMarkdown`
-                  - `conversations/conversation-view/jsonl-viewer.useStreamingRow`
-                  - `conversations/conversation-view/jsonl-viewer/row-actions.EventRowActions`
-                  - `conversations/conversation-view/jsonl-viewer/row-actions.JsonlRowActions`
-                  - `conversations/conversation-view/jsonl-viewer/row-actions.rowAction`
-                  - `conversations/conversation-view/jsonl-viewer/row-actions.RowAction`
-                  - `conversations/conversation-view/jsonl-viewer/row-actions.useCopyAction`
+                - Uses: 22 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/assistant-text/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/assistant-text/REFERENCE.md)
+                  - `conversations/conversation-view/jsonl-viewer/row-actions` ×5
+                  - `conversations/conversation-view/jsonl-viewer` ×3
+                  - `active-data` ×2
+                  - `primitives/dom/dom-selection` ×2
+                  - `primitives/text-editor/inline-chip` ×2
                   - `conversations/conversation-view/jsonl-viewer/steady-reveal.useSteadyReveal`
+                  - `conversations/conversation-view.conversationPane`
                   - `infra/host-account.useHomeDisplay`
                   - `primitives/css/badge.Badge`
                   - `primitives/css/spacing.Stack`
                   - `primitives/css/text.Text`
                   - `primitives/select-scope.ContentScope`
-                  - `primitives/text-editor/inline-chip.inlineChip`
-                  - `primitives/text-editor/inline-chip.InlineChip`
                   - `ui/icons.Icon`
                 - Exports (types):
                   - `AgentProseProps`
                   - `ReadAloudMark`
+                  - `ReadAloudSeek`
                 - Exports (values):
                   - `AgentProse`
                   - `setReadAloud`
@@ -27605,6 +27599,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `JsonlRowActions.Item` ← `conversations.conversation-view.jsonl-viewer.tool-call.ask-user-question`
                   - `JsonlRowActions.Item` ← `conversations.conversation-view.jsonl-viewer.user-text`
                   - `JsonlRowActions.Item` ← `conversations.conversation-view.rewind`
+                  - `JsonlRowActions.Item` ← `conversations.conversation-view.voice-mode`
                 - Uses:
                   - `fields/date/format.useDateFormatter`
                   - `primitives/copy-to-clipboard.useCopyToClipboard`
@@ -27637,6 +27632,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `conversations/conversation-view/jsonl-viewer/user-image`
                   - `conversations/conversation-view/jsonl-viewer/user-text`
                   - `conversations/conversation-view/rewind`
+                  - `conversations/conversation-view/voice-mode`
                   - `tasks/decisions`
             - **`steady-reveal`** — Steady reveal for text an agent is still writing: useSteadyReveal drains a growing text at an even pace over the bursts it arrives in, its newest words fading in through a soft tail painted with the CSS Custom Highlight API, in the foreground or muted tone. Shared by the streaming reply and the streaming thought.
               - Web:
@@ -29964,7 +29960,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/pending-turn`
               - `tasks/decisions`
               - `tasks/decisions/answer-echo`
-        - **`voice-mode`** — Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause and an on-device turn model (Smart Turn v3.2) judges from the audio that they sound finished — the engine's draft settled first so the ending is intact; a turn that sounds unfinished (the model's verdict, or an ending on a filler: 'uh', 'and so', 'euh') keeps the floor ('Go on', still listening) and is sent as it is after 3 s of silence — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. A failure while voice mode is on — the voice, the microphone or the reply's stream lost — files a voice-mode-failed report and a voice-mode log line, beside the yellow surface. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender). Registers the voice-mode-failed report kind: the voice, the microphone or the reply's stream lost while voice mode was on, filed by the page.
+        - **`voice-mode`** — Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause and an on-device turn model (Smart Turn v3.2) judges from the audio that they sound finished — the engine's draft settled first so the ending is intact; a turn that sounds unfinished (the model's verdict, or an ending on a filler: 'uh', 'and so', 'euh') keeps the floor ('Go on', still listening) and is sent as it is after 3 s of silence — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. Any agent message can be read aloud on demand (Read aloud, a row action; voice mode on or off — off, no microphone): from its start, a new reply taking the voice from it while voice mode is on; while a message is read, a click on a sentence of it moves the voice there, the heard part following. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. A failure while voice mode is on — the voice, the microphone or the reply's stream lost — files a voice-mode-failed report and a voice-mode log line, beside the yellow surface. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender). Registers the voice-mode-failed report kind: the voice, the microphone or the reply's stream lost while voice mode was on, filed by the page.
           - Web:
             - Contributes:
               - `Core.Root` → `VoiceStartHost`
@@ -29973,14 +29969,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
               - `ConfigV2.WebRegister` "config"
               - `Reports.KindView` → `VoiceModeFailedKindView`
-            - Uses: 54 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
+              - `JsonlRowActions.Item` "read-aloud" → `ReadAloudAction`
+            - Uses: 57 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/voice-mode/REFERENCE.md)
               - `media/speech` ×9
               - `primitives/css/ui-kit` ×8
               - `primitives/text-editor` ×5
               - `conversations/conversation-view` ×4
+              - `conversations/conversation-view/jsonl-viewer/assistant-text` ×3
               - `primitives/text-editor/inline-chip` ×3
               - `config_v2` ×2
-              - `conversations/conversation-view/jsonl-viewer/assistant-text` ×2
+              - `conversations/conversation-view/jsonl-viewer/row-actions` ×2
               - `conversations/conversation-view/pending-turn` ×2
               - `primitives/latest-ref` ×2
               - `reports` ×2
@@ -48598,14 +48596,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `boundaries/no-platform-api` — `server/internal/sweep.ts` (debt)
         - **`user-path`** — Which host paths a synchronous fs call may touch: AppPath (a path the app owns — its data dirs, its checkout; the only kind a sync fs call in runtime code may take) and UserPath (one the user or their config chose), with the type-aware lint that refuses a sync fs call on any path not proven app-owned — so a macOS Files & Folders prompt can never freeze a backend's JS thread, whether or not anyone marked the user's path.
           - Cross-plugin:
-            - Imported by: 124 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
+            - Imported by: 125 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
               - `infra` ×47
               - `framework` ×23
               - `apps` ×9
               - `debug` ×7
               - `packages` ×6
               - `plugin-meta` ×6
-              - `conversations` ×3
+              - `conversations` ×4
               - `database` ×3
               - `release` ×3
               - `code-explorer` ×2
@@ -50052,12 +50050,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `worktreeDataDir`
           - `worktreesDir`
       - Cross-plugin:
-        - Imported by: 170 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
+        - Imported by: 171 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
           - `infra` ×41
           - `framework` ×29
           - `apps` ×26
           - `debug` ×15
-          - `conversations` ×10
+          - `conversations` ×11
           - `build` ×8
           - `backup` ×4
           - `primitives` ×4
@@ -57828,13 +57826,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Editor.TurnInto` ×2
           - `Editor.BlockMenuItem` ← `page.open-as-page`
         - Contributes: `IdKinds.Kind` "block"
-        - Uses: 113 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
+        - Uses: 115 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
           - `network/live/live-state` ×6
+          - `primitives/dom/dom-selection` ×6
           - `primitives/text-editor/caret-trigger` ×5
           - `primitives/undo-redo` ×5
           - `infra/endpoints` ×4
           - `primitives/css/ui-kit` ×4
-          - `primitives/dom/dom-selection` ×4
           - `primitives/dom/web-storage` ×4
           - `primitives/kept-state` ×4
           - `primitives/networking` ×4
@@ -66788,9 +66786,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `COLOR_SCHEME_PARAM`
               - `readDocumentColorScheme`
               - `withColorSchemeFlag`
-        - **`dom-selection`** — The one sanctioned home for the guarded document-selection read: selectionRange() states the three-part guard (no selection → rangeCount 0 → getRangeAt(0) throwing IndexSizeError) that four hand-rolled copies each remembered a different subset of, selectionRect() is that range's bounding rect, hasBox(rect) is the one statement of 'a rect with no box is not an anchor', and selectionIsCollapsed() answers 'does the user have anything highlighted right now' — the question Lexical's model gets wrong for a whole task after a one-step selection gesture. Named for the DOM selection to keep it apart from Lexical's model $getSelection; owns the range read too, since a copy handler wants the range for its content, not its geometry.
+        - **`dom-selection`** — The one sanctioned home for the guarded document-selection read: selectionRange() states the three-part guard (no selection → rangeCount 0 → getRangeAt(0) throwing IndexSizeError) that four hand-rolled copies each remembered a different subset of, selectionRect() is that range's bounding rect, hasBox(rect) is the one statement of 'a rect with no box is not an anchor', and selectionIsCollapsed() answers 'does the user have anything highlighted right now' — the question Lexical's model gets wrong for a whole task after a one-step selection gesture — and caretAtPoint(x, y) where a click at a point lands in the text (caretRangeFromPoint, or Firefox's caretPositionFromPoint). Named for the DOM selection to keep it apart from Lexical's model $getSelection; owns the range read too, since a copy handler wants the range for its content, not its geometry.
           - Cross-plugin:
             - Imported by:
+              - `conversations/conversation-view/jsonl-viewer/assistant-text`
               - `conversations/conversation-view/jsonl-viewer/tool-call/flag-raise`
               - `conversations/conversation-view/selection-actions`
               - `page/editor`
@@ -66800,7 +66799,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Exemptions:
             - Exempts itself from: `dom-selection-safety/no-raw-selection-range` — `web/internal/dom-selection.ts` (sanctioned)
           - Web:
+            - Exports (types): `DomCaret`
             - Exports (values):
+              - `caretAtPoint`
               - `hasBox`
               - `selectionIsCollapsed`
               - `selectionRange`

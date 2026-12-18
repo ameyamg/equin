@@ -3,9 +3,11 @@ import type { PartialMessage } from "@plugins/conversations/core";
 import {
   setReadAloud,
   type ReadAloudMark,
+  type ReadAloudSeek,
 } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/assistant-text/web";
 import {
   PHONON_EN_DEFAULT_VOICE,
+  speakableSentences,
   type SpeechPace,
   type SpeechVoice,
 } from "@plugins/media/plugins/speech/core";
@@ -18,7 +20,10 @@ import {
   type SpeechSetup,
 } from "@plugins/media/plugins/speech/web";
 import { clientLog } from "@plugins/primitives/plugins/log-channels/web";
-import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
+import {
+  useEventCallback,
+  useLatestRef,
+} from "@plugins/primitives/plugins/latest-ref/web";
 import {
   passReading,
   questionSentences,
@@ -53,7 +58,16 @@ export type VoiceFeed =
 interface SaidSentence extends Utterance {
   /** The speak session's id for it. */
   id: string;
-  fate: "queued" | "heard" | "dropped";
+  /**
+   * `skipped`: passed over by a jump in the reply — never played, but the
+   * voice is past it (drawn as heard, counted in how far it was heard).
+   */
+  fate: "queued" | "heard" | "dropped" | "skipped";
+}
+
+/** Before it: what the voice is past in a reply (played, or jumped over). */
+function isPast(s: SaidSentence): boolean {
+  return s.fate === "heard" || s.fate === "skipped";
 }
 
 /** An open AskUserQuestion call, to be said once. */
@@ -101,6 +115,20 @@ export interface VoiceMode {
   begin: () => void;
   /** A reply's rest was lost since the voice last spoke: it stays on screen unread. */
   lostSinceSpoken: boolean;
+  /**
+   * Read one agent message aloud from its start, whether voice mode is on or
+   * not (the microphone is not opened for it) — call it in the press. Before
+   * the voice is set up, the press sets it up and the message is read once
+   * it is.
+   */
+  play: (message: { messageId: string; text: string }) => void;
+  /** Silence the message read on demand. */
+  stopPlaying: () => void;
+  /**
+   * The text read on demand (one text block of `messageId`), or waiting for
+   * the voice to be set up.
+   */
+  playing: { messageId: string; text: string; waiting: boolean } | null;
 }
 
 /** Log channel for voice mode's timings (`~/.equin/worktrees/<wt>/logs/voice-mode.jsonl`). */
@@ -175,12 +203,35 @@ export function useVoiceMode({
   const [interrupted, setInterrupted] = useState<Interrupted | null>(null);
   /** When each sentence was handed to the voice, for its latency. */
   const saidAtRef = useRef(new Map<string, number>());
+  /**
+   * The message read on demand (`play`), from the press until nothing of it
+   * is left to hear. Voice mode's reader leaves it alone; a new reply it
+   * starts reading takes the voice from it.
+   */
+  const [onDemandAsked, setOnDemand] = useState<string | null>(null);
+  /** A press made before the voice was set up: played once it is. */
+  const [pendingPlay, setPendingPlay] = useState<{
+    messageId: string;
+    text: string;
+  } | null>(null);
+  /** The first sentence of a play or a jump, and when it was asked: its latency is logged. */
+  const askedRef = useRef(new Map<string, { what: string; at: number }>());
+  /** Ids for the sentences a jump passes over (never handed to the voice). */
+  const skipIdRef = useRef(0);
 
   const speak = useSpeakSession({
     voice: voiceId,
     pace,
     onStarted(sentence, inMs) {
       setLostSinceSpoken(false);
+      const asked = askedRef.current.get(sentence.id);
+      if (asked) {
+        askedRef.current.delete(sentence.id);
+        clientLog(
+          LOG,
+          `${conversationId} ${asked.what}: heard ${Math.round(performance.now() + inMs - asked.at)} ms after the press`,
+        );
+      }
       const at = saidAtRef.current.get(sentence.id);
       if (at !== undefined) {
         const ms = Math.round(performance.now() + inMs - at);
@@ -199,6 +250,15 @@ export function useVoiceMode({
   });
   const speakRef = useLatestRef(speak);
   const open = OPEN.has(speak.state.kind);
+  // Read on demand until nothing of it is left to hear (played, dropped, or
+  // the session closed under it).
+  const onDemand =
+    onDemandAsked !== null &&
+    open &&
+    said.some((x) => x.messageId === onDemandAsked && x.fate === "queued")
+      ? onDemandAsked
+      : null;
+  const onDemandRef = useLatestRef(onDemand);
 
   // ── The ear ────────────────────────────────────────────────────────────
   // The microphone stays open while the voice plays: words heard over it are
@@ -293,6 +353,20 @@ export function useVoiceMode({
     s.end();
   }, [on, speakRef]);
 
+  /** Silence what plays and drop what waits: none of it will be heard. */
+  const dropQueued = (): void => {
+    const stopped = speak.stop();
+    const gone = new Set([
+      ...(stopped.cut ? [stopped.cut.id] : []),
+      ...stopped.dropped.map((s) => s.id),
+    ]);
+    setSaid((all) =>
+      all.map((s) => (gone.has(s.id) ? { ...s, fate: "dropped" } : s)),
+    );
+  };
+
+  const dropQueuedRef = useLatestRef(dropQueued);
+
   // ── The reader ─────────────────────────────────────────────────────────
   const value = feed.kind === "ready" ? feed.value : undefined;
   const readerRef = useRef<ReaderState | null>(null);
@@ -308,7 +382,8 @@ export function useVoiceMode({
     if (value === undefined) return;
     if (readerRef.current === null) {
       readerRef.current = startReading(value);
-      setReading(null);
+      // A message read on demand keeps the voice (and its marks).
+      if (onDemandRef.current === null) setReading(null);
       return;
     }
     const step = readStep(readerRef.current, value);
@@ -331,6 +406,15 @@ export function useVoiceMode({
       nextReading !== null &&
       nextReading.messageId !== readingIdRef.current
     ) {
+      // A new reply takes the voice from a message read on demand.
+      if (onDemandRef.current !== null) {
+        dropQueuedRef.current();
+        setOnDemand(null);
+        clientLog(
+          LOG,
+          `${conversationId} a new reply took the voice from ${onDemandRef.current}`,
+        );
+      }
       // Another message is read: the ones cut before it keep their note.
       const gone = [cutRef.current, step.lost].filter(
         (t): t is LostTail => t !== null,
@@ -362,7 +446,16 @@ export function useVoiceMode({
       ...all.filter((s) => s.messageId === messageId),
       ...next,
     ]);
-  }, [reads, value, conversationId, speakRef, readingIdRef, cutRef]);
+  }, [
+    reads,
+    value,
+    conversationId,
+    speakRef,
+    readingIdRef,
+    cutRef,
+    onDemandRef,
+    dropQueuedRef,
+  ]);
 
   // ── The agent's questions ──────────────────────────────────────────────
   // Each open question said once while the voice reads: the question, then
@@ -393,22 +486,10 @@ export function useVoiceMode({
       setLost([]);
       setLostSinceSpoken(false);
       setInterrupted(null);
+      setOnDemand(null);
+      setPendingPlay(null);
     }
   }
-
-  /** Silence what plays and drop what waits: none of it will be heard. */
-  const dropQueued = (): void => {
-    const stopped = speak.stop();
-    const gone = new Set([
-      ...(stopped.cut ? [stopped.cut.id] : []),
-      ...stopped.dropped.map((s) => s.id),
-    ]);
-    setSaid((all) =>
-      all.map((s) => (gone.has(s.id) ? { ...s, fate: "dropped" } : s)),
-    );
-  };
-
-  const dropQueuedRef = useLatestRef(dropQueued);
 
   // The voice changed (picked here, in Settings or in another tab): a new
   // session in the new voice — the start effect opens it once this one has
@@ -471,17 +552,15 @@ export function useVoiceMode({
             pace: playing?.id === stopped.cut.id ? playing.pace : 1,
           })
         : "";
-    const lastHeard = [...mine].reverse().find((x) => x.fate === "heard");
+    const lastHeard = [...mine].reverse().find(isPast);
     const block =
       cutSentence?.block ?? lastHeard?.block ?? message.blocks[0]?.index ?? 0;
     const heardInBlock = [
-      ...mine
-        .filter((x) => x.block === block && x.fate === "heard")
-        .map((x) => x.text),
+      ...mine.filter((x) => x.block === block && isPast(x)).map((x) => x.text),
       ...(partOfCut ? [partOfCut] : []),
     ].join(" ");
     const heardWhole = [
-      ...mine.filter((x) => x.fate === "heard").map((x) => x.text),
+      ...mine.filter(isPast).map((x) => x.text),
       ...(partOfCut ? [partOfCut] : []),
     ].join(" ");
     cutForTurnRef.current = { heard: heardWhole };
@@ -493,6 +572,136 @@ export function useVoiceMode({
     });
   };
   const cutInRef = useLatestRef(cutIn);
+
+  // ── Reading a message on demand ────────────────────────────────────────
+  /**
+   * Read `message` from its start: whatever the voice says now is dropped,
+   * and voice mode's reader never takes up again the reply it was reading
+   * (the user chose this one). The voice opens here when it is closed —
+   * inside the press, with no microphone.
+   */
+  const startPlaying = (message: { messageId: string; text: string }): void => {
+    const { messageId, text } = message;
+    setPendingPlay(null);
+    const sentences = speakableSentences(text, { closed: true });
+    if (sentences.length === 0)
+      throw new Error(`voice mode: ${messageId} has nothing to read aloud`);
+    if (speak.state.kind === "unavailable")
+      throw new Error("voice mode: no speech host behind this page");
+    if (OPEN.has(speak.state.kind)) dropQueued();
+    else speak.start();
+    if (readerRef.current) readerRef.current = passReading(readerRef.current);
+    if (interrupted?.messageId === messageId) setInterrupted(null);
+    // The message read before keeps its note if its tail was lost.
+    if (cut && cut.messageId !== messageId) setLost((all) => [...all, cut]);
+    setCut(null);
+    setLost((all) => all.filter((t) => t.messageId !== messageId));
+    const at = performance.now();
+    const next = sentences.map((sentence): SaidSentence => {
+      const id = speak.say(sentence);
+      saidAtRef.current.set(id, at);
+      return { messageId, block: 0, text: sentence, id, fate: "queued" };
+    });
+    askedRef.current.set(next[0]!.id, { what: `play ${messageId}`, at });
+    // One text block, matched to its transcript row by its text.
+    setReading({
+      messageId,
+      blocks: [{ index: 0, text, said: sentences.length, closed: true }],
+    });
+    setSaid(next);
+    setOnDemand(messageId);
+  };
+  const startPlayingRef = useLatestRef(startPlaying);
+
+  const play = (message: { messageId: string; text: string }): void => {
+    if (voiceSetup.setup.kind === "ready" && speak.state.kind !== "ending") {
+      startPlaying(message);
+      return;
+    }
+    // Set up first (the press is the opt-in), or the voice is still closing.
+    setPendingPlay(message);
+    if (voiceSetup.setup.kind === "absent") voiceSetup.install();
+  };
+
+  // A press made while the voice was being set up (or closing): read now —
+  // the page's sticky activation lets it play.
+  const setupKind = voiceSetup.setup.kind;
+  useEffect(() => {
+    if (pendingPlay === null || setupKind !== "ready") return;
+    if (speak.state.kind === "ending") return;
+    startPlayingRef.current(pendingPlay);
+  }, [pendingPlay, setupKind, speak.state.kind, startPlayingRef]);
+
+  const stopPlaying = (): void => {
+    setPendingPlay(null);
+    setOnDemand(null);
+    if (onDemand === null) return;
+    dropQueued();
+    // Dropped even where the session could not say so (an error closed it).
+    setSaid((all) =>
+      all.map((x) => (x.fate === "queued" ? { ...x, fate: "dropped" } : x)),
+    );
+  };
+
+  const sessionOpen = open;
+
+  // Voice mode off: the voice opened only to read a message closes after it.
+  useEffect(() => {
+    if (on || onDemand !== null || pendingPlay !== null) return;
+    if (speak.state.kind !== "ready") return;
+    speakRef.current.end();
+  }, [on, onDemand, pendingPlay, speak.state.kind, speakRef]);
+
+  /**
+   * A click in the message being read: the voice goes on from sentence
+   * `index` of text block `block` — earlier or later. The sentences before
+   * the point count as passed (drawn heard), the rest are said again in
+   * order; a reply still streaming keeps adding its new sentences after them.
+   */
+  const seek = (messageId: string, block: number, index: number): void => {
+    if (!sessionOpen) return;
+    const message = reading;
+    if (!message || message.messageId !== messageId) return;
+    const at = performance.now();
+    const stopped = speak.stop();
+    const next: SaidSentence[] = [];
+    let first: string | null = null;
+    for (const b of message.blocks) {
+      const sentences = speakableSentences(b.text, { closed: b.closed }).slice(
+        0,
+        b.said,
+      );
+      sentences.forEach((text, i) => {
+        if (b.index < block || (b.index === block && i < index)) {
+          const id = `skip-${++skipIdRef.current}`;
+          next.push({ messageId, block: b.index, text, id, fate: "skipped" });
+          return;
+        }
+        const id = speak.say(text);
+        saidAtRef.current.set(id, at);
+        first = first ?? id;
+        next.push({ messageId, block: b.index, text, id, fate: "queued" });
+      });
+    }
+    // What else the voice held (an open question's sentences, said after the
+    // reply) is not the message's: said again after it, never lost to a jump.
+    const ofMessage = new Set(said.map((s) => s.id));
+    for (const other of [
+      ...(stopped.cut ? [stopped.cut] : []),
+      ...stopped.dropped,
+    ]) {
+      if (ofMessage.has(other.id)) continue;
+      saidAtRef.current.set(speak.say(other.text), at);
+    }
+    if (first !== null)
+      askedRef.current.set(first, {
+        what: `jump in ${messageId} to sentence ${index} of block ${block}`,
+        at,
+      });
+    // `said` holds only the message being read: this is all of it.
+    setSaid(next);
+  };
+  const seekTo = useEventCallback(seek);
 
   const pickVoice = (id: string): void => {
     if (id === voiceId || preferred.kind !== "ready") return;
@@ -508,8 +717,8 @@ export function useVoiceMode({
       // A reply cut in on keeps its own marks (below).
       reading !== null && reading.messageId === interruptedId
         ? null
-        : readingMarks(reading, cut, said, now),
-    [reading, cut, said, now, interruptedId],
+        : readingMarks(reading, cut, said, now, sessionOpen ? seekTo : null),
+    [reading, cut, said, now, interruptedId, sessionOpen, seekTo],
   );
   useEffect(() => {
     if (marks) setReadAloud(conversationId, marks.messageId, marks.marks);
@@ -566,6 +775,18 @@ export function useVoiceMode({
     listening,
     begin,
     lostSinceSpoken,
+    play,
+    stopPlaying,
+    playing:
+      pendingPlay !== null
+        ? { ...pendingPlay, waiting: true }
+        : onDemand !== null && reading?.messageId === onDemand
+          ? {
+              messageId: onDemand,
+              text: reading.blocks[0]?.text ?? "",
+              waiting: false,
+            }
+          : null,
   };
 }
 
@@ -586,6 +807,8 @@ function readingMarks(
     durationMs: number | null;
     pace: number;
   } | null,
+  /** Move the voice in the message (null: it cannot move now). */
+  seekTo: ((messageId: string, block: number, index: number) => void) | null,
 ): { messageId: string; marks: readonly ReadAloudMark[] } | null {
   if (!reading) return null;
   const mine = said.filter((s) => s.messageId === reading.messageId);
@@ -608,10 +831,23 @@ function readingMarks(
     const words: string[] = [];
     for (const s of mine) {
       if (s.block !== block.index) continue;
-      if (s.fate === "heard") words.push(s.text);
+      if (isPast(s)) words.push(s.text);
       else if (now && s.id === now.id) words.push(spokenPart(now));
     }
-    return { text: block.text, heard: words.join(" "), state: "reading" };
+    const seek: ReadAloudSeek | undefined = seekTo
+      ? {
+          sentences: speakableSentences(block.text, {
+            closed: block.closed,
+          }).slice(0, block.said),
+          to: (index) => seekTo(reading.messageId, block.index, index),
+        }
+      : undefined;
+    return {
+      text: block.text,
+      heard: words.join(" "),
+      state: "reading",
+      ...(seek ? { seek } : {}),
+    };
   });
   return { messageId: reading.messageId, marks };
 }

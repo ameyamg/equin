@@ -9,6 +9,7 @@ import { Icon } from "@plugins/ui/plugins/icons/web";
 import { insertCutMark } from "../internal/cut-mark";
 import { useReadAloudMark } from "../internal/read-aloud";
 import { useReadAloudPaint } from "../internal/use-read-aloud-paint";
+import { useReadAloudSeek } from "../internal/use-read-aloud-seek";
 
 const unreadIcon = symbol("volume-off");
 
@@ -45,10 +46,12 @@ function Prose({ text, conversationId, messageId, leading }: AgentProseProps) {
   // yet are painted faint, or a note says its rest will not be said.
   const mark = useReadAloudMark(conversationId, messageId, text);
   const paint = useReadAloudPaint(mark, text);
+  // While it is read: a click in it moves the voice there.
+  const seek = useReadAloudSeek(mark, paint.ref);
   // Cut in on: "heard to here" where the voice was, in the text drawn.
   const shown = mark?.state === "cut" ? insertCutMark(text, mark.heard) : text;
   return (
-    <Stack gap="xs" {...paint}>
+    <Stack gap="xs" {...paint} {...seek}>
       <Text as="div" variant="body">
         {leading}
         <ActiveDataMarkdown

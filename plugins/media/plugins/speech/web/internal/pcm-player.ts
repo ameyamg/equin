@@ -146,8 +146,14 @@ interface Utterance {
 interface Tail {
   /** Context time the last scheduled audio ends at (or a stop happened). */
   end: number;
-  /** How the utterance it ends ended: the pause owed after it. */
-  brk: UtteranceBreak;
+  /**
+   * How the utterance it ends ended: the pause owed after it. `null`: a
+   * stop — no sentence ended, so nothing is owed: what is said next starts
+   * as from silence (a reader moving the voice to another sentence waits for
+   * that sentence's audio, never for a pause after a sentence nobody
+   * finished).
+   */
+  brk: UtteranceBreak | null;
 }
 
 function started(u: Utterance): boolean {
@@ -302,7 +308,7 @@ export class PcmPlayer {
       if (cut === null && heard > 0) cut = { id: u.id, playedMs: heard };
       else dropped.push(u.id);
     }
-    this.tail = { end: now, brk: "sentence" };
+    this.tail = { end: now, brk: null };
     this.setStalled(false);
     // The next sentence is heard at full level.
     this.duck(false);
@@ -359,7 +365,10 @@ export class PcmPlayer {
     let at: number;
     if (first) {
       // Behind the utterance before it, after its pause.
-      const pauseS = this.opts.pauseMs[this.tail.brk] / 1000 / this.pace;
+      const pauseS =
+        this.tail.brk === null
+          ? 0
+          : this.opts.pauseMs[this.tail.brk] / 1000 / this.pace;
       at = Math.max(this.tail.end + pauseS, now + LEAD_S);
       u.behind = this.tail;
       u.stretcher = new TimeStretcher(this.pace, this.opts.sampleRate);

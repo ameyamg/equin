@@ -1030,6 +1030,7 @@
   {"list":"conversations.conversation-view.jsonl-viewer.row-actions.item","plugin":"conversations.conversation-view.jsonl-viewer.user-text","fact":{"component":{"$code":true},"id":"raw-text-toggle"}},
   {"list":"conversations.conversation-view.jsonl-viewer.row-actions.item","plugin":"conversations.conversation-view.rewind","fact":{"component":{"$code":true},"id":"rewind"}},
   {"list":"conversations.conversation-view.jsonl-viewer.row-actions.item","plugin":"conversations.conversation-view.rewind","fact":{"component":{"$code":true},"id":"fork-from-message"}},
+  {"list":"conversations.conversation-view.jsonl-viewer.row-actions.item","plugin":"conversations.conversation-view.voice-mode","fact":{"component":{"$code":true},"id":"read-aloud"}},
   {"list":"conversations.conversation-view.jsonl-viewer.task-notification.open","plugin":"conversations.conversation-view.jsonl-viewer.background-shells","fact":{"id":"background-shell","useClaim":{"$code":true}}},
   {"list":"conversations.conversation-view.jsonl-viewer.task-notification.open","plugin":"conversations.conversation-view.jsonl-viewer.tool-call.agent","fact":{"id":"sub-agent","useClaim":{"$code":true}}},
   {"list":"conversations.conversation-view.jsonl-viewer.tool-call.agent.agent-report.actions","plugin":"primitives.pane","fact":{"cell":"yield","component":{"$code":true},"id":"title"}},

@@ -2376,13 +2376,13 @@ mint a dangling one.
     - `Editor.TurnInto` ×2
     - `Editor.BlockMenuItem` ← `page.open-as-page`
   - Contributes: `IdKinds.Kind` "block"
-  - Uses: 113 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 115 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/live-state` ×6
+    - `primitives/dom/dom-selection` ×6
     - `primitives/text-editor/caret-trigger` ×5
     - `primitives/undo-redo` ×5
     - `infra/endpoints` ×4
     - `primitives/css/ui-kit` ×4
-    - `primitives/dom/dom-selection` ×4
     - `primitives/dom/web-storage` ×4
     - `primitives/kept-state` ×4
     - `primitives/networking` ×4

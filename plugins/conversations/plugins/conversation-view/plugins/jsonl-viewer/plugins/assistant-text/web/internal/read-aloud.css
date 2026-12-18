@@ -6,3 +6,8 @@
 [data-read-aloud]::highlight(read-aloud-ahead) {
   color: var(--faint-foreground);
 }
+
+/* A reply being read aloud: a click on its words moves the voice there. */
+[data-read-aloud-seek] {
+  cursor: pointer;
+}

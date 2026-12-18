@@ -112,3 +112,34 @@ export function selectionIsCollapsed(): boolean {
   const range = selectionRange();
   return range === null || range.collapsed;
 }
+
+/** A caret position in the document: a node and an offset in it. */
+export interface DomCaret {
+  node: Node;
+  offset: number;
+}
+
+/**
+ * The caret the browser would place at viewport point `(x, y)` — where a
+ * click there lands in the text — or `null` when no text position is there.
+ * Chrome and Safari answer through `caretRangeFromPoint`, Firefox through the
+ * standard `caretPositionFromPoint`.
+ */
+export function caretAtPoint(x: number, y: number): DomCaret | null {
+  const doc = document as Document & {
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+    caretPositionFromPoint?: (
+      x: number,
+      y: number,
+    ) => { offsetNode: Node; offset: number } | null;
+  };
+  if (typeof doc.caretRangeFromPoint === "function") {
+    const r = doc.caretRangeFromPoint(x, y);
+    if (r) return { node: r.startContainer, offset: r.startOffset };
+  }
+  if (typeof doc.caretPositionFromPoint === "function") {
+    const p = doc.caretPositionFromPoint(x, y);
+    if (p) return { node: p.offsetNode, offset: p.offset };
+  }
+  return null;
+}

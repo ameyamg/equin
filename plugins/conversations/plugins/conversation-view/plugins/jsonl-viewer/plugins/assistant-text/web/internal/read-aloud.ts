@@ -29,6 +29,22 @@ export interface ReadAloudMark {
    * `unheard`: a block after the cut one — never heard, all of it faint.
    */
   state: "reading" | "unread" | "cut" | "unheard";
+  /**
+   * While the block is being read: a click in it moves the voice there.
+   * Absent when the voice cannot move (nothing plays it, or it is closing).
+   */
+  seek?: ReadAloudSeek;
+}
+
+/** How a click in a block being read aloud moves the voice. */
+export interface ReadAloudSeek {
+  /**
+   * The sentences the voice says of the block, in order, as it says them
+   * (markup left out): a click is mapped to the one it falls in.
+   */
+  sentences: readonly string[];
+  /** Read the block from sentence `index` on (earlier or later than now). */
+  to: (index: number) => void;
 }
 
 const marks = new Map<string, readonly ReadAloudMark[]>();

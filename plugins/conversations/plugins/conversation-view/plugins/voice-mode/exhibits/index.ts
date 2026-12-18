@@ -19,5 +19,13 @@ export default [
     widths: [720],
     load: () => import("./internal/ear"),
   }),
+  // Read aloud on demand (voice mode off), and a click moving the voice:
+  // `e2e/read-aloud.ts` measures it on the real speech host.
+  appExhibit({
+    id: "voice-mode/read-aloud",
+    label: "Voice mode (read a message aloud)",
+    widths: [720],
+    load: () => import("./internal/read-aloud"),
+  }),
   ...longLineExhibits,
 ];

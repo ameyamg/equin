@@ -135,6 +135,36 @@ voice, and the takeover files a `voice-mode-failed` report
 colour on screen. Before (conv-1797622140-4h44ec, 2026-12-18) nothing
 recorded which part failed or why.
 
+## Reading a message on demand
+
+- **Read aloud** (`JsonlRowActions.Item` `read-aloud`, `read-aloud-action.tsx`)
+  is on every agent text row with words a voice says. It reads that row's
+  text from its start through the conversation's one voice — the takeover's
+  speak session (`useVoiceMode().play`), reached through page state
+  (`read-aloud-store.ts`), so a message played and a reply never talk over
+  each other. While it reads, the same action is Stop.
+- **Voice mode on or off.** Off, the press opens the voice only (no
+  microphone: playing is not a conversation), and the voice closes once
+  nothing is left to read. On, the microphone stays open as usual, so the
+  user can still talk over it. Before the voice is set up the press is the
+  opt-in: it sets the voice up and reads once it is (sticky activation).
+- **A new reply takes the voice** (voice mode on): when the reader starts a
+  new message, the message read on demand is dropped. Playing a message
+  passes the reply being read (`passReading`): the user chose this one.
+- **Jumping**: while a message (or a reply) is read, its marks carry `seek`
+  (`ReadAloudMark.seek`: the block's sentences as the voice says them). A
+  plain click on its words (`assistant-text`'s `useReadAloudSeek`: not a
+  link, control, chip, code block, a drag that selected text, or a click
+  with a modifier) maps the clicked word to its sentence (`sentenceOfWord`,
+  the same word matching as the heard highlight) and the voice goes on from
+  there (`seek`): what plays and waits is dropped, the sentences before the
+  point count as passed (`skipped`, drawn heard and counted in how far it
+  was heard), the rest said again in order; a reply still streaming keeps
+  adding its new sentences after them. The highlight follows both ways.
+- Timings in the log channel: each play and jump, press → its first
+  sentence heard. `e2e/read-aloud.ts` (manual, the real host, no sound)
+  measures them.
+
 ## Starting a conversation by voice (Home)
 
 Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
@@ -204,6 +234,11 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
   wave: the task created with the spoken words, a turn said while it
   launches sent once, the deferred ear's words never sent, the reply said;
   `--wav` runs it on the real engines.
+- `e2e/read-aloud.ts` (manual: the real speech host, nothing played on a
+  speaker) — the `voice-mode/read-aloud` exhibit: Read aloud from the first
+  sentence, a click moving the voice forward and back with the highlight
+  following, a click in code or a drag selecting moving nothing, Stop, the
+  voice closing; prints each latency.
 - Timings: `~/.equin/worktrees/<wt>/logs/voice-mode.jsonl` — end of speech
   → turn sent, turn sent → first token of the reply, each sentence handed →
   heard, and each thinking-level outcome.
@@ -212,7 +247,7 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
 
 ## Plugin reference
 
-- Description: Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause and an on-device turn model (Smart Turn v3.2) judges from the audio that they sound finished — the engine's draft settled first so the ending is intact; a turn that sounds unfinished (the model's verdict, or an ending on a filler: 'uh', 'and so', 'euh') keeps the floor ('Go on', still listening) and is sent as it is after 3 s of silence — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. A failure while voice mode is on — the voice, the microphone or the reply's stream lost — files a voice-mode-failed report and a voice-mode log line, beside the yellow surface. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender). Registers the voice-mode-failed report kind: the voice, the microphone or the reply's stream lost while voice mode was on, filed by the page.
+- Description: Voice mode on a conversation: talk with the agent and hear it. A wave button beside the dictation mic turns it on (per conversation, page state only — first use downloads dictation and the voice), and the prompt box becomes the voice surface (the keyboard gives the prompt back while voice mode keeps going). The microphone stays open: what the user says shows live and is sent as their turn once they pause and an on-device turn model (Smart Turn v3.2) judges from the audio that they sound finished — the engine's draft settled first so the ending is intact; a turn that sounds unfinished (the model's verdict, or an ending on a filler: 'uh', 'and so', 'euh') keeps the floor ('Go on', still listening) and is sent as it is after 3 s of silence — carrying a <voice-mode> token (the Voice mode instructions from Settings → Config, filled with the voice's language and gender), drawn as a Spoken chip and dropped when Stop hands the turn back to the draft. The microphone stays open while the voice speaks: words said over it stop the voice at once and become the user's turn (sent at once while the agent writes, after its running tool otherwise), carrying how far the reply was heard, marked 'heard to here' in the transcript; 'stop' alone stops the agent's turn; the voice's own echo, a cough or an 'mm-hmm' never cut it (judged by the words, not the level). The agent thinks at low effort while voice mode is on (set live), back to its launch level after. Each reply the main agent writes from then on is said sentence by sentence as it streams, never the reply already on screen and never twice, and an open question is said with its options; the reply in the transcript is bright up to the word being said; a reply that cannot be said says so. Microphone mute, the voice picker and End on the surface. Any agent message can be read aloud on demand (Read aloud, a row action; voice mode on or off — off, no microphone): from its start, a new reply taking the voice from it while voice mode is on; while a message is read, a click on a sentence of it moves the voice there, the heard part following. A conversation can be started by voice from a new-task composer (VoiceStartButton, the wave beside its mic; VoiceStartSurface in its place while it runs): a page-level ear (Core.Root) hears the first turn and launches the task with it as a spoken turn, keeps hearing while the task and its agent are made, and hands the microphone to the conversation — opened with voice mode on — at a quiet moment, with the turns said meanwhile sent once, in order. A failure while voice mode is on — the voice, the microphone or the reply's stream lost — files a voice-mode-failed report and a voice-mode log line, beside the yellow surface. Voice mode, server half: registers the Voice mode config — the instructions every spoken turn carries to the agent (an editable prompt with its declared variables: the reply's language and the voice's gender). Registers the voice-mode-failed report kind: the voice, the microphone or the reply's stream lost while voice mode was on, filed by the page.
 - Web:
   - Contributes:
     - `Core.Root` → `VoiceStartHost`
@@ -221,14 +256,16 @@ Design: `research/2026-12-18-conversations-voice-mode-home-start.md`.
     - `InlineChip.Tag` "voice-mode-spoken" → `SpokenChip`
     - `ConfigV2.WebRegister` "config"
     - `Reports.KindView` → `VoiceModeFailedKindView`
-  - Uses: 54 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `JsonlRowActions.Item` "read-aloud" → `ReadAloudAction`
+  - Uses: 57 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `media/speech` ×9
     - `primitives/css/ui-kit` ×8
     - `primitives/text-editor` ×5
     - `conversations/conversation-view` ×4
+    - `conversations/conversation-view/jsonl-viewer/assistant-text` ×3
     - `primitives/text-editor/inline-chip` ×3
     - `config_v2` ×2
-    - `conversations/conversation-view/jsonl-viewer/assistant-text` ×2
+    - `conversations/conversation-view/jsonl-viewer/row-actions` ×2
     - `conversations/conversation-view/pending-turn` ×2
     - `primitives/latest-ref` ×2
     - `reports` ×2
