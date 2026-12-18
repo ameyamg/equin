@@ -117,46 +117,108 @@ interface Overflow {
   /** The width the content needs, in px. */
   contentWidth: number;
   /** The element whose content does not fit. */
-  offender: HTMLElement | null;
+  offender: Element | null;
 }
 
 /**
  * Content wider than the room it was given, in either of the two shapes it
  * takes:
  *
- * - the PANEL overflows — a rigid child reaches past the panel's edge
- *   (`scrollWidth` beyond its `clientWidth`);
+ * - the PANEL overflows — a rigid child reaches past the panel's edge;
  * - a CELL overflows — the row grids' tracks are `min-w-0`, so a builder row
  *   in a narrow panel does not push the panel at all: its tracks squeeze, and
  *   each control spills over its neighbour INSIDE the row (a date picker drawn
  *   over the remove button). Only a cell whose own overflow is visible counts:
  *   a cell that clips is truncating on purpose, and its ellipsis is the
  *   design, not a fault.
+ *
+ * `scrollWidth` only TRIGGERS the check (one cheap read per box); the fault is
+ * an ELEMENT box past the edge ({@link elementPastEdge}). `scrollWidth` also
+ * counts pseudo-element boxes, and those are never content needing width: on
+ * touch every control carries an invisible `::after` hit area reaching a few px
+ * past its box by design (`app.css`, "The touch hit area"), so a 32px icon
+ * button flush in its `inline` value cell read as a cell overflow on every
+ * phone (report-1797634626-rqdgpv).
  */
 function measureOverflow(
   root: HTMLElement,
   panelWidth: number,
 ): Overflow | null {
-  const edge = root.getBoundingClientRect().right;
   const showing = root.querySelector<HTMLElement>("[data-cp-showing]") ?? root;
   if (root.scrollWidth - panelWidth > EPSILON) {
-    const offender =
-      [...showing.querySelectorAll<HTMLElement>("*")].find(
-        (el) => el.getBoundingClientRect().right > edge + EPSILON,
-      ) ?? null;
-    return { contentWidth: root.scrollWidth, offender };
+    const past = elementPastEdge(showing, innerRight(root));
+    if (past !== null) {
+      return { contentWidth: panelWidth + past.excess, offender: past.el };
+    }
   }
   for (const cell of showing.querySelectorAll<HTMLElement>("[data-cp-cell]")) {
-    const excess = cell.scrollWidth - cell.clientWidth;
     if (
       clientWidthPx(cell) > 0 &&
-      excess > EPSILON &&
+      cell.scrollWidth - cell.clientWidth > EPSILON &&
       getComputedStyle(cell).overflowX === "visible"
     ) {
-      return { contentWidth: panelWidth + excess, offender: cell };
+      const past = elementPastEdge(cell, innerRight(cell));
+      if (past !== null) {
+        return { contentWidth: panelWidth + past.excess, offender: cell };
+      }
     }
   }
   return null;
+}
+
+/** The right edge of a box's padding box: where its overflow begins. */
+function innerRight(box: HTMLElement): number {
+  return box.getBoundingClientRect().left + box.clientLeft + clientWidthPx(box);
+}
+
+/**
+ * The first element under `box` whose border box (or text) reaches past
+ * `edge`, and by how much the furthest one does. Element boxes and text only —
+ * a pseudo-element (a touch hit area, a focus halo) paints and takes taps but
+ * holds no content, so it can never be what needs a wider panel. Text is
+ * measured with a `Range` (which covers no pseudo-element either), so a label
+ * spilling out of a squeezed box, or a bare string in a cell, still counts. A
+ * descendant that clips its own overflow counts by its own box only: what it
+ * clips is not visible past it. A text node's offender is its parent element.
+ */
+function elementPastEdge(
+  box: Element,
+  edge: number,
+): { el: Element; excess: number } | null {
+  let first: Element | null = null;
+  let excess = 0;
+  const range = document.createRange();
+  const pending: Node[] = [...box.childNodes];
+  for (let i = 0; i < pending.length; i++) {
+    const node = pending[i]!;
+    let right: number;
+    let owner: Element;
+    if (node instanceof Element) {
+      right = node.getBoundingClientRect().right;
+      owner = node;
+    } else if (node.nodeType === Node.TEXT_NODE && node.parentElement) {
+      range.selectNodeContents(node);
+      right = range.getBoundingClientRect().right;
+      owner = node.parentElement;
+    } else {
+      continue;
+    }
+    if (right - edge > EPSILON) {
+      first ??= owner;
+      excess = Math.max(excess, right - edge);
+    }
+    if (node instanceof Element && clipsNothing(node)) {
+      pending.push(...node.childNodes);
+    }
+  }
+  return first === null ? null : { el: first, excess };
+}
+
+/** Whether a box lets its content show past its edge: `display: contents`
+ *  has no box to clip with, whatever its `overflow` says. */
+function clipsNothing(el: Element): boolean {
+  const style = getComputedStyle(el);
+  return style.display === "contents" || style.overflowX === "visible";
 }
 
 function describe(
@@ -200,7 +262,7 @@ function describe(
 }
 
 /** A short, human-readable path for an element: tag, data-cp-cell, classes. */
-function selectorOf(el: HTMLElement): string {
+function selectorOf(el: Element): string {
   const cell = el.getAttribute("data-cp-cell");
   const classes = [...el.classList].slice(0, 3).join(".");
   return (

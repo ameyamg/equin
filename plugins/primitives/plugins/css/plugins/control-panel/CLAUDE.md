@@ -471,6 +471,9 @@ surface isn't viewport-capped, it fails loudly.
   are `min-w-0`, so a builder row in a menu panel squeezes without widening the
   panel).
 - A cell that clips doesn't count.
+- `scrollWidth` only triggers it; the fault is an element box or text past the
+  edge. Pseudo-elements never count: on touch every control's invisible
+  `::after` hit area reaches past its box by design.
 - It emits a `PanelOverflowFault` to `panelOverflowReportSink` (filed by
   `reports/panel-overflow`) and throws in dev.
 
