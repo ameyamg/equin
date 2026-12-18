@@ -110,6 +110,8 @@ interface Case {
    * (collapsible's `warm`), so the press lands on a warmed fold.
    */
   dwellMs?: number;
+  /** Boxes whose heights a failure prints per frame (what moved it). */
+  trace?: string;
   /** The element pressed — or, for a `zoom`, the one the wheel is over. */
   press: string;
   /**
@@ -187,6 +189,11 @@ const header = (id: string) =>
 const showQuoted = (id: string) =>
   `[data-mail-message="${id}"] button[aria-label="Show quoted text"]`;
 
+/** What a Mail case prints per frame when it fails: each message, its
+ *  frames, and the quoted fold's box. */
+const TRACE_MAIL =
+  "[data-mail-message], [data-mail-message] iframe, [data-mail-thread] > *";
+
 const CASES: Case[] = [
   {
     name: "mail-open-first",
@@ -230,6 +237,7 @@ const CASES: Case[] = [
     // here).
     name: "mail-quoted-open",
     exhibit: "mail/thread-quoted",
+    trace: TRACE_MAIL,
     scroller: "[data-mail-thread]",
     scrollTo: "top",
     press: showQuoted("msg-2"),
@@ -240,9 +248,12 @@ const CASES: Case[] = [
     // red, 3 runs in 10 at 2x (−157 to −219 px), once the exhibit stage
     // around the thread was owned too: the stage's owner and the thread's
     // read one layout in one after-layout pass and both corrected the
-    // unfold, until inner owners reconciled first (task-1797551499-4s1a4k).
+    // unfold, until nested owners reconciled one after the other (the
+    // thread first: the stage keeps the "…" inside it;
+    // task-1797551499-4s1a4k).
     name: "mail-quoted-open-cold",
     exhibit: "mail/thread-quoted",
+    trace: TRACE_MAIL,
     scroller: "[data-mail-thread]",
     scrollTo: "top",
     press: showQuoted("msg-2"),
@@ -251,6 +262,7 @@ const CASES: Case[] = [
     // The same reply under long messages, the pane scrolled to its end.
     name: "mail-quoted-scrolled",
     exhibit: "mail/thread-quoted-long",
+    trace: TRACE_MAIL,
     scroller: "[data-mail-thread]",
     scrollTo: "end",
     press: showQuoted("msg-4"),
@@ -260,6 +272,7 @@ const CASES: Case[] = [
     // A plain-text reply's `>` history (no frame), pressed cold at 0.
     name: "mail-quoted-text-open-cold",
     exhibit: "mail/thread-quoted-text",
+    trace: TRACE_MAIL,
     scroller: "[data-mail-thread]",
     scrollTo: "top",
     press: showQuoted("msg-2"),
@@ -267,6 +280,7 @@ const CASES: Case[] = [
   {
     name: "mail-quoted-scrolled-cold",
     exhibit: "mail/thread-quoted-long",
+    trace: TRACE_MAIL,
     scroller: "[data-mail-thread]",
     scrollTo: "end",
     press: showQuoted("msg-4"),
@@ -324,7 +338,10 @@ const CASES: Case[] = [
   {
     // Places' tag sidebar, in shape: a pick grows the header above the
     // owned tree's scroller, pushing it down the screen; the clicked row
-    // stays put (plan task 9).
+    // stays put (plan task 9). The stage's owner keeps the tree as one box
+    // and the tree's owner sees its viewport move: kept by both, the row
+    // went up 28 px (1 run in 10 at 2x, while inner owners always read
+    // first; now the stage first).
     name: "tag-sidebar-pick",
     exhibit: "tag-tree/filter-sidebar",
     scroller: "[data-exhibit-sidebar]",
@@ -583,6 +600,10 @@ interface Sample {
    * region no row covers (px) — a blank band.
    */
   gap: number;
+  /** Diagnosis: the heights of the case's `trace` boxes, in document order. */
+  traced: number[];
+  /** Diagnosis: every scrolling ancestor's offset, nearest first. */
+  outer: number[];
 }
 
 interface Outcome {
@@ -825,7 +846,17 @@ const ZOOM_DELTA = -30;
  */
 async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
   const point = await page.evaluate(
-    ({ press, watch, watchFirst, ms, expect, start, windowed, onScreen }) => {
+    ({
+      press,
+      watch,
+      watchFirst,
+      ms,
+      expect,
+      start,
+      windowed,
+      onScreen,
+      trace,
+    }) => {
       const w = window as unknown as {
         __scroller: HTMLElement;
         __samples: Sample[] | null;
@@ -935,6 +966,18 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
         scrollTop: sc.scrollTop,
         viewTop: sc.getBoundingClientRect().top,
         gap: gapNow(),
+        traced:
+          trace === null
+            ? []
+            : [...document.querySelectorAll(trace)].map(
+                (el) => Math.round(el.getBoundingClientRect().height * 10) / 10,
+              ),
+        outer: (() => {
+          const tops: number[] = [];
+          for (let a = sc.parentElement; a; a = a.parentElement)
+            if (a.scrollHeight > a.clientHeight) tops.push(a.scrollTop);
+          return tops;
+        })(),
       });
       const stop = (
         window as unknown as PaintedFramesWindow
@@ -978,6 +1021,7 @@ async function pressAndWatch(page: Page, c: Case): Promise<Outcome> {
       start: c.gesture === "zoom" ? "wheel" : "pointerdown",
       windowed: c.windowed ?? null,
       onScreen: c.onScreen ?? null,
+      trace: c.trace ?? null,
     },
   );
   // The press only once a frame was painted since the watch started: the
@@ -1375,6 +1419,16 @@ await withBrowser(async (h) => {
         r.note(
           `  scrollTop per frame: ${samples.map((s) => fmt(s.scrollTop)).join(", ")}`,
         );
+        r.note(
+          `  scroller top on screen per frame: ${samples.map((s) => fmt(s.viewTop)).join(", ")}`,
+        );
+        r.note(
+          `  scrolling ancestors' offsets per frame: ${samples.map((s) => s.outer.map(fmt).join("/")).join(", ")}`,
+        );
+        if (c.trace !== undefined)
+          r.note(
+            `  ${c.trace} heights per frame: ${samples.map((s) => `[${s.traced.map(fmt).join(" ")}]`).join(", ")}`,
+          );
       }
       if (c.windowed !== undefined) {
         const blank = samples.filter((x) => x.gap > 1);

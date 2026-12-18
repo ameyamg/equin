@@ -99,39 +99,47 @@ afterEach(() => {
 /**
  * The stage (`outer`) holding a `spacer` px block, then the thread: an
  * owned scroller as tall as the view, holding a block (`block` px) and the
- * pressed button under it. Returns the thread, its block and the button,
- * once both owners have attached and the button was pressed.
+ * pressed button under it, scrolled to `innerTop`. `box`: the thread is
+ * styled to scroll, so while it overflows the stage's owner keeps it as one
+ * box (`actedBox`); else the stage's owner keeps the button itself. Returns
+ * the thread, its block, the spacer and the button, once both owners have
+ * attached and the button was pressed.
  */
 async function mountPressed(o: {
   spacer: number;
   block: number;
   outerTop: number;
+  innerTop?: number;
+  box?: boolean;
 }) {
   outer.dataset.end = String(o.spacer + VIEW);
   offsets.set(outer, o.outerTop);
   let inner: HTMLDivElement | null = null;
-  act(() =>
-    root.render(
-      <>
+  // The button is a keyed row (`data-row-key`); a new `gen` re-creates it,
+  // a twin under the same key, where the block now ends.
+  const tree = (gen: number, buttonY: number) => (
+    <>
+      <OwnedScrollRoom />
+      <div data-spacer="" data-y="0" data-h={o.spacer} />
+      <div
+        ref={(el) => {
+          if (el === null || el === inner) return;
+          inner = el;
+          mockScroller(el);
+          offsets.set(el, o.innerTop ?? 0);
+        }}
+        style={o.box === true ? { overflowY: "auto" } : undefined}
+        data-y={o.spacer}
+        data-h={VIEW}
+        data-end={o.block + 40}
+      >
         <OwnedScrollRoom />
-        <div data-y="0" data-h={o.spacer} />
-        <div
-          ref={(el) => {
-            if (el === null || el === inner) return;
-            inner = el;
-            mockScroller(el);
-          }}
-          data-y={o.spacer}
-          data-h={VIEW}
-          data-end={o.block + 40}
-        >
-          <OwnedScrollRoom />
-          <div data-block="" data-y="0" data-h={o.block} />
-          <button data-y={o.block} />
-        </div>
-      </>,
-    ),
+        <div data-block="" data-y="0" data-h={o.block} />
+        <button key={gen} data-row-key="b" data-y={buttonY} />
+      </div>
+    </>
   );
+  act(() => root.render(tree(0, o.block)));
   await act(async () => {
     await Promise.resolve();
     phase();
@@ -141,6 +149,7 @@ async function mountPressed(o: {
   expect(outer.hasAttribute("data-scroll-owned")).toBe(true);
   const button = thread.querySelector("button")!;
   const block = thread.querySelector<HTMLElement>("[data-block]")!;
+  const spacer = outer.querySelector<HTMLElement>("[data-spacer]")!;
   button.dispatchEvent(
     new MouseEvent("pointerdown", { bubbles: true, button: 0 }),
   );
@@ -149,7 +158,9 @@ async function mountPressed(o: {
     await Promise.resolve();
     phase();
   });
-  return { thread, block, button };
+  const recreate = (gen: number): void =>
+    act(() => root.render(tree(gen, Number(block.dataset.h))));
+  return { thread, block, spacer, button, recreate };
 }
 
 /** The block becomes `h` px tall: the button follows it inside the thread. */
@@ -176,7 +187,8 @@ describe("nested owned scrollers", () => {
       phase();
     });
     expect(m.button.getBoundingClientRect().top).toBe(100);
-    // Kept by the thread's owner; the stage around it did not move too.
+    // Kept by the thread's owner; the stage's, keeping the button inside
+    // the thread, read after it and found nothing left.
     expect(m.thread.scrollTop).toBe(228);
     expect(outer.scrollTop).toBe(0);
   });
@@ -193,6 +205,64 @@ describe("nested owned scrollers", () => {
       phase();
     });
     expect(m.button.getBoundingClientRect().top).toBe(100);
+    expect(m.thread.scrollTop).toBe(228);
+    expect(outer.scrollTop).toBe(0);
+    act(() => motion!.end());
+  });
+
+  it("a scroller that overflows, moved down the screen by a header growing above it, is kept once, as one box", async () => {
+    // Places' tag tree under its filter header: a pick adds a 28 px row
+    // above the tree's scroller. The stage's owner keeps the tree as one
+    // box; the tree's owner sees its viewport move by as much and must not
+    // keep the row a second time (both scrolled 28 px: tag-sidebar-pick).
+    const m = await mountPressed({
+      spacer: 0,
+      block: 400,
+      outerTop: 0,
+      innerTop: 140,
+      box: true,
+    });
+    expect(m.button.getBoundingClientRect().top).toBe(260);
+    // Both owners are pending in the phase (motion inside the tree).
+    let motion: { end(): void } | null = null;
+    act(() => {
+      motion = declareLayoutMotion(m.block);
+    });
+    m.spacer.dataset.h = "28";
+    m.spacer.style.height = "28px";
+    m.thread.dataset.y = "28";
+    outer.dataset.end = String(28 + VIEW);
+    await act(async () => {
+      await Promise.resolve();
+      phase();
+    });
+    expect(m.button.getBoundingClientRect().top).toBe(260);
+    // Kept by the stage's owner, as the box it is; the tree's, reading
+    // after it, found its viewport where it was.
+    expect(outer.scrollTop).toBe(28);
+    expect(m.thread.scrollTop).toBe(140);
+    act(() => motion!.end());
+  });
+
+  it("the pressed row re-created by its key while the block above it grows is still kept once", async () => {
+    // The stage's owner keeps the pressed row, found again by its key once
+    // the element it held was replaced: it is still inside the thread, so
+    // the stage's owner still waits for the thread's (it did not: both
+    // corrected, the button 228 px up).
+    const m = await mountPressed({ spacer: 0, block: 100, outerTop: 0 });
+    let motion: { end(): void } | null = null;
+    act(() => {
+      motion = declareLayoutMotion(m.block);
+    });
+    resize(m, 328);
+    m.recreate(1);
+    const twin = m.thread.querySelector("button")!;
+    expect(twin).not.toBe(m.button);
+    await act(async () => {
+      await Promise.resolve();
+      phase();
+    });
+    expect(twin.getBoundingClientRect().top).toBe(100);
     expect(m.thread.scrollTop).toBe(228);
     expect(outer.scrollTop).toBe(0);
     act(() => motion!.end());

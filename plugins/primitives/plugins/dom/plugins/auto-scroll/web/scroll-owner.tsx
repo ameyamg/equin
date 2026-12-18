@@ -215,22 +215,70 @@ const owners = new WeakMap<Element, Owner>();
  * one is (its read queued, or its write not run yet) is its read handle's
  * state, kept by after-layout — which settles every read, one dropped by a
  * looping phase included. So no entry here can hold an owner pending for a
- * read that will never run; one found idle is pruned (`innerPending`). An
- * owner whose scroller holds a pending one waits for it (`queue`).
+ * read that will never run; one found idle is pruned (`pendingOf`). Of two
+ * nested owners keeping the same thing, one waits for the other (`waitsOn`).
  */
 const queuedOwners = new Set<Owner>();
 
-/** Whether any owner of a scroller inside `owner`'s has a reconcile pending. */
-function innerPending(owner: Owner): boolean {
-  let found = false;
+/** The owners with a reconcile pending; idle ones pruned. */
+function pendingOf(): Owner[] {
+  const found: Owner[] = [];
   for (const o of queuedOwners) {
-    if (o.readState === "idle") {
-      queuedOwners.delete(o);
-      continue;
-    }
-    if (o !== owner && owner.scroller.contains(o.scroller)) found = true;
+    if (o.readState === "idle") queuedOwners.delete(o);
+    else found.push(o);
   }
   return found;
+}
+
+/**
+ * Whether `owner` must read after `o`, judged by the pair alone: the one
+ * whose correction holds the other's goes first. The outer keeps an element
+ * inside the inner scroller (it does not overflow, so the outer looked into
+ * it): the inner first, the outer keeps what it left. The outer keeps the
+ * inner scroller as one box (it overflows): the outer first, since the box
+ * moving on screen is the inner's viewport moving, which the inner keeps
+ * too while pressed. Never both for one pair: the outer's anchor is either
+ * inside the inner scroller or holds it whole.
+ */
+function waitsFor(owner: Owner, o: Owner): "inner" | "outer" | null {
+  if (o === owner) return null;
+  if (owner.scroller.contains(o.scroller)) {
+    const kept = owner.anchorTarget();
+    return kept !== null && kept !== o.scroller && o.scroller.contains(kept)
+      ? "inner"
+      : null;
+  }
+  if (o.scroller.contains(owner.scroller)) {
+    const kept = o.anchorTarget();
+    return kept !== null && kept.contains(owner.scroller) ? "outer" : null;
+  }
+  return null;
+}
+
+/**
+ * Whether `owner` waits on a pending owner (`queue`). Pair by pair
+ * (`waitsFor`), except an outer-first wait that closes a cycle through three
+ * nested owners whose anchors were taken at different moments: dropped, so
+ * the phase never loops on owners waiting on each other. A cycle always holds
+ * one (inner-first waits only go inward), and what is left is acyclic.
+ * No flaw: which correction holds the other's is per pair, read from the
+ * anchors at this pass; three anchors taken apart can disagree.
+ */
+function waitsOn(owner: Owner): boolean {
+  const pending = pendingOf();
+  const reaches = (from: Owner, to: Owner, seen: Set<Owner>): boolean => {
+    if (from === to) return true;
+    if (seen.has(from)) return false;
+    seen.add(from);
+    return pending.some(
+      (o) => waitsFor(from, o) !== null && reaches(o, to, seen),
+    );
+  };
+  return pending.some((o) => {
+    const kind = waitsFor(owner, o);
+    if (kind === null) return false;
+    return kind === "inner" || !reaches(o, owner, new Set());
+  });
 }
 /** Who hears a scroller's owner come and go (`watchScrollOwner`). */
 const ownerWatchers = new WeakMap<
@@ -706,20 +754,24 @@ class Owner implements ScrollOwner {
 
   /** One pass of the phase for this owner: wait, or read and correct. */
   private reconcilePass(): (() => void) | undefined {
-    // **Inner owners first.** Every read of a pass runs before any write, so
-    // two owners reading in one pass read the same layout: an owner and the
-    // owner of a scroller inside it both saw what the reader pressed move,
-    // and both corrected it — twice the move, the other way. So an owner
-    // whose scroller holds one still pending (its read queued, or its write
-    // not run yet) reads in the next pass of the phase (still before paint),
-    // after that owner's write: it keeps only what the inner one could not
-    // (a shrink at 0). Mail's owned thread, too short to scroll, in the owned
-    // exhibit stage: the stage scrolled 430 px for a 228 px unfold the
-    // thread's owner kept too, and "…" went up 157–219 px whenever both read
-    // in one pass (`anchor-invariant.ts`' `mail-quoted-open-cold`, 3 runs in
-    // 10 at 2x; task-1797551499-4s1a4k). An inner read the phase drops (a
-    // loop) is idle at once: nothing waits on it.
-    if (innerPending(this)) {
+    // **One nested owner after the other.** Every read of a pass runs
+    // before any write, so two owners reading in one pass read the same
+    // layout: an owner and the owner of a scroller nested in its own both
+    // saw what the reader pressed move, and both corrected it — twice the
+    // move, the other way. So an owner one it waits on (`waitsOn`) is still
+    // pending (its read queued, or its write not run yet) reads in the next
+    // pass of the phase (still before paint), after the other's write, and
+    // keeps only what that one left. Which goes first follows what the outer
+    // keeps. Mail's owned thread, too short to scroll, in the owned exhibit
+    // stage: the stage kept the pressed "…" inside it, and both corrected a
+    // 228 px unfold ("…" up 157–219 px, `mail-quoted-open-cold` 3 runs in 10
+    // at 2x; task-1797551499-4s1a4k) — the thread first. Places' tag tree,
+    // an overflowing owned scroller, under a header a pick grows: the stage
+    // kept the tree as one box, the tree kept its row against its viewport
+    // moving, and both scrolled 28 px (`tag-sidebar-pick`, 1 run in 10 at 2x
+    // while inner owners always read first) — the stage first. A read the
+    // phase drops (a loop) is idle at once: nothing waits on it.
+    if (waitsOn(this)) {
       this.queue();
       return undefined;
     }
@@ -1031,20 +1083,32 @@ class Owner implements ScrollOwner {
 
   /** An anchor's top now: drawn, its keyed twin, or located; null when gone. */
   private topOf(el: Element, view: View): number | null {
-    if (el.isConnected) {
-      if (!generatesBox(el)) return null;
-      const top = el.getBoundingClientRect().top - view.top;
-      // Where it sits in its keyed row: a re-created twin is found by the
-      // row's key, and must be measured where the element was, not at the
-      // row's top.
+    const drawn = this.drawnOf(el);
+    if (drawn === null) return null;
+    const top = drawn.box.getBoundingClientRect().top - view.top + drawn.plus;
+    // Where it sits in its keyed row: a re-created twin is found by the
+    // row's key, and must be measured where the element was, not at the
+    // row's top.
+    if (drawn.box === el) {
       const key = keyOf(el);
       if (key !== null && key.row !== el)
         this.inRow.set(
           el,
           top - (key.row.getBoundingClientRect().top - view.top),
         );
-      return top;
     }
+    return top;
+  }
+
+  /**
+   * Where `el` is drawn now: the box its top is read from, and what to add
+   * to that box's top — itself, its keyed twin, or the windowed region
+   * placing its key; null when gone. One resolver for what an owner keeps
+   * (`topOf`) and what it tells the owners nested around it it keeps
+   * (`anchorTarget`), so their order follows what the next read keeps.
+   */
+  private drawnOf(el: Element): { box: Element; plus: number } | null {
+    if (el.isConnected) return generatesBox(el) ? { box: el, plus: 0 } : null;
     const key = keyOf(el);
     if (key === null) return null;
     const inRow = key.row === el ? 0 : this.inRow.get(el);
@@ -1054,13 +1118,11 @@ class Owner implements ScrollOwner {
     const twin = this.scroller.querySelector(
       `[${key.attr}="${CSS.escape(key.key)}"]`,
     );
-    if (twin !== null && generatesBox(twin))
-      return twin.getBoundingClientRect().top - view.top + inRow;
+    if (twin !== null && generatesBox(twin)) return { box: twin, plus: inRow };
     for (const l of this.locators) {
       if (l.attr !== key.attr || !generatesBox(l.region)) continue;
       const offset = l.at(key.key);
-      if (offset !== null)
-        return l.region.getBoundingClientRect().top - view.top + offset + inRow;
+      if (offset !== null) return { box: l.region, plus: offset + inRow };
     }
     return null;
   }
@@ -1317,6 +1379,20 @@ class Owner implements ScrollOwner {
     if (mode === this.modeShown) return;
     this.modeShown = mode;
     this.onMode(mode);
+  }
+
+  /**
+   * Where the element this owner keeps is drawn now, if it keeps one
+   * (`waitsOn`): the anchor as its next read finds it (`drawnOf`), else its
+   * heir.
+   */
+  anchorTarget(): Element | null {
+    const p = this.state.position;
+    if (p.kind !== "anchor") return null;
+    const drawn =
+      this.drawnOf(p.target) ??
+      (p.handover === null ? null : this.drawnOf(p.handover.ref));
+    return drawn?.box ?? null;
   }
 
   private noticeAnchor(): void {

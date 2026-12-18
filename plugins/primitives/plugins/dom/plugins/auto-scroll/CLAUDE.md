@@ -202,24 +202,30 @@ the overlay panel's body (every popover, menu, select and dialog panel that
 scrolls), the detent sheet's body and `ScrollArea`
 (task-1797538702-36e1fl; `e2e/anchor-invariant.ts`' `popover-show-fewer`) —
 all but the Select's list, declared below. A nested scroller is one box to the owner around it: never its anchor's
-parent, and a press inside it claims the nested scroller. **Inner owners reconcile first**: every read of an after-layout pass runs
-before any write, so an owner reading beside the owner of a scroller inside
-it read the same layout, and both corrected what the reader pressed — twice
-the move. An owner whose scroller holds one still pending (its read queued or its
-write not run) reads in the phase's next pass (before paint), after that
-owner's write, and keeps only what it could not (a shrink at 0) — whichever
-was queued first (a fold's declared motion queues the inner owner first).
-Whether an owner is pending is its read handle's state (after-layout's
+parent, and a press inside it claims the nested scroller. **Nested owners reconcile one after the other**: every read of an
+after-layout pass runs before any write, so an owner reading beside the
+owner of a scroller nested in its own read the same layout, and both
+corrected what the reader pressed — twice the move. One reads in the
+phase's next pass (before paint), after the other's write, while that one
+is pending (its read queued or its write not run), and keeps only what it
+left. Which one first follows what the outer keeps (`waitsOn`): an element
+inside the inner scroller (one that does not overflow, so the outer looked
+into it) — the inner first; the inner scroller as one box (it overflows) —
+the outer first, since the box moving on screen is the inner's viewport
+moving, which the inner also keeps while pressed. Never both for one pair.
+Mail's thread, too short to scroll, in the owned exhibit stage: both
+corrected a 228 px unfold, "…" up 157–219 px (`mail-quoted-open-cold`, 3
+runs in 10 at 2x; task-1797551499-4s1a4k). Places' tag tree under a header
+a pick grows: both scrolled 28 px (`tag-sidebar-pick`, 1 run in 10 at 2x
+while inner owners always read first). Three nested owners whose anchors were
+taken apart can disagree in a cycle: the outer-first wait that closes it is
+dropped, so the phase never loops on owners waiting on each other. Whether
+an owner is pending is its read handle's state (after-layout's
 `layoutRead`), never a flag of the owner's: a read that ran, threw, or was
 dropped by a phase that gave up on a loop leaves it idle, so nothing waits
 on a read that will never run and the owner's next trigger queues again
-(task-1797581097-hmd0wf: a dropped read used to leave the owner's own
-`queued` flag set, and that scroller was never corrected again;
-`nested-owners.test.tsx`). Mail's thread, too short to scroll,
-in the owned exhibit stage: the stage scrolled 430 px for a 228 px unfold the
-thread's owner kept too, and "…" went up 157–219 px whenever both read
-in one pass (`mail-quoted-open-cold`, 3 runs in 10 at 2x; task-1797551499-4s1a4k;
-`web/__tests__/nested-owners.test.tsx` runs the phase's passes). A press is on the control it landed in, never a glyph inside it (a fold chevron's `<svg>` turns as the fold runs); so a control pressed while partly above the top (a link card, a label row) comes down whole, as a header does.
+(task-1797581097-hmd0wf; `web/__tests__/nested-owners.test.tsx` runs the
+phase's passes). A press is on the control it landed in, never a glyph inside it (a fold chevron's `<svg>` turns as the fold runs); so a control pressed while partly above the top (a link card, a label row) comes down whole, as a header does.
 
 **Position is state** (`start` | `end` | `anchor` with the screen top it must
 keep, read once | `offset` | `held`). **Only reader input and declared navigations
