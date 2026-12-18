@@ -6,14 +6,17 @@
 
 - Description: Resizable panel groups in the ui-kit look (react-resizable-panels): ResizablePanelGroup, ResizablePanel and ResizableHandle.
 - Web:
-  - Uses: `primitives/css/ui-kit.cn`
+  - Uses:
+    - `primitives/css/halo.Halo`
+    - `primitives/css/pin.Pin`
+    - `primitives/css/ui-kit.cn`
+    - `primitives/css/ui-kit.Separator`
   - Exports (values):
     - `ResizableHandle`
     - `ResizablePanel`
     - `ResizablePanelGroup`
 - Cross-plugin:
   - Uses tokens:
-    - `ui/tokens/color-palette --background`
     - `ui/tokens/color-palette --border`
     - `ui/tokens/color-palette --ring`
     - `ui/tokens/shape --radius`

@@ -170,8 +170,12 @@ around:
    that padding. Only the spread is reserved — a blur glow beyond it is light,
    not a ring, and stays the child's own shadow; a pulse reserves its farthest
    reach (`pulse`). A ring kept in a stylesheet moves to `outline-color` on the
-   class passed as `ringClassName`. The health report's dot draws it; the
-   other halos are still vouched (below), to be moved onto it.
+   class passed as `ringClassName`. A line that runs the length of its
+   container (a divider, a separator) is `shape="vertical-line"` /
+   `"horizontal-line"`: ringed on its long sides only. The health report's
+   dot, the colour picker's thumb, the resize separator, the swipe divider,
+   the media dial's needle and the map's you-are-here dot draw it; the other
+   halos are still vouched (below), to be moved onto it.
 
 **A floating panel's edge is a border, never a ring.** The edge of a
 popover, menu, sheet or dialog panel is the `overlay` surface level's own 1px
@@ -902,7 +906,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `ui/tokens/chart` ×5
     - `ui/tokens/font-family` ×4
     - `ui/tokens/scrollbar --scrollbar-color`
-  - Imported by: 537 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 538 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×146
     - `primitives` ×121
     - `conversations` ×55
@@ -927,6 +931,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `integrations` ×3
     - `backup` ×2
     - `layouts` ×2
+    - `map` ×2
     - `reports` ×2
     - `screenshot` ×2
     - `search` ×2
@@ -935,7 +940,6 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `audience/developer-mark`
     - `code-explorer/commit-detail`
     - `history/dialog`
-    - `map`
     - `media/player`
     - `music/chord-box`
     - `network/live/live-state`

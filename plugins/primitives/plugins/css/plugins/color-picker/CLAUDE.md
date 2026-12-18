@@ -6,7 +6,7 @@
 
 - Description: Composable color picker primitive: a fitted (always-in-gamut) OKLCH ColorArea, HueSlider, AlphaSlider, per-channel ColorValueFields (HEX / OKLCH / HSL), SwatchGrid with named suggestions, and ColorPicker / ColorPickerPopover with before/after, Reset, eyedropper and a shared Recent row. The Color math (parse, convert, gamut) is in core.
 - Web:
-  - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×7
     - `primitives/css/coords` ×2
     - `primitives/css/fill` ×2
@@ -19,6 +19,7 @@
     - `primitives/css/clip.Clip`
     - `primitives/css/cluster.Cluster`
     - `primitives/css/grid.Grid`
+    - `primitives/css/halo.Halo`
     - `primitives/css/layer.Layer`
     - `primitives/css/line.Line`
     - `primitives/css/rigid.rigidClass`

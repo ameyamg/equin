@@ -142,7 +142,7 @@ The only map-vendor code in the repo. Everything else draws maps through
     - `GeoMap.Renderer` "Google Maps" → `LazyBoundary`
     - `ExternalHosts.Declare` "maps.googleapis.com, maps.gstatic.com, mapsresources-pa.googleapis.com, fonts.googleapis.com, fonts.gstatic.com"
     - `LiveMapSetup.MapIdPreview` → `MapIdPreview`
-  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 36 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `integrations/google-maps` ×5
     - `map` ×5
     - `map/pin-layer` ×3
@@ -153,8 +153,10 @@ The only map-vendor code in the repo. Everything else draws maps through
     - `infra/launcher/gateway-port.usePagePort`
     - `integrations/google-maps/browser-config.useMapsBrowserConfig`
     - `primitives/css/center.Center`
+    - `primitives/css/halo.Halo`
     - `primitives/css/surface.Surface`
     - `primitives/css/text.Text`
+    - `primitives/css/ui-kit.cn`
     - `primitives/dom/focus-group/boundary.createPortal`
     - `primitives/dom/gestures.onOneFingerZoom`
     - `primitives/dom/input-mode.isFingerPointer`

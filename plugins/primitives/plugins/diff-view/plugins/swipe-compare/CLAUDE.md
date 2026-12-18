@@ -90,6 +90,7 @@ Exhibits: `swipe-compare/images` (swipe), `swipe-compare/side`,
     - `primitives/css/coords.placedClasses`
     - `primitives/css/coords.placedStyle`
     - `primitives/css/fill.Fill`
+    - `primitives/css/halo.Halo`
     - `primitives/css/inline.Inline`
     - `primitives/css/layer.Layer`
     - `primitives/css/pin.Pin`

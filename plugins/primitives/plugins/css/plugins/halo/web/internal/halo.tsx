@@ -9,14 +9,21 @@ import "./halo.css";
  *  pulse); add one here, with its rule in halo.css, when a halo needs it. */
 export type HaloSpread = 1 | 2 | 3 | 4 | 6 | 8 | 14;
 
-/** The halo's outline: `round` (a dot, a knob, a disc, a pill button —
- *  `rounded-full`) or `square` (a line, a bar). */
-export type HaloShape = "round" | "square";
+/** The halo's outline:
+ *  - `round` — a dot, a knob, a disc, a pill button (`rounded-full`);
+ *  - `square` — a bar, a short line (no radius);
+ *  - `vertical-line` / `horizontal-line` — a line that runs the length of its
+ *    container (a divider, a separator): the ring and its room are on the two
+ *    long sides only, so the line still reaches both ends of its container
+ *    instead of ending `spread` short of each. Square. */
+export type HaloShape =
+  "round" | "square" | "vertical-line" | "horizontal-line";
 
 export interface HaloProps {
   /** How far the ring reaches past the child (and the room reserved for it). */
   spread: HaloSpread;
-  /** `round` (default) or `square`. */
+  /** `round` (default), `square`, or a `vertical-line` / `horizontal-line`
+   *  ringed on its long sides only. */
   shape?: HaloShape;
   /** The ring's colour: `outline-<colour>` classes with their state variants
    *  (`group-hover/x:outline-…`) and a transition / animation of that colour

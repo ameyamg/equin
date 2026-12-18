@@ -3,6 +3,7 @@ import {
   Placed,
   pct,
 } from "@plugins/primitives/plugins/css/plugins/coords/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { useColorDrag } from "./use-color-drag";
 
@@ -10,17 +11,19 @@ import { useColorDrag } from "./use-color-drag";
  * The round handle of the area and the sliders, FILLED with the color it
  * holds, so the thumb shows its value. White rim + dark ring: the rim must
  * read on any color beneath it, in either theme, so it is not a theme token.
+ * The dark ring is a halo outside the rim (inside the box it would cover the
+ * fill it shows), in room the halo reserves: the thumb's centre is placed.
  */
 export function Thumb({ x, y, fill }: { x: number; y: number; fill: string }) {
   return (
-    <Placed
-      x={{ center: pct(x) }}
-      y={{ center: pct(y) }}
-      decorative
-      // eslint-disable-next-line ui-kit/no-outside-ring -- the thumb's dark hairline outside its white border, so the thumb reads on any colour; inside the box it would cover the fill it shows
-      className="size-4 rounded-full border-2 border-white shadow-sm ring-1 ring-black/40"
-      style={{ background: fill }}
-    />
+    <Placed x={{ center: pct(x) }} y={{ center: pct(y) }} decorative>
+      <Halo spread={1} ringClassName={cn("outline-black/40")} className="flex">
+        <span
+          className="size-4 rounded-full border-2 border-white shadow-sm"
+          style={{ background: fill }}
+        />
+      </Halo>
+    </Placed>
   );
 }
 

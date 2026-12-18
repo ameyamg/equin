@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { DividerLine } from "./divider-line";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import {
   Placed,
@@ -239,19 +240,8 @@ function Swipe({
       <Layer style={{ clipPath: `inset(0 ${pct(1 - at)} 0 0)` }}>
         {before}
       </Layer>
-      <Placed
-        x={{ start: pct(at), size: 2, shift: "-50%" }}
-        y="fill"
-        layer="raised"
-        // eslint-disable-next-line ui-kit/no-outside-ring -- the 2px swipe divider: a line with no inside to ring; the hairline is its contrast edge over both images
-        className={cn(
-          full
-            ? "bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.25)]"
-            : dragging
-              ? "bg-primary"
-              : "bg-foreground",
-        )}
-      >
+      <Placed x={{ start: pct(at), shift: "-50%" }} y="fill" layer="raised">
+        <DividerLine full={full} dragging={dragging} />
         {full ? (
           <Pin to="center">
             {/* Fixed white / black like the divider and the tags, not theme

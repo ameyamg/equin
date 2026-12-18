@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { DIAL_WHEEL_SETTLE_MS } from "../internal/geometry";
 import {
   RATE_MAX,
@@ -149,7 +151,14 @@ export function SpeedDial({
           <Tick key={t.rate} x={t.x} kind={t.kind} rate={t.rate} />
         ))}
       </div>
-      <div className="mp-needle" />
+      <Halo
+        spread={2}
+        shape="square"
+        ringClassName={cn("mp-needle-ring")}
+        className="mp-needle-halo"
+      >
+        <div className="mp-needle" />
+      </Halo>
     </div>
   );
 }

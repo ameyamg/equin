@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { DividerLine } from "./divider-line";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import {
   Placed,
@@ -406,19 +407,12 @@ function SwipeFrame({
         clip={`inset(0 ${pct(1 - at)} 0 0)`}
       />
       <Placed
-        x={{ start: pct(at), size: 2, shift: "-50%" }}
+        x={{ start: pct(at), shift: "-50%" }}
         y="fill"
         layer="raised"
-        // eslint-disable-next-line ui-kit/no-outside-ring -- the 2px swipe divider: a line with no inside to ring; the hairline is its contrast edge over both images
-        className={cn(
-          "cursor-ew-resize",
-          full
-            ? "bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.25)]"
-            : dragging
-              ? "bg-primary"
-              : "bg-foreground",
-        )}
+        className="cursor-ew-resize"
       >
+        <DividerLine full={full} dragging={dragging} />
         {/* A grab band wider than the line, so the divider stays easy to take
             while a drag elsewhere pans. */}
         <Placed

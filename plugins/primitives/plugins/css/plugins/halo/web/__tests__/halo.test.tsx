@@ -42,4 +42,19 @@ describe("Halo", () => {
     expect(halo.getAttribute("data-shape")).toBe("square");
     expect(halo.lastElementChild!.hasAttribute("data-pulse")).toBe(true);
   });
+
+  it("marks a line ringed on its long sides", () => {
+    const { container } = render(
+      <Halo
+        spread={1}
+        shape="vertical-line"
+        ringClassName={cn("outline-black/25")}
+      >
+        <span />
+      </Halo>,
+    );
+    expect(container.firstElementChild!.getAttribute("data-shape")).toBe(
+      "vertical-line",
+    );
+  });
 });

@@ -14,6 +14,8 @@ import {
 import { ForeignDomHost } from "@plugins/reports/plugins/render-loop/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
+import { Halo } from "@plugins/primitives/plugins/css/plugins/halo/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import {
   Presence,
@@ -665,7 +667,11 @@ function HereDot({ position }: { position: LatLng }) {
   );
   useEffect(() => {
     if (overlay === null || map === null) return;
-    overlay.anchorAt({ x: HERE_DOT_PX / 2, y: HERE_DOT_PX / 2 });
+    // The dot's centre: its halo's spread, then half the dot.
+    overlay.anchorAt({
+      x: HERE_HALO_PX + HERE_DOT_PX / 2,
+      y: HERE_HALO_PX + HERE_DOT_PX / 2,
+    });
     overlay.setMap(map);
     return () => overlay.setMap(null);
   }, [overlay, map]);
@@ -675,13 +681,14 @@ function HereDot({ position }: { position: LatLng }) {
   if (overlay === null) return null;
   return createPortal(
     <MapChrome>
-      <div
-        aria-label="You are here"
-        role="img"
-        // eslint-disable-next-line ui-kit/no-outside-ring -- the you-are-here dot's accuracy halo, drawn on the map around the dot: outside the box by design, and a map clips its pins at its edge anyway
-        className="rounded-full border-[3px] border-white bg-primary shadow-md ring-8 ring-primary/20"
-        style={{ width: HERE_DOT_PX, height: HERE_DOT_PX }}
-      />
+      <Halo spread={HERE_HALO_PX} ringClassName={cn("outline-primary/20")}>
+        <div
+          aria-label="You are here"
+          role="img"
+          className="rounded-full border-[3px] border-white bg-primary shadow-md"
+          style={{ width: HERE_DOT_PX, height: HERE_DOT_PX }}
+        />
+      </Halo>
     </MapChrome>,
     overlay.container,
   );
@@ -689,6 +696,8 @@ function HereDot({ position }: { position: LatLng }) {
 
 /** The "you are here" dot's size, px. */
 const HERE_DOT_PX = 20;
+/** The dot's accuracy halo, px past its edge (room its pin box reserves). */
+const HERE_HALO_PX = 8;
 /** Furthest a locate flight zooms in. */
 const MAX_LOCATE_ZOOM = 21;
 

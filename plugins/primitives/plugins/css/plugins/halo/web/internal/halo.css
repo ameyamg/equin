@@ -26,8 +26,49 @@
     border-radius: 9999px;
   }
 
-  .halo[data-shape="square"] {
+  .halo[data-shape="square"],
+  .halo[data-shape="vertical-line"],
+  .halo[data-shape="horizontal-line"] {
     border-radius: 0;
+  }
+
+  /*
+   * A line that runs the length of its container is ringed on its two long
+   * sides only: the room is reserved across the line (padding on that axis
+   * alone), and the ring's bands across its ends are masked off, so the line
+   * still reaches both ends of its container. The mask keeps the ring inside
+   * the halo's box — nothing is painted past it, nothing overflows a scroller.
+   */
+  /* It runs the length of its container (a block-level box filling it on
+     that axis) and the child stretches along it. */
+  .halo[data-shape="vertical-line"] {
+    display: flex;
+    height: 100%;
+    padding-block: 0;
+  }
+  .halo[data-shape="horizontal-line"] {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding-inline: 0;
+  }
+  .halo[data-shape="vertical-line"] > .halo-ring {
+    mask-image: linear-gradient(
+      to right,
+      #000 var(--halo-spread),
+      transparent var(--halo-spread),
+      transparent calc(100% - var(--halo-spread)),
+      #000 calc(100% - var(--halo-spread))
+    );
+  }
+  .halo[data-shape="horizontal-line"] > .halo-ring {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 var(--halo-spread),
+      transparent var(--halo-spread),
+      transparent calc(100% - var(--halo-spread)),
+      #000 calc(100% - var(--halo-spread))
+    );
   }
 
   .halo[data-spread="1"] { --halo-spread: 1px; }

@@ -53010,7 +53010,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GeoMap.Renderer` "Google Maps" → `LazyBoundary`
           - `ExternalHosts.Declare` "maps.googleapis.com, maps.gstatic.com, mapsresources-pa.googleapis.com, fonts.googleapis.com, fonts.gstatic.com"
           - `LiveMapSetup.MapIdPreview` → `MapIdPreview`
-        - Uses: 34 symbols — full list in [`plugins/map/plugins/google/REFERENCE.md`](../plugins/map/plugins/google/REFERENCE.md)
+        - Uses: 36 symbols — full list in [`plugins/map/plugins/google/REFERENCE.md`](../plugins/map/plugins/google/REFERENCE.md)
           - `integrations/google-maps` ×5
           - `map` ×5
           - `map/pin-layer` ×3
@@ -53021,8 +53021,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/launcher/gateway-port.usePagePort`
           - `integrations/google-maps/browser-config.useMapsBrowserConfig`
           - `primitives/css/center.Center`
+          - `primitives/css/halo.Halo`
           - `primitives/css/surface.Surface`
           - `primitives/css/text.Text`
+          - `primitives/css/ui-kit.cn`
           - `primitives/dom/focus-group/boundary.createPortal`
           - `primitives/dom/gestures.onOneFingerZoom`
           - `primitives/dom/input-mode.isFingerPointer`
@@ -53520,12 +53522,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ThemeEngine.FixedTheme` "Media player controls"
           - `ThemeEngine.SubTheme` "Media player settings panel"
           - `ThemeEngine.SubTheme` "Media player volume"
-        - Uses: 31 symbols — full list in [`plugins/media/plugins/player/REFERENCE.md`](../plugins/media/plugins/player/REFERENCE.md)
+        - Uses: 32 symbols — full list in [`plugins/media/plugins/player/REFERENCE.md`](../plugins/media/plugins/player/REFERENCE.md)
           - `primitives/css/ui-kit` ×7
           - `primitives/shortcuts` ×3
           - `primitives/dom/media-element` ×2
           - `primitives/kept-state` ×2
           - `primitives/latest-ref` ×2
+          - `primitives/css/halo.Halo`
           - `primitives/css/slider.Slider`
           - `primitives/css/switch.SwitchIndicator`
           - `primitives/css/text.Text`
@@ -62526,7 +62529,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shadow/customizer`
         - **`color-picker`** — Composable color picker primitive: a fitted (always-in-gamut) OKLCH ColorArea, HueSlider, AlphaSlider, per-channel ColorValueFields (HEX / OKLCH / HSL), SwatchGrid with named suggestions, and ColorPicker / ColorPickerPopover with before/after, Reset, eyedropper and a shared Recent row. The Color math (parse, convert, gamut) is in core.
           - Web:
-            - Uses: 33 symbols — full list in [`plugins/primitives/plugins/css/plugins/color-picker/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/color-picker/REFERENCE.md)
+            - Uses: 34 symbols — full list in [`plugins/primitives/plugins/css/plugins/color-picker/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/color-picker/REFERENCE.md)
               - `primitives/css/ui-kit` ×7
               - `primitives/css/coords` ×2
               - `primitives/css/fill` ×2
@@ -62539,6 +62542,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/clip.Clip`
               - `primitives/css/cluster.Cluster`
               - `primitives/css/grid.Grid`
+              - `primitives/css/halo.Halo`
               - `primitives/css/layer.Layer`
               - `primitives/css/line.Line`
               - `primitives/css/rigid.rigidClass`
@@ -62849,7 +62853,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `HaloSpread`
             - Exports (values): `Halo`
           - Cross-plugin:
-            - Imported by: `shell/health-report`
+            - Imported by:
+              - `map/google`
+              - `media/player`
+              - `primitives/css/color-picker`
+              - `primitives/css/resizable`
+              - `primitives/diff-view/swipe-compare`
+              - `shell/health-report`
         - **`icon-auto`** — icon-auto slot-icon sizing convention: the icon-auto @utility (em-based, in app.css) plus the no-adhoc-slot-icon-size lint rule.
         - **`inline`** — Inline-level flow layout primitive: <Inline gap> lays out a baseline-aligned inline-flex row for chips/icons that sit inline in a text run. The inline-level sibling of Stack, delegating to Stack.
           - Web:
@@ -63184,8 +63194,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `pinClasses`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --scrim`
-            - Imported by: 73 plugins — full list in [`plugins/primitives/plugins/css/plugins/pin/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/pin/REFERENCE.md)
-              - `primitives` ×23
+            - Imported by: 74 plugins — full list in [`plugins/primitives/plugins/css/plugins/pin/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/pin/REFERENCE.md)
+              - `primitives` ×24
               - `apps` ×19
               - `page` ×10
               - `conversations` ×5
@@ -63266,14 +63276,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`radius`** — Corner-radius standard: the token-driven rounded-* scale and its enforcing lint rule (no-adhoc-radius).
         - **`resizable`** — Resizable panel groups in the ui-kit look (react-resizable-panels): ResizablePanelGroup, ResizablePanel and ResizableHandle.
           - Web:
-            - Uses: `primitives/css/ui-kit.cn`
+            - Uses:
+              - `primitives/css/halo.Halo`
+              - `primitives/css/pin.Pin`
+              - `primitives/css/ui-kit.cn`
+              - `primitives/css/ui-kit.Separator`
             - Exports (values):
               - `ResizableHandle`
               - `ResizablePanel`
               - `ResizablePanelGroup`
           - Cross-plugin:
             - Uses tokens:
-              - `ui/tokens/color-palette --background`
               - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --ring`
               - `ui/tokens/shape --radius`
@@ -64312,7 +64325,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 537 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Imported by: 538 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `apps` ×146
               - `primitives` ×121
               - `conversations` ×55
@@ -64337,6 +64350,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `integrations` ×3
               - `backup` ×2
               - `layouts` ×2
+              - `map` ×2
               - `reports` ×2
               - `screenshot` ×2
               - `search` ×2
@@ -64345,7 +64359,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `audience/developer-mark`
               - `code-explorer/commit-detail`
               - `history/dialog`
-              - `map`
               - `media/player`
               - `music/chord-box`
               - `network/live/live-state`
@@ -66057,6 +66070,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/coords.placedClasses`
               - `primitives/css/coords.placedStyle`
               - `primitives/css/fill.Fill`
+              - `primitives/css/halo.Halo`
               - `primitives/css/inline.Inline`
               - `primitives/css/layer.Layer`
               - `primitives/css/pin.Pin`
