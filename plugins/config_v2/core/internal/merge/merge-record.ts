@@ -16,8 +16,13 @@ import type { FieldDecision, ListPlacement } from "./deep-merge";
  * part of the config generation id, so a new code version derives its own
  * generation and an older backend still draining never rewrites (and strips
  * the `merges` of) a chained record.
+ *
+ * `deep-v4`: list rows paired across the sides (`pairRows`), so a row one side
+ * gave an `id` is still the row the other keys by `label` / `item`, and a
+ * merge path names a row by the key every side carries — a path an older
+ * backend's lookup by its own key would miss.
  */
-export const MERGE_ENGINE = "deep-v3";
+export const MERGE_ENGINE = "deep-v4";
 
 const documentSchema = wholeRecord(z.unknown(), {
   reason: "one config document's fields — its descriptor's declared schema",

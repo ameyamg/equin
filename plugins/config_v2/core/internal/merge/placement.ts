@@ -1,6 +1,12 @@
 import type { FieldsRecord } from "@plugins/fields/core";
 import type { JsonValue } from "../types";
-import { rowKey, type ListPlacement, type MergePath } from "./deep-merge";
+import {
+  pairRows,
+  rowCarriesKey,
+  rowKey,
+  type ListPlacement,
+  type MergePath,
+} from "./deep-merge";
 import type { ConfigMergeRecord } from "./merge-record";
 import { withoutSeededIds } from "./merge-review";
 
@@ -31,6 +37,88 @@ export function placementRowKey(row: JsonValue): string | null {
   return rowKey(withoutSeededIds(row) as JsonValue);
 }
 
+/**
+ * Where the row a merge path's `[key]` names sits in `rows`: the row keyed
+ * so, else the one row carrying the key (`[label:Views]` is the paired key of
+ * a `Views` header one side gave an `id`, `pairRows`). `absent` when no row
+ * does, `ambiguous` when several carry it — the path names no one row there
+ * (a list edited since the merge).
+ */
+function rowIndexOf(
+  rows: readonly JsonValue[],
+  key: string,
+): number | "absent" | "ambiguous" {
+  const own = rows.findIndex((row) => placementRowKey(row) === key);
+  if (own >= 0) return own;
+  const carrying = rows.flatMap((row, i) =>
+    rowCarriesKey(withoutSeededIds(row) as JsonValue, key) ? [i] : [],
+  );
+  if (carrying.length > 1) return "ambiguous";
+  return carrying[0] ?? "absent";
+}
+
+/** `rowIndexOf` for a write: a path naming several rows is refused. */
+function rowIndexToWrite(rows: readonly JsonValue[], key: string): number {
+  const at = rowIndexOf(rows, key);
+  if (at === "ambiguous")
+    throw new Error(
+      `[config-v2] several rows carry ${key}; the merge path names one`,
+    );
+  return at === "absent" ? -1 : at;
+}
+
+/**
+ * `path` re-spelled so its row keys pair the rows of every one of `docs`
+ * (`pairRows` over each list on the way): the states of one merge chain
+ * pair a row by the key all of them carry, which a single merge's path may
+ * not (an origin header that gained an `id` between two updates is
+ * `[id:o]` in the second merge, `[label:Views]` against the validated state).
+ * A segment no doc's list resolves is kept as it is.
+ */
+export function alignMergePath(
+  path: MergePath,
+  docs: readonly (JsonValue | undefined)[],
+): MergePath {
+  let at: (JsonValue | undefined)[] = [...docs];
+  const out: string[] = [];
+  for (const segment of path) {
+    const key = rowSegment(segment);
+    if (key === null) {
+      out.push(segment);
+      at = at.map((d) => (isDoc(d) ? d[segment] : undefined));
+      continue;
+    }
+    const lists = at.map((d) =>
+      Array.isArray(d) ? (withoutSeededIds(d) as JsonValue[]) : null,
+    );
+    const paired = pairRows(lists.filter((l) => l !== null));
+    const maps: (Map<string, JsonValue> | null)[] = [];
+    let n = 0;
+    for (const l of lists)
+      maps.push(l === null || !paired ? null : paired[n++]!);
+    let aligned: string | undefined;
+    for (const [i, l] of lists.entries()) {
+      if (l === null || maps[i] === null) continue;
+      const found = rowIndexOf(l, key);
+      if (typeof found !== "number") continue;
+      for (const [k, row] of maps[i]!) if (row === l[found]) aligned = k;
+      if (aligned !== undefined) break;
+    }
+    if (aligned === undefined) {
+      out.push(segment);
+      at = at.map((d, i) => {
+        if (!Array.isArray(d)) return undefined;
+        const found = rowIndexOf(lists[i]!, key);
+        return typeof found === "number" ? d[found] : undefined;
+      });
+      continue;
+    }
+    out.push(`[${aligned}]`);
+    at = maps.map((m) => m?.get(aligned!));
+  }
+  return out;
+}
+
 /** `[id:x]` → `id:x`; null for an object key. */
 function rowSegment(segment: string): string | null {
   return segment.startsWith("[") && segment.endsWith("]")
@@ -51,7 +139,8 @@ export function valueAtMergePath(
     const key = rowSegment(segment);
     if (key !== null) {
       if (!Array.isArray(at)) return undefined;
-      at = at.find((row) => placementRowKey(row) === key);
+      const i = rowIndexOf(at, key);
+      at = typeof i === "number" ? at[i] : undefined;
     } else {
       if (!isDoc(at)) return undefined;
       at = at[segment];
@@ -79,7 +168,7 @@ export function withValueAtMergePath(
     if (doc !== undefined && !Array.isArray(doc))
       throw new Error(`[config-v2] no list at ${segment}`);
     const rows = doc ?? [];
-    const at = rows.findIndex((row) => placementRowKey(row) === key);
+    const at = rowIndexToWrite(rows, key);
     if (at < 0) {
       if (value === undefined) return rows;
       if (rest.length > 0)
@@ -130,9 +219,12 @@ export function withListOrder(
     if (key !== null) {
       if (!Array.isArray(at))
         throw new Error(`[config-v2] no list at ${path.slice(0, i).join(".")}`);
-      return at.map((row) =>
-        placementRowKey(row) === key ? set(row, i + 1) : row,
-      );
+      const target = rowIndexToWrite(at, key);
+      if (target < 0)
+        throw new Error(
+          `[config-v2] no row ${key} at ${path.slice(0, i).join(".")}`,
+        );
+      return at.map((row, j) => (j === target ? set(row, i + 1) : row));
     }
     if (!isDoc(at))
       throw new Error(`[config-v2] no object at ${path.slice(0, i).join(".")}`);
@@ -176,14 +268,33 @@ export function checkPlacement(
   return { ok: true, order: keys };
 }
 
-/** One placed list's rows on each side, by key, for the prompt. */
-function rowsAt(doc: JsonValue | undefined, path: MergePath) {
+/**
+ * One placed list's rows on a side, for the prompt: each row named by the
+ * key the merge's order names it by — the merged row's own key, for a row the
+ * side keys otherwise (a `label:Views` header the user's side gave an `id`).
+ */
+function rowsAt(
+  doc: JsonValue | undefined,
+  merged: JsonValue | undefined,
+  path: MergePath,
+) {
   const list = valueAtMergePath(doc, path);
   if (!Array.isArray(list)) return [];
-  return list.map((row) => ({
-    key: placementRowKey(row),
-    row: withoutSeededIds(row),
-  }));
+  const rows = withoutSeededIds(list) as JsonValue[];
+  const out = valueAtMergePath(merged, path);
+  const paired = Array.isArray(out)
+    ? pairRows([rows, withoutSeededIds(out) as JsonValue[]])
+    : null;
+  return rows.map((row) => {
+    let key = placementRowKey(row);
+    if (paired)
+      for (const [k, r] of paired[0]!)
+        if (r === row) {
+          const m = paired[1]!.get(k);
+          if (m !== undefined) key = placementRowKey(m);
+        }
+    return { key, row };
+  });
 }
 
 export const PLACEMENT_SYSTEM = `You place new items in a user's settings list after an app update.
@@ -210,7 +321,7 @@ export function placementPrompt(
       const meta = fields[list.path[0]!]?.meta;
       const doc = [meta?.label, meta?.description].filter(Boolean).join(" — ");
       const side = (name: string, doc: JsonValue | undefined) =>
-        `${name}:\n${rowsAt(doc, list.path)
+        `${name}:\n${rowsAt(doc, record.result as JsonValue, list.path)
           .map((r) => `  ${r.key} ${show(r.row)}`)
           .join("\n")}`;
       return [

@@ -2,7 +2,7 @@ import type { JsonValue } from "../types";
 import type { ConfigMergeRecord } from "./merge-record";
 import { recordMerges } from "./merge-record";
 import { sameFieldValue } from "./merge-review";
-import { valueAtMergePath } from "./placement";
+import { alignMergePath, valueAtMergePath } from "./placement";
 
 // A chain of automatic merges: every merge of one document since a person
 // last validated it, kept in ONE record so the review and Undo always compare
@@ -74,9 +74,20 @@ export function chainDecisions(
     ...previous.inputs.base,
     ...previous.inputs.yours,
   } as JsonValue;
+  // One spelling per row across the chain: each merge pairs a row by the key
+  // its own three sides carry, the chain by the key all its states carry.
+  const states = [base, yours, latestTheirs];
+  const align = (d: RecordDecision): RecordDecision =>
+    ({
+      ...d,
+      path: alignMergePath(d.path, states),
+      ...(d.kind === "removed-renamed"
+        ? { to: alignMergePath(d.to, states) }
+        : {}),
+    }) as RecordDecision;
   const out = new Map<string, RecordDecision>();
-  for (const d of previous.decisions) out.set(pathId(d.path), d);
-  for (const d of latest) {
+  for (const d of previous.decisions.map(align)) out.set(pathId(d.path), d);
+  for (const d of latest.map(align)) {
     const id = pathId(d.path);
     const earlier = out.get(id);
     const validatedYours =

@@ -3,7 +3,7 @@ import type { FieldDef, FieldsRecord } from "@plugins/fields/core";
 import { isListFieldDef } from "@plugins/fields/plugins/list/plugins/config/core";
 import { isObjectFieldDef } from "@plugins/fields/plugins/object/plugins/config/core";
 import {
-  placementRowKey,
+  pairRows,
   sameFieldValue,
   valueAtMergePath,
   withValueAtMergePath,
@@ -16,8 +16,8 @@ import {
 /**
  * The developer review of one automatic merge as a JSON-aware side-by-side
  * diff (proto-1795548350-4fn5k4): rows line up by JSON node, never by text —
- * object keys, and list rows keyed exactly as the merge engine keys them
- * (`placementRowKey`: id > item > label > the string itself). A row only
+ * object keys, and list rows paired exactly as the merge engine pairs them
+ * (`pairRows`: by the key every side's version of a row carries). A row only
  * moved shows once, marked moved; a field the update renamed
  * (`removed-renamed`) shows once, its key changed. String leaves get a word
  * diff; multi-line strings a line diff with a word diff inside each changed
@@ -193,16 +193,6 @@ interface BuildCtx {
   attn: Map<string, ReviewAttention>;
 }
 
-function keyedRows(list: unknown[]): Map<string, unknown> | null {
-  const rows = new Map<string, unknown>();
-  for (const row of list) {
-    const key = placementRowKey(row as JsonValue);
-    if (key === null || rows.has(key)) return null;
-    rows.set(key, row);
-  }
-  return rows;
-}
-
 function build(
   vals: Record<ReviewSide, unknown>,
   fields: FieldsRecord | undefined,
@@ -258,22 +248,14 @@ function build(
     });
   } else if (all(Array.isArray)) {
     node.kind = "list";
+    const listed = SIDES.filter((s) => Array.isArray(vals[s]));
+    const paired = pairRows(listed.map((s) => vals[s] as JsonValue[]));
     const maps: Partial<Record<ReviewSide, Map<string, unknown>>> = {};
-    let keyedAll = true;
-    for (const s of SIDES) {
-      const v = vals[s];
-      if (!Array.isArray(v)) continue;
-      const m = keyedRows(v);
-      if (m === null) keyedAll = false;
-      else maps[s] = m;
-    }
-    // A list the merge could not key pairs its rows by position.
-    if (!keyedAll)
-      for (const s of SIDES) {
-        const v = vals[s];
-        if (Array.isArray(v))
-          maps[s] = new Map(v.map((row, i) => [`#${i}`, row]));
-      }
+    for (const [i, s] of listed.entries())
+      maps[s] = paired
+        ? paired[i]!
+        : // A list the merge could not key pairs its rows by position.
+          new Map((vals[s] as unknown[]).map((row, at) => [`#${at}`, row]));
     // Rows in the result's order; a row the result lacks sits after its
     // nearest preceding neighbour from the side that has it.
     const seq: string[] = [];

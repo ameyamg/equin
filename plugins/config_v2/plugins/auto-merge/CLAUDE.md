@@ -185,7 +185,7 @@ instead of at boot (5).
     - `config_v2.configMergeRecordSchema`
     - `config_v2.JsonValue`
     - `config_v2.MergePath`
-    - `config_v2.placementRowKey`
+    - `config_v2.pairRows`
     - `config_v2.sameFieldValue`
     - `config_v2.valueAtMergePath`
     - `config_v2.withoutSeededIds`

@@ -126,6 +126,7 @@ export type {
   MergeConflictReason,
   MergePath,
 } from "./internal/merge/deep-merge";
+export { pairRows } from "./internal/merge/deep-merge";
 export {
   checkPlacement,
   parsePlacementAnswer,

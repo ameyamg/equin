@@ -3,15 +3,18 @@ import type { JsonValue } from "../types";
 /**
  * Where in a document a merge outcome sits: object keys, and a list row as
  * `[<row key>]` (`[id:deps]`, `[item:x]`, `[label:y]`, `[s:literal]`) — never an
- * index, which means nothing once two sides reordered.
+ * index, which means nothing once two sides reordered. The key is the one
+ * every side's version of the row carries (`pairRows`), so `[label:Views]`
+ * also names a `Views` header one side gave an `id`.
  */
 export type MergePath = readonly string[];
 
 /**
  * Why a merge could not be decided — the document stays a conflict.
  *
- * - `unkeyed-list`: both sides changed a list whose rows have no unique key
- *   (`id` > `item` > `label` > the string itself), so rows cannot be paired.
+ * - `unkeyed-list`: both sides changed a list whose rows cannot be paired
+ *   across the sides (`pairRows`: a row with no key, a key twice, a row
+ *   matching two of another side).
  * - `order`: both sides reordered the same (non-reorder-tree) list differently.
  * - `delete-modify`: the update removed something the user changed.
  */
@@ -89,26 +92,127 @@ function isObj(v: unknown): v is Obj {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+/** The key kinds a list row may carry, strongest first. */
+const KEY_KINDS = ["id", "item", "label"] as const;
+
 /** A row's identity, by precedence `id` > `item` > `label` > the string itself. */
 export function rowKey(row: JsonValue): string | null {
   if (typeof row === "string") return `s:${row}`;
   if (isObj(row)) {
-    if (typeof row.id === "string") return `id:${row.id}`;
-    if (typeof row.item === "string") return `item:${row.item}`;
-    if (typeof row.label === "string") return `label:${row.label}`;
+    for (const kind of KEY_KINDS) {
+      const value = row[kind];
+      if (typeof value === "string") return `${kind}:${value}`;
+    }
   }
   return null;
 }
 
-/** The rows of a list by key, or null when a row has none or two share one. */
-function keyedRows(list: JsonValue[]): Map<string, JsonValue> | null {
-  const rows = new Map<string, JsonValue>();
-  for (const row of list) {
-    const key = rowKey(row);
-    if (key === null || rows.has(key)) return null;
-    rows.set(key, row);
+/** Every key a row carries (`id:x`, `label:y`, …), strongest first. */
+function carriedKeys(row: JsonValue): string[] {
+  if (typeof row === "string") return [`s:${row}`];
+  if (!isObj(row)) return [];
+  const keys: string[] = [];
+  for (const kind of KEY_KINDS) {
+    const value = row[kind];
+    if (typeof value === "string") keys.push(`${kind}:${value}`);
   }
-  return rows;
+  return keys;
+}
+
+/** Whether `row` carries `key` (`label:Views` on `{ id, label: "Views" }` too). */
+export function rowCarriesKey(row: JsonValue, key: string): boolean {
+  return carriedKeys(row).includes(key);
+}
+
+/**
+ * Whether two versions of a row are the same row: they agree at the first key
+ * kind both carry. A header keyed by its `label` on one side and given an `id`
+ * on the other (the layout editor stamps one on its first write,
+ * `reorder/web/internal/area-writes.ts`) is still that header — its identity is
+ * never which keys a side happens to hold.
+ */
+function sameRow(a: JsonValue, b: JsonValue): boolean {
+  if (typeof a === "string" || typeof b === "string") return a === b;
+  if (!isObj(a) || !isObj(b)) return false;
+  for (const kind of KEY_KINDS) {
+    const x = a[kind];
+    const y = b[kind];
+    if (typeof x === "string" && typeof y === "string") return x === y;
+  }
+  return false;
+}
+
+/**
+ * The rows of several versions of one list, paired across them: per side, its
+ * rows by a key every side spells the same way, in that side's order. A key is
+ * the strongest kind every version of the row carries (`label:Views` for a
+ * header one side gave an `id`), so a merge path names the row on every side.
+ *
+ * Null when the rows cannot be paired: a row without a key, two rows of one
+ * side sharing one, or a row that pairs with two of another side (an id-less
+ * `label:Views` against two `Views` headers with different ids).
+ */
+export function pairRows(
+  sides: readonly (readonly JsonValue[])[],
+): Map<string, JsonValue>[] | null {
+  type Ref = { side: number; at: number };
+  const refs: Ref[] = [];
+  const byKey = new Map<string, number[]>();
+  for (const [side, list] of sides.entries()) {
+    const own = new Set<string>();
+    for (const [at, row] of list.entries()) {
+      const key = rowKey(row);
+      if (key === null || own.has(key)) return null;
+      own.add(key);
+      const ref = refs.push({ side, at }) - 1;
+      for (const k of carriedKeys(row)) {
+        const at = byKey.get(k);
+        if (at) at.push(ref);
+        else byKey.set(k, [ref]);
+      }
+    }
+  }
+  const rowOf = (r: number) => sides[refs[r]!.side]![refs[r]!.at]!;
+
+  // Union the rows of different sides that are the same row.
+  const parent = refs.map((_, i) => i);
+  const find = (i: number): number => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!;
+    return i;
+  };
+  for (const members of byKey.values())
+    for (const [n, i] of members.entries())
+      for (const j of members.slice(n + 1))
+        if (refs[i]!.side !== refs[j]!.side && sameRow(rowOf(i), rowOf(j)))
+          parent[find(i)] = find(j);
+
+  const groups = new Map<number, number[]>();
+  for (const i of refs.keys()) {
+    const root = find(i);
+    const group = groups.get(root);
+    if (group) group.push(i);
+    else groups.set(root, [i]);
+  }
+  const keyOf = new Map<number, string>();
+  const used = new Set<string>();
+  for (const [root, group] of groups) {
+    const sidesHeld = new Set(group.map((i) => refs[i]!.side));
+    if (sidesHeld.size !== group.length) return null;
+    for (const [n, i] of group.entries())
+      for (const j of group.slice(n + 1))
+        if (!sameRow(rowOf(i), rowOf(j))) return null;
+    const shared = carriedKeys(rowOf(group[0]!)).find((k) =>
+      group.every((i) => rowCarriesKey(rowOf(i), k)),
+    );
+    if (shared === undefined || used.has(shared)) return null;
+    used.add(shared);
+    keyOf.set(root, shared);
+  }
+
+  const out = sides.map(() => new Map<string, JsonValue>());
+  for (const [i, ref] of refs.entries())
+    out[ref.side]!.set(keyOf.get(find(i))!, rowOf(i));
+  return out;
 }
 
 /**
@@ -216,13 +320,20 @@ function mergeAt(
     listOrAbsent(theirs)
   ) {
     // A list one side created or removed whole is the empty list on that side.
-    const B = keyedRows((base as JsonValue[] | undefined) ?? []);
-    const Y = keyedRows((yours as JsonValue[] | undefined) ?? []);
-    const T = keyedRows((theirs as JsonValue[] | undefined) ?? []);
-    if (!B || !Y || !T) {
+    const paired = pairRows([
+      (base as JsonValue[] | undefined) ?? [],
+      (yours as JsonValue[] | undefined) ?? [],
+      (theirs as JsonValue[] | undefined) ?? [],
+    ]);
+    if (!paired) {
       reasons.push({ kind: "unkeyed-list", path });
       return yours;
     }
+    const [B, Y, T] = paired as [
+      Map<string, JsonValue>,
+      Map<string, JsonValue>,
+      Map<string, JsonValue>,
+    ];
     return mergeRows(B, Y, T, path, sink);
   }
 
@@ -281,7 +392,20 @@ function mergeRows(
   for (const k of rows.keys()) if (!seq.includes(k)) seq.push(k);
   // Rows only the update added, placed among the user's: worth a second look.
   const movable = seq.filter((k) => !Y.has(k));
-  if (movable.length > 0 && seq.length > 1)
-    sink.placements.push({ path, order: seq, movable });
+  if (movable.length > 0 && seq.length > 1) {
+    // A placement names rows as the written list keys them (its own key: a
+    // header the user gave an id is `id:…` there, though paired by label).
+    const own = seq.map((k) => rowKey(rows.get(k)!));
+    if (own.includes(null) || new Set(own).size !== own.length)
+      throw new Error(
+        `[config-v2] merged rows at ${path.join(".")} have no unique key: ${JSON.stringify(own)}`,
+      );
+    const ownOf = new Map(seq.map((k, i) => [k, own[i]!]));
+    sink.placements.push({
+      path,
+      order: seq.map((k) => ownOf.get(k)!),
+      movable: movable.map((k) => ownOf.get(k)!),
+    });
+  }
   return seq.map((k) => rows.get(k)!);
 }
