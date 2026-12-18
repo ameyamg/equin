@@ -11,8 +11,8 @@
 /**
  * The message the reporter posts: the frame document's height, in CSS px —
  * and, for a document framed with a marked line ({@link fitDocument}'s
- * `lineAt`), that line's top in the document, in CSS px (`-1` once the
- * document is parsed with nothing laid out after the marker).
+ * `lineAt`), that line's top in the document, in CSS px (`-1` with nothing
+ * laid out after the marker). Posted only once the document is parsed.
  */
 export const FIT_HEIGHT_MESSAGE = "equin-inline-frame-height";
 
@@ -72,7 +72,14 @@ export function mintNonce(): string {
  * viewport has no width and its document measures 0, which is no height).
  * It reports once shown, the root's width changing. Read as a size, that 0
  * cleared the frame's pending size and a swap towards it shrank to nothing
- * first (task-1797562584-w9plzd). It also says what the reader does inside the
+ * first (task-1797562584-w9plzd). Nor while the document is still parsing:
+ * the reporter is its first script, run before the body exists, and the root
+ * then measures a document with nothing in it. Posted at once, that ~0 px
+ * cleared the pending size too, and the swap shrank towards it until the
+ * parsed height arrived — a frame or more later under load (`anchor-invariant`'s
+ * `swap-frame-open`, −23 px in 3 runs of 20 at 2x; task-1797551499-4s1a4k).
+ * It posts once parsed (`DOMContentLoaded`), then on every resize and once
+ * loaded. It also says what the reader does inside the
  * document ({@link FIT_INPUT_MESSAGE}): each wheel with its deltas in px
  * (a pinch-zoom wheel, `ctrlKey`, is none), each touch event with the first
  * finger's place on the SCREEN — the document moves with the page scrolling
@@ -83,16 +90,16 @@ function reporter(nonce: string, line: boolean): string {
   // The marked line: the top of the first element laid out after the marker
   // in document order (the parser may close the marker's element first: a
   // `<p>` left open before a `<blockquote>` keeps the marker as its last
-  // child), -1 once parsed with none; unknown (null) while parsing. And what
+  // child), -1 with none (nothing is posted while parsing). And what
   // follows it hidden on the parent's word (FIT_LINE_HIDE_MESSAGE): every
   // following sibling of the marker and of each of its ancestors.
   const lineRead = line
-    ? `var m=document.querySelector(${JSON.stringify(`template[${FIT_LINE_ATTR}="${nonce}"]`)}),l=null;if(m){var w=document.createTreeWalker(document.documentElement,1),n;w.currentNode=m;while((n=w.nextNode())&&n.getClientRects().length===0);l=n?Math.floor(n.getBoundingClientRect().top-r.top):document.readyState==="loading"?null:-1}hide();`
+    ? `var m=document.querySelector(${JSON.stringify(`template[${FIT_LINE_ATTR}="${nonce}"]`)}),l=null;if(m){var w=document.createTreeWalker(document.documentElement,1),n;w.currentNode=m;while((n=w.nextNode())&&n.getClientRects().length===0);l=n?Math.floor(n.getBoundingClientRect().top-r.top):-1}hide();`
     : "var l=null;";
   const lineHide = line
-    ? `var H=false;function hide(){var m=document.querySelector(${JSON.stringify(`template[${FIT_LINE_ATTR}="${nonce}"]`)});for(var e=m;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement)for(var s=e.nextElementSibling;s;s=s.nextElementSibling)if(H)s.setAttribute(${JSON.stringify(FIT_AFTER_ATTR)},"");else s.removeAttribute(${JSON.stringify(FIT_AFTER_ATTR)})}addEventListener("message",function(e){if(e.source!==parent||!e.data||e.data.type!==${JSON.stringify(FIT_LINE_HIDE_MESSAGE)})return;H=e.data.hidden===true;hide()});addEventListener("DOMContentLoaded",function(){post()});`
+    ? `var H=false;function hide(){var m=document.querySelector(${JSON.stringify(`template[${FIT_LINE_ATTR}="${nonce}"]`)});for(var e=m;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement)for(var s=e.nextElementSibling;s;s=s.nextElementSibling)if(H)s.setAttribute(${JSON.stringify(FIT_AFTER_ATTR)},"");else s.removeAttribute(${JSON.stringify(FIT_AFTER_ATTR)})}addEventListener("message",function(e){if(e.source!==parent||!e.data||e.data.type!==${JSON.stringify(FIT_LINE_HIDE_MESSAGE)})return;H=e.data.hidden===true;hide()});`
     : "";
-  return `(function(){var last="";${lineHide}function post(){if(!innerWidth)return;var r=document.documentElement.getBoundingClientRect(),h=Math.ceil(r.height);${lineRead}var k=h+"/"+l;if(k===last)return;last=k;parent.postMessage({type:${JSON.stringify(FIT_HEIGHT_MESSAGE)},height:h,line:l},"*")}new ResizeObserver(post).observe(document.documentElement);addEventListener("load",post);post();var T=${JSON.stringify(FIT_INPUT_MESSAGE)},o={capture:true,passive:true};function say(m){m.type=T;parent.postMessage(m,"*")}addEventListener("wheel",function(e){if(e.ctrlKey)return;var k=e.deltaMode===1?16:e.deltaMode===2?800:1;say({input:"wheel",dx:e.deltaX*k,dy:e.deltaY*k})},o);function touch(e){var t=e.touches[0];say(t?{input:e.type,x:t.screenX,y:t.screenY,n:e.touches.length}:{input:e.type,n:0})}["touchstart","touchmove","touchend","touchcancel"].forEach(function(t){addEventListener(t,touch,o)});var K=${JSON.stringify(SCROLL_KEYS)};addEventListener("keydown",function(e){if(K.indexOf(e.key)>=0)say({input:"key"})},o)})()`;
+  return `(function(){var last="";${lineHide}function post(){if(!innerWidth||document.readyState==="loading")return;var r=document.documentElement.getBoundingClientRect(),h=Math.ceil(r.height);${lineRead}var k=h+"/"+l;if(k===last)return;last=k;parent.postMessage({type:${JSON.stringify(FIT_HEIGHT_MESSAGE)},height:h,line:l},"*")}new ResizeObserver(post).observe(document.documentElement);addEventListener("DOMContentLoaded",post);addEventListener("load",post);post();var T=${JSON.stringify(FIT_INPUT_MESSAGE)},o={capture:true,passive:true};function say(m){m.type=T;parent.postMessage(m,"*")}addEventListener("wheel",function(e){if(e.ctrlKey)return;var k=e.deltaMode===1?16:e.deltaMode===2?800:1;say({input:"wheel",dx:e.deltaX*k,dy:e.deltaY*k})},o);function touch(e){var t=e.touches[0];say(t?{input:e.type,x:t.screenX,y:t.screenY,n:e.touches.length}:{input:e.type,n:0})}["touchstart","touchmove","touchend","touchcancel"].forEach(function(t){addEventListener(t,touch,o)});var K=${JSON.stringify(SCROLL_KEYS)};addEventListener("keydown",function(e){if(K.indexOf(e.key)>=0)say({input:"key"})},o)})()`;
 }
 
 /**
@@ -160,8 +167,8 @@ export function fitDocument(
  * What a fitted frame's reporter says of its document: its height (CSS px),
  * and for a document framed with a marked line where that line is — its top
  * (CSS px, clamped to the height), `"none"` when the parsed document lays out
- * nothing after the marker, `null` while not known yet (still parsing) or
- * for a document framed with no line.
+ * nothing after the marker, `null` for a document framed with no line (the
+ * reporter posts nothing while its document is parsing).
  */
 export interface FitReport {
   height: number;

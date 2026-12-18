@@ -184,7 +184,8 @@ the line draws the whole body with no "…". Never
 two frames swapped: the whole one was 0 px until its document reported, so
 the swap shrank first and "…" rose up to 110 px (report-1797546289-kp5nv1).
 `mail/thread-quoted` (short: the pane does not scroll) and
-`mail/thread-quoted-long` (scrolled) are its exhibits, pressed by
+`mail/thread-quoted-long` (scrolled) are its exhibits, with
+`mail/thread-quoted-text` (a plain-text reply's `>` history), pressed by
 `anchor-invariant.ts`' `mail-quoted-*` cases. The thread ends with the caller's `footer` (the
 thread pane passes compose's reply box), and the caller's `labels` sit at the
 top of the thread (the thread pane passes the thread's label chips).

@@ -32,7 +32,11 @@ its own dark rules onto it (near-white text on white).
 **`InlineFrame fit`** — a document laid out in the page's flow (a mail message
 among others) is as tall as it is: the frame never scrolls, its height is the
 document's root height, posted by a reporter script `fitDocument` (core)
-places first under `script-src 'nonce-<per document>'`. The sandbox allows
+places first under `script-src 'nonce-<per document>'`. It posts nothing
+while the document is parsing (it runs before the body exists: the root
+measures ~0 px, which cleared a fitted frame's pending size and let a swap
+shrink towards it; task-1797551499-4s1a4k) nor while laid out nowhere; then
+on `DOMContentLoaded`, every resize and `load`. The sandbox allows
 scripts, the policy allows only the reporter: the markup's own scripts,
 handlers and `javascript:` URLs stay blocked, so `fit` never takes the
 `scripts` allowance (tsc). A caller's own policy must leave `script-src` to

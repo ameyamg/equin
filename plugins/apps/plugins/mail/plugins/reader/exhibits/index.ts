@@ -35,4 +35,12 @@ export default [
     widths: [640, 1100],
     load: () => import("./internal/quoted-thread-long"),
   }),
+  appExhibit({
+    id: "mail/thread-quoted-text",
+    label:
+      "Mail thread: a short plain-text reply whose > quoted history folds behind …",
+    home: mailApp,
+    widths: [640, 1100],
+    load: () => import("./internal/quoted-text-thread"),
+  }),
 ];

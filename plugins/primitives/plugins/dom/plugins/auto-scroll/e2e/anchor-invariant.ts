@@ -236,7 +236,11 @@ const CASES: Case[] = [
     dwellMs: 300,
   },
   {
-    // The same, pressed without resting on it first (no warm mount).
+    // The same, pressed without resting on it first (no warm mount). Also
+    // red, 3 runs in 10 at 2x (−157 to −219 px), once the exhibit stage
+    // around the thread was owned too: the stage's owner and the thread's
+    // read one layout in one after-layout pass and both corrected the
+    // unfold, until inner owners reconciled first (task-1797551499-4s1a4k).
     name: "mail-quoted-open-cold",
     exhibit: "mail/thread-quoted",
     scroller: "[data-mail-thread]",
@@ -251,6 +255,21 @@ const CASES: Case[] = [
     scrollTo: "end",
     press: showQuoted("msg-4"),
     dwellMs: 300,
+  },
+  {
+    // A plain-text reply's `>` history (no frame), pressed cold at 0.
+    name: "mail-quoted-text-open-cold",
+    exhibit: "mail/thread-quoted-text",
+    scroller: "[data-mail-thread]",
+    scrollTo: "top",
+    press: showQuoted("msg-2"),
+  },
+  {
+    name: "mail-quoted-scrolled-cold",
+    exhibit: "mail/thread-quoted-long",
+    scroller: "[data-mail-thread]",
+    scrollTo: "end",
+    press: showQuoted("msg-4"),
   },
   // A swap of two different contents of one shape, its toggle under it, in
   // a scroller with nothing to scroll by (`collapsible/fold-swaps`): the

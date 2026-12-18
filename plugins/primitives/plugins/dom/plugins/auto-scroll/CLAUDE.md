@@ -67,8 +67,9 @@ thread too short to scroll (`scrollTo: "top"`: the case requires offset 0,
 where the owner has nothing to scroll by, so nothing above the pressed
 element may shrink first), after resting the pointer on it (`dwellMs`: a
 fold trigger warms its content after 100 ms of hover);
-`mail-quoted-open-cold` without the rest and `mail-quoted-scrolled` with
-the pane scrolled (report-1797546289-kp5nv1: −35 px on the user's Chrome,
+`mail-quoted-open-cold` without the rest, `mail-quoted-text-open-cold` on
+a plain-text reply's `>` history (`mail/thread-quoted-text`), and
+`mail-quoted-scrolled` / `-scrolled-cold` with the pane scrolled (report-1797546289-kp5nv1: −35 px on the user's Chrome,
 −90 to −105 px here before the history became one peeked frame).
 Every wheel the script sends waits for its DOM event and the scroller's
 scroll event (`wheelAndWait`), never a fixed time: one that does not come
@@ -190,7 +191,20 @@ the overlay panel's body (every popover, menu, select and dialog panel that
 scrolls), the detent sheet's body and `ScrollArea`
 (task-1797538702-36e1fl; `e2e/anchor-invariant.ts`' `popover-show-fewer`) —
 all but the Select's list, declared below. A nested scroller is one box to the owner around it: never its anchor's
-parent, and a press inside it claims the nested scroller. A press is on the control it landed in, never a glyph inside it (a fold chevron's `<svg>` turns as the fold runs); so a control pressed while partly above the top (a link card, a label row) comes down whole, as a header does.
+parent, and a press inside it claims the nested scroller. **Inner owners reconcile first**: every read of an after-layout pass runs
+before any write, so an owner reading beside the owner of a scroller inside
+it read the same layout, and both corrected what the reader pressed — twice
+the move. An owner whose scroller holds one still pending (its read queued or its
+write not run) reads in the phase's next pass (before paint), after that
+owner's write, and keeps only what it could not (a shrink at 0) — whichever
+was queued first (a fold's declared motion queues the inner owner first).
+An inner owner whose read did not run for 3 passes in a row had it dropped
+by a phase that threw: it is reset, loudly, rather than hold every owner
+around it; an owner whose read throws is no longer pending. Mail's thread, too short to scroll,
+in the owned exhibit stage: the stage scrolled 430 px for a 228 px unfold the
+thread's owner kept too, and "…" went up 157–219 px whenever both read
+in one pass (`mail-quoted-open-cold`, 3 runs in 10 at 2x; task-1797551499-4s1a4k;
+`web/__tests__/nested-owners.test.tsx` runs the phase's passes). A press is on the control it landed in, never a glyph inside it (a fold chevron's `<svg>` turns as the fold runs); so a control pressed while partly above the top (a link card, a label row) comes down whole, as a header does.
 
 **Position is state** (`start` | `end` | `anchor` with the screen top it must
 keep, read once | `offset` | `held`). **Only reader input and declared navigations

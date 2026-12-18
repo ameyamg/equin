@@ -216,6 +216,27 @@ export class ScrollOwnedError extends Error {
 }
 
 const owners = new WeakMap<Element, Owner>();
+
+/**
+ * The owners with a reconcile pending: its read queued, or its write not run
+ * yet. An owner whose scroller holds a pending one waits for it (`queue`).
+ */
+const pendingOwners = new Set<Owner>();
+
+/**
+ * Passes in a row an owner waits on an inner owner whose read never runs:
+ * a live one runs in the pass after it was queued (its write in the same
+ * one), so past this its read was dropped (`queue`).
+ */
+const STALLED_PASSES = 3;
+
+/** The pending owners of scrollers inside `owner`'s. */
+function innerPending(owner: Owner): Owner[] {
+  const found: Owner[] = [];
+  for (const o of pendingOwners)
+    if (o !== owner && owner.scroller.contains(o.scroller)) found.push(o);
+  return found;
+}
 /** Who hears a scroller's owner come and go (`watchScrollOwner`). */
 const ownerWatchers = new WeakMap<
   Element,
@@ -571,6 +592,9 @@ class Owner implements ScrollOwner {
     this.cancelQueued();
     this.cancelQueued = noop;
     this.queued = false;
+    pendingOwners.delete(this);
+    this.waitedOn = null;
+    this.stalls = 0;
     if (this.frame !== null) cancelAnimationFrame(this.frame);
     this.frame = null;
     const s = this.scroller;
@@ -672,13 +696,88 @@ class Owner implements ScrollOwner {
   queue(): void {
     if (!this.ready || this.queued) return;
     this.queued = true;
+    pendingOwners.add(this);
     this.cancelQueued = afterLayout(
       () => {
         this.queued = false;
-        return this.reconcileRead();
+        this.reads++;
+        // **Inner owners first.** Every read of a pass runs before any
+        // write, so two owners reading in one pass read the same layout:
+        // an owner and the owner of a scroller inside it both saw what the
+        // reader pressed move, and both corrected it — twice the move, the
+        // other way. So an owner whose scroller holds one still pending (its
+        // read queued, or its write not run yet) reads in the next pass of
+        // the phase (still before paint), after that owner's write: it
+        // keeps only what the inner one could not (a shrink at 0). Mail's
+        // owned thread, too short to scroll, in the owned exhibit stage:
+        // the stage scrolled 430 px for a 228 px unfold the thread's owner
+        // kept too, and "…" went up 157–219 px whenever both read in one
+        // pass (`anchor-invariant.ts`' `mail-quoted-open-cold`, 3 runs in
+        // 10 at 2x; task-1797551499-4s1a4k).
+        const inner = innerPending(this);
+        if (inner.length > 0) {
+          // Waiting while some inner owner's read runs; one whose read did
+          // not run for STALLED_PASSES passes in a row was dropped (a phase
+          // that looped and threw): it would never run, and every owner
+          // around it would wait on it for good.
+          const seen = this.waitedOn;
+          const stalled = inner.filter((o) => seen?.get(o) === o.reads);
+          this.stalls = stalled.length < inner.length ? 0 : this.stalls + 1;
+          this.waitedOn = new Map(inner.map((o) => [o, o.reads]));
+          if (this.stalls >= STALLED_PASSES) {
+            this.waitedOn = null;
+            this.stalls = 0;
+            for (const o of stalled) o.forget();
+            pendingOwners.delete(this);
+            throw new Error(
+              `scroll owner: ${stalled.length} owned scroller(s) inside this one stayed pending for ${STALLED_PASSES} after-layout passes without their read running (dropped by a phase that threw); reset, they reconcile at their next trigger, and this one at its own`,
+            );
+          }
+          this.queue();
+          return undefined;
+        }
+        this.waitedOn = null;
+        this.stalls = 0;
+        let write: (() => void) | undefined;
+        try {
+          write = this.reconcileRead();
+        } catch (err) {
+          // Not pending: the owners around it read now, not after a write
+          // that will never come.
+          pendingOwners.delete(this);
+          throw err;
+        }
+        if (write === undefined) {
+          pendingOwners.delete(this);
+          return undefined;
+        }
+        return () => {
+          try {
+            write();
+          } finally {
+            // Re-queued meanwhile (in the next pass): still pending.
+            if (!this.queued) pendingOwners.delete(this);
+          }
+        };
       },
       () => this.scroller,
     );
+  }
+
+  /** Passes this owner's queued read ran in: how a waiting owner tells a
+   * live inner owner from one whose read was dropped (`queue`). */
+  private reads = 0;
+  /** The inner owners this one waits on, with their `reads` when it last
+   * looked, and the passes in a row none of them ran (`queue`). */
+  private waitedOn: Map<Owner, number> | null = null;
+  private stalls = 0;
+
+  /** Its read was dropped: not pending, and queued again by its next trigger. */
+  private forget(): void {
+    this.cancelQueued();
+    this.cancelQueued = noop;
+    this.queued = false;
+    pendingOwners.delete(this);
   }
 
   /** Reconcile at the next frame too (motion, a press claim). */

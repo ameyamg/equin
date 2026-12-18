@@ -38,6 +38,74 @@ describe("fitDocument", () => {
   });
 });
 
+/**
+ * Runs the reporter `fitDocument` writes against a document stub: the root
+ * `height` px tall, `readyState` as given, laid out (`innerWidth` > 0).
+ * Returns what it posted to the parent and the document's events, to fire.
+ */
+function runReporter(state: { readyState: string; height: number }) {
+  const doc = fitDocument("<p>x</p>", "n");
+  const script = doc.slice(
+    doc.indexOf('<script nonce="n">') + '<script nonce="n">'.length,
+    doc.indexOf("</script>"),
+  );
+  const posted: unknown[] = [];
+  const listeners = new Map<string, (() => void)[]>();
+  const document = {
+    get readyState() {
+      return state.readyState;
+    },
+    documentElement: {
+      getBoundingClientRect: () => ({ top: 0, height: state.height }),
+    },
+  };
+  new Function(
+    "document",
+    "innerWidth",
+    "parent",
+    "ResizeObserver",
+    "addEventListener",
+    script,
+  )(
+    document,
+    800,
+    { postMessage: (m: unknown) => posted.push(m) },
+    class {
+      observe() {}
+    },
+    (type: string, fn: () => void) =>
+      listeners.set(type, [...(listeners.get(type) ?? []), fn]),
+  );
+  const fire = (type: string) => {
+    for (const fn of listeners.get(type) ?? []) fn();
+  };
+  return { posted, fire };
+}
+
+describe("fitDocument's reporter", () => {
+  test("posts no height while the document is parsing: the root measures a document with no body yet", () => {
+    // Run as the document's first script, before the body exists: a
+    // posted ~0 px read as the frame's size, and a swap towards the frame
+    // shrank to it first (task-1797551499-4s1a4k).
+    const state = { readyState: "loading", height: 0 };
+    const { posted, fire } = runReporter(state);
+    expect(posted).toEqual([]);
+    state.readyState = "interactive";
+    state.height = 24;
+    fire("DOMContentLoaded");
+    expect(posted).toEqual([
+      { type: FIT_HEIGHT_MESSAGE, height: 24, line: null },
+    ]);
+  });
+
+  test("a document already parsed posts at once", () => {
+    const { posted } = runReporter({ readyState: "complete", height: 30 });
+    expect(posted).toEqual([
+      { type: FIT_HEIGHT_MESSAGE, height: 30, line: null },
+    ]);
+  });
+});
+
 describe("fitDocument's marked line", () => {
   test("a nonce'd marker where the line starts, read by the reporter", () => {
     const html = "<p>reply</p><blockquote>quoted</blockquote>";
