@@ -62,6 +62,18 @@ describe("mergeDot", () => {
     expect(dot.marks.map((m) => m.id)).toEqual(["cpu"]);
   });
 
+  it("shows an info row's marks beside a grey dot", () => {
+    const open: HealthStatus = {
+      state: "info",
+      summary: "window open",
+      marks: [mark("window")],
+    };
+    const dot = mergeDot([ok(), open], NO_CAUSES);
+    expect(dot.state).toBe("info");
+    expect(dot.count).toBe(0);
+    expect(dot.marks.map((m) => m.id)).toEqual(["window"]);
+  });
+
   it("leaves the report's own merge counting the ambient row", () => {
     expect(mergeHealth([ok(), busy("cpu")], NO_CAUSES).state).toBe("attention");
     expect(verdictOf([ok(), busy("cpu")], NO_CAUSES)).toBe("busy");

@@ -34,8 +34,9 @@
       "type": "overflow",
       "id": "more",
       "items": [
-        // A window the user granted an agent (a box, main, a real account): an open one is
-        // worth knowing (info), so it joins the list on its own while it is open.
+        // A window an agent asks for or holds (a box, main, a real account): a request waiting
+        // for Touch ID needs a look (attention) and an open one is worth knowing (info, marked
+        // on the dot), so either joins the list on its own.
         "auth.privileged-access:privileged-windows",
         // The servers under the sites: whether each box's OS keeps up (updates, reboot, Caddy).
         // Tucked: a box that falls behind needs a look and joins the list on its own.

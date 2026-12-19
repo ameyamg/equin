@@ -167,6 +167,8 @@ function fold(
     }
     const level = mergedLevelOf(status);
     if (level === "not-applicable" || level === "absent") continue;
+    if (status?.state === "info" && status.marks !== undefined)
+      marks.push(...status.marks);
     if (RANK[level] < RANK[state]) state = level;
     if (level === "attention" || level === "critical") count++;
     if (isPending(status)) pending = true;

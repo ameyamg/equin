@@ -1,10 +1,13 @@
 import type { ReactElement } from "react";
 import { useLive } from "@plugins/network/plugins/live/web";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
-import type {
-  SetItemProps,
-  SetRows,
+import {
+  ownFailure,
+  type HealthStatus,
+  type SetItemProps,
+  type SetRows,
 } from "@plugins/shell/plugins/health-report/web";
+import { symbol } from "@plugins/ui/plugins/icons/core";
 import {
   grantTitle,
   privilegedGrants,
@@ -24,14 +27,49 @@ function windowTitle(grant: PrivilegedGrantRow): string {
   }
 }
 
+/** What the row says about one grant it lists (asking, or open). */
+function windowStatus(
+  grant: PrivilegedGrantRow,
+  time: (d: Date) => string,
+): HealthStatus {
+  if (grant.state === "requested")
+    // The agent is blocked on the user's Touch ID: amber until approved or
+    // denied (not acknowledgeable — the request is the thing to answer).
+    return {
+      state: "attention",
+      title: `${windowTitle(grant)} · waiting for your Touch ID`,
+      summary: grant.reason,
+      causedBy: ownFailure,
+    };
+  const until =
+    grant.expiresAt === null
+      ? "Open"
+      : `Open until ${time(new Date(grant.expiresAt))}`;
+  return {
+    state: "info",
+    summary: `${until} · ${grant.reason}`,
+    // Marked on the dot: an agent holds a privileged window right now.
+    marks: [
+      {
+        id: `privileged-window:${grant.id}`,
+        icon: symbol("shield"),
+        label: `${windowTitle(grant)} · ${until}`,
+      },
+    ],
+  };
+}
+
 /**
- * The health report's open privileged windows: one `info` row per open grant
- * (a box window, a main write window, live account writes) — fine, and worth
- * knowing while it lasts. Grants live on main, so a worktree's set is empty
- * and draws nothing.
+ * The health report's privileged windows: one row per grant an agent is
+ * waiting on (`attention` — your Touch ID is asked for) or holds open (`info`,
+ * with a shield mark on the dot while it lasts). Expanded, each is its
+ * GrantCard (Approve / Deny, or the writes so far and Close now). Grants live
+ * on main, so a worktree's set is empty and draws nothing.
  */
 export function useOpenWindowRows(): SetRows {
-  const read = useLive(privilegedGrants, { where: { state: "open" } });
+  const read = useLive(privilegedGrants, {
+    where: { state: { in: ["requested", "open"] } },
+  });
   const fmt = useDateFormatter();
   switch (read.status) {
     case "loading":
@@ -44,16 +82,13 @@ export function useOpenWindowRows(): SetRows {
         rows: read.data.map((grant) => ({
           key: grant.id,
           title: windowTitle(grant),
-          status: {
-            state: "info",
-            summary: `${grant.expiresAt === null ? "Open" : `Open until ${fmt.time(new Date(grant.expiresAt))}`} · ${grant.reason}`,
-          },
+          status: windowStatus(grant, (d) => fmt.time(d)),
         })),
       };
   }
 }
 
-/** Expanded: the grant's card (its writes so far, Close now). */
+/** Expanded: the grant's card (Approve / Deny, or its writes so far and Close now). */
 export function OpenWindowDetail({ rowKey }: SetItemProps): ReactElement {
   return <GrantCard grantId={rowKey} />;
 }

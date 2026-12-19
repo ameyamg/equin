@@ -65,6 +65,13 @@ export type HealthStatus =
       title?: string;
       transitioning?: boolean;
       /**
+       * Marks the dot shows beside it while this row is `info` (a privileged
+       * window open): something worth seeing at a glance without opening the
+       * report, yet nothing to fix — the dot stays grey, uncounted. Unlike
+       * `ambient` it does not change the row's level.
+       */
+      marks?: readonly HealthMark[];
+      /**
        * Set by the report, never by a row: this is an `attention` the user
        * acknowledged (its `acknowledge` key), drawn grey with Undo until its
        * condition changes, while the dot and the verdict fold it as `ok`
@@ -192,7 +199,7 @@ export interface ActiveCause {
   explained: number;
 }
 
-/** A small icon the dot shows for an ambient condition (`HealthStatus.ambient`). */
+/** A small icon the dot shows beside it: an ambient attention's (`ambient`) or an info row's (`marks`). */
 export interface HealthMark {
   /** Stable within its row: keys the mark. */
   id: string;
@@ -359,6 +366,6 @@ export interface HealthMerge {
 
 /** What the dot shows: the merge with ambient rows folded as `ok`, and their marks. */
 export interface DotMerge extends HealthMerge {
-  /** Every ambient row's marks, in row order, then each active cause's. */
+  /** Every ambient attention's and info row's marks, in row order, then each active cause's. */
   marks: HealthMark[];
 }
