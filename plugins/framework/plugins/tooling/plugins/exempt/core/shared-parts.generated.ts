@@ -289,6 +289,8 @@ export type SharedPart =
   | "ui/tokens/data-view/customizer"
   | "ui/tokens/density"
   | "ui/tokens/density/customizer"
+  | "ui/tokens/diff-palette"
+  | "ui/tokens/diff-palette/customizer"
   | "ui/tokens/file-type-palette"
   | "ui/tokens/file-type-palette/customizer"
   | "ui/tokens/font-family"

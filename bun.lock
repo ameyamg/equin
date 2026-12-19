@@ -8963,6 +8963,14 @@
       "name": "@equin/plugin-ui-tokens-density-customizer",
       "version": "0.0.1",
     },
+    "plugins/ui/plugins/tokens/plugins/diff-palette": {
+      "name": "@equin/plugin-ui-tokens-diff-palette",
+      "version": "0.0.1",
+    },
+    "plugins/ui/plugins/tokens/plugins/diff-palette/plugins/customizer": {
+      "name": "@equin/plugin-ui-tokens-diff-palette-customizer",
+      "version": "0.0.1",
+    },
     "plugins/ui/plugins/tokens/plugins/file-type-palette": {
       "name": "@equin/plugin-ui-tokens-file-type-palette",
       "version": "0.0.1",
@@ -13545,6 +13553,10 @@
     "@equin/plugin-ui-tokens-density": ["@equin/plugin-ui-tokens-density@workspace:plugins/ui/plugins/tokens/plugins/density"],
 
     "@equin/plugin-ui-tokens-density-customizer": ["@equin/plugin-ui-tokens-density-customizer@workspace:plugins/ui/plugins/tokens/plugins/density/plugins/customizer"],
+
+    "@equin/plugin-ui-tokens-diff-palette": ["@equin/plugin-ui-tokens-diff-palette@workspace:plugins/ui/plugins/tokens/plugins/diff-palette"],
+
+    "@equin/plugin-ui-tokens-diff-palette-customizer": ["@equin/plugin-ui-tokens-diff-palette-customizer@workspace:plugins/ui/plugins/tokens/plugins/diff-palette/plugins/customizer"],
 
     "@equin/plugin-ui-tokens-file-type-palette": ["@equin/plugin-ui-tokens-file-type-palette@workspace:plugins/ui/plugins/tokens/plugins/file-type-palette"],
 

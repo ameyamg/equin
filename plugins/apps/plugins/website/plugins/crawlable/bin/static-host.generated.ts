@@ -400,6 +400,8 @@ export const staticHosts: Record<string, StaticHost> = {
       "ui/plugins/tokens/plugins/data-view/plugins/customizer",
       "ui/plugins/tokens/plugins/density",
       "ui/plugins/tokens/plugins/density/plugins/customizer",
+      "ui/plugins/tokens/plugins/diff-palette",
+      "ui/plugins/tokens/plugins/diff-palette/plugins/customizer",
       "ui/plugins/tokens/plugins/file-type-palette",
       "ui/plugins/tokens/plugins/file-type-palette/plugins/customizer",
       "ui/plugins/tokens/plugins/font-family",

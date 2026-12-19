@@ -408,8 +408,8 @@ the `""` entry.
     - `ThemeEngine.SubTheme`
     - `ThemeEngine.FixedTheme`
     - `ThemeEngine.ThemeSource`
-  - Slot contributors: 63 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ThemeEngine.TokenGroup` ×21
+  - Slot contributors: 64 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ThemeEngine.TokenGroup` ×22
     - `ThemeEngine.Theme` ×18
     - `ThemeEngine.SubTheme` ×11
     - `ThemeEngine.VariantGroup` ×6
@@ -571,8 +571,8 @@ the `""` entry.
     - `tokenGroupMatchesSearch`
     - `transformValues`
 - Cross-plugin:
-  - Imported by: 86 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui` ×53
+  - Imported by: 88 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui` ×55
     - `apps` ×25
     - `apps-core` ×2
     - `companions/panel`

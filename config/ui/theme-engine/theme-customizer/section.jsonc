@@ -1,4 +1,4 @@
-// @hash f5d1c49e4fad
+// @hash cf654b1425c1
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -29,6 +29,7 @@
     "ui.tokens.chart.customizer:chart",
     "ui.tokens.categorical.customizer:categorical",
     "ui.tokens.file-type-palette.customizer:file-type-palette",
+    "ui.tokens.diff-palette.customizer:diff-palette",
     "ui.tokens.chord-palette.customizer:chord-palette",
     "ui.tokens.place-palette.customizer:place",
     "ui.tokens.spend-palette.customizer:spend-palette",

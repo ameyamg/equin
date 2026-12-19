@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-ui-tokens-diff-palette-customizer",
+  "description": "Customizer section for the diff colour token group (--diff-insert-*, --diff-delete-*, --diff-yours-*, --diff-theirs-*, --diff-merged-*).",
+  "private": true,
+  "version": "0.0.1"
+}

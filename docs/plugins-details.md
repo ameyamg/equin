@@ -55019,12 +55019,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 380 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+            - Imported by: 381 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
               - `apps` ×117
               - `conversations` ×51
               - `debug` ×32
               - `tasks` ×31
-              - `ui` ×27
+              - `ui` ×28
               - `primitives` ×19
               - `page` ×16
               - `infra` ×12
@@ -63999,12 +63999,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 531 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 532 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×144
               - `conversations` ×85
               - `primitives` ×63
               - `debug` ×39
-              - `ui` ×33
+              - `ui` ×34
               - `page` ×26
               - `tasks` ×22
               - `plugin-meta` ×16
@@ -66456,27 +66456,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TextDiff`
           - `useDiffTokens`
       - Cross-plugin:
-        - Uses tokens:
-          - `ui/tokens/color-palette --accent`
-          - `ui/tokens/color-palette --accent-foreground`
-          - `ui/tokens/color-palette --border`
-          - `ui/tokens/color-palette --destructive`
-          - `ui/tokens/color-palette --foreground`
-          - `ui/tokens/color-palette --muted`
-          - `ui/tokens/color-palette --muted-foreground`
-          - `ui/tokens/color-palette --success`
-          - `ui/tokens/density --space-lg`
-          - `ui/tokens/density --space-md`
-          - `ui/tokens/density --space-sm`
-          - `ui/tokens/density --space-xs`
+        - Uses tokens: 26 vars — full list in [`plugins/primitives/plugins/diff-view/REFERENCE.md`](../plugins/primitives/plugins/diff-view/REFERENCE.md)
+          - `ui/tokens/color-palette` ×8
+          - `ui/tokens/diff-palette` ×6
+          - `ui/tokens/type-scale` ×5
+          - `ui/tokens/density` ×4
+          - `ui/tokens/shape` ×2
           - `ui/tokens/font-family --font-mono`
-          - `ui/tokens/shape --radius`
-          - `ui/tokens/shape --spacing`
-          - `ui/tokens/type-scale --font-scale`
-          - `ui/tokens/type-scale --font-size-caption`
-          - `ui/tokens/type-scale --font-weight-medium`
-          - `ui/tokens/type-scale --font-weight-normal`
-          - `ui/tokens/type-scale --line-height-caption`
         - Imported by:
           - `code-explorer/commit-detail`
           - `config_v2/settings`
@@ -68913,10 +68899,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 270 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+        - Imported by: 271 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
           - `apps` ×93
           - `conversations` ×26
-          - `ui` ×25
+          - `ui` ×26
           - `primitives` ×22
           - `debug` ×21
           - `tasks` ×19
@@ -82204,8 +82190,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ThemeEngine.SubTheme`
           - `ThemeEngine.FixedTheme`
           - `ThemeEngine.ThemeSource`
-        - Slot contributors: 63 contributors — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
-          - `ThemeEngine.TokenGroup` ×21
+        - Slot contributors: 64 contributors — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
+          - `ThemeEngine.TokenGroup` ×22
           - `ThemeEngine.Theme` ×18
           - `ThemeEngine.SubTheme` ×11
           - `ThemeEngine.VariantGroup` ×6
@@ -82367,8 +82353,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tokenGroupMatchesSearch`
           - `transformValues`
       - Cross-plugin:
-        - Imported by: 86 plugins — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
-          - `ui` ×53
+        - Imported by: 88 plugins — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
+          - `ui` ×55
           - `apps` ×25
           - `apps-core` ×2
           - `companions/panel`
@@ -82516,8 +82502,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Slots:
               - `ThemeCustomizer.Section`
               - `themeCustomizerPane.Actions`
-            - Slot contributors: 25 contributors — full list in [`plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md`](../plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md)
-              - `ThemeCustomizer.Section` ×24
+            - Slot contributors: 26 contributors — full list in [`plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md`](../plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md)
+              - `ThemeCustomizer.Section` ×25
               - `themeCustomizerPane.Actions` ← `primitives.pane`
             - Contributes: `Pane.Register` "theme-customizer"
             - Uses: 44 symbols — full list in [`plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md`](../plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md)
@@ -82564,8 +82550,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density` ×4
               - `ui/tokens/shape` ×2
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 26 plugins — full list in [`plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md`](../plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md)
-              - `ui` ×25
+            - Imported by: 27 plugins — full list in [`plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md`](../plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md)
+              - `ui` ×26
               - `apps/settings/appearance`
         - **`theme-gallery`** — The Theme DataView: every selectable theme plus every catalog's unsaved entries, with My themes / Community / Curated views. Picking one selects it for the current scope (saving a catalog entry first). Shown in the quick-theme popover (compact rows) and, through the `customizer` child, as the customizer's first section (cards, with rename and delete on saved themes).
           - Web:
@@ -83004,6 +82990,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/theme-engine/theme-customizer.useTokenGroupEditor`
               - Cross-plugin:
                 - Uses tokens: `ui/tokens/density --space-sm`
+        - **`diff-palette`** — Diff colour token group: the row tint, word mark and gutter of an insertion and a deletion (--diff-insert-*, --diff-delete-*), and the row tint and word mark of each side of a three-way merge (--diff-yours-*, --diff-theirs-*, --diff-merged-*). Every diff surface reads these instead of its own tints. Its customizer section is the `customizer` child.
+          - Web:
+            - Contributes: `ThemeEngine.TokenGroup` "Diffs"
+            - Uses: `ui/theme-engine.ThemeEngine`
+          - Core:
+            - Uses: `ui/theme-engine.defineTokenGroup`
+            - Exports (types): `DiffPaletteValues`
+            - Exports (values): `diffPaletteGroup`
+          - Cross-plugin:
+            - Tokens used by: `primitives/diff-view`
+            - Imported by: `ui/tokens/diff-palette/customizer`
+          - Plugins:
+            - **`customizer`** — Customizer section for the diff colour token group (--diff-insert-*, --diff-delete-*, --diff-yours-*, --diff-theirs-*, --diff-merged-*).
+              - Web:
+                - Contributes: `ThemeCustomizer.Section` "Diffs" → `DiffPaletteSection`
+                - Uses:
+                  - `network/live/live-state.ResourceErrorInline`
+                  - `primitives/css/spacing.Stack`
+                  - `primitives/loading.Loading`
+                  - `ui/theme-engine/theme-customizer.ThemeCustomizer`
+                  - `ui/theme-engine/theme-customizer.TokenRows`
+                  - `ui/theme-engine/theme-customizer.useTokenGroupEditor`
         - **`file-type-palette`** — File-type colour token group: the closed --file-<tone> tints file-type glyphs are drawn in (Seti's palette on dark, darkened on light) and the --folder tint. Its customizer section is the `customizer` child.
           - Web:
             - Contributes: `ThemeEngine.TokenGroup` "File types"

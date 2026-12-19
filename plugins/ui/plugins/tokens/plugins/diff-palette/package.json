@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-ui-tokens-diff-palette",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Diff colour token group: the row tint, word mark and gutter of an insertion and a deletion, and the row tint and word mark of each side of a three-way merge (yours, theirs, merged)."
+}
