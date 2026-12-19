@@ -97,6 +97,10 @@ function ImperativeDialog({
         if (!open) onClose();
       }}
     >
+      {/* No `finalFocus`: its default return focus skips the trigger when
+          an action moved the focus outside the dialog (a confirmed Rewind
+          focusing the prompt), where an explicit one would take it back
+          (confirm/web/__tests__/confirm-focus.test.tsx). */}
       <DialogContent {...content}>{children}</DialogContent>
     </Dialog>
   );

@@ -21,6 +21,7 @@ import {
   report,
   requireArg,
   withBrowser,
+  type Session,
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import { waitFor } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/core";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
@@ -34,6 +35,8 @@ export const e2e = {
     why: "Spawns real Haiku sessions in --attempt's worktree.",
   },
 } satisfies E2eScript;
+
+type Page = Session["page"];
 
 const MODEL = "haiku-4-5";
 const TURN_BUDGET_MS = 120_000;
@@ -134,6 +137,62 @@ async function previewOf(id: string, uuid: string): Promise<Preview> {
 }
 
 const REWIND = "Rewind to here";
+
+/**
+ * Click "Rewind to here" on the user row holding `word` (confirming the dialog
+ * when `confirms`), then check the message came back into the prompt editor
+ * and that the editor — not the page, not the closed dialog's leftovers —
+ * holds the focus, so Ctrl+A selects the prompt's text only.
+ */
+async function rewindThroughUi(
+  page: Page,
+  word: string,
+  { confirms }: { confirms: boolean },
+): Promise<void> {
+  const when = confirms ? "after the confirm" : "without a dialog";
+  const row = page
+    .locator("[data-event-key]", { has: page.getByText(word) })
+    .first();
+  // The strip is revealed by hovering its row (opacity + pointer-events).
+  await row.hover();
+  await row.locator(`[aria-label="${REWIND}"]`).click();
+  const dialog = page.getByRole("dialog");
+  if (confirms) {
+    await dialog.waitFor({ state: "visible", timeout: 30_000 });
+    r.ok(
+      "the rewind asks first when a later message would be removed",
+      (await dialog.innerText()).includes("later message"),
+    );
+    await dialog.getByRole("button", { name: "Rewind", exact: true }).click();
+    await dialog.waitFor({ state: "detached", timeout: 30_000 });
+  } else {
+    r.ok("no dialog when nothing is lost", (await dialog.count()) === 0);
+  }
+  const editor = page.locator('[contenteditable="true"]').last();
+  const draft = await waitFor(
+    () => editor.innerText(),
+    (text) => text.includes(word),
+    { timeoutMs: 30_000 },
+  );
+  r.ok(`the removed message is back in the prompt editor (${when})`, draft.ok);
+  // Let any late focus return (the dialog's, a row's) land before reading it.
+  await page.waitForTimeout(500);
+  // The clicked button leaves with the message, so the focus must go to the
+  // prompt — else it falls to the page, and Ctrl+A selects the whole page.
+  r.ok(
+    `the prompt editor holds the focus (${when})`,
+    await editor.evaluate((el) => el.contains(document.activeElement)),
+  );
+  await page.keyboard.press("ControlOrMeta+A");
+  const selected = await page.evaluate(
+    () => document.getSelection()?.toString() ?? "",
+  );
+  r.ok(
+    `Ctrl+A selects the prompt's text only, ${when} (${JSON.stringify(selected)})`,
+    selected.trim() === (await editor.innerText()).trim(),
+  );
+}
+
 const RECALL =
   "List every word I asked you to remember so far. Reply with the words only.";
 const created: string[] = [];
@@ -196,46 +255,26 @@ try {
 
   // Rewind the original to the second message — through the real menu, so a
   // dead click handler or a missing draft write fails here rather than in use.
+  // Nothing is lost by this cut, so no dialog: the message goes straight back
+  // into the prompt editor.
   await withBrowser(async (h) => {
     const { page } = await h.session();
     await boot(page, pathUrl(`/agents/c/${conv.id}`), {
       marker: "[data-event-key]",
       settleMs: 2500,
     });
-    const buttons = page.locator(`[aria-label="${REWIND}"]`);
-    r.ok(
-      `one "rewind" button per user message (found ${await buttons.count()})`,
-      (await buttons.count()) === 2,
-    );
-    // The strip is revealed by hovering its row (opacity + pointer-events).
-    const row = page
-      .locator("[data-event-key]", { has: page.getByText("BANANA") })
-      .first();
-    await row.hover();
-    await row.locator(`[aria-label="${REWIND}"]`).click();
-    // Nothing is lost by this cut, so no dialog: the message goes straight back
-    // into the prompt editor.
-    const draft = await waitFor(
-      () => page.locator('[contenteditable="true"]').last().innerText(),
-      (text) => text.includes("BANANA"),
-      { timeoutMs: 30_000 },
-    );
-    r.ok("the removed message is back in the prompt editor", draft.ok);
-    // The clicked button leaves with the message, so the focus must go to the
-    // prompt — else it falls to the page, and Ctrl+A selects the whole page.
-    const editor = page.locator('[contenteditable="true"]').last();
-    r.ok(
-      "the prompt editor holds the focus",
-      await editor.evaluate((el) => el.contains(document.activeElement)),
-    );
-    await page.keyboard.press("ControlOrMeta+A");
-    const selected = await page.evaluate(
-      () => document.getSelection()?.toString() ?? "",
-    );
-    r.ok(
-      `Ctrl+A selects the prompt's text only (${JSON.stringify(selected)})`,
-      selected.trim() === (await editor.innerText()).trim(),
-    );
+    // The strip is drawn on the hovered row only, so each row is counted
+    // while hovered.
+    let found = 0;
+    for (const word of ["APPLE", "BANANA"]) {
+      const userRow = page
+        .locator("[data-event-key]", { has: page.getByText(word) })
+        .first();
+      await userRow.hover();
+      found += await userRow.locator(`[aria-label="${REWIND}"]`).count();
+    }
+    r.ok(`one "rewind" button per user message (found ${found})`, found === 2);
+    await rewindThroughUi(page, "BANANA", { confirms: false });
   });
   const after = await waitFor(
     () => userRows(conv.id),
@@ -275,15 +314,17 @@ try {
     !/apple/i.test(blankForkAnswer),
   );
 
-  // Rewind to the first message: the agent starts a fresh session.
-  const startOver = await post<{ ok: boolean; rewindText?: string }>(
-    `/api/conversations/${conv.id}/rewind`,
-    { uuid: apple.uuid },
-  );
-  r.ok(
-    "rewinding to the first message hands its text back",
-    startOver.ok && !!startOver.rewindText?.includes("APPLE"),
-  );
+  // Rewind to the first message, through the menu again: the recall turn
+  // after it would be removed, so this one asks first — and the focus must
+  // still land in the prompt once the dialog has closed.
+  await withBrowser(async (h) => {
+    const { page } = await h.session();
+    await boot(page, pathUrl(`/agents/c/${conv.id}`), {
+      marker: "[data-event-key]",
+      settleMs: 2500,
+    });
+    await rewindThroughUi(page, "APPLE", { confirms: true });
+  });
   const emptied = await waitFor(
     () => userRows(conv.id),
     (rows2) => rows2.length === 0,

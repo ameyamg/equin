@@ -12,7 +12,10 @@ by default — placement is the row-actions config, not code):
 Either way the message's text lands in the prompt editor, ready to be rewritten.
 A rewind puts it there the moment it starts, from the preview's text (the same
 cut's): the message leaves the transcript as soon as the server cuts the file,
-while the agent's respawn after it takes seconds.
+while the agent's respawn after it takes seconds. A rewind in place focuses the
+prompt with the caret at the end, through the confirm dialog too (the dialog
+keeps a focus its action moved out of it — `imperative-dialog/confirm`); the
+e2e checks both paths.
 
 **The request never waits for the new agent.** `POST …/rewind` answers once
 the transcript is cut, the old agent stopped and the row marked coming up

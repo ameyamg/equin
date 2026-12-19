@@ -26,6 +26,18 @@ The destructive action AND anything that must happen only on success go inside
 never fires. So navigate-away / toast-success / refetch belong in `onConfirm`,
 not after the `confirmDialog` call — code after the call runs on cancel too.
 
+## Focus after confirm — the action decides where it goes
+
+An `onConfirm` that sends the user somewhere may focus it directly (Rewind to
+here focuses the prompt editor), while the dialog is still open. The dialog
+keeps that: a modal leaves the page focusable (aria-hidden, not inert), and on
+close base-ui's default return focus skips its trigger when the focus moved
+outside the popup since it opened. The trigger gaining focus back — or the
+page, when the trigger is gone — happens only when nothing moved it. That holds
+only while the imperative host leaves `DialogContent`'s `finalFocus` at its
+default (an explicit one returns focus regardless); `web/__tests__/confirm-focus.test.tsx`
+fails if it stops holding.
+
 ## Error policy — stay open, show inline, retry
 
 If `onConfirm` rejects, the dialog stays **open**, renders
