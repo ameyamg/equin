@@ -43,9 +43,8 @@ developer review; the placement job).
   `AutoMergeResolveRefused` — for a field edited since, a record replaced,
   undone or superseded, a deep path the merge made no choice at, a removed
   field's mine, a both where the changes clash, or a result the schema
-  refuses). The review below still offers Use update's / Keep mine only; the
-  three-way screen (proto-1797676173-tc3fpv) reads `pickInUse`, `both` and
-  the decision's `cause` from core.
+  refuses). The review below sends mine / new-default / both from a
+  conflict's picks.
 - **Notification** (`server/`, the `config-auto-merge.notify` warm-up): one
   user notification per batch (category `updates`) for every record in force (current, or edited — a merge chained onto an edit)
   no notification announced yet, each record then stamped `notifiedAt`; the
@@ -57,33 +56,40 @@ developer review; the placement job).
   - a user: "Updated with the new defaults; your changes kept · N notes",
     each field the update removed, Undo (off once edited since), Dismiss;
   - a developer (marked): the review (`auto-merge-review.tsx`, the approved
-    proto-1795548350-4fn5k4) — where the file is, when it merged, the
+    proto-1797676173-tc3fpv) — where the file is, when it merged, the
     attention count, Undo merge and Looks good (the ack; "Reviewed" after),
-    then a side-by-side diff of the user's file as last reviewed (left)
-    against the file after the merge (right). The model is pure, in core
-    (`review-diff.ts`: `prepareReviewDiff` → node tree, `reviewDiffRows` →
-    rows): rows align by JSON node — object keys, list rows by the merge's
-    own key (`placementRowKey`), drawn in one shared order (the result's) so
-    they line up — a moved row is tinted as a change and marked ⇅, its
+    then a standard three-way merge: **Yours | Merged — what you use now |
+    The update's**, each the value itself and each highlighted against the
+    common origin (yours blue, merged green, the update's violet); "Show
+    common origin" adds the origin (the old default) as a column on the
+    left. The model is pure, in core (`review-diff.ts`: `prepareReviewDiff`
+    → node tree, `reviewDiffRows` → rows, `reviewColumns(showOrigin)`): rows
+    align by JSON node — object keys, list rows by the merge's own key
+    (`pairRows`), drawn in one shared order (the result's) so they line up —
+    a row moved against the origin is tinted as a change and marked ⇅, its
     tooltip saying where it really sits in that column — and a renamed field
     one row whose key changes; seeded row ids are dropped. An absent key
     reads as the field's default on the update's side only (the new default,
     the result): on the old default and yours, written against the old code,
     it is a field the update added and reads as added (labels, defaults and
-    nesting from the descriptor's fields). Every object, list and multi-line string folds:
-    unchanged ones start folded with a preview, changed ones open, and the
-    column header's Expand all / Collapse all overrides both (no "N
-    unchanged" placeholders: every node stays a row). Short strings get a
-    word diff; multi-line ones a line diff (lines paired by likeness) with
-    word marks inside. Amber only for the two attention states: a value both
-    sides changed, with the update's own change (old default → new default)
-    under it and Use update's / Keep mine (`/resolve-field` at its path),
-    and a value of the user's the update dropped, with its reason. "Show new
-    default" adds the update's new default as a third column, diffed
-    against the result; "Show the update" instead adds the update's own
-    change, its old default against its new one — how a merge that left
-    your file as it was (the update made the change you had made) explains
-    why it happened.
+    nesting from the descriptor's fields). Every object, list and multi-line
+    string folds: unchanged ones start folded with a preview, changed ones
+    (against the origin too: a change both sides made alike) open, and Expand
+    all / Collapse all overrides both. Short strings get a word diff;
+    multi-line ones a line diff (lines paired by likeness, each paired with
+    the origin's line even while the origin column is hidden) with word
+    marks inside. Amber only for the two attention states. **A conflict** (a
+    `picked` decision, `ReviewConflict`: its cause, `pickInUse`, whether a
+    review chose it, whether a `both` exists) is its value's own rows (amber
+    bar) under a head — what it is ("you and the update both changed it" /
+    "you changed it, the update removed it"), its state ("Using yours for
+    now — pick one" / "Using the update's") — with a pick under each column:
+    Use mine / Keep it, Use both (or "not both" when they clash), Use the
+    update's / Remove it, the side in use reading "✓ In use (for now)" —
+    itself a button confirming the merge's pick (`keep`) — or "✓ In use" once
+    chosen (`/resolve-field` at its path). Never a second copy of the value: a
+    removal is an empty (hatched) cell. A value of the user's the update
+    dropped says why in the merged column.
 - **Nav** (`ConfigNavSlots`): one split of the merges in force (current or
   edited) by review, `autoMergeReview` (core), read by everything below so
   the list and the count cannot disagree. The `autoMerged` field — configs
@@ -130,7 +136,7 @@ instead of at boot (5).
 
 ## Plugin reference
 
-- Description: Config updates merged automatically, in the app: above a merged config in Settings → Config, a line for users (updated with the new defaults, your changes kept, the fields the update removed, Undo, Dismiss) and for developers the review — a JSON-aware side-by-side diff of your file before the update against the file after the merge (rows aligned by node and list-row key, every object and list folding, word and line diffs in changed text, Expand all, an optional column for the update's new default), a value both sides changed with Use update's / Keep mine, a dropped value with its reason, Undo merge and Looks good; the config nav's Auto-merged field (the merges in force nobody reviewed yet: the to-do its authored view lists) and Reviewed field (the merges in force reviewed: the history, its own view), and, for developers, a notice counting the same to-do; and the Undo of the update notification announcing them (config-auto-merge). Serves the automatic-merge records the config registry writes when an update's new defaults merge cleanly under a user override: config-v2.auto-merges (every document with one) and config-v2.auto-merge (one document's record and where it stands — current, superseded, edited since), moved with the registry's document fan-out; and POST /api/config-v2/auto-merge/undo (put the normal conflict back) /ack (dismiss the note — Mark reviewed) and /resolve-field (the developer review's Keep / Use mine / Use new default on one field); and the config-auto-merge.notify warm-up, which writes ONE user notification (category updates, action config-auto-merge — Undo) for every merge record no notification announced yet, each then stamped notified.
+- Description: Config updates merged automatically, in the app: above a merged config in Settings → Config, a line for users (updated with the new defaults, your changes kept, the fields the update removed, Undo, Dismiss) and for developers the review — a JSON-aware three-way merge, Yours | Merged | The update's, each highlighted against the common origin (an optional column; rows aligned by node and list-row key, every object and list folding, word and line diffs in changed text, Expand all), a conflict as its value's own rows under a head with a pick under each column (Use mine / Use both / Use the update's), a dropped value with its reason, Undo merge and Looks good; the config nav's Auto-merged field (the merges in force nobody reviewed yet: the to-do its authored view lists) and Reviewed field (the merges in force reviewed: the history, its own view), and, for developers, a notice counting the same to-do; and the Undo of the update notification announcing them (config-auto-merge). Serves the automatic-merge records the config registry writes when an update's new defaults merge cleanly under a user override: config-v2.auto-merges (every document with one) and config-v2.auto-merge (one document's record and where it stands — current, superseded, edited since), moved with the registry's document fan-out; and POST /api/config-v2/auto-merge/undo (put the normal conflict back) /ack (dismiss the note — Mark reviewed) and /resolve-field (the developer review's Keep / Use mine / Use new default on one field); and the config-auto-merge.notify warm-up, which writes ONE user notification (category updates, action config-auto-merge — Undo) for every merge record no notification announced yet, each then stamped notified.
 - Web:
   - Contributes:
     - `ConfigDetailSlots.Banner` → `AutoMergeBanner`
@@ -138,11 +144,11 @@ instead of at boot (5).
     - `ConfigNavSlots.Field` → `AutoMergedNavField`
     - `ConfigNavSlots.Field` → `AutoMergeReviewedNavField`
     - `ConfigNavSlots.Notice` → `AutoMergeNavNotice`
-  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 30 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `config_v2/settings` ×4
     - `infra/endpoints` ×3
     - `network/live/live-state` ×3
-    - `primitives/css/ui-kit` ×2
+    - `primitives/css/ui-kit` ×3
     - `primitives/virtual-rows/row-fold` ×2
     - `shell/notifications` ×2
     - `audience/developer-mark.DeveloperMark`
@@ -193,7 +199,10 @@ instead of at boot (5).
     - `config_v2.JsonValue`
     - `config_v2.MergePath`
     - `config_v2.pairRows`
+    - `config_v2.PickCause`
+    - `config_v2.pickChosen`
     - `config_v2.pickInUse`
+    - `config_v2.PickSide`
     - `config_v2.valueAtMergePath`
     - `config_v2.withoutSeededIds`
     - `config_v2.withValueAtMergePath`
@@ -211,6 +220,7 @@ instead of at boot (5).
     - `ReviewAttention`
     - `ReviewCell`
     - `ReviewColumn`
+    - `ReviewConflict`
     - `ReviewNode`
     - `ReviewOpen`
     - `ReviewRole`
@@ -229,16 +239,16 @@ instead of at boot (5).
     - `configAutoMerge`
     - `configAutoMerges`
     - `configDisplayName`
-    - `PAIR_COLUMNS`
+    - `MERGE_COLUMNS`
+    - `ORIGIN_COLUMN`
     - `placementNotes`
     - `placementSummary`
     - `prepareReviewDiff`
     - `resolveAutoMergeField`
+    - `reviewColumns`
     - `reviewDiffRows`
     - `startsOpen`
-    - `THREE_COLUMNS`
     - `undoAutoMerge`
-    - `UPDATE_COLUMNS`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --border`

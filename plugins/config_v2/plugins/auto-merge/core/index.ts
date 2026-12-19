@@ -23,18 +23,19 @@ export {
 export type { AutoMergePayload } from "./internal/notification";
 export { placementNotes, placementSummary } from "./internal/placement-text";
 export {
-  PAIR_COLUMNS,
+  MERGE_COLUMNS,
+  ORIGIN_COLUMN,
   prepareReviewDiff,
+  reviewColumns,
   reviewDiffRows,
   startsOpen,
-  THREE_COLUMNS,
-  UPDATE_COLUMNS,
 } from "./internal/review-diff";
 export type {
   PreparedReview,
   ReviewAttention,
   ReviewCell,
   ReviewColumn,
+  ReviewConflict,
   ReviewNode,
   ReviewOpen,
   ReviewRole,

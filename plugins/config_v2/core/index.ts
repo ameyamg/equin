@@ -112,6 +112,7 @@ export type {
 } from "./internal/merge/merge-record";
 export {
   mergeReviewFields,
+  pickChosen,
   pickInUse,
   sameFieldValue,
   withoutSeededIds,

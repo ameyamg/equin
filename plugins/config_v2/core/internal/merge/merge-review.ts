@@ -212,25 +212,57 @@ export function sameFieldValue(a: unknown, b: unknown): boolean {
 }
 
 /**
+ * The review choices that reached a `picked` decision, oldest first: one at
+ * its path, or at a value holding it (a top-level field rewritten whole) —
+ * except at an `order` pick's list, whose choice only reorders the list's
+ * rows and leaves their values, and so the picks inside them, as they were.
+ */
+function choicesAt(
+  record: Pick<ConfigMergeRecord, "resolutions" | "decisions">,
+  decision: Pick<PickedDecision, "path">,
+): ConfigMergeRecord["resolutions"] {
+  const orderLists = record.decisions
+    .filter((d) => d.kind === "picked" && d.cause === "order")
+    .map((d) => d.path);
+  const samePath = (a: readonly string[], b: readonly string[]) =>
+    a.length === b.length && a.every((seg, i) => b[i] === seg);
+  return record.resolutions.filter(
+    (r) =>
+      samePath(r.path, decision.path) ||
+      (r.path.length < decision.path.length &&
+        r.path.every((seg, i) => decision.path[i] === seg) &&
+        !orderLists.some((p) => samePath(p, r.path))),
+  );
+}
+
+/**
  * The value in force at a `picked` decision of `record`: the merge's
- * provisional pick, or what the latest review choice at its path (or at a
- * field holding it) put there since — what a three-way review marks as in
- * use. `keep` confirms the pick.
+ * provisional pick, or what the latest review choice that reached it
+ * (`choicesAt`) put there since — what a three-way review marks as in use.
+ * `keep` confirms the pick.
  */
 export function pickInUse(
-  record: Pick<ConfigMergeRecord, "resolutions">,
+  record: Pick<ConfigMergeRecord, "resolutions" | "decisions">,
   decision: Pick<PickedDecision, "path" | "inUse">,
 ): PickSide {
-  const covers = (p: readonly string[]) =>
-    p.length <= decision.path.length &&
-    p.every((seg, i) => decision.path[i] === seg);
-  const latest = [...record.resolutions]
+  const latest = choicesAt(record, decision)
     .reverse()
-    .find((r) => covers(r.path) && r.choice !== "keep");
+    .find((r) => r.choice !== "keep");
   if (latest === undefined) return decision.inUse;
   return latest.choice === "mine"
     ? "yours"
     : latest.choice === "new-default"
       ? "theirs"
       : "both";
+}
+
+/**
+ * Whether a review chose at a `picked` decision (any choice that reached it,
+ * `keep` included) — else the merge's pick stands provisionally.
+ */
+export function pickChosen(
+  record: Pick<ConfigMergeRecord, "resolutions" | "decisions">,
+  decision: Pick<PickedDecision, "path">,
+): boolean {
+  return choicesAt(record, decision).length > 0;
 }

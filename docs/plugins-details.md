@@ -23788,6 +23788,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `parseMergeRecord`
       - `parseOverrideFile`
       - `parsePlacementAnswer`
+      - `pickChosen`
       - `pickInUse`
       - `PLACEMENT_SKIP_REASONS`
       - `PLACEMENT_SYSTEM`
@@ -23867,7 +23868,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `LEGEND_MARKER` — The build-owned `// @legend` block of a committed config override: a descriptor's `overrideLegend` lines, stamped directly under the `// @hash` header so whoever opens the file to hand-edit it sees how to write its values — for a reorder slot, that a spacer node exists and what it does.
       - `proxyFiles` — Config files held in a map, each behind a synchronous read / write / exists proxy — what `propagate` and `propagateGitLayerDocument` write through.
   - Plugins:
-    - **`auto-merge`** — Config updates merged automatically, in the app: above a merged config in Settings → Config, a line for users (updated with the new defaults, your changes kept, the fields the update removed, Undo, Dismiss) and for developers the review — a JSON-aware side-by-side diff of your file before the update against the file after the merge (rows aligned by node and list-row key, every object and list folding, word and line diffs in changed text, Expand all, an optional column for the update's new default), a value both sides changed with Use update's / Keep mine, a dropped value with its reason, Undo merge and Looks good; the config nav's Auto-merged field (the merges in force nobody reviewed yet: the to-do its authored view lists) and Reviewed field (the merges in force reviewed: the history, its own view), and, for developers, a notice counting the same to-do; and the Undo of the update notification announcing them (config-auto-merge). Serves the automatic-merge records the config registry writes when an update's new defaults merge cleanly under a user override: config-v2.auto-merges (every document with one) and config-v2.auto-merge (one document's record and where it stands — current, superseded, edited since), moved with the registry's document fan-out; and POST /api/config-v2/auto-merge/undo (put the normal conflict back) /ack (dismiss the note — Mark reviewed) and /resolve-field (the developer review's Keep / Use mine / Use new default on one field); and the config-auto-merge.notify warm-up, which writes ONE user notification (category updates, action config-auto-merge — Undo) for every merge record no notification announced yet, each then stamped notified.
+    - **`auto-merge`** — Config updates merged automatically, in the app: above a merged config in Settings → Config, a line for users (updated with the new defaults, your changes kept, the fields the update removed, Undo, Dismiss) and for developers the review — a JSON-aware three-way merge, Yours | Merged | The update's, each highlighted against the common origin (an optional column; rows aligned by node and list-row key, every object and list folding, word and line diffs in changed text, Expand all), a conflict as its value's own rows under a head with a pick under each column (Use mine / Use both / Use the update's), a dropped value with its reason, Undo merge and Looks good; the config nav's Auto-merged field (the merges in force nobody reviewed yet: the to-do its authored view lists) and Reviewed field (the merges in force reviewed: the history, its own view), and, for developers, a notice counting the same to-do; and the Undo of the update notification announcing them (config-auto-merge). Serves the automatic-merge records the config registry writes when an update's new defaults merge cleanly under a user override: config-v2.auto-merges (every document with one) and config-v2.auto-merge (one document's record and where it stands — current, superseded, edited since), moved with the registry's document fan-out; and POST /api/config-v2/auto-merge/undo (put the normal conflict back) /ack (dismiss the note — Mark reviewed) and /resolve-field (the developer review's Keep / Use mine / Use new default on one field); and the config-auto-merge.notify warm-up, which writes ONE user notification (category updates, action config-auto-merge — Undo) for every merge record no notification announced yet, each then stamped notified.
       - Web:
         - Contributes:
           - `ConfigDetailSlots.Banner` → `AutoMergeBanner`
@@ -23875,11 +23876,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ConfigNavSlots.Field` → `AutoMergedNavField`
           - `ConfigNavSlots.Field` → `AutoMergeReviewedNavField`
           - `ConfigNavSlots.Notice` → `AutoMergeNavNotice`
-        - Uses: 29 symbols — full list in [`plugins/config_v2/plugins/auto-merge/REFERENCE.md`](../plugins/config_v2/plugins/auto-merge/REFERENCE.md)
+        - Uses: 30 symbols — full list in [`plugins/config_v2/plugins/auto-merge/REFERENCE.md`](../plugins/config_v2/plugins/auto-merge/REFERENCE.md)
           - `config_v2/settings` ×4
           - `infra/endpoints` ×3
           - `network/live/live-state` ×3
-          - `primitives/css/ui-kit` ×2
+          - `primitives/css/ui-kit` ×3
           - `primitives/virtual-rows/row-fold` ×2
           - `shell/notifications` ×2
           - `audience/developer-mark.DeveloperMark`
@@ -23930,7 +23931,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2.JsonValue`
           - `config_v2.MergePath`
           - `config_v2.pairRows`
+          - `config_v2.PickCause`
+          - `config_v2.pickChosen`
           - `config_v2.pickInUse`
+          - `config_v2.PickSide`
           - `config_v2.valueAtMergePath`
           - `config_v2.withoutSeededIds`
           - `config_v2.withValueAtMergePath`
@@ -23948,6 +23952,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ReviewAttention`
           - `ReviewCell`
           - `ReviewColumn`
+          - `ReviewConflict`
           - `ReviewNode`
           - `ReviewOpen`
           - `ReviewRole`
@@ -23966,16 +23971,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `configAutoMerge`
           - `configAutoMerges`
           - `configDisplayName`
-          - `PAIR_COLUMNS`
+          - `MERGE_COLUMNS`
+          - `ORIGIN_COLUMN`
           - `placementNotes`
           - `placementSummary`
           - `prepareReviewDiff`
           - `resolveAutoMergeField`
+          - `reviewColumns`
           - `reviewDiffRows`
           - `startsOpen`
-          - `THREE_COLUMNS`
           - `undoAutoMerge`
-          - `UPDATE_COLUMNS`
       - Cross-plugin:
         - Uses tokens:
           - `ui/tokens/color-palette --border`

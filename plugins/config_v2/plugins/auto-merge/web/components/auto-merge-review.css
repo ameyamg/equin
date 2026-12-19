@@ -1,24 +1,26 @@
 /*
- * The automatic-merge review's side-by-side diff. Plugin-local CSS because it
+ * The automatic-merge review's three-way merge. Plugin-local CSS because it
  * is a code-review grid (a gutter plus one column per side, rows indented by
  * JSON depth, change tints and word marks) no primitive spells. Geometry is
- * the mockup's (proto-1795548350-4fn5k4): 20px rows, a 22px gutter, 16px per
- * level. Colours are theme tokens only; amber (`--warning`) is kept for the
- * two attention states.
+ * the mockup's (proto-1797676173-tc3fpv): 20px rows, a 22px gutter, 16px per
+ * level. Colours are theme tokens only: yours blue (`--info`), merged green
+ * (`--success`), the update's violet (no theme token: mixed from `--info` and
+ * `--destructive`, task filed with UI Design); amber (`--warning`) is kept
+ * for the two attention states.
  */
 .amr {
   --amr-line: var(--border);
   --amr-line-soft: color-mix(in oklab, var(--border) 55%, transparent);
   --amr-faint: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
-  --amr-del-row: color-mix(in oklab, var(--destructive) 6%, transparent);
-  --amr-del-hl: color-mix(in oklab, var(--destructive) 22%, transparent);
-  --amr-add-row: color-mix(in oklab, var(--success) 8%, transparent);
-  --amr-add-hl: color-mix(in oklab, var(--success) 26%, transparent);
-  --amr-info-row: color-mix(in oklab, var(--info) 6%, transparent);
-  --amr-info-hl: color-mix(in oklab, var(--info) 18%, transparent);
+  --amr-theirs: color-mix(in oklab, var(--info) 45%, var(--destructive));
+  --amr-mine-row: color-mix(in oklab, var(--info) 7%, transparent);
+  --amr-mine-hl: color-mix(in oklab, var(--info) 22%, transparent);
+  --amr-merged-row: color-mix(in oklab, var(--success) 8%, transparent);
+  --amr-merged-hl: color-mix(in oklab, var(--success) 26%, transparent);
+  --amr-theirs-row: color-mix(in oklab, var(--amr-theirs) 7%, transparent);
+  --amr-theirs-hl: color-mix(in oklab, var(--amr-theirs) 22%, transparent);
   --amr-attn: var(--warning);
   --amr-attn-row: color-mix(in oklab, var(--warning) 11%, transparent);
-  --amr-attn-hl: color-mix(in oklab, var(--warning) 30%, transparent);
   --amr-attn-soft: color-mix(in oklab, var(--warning) 5%, transparent);
   --amr-attn-sub-bar: color-mix(in oklab, var(--warning) 45%, transparent);
   --amr-key: light-dark(#6f42c1, #c9a8ff);
@@ -45,7 +47,7 @@
 
 .amr-row,
 .amr-colhead,
-.amr-subhead {
+.amr-chead {
   display: grid;
   grid-template-columns: 22px repeat(var(--amr-n, 2), minmax(0, 1fr));
 }
@@ -128,25 +130,25 @@
   background: var(--hover-fill, color-mix(in oklab, var(--muted) 60%, transparent));
 }
 
-.amr-c.is-del {
-  background: var(--amr-del-row);
+.amr-c.is-mine {
+  background: var(--amr-mine-row);
 }
-.amr-c.is-add {
-  background: var(--amr-add-row);
+.amr-c.is-merged {
+  background: var(--amr-merged-row);
 }
-.amr-c.is-info {
-  background: var(--amr-info-row);
+.amr-c.is-theirs {
+  background: var(--amr-theirs-row);
 }
-.amr-hl-del {
-  background: var(--amr-del-hl);
+.amr-hl-mine {
+  background: var(--amr-mine-hl);
   border-radius: 2px;
 }
-.amr-hl-add {
-  background: var(--amr-add-hl);
+.amr-hl-merged {
+  background: var(--amr-merged-hl);
   border-radius: 2px;
 }
-.amr-hl-info {
-  background: var(--amr-info-hl);
+.amr-hl-theirs {
+  background: var(--amr-theirs-hl);
   border-radius: 2px;
 }
 .amr-k {
@@ -175,10 +177,11 @@
   margin-right: 4px;
 }
 
-/* The two attention states: an amber bar down the gutter, the row tinted. */
+/* A dropped value: an amber bar down the gutter, the row tinted. */
 .amr-row.is-attn > .amr-g::before,
-.amr-row.is-sub > .amr-g::before,
-.amr-subhead::before {
+.amr-row.is-conf > .amr-g::before,
+.amr-chead-t::before,
+.amr-chead::before {
   content: "";
   position: absolute;
   left: 0;
@@ -187,65 +190,57 @@
   width: 3px;
   background: var(--amr-attn);
 }
-.amr-row.is-attn > .amr-c:not(.is-add):not(.is-info):not(.is-note):not(.is-absent),
-.amr-row.is-attn > .amr-c.is-del {
+.amr-row.is-attn > .amr-c:not(.is-mine):not(.is-merged):not(.is-theirs):not(.is-note):not(.is-absent) {
   background: var(--amr-attn-row);
 }
-.amr-row.is-attn .amr-hl-del {
-  background: var(--amr-attn-hl);
-}
-.amr-row.is-sub > .amr-g::before,
-.amr-subhead::before {
-  background: var(--amr-attn-sub-bar);
-}
-.amr-row.is-sub > .amr-c:not(.is-del):not(.is-add):not(.is-absent):not(.is-gap) {
-  background: var(--amr-attn-soft);
-}
-.amr-row.is-subend {
-  border-bottom: 1px dashed var(--amr-attn-sub-bar);
-}
 
-.amr-subhead {
-  position: relative;
-  font-size: calc(12px * var(--font-scale, 1));
-  color: var(--amr-attn);
-  background: var(--amr-attn-soft);
+/*
+ * A conflict: its head (what it is, where it stands; a pick under each
+ * column), then the value's own rows with the amber bar, ended by a rule.
+ */
+.amr-row.is-confend {
+  border-bottom: 1px solid var(--amr-attn-sub-bar);
 }
-.amr-subhead > div {
-  padding: 4px 12px 2px calc(10px + var(--amr-d, 0) * 16px);
-  border-left: 1px solid var(--amr-line-soft);
+.amr-chead-t {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: baseline;
+  padding: 8px 12px 2px 34px;
+  background: var(--amr-attn-soft);
+  border-top: 1px solid var(--amr-attn-sub-bar);
+  font-size: calc(13px * var(--font-scale, 1));
 }
-.amr-subhead > div:first-child {
-  padding: 0;
-  border-left: 0;
+.amr-why {
+  color: var(--muted-foreground);
 }
-
-/* "Use update's" / "Keep mine": a small amber outline button. */
-.amr-act,
-.amr-inline-act {
-  height: 20px;
-  padding: 0 8px;
-  border: 1px solid var(--amr-attn-sub-bar);
-  background: var(--card);
-  color: var(--amr-attn);
-  border-radius: 6px;
-  font-family: var(--font-sans, system-ui, sans-serif);
-  font-size: calc(12px * var(--font-scale, 1));
-  line-height: 18px;
-}
-.amr-act {
+.amr-state {
   margin-left: auto;
-}
-.amr-inline-act {
-  float: right;
-}
-.amr-act:hover,
-.amr-inline-act:hover {
-  background: var(--amr-attn-row);
+  font-size: calc(12px * var(--font-scale, 1));
   color: var(--amr-attn);
+}
+.amr-state.is-chosen {
+  color: var(--success);
+}
+.amr-chead {
+  position: relative;
+  padding-bottom: 6px;
+  background: var(--amr-attn-soft);
+}
+.amr-chead > div {
+  padding: 4px 12px 0;
+  min-height: 26px;
+}
+.amr-inuse {
+  font-size: calc(12.5px * var(--font-scale, 1));
+  line-height: 24px;
+  color: var(--success);
+}
+.amr-clash {
+  font-size: calc(12px * var(--font-scale, 1));
+  line-height: 24px;
+  color: var(--amr-faint);
 }
 
 .amr-empty {

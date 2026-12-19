@@ -6,7 +6,11 @@ import {
 } from "@plugins/infra/plugins/endpoints/web";
 import type { FieldsRecord } from "@plugins/fields/core";
 import { recordMerges, type MergePath } from "@plugins/config_v2/core";
-import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import {
+  Button,
+  cn,
+  ControlSizeProvider,
+} from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
@@ -20,19 +24,19 @@ import {
 } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 import { useToast } from "@plugins/shell/plugins/notifications/web";
 import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+import type { PickSide } from "@plugins/config_v2/core";
 import {
   acknowledgeAutoMerge,
-  PAIR_COLUMNS,
   placementSummary,
   prepareReviewDiff,
   resolveAutoMergeField,
+  reviewColumns,
   reviewDiffRows,
-  THREE_COLUMNS,
   undoAutoMerge,
-  UPDATE_COLUMNS,
   type AutoMergeStateView,
-  type ReviewAttention,
   type ReviewCell,
+  type ReviewColumn,
+  type ReviewConflict,
   type ReviewRow,
 } from "../../core";
 import { useAnnounceRefused } from "./undo-refused";
@@ -42,53 +46,52 @@ import "./auto-merge-review.css";
 const amrColumnsVar = defineScriptVar({
   name: "--amr-n",
   reach: "subtree",
-  why: "the grid's rows (.amr-row, .amr-colhead, .amr-subhead) lay out their columns from it",
+  why: "the grid's rows (.amr-row, .amr-colhead, .amr-chead) lay out their columns from it",
 });
 
 /** A row's nesting depth: the indent of its cells. */
 const amrDepthVar = defineScriptVar({
   name: "--amr-d",
   reach: "subtree",
-  why: "a sub-heading's cells (.amr-subhead > div) indent from the depth written on the sub-heading",
+  why: "a row's cells (.amr-c) indent from the depth written on them",
 });
 
-// Two columns are your file (before and after the merge), two are the
-// shipped defaults (before and after the update): say which in each name.
+// A standard three-way merge: yours, what the merge wrote, the update's —
+// and, on demand, the common origin they are each highlighted against.
 const COLUMN_LABELS = {
-  y: "Yours, as last reviewed",
-  r: "Yours, after the merge",
-  b: "Default, before the update",
-  t: "Default, after the update",
+  b: "Common origin",
+  y: "Yours",
+  r: "Merged — what you use now",
+  t: "The update's",
 } as const;
 
-type BothAttention = Extract<ReviewAttention, { kind: "both" }>;
-
-/**
- * What the diff shows beside your file before and after: nothing more, the
- * update's new default (diffed against the result), or the update itself
- * (its old default against its new one).
- */
-type Extra = "none" | "new-default" | "update";
-const EXTRA_COLUMNS = {
-  none: PAIR_COLUMNS,
-  "new-default": THREE_COLUMNS,
-  update: UPDATE_COLUMNS,
-} as const;
+/** A pick's side (or `keep`, confirming the merge's pick) as the resolve endpoint's choice. */
+type PickChoice = PickSide | "keep";
+const CHOICE = {
+  yours: "mine",
+  theirs: "new-default",
+  both: "both",
+  keep: "keep",
+} as const satisfies Record<PickChoice, string>;
+const SIDE_NAMES = {
+  yours: "yours",
+  theirs: "the update's",
+  both: "both",
+} as const satisfies Record<PickSide, string>;
 
 const EDITED_SINCE =
   "You changed this field since the merge; a review choice would discard that change.";
 
 /**
  * The developer's review of one config's automatic merge, above its fields in
- * Settings → Config (proto-1795548350-4fn5k4): when it merged and what needs
- * a look, Undo merge and Looks good, then a JSON-aware side-by-side diff of
- * the user's file before the update against the file after the merge
- * (`prepareReviewDiff` / `reviewDiffRows`, core). Every object and list
- * folds; unchanged ones start folded. A value both sides changed carries the
- * update's own change under it with Use update's / Keep mine; a value the
- * update dropped says why. Optionally a third column, the update's new
- * default, or two, the update's own change (old default → new default) —
- * which is how a merge that left your file as it was explains itself.
+ * Settings → Config (proto-1797676173-tc3fpv): when it merged and what needs
+ * a look, Undo merge and Looks good, then a JSON-aware three-way merge —
+ * Yours | Merged | The update's, each highlighted against the common origin,
+ * which Show common origin adds as a column (`prepareReviewDiff` /
+ * `reviewDiffRows`, core). Every object and list folds; unchanged ones start
+ * folded. A conflict (a provisional pick) is its value's own rows under a
+ * head saying what it is and which side is in use, with a pick under each
+ * column; a value the update dropped says why.
  *
  * Shown for a current merge and one the user edited since (whose edited
  * fields refuse a choice); nothing once undone or superseded.
@@ -117,7 +120,7 @@ export function AutoMergeReview({
   const resolve = useEndpointMutation(resolveAutoMergeField, {
     meta: { suppressError: true },
   });
-  const [extra, setExtra] = useState<Extra>("none");
+  const [showOrigin, setShowOrigin] = useState(false);
   const [mode, setMode] = useState<"auto" | "all" | "none">("auto");
   const [opened, setOpened] = useState<Record<string, boolean>>({});
 
@@ -125,10 +128,7 @@ export function AutoMergeReview({
     () => prepareReviewDiff(record, fields),
     [record, fields],
   );
-  const cols = EXTRA_COLUMNS[extra];
-  // With the new default shown, the attention row carries its choice on it.
-  const choiceColumn =
-    cols.length > 2 ? cols.findIndex((c) => c.side === "t") : -1;
+  const cols = reviewColumns(showOrigin);
   const rows = useMemo(
     () =>
       reviewDiffRows(
@@ -155,15 +155,18 @@ export function AutoMergeReview({
   const toggle = (id: string, open: boolean) =>
     setOpened((o) => ({ ...o, [id]: open }));
 
-  const choose = (attn: BothAttention): Promise<void> => {
-    const path: MergePath = attn.path;
+  const choose = (
+    conflict: ReviewConflict,
+    side: PickChoice,
+  ): Promise<void> => {
+    const path: MergePath = conflict.path;
     return resolve
       .mutateAsync({
         body: {
           ...target,
           recordId: record.id,
           path: [...path],
-          choice: attn.adopted ? "mine" : "new-default",
+          choice: CHOICE[side],
         },
       })
       .then(
@@ -180,28 +183,16 @@ export function AutoMergeReview({
         },
       );
   };
-  const choiceButton = (attn: BothAttention, className: string) => {
-    const edited = editedFields.includes(attn.path[0]!);
-    return (
-      <Button
-        variant="ghost"
-        className={className}
-        disabled={edited}
-        tooltip={edited ? EDITED_SINCE : undefined}
-        onClick={() => choose(attn)}
-      >
-        {attn.adopted ? "Keep mine" : "Use update's"}
-      </Button>
-    );
-  };
+  // A field changed since the merge refuses a choice: it would discard that change.
+  const editedSince = (conflict: ReviewConflict) =>
+    editedFields.includes(conflict.path[0]!);
 
   const reviewed = record.acknowledgedAt !== undefined;
-  const { both, adopted, dropped } = prepared.counts;
-  const kept = both - adopted;
+  const { open, chosen, dropped } = prepared.counts;
   const attnLine = [
-    kept > 0 &&
-      `${kept} ${kept === 1 ? "value" : "values"} you both changed — yours kept`,
-    adopted > 0 && `${adopted} took the update's`,
+    open > 0 &&
+      `${open} ${open === 1 ? "place" : "places"} you and the update both changed — pick a version`,
+    chosen > 0 && `${chosen} picked`,
     dropped > 0 && `${dropped} of yours dropped`,
   ]
     .filter(Boolean)
@@ -292,18 +283,9 @@ export function AutoMergeReview({
         <button
           type="button"
           className="amr-tool"
-          onClick={() =>
-            setExtra((v) => (v === "new-default" ? "none" : "new-default"))
-          }
+          onClick={() => setShowOrigin((v) => !v)}
         >
-          {extra === "new-default" ? "Hide new default" : "Show new default"}
-        </button>
-        <button
-          type="button"
-          className="amr-tool"
-          onClick={() => setExtra((v) => (v === "update" ? "none" : "update"))}
-        >
-          {extra === "update" ? "Hide the update" : "Show the update"}
+          {showOrigin ? "Hide common origin" : "Show common origin"}
         </button>
         <button
           type="button"
@@ -332,21 +314,30 @@ export function AutoMergeReview({
                 compare the shown columns): a new set of rows, not a fold,
                 so it starts a fold of its own. */}
             <RowFoldColumn
-              key={extra}
+              key={String(showOrigin)}
               items={rows}
               getKey={rowKey}
               openKeys={openKeys}
               gap="none"
             >
-              {(r, { disclosure }) => (
-                <DiffRow
-                  row={r}
-                  trigger={disclosure(r.key)}
-                  choiceColumn={choiceColumn}
-                  toggle={toggle}
-                  choice={choiceButton}
-                />
-              )}
+              {(r, { disclosure }) =>
+                r.kind === "conflict" ? (
+                  <ConflictHead
+                    label={r.label}
+                    conflict={r.conflict}
+                    cols={cols}
+                    depth={r.depth}
+                    edited={editedSince(r.conflict)}
+                    choose={choose}
+                  />
+                ) : (
+                  <DiffRow
+                    row={r}
+                    trigger={disclosure(r.key)}
+                    toggle={toggle}
+                  />
+                )
+              }
             </RowFoldColumn>
           </div>
         </Scroll>
@@ -370,45 +361,131 @@ const Chevron = () => (
   </svg>
 );
 
+/** What a conflict is, by its cause. */
+function conflictWhy(conflict: ReviewConflict): string {
+  switch (conflict.cause) {
+    case "delete-modify":
+      return "you changed it, the update removed it";
+    case "order":
+      return "you and the update both reordered it";
+    case "both-changed":
+    case "unkeyed-list":
+      return "you and the update both changed it";
+  }
+}
+
+/**
+ * The head of a conflict: what it is and where it stands, then under each
+ * column that column's pick — the column in use reads "In use".
+ */
+function ConflictHead({
+  label,
+  conflict,
+  cols,
+  depth,
+  edited,
+  choose,
+}: {
+  label: string;
+  conflict: ReviewConflict;
+  cols: readonly ReviewColumn[];
+  depth: number;
+  edited: boolean;
+  choose: (conflict: ReviewConflict, side: PickChoice) => Promise<void>;
+}) {
+  const removed = conflict.cause === "delete-modify";
+  const { inUse, chosen } = conflict;
+  const pick = (side: PickSide, text: string) =>
+    inUse === side ? (
+      chosen ? (
+        <span className="amr-inuse">✓ In use</span>
+      ) : (
+        // The merge's pick, provisional: confirming it keeps it as it is.
+        <Button
+          variant="ghost"
+          className="amr-inuse"
+          disabled={edited}
+          tooltip={edited ? EDITED_SINCE : "Keep the merge's pick"}
+          onClick={() => choose(conflict, "keep")}
+        >
+          ✓ In use (for now)
+        </Button>
+      )
+    ) : (
+      <Button
+        variant="outline"
+        disabled={edited}
+        tooltip={edited ? EDITED_SINCE : undefined}
+        onClick={() => choose(conflict, side)}
+      >
+        {text}
+      </Button>
+    );
+  const cell = (col: ReviewColumn): ReactNode => {
+    switch (col.side) {
+      case "y":
+        return pick("yours", removed ? "Keep it" : "Use mine");
+      case "t":
+        return pick("theirs", removed ? "Remove it" : "Use the update's");
+      case "r":
+        return conflict.canBoth ? (
+          pick("both", "Use both")
+        ) : (
+          <span className="amr-clash">
+            {removed
+              ? "Kept or removed — not both"
+              : "Same value changed — not both"}
+          </span>
+        );
+      case "b":
+        return null;
+    }
+  };
+  return (
+    <div className="amr-conflict" style={amrDepthVar.style(depth)}>
+      <div className="amr-chead-t">
+        <Text variant="label" strong>
+          {label}
+        </Text>
+        <span className="amr-why">{conflictWhy(conflict)}</span>
+        <span className={cn("amr-state", chosen && "is-chosen")}>
+          {chosen
+            ? `Using ${SIDE_NAMES[inUse]}`
+            : `Using ${SIDE_NAMES[inUse]} for now — pick one`}
+        </span>
+      </div>
+      <ControlSizeProvider size="xs">
+        <div className="amr-chead">
+          <div />
+          {cols.map((col) => (
+            <div key={col.side}>{cell(col)}</div>
+          ))}
+        </div>
+      </ControlSizeProvider>
+    </div>
+  );
+}
+
 function DiffRow({
   row,
   trigger,
-  choiceColumn,
   toggle,
-  choice,
 }: {
-  row: ReviewRow;
+  row: Extract<ReviewRow, { kind: "line" }>;
   /** The fold's trigger for this row (read only when the row folds). */
   trigger: RowFoldTriggerProps;
-  /** The column holding the update's new default, -1 when none is shown. */
-  choiceColumn: number;
   toggle: (id: string, open: boolean) => void;
-  choice: (attn: BothAttention, className: string) => ReactNode;
 }) {
   const depth = amrDepthVar.style(row.depth);
-  if (row.kind === "subhead")
-    return (
-      <div className="amr-subhead" style={depth}>
-        <div />
-        <div>Default, before the update</div>
-        <div>
-          The update changed it too
-          {choice(row.attn, "amr-act")}
-        </div>
-      </div>
-    );
-  // The new default shown: the attention row carries its own choice, on the update's cell.
-  const inline =
-    choiceColumn >= 0 && row.attn?.kind === "both" ? row.attn : undefined;
   const t = row.toggle;
   return (
     <div
       className={cn(
         "amr-row",
         row.text && "is-text",
-        row.attn && "is-attn",
-        row.sub && "is-sub",
-        row.subEnd && "is-subend",
+        row.dropped && "is-attn",
+        row.conflictRow && "is-conf",
+        row.conflictEnd && "is-confend",
       )}
     >
       <div
@@ -421,17 +498,7 @@ function DiffRow({
         {t && <Chevron />}
       </div>
       {row.cells.map((c, ci) => (
-        <Cell
-          key={ci}
-          cell={c}
-          style={depth}
-          label={row.label}
-          action={
-            inline && ci === choiceColumn
-              ? choice(inline, "amr-inline-act")
-              : null
-          }
-        />
+        <Cell key={ci} cell={c} style={depth} label={row.label} />
       ))}
     </div>
   );
@@ -441,12 +508,10 @@ function Cell({
   cell,
   style,
   label,
-  action,
 }: {
   cell: ReviewCell;
   style: React.CSSProperties;
   label: string | undefined;
-  action: ReactNode;
 }) {
   if (cell.kind === "absent")
     return <div className="amr-c is-absent" style={style} />;
@@ -460,7 +525,6 @@ function Cell({
     );
   return (
     <div className={cn("amr-c", cell.tint && `is-${cell.tint}`)} style={style}>
-      {action}
       {cell.moved && (
         <span
           className="amr-moved"

@@ -4,7 +4,10 @@ import { isListFieldDef } from "@plugins/fields/plugins/list/plugins/config/core
 import { isObjectFieldDef } from "@plugins/fields/plugins/object/plugins/config/core";
 import {
   pairRows,
+  pickChosen,
   pickInUse,
+  type PickCause,
+  type PickSide,
   valueAtMergePath,
   withValueAtMergePath,
   withoutSeededIds,
@@ -14,8 +17,10 @@ import {
 } from "@plugins/config_v2/core";
 
 /**
- * The developer review of one automatic merge as a JSON-aware side-by-side
- * diff (proto-1795548350-4fn5k4): rows line up by JSON node, never by text —
+ * The developer review of one automatic merge as a JSON-aware three-way
+ * merge (proto-1797676173-tc3fpv): Yours | Merged | The update's, each the
+ * value itself and each highlighted against the common origin (which the
+ * review may add as a column on the left). Rows line up by JSON node, never by text —
  * object keys, and list rows paired exactly as the merge engine pairs them
  * (`pairRows`: by the key every side's version of a row carries). A row only
  * moved shows once, marked moved; a field the update renamed
@@ -33,8 +38,11 @@ import {
 export type ReviewSide = "b" | "y" | "t" | "r";
 const SIDES: readonly ReviewSide[] = ["b", "y", "t", "r"];
 
-/** How a column colours what it holds that the column it is diffed against lacks. */
-export type ReviewRole = "del" | "add" | "info";
+/**
+ * How a column colours what it holds that the common origin lacks: yours,
+ * the merge's result, the update's. The origin column marks nothing.
+ */
+export type ReviewRole = "mine" | "merged" | "theirs" | "origin";
 
 /** One column: the side it shows, the side it is diffed against, its role. */
 export interface ReviewColumn {
@@ -44,38 +52,49 @@ export interface ReviewColumn {
 }
 
 /**
- * Yours before the update ↔ after the merge: every difference is what the
- * merge did to the user's file. The three-column pairing adds the update's
- * new default, diffed against the result (what of the update did not land).
+ * The standard three-way merge: yours, the merge's result (what you use
+ * now) and the update's new default, each against the common origin — so
+ * each side's own edit shows in its colour, and an edit on both is the
+ * conflict.
  */
-export const PAIR_COLUMNS: readonly ReviewColumn[] = [
-  { side: "y", vs: "r", role: "del" },
-  { side: "r", vs: "y", role: "add" },
+export const MERGE_COLUMNS: readonly ReviewColumn[] = [
+  { side: "y", vs: "b", role: "mine" },
+  { side: "r", vs: "b", role: "merged" },
+  { side: "t", vs: "b", role: "theirs" },
 ];
-export const THREE_COLUMNS: readonly ReviewColumn[] = [
-  ...PAIR_COLUMNS,
-  { side: "t", vs: "r", role: "info" },
-];
-/**
- * The pair, then the update's own change: its old default against its new
- * one, so a merge that left your file as it was (the update made the same
- * change you had) still shows what the update did.
- */
-export const UPDATE_COLUMNS: readonly ReviewColumn[] = [
-  ...PAIR_COLUMNS,
-  { side: "b", vs: "t", role: "del" },
-  { side: "t", vs: "b", role: "add" },
-];
+/** The common origin (the old default) as a column on the left. */
+export const ORIGIN_COLUMN: ReviewColumn = {
+  side: "b",
+  vs: "b",
+  role: "origin",
+};
+
+/** The review's columns, with or without the common origin. */
+export function reviewColumns(showOrigin: boolean): readonly ReviewColumn[] {
+  return showOrigin ? [ORIGIN_COLUMN, ...MERGE_COLUMNS] : MERGE_COLUMNS;
+}
 
 /**
- * One of the two attention states: a value the merge picked provisionally
- * (`both`: both sides changed it, or the update removed what the user
- * changed — `adopted` while the update's side, or both combined, is in use:
- * `pickInUse`), or the update dropped a value of the user's that the
- * config no longer has (`dropped`, with its reason).
+ * A value the merge could not decide and picked provisionally (a `picked`
+ * decision): what it is, which side is in force now (`pickInUse`), whether
+ * a review chose it (`chosen` — else the merge's pick stands "for now"), and
+ * whether both changes combine (`canBoth`: the decision has a `both` value).
+ */
+export interface ReviewConflict {
+  path: MergePath;
+  cause: PickCause;
+  inUse: PickSide;
+  chosen: boolean;
+  canBoth: boolean;
+}
+
+/**
+ * One of the two attention states: a conflict (a provisional pick), or the
+ * update dropped a value of the user's that the config no longer has
+ * (`dropped`, with its reason).
  */
 export type ReviewAttention =
-  | { kind: "both"; path: MergePath; adopted: boolean }
+  | ({ kind: "conflict" } & ReviewConflict)
   | { kind: "dropped"; reason: string | undefined };
 
 export interface ReviewNode {
@@ -101,18 +120,17 @@ export interface ReviewNode {
 export interface PreparedReview {
   tree: ReviewNode;
   /**
-   * How many values both sides changed (of them, how many a review took the
-   * update's for), and how many of the user's were dropped.
+   * How many conflicts are still on the merge's provisional pick (`open`),
+   * how many a review chose (`chosen`), and how many of the user's values
+   * were dropped.
    */
-  counts: { both: number; adopted: number; dropped: number };
+  counts: { open: number; chosen: number; dropped: number };
 }
 
 type Doc = Record<string, unknown>;
 const isObj = (v: unknown): v is Doc =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const pid = (path: readonly string[]): string => path.join("\u0001");
-/** Suffix of a node's id inside a sub-diff (the update's own change). */
-const SUB = "\u0002sub";
 
 /** One field's children fields: an object's sub-fields, a list's item fields. */
 function childFields(def: FieldDef | undefined): FieldsRecord | undefined {
@@ -164,9 +182,8 @@ export function prepareReviewDiff(
       attn.set(pid(d.path), { kind: "dropped", reason: d.reason });
     } else {
       attn.set(pid(d.path), {
-        kind: "both",
-        path: d.path,
-        adopted: pickInUse(record, d) !== "yours",
+        kind: "conflict",
+        ...reviewConflict(record, d),
       });
     }
   }
@@ -178,10 +195,24 @@ export function prepareReviewDiff(
   return {
     tree,
     counts: {
-      both: marks.filter((a) => a.kind === "both").length,
-      adopted: marks.filter((a) => a.kind === "both" && a.adopted).length,
+      open: marks.filter((a) => a.kind === "conflict" && !a.chosen).length,
+      chosen: marks.filter((a) => a.kind === "conflict" && a.chosen).length,
       dropped: marks.filter((a) => a.kind === "dropped").length,
     },
+  };
+}
+
+/** A pick as the review shows it (`pickInUse`, `pickChosen`: core). */
+function reviewConflict(
+  record: ConfigMergeRecord,
+  d: Extract<ConfigMergeRecord["decisions"][number], { kind: "picked" }>,
+): ReviewConflict {
+  return {
+    path: d.path,
+    cause: d.cause,
+    inUse: pickInUse(record, d),
+    chosen: pickChosen(record, d),
+    canBoth: d.both !== undefined,
   };
 }
 
@@ -375,7 +406,8 @@ function likeness(a: string, b: string): number {
 /**
  * Pair `other` lines with `anchor` lines, in order, maximizing likeness
  * (pairs below 0.4 are not pairs): `match[i]` is anchor line i's partner,
- * `before[i]` the unpaired lines that come before it (`before[n]`: at the end).
+ * `before[i]` the unpaired lines that come before it (`before[n]`: at the end)
+ * — and after any unpaired anchor line before it.
  */
 function pairLines(anchor: string[], other: string[]) {
   const n = anchor.length;
@@ -405,12 +437,55 @@ function pairLines(anchor: string[], other: string[]) {
       match[i] = other[j];
       i++;
       j++;
-    } else if (j < m && (i === n || dp[i]![j] === dp[i]![j + 1])) {
+    } else if (i < n && (j === m || dp[i]![j] === dp[i + 1]![j])) {
+      // An anchor line left unpaired goes first, so every column puts its
+      // own extra lines in the same gap (after it) and they pair there.
+      i++;
+    } else {
       before[i]!.push(other[j]!);
       j++;
-    } else i++;
+    }
   }
   return { match, before };
+}
+
+/**
+ * Lines several columns hold in one gap of the anchor, as rows: each column's
+ * lines paired with the rows so far by likeness (`pairLines`), the columns
+ * taken in `order` (the origin first, so each side pairs with the line it
+ * changed), the rest inserted where they fall. A row is keyed for pairing by
+ * the line of the first column in `order` that has one.
+ */
+function alignGap(
+  gaps: readonly string[][],
+  order: readonly number[],
+): (string | undefined)[][] {
+  let rows: (string | undefined)[][] = [];
+  for (const ci of order) {
+    const gap = gaps[ci]!;
+    if (gap.length === 0) continue;
+    const keys = rows.map((r) =>
+      order.map((o) => r[o]).find((l) => l !== undefined)!,
+    );
+    const { match, before } = pairLines(keys, gap);
+    const only = (line: string) => {
+      const row = new Array<string | undefined>(gaps.length).fill(undefined);
+      row[ci] = line;
+      return row;
+    };
+    const next: (string | undefined)[][] = [];
+    rows.forEach((row, k) => {
+      next.push(...before[k]!.map(only));
+      next.push(
+        match[k] === undefined
+          ? row
+          : row.map((l, cj) => (cj === ci ? match[k] : l)),
+      );
+    });
+    next.push(...before[rows.length]!.map(only));
+    rows = next;
+  }
+  return rows;
 }
 
 // ---- rows ------------------------------------------------------------------
@@ -443,20 +518,25 @@ export type ReviewRow =
       toggle?: { id: string; open: boolean };
       /** The descriptor's label of the field the row starts. */
       label?: string;
-      /** The attention state the row carries (not on a sub-diff's rows). */
-      attn?: ReviewAttention;
+      /** A dropped value's row: the update dropped it, the note says why. */
+      dropped?: boolean;
       /** A line of a multi-line string. */
       text?: boolean;
-      /** A row of the update's own change under a value both sides changed. */
-      sub?: boolean;
-      subEnd?: boolean;
+      /** A row of a conflict's value, under its head; the last one ends it. */
+      conflictRow?: boolean;
+      conflictEnd?: boolean;
     }
   | {
-      /** Heads the update's own change (old default → new default) under a kept value. */
-      kind: "subhead";
+      /**
+       * Heads a conflict: what it is (`label`, the cause) and where it
+       * stands; under each column, that column's pick. The conflict's value
+       * is the rows right below, drawn like any other.
+       */
+      kind: "conflict";
       key: string;
       depth: number;
-      attn: Extract<ReviewAttention, { kind: "both" }>;
+      label: string;
+      conflict: ReviewConflict;
     };
 
 /**
@@ -479,20 +559,22 @@ const ck = (v: unknown) => (v === undefined ? "∅" : JSON.stringify(canon(v)));
 const eq = (a: unknown, b: unknown) => ck(a) === ck(b);
 const fmt = (v: unknown) => JSON.stringify(v);
 
-const differs = (node: ReviewNode, sides: ReviewSide[]) =>
-  sides.some((s) => !eq(node.vals[s], node.vals[sides[0]!]));
+/**
+ * Whether a node differs between the columns or from what they are
+ * highlighted against (the origin): a change both sides made alike is a
+ * change, though the three columns agree.
+ */
+const differs = (node: ReviewNode, cols: readonly ReviewColumn[]) => {
+  const sides = [...new Set(cols.flatMap((c) => [c.side, c.vs]))];
+  return sides.some((s) => !eq(node.vals[s], node.vals[sides[0]!]));
+};
 
-/** Whether a node starts open: it changed between the columns, or holds an attention state. */
+/** Whether a node starts open: it changed, or holds an attention state. */
 export function startsOpen(
   node: ReviewNode,
   cols: readonly ReviewColumn[],
 ): boolean {
-  return (
-    differs(
-      node,
-      cols.map((c) => c.side),
-    ) || node.hasAttn
-  );
+  return differs(node, cols) || node.hasAttn;
 }
 
 function preview(v: unknown): string {
@@ -542,9 +624,8 @@ function movedKeys(
 /**
  * The rows of the diff, every node drawn (no "N unchanged" placeholder): a
  * folded node is one row with a preview, an open one its key row, its
- * children and its closing bracket. Under a value both sides changed, in
- * the two-column pairing, the update's own change follows as a sub-diff
- * (old default → new default).
+ * children and its closing bracket. A conflict is its value's own rows under
+ * a conflict head — never a second copy of the value.
  */
 export function reviewDiffRows(
   prepared: PreparedReview,
@@ -553,8 +634,31 @@ export function reviewDiffRows(
 ): ReviewRow[] {
   const out: ReviewRow[] = [];
   for (const child of prepared.tree.children)
-    emit(child, cols, open, 0, out, false, false);
+    emit(child, cols, open, 0, out, false);
   return out;
+}
+
+/** What a conflict is about, in words: a row's label, the field's, else its path. */
+function conflictLabel(node: ReviewNode): string {
+  for (const s of ["y", "r", "t", "b"] as const) {
+    const v = node.vals[s];
+    if (!isObj(v)) continue;
+    // A row names itself by its label, or its name (a saved view).
+    const name =
+      typeof v.label === "string"
+        ? v.label
+        : typeof v.name === "string"
+          ? v.name
+          : undefined;
+    if (name !== undefined)
+      return typeof v.type === "string" ? `${name} ${v.type}` : name;
+  }
+  if (node.label !== undefined) return node.label;
+  // A row by its key (`[id:needs]` → needs).
+  const names = node.path.map(
+    (p) => /^\[(?:[a-z]+:)?(.*)\]$/.exec(p)?.[1] ?? p,
+  );
+  return names.length > 0 ? names.join(" › ") : "value";
 }
 
 function keySegs(
@@ -586,18 +690,50 @@ function emit(
   depth: number,
   out: ReviewRow[],
   inList: boolean,
-  sub: boolean,
+): void {
+  const attn = node.attn;
+  // A conflict: its head, then the value's own rows, marked as its rows.
+  if (attn?.kind === "conflict") {
+    out.push({
+      kind: "conflict",
+      key: `${node.id}\u0003x`,
+      depth,
+      label: conflictLabel(node),
+      conflict: attn,
+    });
+    const from = out.length;
+    emitNode(node, cols, open, depth, out, inList);
+    // A conflict nested inside (a row pick in a reordered list) ends with
+    // this one: only the outer conflict's last row draws the end rule.
+    for (let k = from; k < out.length; k++) {
+      const row = out[k]!;
+      if (row.kind !== "line") continue;
+      row.conflictRow = true;
+      delete row.conflictEnd;
+    }
+    const last = out.at(-1);
+    if (last?.kind === "line") last.conflictEnd = true;
+    return;
+  }
+  emitNode(node, cols, open, depth, out, inList);
+}
+
+function emitNode(
+  node: ReviewNode,
+  cols: readonly ReviewColumn[],
+  open: ReviewOpen,
+  depth: number,
+  out: ReviewRow[],
+  inList: boolean,
 ): void {
   const val = (s: ReviewSide) => node.vals[s];
-  const attn = sub ? undefined : node.attn;
-  // A sub-diff draws the same nodes again: its folds and keys are its own.
-  const fid = node.id + (sub ? SUB : "");
+  const attn = node.attn;
+  const fid = node.id;
   const base: Omit<LineRow, "cells"> = {
     kind: "line",
     key: `${fid}\u0003h`,
     depth,
-    ...(attn ? { attn } : {}),
-    ...(sub ? { sub } : {}),
+    ...(attn?.kind === "dropped" ? { dropped: true } : {}),
     ...(node.label !== undefined && !inList ? { label: node.label } : {}),
   };
   // The first row of a node: its key, then its value or its opening bracket.
@@ -620,6 +756,8 @@ function emit(
         return { kind: "absent" };
       }
       const segs = [...keySegs(node, col, inList), ...render(col, v)];
+      // The origin column is what the others are compared with: no marks.
+      if (col.side === col.vs) return { kind: "value", segs };
       const changed =
         segs.some((s) => s.hl) ||
         val(col.vs) === undefined ||
@@ -664,8 +802,9 @@ function emit(
           mv[col.side] = movedKeys(node, col.side, col.vs);
       for (const k of node.children) {
         const at = out.length;
-        emit(k, cols, open, depth + 1, out, node.kind === "list", sub);
-        const first = out[at];
+        emit(k, cols, open, depth + 1, out, node.kind === "list");
+        // A conflict's value row follows its head.
+        const first = out[at]?.kind === "conflict" ? out[at + 1] : out[at];
         if (node.kind === "list" && first?.kind === "line")
           first.cells.forEach((cell, i) => {
             const col = cols[i]!;
@@ -684,7 +823,6 @@ function emit(
         kind: "line",
         key: `${fid}\u0003c`,
         depth,
-        ...(sub ? { sub } : {}),
         cells: cols.map((col) =>
           val(col.side) === undefined
             ? { kind: "absent" }
@@ -694,18 +832,6 @@ function emit(
         ),
       });
     }
-  }
-  // Both sides changed it differently: what the update wanted, as its own
-  // old default → new default pair, right under the value that was kept.
-  if (attn?.kind === "both" && cols.length === 2 && !sub) {
-    out.push({ kind: "subhead", key: `${fid}\u0003s`, depth, attn });
-    const pair: ReviewColumn[] = [
-      { side: "b", vs: "t", role: "del" },
-      { side: "t", vs: "b", role: "add" },
-    ];
-    emit(node, pair, open, depth, out, inList, true);
-    const last = out.at(-1);
-    if (last?.kind === "line") last.subEnd = true;
   }
 }
 
@@ -722,13 +848,8 @@ function emitText(
     folded: boolean,
   ) => ReviewCell[],
 ): void {
-  const auto =
-    differs(
-      node,
-      cols.map((c) => c.side),
-    ) || node.attn !== undefined;
-  // A sub-diff's text opens with its parent: it has no row of its own to fold from.
-  const fid = node.id + (base.sub ? SUB : "");
+  const auto = differs(node, cols) || node.attn !== undefined;
+  const fid = node.id;
   const isOpen = open(fid, auto);
   if (!isOpen) {
     out.push({
@@ -758,13 +879,28 @@ function emitText(
     toggle: { id: fid, open: true },
     cells: head(() => [], false),
   });
-  const lines = cols.map((col) => {
+  // A side the columns are compared with but do not show (the origin, when
+  // hidden) is lined up too, so each line still has its pair: drawn columns
+  // first, these after, sliced off every row.
+  const lined: ReviewColumn[] = [
+    ...cols,
+    ...[...new Set(cols.map((c) => c.vs))]
+      .filter((s) => !cols.some((c) => c.side === s))
+      .map((s): ReviewColumn => ({ side: s, vs: s, role: "origin" })),
+  ];
+  const lines = lined.map((col) => {
     const v = node.vals[col.side];
     return typeof v === "string" ? v.split("\n") : null;
   });
+  // Lines align on the merge's; where it has no value (a row it removed),
+  // on the origin's, else on whichever side has one.
   const A = Math.max(
     0,
-    cols.findIndex((c) => c.role === "add"),
+    (["merged", "origin", "mine", "theirs"] as const)
+      .map((role) =>
+        lined.findIndex((c, ci) => c.role === role && lines[ci] !== null),
+      )
+      .find((i) => i >= 0) ?? 0,
   );
   const anchor = lines[A] ?? [];
   // Each column's hunks against the anchor column, in anchor coordinates.
@@ -813,14 +949,18 @@ function emitText(
     const ls = lines[ci];
     return ls ? ls.slice(maps[ci]!.before[a], maps[ci]!.after[z]) : null;
   };
-  const vsIndex = cols.map((col) => cols.findIndex((c) => c.side === col.vs));
+  // The origin first: each side's extra lines pair with the origin's.
+  const gapOrder = lined
+    .map((c, ci) => ({ ci, first: c.role === "origin" ? 0 : 1 }))
+    .sort((a, b) => a.first - b.first)
+    .map((o) => o.ci);
+  const vsIndex = lined.map((col) => lined.findIndex((c) => c.side === col.vs));
   let lineNo = 0;
   const lineBase = () => ({
     kind: "line" as const,
     key: `${fid}\u0003l${lineNo++}`,
     depth: depth + 1,
     text: true,
-    ...(base.sub ? { sub: true } : {}),
   });
   const shared = (from: number, to: number) => {
     for (let x = from; x < to; x++)
@@ -836,15 +976,20 @@ function emitText(
   let at = 0;
   for (const [s, e] of regions) {
     shared(at, s);
-    const parts = cols.map((_, ci) => textOf(ci, s, e));
+    const parts = lined.map((_, ci) => textOf(ci, s, e));
     const anchorPart = parts[A] ?? [];
     // Inside a region, lines pair by likeness (an inserted line never
     // shifts its neighbours out of line), anchored on the anchor column.
     const plan = parts.map((p, ci) =>
       ci === A || !p ? null : pairLines(anchorPart, p),
     );
+    // A line only a hidden side has is no row of its own: it only pairs.
+    const push = (lineAt: (ci: number) => string | undefined) => {
+      if (cols.some((_, ci) => parts[ci] && lineAt(ci) !== undefined))
+        out.push(rowOf(lineAt));
+    };
     const rowOf = (lineAt: (ci: number) => string | undefined): ReviewRow => {
-      const texts = cols.map((_, ci) => lineAt(ci));
+      const texts = lined.map((_, ci) => lineAt(ci));
       return {
         ...lineBase(),
         cells: cols.map((col, ci): ReviewCell => {
@@ -860,16 +1005,15 @@ function emitText(
       };
     };
     for (let i = 0; i <= anchorPart.length; i++) {
-      const n = Math.max(
-        0,
-        ...plan.map((pl) => (pl ? pl.before[i]!.length : 0)),
-      );
-      for (let k = 0; k < n; k++)
-        out.push(rowOf((ci) => plan[ci]?.before[i]![k]));
+      // The lines the anchor lacks, before its line i, paired across the
+      // other columns by likeness too (never by their place in the gap).
+      for (const row of alignGap(
+        plan.map((pl) => pl?.before[i] ?? []),
+        gapOrder,
+      ))
+        push((ci) => row[ci]);
       if (i < anchorPart.length)
-        out.push(
-          rowOf((ci) => (ci === A ? anchorPart[i] : plan[ci]?.match[i])),
-        );
+        push((ci) => (ci === A ? anchorPart[i] : plan[ci]?.match[i]));
     }
     at = e;
   }
