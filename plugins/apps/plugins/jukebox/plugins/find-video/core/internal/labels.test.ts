@@ -43,9 +43,9 @@ describe("matchLabels", () => {
     expect(isArtistChannel(c.terms)).toBe(false);
   });
 
-  test("a length far off the others", () => {
-    expect(matchLabels(byId.get("ccccccccccc")!.terms)).toContain(
-      "Different length",
-    );
+  test("a length far off the others is not labelled: the song's own length is not known", () => {
+    const c = byId.get("ccccccccccc")!;
+    expect(c.terms.some((t) => t.kind === "duration-outlier")).toBe(true);
+    expect(matchLabels(c.terms)).toEqual(["Same title"]);
   });
 });

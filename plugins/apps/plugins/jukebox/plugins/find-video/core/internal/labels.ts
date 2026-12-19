@@ -9,8 +9,11 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * What a person reads about a match, from the ranking's terms: "Same title"
  * (every word of the song's title, few others), "Artist's channel" / "Art
  * track", "Official audio" / "Official video", each version term the song's
- * own name lacks ("Live", "Cover", "Remix"…) and "Different length". The
- * order is the ranking's.
+ * own name lacks ("Live", "Cover", "Remix"…). The order is the ranking's.
+ *
+ * Not the ranking's length term: it is measured against the best matches'
+ * length, not the song's — which is not known once its video is gone — so
+ * "different length" would read as a comparison nobody made.
  */
 export function matchLabels(terms: readonly RankTerm[]): string[] {
   const extra = terms.find((t) => t.kind === "extra-words");
@@ -38,12 +41,10 @@ export function matchLabels(terms: readonly RankTerm[]): string[] {
       case "version":
         labels.push(capitalize(t.term));
         break;
-      case "duration-outlier":
-        labels.push("Different length");
-        break;
       case "human-synced":
         labels.push("Synced by a person");
         break;
+      case "duration-outlier":
       case "artist":
       case "extra-words":
       case "views":

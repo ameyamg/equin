@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SongQuery, VideoCandidate } from "./candidate";
-import { rankCandidates } from "./rank";
+import { rankCandidates, songDuration } from "./rank";
 
 let nextId = 0;
 function candidate(over: Partial<VideoCandidate>): VideoCandidate {
@@ -323,6 +323,97 @@ describe("duration", () => {
     expect(ranked.at(-1)?.durationSec).toBe(300);
     expect(ranked.at(-1)?.reasons).toContain("duration outlier");
     expect(ranked[0]?.reasons).not.toContain("duration outlier");
+  });
+
+  test("loops and an extended cut do not make the song's own takes the outliers", () => {
+    // Jinsang - affection: three ~2:00 takes, a 6:31 extended cut, two 1-hour loops.
+    // Their median (4:16) would flag every one of them.
+    const query = { artist: "Jinsang", title: "affection" };
+    const ranked = rankCandidates(
+      query,
+      [118, 118, 121, 3655, 3669, 391].map((d) =>
+        candidate({
+          title: "jinsang - affection",
+          channel: "x",
+          durationSec: d,
+        }),
+      ),
+    );
+    const outliers = ranked
+      .filter((c) => c.terms.some((t) => t.kind === "duration-outlier"))
+      .map((c) => c.durationSec)
+      .sort((x, y) => (x ?? 0) - (y ?? 0));
+    expect(outliers).toEqual([391, 3655, 3669]);
+    const term = ranked
+      .flatMap((c) => c.terms)
+      .find((t) => t.kind === "duration-outlier");
+    expect(term).toEqual(
+      expect.objectContaining({ usualSec: 118, longer: true }),
+    );
+  });
+
+  test("more mixes than takes: the best match's length still wins", () => {
+    // The search the user hit: the art track and a fan upload at ~2:00,
+    // four hour-long mixes and loops.
+    const query = { artist: "Jinsang", title: "affection" };
+    const ranked = rankCandidates(query, [
+      candidate({
+        title: "affection",
+        channel: "Jinsang - Topic",
+        durationSec: 118,
+      }),
+      candidate({
+        title: "Best Of Jinsang | Lo-Fi Hip-Hop Mix",
+        channel: "x",
+        durationSec: 2782,
+      }),
+      candidate({
+        title: "jinsang - solitude [full album]",
+        channel: "x",
+        durationSec: 2880,
+      }),
+      candidate({
+        title: "Jinsang - affection extended",
+        channel: "x",
+        durationSec: 3669,
+      }),
+      candidate({
+        title: "jinsang - affection. (1 Hour Loop)",
+        channel: "x",
+        durationSec: 3655,
+      }),
+      candidate({
+        title: "jinsang - affection.",
+        channel: "x",
+        durationSec: 121,
+      }),
+    ]);
+    const flagged = ranked
+      .filter((c) => c.terms.some((t) => t.kind === "duration-outlier"))
+      .map((c) => c.durationSec);
+    expect(flagged).not.toContain(118);
+    expect(flagged).not.toContain(121);
+    expect(flagged).toEqual(expect.arrayContaining([2782, 2880, 3669, 3655]));
+  });
+
+  test("the song's length: the best-scored group of two or more", () => {
+    expect(
+      songDuration([
+        { durationSec: 120, match: 3 },
+        { durationSec: 125, match: 1 },
+        { durationSec: 3600, match: 2 },
+        { durationSec: 3610, match: 2 },
+        { durationSec: 3620, match: 2 },
+      ]),
+    ).toBe(122.5);
+    // A lone take is not corroborated.
+    expect(
+      songDuration([
+        { durationSec: 100, match: 3 },
+        { durationSec: 300, match: 1 },
+        { durationSec: 900, match: 1 },
+      ]),
+    ).toBeNull();
   });
 
   test("fewer than three durations judge nothing", () => {

@@ -35,7 +35,7 @@ contributions: [SongVideos.Source({ id: "my-source", find: async (query, exec, {
   title/artist token-set share, extra words, art track ("Provided to YouTube
   by", or a "- Topic" channel) > Official Audio > Official Video, the artist's
   own channel, `VERSION_TERMS` (live, cover, remix, …) unless the song's name
-  has the term, a duration > 25 % off the median, human-synced, views, source
+  has the term, a duration > 25 % off the song's length as the best matches tell it (`songDuration`: the group of close lengths holding the best-scored candidate, not the median or the commonest length, which hour-long mixes and loops can outnumber), human-synced, views, source
   position. `normalizeSongKey` folds case, accents, apostrophes,
   parentheticals, "feat." and a leading "The".
 

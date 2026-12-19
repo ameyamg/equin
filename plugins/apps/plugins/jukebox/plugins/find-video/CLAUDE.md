@@ -19,7 +19,9 @@ findVideo(brokenSongs, { onReviewed }); // reviewed one by one: "2 of 5", Skip, 
   `findSongVideosFrom`), oEmbed drops what will not play in an embed, the rest
   ranked against the song's artist and title and labelled (`matchLabels`,
   core: Same title, Artist's channel, Art track, Official audio / video, a
-  version term — Live, Cover, … —, Different length). No API key: no YouTube
+  version term — Live, Cover, … —; never the length: the ranking's length
+  term compares to the best matches, not the song, whose own length is not
+  known once its video is gone). No API key: no YouTube
   Data API quota. The answer is the search's row, read live
   (`jukebox.video-search`, keyed by the words, artist and title).
 - **One run per search.** `beginVideoSearch` is one upsert: a search already

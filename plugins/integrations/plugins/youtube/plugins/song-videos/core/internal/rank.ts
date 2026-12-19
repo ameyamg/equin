@@ -28,7 +28,7 @@ export const RANK_WEIGHTS = {
   artistChannel: 0.3,
   /** − per version term (live, cover, remix…) the song's own name lacks. */
   versionTerm: 1,
-  /** − when the duration is more than `DURATION_TOLERANCE` off the candidates' median. */
+  /** − when the duration is more than `DURATION_TOLERANCE` off the song's length (`songDuration`). */
   durationOutlier: 0.5,
   /** A person synced this song's chords to the video. */
   humanSynced: 2,
@@ -38,10 +38,10 @@ export const RANK_WEIGHTS = {
   sourceRank: 0.02,
 } as const;
 
-/** How far off the candidates' median a duration may be before it is an outlier. */
+/** How far off the song's length a duration may be before it is an outlier. */
 export const DURATION_TOLERANCE = 0.25;
-/** Fewer durations than this give no median worth judging by. */
-const MIN_DURATIONS_FOR_MEDIAN = 3;
+/** Fewer durations than this give no song length worth judging by. */
+const MIN_DURATIONS_FOR_USUAL = 3;
 
 /**
  * Words that mark a video as another version of the song. Each costs
@@ -83,9 +83,10 @@ export type RankTerm = { value: number } & (
         | "official-audio"
         | "official-video"
         | "artist-channel"
-        | "duration-outlier"
         | "human-synced";
     }
+  /** Its length is more than `DURATION_TOLERANCE` off `usualSec`, the song's length as the best matches tell it (`songDuration`). */
+  | { kind: "duration-outlier"; usualSec: number; longer: boolean }
   /** One of `VERSION_TERMS` the song's own name lacks. */
   | { kind: "version"; term: (typeof VERSION_TERMS)[number] }
   | { kind: "position"; rank: number }
@@ -151,12 +152,49 @@ function median(values: readonly number[]): number {
     : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
+const within = (d: number, ref: number) =>
+  Math.abs(d - ref) / ref <= DURATION_TOLERANCE;
+
+/** A candidate's length beside its score on everything but its length. */
+export interface ScoredDuration {
+  durationSec: number;
+  match: number;
+}
+
+/**
+ * The song's length, as the best matches tell it: among the groups of two or
+ * more lengths within `DURATION_TOLERANCE` of one candidate's, the one holding
+ * the best-scored candidate (scored on everything but length), its median.
+ * Not the median of all lengths, nor the commonest one: a search for an
+ * artist with many hour-long mixes and loops has more of those than takes of
+ * the song, and the song's own art track would read as the odd one out. One
+ * take alone is not corroborated: `null` with fewer than three lengths, or no
+ * group of two.
+ */
+export function songDuration(scored: readonly ScoredDuration[]): number | null {
+  if (scored.length < MIN_DURATIONS_FOR_USUAL) return null;
+  let best: { lengths: number[]; top: number } | null = null;
+  for (const ref of scored) {
+    const group = scored.filter((s) => within(s.durationSec, ref.durationSec));
+    if (group.length < 2) continue;
+    const top = Math.max(...group.map((s) => s.match));
+    if (
+      best === null ||
+      top > best.top ||
+      (top === best.top && group.length > best.lengths.length)
+    ) {
+      best = { lengths: group.map((s) => s.durationSec), top };
+    }
+  }
+  return best === null ? null : median(best.lengths);
+}
+
 const fmt = (n: number) => n.toFixed(2);
 
 function scoreCandidate(
   query: SongQuery,
   c: VideoCandidate,
-  medianDuration: number | null,
+  usualSec: number | null,
 ): { match: number; terms: RankTerm[] } {
   const terms: RankTerm[] = [];
   let match = 0;
@@ -234,12 +272,15 @@ function scoreCandidate(
     }
   }
   if (
-    medianDuration !== null &&
+    usualSec !== null &&
     c.durationSec !== null &&
-    Math.abs(c.durationSec - medianDuration) / medianDuration >
-      DURATION_TOLERANCE
+    !within(c.durationSec, usualSec)
   ) {
-    add(-RANK_WEIGHTS.durationOutlier, { kind: "duration-outlier" });
+    add(-RANK_WEIGHTS.durationOutlier, {
+      kind: "duration-outlier",
+      usualSec,
+      longer: c.durationSec > usualSec,
+    });
   }
 
   // ── What the sources say ──
@@ -270,8 +311,8 @@ function scoreCandidate(
  *   own name has it.
  * - **Match**: the token-set share of the song title and of the artist found
  *   in the video's title and channel, less the title's extra words.
- * - **Duration**: more than 25 % off the candidates' median (with at least
- *   three durations known) costs.
+ * - **Duration**: more than 25 % off the song's length as the best matches
+ *   tell it (`songDuration`) costs.
  * - **Evidence**: a human-synced video (a Hooktheory transcription) gets a
  *   strong bonus.
  */
@@ -279,13 +320,22 @@ export function rankCandidates(
   query: SongQuery,
   candidates: readonly VideoCandidate[],
 ): RankedCandidate[] {
-  const durations = candidates
-    .map((c) => c.durationSec)
-    .filter((d): d is number => d !== null && d > 0);
-  const medianDuration =
-    durations.length >= MIN_DURATIONS_FOR_MEDIAN ? median(durations) : null;
+  const unjudged = candidates.map((c) => scoreCandidate(query, c, null));
+  const usualSec = songDuration(
+    candidates.flatMap((c, i) =>
+      c.durationSec !== null && c.durationSec > 0
+        ? [{ durationSec: c.durationSec, match: unjudged[i]!.match }]
+        : [],
+    ),
+  );
   return candidates
-    .map((c, i) => ({ c, i, ...scoreCandidate(query, c, medianDuration) }))
+    .map((c, i) => ({
+      c,
+      i,
+      ...(usualSec === null
+        ? unjudged[i]!
+        : scoreCandidate(query, c, usualSec)),
+    }))
     .sort((a, b) => b.match - a.match || a.i - b.i)
     .map(({ c, match, terms }) => ({
       ...c,
