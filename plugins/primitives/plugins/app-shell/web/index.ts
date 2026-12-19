@@ -12,6 +12,7 @@ export type {
   AppShellToolbarComponent,
   AppShellBottomBarItem,
 } from "./components/app-shell-layout";
+export type { AppShellSearchItem } from "./components/top-strip";
 export { SidebarItem } from "./components/sidebar-nav-item";
 export { AppShellBrand } from "./components/app-shell-brand";
 export {

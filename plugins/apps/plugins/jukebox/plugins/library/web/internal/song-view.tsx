@@ -66,12 +66,15 @@ export const TWICE_SONGS_VIEW = defineDataView("jukebox.songs.view.twice");
 export const MOST_SONGS_VIEW = defineDataView("jukebox.songs.view.most");
 export const STALE_SONGS_VIEW = defineDataView("jukebox.songs.view.stale");
 export const NEVER_SONGS_VIEW = defineDataView("jukebox.songs.view.never");
+/** A search's songs (the search pane). */
+export const SEARCH_SONGS_VIEW = defineDataView("jukebox.songs.search");
 
 const UNSCOPED = {
   reason:
     "the Jukebox's song views have no custom columns: a song's own fields are its title, artist, tags and dates",
 } as const;
-const SEARCHABLE = ["title", "artist"] as const;
+/** No search box of their own: the app's top search finds songs. */
+const SEARCHABLE = [] as const;
 
 const allSongsSource = liveDataSource(jukeboxSongs, {
   surface: ALL_SONGS_VIEW,
@@ -85,6 +88,12 @@ const tagSongsSource = liveDataSource(jukeboxSongs, {
 });
 const artistSongsSource = liveDataSource(jukeboxSongs, {
   surface: ARTIST_SONGS_VIEW,
+  unscoped: UNSCOPED,
+  searchable: SEARCHABLE,
+});
+
+const searchSongsSource = liveDataSource(jukeboxSongs, {
+  surface: SEARCH_SONGS_VIEW,
   unscoped: UNSCOPED,
   searchable: SEARCHABLE,
 });
@@ -145,14 +154,18 @@ export type SongViewFilter =
   /** The artist's songs, by name (an artist's name is unique: one per key). */
   | { kind: "artist"; artistName: string }
   /** A saved view: its filter (`savedViewFilter`), over its own surface. */
-  | { kind: "view"; viewId: SavedViewId; where: SongsWhere };
+  | { kind: "view"; viewId: SavedViewId; where: SongsWhere }
+  /** A search: the songs its words match, within its scope (`where` holds
+   *  both; null — no word, no scope — every song). */
+  | { kind: "search"; where: SongsWhere | null };
 
 const playGroupIcon = symbol("play-arrow");
 
 /**
  * The library's song view: a DataView over the live songs, scoped to the
  * sidebar's selection, with a header above it (the tag's or the artist's).
- * Searched by title and artist on the server; grouped by artist (with each
+ * Not searched here: the app's top search finds songs (its Show all opens
+ * the search pane, a song view of its own). Grouped by artist (with each
  * artist's picture, "Other artists" last), genre, year saved or source;
  * sorted; list or gallery, the YouTube thumbnail as cover; a song whose
  * video is gone dimmed. Each row plays, queues, goes to its artist and opens
@@ -178,7 +191,11 @@ export function SongView({
           ? artistSongsSource.scoped({
               where: { artist: filter.artistName },
             })
-          : savedViewSources[filter.viewId].scoped({ where: filter.where });
+          : filter.kind === "search"
+            ? filter.where === null
+              ? searchSongsSource
+              : searchSongsSource.scoped({ where: filter.where })
+            : savedViewSources[filter.viewId].scoped({ where: filter.where });
   const overrides = useSongFieldOverrides();
   const { nowPlayingSongId } = useJukeboxPlayer();
   return (

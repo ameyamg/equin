@@ -1,0 +1,7 @@
+/* A pane under the app shell's top strip: its scroller (the pane part's one
+ * scroll) is the timeline the strip reads to draw its hairline once the page
+ * is scrolled (app-shell's `top-strip.css`, which scopes the name on the
+ * content area). */
+.pane-under-strip .part-pane > .part-body > .part-scroll {
+  scroll-timeline: --surface-top-scroll block;
+}

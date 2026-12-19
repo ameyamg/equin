@@ -154,3 +154,15 @@ export const _jukeboxListens = pgTable(
   },
   (t) => [index("jukebox_listens_song_id_idx").on(t.songId)],
 );
+
+/**
+ * The library's recent searches (the top search's, `recordSearch`): one row
+ * per query, when it was last acted on. Trimmed to the latest
+ * `RECENT_SEARCHES_MAX` on every write.
+ */
+export const _jukeboxSearches = pgTable("jukebox_searches", {
+  query: text("query").primaryKey(),
+  searchedAt: timestamp("searched_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

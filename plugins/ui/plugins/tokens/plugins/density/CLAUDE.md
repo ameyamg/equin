@@ -90,11 +90,11 @@ value.
   - Exports (values): `densityGroup`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/shape --radius`
-  - Tokens used by: 386 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Tokens used by: 388 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×91
     - `primitives` ×76
     - `conversations` ×51
-    - `ui` ×30
+    - `ui` ×32
     - `debug` ×27
     - `page` ×21
     - `plugin-meta` ×13

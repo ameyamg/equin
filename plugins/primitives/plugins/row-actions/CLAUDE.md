@@ -264,27 +264,13 @@ each, moved, never drawn twice — and unfolds once the row has room again.
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/density --control-height-xs`
     - `ui/tokens/density --space-2xs`
-  - Imported by:
-    - `apps/image-studio/gallery`
-    - `apps/prototypes/canvas`
-    - `conversations/conversation-view/jsonl-viewer`
-    - `conversations/conversation-view/jsonl-viewer/row-actions`
-    - `conversations/conversation-view/jsonl-viewer/tool-call`
+  - Imported by: 21 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives` ×12
+    - `conversations` ×3
+    - `apps` ×2
+    - `tasks` ×2
     - `page/page-reference`
-    - `primitives/breadcrumb`
-    - `primitives/commit-list`
-    - `primitives/css/control-panel`
-    - `primitives/css/row`
-    - `primitives/data-table`
-    - `primitives/data-view`
-    - `primitives/data-view/gallery`
-    - `primitives/data-view/icons`
-    - `primitives/data-view/masonry`
-    - `primitives/multi-select`
-    - `primitives/tree`
     - `shell/health-report`
-    - `tasks/decisions`
-    - `tasks/decisions/inbox`
 - Exemptions:
   - Exempts itself from: `hover-reveal-safety/no-hover-only-reveal` — `web/internal/row-actions.tsx` (sanctioned)
 

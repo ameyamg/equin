@@ -1002,7 +1002,7 @@ out of the way: **what it opens takes its column**.
   - Slots: `Pane.Register`
   - Slot contributors: 119 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `Pane.Register` ×119
-  - Contributes: 160 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+  - Contributes: 161 contributions — full list in [REFERENCE.md](./REFERENCE.md)
     - `FileBrowserHeader` "title" → `PaneTitleItem`
     - `FilePreviewHeader` "title" → `PaneTitleItem`
     - `SlotRender.ListMiddleware`
@@ -1083,6 +1083,7 @@ out of the way: **what it opens takes its column**.
     - `jukebox-explore.actions` "title" → `PaneTitleItem`
     - `jukebox-home.actions` "title" → `PaneTitleItem`
     - `jukebox-inbox.actions` "title" → `PaneTitleItem`
+    - `jukebox-search.actions` "title" → `PaneTitleItem`
     - `jukebox-songs.actions` "title" → `PaneTitleItem`
     - `jukebox-tag.actions` "title" → `PaneTitleItem`
     - `liveStateEmitPane.Actions` "title" → `PaneTitleItem`

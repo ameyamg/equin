@@ -13,6 +13,7 @@ import {
   reportVideoRefused,
   sweepVideos,
   updateSong,
+  recordSearch,
   type JukeboxArtist,
   type JukeboxTag,
 } from "../../core";
@@ -67,4 +68,9 @@ export function useSweepVideos() {
 /** Record that a song was played or skipped (the player's listens). */
 export function useRecordListen() {
   return useEndpointMutation(recordListen);
+}
+
+/** Record a search as acted on: it becomes the latest recent search. */
+export function useRecordSearch() {
+  return useEndpointMutation(recordSearch);
 }

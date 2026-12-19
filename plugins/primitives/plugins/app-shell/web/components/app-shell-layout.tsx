@@ -36,6 +36,11 @@ import {
 } from "@plugins/primitives/plugins/slot-render/web";
 import type { SidebarFramingProps } from "../../core";
 import { AppShell } from "../slots";
+import {
+  SidebarBrandRow,
+  TopStrip,
+  type AppShellSearchItem,
+} from "./top-strip";
 import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { SidebarItem } from "./sidebar-nav-item";
@@ -303,6 +308,7 @@ export function AppShellLayout({
   sidebarSlot,
   toolbarSlot,
   bottomBarSlot,
+  searchSlot,
   sidebarToggleIcons,
   children,
 }: {
@@ -329,6 +335,16 @@ export function AppShellLayout({
    */
   bottomBarSlot?: RenderSlot<AppShellBottomBarItem>;
   /**
+   * The app's top search slot. **Optional** — omit for an app with none. Its
+   * contribution (the app's `TopSearch`) is drawn in a strip across the top
+   * of the content, centred on it, in place of the header row of the pane
+   * that leads the surface (that pane's page draws its own title); the
+   * sidebar toggle moves to the sidebar's brand row, and to the strip's
+   * start while the sidebar is closed. The strip is drawn from the first
+   * frame, its search once its contribution has loaded.
+   */
+  searchSlot?: RenderSlot<AppShellSearchItem>;
+  /**
    * The sidebar toggle's glyphs, one per state. Omitted, the toggle keeps the
    * default pair (`left-panel-close` while open / `left-panel-open` while closed).
    */
@@ -350,6 +366,12 @@ export function AppShellLayout({
   const hasToolbar = useSlotHasContributions(toolbarSlot);
   // Like the toolbar: a bottom bar slot with no contribution draws nothing.
   const hasBottomBar = useSlotHasContributions(bottomBarSlot);
+  // Unlike the toolbar, the strip follows whether the app HAS the slot (fixed
+  // for an app), never whether its search has loaded yet: the strip holds its
+  // height from the first frame, so the page under it never moves when the
+  // search arrives, and the frame's tree never changes shape (which would
+  // remount every pane).
+  const hasSearch = searchSlot;
   // The frame with the bottom bar under it, across the whole app: under the
   // sidebar (whatever its framing) as well as the panes, so it does not move
   // when the sidebar collapses or peeks. The sidebar is placed in its
@@ -407,16 +429,22 @@ export function AppShellLayout({
   // top: the first column header hosts the sidebar toggle (with no sidebar, the
   // brand's icon form) and the last reserves the floating-action-bar safe area.
   // With a toolbar, the toolbar owns both.
+  // With a top strip, the strip is the surface's top chrome (it carries the
+  // toggle and the floating bar's room), and the pane leading the surface
+  // draws no header row under it.
   const surfaceChrome = useMemo(
-    () => ({
-      contentOwnsTopChrome: !hasToolbar,
-      leadingControl: sidebarSlot ? (
-        <SidebarTrigger icons={sidebarToggleIcons} />
-      ) : hasBrand ? (
-        <AppShellBrand form="icon" />
-      ) : undefined,
-    }),
-    [hasToolbar, sidebarSlot, sidebarToggleIcons, hasBrand],
+    () =>
+      hasSearch
+        ? { contentOwnsTopChrome: false, topStrip: true }
+        : {
+            contentOwnsTopChrome: !hasToolbar,
+            leadingControl: sidebarSlot ? (
+              <SidebarTrigger icons={sidebarToggleIcons} />
+            ) : hasBrand ? (
+              <AppShellBrand form="icon" />
+            ) : undefined,
+          },
+    [hasSearch, hasToolbar, sidebarSlot, sidebarToggleIcons, hasBrand],
   );
   const body = (
     <>
@@ -429,9 +457,25 @@ export function AppShellLayout({
           need to co-publish `--chrome-mask` alongside its background, exactly as
           the sidebar and `<Surface>` roles do — but we keep it on `--background`
           as the plain default. */}
-      <Clip as="main" fill>
+      <Clip as="main" fill className={hasSearch ? "top-strip-host" : undefined}>
         <SurfaceChromeContext.Provider value={surfaceChrome}>
-          {children}
+          {hasSearch ? (
+            <Column
+              className="size-full"
+              scrollBody={false}
+              header={
+                <TopStrip
+                  searchSlot={hasSearch}
+                  hasSidebar={sidebarSlot !== undefined}
+                  hasBrand={hasBrand}
+                  sidebarToggleIcons={sidebarToggleIcons}
+                />
+              }
+              body={children}
+            />
+          ) : (
+            children
+          )}
         </SurfaceChromeContext.Provider>
       </Clip>
     </>
@@ -533,7 +577,14 @@ export function AppShellLayout({
     // In the icon rail at rest the header form draws its launcher alone (a
     // rail cell; its name, no cell, is not drawn): one mount, so the peek never
     // hides the focused element.
-    header: hasBrand ? <AppShellBrand form="header" /> : undefined,
+    header: !hasBrand ? undefined : hasSearch ? (
+      <SidebarBrandRow
+        brand={<AppShellBrand form="header" />}
+        sidebarToggleIcons={sidebarToggleIcons}
+      />
+    ) : (
+      <AppShellBrand form="header" />
+    ),
     sidebarContent,
     body,
   };

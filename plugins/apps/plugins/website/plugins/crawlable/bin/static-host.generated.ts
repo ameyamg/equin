@@ -429,6 +429,8 @@ export const staticHosts: Record<string, StaticHost> = {
       "ui/plugins/tokens/plugins/spend-palette/plugins/customizer",
       "ui/plugins/tokens/plugins/surface-parts",
       "ui/plugins/tokens/plugins/surface-parts/plugins/customizer",
+      "ui/plugins/tokens/plugins/top-search",
+      "ui/plugins/tokens/plugins/top-search/plugins/customizer",
       "ui/plugins/tokens/plugins/type-scale",
       "ui/plugins/tokens/plugins/type-scale/plugins/customizer",
       "ui/plugins/tweakcn/plugins/community-browser/plugins/customizer",

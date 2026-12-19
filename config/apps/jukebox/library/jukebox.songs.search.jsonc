@@ -1,0 +1,37 @@
+// @hash 6ec84829688d
+// A search's songs (the search pane): one list and one gallery, newest
+// saved first, ungrouped — the prototype's search view is one flat list.
+{
+  "views": [
+    {
+      "id": "list",
+      "name": "List",
+      "icon": "view-list",
+      "view": {
+        "type": "list",
+        "properties": [
+          { "id": "title" },
+          { "id": "artist" },
+          { "id": "tags" },
+          { "id": "addedAt" },
+          { "id": "playCount" },
+          { "id": "lastPlayedAt" }
+        ],
+        "sort": [{ "fieldId": "addedAt", "direction": "desc" }]
+      }
+    },
+    {
+      "id": "gallery",
+      "name": "Gallery",
+      "icon": "grid-view",
+      "view": {
+        "type": "gallery",
+        "properties": [{ "id": "title" }, { "id": "artist" }],
+        "sort": [{ "fieldId": "addedAt", "direction": "desc" }]
+      }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

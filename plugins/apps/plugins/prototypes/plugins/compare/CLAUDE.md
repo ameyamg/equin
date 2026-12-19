@@ -282,6 +282,9 @@ one of:
   opens the All table whatever this device picked last. A framed counterpart only — an inline exhibit has no URL.
 - `{ "when"?, "scene"?, "click": "<selector>", "note"? }` — clicks in the app document;
   the selector must match exactly one element, or that state fails unmeasured.
+- `{ "when"?, "scene"?, "type": "<selector>", "text": "<words>", "note"? }` —
+  types `text` into that one field key by key, as a person types (a search's
+  query, which no URL holds), then waits for the app to go network-idle.
 
 The app settles after each (load, two frames, 500ms) and one line
 `app setup: goto <path>` / `app setup: click <selector>` is printed per step.

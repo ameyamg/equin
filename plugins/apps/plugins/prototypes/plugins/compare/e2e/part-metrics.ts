@@ -311,6 +311,20 @@ const SetupStepSchema = z.union([
       note: z.string().optional(),
     })
     .strict(),
+  z
+    .object({
+      when: SetupWhen,
+      scene: z.string().min(1).optional(),
+      /**
+       * CSS selector of a text field, in the app's document (exactly one):
+       * it is focused and `text` typed into it key by key, as a person types
+       * (a search's query, which no URL holds).
+       */
+      type: z.string().min(1),
+      text: z.string().min(1),
+      note: z.string().optional(),
+    })
+    .strict(),
 ]);
 
 const SampleContentSchema = z
@@ -440,7 +454,8 @@ const MappingSchema = z
 /** One app-side setup step that applies to this run's picks. */
 export type AppSetupStep =
   | { kind: "click"; click: string; note?: string }
-  | { kind: "goto"; goto: string; note?: string };
+  | { kind: "goto"; goto: string; note?: string }
+  | { kind: "type"; type: string; text: string; note?: string };
 
 /** A mapping resolved for this run. */
 export interface LoadedMapping {
@@ -594,7 +609,9 @@ export function loadMapping(
     appSetup.push(
       "click" in st
         ? { kind: "click", click: st.click, note: st.note }
-        : { kind: "goto", goto: st.goto, note: st.note },
+        : "type" in st
+          ? { kind: "type", type: st.type, text: st.text, note: st.note }
+          : { kind: "goto", goto: st.goto, note: st.note },
     );
   });
   mapping.parts.forEach((e, i) => {
@@ -1417,19 +1434,30 @@ export async function runAppSetup(
       await settleApp(page, scope);
       continue;
     }
+    const selector = step.kind === "type" ? step.type : step.click;
     const res = await scope.frame.evaluate(clickCountInPage, {
       root: scope.root,
-      selector: step.click,
+      selector,
     });
     if (res.count !== 1) {
       return [
-        `app setup click ${step.click}: ${
+        `app setup ${step.kind} ${selector}: ${
           res.error ??
           (res.count === 0
             ? "matches nothing"
             : `matches ${res.count} elements, needs exactly one`)
         }`,
       ];
+    }
+    if (step.kind === "type") {
+      console.log(`app setup: type "${step.text}" into ${step.type}`);
+      await locate(scope, step.type).pressSequentially(step.text, {
+        timeout: 5000,
+      });
+      // A field answering as it is typed (a search): its reads land too.
+      await waitForNetworkIdle(page);
+      await settleApp(page, scope);
+      continue;
     }
     console.log(`app setup: click ${step.click}`);
     // Playwright's click (strict: one element), re-resolving the selector

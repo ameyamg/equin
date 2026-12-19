@@ -129,3 +129,9 @@ export {
   listenPlayThreshold,
   recordListen,
 } from "./internal/listens";
+export {
+  jukeboxRecentSearches,
+  recordSearch,
+  RECENT_SEARCHES_MAX,
+  type RecentSearches,
+} from "./internal/searches";

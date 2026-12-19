@@ -1,0 +1,267 @@
+{
+  "proto": "proto-1792801597-cohp0r",
+  "skipScenes": [
+    {
+      "scene": "tag",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "tag-from-card",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "artist",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "saved-view",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "saved-forgotten",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "saved-month",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "saved-elsewhere",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "inbox",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "explore",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "broken",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "broken-review",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "info",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "info-removed",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "replace",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "replace-pick",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "replaced",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "playing",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "video",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "queue",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "queue-empty",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    },
+    {
+      "scene": "autoplay-off",
+      "note": "this mapping measures the top search strip (task D26); the rest of Jukebox is the theming rounds'"
+    }
+  ],
+  "appSetup": [
+    {
+      "scene": "start",
+      "goto": "/jukebox",
+      "note": "the mock's start is Listen"
+    },
+    {
+      "scene": "all",
+      "goto": "/jukebox/songs"
+    },
+    {
+      "scene": "search-focus",
+      "goto": "/jukebox"
+    },
+    {
+      "scene": "search-focus",
+      "click": "[data-part=\"top-search.field\"] input",
+      "note": "the mock's focus state: the field focused, nothing typed"
+    },
+    {
+      "scene": "search-results",
+      "goto": "/jukebox"
+    },
+    {
+      "scene": "search-results",
+      "type": "[data-part=\"top-search.field\"] input",
+      "text": "chill"
+    },
+    {
+      "scene": "search-none",
+      "goto": "/jukebox"
+    },
+    {
+      "scene": "search-none",
+      "type": "[data-part=\"top-search.field\"] input",
+      "text": "zzyzx"
+    },
+    {
+      "scene": "search-scoped",
+      "goto": "/jukebox/tag/jtag-1796993762-wh5do8",
+      "note": "the user's own Films tag"
+    },
+    {
+      "scene": "search-scoped",
+      "type": "[data-part=\"top-search.field\"] input",
+      "text": "theme"
+    },
+    {
+      "scene": "search-scoped",
+      "click": "[data-part=\"top-search.panel\"] [data-slot=\"toggle-chip\"]:nth-of-type(2)",
+      "note": "In Films"
+    },
+    {
+      "scene": "search-all",
+      "goto": "/jukebox/search;q=chill"
+    }
+  ],
+  "parts": [
+    {
+      "app": "[data-part=\"app-shell.top-strip\"]",
+      "label": "strip",
+      "mock": ".ph-search",
+      "props": [
+        "height",
+        "padding",
+        "border"
+      ],
+      "note": "the strip: 64px, no rule at rest"
+    },
+    {
+      "app": "[data-part=\"top-search.field\"]",
+      "label": "field",
+      "mock": ".gs-field"
+    },
+    {
+      "app": "[data-part=\"top-search.field\"] input",
+      "label": "field input",
+      "mock": ".gs-field input",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "app": "[data-part=\"top-search.field\"] kbd",
+      "label": "slash key",
+      "mock": ".gs-field kbd",
+      "scene": "start"
+    },
+    {
+      "app": "[data-part=\"top-search.field\"] kbd",
+      "label": "slash key (all)",
+      "mock": ".gs-field kbd",
+      "scene": "all"
+    },
+    {
+      "app": "[data-part=\"top-search.panel\"]",
+      "label": "panel",
+      "mock": ".gs-panel",
+      "scene": "search-focus"
+    },
+    {
+      "app": "[data-part=\"top-search.panel\"]",
+      "label": "panel (search-results)",
+      "mock": ".gs-panel",
+      "scene": "search-results"
+    },
+    {
+      "app": "[data-part=\"top-search.panel\"] .top-search-heading",
+      "label": "section heading",
+      "mock": ".gs-panel h6",
+      "scene": "search-results"
+    },
+    {
+      "app": "[data-part=\"top-search.panel\"] .top-search-heading",
+      "label": "section heading (search-focus)",
+      "mock": ".gs-panel h6",
+      "scene": "search-focus"
+    },
+    {
+      "app": "[data-part=\"top-search.row\"]",
+      "label": "recent row",
+      "mock": ".gs-row.is-recent",
+      "scene": "search-focus"
+    },
+    {
+      "app": "[data-part=\"top-search.row\"]",
+      "label": "song row (active)",
+      "mock": ".gs-row.is-song",
+      "scene": "search-results"
+    },
+    {
+      "app": "[data-part=\"top-search.row\"]",
+      "appNth": 1,
+      "nth": 1,
+      "label": "song row",
+      "mock": ".gs-row.is-song",
+      "scene": "search-results"
+    },
+    {
+      "app": "[data-part=\"top-search.row\"][data-look=\"compact\"]",
+      "label": "show all row",
+      "mock": ".gs-row.is-all",
+      "scene": "search-results"
+    },
+    {
+      "app": ".top-search-rule",
+      "label": "show all rule",
+      "mock": ".gs-rule",
+      "scene": "search-results"
+    },
+    {
+      "app": "[data-part=\"top-search.empty\"]",
+      "label": "no results",
+      "mock": ".gs-none",
+      "scene": "search-none"
+    },
+    {
+      "app": ".top-search-empty-glyph",
+      "label": "no results glyph",
+      "mock": ".gs-none .big",
+      "scene": "search-none"
+    },
+    {
+      "app": "[data-part=\"top-search.panel\"] [data-slot=\"toggle-chip\"]",
+      "label": "scope chip Everywhere",
+      "mock": ".gs-scope .pill",
+      "scene": "search-scoped"
+    },
+    {
+      "app": "[data-part=\"top-search.panel\"] [data-slot=\"toggle-chip\"]",
+      "appNth": 1,
+      "nth": 1,
+      "label": "scope chip here (on)",
+      "mock": ".gs-scope .pill",
+      "scene": "search-scoped"
+    }
+  ]
+}

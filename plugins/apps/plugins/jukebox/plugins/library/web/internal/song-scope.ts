@@ -1,5 +1,8 @@
 import { createContext, useCallback, useContext } from "react";
-import { encodeFilter } from "@plugins/network/plugins/live/plugins/filter/core";
+import {
+  and,
+  encodeFilter,
+} from "@plugins/network/plugins/live/plugins/filter/core";
 import {
   jukeboxSongs,
   PLAYLIST_ORDER_FIELDS,
@@ -24,6 +27,12 @@ export interface SongScope {
   readonly link: LinkTarget;
   /** Where an artist opens (its own song view) — the panes' link, handed down. */
   readonly artistLink: (artistId: string) => LinkTarget;
+  /**
+   * What narrows the scope besides the view's own filter: a search's words
+   * (the search pane's songs are the scope's that match). Every playlist the
+   * view plays is narrowed by it too.
+   */
+  readonly narrow?: SongsWhere;
 }
 
 const SongScopeContext = createContext<SongScope | null>(null);
@@ -61,6 +70,7 @@ export function viewPlaylistQuery(
   scope: PlaylistScope,
   read: DataViewLiveRead,
   group?: PlaylistGroup,
+  narrow?: SongsWhere,
 ): PlaylistQuery {
   switch (read.kind) {
     case "none":
@@ -83,10 +93,17 @@ export function viewPlaylistQuery(
     }
     return { field, direction };
   });
+  const viewWhere = read.viewWhere as SongsWhere | undefined;
+  const narrowed =
+    narrow === undefined
+      ? viewWhere
+      : viewWhere === undefined
+        ? narrow
+        : and(narrow, viewWhere);
   const where =
-    read.viewWhere === undefined
+    narrowed === undefined
       ? undefined
-      : encodeFilter(read.viewWhere as SongsWhere, jukeboxSongs.filterable);
+      : encodeFilter(narrowed, jukeboxSongs.filterable);
   return {
     scope,
     ...(group === undefined ? {} : { group }),
@@ -99,11 +116,11 @@ export function viewPlaylistQuery(
 export function useViewPlaylistQuery(): (
   group?: PlaylistGroup,
 ) => PlaylistQuery {
-  const { scope } = useSongScope();
+  const { scope, narrow } = useSongScope();
   const read = useDataViewLiveRead();
   return useCallback(
-    (group) => viewPlaylistQuery(scope, read, group),
-    [scope, read],
+    (group) => viewPlaylistQuery(scope, read, group, narrow),
+    [scope, read, narrow],
   );
 }
 

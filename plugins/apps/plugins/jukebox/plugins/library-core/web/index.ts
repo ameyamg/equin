@@ -18,6 +18,7 @@ export {
   useRecordListen,
   useFileSuggestedInbox,
   useSweepVideos,
+  useRecordSearch,
 } from "./internal/hooks";
 
 export default {

@@ -1,0 +1,51 @@
+/* The app shell's top strip (`AppShellLayout searchSlot`): one row over the
+ * content area, its height top-search `topStripH`. The app's search is
+ * centred on the content (never on the window: the sidebar opening or
+ * closing does not move it), at most top-search `topSearchMaxW` wide and
+ * never closer than `topStripPadX` to the content's edges; the leading
+ * control (the sidebar toggle while the sidebar is not shown) stands in the
+ * start gutter.
+ *
+ * No fill, no rule while the page under it rests at its top; its hairline
+ * fades in over the first pixels scrolled, read off the pane's scroll itself
+ * (the `--surface-top-scroll` timeline its pane declares, scoped here on the
+ * content area), in the frame the page moves. Without scroll timelines it
+ * stays without one. */
+.top-strip-host {
+  timeline-scope: --surface-top-scroll;
+}
+.top-strip {
+  flex: none;
+  block-size: var(--top-strip-h);
+  border-block-end: 1px solid transparent;
+}
+@supports (animation-timeline: scroll()) {
+  .top-strip {
+    animation: top-strip-rule linear both;
+    animation-timeline: --surface-top-scroll;
+    animation-range: 0px 24px;
+  }
+}
+@keyframes top-strip-rule {
+  to {
+    border-block-end-color: var(--top-strip-rule);
+  }
+}
+.top-strip-row {
+  display: grid;
+  block-size: 100%;
+  align-items: center;
+  grid-template-columns:
+    minmax(var(--top-strip-pad-x), 1fr)
+    minmax(0, var(--top-search-max-w))
+    minmax(var(--top-strip-pad-x), 1fr);
+}
+.top-strip-lead {
+  grid-column: 1;
+  justify-self: start;
+  padding-inline-start: var(--top-strip-lead-inset);
+}
+.top-strip-body {
+  grid-column: 2;
+  min-inline-size: 0;
+}

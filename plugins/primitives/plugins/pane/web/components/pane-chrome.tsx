@@ -54,6 +54,7 @@ import {
 } from "../pane";
 import { PaneLayoutContext } from "../maximize-context";
 import { SurfaceChromeContext } from "../surface-chrome-context";
+import { PANE_UNDER_STRIP } from "./pane-under-strip";
 import { useReservesFloatingBar } from "../reserves-floating-bar";
 import { TopChromeTaken } from "./top-chrome-taken";
 import { InPaneHeaderContext, useMarkBandControl } from "./pane-header-band";
@@ -413,6 +414,17 @@ export function PaneChrome({
   );
   const reserveEnd = useReservesFloatingBar();
   const { surfaceControl, back, lead } = usePaneLead(pane, presentation);
+  // The app shell's top strip stands in for this pane's header row when that
+  // row would carry only its title, which the page under the strip draws
+  // itself: the pane leads the surface, has nothing to go back to (a root
+  // painted alone, or the first column) and its header holds no item but the
+  // title. A header action keeps the row, so the strip never drops it.
+  const headerItems = pane.Actions.useContributions();
+  const underStrip =
+    useContext(SurfaceChromeContext).topStrip === true &&
+    layoutCtx?.atSurfaceStart === true &&
+    back === null &&
+    headerItems.every((item) => item.id === "title");
   // A floating header's rule is drawn only once the page runs under it — read
   // off the scroll itself by `FloatingHeaderScroll`'s stylesheet, through the
   // rule class (nothing to separate while the body rests at its top).
@@ -562,7 +574,7 @@ export function PaneChrome({
     ) : (
       // No `layout` and no card: the floating header, in the body's scroller.
       <FloatingHeaderScroll
-        header={header}
+        header={underStrip ? null : header}
         theme={headerTheme}
         glass={headerGlass}
         solid={menuOpen}
@@ -572,8 +584,8 @@ export function PaneChrome({
     );
   return (
     <Column
-      className={cn("h-full", PANE_EDGE_ROOT)}
-      header={floatingHeader ? undefined : header}
+      className={cn("h-full", PANE_EDGE_ROOT, underStrip && PANE_UNDER_STRIP)}
+      header={floatingHeader || underStrip ? undefined : header}
       // The pane body owns exactly one scroll — the `Part.Pane`'s, or the
       // floating header's — instead of Column's managed `Scroll` body.
       // `scrollBody={false}` so Column doesn't add a second scroll.

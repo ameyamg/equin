@@ -1,5 +1,6 @@
 import type {
   AppShellBottomBarItem,
+  AppShellSearchItem,
   AppShellSidebarItem,
 } from "@plugins/primitives/plugins/app-shell/web";
 import { defineRenderSlot } from "@plugins/primitives/plugins/slot-render/web";
@@ -19,4 +20,9 @@ export const JukeboxShell = {
    * on every view while the panes change.
    */
   BottomBar: defineRenderSlot<AppShellBottomBarItem>(),
+  /**
+   * The app's search (the shell's top strip, centred over the panes): the
+   * library's song, artist and tag search (`jukebox/library`).
+   */
+  Search: defineRenderSlot<AppShellSearchItem>(),
 };

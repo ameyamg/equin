@@ -4,17 +4,19 @@
 
 ## Plugin reference
 
-- Description: The Jukebox app's rail entry and frame (the standard app shell around the full-pane renderer), the JukeboxShell.Sidebar slot (the app shell's sidebar: Listen from jukebox/listen, the songs, the saved views and the tag tree from jukebox/library, the Inbox from jukebox/inbox) and the JukeboxShell.BottomBar slot, the app shell's bottom bar across the whole app under the sidebar and the panes, where the player bar sits on every view.
+- Description: The Jukebox app's rail entry and frame (the standard app shell around the full-pane renderer), the JukeboxShell.Sidebar slot (the app shell's sidebar: Listen from jukebox/listen, the songs, the saved views and the tag tree from jukebox/library, the Inbox from jukebox/inbox) and the JukeboxShell.BottomBar slot, the app shell's bottom bar across the whole app under the sidebar and the panes, where the player bar sits on every view, and the JukeboxShell.Search slot, the app shell's top strip over the panes, where the library's search sits.
 - Web:
   - Slots:
     - `JukeboxShell.Sidebar`
     - `JukeboxShell.BottomBar`
+    - `JukeboxShell.Search`
   - Slot contributors:
     - `JukeboxShell.Sidebar` ← `apps.jukebox.explore`
     - `JukeboxShell.Sidebar` ← `apps.jukebox.inbox`
     - `JukeboxShell.Sidebar` ← `apps.jukebox.library`
     - `JukeboxShell.Sidebar` ← `apps.jukebox.listen`
     - `JukeboxShell.BottomBar` ← `apps.jukebox.player`
+    - `JukeboxShell.Search` ← `apps.jukebox.library`
   - Contributes: `Apps.App` "Jukebox" → `JukeboxLayout`
   - Uses:
     - `apps-core.Apps`

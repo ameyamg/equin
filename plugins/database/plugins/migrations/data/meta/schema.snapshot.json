@@ -1,6 +1,6 @@
 {
-  "id": "bd9aa6d1-c084-42a1-a563-744196f4e5a5",
-  "prevId": "88869712-8c2c-4bba-b870-3d6bd5f098cb",
+  "id": "028b5530-ec84-4888-b3b1-f9fbe2426244",
+  "prevId": "bd9aa6d1-c084-42a1-a563-744196f4e5a5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6397,6 +6397,32 @@
           "onUpdate": "cascade"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.jukebox_searches": {
+      "name": "jukebox_searches",
+      "schema": "",
+      "columns": {
+        "query": {
+          "name": "query",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "searched_at": {
+          "name": "searched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

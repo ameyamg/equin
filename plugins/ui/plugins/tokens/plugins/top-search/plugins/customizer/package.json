@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-ui-tokens-top-search-customizer",
+  "description": "Customizer section for the top search token group.",
+  "private": true,
+  "version": "0.0.1"
+}

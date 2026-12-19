@@ -20,7 +20,7 @@ import {
   useJukeboxArtists,
   useJukeboxTags,
 } from "@plugins/apps/plugins/jukebox/plugins/library-core/web";
-import { ArtistHeader, TagHeader } from "./headers";
+import { ArtistHeader, PageTitle, TagHeader } from "./headers";
 import { useLibraryReads } from "./library-reads";
 import { SongView } from "./song-view";
 import type { SongScope } from "./song-scope";
@@ -113,7 +113,11 @@ function AllSongsBody(): ReactNode {
   );
   return (
     <PaneChrome pane={allSongsPane} layout="fill">
-      <SongView songScope={songScope} filter={{ kind: "all" }} header={null} />
+      <SongView
+        songScope={songScope}
+        filter={{ kind: "all" }}
+        header={<PageTitle name="All songs" />}
+      />
     </PaneChrome>
   );
 }

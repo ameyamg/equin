@@ -6930,6 +6930,10 @@
       "name": "@equin/plugin-primitives-app-shell-nav-count",
       "version": "0.0.1",
     },
+    "plugins/primitives/plugins/app-shell/plugins/top-search": {
+      "name": "@equin/plugin-primitives-app-shell-top-search",
+      "version": "0.0.1",
+    },
     "plugins/primitives/plugins/avatar": {
       "name": "@equin/plugin-primitives-avatar",
       "version": "0.0.1",
@@ -9081,6 +9085,14 @@
     },
     "plugins/ui/plugins/tokens/plugins/surface-parts/plugins/customizer": {
       "name": "@equin/plugin-ui-tokens-surface-parts-customizer",
+      "version": "0.0.1",
+    },
+    "plugins/ui/plugins/tokens/plugins/top-search": {
+      "name": "@equin/plugin-ui-tokens-top-search",
+      "version": "0.0.1",
+    },
+    "plugins/ui/plugins/tokens/plugins/top-search/plugins/customizer": {
+      "name": "@equin/plugin-ui-tokens-top-search-customizer",
       "version": "0.0.1",
     },
     "plugins/ui/plugins/tokens/plugins/type-scale": {
@@ -12598,6 +12610,8 @@
 
     "@equin/plugin-primitives-app-shell-nav-count": ["@equin/plugin-primitives-app-shell-nav-count@workspace:plugins/primitives/plugins/app-shell/plugins/nav-count"],
 
+    "@equin/plugin-primitives-app-shell-top-search": ["@equin/plugin-primitives-app-shell-top-search@workspace:plugins/primitives/plugins/app-shell/plugins/top-search"],
+
     "@equin/plugin-primitives-avatar": ["@equin/plugin-primitives-avatar@workspace:plugins/primitives/plugins/avatar"],
 
     "@equin/plugin-primitives-bar": ["@equin/plugin-primitives-bar@workspace:plugins/primitives/plugins/bar"],
@@ -13613,6 +13627,10 @@
     "@equin/plugin-ui-tokens-surface-parts": ["@equin/plugin-ui-tokens-surface-parts@workspace:plugins/ui/plugins/tokens/plugins/surface-parts"],
 
     "@equin/plugin-ui-tokens-surface-parts-customizer": ["@equin/plugin-ui-tokens-surface-parts-customizer@workspace:plugins/ui/plugins/tokens/plugins/surface-parts/plugins/customizer"],
+
+    "@equin/plugin-ui-tokens-top-search": ["@equin/plugin-ui-tokens-top-search@workspace:plugins/ui/plugins/tokens/plugins/top-search"],
+
+    "@equin/plugin-ui-tokens-top-search-customizer": ["@equin/plugin-ui-tokens-top-search-customizer@workspace:plugins/ui/plugins/tokens/plugins/top-search/plugins/customizer"],
 
     "@equin/plugin-ui-tokens-type-scale": ["@equin/plugin-ui-tokens-type-scale@workspace:plugins/ui/plugins/tokens/plugins/type-scale"],
 

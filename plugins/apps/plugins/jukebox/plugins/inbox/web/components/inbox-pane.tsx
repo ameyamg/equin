@@ -62,7 +62,9 @@ const inboxSource = liveDataSource(jukeboxSongs, {
     reason:
       "the inbox lists songs by their own fields: title, artist, tags and the date saved",
   },
-  searchable: ["title", "artist"],
+  // No search box of its own: the app's one search is the top strip's
+  // (library's JukeboxShell.Search), and a second one bound "/" too.
+  searchable: [],
 }).scoped({ where: { inbox: true } });
 
 const playIcon = symbol("play-arrow");

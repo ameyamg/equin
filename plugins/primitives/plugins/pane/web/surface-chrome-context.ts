@@ -14,6 +14,12 @@ export interface SurfaceChrome {
   /** Node mounted in the leading edge of the surface's first top-row header
    *  (e.g. the sidebar toggle). Provider owns it; PaneChrome only renders it. */
   leadingControl?: ReactNode;
+  /** True when the app shell draws its top strip (`AppShellLayout
+   *  searchSlot`) over the content: the strip is the surface's top chrome
+   *  and stands in for the header row of the pane at the surface's start
+   *  that has nothing to go back to, which then draws no header (its page
+   *  draws its own title). */
+  topStrip?: boolean;
 }
 
 export const SurfaceChromeContext = createContext<SurfaceChrome>({

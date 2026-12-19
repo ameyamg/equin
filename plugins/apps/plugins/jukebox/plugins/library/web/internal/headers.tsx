@@ -327,3 +327,115 @@ export function SavedViewHeader({
     </ScopeHeader>
   );
 }
+
+/**
+ * A page's own title, where the app's top strip stands in for the pane's
+ * header (All songs): the name in the page title's type.
+ */
+export function PageTitle({ name }: { name: string }): ReactNode {
+  return (
+    <Text as="h1" variant="display" className="truncate">
+      {name}
+    </Text>
+  );
+}
+
+/** An artist or tag a search names, as a pill opening its page. */
+export interface SearchNamed {
+  key: string;
+  name: string;
+  songs: number;
+  link: LinkTarget;
+  lead: ReactNode;
+}
+
+/**
+ * A search's header (the search pane): "Search" — "in <the page it was
+ * narrowed to>" —, the query as its title, how many songs match, the
+ * artists and tags it names as pills, and Play all / Shuffle.
+ */
+export function SearchHeader({
+  query,
+  within,
+  songs,
+  named,
+}: {
+  query: string;
+  within: { name: string; link: LinkTarget } | null;
+  /** How many songs match; undefined while counted. */
+  songs: number | undefined;
+  named: readonly SearchNamed[];
+}): ReactNode {
+  const play = usePlayScope();
+  const playlistQuery = useViewPlaylistQuery();
+  const { link, name } = useSongScope();
+  return (
+    <Stack gap="sm">
+      <Stack gap="xs">
+        <Cluster gap="2xs">
+          <Text variant="eyebrow" tone="faint">
+            Search
+          </Text>
+          {within !== null && (
+            <>
+              <Text variant="eyebrow" tone="faint">
+                in
+              </Text>
+              <Text
+                as="a"
+                variant="eyebrow"
+                tone="subtle"
+                {...activationProps(within.link)}
+              >
+                {within.name}
+              </Text>
+            </>
+          )}
+        </Cluster>
+        <Text as="h1" variant="display" className="break-words">
+          “{query}”
+        </Text>
+        <Text variant="body" tone="muted">
+          {songs === undefined ? "…" : plural(songs, "song")}
+        </Text>
+      </Stack>
+      {named.length > 0 && (
+        <ControlSizeProvider size="sm">
+          <Cluster gap="xs">
+            {named.map((n) => (
+              <Button
+                key={n.key}
+                variant="outline"
+                shape="pill"
+                {...activationProps(n.link)}
+              >
+                {n.lead}
+                {n.name}
+                <Text variant="caption" tone="faint">
+                  {n.songs.toLocaleString()}
+                </Text>
+              </Button>
+            ))}
+          </Cluster>
+        </ControlSizeProvider>
+      )}
+      {songs !== 0 && (
+        <Cluster gap="sm">
+          <Button onClick={() => play({ query: playlistQuery(), name, link })}>
+            <Icon icon={playIcon} />
+            Play all
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              play({ query: playlistQuery(), name, link, mode: "shuffled" })
+            }
+          >
+            <Icon icon={shuffleIcon} />
+            Shuffle
+          </Button>
+        </Cluster>
+      )}
+    </Stack>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-ui-tokens-top-search",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Top search token group: the look of the app shell's top search strip — the strip, the pill field, the results panel and its rows."
+}

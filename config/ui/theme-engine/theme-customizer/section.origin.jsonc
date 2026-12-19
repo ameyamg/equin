@@ -1,4 +1,4 @@
-// @hash cf654b1425c1
+// @hash 35df1089eaff
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -30,6 +30,7 @@
     "ui.tokens.sidebar-palette.customizer:sidebar-palette",
     "ui.tokens.spend-palette.customizer:spend-palette",
     "ui.tokens.surface-parts.customizer:surface-parts",
+    "ui.tokens.top-search.customizer:top-search",
     "ui.tokens.type-scale.customizer:type-scale",
     "ui.tweakcn.community-browser.customizer:import-by-url"
   ]

@@ -94,6 +94,7 @@ export const dataViews: DataViewEntry[] = [
   { id: "jukebox.inbox", pluginId: "apps.jukebox.inbox" },
   { id: "jukebox.songs.all", pluginId: "apps.jukebox.library" },
   { id: "jukebox.songs.artist", pluginId: "apps.jukebox.library" },
+  { id: "jukebox.songs.search", pluginId: "apps.jukebox.library" },
   { id: "jukebox.songs.tag", pluginId: "apps.jukebox.library" },
   { id: "jukebox.songs.view.dead", pluginId: "apps.jukebox.library" },
   { id: "jukebox.songs.view.elsewhere", pluginId: "apps.jukebox.library" },

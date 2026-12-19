@@ -53,10 +53,10 @@ checked.
   - Uses tokens:
     - `ui/tokens/color-palette --popover`
     - `ui/tokens/color-palette --primary-action`
-  - Tokens used by: 66 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Tokens used by: 67 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×29
     - `primitives` ×15
-    - `ui` ×6
+    - `ui` ×7
     - `page` ×3
     - `apps-core` ×2
     - `map` ×2
