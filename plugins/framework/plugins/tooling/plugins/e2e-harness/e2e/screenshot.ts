@@ -31,7 +31,9 @@
 // colour-mode settings, and the host OS appearance (macOS dark/light) for a
 // `colorMode: "system"` app. Pass `--color-scheme dark|light` to show the app in
 // that scheme instead, whatever its settings — for this capture only, no
-// setting written (the pages open with `?color-scheme=`). Other flags: --wait <ms> (extra
+// setting written (the pages open with `?color-scheme=`); a page that still draws
+// the other scheme (an app whose theme has no palette for it) fails the run,
+// naming the app, instead of writing a mislabelled PNG. Other flags: --wait <ms> (extra
 // settle after the page has painted, default 1000), --viewport <WxH>, --touch
 // (a phone: touch screen, no hover), --headed (real Chrome, no window), --watch.
 //
@@ -47,12 +49,14 @@
 
 import type { Locator } from "playwright";
 import { arg, flag, numArg } from "./args";
-import { pageUrl } from "./target";
+import { isAppDocument, pageUrl } from "./target";
 import { withBrowser } from "./browser";
 import { detectOsColorScheme, type ColorScheme } from "./color-scheme";
 import { snap } from "./shots";
 import {
+  drawnColorScheme,
   hexColor,
+  schemeMismatch,
   waitForScreenReady,
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/core";
 import type { E2eScript } from "../core";
@@ -112,6 +116,19 @@ await withBrowser(async (h) => {
     );
   }
   await page.waitForTimeout(waitMs);
+  // A forced scheme only stamps the scopes; an app whose theme has no palette
+  // for it still draws its own (page-ready's drawnColorScheme). Refused, not
+  // written: a dark picture labelled light was taken for evidence.
+  // Only where the flag was stamped (`appColorScheme`: the app's own origin);
+  // a prototype's content host gets the emulated OS appearance alone.
+  if (forcedScheme !== undefined && isAppDocument(page.url())) {
+    const mismatch = schemeMismatch(forcedScheme, await drawnColorScheme(page));
+    if (mismatch !== null) {
+      console.error(`WRONG-SCHEME: ${mismatch}`);
+      process.exitCode = 1;
+      return;
+    }
+  }
   if (!(await snap(page, out, "before")).ok) process.exitCode = 1;
 
   if (!click) return;

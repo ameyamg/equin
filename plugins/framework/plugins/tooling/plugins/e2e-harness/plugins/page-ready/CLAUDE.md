@@ -13,6 +13,13 @@ may import no `e2e` barrel — hence a `core/` of its own).
   one (`trackPageNetwork` / `trackContextNetwork`), worker script loads aside
   (Playwright's `networkidle` never fires on this app — see the harness doc).
 - `waitForNotBusy` / `busyRegions` — the visible `aria-busy` regions.
+- `drawnColorScheme(page)` / `schemeMismatch(wanted, drawn)` — the scheme the
+  page DREW: the `--background` of the app covering most of the viewport, on
+  its own theme boundary (no app: `<body>`'s, the desktop's canvas), light at
+  relative luminance ≥ 0.18. A forced scheme only stamps the scopes: an app
+  whose theme spells one palette for both (Mail, Deploy: dark only) still
+  draws it. `screenshot.ts --color-scheme` refuses such a capture;
+  `register_before_after` refuses its after and notes its before.
 - `waitFor(read, ok)` / `ELEMENT_TIMEOUT_MS` — a condition wait with a deadline,
   not a sleep (`internal/wait.ts` has the measurements behind the budgets).
 
@@ -25,6 +32,7 @@ may import no `e2e` barrel — hence a `core/` of its own).
     - `framework/tooling/web-artifacts/served-paths.isWorkerChunkPath`
     - `packages/deadline.armAwakeDeadline`
   - Exports (types):
+    - `DrawnScheme`
     - `Flatness`
     - `NetworkIdleOptions`
     - `Rgba`
@@ -32,10 +40,13 @@ may import no `e2e` barrel — hence a `core/` of its own).
     - `Settled`
   - Exports (values):
     - `busyRegions`
+    - `drawnColorScheme`
     - `ELEMENT_TIMEOUT_MS`
     - `flatness`
     - `hexColor`
     - `inflightUrls`
+    - `LIGHT_LUMINANCE_FLOOR`
+    - `schemeMismatch`
     - `trackContextNetwork`
     - `trackPageNetwork`
     - `waitFor`

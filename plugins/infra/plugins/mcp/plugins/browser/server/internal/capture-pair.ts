@@ -38,6 +38,11 @@ export interface CapturedPage {
   httpStatus: number | null;
   /** Loaders still visible at the readiness deadline (captured anyway). */
   stillBusy: string[];
+  /**
+   * Forced to a scheme, the page drew the other — why, in words. Only the
+   * before (main) is ever captured so; an after that did fails the capture.
+   */
+  wrongScheme: string | null;
 }
 
 export interface CapturedPair {
@@ -151,6 +156,7 @@ function capturedPage(shot: HostCaptureShot): CapturedPage {
     url: shot.url,
     httpStatus: shot.httpStatus,
     stillBusy: shot.stillBusy,
+    wrongScheme: shot.wrongScheme ?? null,
   };
 }
 

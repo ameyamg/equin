@@ -43360,6 +43360,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `framework/tooling/web-artifacts/served-paths.isWorkerChunkPath`
                   - `packages/deadline.armAwakeDeadline`
                 - Exports (types):
+                  - `DrawnScheme`
                   - `Flatness`
                   - `NetworkIdleOptions`
                   - `Rgba`
@@ -43367,10 +43368,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `Settled`
                 - Exports (values):
                   - `busyRegions`
+                  - `drawnColorScheme`
                   - `ELEMENT_TIMEOUT_MS`
                   - `flatness`
                   - `hexColor`
                   - `inflightUrls`
+                  - `LIGHT_LUMINANCE_FLOOR`
+                  - `schemeMismatch`
                   - `trackContextNetwork`
                   - `trackPageNetwork`
                   - `waitFor`

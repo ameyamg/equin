@@ -8,6 +8,12 @@ export type { ScreenReadiness } from "./internal/screen-ready";
 export { flatness, hexColor } from "./internal/flatness";
 export type { Flatness, Rgba } from "./internal/flatness";
 export {
+  drawnColorScheme,
+  LIGHT_LUMINANCE_FLOOR,
+  schemeMismatch,
+} from "./internal/drawn-scheme";
+export type { DrawnScheme } from "./internal/drawn-scheme";
+export {
   inflightUrls,
   trackContextNetwork,
   trackPageNetwork,

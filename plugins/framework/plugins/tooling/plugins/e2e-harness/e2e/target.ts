@@ -428,6 +428,14 @@ export async function stampAppDocumentParam(
 }
 
 /**
+ * Whether a document at `url` is on the target's APP origin — the documents
+ * {@link stampAppDocumentParam} stamps (a prototype's content host is not).
+ */
+export function isAppDocument(url: string): boolean {
+  return new URL(url).origin === target().origin;
+}
+
+/**
  * Whether the target is served by this machine's gateway (a namespace host,
  * or bare loopback) — a deploy that keeps this machine's
  * agent-write ledger. A public site (`--url https://equin.ai`) keeps none and

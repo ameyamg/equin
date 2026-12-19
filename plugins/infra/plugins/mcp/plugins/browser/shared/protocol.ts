@@ -109,6 +109,13 @@ export const HostCaptureShotSchema = z.object({
   paintedAfterMs: z.number(),
   /** Loaders still visible at the readiness deadline (captured anyway). */
   stillBusy: z.array(z.string()),
+  /**
+   * The page was forced to a scheme and drew the other — why, in words
+   * (page-ready's `schemeMismatch`). Only ever on the before: an after that
+   * drew the other scheme fails the capture. Absent: it drew the scheme
+   * asked, none was forced, or a host predating the check took it.
+   */
+  wrongScheme: z.string().optional(),
 });
 export type HostCaptureShot = z.infer<typeof HostCaptureShotSchema>;
 

@@ -603,6 +603,15 @@ refuses the parameter as an undeclared option (`stampAppDocumentParam`,
 both schemes by capturing once per scheme. Never write a colour-mode setting to
 capture a scheme.
 
+The flag sets the scheme each scope is stamped with, not its colours: an app
+whose theme spells one palette for both schemes (Mail's `both(...)`, dark
+only) draws dark in a light capture. So `screenshot.ts --color-scheme` and
+`register_before_after` read the drawn scheme back (`drawnColorScheme`,
+`page-ready`) and refuse a capture that drew the other one, naming the app —
+never a dark PNG labelled light. (`register_before_after` refuses only its
+after, this build's page; main's before is captured with a note, so a change
+adding the missing palette can still be shown.)
+
 ## `finish()` is the teardown chokepoint, so `await` it
 
 `report().finish()` ends in `process.exit()`, which skips `finally` — and most
