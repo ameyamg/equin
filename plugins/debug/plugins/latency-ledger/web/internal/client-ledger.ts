@@ -21,6 +21,7 @@ import {
   type HistogramAcc,
   type Interaction,
   type LedgerClient,
+  type TabRecovery,
 } from "../../core";
 
 // Page-wide telemetry: latency samples always reach the page's own server (D3).
@@ -46,6 +47,7 @@ const minutes = new Map<
   { metric: ClientLatencyMetric; minuteStart: number; acc: HistogramAcc }
 >();
 let interactions: Interaction[] = [];
+let recoveries: TabRecovery[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let flushDueAt = Infinity;
 
@@ -91,9 +93,19 @@ export function recordInteraction(interaction: Interaction): void {
   scheduleFlush(INTERACTION_FLUSH_DELAY_MS);
 }
 
+/**
+ * A socket recovery, kept raw beside its `reconnect` sample (recorded by the
+ * caller): what a restart is judged by. Rare, so sent within seconds.
+ */
+export function recordRecovery(recovery: TabRecovery): void {
+  if (recoveries.length < MAX_INTERACTIONS) recoveries.push(recovery);
+  scheduleFlush(INTERACTION_FLUSH_DELAY_MS);
+}
+
 function restore(
   batchMinutes: ClientMinute[],
   batchInteractions: Interaction[],
+  batchRecoveries: TabRecovery[],
 ): void {
   for (const m of batchMinutes) {
     const id = `${m.metric}:${m.minuteStart}`;
@@ -116,6 +128,7 @@ function restore(
     0,
     MAX_INTERACTIONS,
   );
+  recoveries = [...batchRecoveries, ...recoveries].slice(0, MAX_INTERACTIONS);
 }
 
 // Who loaded these pages: the tab (kept across its reloads), and whether
@@ -133,15 +146,22 @@ function ledgerClient(): LedgerClient {
 }
 
 export async function flush(): Promise<void> {
-  if (minutes.size === 0 && interactions.length === 0) return;
+  if (
+    minutes.size === 0 &&
+    interactions.length === 0 &&
+    recoveries.length === 0
+  )
+    return;
   const batchMinutes: ClientMinute[] = [...minutes.values()].map((e) => ({
     metric: e.metric,
     minuteStart: e.minuteStart,
     ...e.acc,
   }));
   const batchInteractions = interactions;
+  const batchRecoveries = recoveries;
   minutes.clear();
   interactions = [];
+  recoveries = [];
   try {
     await fetchEndpoint(
       submitClientLatency,
@@ -151,6 +171,7 @@ export async function flush(): Promise<void> {
           scheme: HISTOGRAM_SCHEME,
           minutes: batchMinutes,
           interactions: batchInteractions,
+          recoveries: batchRecoveries,
           client: ledgerClient(),
         },
         keepalive: true,
@@ -175,7 +196,7 @@ export async function flush(): Promise<void> {
     // these samples matter. Keep them for the next flush. Anything else is a bug.
     if (!(err instanceof EndpointError) && !(err instanceof TypeError))
       throw err;
-    restore(batchMinutes, batchInteractions);
+    restore(batchMinutes, batchInteractions, batchRecoveries);
     scheduleFlush(FLUSH_DELAY_MS);
   }
 }

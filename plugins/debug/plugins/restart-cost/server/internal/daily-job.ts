@@ -3,7 +3,19 @@ import { and, asc, count, eq, gte, lt, notInArray, sql } from "drizzle-orm";
 import { db, type DbExecutor } from "@plugins/database/server";
 import { defineJob } from "@plugins/infra/plugins/jobs/server";
 import { recordReportIncident } from "@plugins/reports/plugins/engine/server";
-import { rankDay, utcDayBounds, type DayRow } from "./rank";
+import {
+  readHostLoad,
+  readTabRecoveries,
+} from "@plugins/debug/plugins/latency-ledger/server";
+import type { RestartRecoveryPayload } from "../../core";
+import { rankDay, utcDayBounds, type DayRow, type RankedOp } from "./rank";
+import {
+  attributeRecoveries,
+  rankRecovery,
+  CENSORED_REACH_MS,
+  SWAP_SLACK_MS,
+  type RestartAt,
+} from "./recovery";
 import {
   _restartCostDaysFiled,
   _restartCostOps,
@@ -60,14 +72,69 @@ export async function loadDay(
   return { rows, dayRestarts: counted.n };
 }
 
+/** How far past the day's edges restarts are read, so a recovery near midnight finds its restart. */
+const EDGE_MS = 60 * 60_000;
+
 /**
- * File a day's ranking: one `restart-cost` report per op, as ONE incident (one
- * bell — the day's report), each occurrence naming the code of the newest
- * restart its op was held in.
+ * The day's recovery report (./recovery.ts), or null: every restart around
+ * the day, the tab recoveries that may be a wait for one of its restarts (a
+ * drop up to {@link CENSORED_REACH_MS} before the day — a cut-off cold boot —
+ * to {@link SWAP_SLACK_MS} after it), and the host's load.
+ */
+export async function loadRecovery(
+  day: string,
+  rows: readonly DayRow[],
+  dayRestarts: number,
+  exec: DbExecutor = db,
+): Promise<RankedOp<RestartRecoveryPayload> | null> {
+  const { start, end } = utcDayBounds(day);
+  const restarts: RestartAt[] = await exec
+    .select({
+      boot: _restartCostRestarts.boot,
+      readyAt: _restartCostRestarts.readyAt,
+      commit: _restartCostRestarts.commit,
+    })
+    .from(_restartCostRestarts)
+    .where(
+      and(
+        gte(_restartCostRestarts.readyAt, new Date(start.getTime() - EDGE_MS)),
+        lt(_restartCostRestarts.readyAt, new Date(end.getTime() + EDGE_MS)),
+      ),
+    )
+    .orderBy(asc(_restartCostRestarts.readyAt));
+  const recoveries = await readTabRecoveries(
+    new Date(start.getTime() - CENSORED_REACH_MS),
+    new Date(end.getTime() + SWAP_SLACK_MS),
+    exec,
+  );
+  const loadByMinute = await readHostLoad(
+    start,
+    new Date(end.getTime() + 60_000),
+    exec,
+  );
+  return rankRecovery({
+    day,
+    dayRestarts: restarts.filter((r) => r.readyAt >= start && r.readyAt < end),
+    replayedRestarts: dayRestarts,
+    byBoot: attributeRecoveries(restarts, recoveries),
+    rows,
+    loadByMinute,
+  });
+}
+
+/**
+ * File a day's ranking: the day's recovery report (when a restart's tabs were
+ * slow to be live again) and one `restart-cost` report per op of work, as ONE
+ * incident (one bell — the day's report), each occurrence naming the code of
+ * the newest restart it was seen in.
  */
 export async function fileRestartCost(day: string): Promise<number> {
   const { rows, dayRestarts } = await loadDay(day);
-  const ranked = rankDay(day, rows, dayRestarts);
+  const recovery = await loadRecovery(day, rows, dayRestarts);
+  const ranked = [
+    ...(recovery === null ? [] : [recovery]),
+    ...rankDay(day, rows, dayRestarts),
+  ];
   if (ranked.length === 0) return 0;
   await recordReportIncident(
     ranked.map((r) => ({
@@ -133,7 +200,7 @@ export async function markDayFiled(
 export const restartCostDailyJob = defineJob({
   name: "debug.restart-cost.daily",
   description:
-    "Files each finished UTC day's restart cost: the ops whose work was held as evidence of restarts' replays, ranked by own time.",
+    "Files each finished UTC day's restart cost: how long tabs waited to be live again after its restarts (when one was slow, with the gates its readers queued on as evidence), and the ops whose work was held as evidence of restarts' replays, ranked by own time.",
   hold: "seconds",
   input: z.object({
     /** A UTC day to file (`YYYY-MM-DD`), whether filed before or not. */

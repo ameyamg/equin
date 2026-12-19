@@ -148,6 +148,31 @@ export const _latencyLedgerInteraction = pgTable(
   ],
 );
 
+/**
+ * Each tab's recovery after its live socket dropped, raw (`TabRecovery`): what
+ * debug/restart-cost judges a restart by — the tabs that recovered onto it,
+ * attributed by their drop and end instants. A few hundred rows a day.
+ */
+export const _latencyLedgerRecovery = pgTable(
+  "latency_ledger_recovery",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    socket: parsedText("socket", z.enum(["worktree", "central"])).notNull(),
+    droppedAt: timestamp("dropped_at", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }).notNull(),
+    awakeMs: doublePrecision("awake_ms").notNull(),
+    censored: boolean("censored").notNull(),
+    excluded: boolean("excluded").notNull(),
+    route: text("route").notNull(),
+    replayed: integer("replayed").notNull(),
+    /** The browser tab (as on an interaction); null when it cannot hold an id. */
+    clientId: text("client_id"),
+    /** Driven by automation (`navigator.webdriver`); null from a batch that named no client. */
+    automated: boolean("automated"),
+  },
+  (t) => [index("latency_ledger_recovery_dropped_idx").on(t.droppedAt)],
+);
+
 const MinuteClassSchema = z.enum(["calm", "pressure", "unknown", "slept"]);
 
 /**

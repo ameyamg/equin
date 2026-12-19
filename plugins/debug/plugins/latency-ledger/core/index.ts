@@ -37,6 +37,7 @@ export {
   submitClientLatency,
   ClientMinuteSchema,
   InteractionSchema,
+  TabRecoverySchema,
   LedgerClientSchema,
   LATENCY_WINDOWS,
   SLOWEST_INTERACTIONS,
@@ -44,6 +45,7 @@ export {
 export type {
   ClientMinute,
   Interaction,
+  TabRecovery,
   LedgerClient,
   LatencyStat,
   LatencySummary,

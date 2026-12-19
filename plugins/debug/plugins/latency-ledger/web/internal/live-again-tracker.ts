@@ -10,6 +10,7 @@ import {
   beginUserWait,
   type UserWait,
 } from "@plugins/debug/plugins/slow-ops/plugins/sink/core";
+import type { TabRecovery } from "../../core";
 
 // How long a tab takes to be live again after its socket dropped: drop → every
 // read the reconnect replayed answered (live-state's recovery). Recorded as the
@@ -43,10 +44,14 @@ export interface LiveAgainHooks {
   /** Max reads named in a report. */
   maxWaitingFor: number;
   onNotLive: (info: NotLiveAgain) => void;
-  /** One sample per recovery: its awake duration, censored at the cap, excluded when hidden or slept through. */
+  /**
+   * One sample per recovery: its awake duration, censored at the cap, excluded
+   * when hidden or slept through — and the recovery itself, raw (`TabRecovery`).
+   */
   onSample: (
     ms: number,
     flags: { censored: boolean; excluded: boolean },
+    recovery: TabRecovery,
   ) => void;
 }
 
@@ -68,6 +73,8 @@ interface Active {
   budgetTimer: ReturnType<typeof setTimeout> | null;
   capTimer: ReturnType<typeof setTimeout>;
   replaying: boolean;
+  /** Reads the latest reopen replayed (0 while it has not reopened). */
+  replayed: number;
   /**
    * The person's wait on this recovery: per-op findings in it are held as its
    * evidence. Ended with the recovery, cancelled when it is excluded (hidden,
@@ -114,10 +121,22 @@ export function startLiveAgainTracking(
     closeWait(a, x.hidden || x.slept);
     // A read given up on (reported unanswered) ended the wait without an
     // answer: the duration is a lower bound.
-    hooks.onSample(end.awakeMs, {
-      censored: end.unanswered > 0,
-      excluded: x.hidden || x.slept,
-    });
+    const censored = end.unanswered > 0;
+    const excluded = x.hidden || x.slept;
+    hooks.onSample(
+      end.awakeMs,
+      { censored, excluded },
+      {
+        socket: end.socket,
+        droppedAt: Math.round(end.droppedAt),
+        endedAt: Math.round(end.endedAt),
+        awakeMs: end.awakeMs,
+        censored,
+        excluded,
+        route: peekRoutePattern().slice(0, 500),
+        replayed: end.replayed,
+      },
+    );
     clientLog(
       "latency-ledger",
       `reconnect ${Math.round(end.awakeMs)}ms socket=${end.socket} route=${peekRoutePattern()} replayed=${end.replayed}` +
@@ -136,7 +155,10 @@ export function startLiveAgainTracking(
     const socket = e.recovery.socket;
     if (e.kind === "replaying" || e.kind === "reconnecting") {
       const a = active.get(socket);
-      if (a !== undefined) a.replaying = e.kind === "replaying";
+      if (a !== undefined) {
+        a.replaying = e.kind === "replaying";
+        if (e.kind === "replaying") a.replayed = e.recovery.replayed;
+      }
       return;
     }
     // A start over a recovery still tracked (not expected: a re-drop keeps its
@@ -153,6 +175,7 @@ export function startLiveAgainTracking(
       droppedPerf,
       budgetTimer: null,
       replaying: false,
+      replayed: 0,
       wait: beginUserWait("live-again", e.recovery.droppedAt),
       capTimer: setTimeout(() => {
         if (active.get(socket) !== a) return;
@@ -160,10 +183,20 @@ export function startLiveAgainTracking(
         const now = Date.now();
         const x = excludedFor(a.droppedAt, now, source.recoverySleptMs(socket));
         closeWait(a, x.hidden || x.slept);
-        hooks.onSample(RECOVERY_CAP_MS, {
-          censored: true,
-          excluded: x.hidden || x.slept,
-        });
+        hooks.onSample(
+          RECOVERY_CAP_MS,
+          { censored: true, excluded: x.hidden || x.slept },
+          {
+            socket,
+            droppedAt: Math.round(a.droppedAt),
+            endedAt: now,
+            awakeMs: RECOVERY_CAP_MS,
+            censored: true,
+            excluded: x.hidden || x.slept,
+            route: peekRoutePattern().slice(0, 500),
+            replayed: a.replayed,
+          },
+        );
         clientLog(
           "latency-ledger",
           `reconnect CENSORED ${RECOVERY_CAP_MS}ms socket=${socket} route=${peekRoutePattern()} waiting-for=[${(a.replaying ? source.recoveryPendingKeys(socket, hooks.maxWaitingFor) : [STILL_RECONNECTING]).join(", ")}]`,

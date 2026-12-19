@@ -19,7 +19,7 @@ import { sql } from "drizzle-orm";
 import { type TestDb } from "@plugins/database/plugins/db-test-fixture/server/testing";
 import { createMigratedTestDb } from "@plugins/database/plugins/db-test-fixture/plugins/migrated/server/testing";
 import type { HeldFinding } from "@plugins/debug/plugins/slow-ops/server";
-import { loadDay, markDayFiled, unfiledDays } from "./daily-job";
+import { loadDay, loadRecovery, markDayFiled, unfiledDays } from "./daily-job";
 import { RestartCostPayloadSchema } from "../../core";
 import { rankDay } from "./rank";
 import { writeHeld } from "./store";
@@ -40,6 +40,8 @@ beforeEach(async () => {
     "restart_cost_ops",
     "restart_cost_restarts",
     "restart_cost_days_filed",
+    "latency_ledger_recovery",
+    "latency_ledger_host_minute",
   ])
     await t.db.execute(sql.raw(`DELETE FROM ${table}`));
 });
@@ -101,9 +103,10 @@ describe("writeHeld → loadDay", () => {
     // b3 never replayed: not a restart anyone waited on.
     expect(dayRestarts).toBe(2);
     const ranked = rankDay("2026-12-05", rows, dayRestarts);
+    // The gate's row is read (the recovery report's evidence), never ranked.
+    expect(rows.some((r) => r.queued && r.op === "wait read-admit")).toBe(true);
     expect(ranked.map((r) => [r.payload.measure, r.payload.op])).toEqual([
       ["work", "loader x"],
-      ["queued", "wait read-admit"],
     ]);
     expect(ranked[0]!.payload).toMatchObject({
       totalMs: 20_000,
@@ -130,5 +133,43 @@ describe("unfiledDays / markDayFiled", () => {
     expect(await markDayFiled("2026-12-03", t.db)).toBe(true);
     expect(await markDayFiled("2026-12-03", t.db)).toBe(false);
     expect(await unfiledDays(now, t.db)).toEqual(["2026-12-05"]);
+  });
+});
+
+describe("loadRecovery", () => {
+  test("reads the day's tab recoveries and host load, and attributes them to the restarts around the day", async () => {
+    // b0 is the day before's: a drop just after midnight still finds b1.
+    await restart("b0", "2026-12-04T23:50:00Z");
+    await restart("b1", "2026-12-05T00:00:02Z");
+    await restart("b2", "2026-12-05T20:00:00Z");
+    const recovery = (dropped: string, ms: number, automated = false) =>
+      t.db.execute(sql`
+        INSERT INTO latency_ledger_recovery
+          (socket, dropped_at, ended_at, awake_ms, censored, excluded, route, replayed, client_id, automated)
+        VALUES ('worktree', ${dropped}::timestamptz,
+          ${dropped}::timestamptz + make_interval(secs => ${ms / 1000}::double precision),
+          ${ms}, false, false, '/agents', 10, 'tab', ${automated})`);
+    await recovery("2026-12-05T00:00:01Z", 2_000);
+    await recovery("2026-12-05T20:00:00.300Z", 7_500);
+    await recovery("2026-12-05T20:00:00.300Z", 9_000, true); // an agent's tab
+    await t.db.execute(
+      sql`INSERT INTO latency_ledger_host_minute (minute_start, max_load1) VALUES ('2026-12-05T20:00:00Z', 68)`,
+    );
+    const ranked = await loadRecovery("2026-12-05", [], 2, t.db);
+    expect(ranked).not.toBeNull();
+    expect(ranked!.payload).toMatchObject({
+      measuredRestarts: 2,
+      tabs: 2,
+      slowRestarts: 1,
+      maxMs: 7_500,
+    });
+    expect(ranked!.payload.slowest[0]).toMatchObject({
+      readyAt: "2026-12-05T20:00:00.000Z",
+      commit: "c2",
+      load1: 68,
+    });
+    expect(RestartCostPayloadSchema.parse(ranked!.payload)).toEqual(
+      ranked!.payload,
+    );
   });
 });

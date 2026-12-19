@@ -4,6 +4,7 @@ import { runInBackgroundLane } from "@plugins/infra/plugins/runtime-profiler/cor
 import { minuteStartOf, submitClientLatency } from "../../core";
 import {
   insertInteractions,
+  insertRecoveries,
   mergeClientMinute,
   mergeMetricMinute,
 } from "./store";
@@ -16,7 +17,7 @@ const MAX_AHEAD_MS = 2 * 60_000;
 /**
  * The browser's half of the ledger: its minutes of page-load / navigation /
  * update-delay histograms, merged into the same rows the server writes, plus the
- * raw page loads and navigations. Posted once a minute per tab at most, and on
+ * raw page loads, navigations and socket recoveries. Posted once a minute per tab at most, and on
  * `pagehide`.
  */
 export const handleClientLatency = implement(
@@ -55,6 +56,10 @@ export const handleClientLatency = implement(
       }
       await insertInteractions(
         body.interactions.filter((i) => inRange(i.occurredAt)),
+        body.client,
+      );
+      await insertRecoveries(
+        (body.recoveries ?? []).filter((r) => inRange(r.endedAt)),
         body.client,
       );
     });

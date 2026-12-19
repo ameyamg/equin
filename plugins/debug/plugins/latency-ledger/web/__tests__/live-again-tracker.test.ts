@@ -2,6 +2,7 @@
 // one "not live again" report for a recovery still pending at its budget —
 // never for a tab hidden in it or a machine that slept.
 
+import type { TabRecovery } from "../../core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   LiveRecoveryEvent,
@@ -92,6 +93,7 @@ const end = (
 describe("live-again tracking", () => {
   let told: NotLiveAgain[];
   let samples: [number, { censored: boolean; excluded: boolean }][];
+  let recoveries: TabRecovery[];
   let stop: () => void;
   let fake: ReturnType<typeof fakeSource>;
 
@@ -99,12 +101,16 @@ describe("live-again tracking", () => {
     vi.useFakeTimers();
     told = [];
     samples = [];
+    recoveries = [];
     fake = fakeSource();
     stop = startLiveAgainTracking(fake.source, {
       budgetMs: () => 10_000,
       maxWaitingFor: 8,
       onNotLive: (i) => told.push(i),
-      onSample: (ms, f) => samples.push([ms, f]),
+      onSample: (ms, f, r) => {
+        samples.push([ms, f]);
+        recoveries.push(r);
+      },
     });
   });
   afterEach(() => {
@@ -122,6 +128,42 @@ describe("live-again tracking", () => {
     vi.advanceTimersByTime(20_000);
     expect(samples).toEqual([[3_100, { censored: false, excluded: false }]]);
     expect(told).toEqual([]);
+  });
+
+  it("hands the recovery itself on raw: its drop and end instants, route and replay", () => {
+    fake.emit(start());
+    fake.emit(replaying());
+    vi.advanceTimersByTime(3_000);
+    const endedAt = Date.now();
+    fake.emit(end(3_100));
+    expect(recoveries).toEqual([
+      {
+        socket: "worktree",
+        droppedAt: endedAt - 3_100,
+        endedAt,
+        awakeMs: 3_100,
+        censored: false,
+        excluded: false,
+        route: "/agents/c/:convId",
+        replayed: 3,
+      },
+    ]);
+  });
+
+  it("a recovery cut at the cap is handed on censored, with the replay it was waiting on", () => {
+    const droppedAt = Date.now();
+    fake.emit(start(droppedAt));
+    fake.emit(replaying());
+    vi.advanceTimersByTime(60_000);
+    expect(recoveries).toEqual([
+      expect.objectContaining({
+        droppedAt,
+        endedAt: droppedAt + 60_000,
+        awakeMs: 60_000,
+        censored: true,
+        replayed: 3,
+      }),
+    ]);
   });
 
   it("tells a recovery still replaying at its budget, naming the reads it waits for", () => {

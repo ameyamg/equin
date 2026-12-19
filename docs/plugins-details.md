@@ -35011,13 +35011,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/scope/tab-id.getTabId`
           - `primitives/scope/tab-id.NO_TAB_ID`
       - Server:
-        - Contributes: 22 contributions — full list in [`plugins/debug/plugins/latency-ledger/REFERENCE.md`](../plugins/debug/plugins/latency-ledger/REFERENCE.md)
-          - `backup-data-exclusion` ×7
-          - `change-feed-exclusion` ×7
-          - `fork-data-exclusion` ×7
+        - Contributes: 25 contributions — full list in [`plugins/debug/plugins/latency-ledger/REFERENCE.md`](../plugins/debug/plugins/latency-ledger/REFERENCE.md)
+          - `backup-data-exclusion` ×8
+          - `change-feed-exclusion` ×8
+          - `fork-data-exclusion` ×8
           - `resource.declare` "latency-ledger.summary"
         - Uses:
           - `database.db`
+          - `database.DbExecutor`
           - `database.writeAtomically`
           - `database/admin.ExcludeFromBackup`
           - `database/admin.ExcludeFromFork`
@@ -35035,17 +35036,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live.serveValue`
           - `network/live/change-feed.ExcludeFromChangeFeed`
         - DB schema: `plugins/debug/plugins/latency-ledger/server/internal/tables.ts`
-        - Exports (types): `ClientHour`
+        - Exports (types):
+          - `ClientHour`
+          - `StoredTabRecovery`
         - Exports (values):
           - `loadDailyLatency`
           - `readClientHours`
           - `readClientRoutes`
+          - `readHostLoad`
+          - `readTabRecoveries`
         - Register:
           - `defineJob('retention.latency_ledger_minute')`
           - `defineJob('retention.latency_ledger_client_minute')`
           - `defineJob('retention.latency_ledger_host_minute')`
           - `defineJob('retention.latency_ledger_thread_minute')`
           - `defineJob('retention.latency_ledger_interaction')`
+          - `defineJob('retention.latency_ledger_recovery')`
           - `defineJob('retention.latency_ledger_day')`
           - `defineJob('retention.latency_ledger_host_day')`
           - `defineJob('latency-ledger.roll-days')`
@@ -35071,6 +35077,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `LatencySummaryTabs`
           - `LatencyWindow`
           - `LedgerClient`
+          - `TabRecovery`
         - Exports (values):
           - `addSample`
           - `BUCKET_COUNT`
@@ -35101,10 +35108,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PRESSURE_FREE_MEM_MB`
           - `SLOWEST_INTERACTIONS`
           - `submitClientLatency`
+          - `TabRecoverySchema`
           - `THREAD_STALL_MS`
       - Cross-plugin:
         - Imported by:
           - `debug/latency-ledger/client-rate`
+          - `debug/restart-cost`
           - `stats/responsiveness`
           - `stats/scoreboard`
       - Exemptions:
@@ -36610,7 +36619,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-caption`
         - Imported by: `active-data/report`
-    - **`restart-cost`** — Restart-cost report renderer: a one-line Debug → Reports summary for the restart-cost kind. Restart cost (D29): every server per-op finding held as evidence of a restart's replay (slow-ops' onHeldFinding) is summed per restart and op in this backend's database, and a daily job (main) files each finished UTC day's top ops by held own time — work and queue gates ranked apart — as `restart-cost` reports, one per op, one incident, naming each op's total, per-restart cost and own-time split.
+    - **`restart-cost`** — Restart-cost report renderer: a one-line Debug → Reports summary for the restart-cost kind. Restart cost (D29): every server per-op finding held as evidence of a restart's replay (slow-ops' onHeldFinding) is summed per restart and op in this backend's database, and a daily job (main) files each finished UTC day's restart cost as one incident: a recovery report when a restart's tabs were slow to be live again (latency-ledger's per-tab recoveries attributed to the restart they recovered onto; queue gates and host load its evidence, never ranked by summed waits), and the top ops by held own time as `restart-cost` reports, one per op, naming each op's total, per-restart cost and own-time split.
       - Web:
         - Contributes: `Reports.KindView` → `RestartCostSummary`
         - Uses:
@@ -36636,6 +36645,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `database/admin.ExcludeFromBackup`
           - `database/admin.ExcludeFromFork`
           - `database/sql-column.parsedText`
+          - `debug/latency-ledger.readHostLoad`
+          - `debug/latency-ledger.readTabRecoveries`
           - `debug/slow-ops.HeldFinding`
           - `debug/slow-ops.onHeldFinding`
           - `infra/jobs.defineJob`
@@ -36655,15 +36666,25 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses: `debug/slow-ops.FINDING_SOURCES`
         - Exports (types):
           - `RestartCostEntry`
+          - `RestartCostOpPayload`
           - `RestartCostPayload`
           - `RestartCostSplit`
+          - `RestartRecoveryPayload`
+          - `SlowRestart`
         - Exports (values):
           - `RESTART_COST_MIN_DAY_MS`
           - `RESTART_COST_TOP_N`
-          - `RESTART_COST_TOP_QUEUED`
+          - `RESTART_RECOVERY_DAY_GATES`
+          - `RESTART_RECOVERY_EVIDENCE`
+          - `RESTART_RECOVERY_LISTED`
+          - `RESTART_RECOVERY_SLOW_MS`
           - `RestartCostEntrySchema`
+          - `RestartCostOpPayloadSchema`
           - `RestartCostPayloadSchema`
           - `RestartCostSplitSchema`
+          - `RestartGateSchema`
+          - `RestartRecoveryPayloadSchema`
+          - `SlowRestartSchema`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --muted-foreground`
     - **`scratch-hello`** — Debug scratch profile `scratch.hello`: a minimal scratch agent (a note file, one profile-only MCP tool, flag_raise) for checking what a scratch workspace's agent receives.
@@ -43261,12 +43282,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 239 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+            - Imported by: 240 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
               - `apps` ×74
               - `primitives` ×37
               - `conversations` ×28
               - `page` ×26
-              - `debug` ×11
+              - `debug` ×12
               - `tasks` ×9
               - `apps-core` ×7
               - `framework` ×4
@@ -43339,13 +43360,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `waitForNotBusy`
                   - `waitForScreenReady`
               - Cross-plugin:
-                - Imported by: 81 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
+                - Imported by: 82 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
                   - `apps` ×27
                   - `primitives` ×14
                   - `conversations` ×12
                   - `page` ×8
                   - `tasks` ×7
-                  - `debug` ×3
+                  - `debug` ×4
                   - `apps-core/app-launcher`
                   - `build`
                   - `config_v2`

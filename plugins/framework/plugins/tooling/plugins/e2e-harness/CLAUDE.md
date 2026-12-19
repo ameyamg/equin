@@ -674,12 +674,12 @@ own `requestfailed` listener calls it too. Diagnosis:
     - `isE2eScriptPath`
     - `MANUAL_REASONS`
 - Cross-plugin:
-  - Imported by: 239 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 240 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×74
     - `primitives` ×37
     - `conversations` ×28
     - `page` ×26
-    - `debug` ×11
+    - `debug` ×12
     - `tasks` ×9
     - `apps-core` ×7
     - `framework` ×4

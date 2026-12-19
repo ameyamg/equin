@@ -5,6 +5,7 @@ import {
   _latencyLedgerHostDay,
   _latencyLedgerHostMinute,
   _latencyLedgerInteraction,
+  _latencyLedgerRecovery,
   _latencyLedgerMinute,
   _latencyLedgerThreadMinute,
 } from "./tables";
@@ -40,6 +41,13 @@ export const threadMinuteRetention = defineRetention({
 export const interactionRetention = defineRetention({
   table: _latencyLedgerInteraction,
   column: "occurredAt",
+  ttlDays: 14,
+  perWorktree: true,
+});
+
+export const recoveryRetention = defineRetention({
+  table: _latencyLedgerRecovery,
+  column: "droppedAt",
   ttlDays: 14,
   perWorktree: true,
 });

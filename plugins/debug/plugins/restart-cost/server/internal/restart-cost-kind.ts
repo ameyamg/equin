@@ -1,12 +1,17 @@
 import { ReportKind } from "@plugins/reports/server";
 import type { ReportRow } from "@plugins/reports/server";
-import { RestartCostPayloadSchema, type RestartCostPayload } from "../../core";
+import {
+  RestartCostPayloadSchema,
+  type RestartCostOpPayload,
+  type RestartCostPayload,
+  type RestartRecoveryPayload,
+} from "../../core";
 import { splitInWords } from "./rank";
 
 const s = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 /** What each source's findings are, for the description. */
-const SOURCE_WORDS: Record<RestartCostPayload["source"], string> = {
+const SOURCE_WORDS: Record<RestartCostOpPayload["source"], string> = {
   "slow-op": "slow-op findings (an op whose own time passed its bar)",
   "op-rate":
     "op-rate boot-window bursts (an op called far more than usual in a boot window; the time is its calls' own time)",
@@ -22,7 +27,12 @@ const SOURCE_WORDS: Record<RestartCostPayload["source"], string> = {
 export const restartCostKind = ReportKind({
   kind: "restart-cost",
   schema: RestartCostPayloadSchema,
-  fingerprint: (d: RestartCostPayload) => `restart-cost:${d.source}:${d.op}`,
+  // The recovery report is one per day under one fingerprint: a fix for slow
+  // restarts regresses when a later day's restart is slow again.
+  fingerprint: (d: RestartCostPayload) =>
+    d.measure === "recovery"
+      ? "restart-cost:recovery"
+      : `restart-cost:${d.source}:${d.op}`,
   meta: {
     tag: "[restart-cost]",
     notif: "Restart cost",
@@ -31,6 +41,11 @@ export const restartCostKind = ReportKind({
   },
   renderTask: (row: ReportRow) => {
     const d = RestartCostPayloadSchema.parse(row.data);
+    if (d.measure === "recovery")
+      return {
+        title: `[restart-cost] Tabs slow to be live again after ${d.slowRestarts} of ${d.measuredRestarts} restarts on ${d.day} (slowest ${s(d.maxMs)})`,
+        description: renderRecovery(row, d),
+      };
     return {
       title: `[restart-cost] ${d.op} — ${s(d.perRestartMs)} ${d.measure === "work" ? "" : "queued "}per restart, ${d.restarts} restarts on ${d.day}`,
       description: renderDescription(row, d),
@@ -38,7 +53,7 @@ export const restartCostKind = ReportKind({
   },
 });
 
-function renderDescription(row: ReportRow, d: RestartCostPayload): string {
+function renderDescription(row: ReportRow, d: RestartCostOpPayload): string {
   const lines: string[] = [];
   if (d.measure === "work")
     lines.push(
@@ -49,6 +64,8 @@ function renderDescription(row: ReportRow, d: RestartCostPayload): string {
         `It ranks **#${d.rank}** of the ${d.dayOps} ops whose work was held that day ` +
         `(${s(d.dayTotalMs)} in all).`,
     );
+  // `queued`: only on a report filed before the recovery report replaced
+  // the gates' ranking (rendered as it was filed).
   else
     lines.push(
       `On ${d.day} (UTC), readers queued on the gate \`${d.op}\` for **${s(d.totalMs)}** ` +
@@ -94,6 +111,70 @@ function renderDescription(row: ReportRow, d: RestartCostPayload): string {
   lines.push(
     "Each finding is also on Debug → Slow Ops (its op's row and samples) and " +
       "listed by any `live-again` report its restart filed.",
+  );
+  lines.push("");
+  lines.push(`**Days filed:** ${row.count}`);
+  lines.push(`**Worktree:** ${row.worktree}`);
+  lines.push(`**First seen:** ${row.firstSeenAt.toISOString()}`);
+  lines.push(`**Last seen:** ${row.lastSeenAt.toISOString()}`);
+  return lines.join("\n");
+}
+
+const hhmm = (iso: string) => iso.slice(11, 19);
+
+function renderRecovery(row: ReportRow, d: RestartRecoveryPayload): string {
+  const lines: string[] = [];
+  lines.push(
+    `On ${d.day} (UTC), after **${d.slowRestarts}** of the ${d.measuredRestarts} restarts ` +
+      `a visible tab recovered onto, the slowest tab waited **${s(d.slowBarMs)} or more** ` +
+      "to be live again (its socket's drop → every read its reconnect replayed answered). " +
+      `Per restart (its slowest tab): **${s(d.p50Ms)} median, ${s(d.p95Ms)} p95, ` +
+      `${s(d.maxMs)} worst**. ${d.tabs} tab recover${d.tabs === 1 ? "y" : "ies"} counted ` +
+      `(${s(d.totalTabMs)} waited in all${d.censoredTabs > 0 ? `; ${d.censoredTabs} only a lower bound` : ""}); ` +
+      `${d.dayRestarts} restarts replayed that day.`,
+  );
+  lines.push("");
+  lines.push(
+    "This is what people waited, and what restarts are judged by. The queue " +
+      "gates below are evidence of where that time went, not a cost of their " +
+      "own: readers' waits summed grow with the herd's size times the drain, " +
+      "so a loaded host multiplies them far past any tab's wait. A slow " +
+      "restart on a loaded host (load below) is the host's; on a calm one, " +
+      "look at what held its gates (Debug → Slow Ops) and its work.",
+  );
+  lines.push("");
+  lines.push("**The slowest restarts:**");
+  for (const r of d.slowest) {
+    const gates = r.gates
+      .map(
+        (g) =>
+          `\`${g.op}\` longest ${s(g.maxMs)} (${g.count} readers, ${s(g.totalMs)} summed)`,
+      )
+      .join(", ");
+    const work = r.work.map((w) => `\`${w.op}\` ${s(w.totalMs)}`).join(", ");
+    lines.push(
+      `- ${hhmm(r.readyAt)} — tab waited **${s(r.tabMs)}**${r.censored ? " (at least)" : ""}` +
+        ` (${r.tabs} tab${r.tabs === 1 ? "" : "s"}), host load ${r.load1 === null ? "unsampled" : r.load1.toFixed(0)}` +
+        `, code ${r.commit === null ? "unknown" : r.commit.slice(0, 10)}` +
+        (gates === "" ? "" : `; queued on ${gates}`) +
+        (work === "" ? "" : `; held work ${work}`),
+    );
+  }
+  if (d.gates.length > 0) {
+    lines.push("");
+    lines.push(
+      "**The day's queue gates** (evidence, not ranked by their sums):",
+    );
+    for (const g of d.gates)
+      lines.push(
+        `- \`${g.op}\` — readers waited in ${g.restarts} restarts (${g.slowRestarts} of the slow ones), ` +
+          `longest ${s(g.maxMs)}, ${s(g.totalMs)} summed`,
+      );
+  }
+  lines.push("");
+  lines.push(
+    "Each tab's own recoveries are on the latency ledger (`reconnect`); a tab " +
+      "still not live at 10 s filed its own `live-again` report.",
   );
   lines.push("");
   lines.push(`**Days filed:** ${row.count}`);

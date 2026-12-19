@@ -8,6 +8,7 @@ import { pausesDuring } from "@plugins/primitives/plugins/perfs/plugins/page-pau
 import {
   flushOnPageHide,
   recordInteraction,
+  recordRecovery,
   recordSample,
 } from "../internal/client-ledger";
 import { startInputTracking } from "../internal/input-tracker";
@@ -74,7 +75,10 @@ export function LatencyCollector() {
         budgetMs: () => cfgRef.current.liveAgainMs,
         maxWaitingFor: MAX_WAITING_FOR,
         onNotLive: fileNotLiveAgain,
-        onSample: (ms, flags) => recordSample("reconnect", ms, flags),
+        onSample: (ms, flags, recovery) => {
+          recordSample("reconnect", ms, flags);
+          recordRecovery(recovery);
+        },
       }),
     [notifications, cfgRef],
   );

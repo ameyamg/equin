@@ -9,6 +9,7 @@ import {
   _latencyLedgerHostDay,
   _latencyLedgerHostMinute,
   _latencyLedgerInteraction,
+  _latencyLedgerRecovery,
   _latencyLedgerMinute,
   _latencyLedgerThreadMinute,
 } from "./tables";
@@ -27,6 +28,7 @@ const ledgerTables = [
   _latencyLedgerHostMinute,
   _latencyLedgerThreadMinute,
   _latencyLedgerInteraction,
+  _latencyLedgerRecovery,
   _latencyLedgerDay,
   _latencyLedgerHostDay,
 ];
@@ -53,6 +55,11 @@ const feedExclusions = [
   ExcludeFromChangeFeed({
     table: _latencyLedgerInteraction,
     reason: feedReason,
+  }),
+  ExcludeFromChangeFeed({
+    table: _latencyLedgerRecovery,
+    reason:
+      "Written by the browser's ledger batches; read once a day by debug/restart-cost's ranking job, never served live.",
   }),
   ExcludeFromChangeFeed({
     table: _latencyLedgerDay,

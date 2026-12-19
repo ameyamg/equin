@@ -2,7 +2,7 @@ import type { FindingSource } from "@plugins/debug/plugins/slow-ops/core";
 import {
   RESTART_COST_MIN_DAY_MS,
   RESTART_COST_TOP_N,
-  RESTART_COST_TOP_QUEUED,
+  type RestartCostOpPayload,
   type RestartCostPayload,
 } from "../../core";
 
@@ -28,8 +28,8 @@ export interface DayRow {
 }
 
 /** One op's report of the day, and the commit its occurrence names. */
-export interface RankedOp {
-  payload: RestartCostPayload;
+export interface RankedOp<P extends RestartCostPayload = RestartCostPayload> {
+  payload: P;
   /**
    * The code of the newest restart it was held in: the fix ledger judges a
    * regression on it, so an op held only before its fix deployed that day is
@@ -52,7 +52,6 @@ interface Acc {
   dbMs: number;
   ioMs: number;
   otherAwaitedMs: number;
-  queued: boolean;
   boots: Set<string>;
   newest: { at: number; commit: string | null; sample: string };
 }
@@ -60,19 +59,21 @@ interface Acc {
 const s = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 /**
- * A day's held findings → the ops it files: summed per op over the day's
- * restarts, ranked by held own time — work (the top
- * {@link RESTART_COST_TOP_N}) and queue gates (the top
- * {@link RESTART_COST_TOP_QUEUED}) apart — each past
- * {@link RESTART_COST_MIN_DAY_MS}. Pure.
+ * A day's held work → the ops it files: summed per op over the day's
+ * restarts, ranked by held own time (the top {@link RESTART_COST_TOP_N}), each
+ * past {@link RESTART_COST_MIN_DAY_MS}. Queue gates (`queued` rows) are never
+ * ranked: readers' summed waits follow the herd's size times the drain, not
+ * what any tab waited — they are the recovery report's evidence
+ * (./recovery.ts). Pure.
  */
 export function rankDay(
   day: string,
   rows: readonly DayRow[],
   dayRestarts: number,
-): RankedOp[] {
+): RankedOp<RestartCostOpPayload>[] {
   const byOp = new Map<string, Acc>();
   for (const r of rows) {
+    if (r.queued) continue;
     const k = `${r.source}\u0000${r.op}`;
     let a = byOp.get(k);
     if (a === undefined) {
@@ -89,7 +90,6 @@ export function rankDay(
         dbMs: 0,
         ioMs: 0,
         otherAwaitedMs: 0,
-        queued: false,
         boots: new Set(),
         newest: { at: -Infinity, commit: null, sample: "" },
       };
@@ -105,37 +105,19 @@ export function rankDay(
     a.dbMs += r.dbMs;
     a.ioMs += r.ioMs;
     a.otherAwaitedMs += r.otherAwaitedMs;
-    if (r.queued) a.queued = true;
     a.boots.add(r.boot);
     const at = r.readyAt.getTime();
     if (at > a.newest.at) a.newest = { at, commit: r.commit, sample: r.sample };
   }
-  const all = [...byOp.values()];
-  return [
-    ...rankGroup(
-      day,
-      "work",
-      all.filter((a) => !a.queued),
-      RESTART_COST_TOP_N,
-      dayRestarts,
-    ),
-    ...rankGroup(
-      day,
-      "queued",
-      all.filter((a) => a.queued),
-      RESTART_COST_TOP_QUEUED,
-      dayRestarts,
-    ),
-  ];
+  return rankWork(day, [...byOp.values()], dayRestarts);
 }
 
-function rankGroup(
+function rankWork(
   day: string,
-  measure: RestartCostPayload["measure"],
   group: Acc[],
-  topN: number,
   dayRestarts: number,
-): RankedOp[] {
+): RankedOp<RestartCostOpPayload>[] {
+  const topN = RESTART_COST_TOP_N;
   group.sort((x, y) => y.totalMs - x.totalMs || x.op.localeCompare(y.op));
   const dayTotalMs = group.reduce((t, a) => t + a.totalMs, 0);
   const top = group
@@ -148,15 +130,14 @@ function rankGroup(
     totalMs: Math.round(a.totalMs),
     restarts: a.boots.size,
   }));
-  const what = measure === "work" ? "held" : "queued (summed reader waits)";
-  return top.map((a, i): RankedOp => {
+  return top.map((a, i): RankedOp<RestartCostOpPayload> => {
     const restarts = a.boots.size;
     const perRestartMs = Math.round(a.totalMs / restarts);
-    const payload: RestartCostPayload = {
+    const payload: RestartCostOpPayload = {
       day,
       source: a.source,
       op: a.op,
-      measure,
+      measure: "work",
       rank: i + 1,
       totalMs: Math.round(a.totalMs),
       count: a.count,
@@ -184,15 +165,15 @@ function rankGroup(
       payload,
       commit: a.newest.commit,
       message:
-        `${a.op} — ${s(a.totalMs)} ${what} across ${restarts} of ${dayRestarts} restarts on ${day} ` +
-        `(${s(perRestartMs)} per restart it ran in; #${i + 1} ${measure === "work" ? "of the day" : "queue of the day"})`,
+        `${a.op} — ${s(a.totalMs)} held across ${restarts} of ${dayRestarts} restarts on ${day} ` +
+        `(${s(perRestartMs)} per restart it ran in; #${i + 1} of the day)`,
     };
   });
 }
 
 /** The parts of a split, in words: `120.0s CPU + 3.0s stalled off-CPU + 40.0s awaiting DB`. */
 export function splitInWords(
-  split: NonNullable<RestartCostPayload["split"]>,
+  split: NonNullable<RestartCostOpPayload["split"]>,
 ): string {
   const parts = [`${s(split.cpuMs)} CPU`];
   if (split.stalledMs >= 50)

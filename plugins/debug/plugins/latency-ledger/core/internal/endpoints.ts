@@ -59,6 +59,34 @@ export const InteractionSchema = z.object({
 export type Interaction = z.infer<typeof InteractionSchema>;
 
 /**
+ * One tab's recovery after its live socket dropped (the `reconnect` metric's
+ * sample, kept raw): drop → every replayed read answered. Raw because a
+ * restart is judged by what the tabs that recovered onto it waited
+ * (debug/restart-cost attributes each to the restart by its drop and end
+ * instants), which a minute histogram merged across tabs and restarts cannot
+ * tell. One per tab per drop: a few hundred a day.
+ */
+export const TabRecoverySchema = z.object({
+  /** Which live socket dropped: the backend's (`worktree`) or central's. */
+  socket: z.enum(["worktree", "central"]),
+  /** Epoch ms of the drop. */
+  droppedAt: z.number().int().nonnegative(),
+  /** Epoch ms of the last replayed answer (or of the cap, when censored). */
+  endedAt: z.number().int().nonnegative(),
+  /** Drop → end, awake time: what the tab waited. */
+  awakeMs: z.number().nonnegative(),
+  /** Still waiting at the cap, or a replayed read given up on: a lower bound. */
+  censored: z.boolean(),
+  /** The tab was hidden in it, or the machine slept through it: no person waited. */
+  excluded: z.boolean(),
+  /** The route pattern the tab showed (`peekRoutePattern`). */
+  route: z.string().max(500),
+  /** Reads the reopen replayed (0 when it never reopened). */
+  replayed: z.number().int().nonnegative(),
+});
+export type TabRecovery = z.infer<typeof TabRecoverySchema>;
+
+/**
  * Which client a batch's interactions come from: the browser tab (its
  * session-scoped id, the same across the tab's reloads) and whether automation
  * drives it (the agent browser, an e2e run). The per-client page-load judge
@@ -85,6 +113,9 @@ export const submitClientLatency = defineEndpoint({
     scheme: z.literal(HISTOGRAM_SCHEME),
     minutes: z.array(ClientMinuteSchema).max(60),
     interactions: z.array(InteractionSchema).max(100),
+    // Optional only for a bundle that predates it (a tab left open across the
+    // deploy): such a tab's recoveries are in the `reconnect` minutes only.
+    recoveries: z.array(TabRecoverySchema).max(100).optional(),
     // Optional only for a bundle that predates it (a tab left open across the
     // deploy): its interactions are stored with no client — counted toward no
     // client, never toward a guessed one. Required, that tab's every post

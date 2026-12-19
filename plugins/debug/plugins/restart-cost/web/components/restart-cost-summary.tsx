@@ -9,6 +9,17 @@ export function RestartCostSummary({ report }: { report: Report }) {
   const parsed = RestartCostPayloadSchema.safeParse(report.data);
   if (!parsed.success) return <>{report.message}</>;
   const d = parsed.data;
+  if (d.measure === "recovery")
+    return (
+      <Inline gap="xs">
+        <Badge variant="attention">tabs live again</Badge>
+        <span>
+          — {d.slowRestarts} of {d.measuredRestarts} restarts slow, slowest{" "}
+          {(d.maxMs / 1000).toFixed(1)}s, median {(d.p50Ms / 1000).toFixed(1)}s
+        </span>
+        <span className="text-muted-foreground">(on {d.day})</span>
+      </Inline>
+    );
   return (
     <Inline gap="xs">
       <Badge variant="attention" mono>

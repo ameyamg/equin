@@ -43,13 +43,13 @@ may import no `e2e` barrel — hence a `core/` of its own).
     - `waitForNotBusy`
     - `waitForScreenReady`
 - Cross-plugin:
-  - Imported by: 81 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 82 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×27
     - `primitives` ×14
     - `conversations` ×12
     - `page` ×8
     - `tasks` ×7
-    - `debug` ×3
+    - `debug` ×4
     - `apps-core/app-launcher`
     - `build`
     - `config_v2`

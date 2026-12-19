@@ -1,6 +1,6 @@
 {
-  "id": "ff3b25a9-a407-4112-9f1a-8aa814cd2ba3",
-  "prevId": "ab5f0f3c-b76c-4c24-9147-739cb9e0696b",
+  "id": "f2ead365-1fa5-46c9-aadf-dd437e2d22eb",
+  "prevId": "ff3b25a9-a407-4112-9f1a-8aa814cd2ba3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -16004,6 +16004,102 @@
           ]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.latency_ledger_recovery": {
+      "name": "latency_ledger_recovery",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "socket": {
+          "name": "socket",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dropped_at": {
+          "name": "dropped_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "awake_ms": {
+          "name": "awake_ms",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "censored": {
+          "name": "censored",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "excluded": {
+          "name": "excluded",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "route": {
+          "name": "route",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "replayed": {
+          "name": "replayed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "automated": {
+          "name": "automated",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "latency_ledger_recovery_dropped_idx": {
+          "name": "latency_ledger_recovery_dropped_idx",
+          "columns": [
+            {
+              "expression": "dropped_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

@@ -81,6 +81,7 @@ export const serverListEntries: Readonly<
     { node: "debug/plugins/latency-ledger", entry: {"reason":"Latency measured on the backend that wrote it; a fork showing main's numbers as its own would be wrong.","table":"latency_ledger_host_minute"} },
     { node: "debug/plugins/latency-ledger", entry: {"reason":"Latency measured on the backend that wrote it; a fork showing main's numbers as its own would be wrong.","table":"latency_ledger_thread_minute"} },
     { node: "debug/plugins/latency-ledger", entry: {"reason":"Latency measured on the backend that wrote it; a fork showing main's numbers as its own would be wrong.","table":"latency_ledger_interaction"} },
+    { node: "debug/plugins/latency-ledger", entry: {"reason":"Latency measured on the backend that wrote it; a fork showing main's numbers as its own would be wrong.","table":"latency_ledger_recovery"} },
     { node: "debug/plugins/latency-ledger", entry: {"reason":"Latency measured on the backend that wrote it; a fork showing main's numbers as its own would be wrong.","table":"latency_ledger_day"} },
     { node: "debug/plugins/latency-ledger", entry: {"reason":"Latency measured on the backend that wrote it; a fork showing main's numbers as its own would be wrong.","table":"latency_ledger_host_day"} },
     { node: "debug/plugins/op-rate", entry: {"reason":"Call counts measured on the backend that wrote them; a fork judged against main's traffic would be judged against a load it never carries.","table":"op_rate_day_buckets"} },

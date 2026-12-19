@@ -9,12 +9,18 @@ import {
   hostDayRetention,
   hostMinuteRetention,
   interactionRetention,
+  recoveryRetention,
   minuteRetention,
   threadMinuteRetention,
 } from "./internal/retention";
 import { ledgerContributions } from "./internal/contributions";
 
 export { loadDailyLatency } from "./internal/daily";
+export {
+  readTabRecoveries,
+  readHostLoad,
+  type StoredTabRecovery,
+} from "./internal/recoveries";
 export {
   readClientHours,
   readClientRoutes,
@@ -34,6 +40,7 @@ export default {
     hostMinuteRetention,
     threadMinuteRetention,
     interactionRetention,
+    recoveryRetention,
     dayRetention,
     hostDayRetention,
     rollDaysJob,

@@ -7,11 +7,13 @@ import {
   type Interaction,
   type LatencyMetric,
   type LedgerClient,
+  type TabRecovery,
 } from "../../core";
 import {
   _latencyLedgerClientMinute,
   _latencyLedgerHostMinute,
   _latencyLedgerInteraction,
+  _latencyLedgerRecovery,
   _latencyLedgerMinute,
   _latencyLedgerThreadMinute,
 } from "./tables";
@@ -210,6 +212,28 @@ export async function insertInteractions(
       lastResourceKey: r.lastResourceKey,
       clientId: client?.tabId ?? null,
       automated: client?.automated ?? false,
+    })),
+  );
+}
+
+export async function insertRecoveries(
+  rows: TabRecovery[],
+  client: LedgerClient | undefined,
+): Promise<void> {
+  if (rows.length === 0) return;
+  await db.insert(_latencyLedgerRecovery).values(
+    rows.map((r) => ({
+      socket: r.socket,
+      droppedAt: new Date(r.droppedAt),
+      endedAt: new Date(r.endedAt),
+      awakeMs: r.awakeMs,
+      censored: r.censored,
+      excluded: r.excluded,
+      route: r.route,
+      replayed: r.replayed,
+      clientId: client?.tabId ?? null,
+      // Unknown without a client: never guessed a person's.
+      automated: client?.automated ?? null,
     })),
   );
 }

@@ -148,7 +148,7 @@ describe("rankDay", () => {
     );
   });
 
-  test("a queue gate is ranked apart from work, never against it", () => {
+  test("a queue gate is never ranked: it is the recovery report's evidence", () => {
     const ranked = rankDay(
       "2026-12-02",
       [
@@ -159,13 +159,11 @@ describe("rankDay", () => {
     );
     expect(
       ranked.map((r) => [r.payload.measure, r.payload.rank, r.payload.op]),
-    ).toEqual([
-      ["work", 1, "loader prototypes.list"],
-      ["queued", 1, "wait read-admit"],
-    ]);
-    expect(ranked[0]!.payload.dayTotalMs).toBe(20_000);
-    expect(ranked[0]!.payload.others).toEqual([]);
-    expect(ranked[1]!.message).toContain("queued (summed reader waits)");
+    ).toEqual([["work", 1, "loader prototypes.list"]]);
+    expect(ranked[0]!.payload).toMatchObject({
+      dayTotalMs: 20_000,
+      others: [],
+    });
   });
 
   test("an op under the day's floor files nothing, and the top is capped", () => {

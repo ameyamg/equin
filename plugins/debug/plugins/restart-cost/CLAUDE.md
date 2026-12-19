@@ -28,13 +28,37 @@ its duration. The own-time split (CPU / stalled off-CPU / awaiting DB / I/O /
 other, runtime-profiler's `ownSplit`) is summed over the findings that carry
 one (server spans) and reported with the part of the total it covers.
 
-**Queue gates are ranked apart.** A `wait <layer>` on a queue gate
-(`read-admit`, `db-acquire`, a mutex — `Finding.queued`, from the profiler's
-`SlowWait.kind`) is readers' waits summed, in parallel: congestion, not work,
-and it can exceed the wall clock (`wait read-admit` summed 5,365 s across 27
-restarts on 2026-12-03). Ranked against work it would top every day and hide
-the work that held the gate, so it has its own short ranking (`measure:
-"queued"`). An `io` wait (a git child, a worker, the disk) is work and ranks
+**Restarts are judged by what their tabs waited.** Each tab's recovery after
+its socket dropped (latency-ledger's raw `latency_ledger_recovery`: drop →
+every read its reconnect replayed answered, awake time) is attributed to the
+restart it recovered onto (`attributeRecoveries`, `server/internal/recovery.ts`):
+the restart serving when the tab came back (the last ready at or before its
+end), provided the tab dropped before that ready or within `SWAP_SLACK_MS`
+(30 s) after it. The gateway closes the old backend's sockets once its
+readiness probe sees the successor: 75 ms after ready on a calm host
+(measured), seconds on a loaded one. A drop later in a backend's life (a
+network blip recovered onto the same backend) counts for none; a drop before
+a cold boot's ready counts for that boot; a recovery cut at the 60 s cap before
+any new backend answered goes to the first restart ready after its drop,
+within `CENSORED_REACH_MS` (10 min). Only a person's wait counts: the
+backend's socket, not hidden or slept through, not automated. A restart's
+wait is its slowest such tab's. The tab's clock is compared with the
+backend's: sound for a tab on the machine itself, off by the skew for a tab
+on another device.
+
+**Queue gates are evidence, never a ranking.** A `wait <layer>` on a queue
+gate (`read-admit`, `db-acquire`, a mutex — `Finding.queued`, from the
+profiler's `SlowWait.kind`) is readers' waits summed, in parallel. That sum is
+the herd's size times the drain: a loaded host that slows the drain 2–3×
+pushes the whole herd (~150–250 readers) past the profiler's 2 s bar at once,
+and the sum grows far past what any tab waited. Ranked by it, 2026-12-18's
+`wait read-admit` read 3,567 s against 76 s the day before (47×) and cost an
+investigation that found no regression (report-1796775600-ast4zo); its
+restarts' tabs waited 8.5 s with a sum of 8 s, and 3.5 s with a sum of 287 s.
+So the gates are listed on the recovery report — per slow restart its gates'
+longest single wait (bounded by the wall clock), and per day the restarts each
+gate congested — beside the host's load at the restart (latency-ledger's
+`max_load1`). An `io` wait (a git child, a worker, the disk) is work and ranks
 with the rest.
 
 ## Storage
@@ -60,11 +84,23 @@ the replay is missed; the restart row is written from `onReady`.
 `debug.restart-cost.daily` (main only, 00:20 UTC) files every finished UTC
 day not filed yet (yesterday, and any day a missed run left — main down at the
 job's hour), oldest first: it reads the day's restarts (by ready instant) and
-their rows, sums each op over them (`rankDay`, pure) and files the top
-`RESTART_COST_TOP_N` (10) ops of work and the top `RESTART_COST_TOP_QUEUED`
-(3) queue gates, each past `RESTART_COST_MIN_DAY_MS` (10 s for the day) —
-**one `restart-cost` report per op**, all of them **one incident**
-(`recordReportIncident`: one bell). Its `day` input re-files a day by hand.
+their rows, and files, as **one incident** (`recordReportIncident`: one bell):
+
+- **the recovery report** (`measure: "recovery"`, fingerprint
+  `restart-cost:recovery`, `rankRecovery`) when a restart's slowest visible tab
+  waited `RESTART_RECOVERY_SLOW_MS` (5 s, half the per-tab `live-again` alert)
+  or more: how many restarts were slow of those measured, per-restart median /
+  p95 / worst, the tab-time waited in all, the `RESTART_RECOVERY_LISTED` (5)
+  slowest restarts each with its tabs, host load, code, gates and largest held
+  work, and the day's gates. A day whose tabs all came back under the bar
+  files none, however large its gates' sums;
+- the top `RESTART_COST_TOP_N` (10) ops of **work**, summed over the day's
+  restarts (`rankDay`, pure), each past `RESTART_COST_MIN_DAY_MS` (10 s for the
+  day) — **one `restart-cost` report per op**.
+
+Its `day` input re-files a day by hand. Reports filed before the recovery
+report (`measure: "queued"`, a gate ranked by its sum) still parse and render;
+none is filed any more.
 
 - **Per op, not one report for the day**, so the fix ledger works: a fix
   pushed with `--fixes-report` for one op's report regresses only if THAT op
@@ -88,7 +124,7 @@ restart it ran in) on four of five days.
 
 ## Plugin reference
 
-- Description: Restart-cost report renderer: a one-line Debug → Reports summary for the restart-cost kind. Restart cost (D29): every server per-op finding held as evidence of a restart's replay (slow-ops' onHeldFinding) is summed per restart and op in this backend's database, and a daily job (main) files each finished UTC day's top ops by held own time — work and queue gates ranked apart — as `restart-cost` reports, one per op, one incident, naming each op's total, per-restart cost and own-time split.
+- Description: Restart-cost report renderer: a one-line Debug → Reports summary for the restart-cost kind. Restart cost (D29): every server per-op finding held as evidence of a restart's replay (slow-ops' onHeldFinding) is summed per restart and op in this backend's database, and a daily job (main) files each finished UTC day's restart cost as one incident: a recovery report when a restart's tabs were slow to be live again (latency-ledger's per-tab recoveries attributed to the restart they recovered onto; queue gates and host load its evidence, never ranked by summed waits), and the top ops by held own time as `restart-cost` reports, one per op, naming each op's total, per-restart cost and own-time split.
 - Web:
   - Contributes: `Reports.KindView` → `RestartCostSummary`
   - Uses:
@@ -114,6 +150,8 @@ restart it ran in) on four of five days.
     - `database/admin.ExcludeFromBackup`
     - `database/admin.ExcludeFromFork`
     - `database/sql-column.parsedText`
+    - `debug/latency-ledger.readHostLoad`
+    - `debug/latency-ledger.readTabRecoveries`
     - `debug/slow-ops.HeldFinding`
     - `debug/slow-ops.onHeldFinding`
     - `infra/jobs.defineJob`
@@ -133,15 +171,25 @@ restart it ran in) on four of five days.
   - Uses: `debug/slow-ops.FINDING_SOURCES`
   - Exports (types):
     - `RestartCostEntry`
+    - `RestartCostOpPayload`
     - `RestartCostPayload`
     - `RestartCostSplit`
+    - `RestartRecoveryPayload`
+    - `SlowRestart`
   - Exports (values):
     - `RESTART_COST_MIN_DAY_MS`
     - `RESTART_COST_TOP_N`
-    - `RESTART_COST_TOP_QUEUED`
+    - `RESTART_RECOVERY_DAY_GATES`
+    - `RESTART_RECOVERY_EVIDENCE`
+    - `RESTART_RECOVERY_LISTED`
+    - `RESTART_RECOVERY_SLOW_MS`
     - `RestartCostEntrySchema`
+    - `RestartCostOpPayloadSchema`
     - `RestartCostPayloadSchema`
     - `RestartCostSplitSchema`
+    - `RestartGateSchema`
+    - `RestartRecoveryPayloadSchema`
+    - `SlowRestartSchema`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/color-palette --muted-foreground`
 

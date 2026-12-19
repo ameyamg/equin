@@ -76,7 +76,12 @@ reads still unanswered (or the socket, still reconnecting; a central read
 prefixed `central:`), censored. A `reconnect` sample is excluded from the
 percentiles when the tab was hidden in it, or the machine slept (> 1 s) between
 the last frame the socket heard and the end — a drop a sleep or a wake caused;
-such a recovery is never reported. Past 60 s it is recorded censored. While it
+such a recovery is never reported. Past 60 s it is recorded censored. Each
+recovery is also kept raw (`latency_ledger_recovery`, 14 days: its socket,
+drop and end instants, awake time, flags, route, reads replayed, whose tab),
+sent with the batch within seconds: debug/restart-cost attributes each to the
+restart it recovered onto and judges restarts by them (`readTabRecoveries`;
+`readHostLoad` gives it the host's load per minute). While it
 is pending the health report's Connection row reads "Catching up after
 reconnecting…" (infra/health/connection-row). This is the measure decision D25
 (hold the replay until boot hooks finish) is judged by. Design:
@@ -254,13 +259,14 @@ state rather than the previous window's numbers.
     - `primitives/scope/tab-id.getTabId`
     - `primitives/scope/tab-id.NO_TAB_ID`
 - Server:
-  - Contributes: 22 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `backup-data-exclusion` ×7
-    - `change-feed-exclusion` ×7
-    - `fork-data-exclusion` ×7
+  - Contributes: 25 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `backup-data-exclusion` ×8
+    - `change-feed-exclusion` ×8
+    - `fork-data-exclusion` ×8
     - `resource.declare` "latency-ledger.summary"
   - Uses:
     - `database.db`
+    - `database.DbExecutor`
     - `database.writeAtomically`
     - `database/admin.ExcludeFromBackup`
     - `database/admin.ExcludeFromFork`
@@ -278,17 +284,22 @@ state rather than the previous window's numbers.
     - `network/live.serveValue`
     - `network/live/change-feed.ExcludeFromChangeFeed`
   - DB schema: `plugins/debug/plugins/latency-ledger/server/internal/tables.ts`
-  - Exports (types): `ClientHour`
+  - Exports (types):
+    - `ClientHour`
+    - `StoredTabRecovery`
   - Exports (values):
     - `loadDailyLatency`
     - `readClientHours`
     - `readClientRoutes`
+    - `readHostLoad`
+    - `readTabRecoveries`
   - Register:
     - `defineJob('retention.latency_ledger_minute')`
     - `defineJob('retention.latency_ledger_client_minute')`
     - `defineJob('retention.latency_ledger_host_minute')`
     - `defineJob('retention.latency_ledger_thread_minute')`
     - `defineJob('retention.latency_ledger_interaction')`
+    - `defineJob('retention.latency_ledger_recovery')`
     - `defineJob('retention.latency_ledger_day')`
     - `defineJob('retention.latency_ledger_host_day')`
     - `defineJob('latency-ledger.roll-days')`
@@ -314,6 +325,7 @@ state rather than the previous window's numbers.
     - `LatencySummaryTabs`
     - `LatencyWindow`
     - `LedgerClient`
+    - `TabRecovery`
   - Exports (values):
     - `addSample`
     - `BUCKET_COUNT`
@@ -344,10 +356,12 @@ state rather than the previous window's numbers.
     - `PRESSURE_FREE_MEM_MB`
     - `SLOWEST_INTERACTIONS`
     - `submitClientLatency`
+    - `TabRecoverySchema`
     - `THREAD_STALL_MS`
 - Cross-plugin:
   - Imported by:
     - `debug/latency-ledger/client-rate`
+    - `debug/restart-cost`
     - `stats/responsiveness`
     - `stats/scoreboard`
 - Exemptions:

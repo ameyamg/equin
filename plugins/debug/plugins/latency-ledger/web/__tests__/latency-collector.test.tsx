@@ -5,7 +5,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { clientLatencySink } from "@plugins/primitives/plugins/perfs/plugins/latency-signal/core";
-import { flushOnPageHide, recordSample } from "../internal/client-ledger";
+import {
+  flushOnPageHide,
+  recordRecovery,
+  recordSample,
+} from "../internal/client-ledger";
 import {
   cutActiveInteraction,
   type ReadyBudget,
@@ -20,6 +24,7 @@ const order: string[] = [];
 vi.mock("../internal/client-ledger", () => ({
   recordSample: vi.fn(),
   recordInteraction: vi.fn(),
+  recordRecovery: vi.fn(),
   flushOnPageHide: vi.fn(() => order.push("flush")),
 }));
 let readyBudget: ReadyBudget | undefined;
@@ -181,11 +186,22 @@ describe("a tab not live again at its budget", () => {
     const off = clientSlowOpSink.subscribe((s) => seen.push(s));
     render(<LatencyCollector />);
     expect(liveAgain?.budgetMs()).toBe(10000);
-    liveAgain?.onSample(3100, { censored: false, excluded: false });
+    const recovery = {
+      socket: "worktree" as const,
+      droppedAt: 1_000,
+      endedAt: 4_100,
+      awakeMs: 3100,
+      censored: false,
+      excluded: false,
+      route: "/agents/c/:convId",
+      replayed: 12,
+    };
+    liveAgain?.onSample(3100, { censored: false, excluded: false }, recovery);
     expect(recordMock).toHaveBeenCalledWith("reconnect", 3100, {
       censored: false,
       excluded: false,
     });
+    expect(vi.mocked(recordRecovery)).toHaveBeenCalledWith(recovery);
     liveAgain?.onNotLive({
       route: "/agents/c/:convId",
       socket: "central",
