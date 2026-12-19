@@ -1,0 +1,331 @@
+{
+  "base": {
+    "views": [
+      {
+        "id": "needs",
+        "name": "Needs you",
+        "icon": "inbox",
+        "source": "needs",
+        "view": {
+          "type": "list",
+          "groupBy": {
+            "fieldId": "taskId",
+            "groupingId": "value"
+          },
+          "sort": [
+            {
+              "fieldId": "openedAt",
+              "direction": "desc"
+            }
+          ]
+        }
+      },
+      {
+        "id": "sent",
+        "name": "Sent",
+        "icon": "send",
+        "source": "sent",
+        "view": {
+          "type": "list",
+          "groupBy": {
+            "fieldId": "taskId",
+            "groupingId": "value"
+          },
+          "sort": [
+            {
+              "fieldId": "openedAt",
+              "direction": "desc"
+            }
+          ]
+        }
+      },
+      {
+        "id": "fyi",
+        "name": "FYI",
+        "icon": "info",
+        "source": "fyi",
+        "view": {
+          "type": "list",
+          "groupBy": {
+            "fieldId": "taskId",
+            "groupingId": "value"
+          },
+          "sort": [
+            {
+              "fieldId": "openedAt",
+              "direction": "desc"
+            }
+          ]
+        }
+      },
+      {
+        "id": "closed",
+        "name": "Closed",
+        "icon": "check-circle",
+        "source": "closed",
+        "view": {
+          "type": "list",
+          "groupBy": {
+            "fieldId": "taskId",
+            "groupingId": "value"
+          },
+          "sort": [
+            {
+              "fieldId": "closedAt",
+              "direction": "desc"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "yours": {
+    "views": [
+      {
+        "id": "needs",
+        "name": "Needs you",
+        "icon": "inbox",
+        "view": {
+          "type": "list",
+          "groupBy": {
+            "fieldId": "taskId",
+            "groupingId": "value"
+          },
+          "sort": [
+            {
+              "fieldId": "openedAt",
+              "direction": "desc"
+            }
+          ],
+          "properties": [
+            {
+              "id": "label"
+            },
+            {
+              "id": "state",
+              "hidden": true
+            },
+            {
+              "id": "question"
+            },
+            {
+              "id": "outcome"
+            },
+            {
+              "id": "taskId",
+              "hidden": true
+            },
+            {
+              "id": "fromDecisionId",
+              "hidden": true
+            },
+            {
+              "id": "openedAt"
+            },
+            {
+              "id": "updatedAt",
+              "hidden": true
+            },
+            {
+              "id": "closedAt",
+              "hidden": true
+            },
+            {
+              "id": "tab"
+            },
+            {
+              "id": "taskTitle",
+              "hidden": true
+            },
+            {
+              "id": "pendingQuestions",
+              "hidden": true
+            },
+            {
+              "id": "unconsumedAnswers",
+              "hidden": true
+            },
+            {
+              "id": "isNew"
+            },
+            {
+              "id": "pill",
+              "hidden": true
+            },
+            {
+              "id": "draft"
+            }
+          ]
+        },
+        "source": "needs"
+      },
+      {
+        "id": "sent",
+        "name": "Sent",
+        "icon": "send",
+        "view": {
+          "type": "list",
+          "groupBy": {
+            "fieldId": "taskId",
+            "groupingId": "value"
+          },
+          "sort": [
+            {
+              "fieldId": "openedAt",
+              "direction": "desc"
+            }
+          ]
+        },
+        "source": "sent"
+      },
+      {
+        "id": "fyi",
+        "name": "FYI",
+        "icon": "info",
+        "view": {
+          "type": "list",
+          "groupBy": {
+            "fieldId": "taskId",
+            "groupingId": "value"
+          },
+          "sort": [
+            {
+              "fieldId": "openedAt",
+              "direction": "desc"
+            }
+          ]
+        },
+        "source": "fyi"
+      },
+      {
+        "id": "closed",
+        "name": "Closed",
+        "icon": "check-circle",
+        "view": {
+          "type": "list",
+          "groupBy": {
+            "fieldId": "taskId",
+            "groupingId": "value"
+          },
+          "sort": [
+            {
+              "fieldId": "closedAt",
+              "direction": "desc"
+            }
+          ]
+        },
+        "source": "closed"
+      }
+    ]
+  },
+  "theirs": {
+    "views": [
+      {
+        "id": "inbox",
+        "name": "Inbox",
+        "icon": "inbox",
+        "source": "decisions.list",
+        "view": {
+          "type": "list",
+          "groupBy": {
+            "fieldId": "taskId",
+            "groupingId": "value"
+          },
+          "sort": [
+            {
+              "fieldId": "tab",
+              "direction": "asc"
+            },
+            {
+              "fieldId": "openedAt",
+              "direction": "desc"
+            }
+          ],
+          "filter": {
+            "kind": "group",
+            "id": "f-inbox",
+            "conjunction": "and",
+            "children": [
+              {
+                "kind": "rule",
+                "id": "r-inbox-tab",
+                "fieldId": "tab",
+                "operatorId": "is-any-of",
+                "value": [
+                  "needs",
+                  "fyi"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "answered",
+        "name": "Answered",
+        "icon": "send",
+        "source": "decisions.list",
+        "view": {
+          "type": "list",
+          "groupBy": {
+            "fieldId": "taskId",
+            "groupingId": "value"
+          },
+          "sort": [
+            {
+              "fieldId": "openedAt",
+              "direction": "desc"
+            }
+          ],
+          "filter": {
+            "kind": "group",
+            "id": "f-answered",
+            "conjunction": "and",
+            "children": [
+              {
+                "kind": "rule",
+                "id": "r-answered-tab",
+                "fieldId": "tab",
+                "operatorId": "is",
+                "value": "answered"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "closed",
+        "name": "Closed",
+        "icon": "check-circle",
+        "source": "decisions.list",
+        "view": {
+          "type": "list",
+          "groupBy": {
+            "fieldId": "taskId",
+            "groupingId": "value"
+          },
+          "sort": [
+            {
+              "fieldId": "closedAt",
+              "direction": "desc"
+            }
+          ],
+          "filter": {
+            "kind": "group",
+            "id": "f-closed",
+            "conjunction": "and",
+            "children": [
+              {
+                "kind": "rule",
+                "id": "r-closed-tab",
+                "fieldId": "tab",
+                "operatorId": "is",
+                "value": "closed"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

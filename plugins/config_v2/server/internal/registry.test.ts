@@ -320,6 +320,40 @@ describe("conflict resolution", () => {
       expect(lastEdits(1)).toEqual(["merge-conflict"]);
     }));
 
+  test("merge with a pick writes a record to review it, announced as done", () =>
+    run(async () => {
+      const ancestor = { enabled: true, title: "old" };
+      await seed(file(ALPHA, "ancestor"), ancestor);
+      // The update retitled too: a value both sides changed, yours in use.
+      await seed(
+        file(ALPHA, "override"),
+        { enabled: true, title: "mine" },
+        computeHash(ancestor),
+      );
+      await reloadConfigDocument(ALPHA, "");
+      expect(await mergeConflictByPath(ALPHA, { writer })).toEqual({
+        resolved: true,
+        conflictKeys: [],
+      });
+      const state = (await readAutoMerge(ALPHA))!;
+      expect(state.status).toBe("current");
+      expect(state.record.notifiedAt).toBeDefined();
+      expect(state.record.decisions).toMatchObject([
+        {
+          kind: "picked",
+          cause: "both-changed",
+          path: ["title"],
+          inUse: "yours",
+        },
+      ]);
+      // Undo puts the conflict back.
+      await undoAutoMergeByPath(ALPHA, { writer });
+      expect((await read(file(ALPHA, "override")))?.hash).toBe(
+        computeHash(ancestor),
+      );
+      await deleteOverrideByPath(ALPHA, { writer });
+    }));
+
   test("merge completes a partial override with its base instead of dropping the rest", () =>
     run(async () => {
       const ancestor = { enabled: true, title: "old" };
@@ -640,7 +674,7 @@ describe("automatic merge at boot", () => {
       );
     }));
 
-  test("a merge it cannot decide stays a conflict and writes nothing", () =>
+  test("a removal of a value the user changed merges, the removal picked", () =>
     run(async () => {
       await deleteOverrideByPath(GAMMA, { writer });
       // The update dropped `title`, which the user changed: delete-modify.
@@ -649,6 +683,35 @@ describe("automatic merge at boot", () => {
       await seed(
         file(GAMMA, "override"),
         { enabled: true, title: "mine" },
+        computeHash(ANCESTOR),
+      );
+      await reboot();
+      expect(await read(file(GAMMA, "override"))).toEqual({
+        content: { enabled: true },
+        hash: computeHash({ enabled: true }),
+      });
+      expect(await exists(file(GAMMA, "ancestor"))).toBe(false);
+      const state = (await readAutoMerge(GAMMA))!;
+      expect(state.record.decisions).toEqual([
+        {
+          kind: "picked",
+          cause: "delete-modify",
+          path: ["title"],
+          inUse: "theirs",
+          base: "old",
+          yours: "mine",
+        },
+      ]);
+    }));
+
+  test("a merged result the live schema refuses stays a conflict and writes nothing", () =>
+    run(async () => {
+      await deleteOverrideByPath(GAMMA, { writer });
+      await seed(file(GAMMA, "origin"), NEW_ORIGIN);
+      await seed(file(GAMMA, "ancestor"), ANCESTOR);
+      await seed(
+        file(GAMMA, "override"),
+        { enabled: "yes" },
         computeHash(ANCESTOR),
       );
       await reboot();
@@ -719,7 +782,9 @@ describe("chained automatic merges (two updates, no review between)", () => {
     expect(state.status).toBe("current");
     expect(state.record.decisions).toEqual([
       {
-        kind: "yours-won",
+        kind: "picked",
+        cause: "both-changed",
+        inUse: "yours",
         path: ["prompt"],
         base: "p0",
         yours: "mine",
@@ -758,7 +823,9 @@ describe("chained automatic merges (two updates, no review between)", () => {
       // The prompt the user kept over update 1 is still a decision.
       expect(record.decisions).toEqual([
         {
-          kind: "yours-won",
+          kind: "picked",
+          cause: "both-changed",
+          inUse: "yours",
           path: ["prompt"],
           base: "p0",
           yours: "mine",
@@ -979,7 +1046,12 @@ describe("reviewing a value both sides changed inside a list row", () => {
     const state = (await readAutoMerge(EPSILON))!;
     expect(state.status).toBe("current");
     expect(state.record.decisions).toMatchObject([
-      { kind: "yours-won", path: ["rows", "[id:a]", "label"] },
+      {
+        kind: "picked",
+        cause: "both-changed",
+        inUse: "yours",
+        path: ["rows", "[id:a]", "label"],
+      },
     ]);
     return state.record.id;
   }
@@ -1021,6 +1093,130 @@ describe("reviewing a value both sides changed inside a list row", () => {
           { writer },
         ),
       ).rejects.toThrow("made no choice");
+    }));
+});
+
+describe("reviewing the merge's provisional picks", () => {
+  const rows = (...xs: [string, string][]) =>
+    xs.map(([id, label]) => ({ id, label }));
+  async function mergedEpsilon(
+    ancestor: JsonValue,
+    origin: JsonValue,
+    preMerge: JsonValue,
+  ): Promise<string> {
+    await deleteOverrideByPath(EPSILON, { writer });
+    await seed(file(EPSILON, "origin"), origin);
+    await seed(file(EPSILON, "ancestor"), ancestor);
+    await seed(file(EPSILON, "override"), preMerge, computeHash(ancestor));
+    shutdownRegistry();
+    await initRegistry(OWNER);
+    const state = (await readAutoMerge(EPSILON))!;
+    expect(state.status).toBe("current");
+    return state.record.id;
+  }
+  const choose = (
+    id: string,
+    path: string[],
+    choice: "keep" | "mine" | "new-default" | "both",
+  ) =>
+    resolveAutoMergeFieldByPath(
+      EPSILON,
+      { recordId: id, path, choice },
+      { writer },
+    );
+
+  test("a row the update removed that you edited: removed, Keep mine puts it back in its place", () =>
+    run(async () => {
+      const id = await mergedEpsilon(
+        { rows: rows(["a", "a"], ["b", "b"], ["c", "c"]) },
+        { rows: rows(["a", "a"], ["c", "c"]) },
+        { rows: rows(["a", "a"], ["b", "mine"], ["c", "c"]) },
+      );
+      expect(getConfig(epsilon).rows).toEqual(rows(["a", "a"], ["c", "c"]));
+      const { record } = (await readAutoMerge(EPSILON))!;
+      expect(record.decisions).toMatchObject([
+        {
+          kind: "picked",
+          cause: "delete-modify",
+          path: ["rows", "[id:b]"],
+          inUse: "theirs",
+        },
+      ]);
+      expect(choose(id, ["rows", "[id:b]"], "both")).rejects.toThrow("clash");
+      await choose(id, ["rows", "[id:b]"], "mine");
+      expect(getConfig(epsilon).rows).toEqual(
+        rows(["a", "a"], ["b", "mine"], ["c", "c"]),
+      );
+      expect((await readAutoMerge(EPSILON))!.status).toBe("current");
+      await choose(id, ["rows", "[id:b]"], "new-default");
+      expect(getConfig(epsilon).rows).toEqual(rows(["a", "a"], ["c", "c"]));
+      await undoAutoMergeByPath(EPSILON, { writer });
+    }));
+
+  test("both reordered: your order in use; Use update's and Use both reorder", () =>
+    run(async () => {
+      const base = rows(
+        ["a", "a"],
+        ["b", "b"],
+        ["c", "c"],
+        ["d", "d"],
+        ["e", "e"],
+        ["f", "f"],
+      );
+      const order = (...ids: string[]) =>
+        ids.map((i) => base.find((r) => r.id === i)!);
+      const id = await mergedEpsilon(
+        { rows: base },
+        { rows: order("a", "b", "c", "d", "f", "e") },
+        { rows: order("b", "a", "c", "d", "e", "f") },
+      );
+      const ids = () =>
+        (getConfig(epsilon).rows as { id: string }[]).map((r) => r.id);
+      expect(ids()).toEqual(["b", "a", "c", "d", "e", "f"]);
+      await choose(id, ["rows"], "new-default");
+      expect(ids()).toEqual(["a", "b", "c", "d", "f", "e"]);
+      await choose(id, ["rows"], "both");
+      expect(ids()).toEqual(["b", "a", "c", "d", "f", "e"]);
+      await choose(id, ["rows"], "mine");
+      expect(ids()).toEqual(["b", "a", "c", "d", "e", "f"]);
+      await undoAutoMergeByPath(EPSILON, { writer });
+    }));
+
+  test("a text both sides changed apart: Use both writes both changes", () =>
+    run(async () => {
+      await deleteOverrideByPath(ZETA, { writer });
+      const origin0 = { prompt: "one\ntwo\nthree", enabled: true };
+      await seed(file(ZETA, "origin"), {
+        ...origin0,
+        prompt: "one\ntwo\nTHREE",
+      });
+      await seed(file(ZETA, "ancestor"), origin0);
+      await seed(
+        file(ZETA, "override"),
+        { ...origin0, prompt: "ONE\ntwo\nthree" },
+        computeHash(origin0),
+      );
+      shutdownRegistry();
+      await initRegistry(OWNER);
+      const state = (await readAutoMerge(ZETA))!;
+      expect(getConfig(zeta).prompt).toBe("ONE\ntwo\nthree");
+      expect(state.record.decisions).toMatchObject([
+        {
+          kind: "picked",
+          cause: "both-changed",
+          path: ["prompt"],
+          inUse: "yours",
+          both: "ONE\ntwo\nTHREE",
+        },
+      ]);
+      await resolveAutoMergeFieldByPath(
+        ZETA,
+        { recordId: state.record.id, path: ["prompt"], choice: "both" },
+        { writer },
+      );
+      expect(getConfig(zeta).prompt).toBe("ONE\ntwo\nTHREE");
+      expect((await readAutoMerge(ZETA))!.status).toBe("current");
+      await deleteOverrideByPath(ZETA, { writer });
     }));
 });
 

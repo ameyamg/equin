@@ -1,4 +1,5 @@
 import { isSeededRowId } from "../collections";
+import type { PickedDecision, PickSide } from "./deep-merge";
 import type { ConfigMergeRecord } from "./merge-record";
 
 /**
@@ -8,7 +9,10 @@ import type { ConfigMergeRecord } from "./merge-record";
  * - `took-new`: only the update changed it; the new default is taken.
  * - `kept-yours`: only the user changed it; their value is kept.
  * - `same-change`: both changed it the same way.
- * - `yours-won`: both changed it differently; the user's value is kept.
+ * - `yours-won`: the merge could not decide the field (a `picked` decision
+ *   on it) and kept the user's value.
+ * - `theirs-won`: the same, keeping the update's (its removal of a value
+ *   the user changed).
  * - `combined`: both changed it and the merge combined them below the field
  *   (list rows, object keys) — its `notes` say where the user's side won.
  * - `removed`: the update removed the field; the user's value is dropped.
@@ -22,6 +26,7 @@ export type MergeFieldOutcome =
   | "kept-yours"
   | "same-change"
   | "yours-won"
+  | "theirs-won"
   | "combined"
   | "removed"
   | "renamed"
@@ -135,9 +140,17 @@ export function mergeReviewFields(
     else if (same(y, b)) outcome = "took-new";
     else if (same(t, b)) outcome = "kept-yours";
     else if (same(y, t)) outcome = "same-change";
-    else if (inField.some((d) => d.kind === "yours-won" && d.path.length === 1))
-      outcome = "yours-won";
-    else outcome = "combined";
+    else {
+      const picked = inField.find(
+        (d) => d.kind === "picked" && d.path.length === 1,
+      );
+      outcome =
+        picked?.kind !== "picked"
+          ? "combined"
+          : picked.inUse === "yours"
+            ? "yours-won"
+            : "theirs-won";
+    }
     // The latest choice on the field wins.
     const resolution = [...record.resolutions]
       .reverse()
@@ -196,4 +209,28 @@ function withValueAt(
 /** Whether two values of a field are the same, seeded row ids and key order aside. */
 export function sameFieldValue(a: unknown, b: unknown): boolean {
   return same(a, b);
+}
+
+/**
+ * The value in force at a `picked` decision of `record`: the merge's
+ * provisional pick, or what the latest review choice at its path (or at a
+ * field holding it) put there since — what a three-way review marks as in
+ * use. `keep` confirms the pick.
+ */
+export function pickInUse(
+  record: Pick<ConfigMergeRecord, "resolutions">,
+  decision: Pick<PickedDecision, "path" | "inUse">,
+): PickSide {
+  const covers = (p: readonly string[]) =>
+    p.length <= decision.path.length &&
+    p.every((seg, i) => decision.path[i] === seg);
+  const latest = [...record.resolutions]
+    .reverse()
+    .find((r) => covers(r.path) && r.choice !== "keep");
+  if (latest === undefined) return decision.inUse;
+  return latest.choice === "mine"
+    ? "yours"
+    : latest.choice === "new-default"
+      ? "theirs"
+      : "both";
 }

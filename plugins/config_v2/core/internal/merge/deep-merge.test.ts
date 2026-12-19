@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { JsonValue } from "../types";
-import { deepMerge, pairRows } from "./deep-merge";
+import { deepMerge, pairRows, threeWay } from "./deep-merge";
+import tasksDecisions from "./tasks-decisions.fixture.json";
 import { chainDecisions } from "./merge-chain";
 import {
   valueAtMergePath,
@@ -37,7 +38,6 @@ describe("a row one side gave an id is still the row the other side keys by labe
 
   test("both the user's id and the update's new item survive", () => {
     const out = deepMerge(base, yours, theirs);
-    expect(out.reasons).toEqual([]);
     expect(out.decisions).toEqual([]);
     expect(out.merged).toEqual(
       sidebar(
@@ -57,7 +57,9 @@ describe("a row one side gave an id is still the row the other side keys by labe
     );
     expect(out.decisions).toEqual([
       {
-        kind: "yours-won",
+        kind: "picked",
+        cause: "both-changed",
+        inUse: "yours",
         path: ["items", "[label:Views]", "collapsed"],
         base: false,
         yours: true,
@@ -149,7 +151,9 @@ describe("a chain spells a row by the key every state of it carries", () => {
       { decisions: [], inputs: { base: b0, yours: y0, theirs: t2 } } as never,
       [
         {
-          kind: "yours-won",
+          kind: "picked",
+          cause: "both-changed",
+          inUse: "yours",
           path: ["items", "[id:o]", "collapsed"],
           base: false,
           yours: true,
@@ -160,12 +164,189 @@ describe("a chain spells a row by the key every state of it carries", () => {
     );
     expect(chained).toEqual([
       {
-        kind: "yours-won",
+        kind: "picked",
+        cause: "both-changed",
+        inUse: "yours",
         path: ["items", "[label:Views]", "collapsed"],
         base: false,
         yours: true,
         theirs: null,
       },
     ]);
+  });
+});
+
+describe("what the merge cannot decide is a provisional pick, never a conflict", () => {
+  test("delete-modify: the update's removal is in use, your edit is recorded", () => {
+    const base = {
+      rows: [
+        { id: "a", n: 1 },
+        { id: "b", n: 1 },
+      ],
+    };
+    const yours = {
+      rows: [
+        { id: "a", n: 2 },
+        { id: "b", n: 1 },
+      ],
+    };
+    const theirs = { rows: [{ id: "b", n: 1 }] };
+    const out = deepMerge(base, yours, theirs);
+    expect(out.merged).toEqual({ rows: [{ id: "b", n: 1 }] });
+    expect(out.decisions).toEqual([
+      {
+        kind: "picked",
+        cause: "delete-modify",
+        path: ["rows", "[id:a]"],
+        inUse: "theirs",
+        base: { id: "a", n: 1 },
+        yours: { id: "a", n: 2 },
+        theirs: undefined,
+      },
+    ]);
+  });
+
+  test("order: your order is in use; non-clashing moves combine as both", () => {
+    const ids = (xs: string[]) => xs.map((id) => ({ id }));
+    const out = deepMerge(
+      { l: ids(["a", "b", "c", "d", "e", "f"]) },
+      { l: ids(["b", "a", "c", "d", "e", "f"]) },
+      { l: ids(["a", "b", "c", "d", "f", "e"]) },
+    );
+    expect(out.merged).toEqual({ l: ids(["b", "a", "c", "d", "e", "f"]) });
+    expect(out.decisions).toEqual([
+      {
+        kind: "picked",
+        cause: "order",
+        path: ["l"],
+        inUse: "yours",
+        base: ["id:a", "id:b", "id:c", "id:d", "id:e", "id:f"],
+        yours: ["id:b", "id:a", "id:c", "id:d", "id:e", "id:f"],
+        theirs: ["id:a", "id:b", "id:c", "id:d", "id:f", "id:e"],
+        both: ["id:b", "id:a", "id:c", "id:d", "id:f", "id:e"],
+      },
+    ]);
+  });
+
+  test("unkeyed-list: your list is in use; a clash has no both", () => {
+    const out = deepMerge(
+      { l: [{ n: "x" }] },
+      { l: [{ n: "x" }, { n: "mine" }] },
+      { l: [{ n: "theirs" }] },
+    );
+    expect(out.merged).toEqual({ l: [{ n: "x" }, { n: "mine" }] });
+    expect(out.decisions).toEqual([
+      {
+        kind: "picked",
+        cause: "unkeyed-list",
+        path: ["l"],
+        inUse: "yours",
+        base: [{ n: "x" }],
+        yours: [{ n: "x" }, { n: "mine" }],
+        theirs: [{ n: "theirs" }],
+      },
+    ]);
+  });
+
+  test("both-changed text: lines changed apart combine as both; yours stays in use", () => {
+    const out = deepMerge(
+      { p: "one\ntwo\nthree" },
+      { p: "ONE\ntwo\nthree" },
+      { p: "one\ntwo\nTHREE" },
+    );
+    expect(out.merged).toEqual({ p: "ONE\ntwo\nthree" });
+    expect(out.decisions).toEqual([
+      {
+        kind: "picked",
+        cause: "both-changed",
+        path: ["p"],
+        inUse: "yours",
+        base: "one\ntwo\nthree",
+        yours: "ONE\ntwo\nthree",
+        theirs: "one\ntwo\nTHREE",
+        both: "ONE\ntwo\nTHREE",
+      },
+    ]);
+    // The same line changed on both sides: no both.
+    const clash = deepMerge({ p: "a" }, { p: "b" }, { p: "c" });
+    expect(clash.decisions[0]).not.toHaveProperty("both");
+  });
+
+  test("an object whose keys a save reordered is unchanged", () => {
+    const out = deepMerge(
+      { rows: [{ id: "a", x: 1, y: 2 }] },
+      { rows: [{ id: "a", y: 2, x: 1 }] },
+      { rows: [] },
+    );
+    expect(out.merged).toEqual({ rows: [] });
+    expect(out.decisions).toEqual([]);
+  });
+
+  // Main's tasks.decisions inbox on 2026-12-19 (gens/e3fba3cf81473f14): the
+  // user's only change is a `properties` list on the needs view (and a save
+  // that moved `source` after `view` in every row); the update removed the
+  // needs, sent and fyi views and added inbox and answered.
+  test("main's tasks.decisions inbox merges, the edited needs view a pick", () => {
+    const { base, yours, theirs } = tasksDecisions as unknown as Record<
+      "base" | "yours" | "theirs",
+      { views: { id: string; view: Record<string, JsonValue> }[] }
+    >;
+    const out = deepMerge(
+      base as unknown as JsonValue,
+      yours as unknown as JsonValue,
+      theirs as unknown as JsonValue,
+    );
+    expect(out.merged).toEqual(theirs as unknown as JsonValue);
+    expect(
+      out.decisions.map((d) => [d.kind, "cause" in d ? d.cause : null, d.path]),
+    ).toEqual([["picked", "delete-modify", ["views", "[id:needs]"]]]);
+    const [needs] = out.decisions;
+    expect(needs).toMatchObject({
+      inUse: "theirs",
+      yours: yours.views.find((v) => v.id === "needs"),
+      theirs: undefined,
+    });
+  });
+});
+
+describe("Use both never takes a row twice", () => {
+  test("one row both sides inserted at different places has no both", () => {
+    const out = deepMerge(
+      { l: [{ n: 1 }, { n: 2 }, { n: 3 }] },
+      { l: [{ n: 1 }, { n: "N" }, { n: 2 }, { n: 3 }] },
+      { l: [{ n: 1 }, { n: 2 }, { n: "N" }, { n: 3 }] },
+    );
+    expect(out.decisions).toHaveLength(1);
+    expect(out.decisions[0]).not.toHaveProperty("both");
+  });
+});
+
+describe("threeWay", () => {
+  const same = (a: string, b: string) => a === b;
+  test("insertions at different places both land", () => {
+    expect(
+      threeWay(["a", "b"], ["x", "a", "b"], ["a", "b", "y"], same),
+    ).toEqual(["x", "a", "b", "y"]);
+  });
+  test("the same change on both sides is taken once", () => {
+    expect(threeWay(["a"], ["b"], ["b"], same)).toEqual(["b"]);
+  });
+  test("different changes to one stretch clash", () => {
+    expect(threeWay(["a"], ["b"], ["c"], same)).toBeNull();
+  });
+  test("a deletion beside an edit elsewhere", () => {
+    expect(
+      threeWay(
+        ["a", "b", "c", "d"],
+        ["a", "c", "d"],
+        ["a", "b", "c", "D"],
+        same,
+      ),
+    ).toEqual(["a", "c", "D"]);
+  });
+  test("changes touching adjacent items clash", () => {
+    expect(
+      threeWay(["a", "b", "c"], ["a", "c"], ["a", "b", "C"], same),
+    ).toBeNull();
   });
 });

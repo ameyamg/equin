@@ -23685,7 +23685,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `GitLayerDocument`
       - `JsonValue`
       - `ListPlacement`
-      - `MergeConflictReason`
       - `MergeFieldChoice`
       - `MergeFieldOutcome`
       - `MergeLink`
@@ -23701,6 +23700,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `OrphanReason`
       - `OrphanReport`
       - `OrphanRiskClass`
+      - `PickCause`
+      - `PickedDecision`
+      - `PickSide`
       - `PlacementCheck`
       - `PlacementSkipReason`
       - `RegisteredConfig`
@@ -23768,6 +23770,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `MERGE_ENGINE`
       - `mergeConfigDocument`
       - `mergeConflictFields`
+      - `MergePathError`
       - `mergeRecordStatus`
       - `mergeReviewFields`
       - `nextConfigHead`
@@ -23785,6 +23788,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `parseMergeRecord`
       - `parseOverrideFile`
       - `parsePlacementAnswer`
+      - `pickInUse`
       - `PLACEMENT_SKIP_REASONS`
       - `PLACEMENT_SYSTEM`
       - `placementPrompt`
@@ -23814,7 +23818,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withListOrder`
       - `withoutSeededIds`
       - `withOverrideLegend`
+      - `withRowsOrderedLike`
       - `withValueAtMergePath`
+      - `withValueRestoredAtMergePath`
   - Cross-plugin:
     - Imported by: 189 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
       - `apps` ×57
@@ -23924,7 +23930,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2.JsonValue`
           - `config_v2.MergePath`
           - `config_v2.pairRows`
-          - `config_v2.sameFieldValue`
+          - `config_v2.pickInUse`
           - `config_v2.valueAtMergePath`
           - `config_v2.withoutSeededIds`
           - `config_v2.withValueAtMergePath`

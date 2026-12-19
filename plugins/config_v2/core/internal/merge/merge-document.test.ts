@@ -5,7 +5,10 @@ import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
 import { defineConfig } from "../define-config";
 import type { JsonValue } from "../types";
 import { objectField } from "@plugins/fields/plugins/object/plugins/config/core";
+import { jsonField } from "@plugins/fields/plugins/json/plugins/config/core";
+import { z } from "zod";
 import { mergeConfigDocument, mergeConflictFields } from "./merge-document";
+import tasksDecisions from "./tasks-decisions.fixture.json";
 import { buildMergeRecord } from "./merge-record";
 import { mergeReviewFields } from "./merge-review";
 
@@ -48,7 +51,9 @@ describe("mergeConfigDocument", () => {
     expect(result.document.model).toBe("sonnet");
     expect(result.decisions).toEqual([
       {
-        kind: "yours-won",
+        kind: "picked",
+        cause: "both-changed",
+        inUse: "yours",
         path: ["model"],
         base: "opus",
         yours: "sonnet",
@@ -246,16 +251,54 @@ describe("mergeConfigDocument", () => {
     expect(mergeConflictFields(result)).toEqual(["enabled"]);
   });
 
-  test("both sides changing a list whose rows have no key is a conflict", () => {
+  test("both sides changing a list whose rows have no key merges with yours picked", () => {
     const base = { ...BASE, rows: [{ note: "x" }] };
     const result = merge(
       base,
       { ...base, rows: [{ note: "x" }, { note: "mine" }] },
       { ...base, rows: [{ note: "theirs" }] },
     );
-    expect(result.status).toBe("conflict");
-    expect(result.status === "conflict" && result.reasons).toEqual([
-      { kind: "unkeyed-list", path: ["rows"] },
+    expect(result.status).toBe("merged");
+    expect(
+      (result.document.rows as { note: string }[]).map((r) => r.note),
+    ).toEqual(["x", "mine"]);
+    expect(result.decisions).toMatchObject([
+      { kind: "picked", cause: "unkeyed-list", path: ["rows"], inUse: "yours" },
+    ]);
+    expect(mergeConflictFields(result)).toEqual([]);
+  });
+
+  test("the update removing a row you changed merges with the removal picked", () => {
+    const base = {
+      ...BASE,
+      rows: [
+        { label: "a", note: "1" },
+        { label: "b", note: "1" },
+      ],
+    };
+    const result = merge(
+      base,
+      {
+        ...base,
+        rows: [
+          { label: "a", note: "mine" },
+          { label: "b", note: "1" },
+        ],
+      },
+      { ...base, rows: [{ label: "b", note: "1" }] },
+    );
+    expect(result.status).toBe("merged");
+    expect(result.document.rows).toMatchObject([{ label: "b", note: "1" }]);
+    expect(result.decisions).toEqual([
+      {
+        kind: "picked",
+        cause: "delete-modify",
+        path: ["rows", "[label:a]"],
+        inUse: "theirs",
+        base: { label: "a", note: "1" },
+        yours: { label: "a", note: "mine" },
+        theirs: undefined,
+      },
     ]);
   });
 
@@ -344,7 +387,6 @@ describe("mergeConfigDocument inputs and conflict fields", () => {
         status: "conflict",
         document: { a: 1, b: 2 },
         decisions: [],
-        reasons: [],
         issues: [{ path: [], message: "whole document" }],
       }),
     ).toEqual(["a", "b"]);
@@ -381,15 +423,26 @@ describe("deep merge order", () => {
     ).toEqual(["c", "b", "a"]);
   });
 
-  test("elsewhere, both sides reordering differently is a conflict", () => {
+  test("elsewhere, both sides reordering differently merges with your order picked", () => {
     const result = run(
       "other",
       ["a", "b", "c"],
       ["c", "b", "a"],
       ["b", "a", "c"],
     );
-    expect(result.status === "conflict" && result.reasons).toEqual([
-      { kind: "order", path: ["other"] },
+    expect(result.status).toBe("merged");
+    expect(
+      (result.document.other as { id: string }[]).map((r) => r.id),
+    ).toEqual(["c", "b", "a"]);
+    expect(result.decisions).toMatchObject([
+      {
+        kind: "picked",
+        cause: "order",
+        path: ["other"],
+        inUse: "yours",
+        yours: ["id:c", "id:b", "id:a"],
+        theirs: ["id:b", "id:a", "id:c"],
+      },
     ]);
   });
 
@@ -403,5 +456,48 @@ describe("deep merge order", () => {
     expect(
       (result.document.items as { id: string }[]).map((r) => r.id),
     ).toEqual(["c", "a", "n", "b"]);
+  });
+});
+
+// Main's tasks.decisions inbox on 2026-12-19, with a descriptor shaped like
+// data-view's views descriptor: it stayed a manual conflict (delete-modify on
+// the needs view the user had given a `properties` list).
+describe("main's tasks.decisions inbox", () => {
+  const views = defineConfig({
+    name: "tasks.decisions-test",
+    fields: {
+      views: listField({
+        label: "Views",
+        stableIdentity: true,
+        itemFields: {
+          name: textField({ label: "Name" }),
+          icon: textField({ label: "Icon" }),
+          source: textField({ label: "Source" }),
+          view: jsonField({ schema: z.unknown(), default: {} }),
+        },
+      }),
+    },
+  });
+  test("merges onto the new views, the needs view's edit a pick to review", () => {
+    const { base, yours, theirs } = tasksDecisions as unknown as Record<
+      "base" | "yours" | "theirs",
+      JsonValue
+    >;
+    const result = mergeConfigDocument({
+      descriptor: views,
+      base,
+      yours,
+      theirs,
+    });
+    expect(result.status).toBe("merged");
+    expect(result.document).toEqual(theirs as Record<string, JsonValue>);
+    expect(result.decisions).toMatchObject([
+      {
+        kind: "picked",
+        cause: "delete-modify",
+        path: ["views", "[id:needs]"],
+        inUse: "theirs",
+      },
+    ]);
   });
 });

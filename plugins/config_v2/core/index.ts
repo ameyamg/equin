@@ -112,6 +112,7 @@ export type {
 } from "./internal/merge/merge-record";
 export {
   mergeReviewFields,
+  pickInUse,
   sameFieldValue,
   withoutSeededIds,
 } from "./internal/merge/merge-review";
@@ -123,19 +124,24 @@ export type {
 export type {
   FieldDecision,
   ListPlacement,
-  MergeConflictReason,
   MergePath,
+  PickCause,
+  PickedDecision,
+  PickSide,
 } from "./internal/merge/deep-merge";
 export { pairRows } from "./internal/merge/deep-merge";
 export {
   checkPlacement,
+  MergePathError,
   parsePlacementAnswer,
   PLACEMENT_SYSTEM,
   placementPrompt,
   placementRowKey,
   valueAtMergePath,
   withListOrder,
+  withRowsOrderedLike,
   withValueAtMergePath,
+  withValueRestoredAtMergePath,
 } from "./internal/merge/placement";
 export type { PlacementCheck } from "./internal/merge/placement";
 export {

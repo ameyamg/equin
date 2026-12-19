@@ -28,10 +28,13 @@ import {
   sameFieldValue,
   valueAtMergePath,
   withListOrder,
-  withValueAtMergePath,
+  MergePathError,
+  withRowsOrderedLike,
+  withValueRestoredAtMergePath,
 } from "../../core";
 import type {
   ConfigMergeRecord,
+  ConfigMergeResult,
   MergeFieldChoice,
   MergePath,
   MergePlacement,
@@ -1116,10 +1119,13 @@ export async function acknowledgeConflictByPath(
 
 // Three-way merge resolution: reconcile a stale override against its origin
 // using the ancestor snapshot propagate() captured (`mergeConfigDocument`).
-// When the merge decides everything and the result passes the schema, the
-// override is rewritten against the current origin (resolved) and the ancestor
-// dropped; otherwise nothing is written and the top-level fields it could not
-// decide are returned in `conflictKeys` — the conflict stays surfaced.
+// When the result passes the schema, the override is rewritten against the
+// current origin (resolved), the ancestor dropped and a merge record written —
+// as an automatic merge's, so every provisional pick (`picked`) is listed for
+// review with Keep mine / Use update's and Undo restores the conflict; the
+// person's own Merge starts a new chain and announces nothing. Otherwise (the
+// schema refused the result — the one manual conflict left) nothing is
+// written and the refused top-level fields are returned in `conflictKeys`.
 export async function mergeConflictByPath(
   storePath: string,
   opts: ConfigWriteOpts,
@@ -1165,11 +1171,25 @@ async function mergeConflictNow(
     return { resolved: false, conflictKeys: mergeConflictFields(result) };
   }
 
+  if (ow.hash === null)
+    throw new Error(
+      `[config-v2] the override of "${storePath}" has no hash: it is in sync, there is nothing to merge`,
+    );
+  const toHash = computeHash(originData.content);
+  const record = mergeRecordFor({
+    previous: null,
+    override: { content: ow.content, hash: ow.hash },
+    origin: originData.content,
+    ancestor: { content: base.content, hash: base.hash },
+    result,
+    notifiedAt: new Date().toISOString(),
+  });
   await editEntry(opts, entry, "merge-conflict", async () => {
+    await store.write(entry.files.merge, record as JsonValue, toHash);
     await store.write(
       entry.files.override,
       result.document as JsonValue,
-      computeHash(originData.content),
+      toHash,
     );
     await store.remove(entry.files.ancestor);
     await refreshEntryNow(descriptor, entry);
@@ -1252,8 +1272,9 @@ export async function reloadConfigDocument(
 // An update that moves a config's origin under a user override leaves the
 // override stale: the new defaults win until the user reconciles. When the
 // build captured the merge base (the ancestor) and `mergeConfigDocument`
-// decides everything — the result passing the descriptor's schema, the live
-// one this backend reads the document with — the registry applies the merge
+// merges — always, its undecided values provisional picks the record lists,
+// unless the result fails the descriptor's schema (the live one this backend
+// reads the document with), which alone stays a manual conflict — the registry applies the merge
 // itself and leaves a record (`<name>.merge.jsonc`, `ConfigMergeRecord`) of
 // what it read, what it decided and the exact pre-merge state, so Undo can put
 // the normal conflict back. Until config generations land, this runs at boot
@@ -1271,8 +1292,9 @@ function isPlainDocument(value: JsonValue): value is Record<string, JsonValue> {
  * Merge one document's stale override onto its new origin when it can be
  * decided, writing the record, the merged override (under the new origin's
  * hash) and removing the ancestor in one store edit. Returns whether it
- * merged. A document it cannot decide stays a conflict, exactly as before —
- * the banner's Keep / Accept / Merge own it.
+ * merged. A merged result the live schema refuses stays a conflict — the
+ * only one: the banner's Keep / Accept / Merge own it. Every value the merge
+ * could not decide is a provisional pick in the record, for review.
  *
  * Runs in the document's lock, before the document's entry is read (boot).
  */
@@ -1310,6 +1332,7 @@ async function autoMergeDocumentNow(
     yours: override.content,
     theirs: origin.content,
   });
+  // The one manual conflict left: the merge's result fails the live schema.
   if (result.status === "conflict") return false;
 
   const toHash = computeHash(origin.content);
@@ -1322,33 +1345,13 @@ async function autoMergeDocumentNow(
       : parseMergeRecord(stored.content, configFileRelPath(files.merge));
   if (previous?.undoneAt !== undefined && previous.toHash === toHash)
     return false;
-  const merged = buildMergeRecord({
-    id: crypto.randomUUID(),
-    now: new Date(),
-    fromHash: override.hash,
-    toHash,
-    base: ancestor.content,
-    yours: override.content,
-    theirs: origin.content,
-    result: result.document,
-    decisions: result.decisions,
-    placements: result.placements,
-    undo: {
-      override: { content: override.content, hash: override.hash },
-      ancestor: { content: ancestor.content, hash: ancestor.hash },
-    },
+  const record = mergeRecordFor({
+    previous,
+    override: { content: override.content, hash: override.hash },
+    origin: origin.content,
+    ancestor: { content: ancestor.content, hash: ancestor.hash },
+    result,
   });
-  // Nobody validated the previous merge: this one chains onto it, so the
-  // review and Undo still start from what the person last validated
-  // (`continuesMergeChain`, `chainMergeRecord`).
-  const record =
-    previous !== null && continuesMergeChain(previous, override.hash)
-      ? chainMergeRecord(
-          previous,
-          merged,
-          fieldsEditedSince(previous, override),
-        )
-      : merged;
   // The record first: a merge interrupted after it can still be undone, and
   // one interrupted before it wrote nothing.
   await store.edit(doc, AUTO_MERGE_WRITER, "auto-merge", async () => {
@@ -1357,9 +1360,51 @@ async function autoMergeDocumentNow(
     await store.remove(files.ancestor);
   });
   console.info(
-    `[config-v2] auto-merged "${doc.storePath}"${doc.scopeId ? ` (${doc.scopeId})` : ""} onto the new defaults (${result.decisions.length} note(s)${record === merged ? "" : `; merge ${recordMerges(record).length} since the last review`}); Undo restores the conflict.`,
+    `[config-v2] auto-merged "${doc.storePath}"${doc.scopeId ? ` (${doc.scopeId})` : ""} onto the new defaults (${result.decisions.length} note(s)${recordMerges(record).length === 1 ? "" : `; merge ${recordMerges(record).length} since the last review`}); Undo restores the conflict.`,
   );
   return true;
+}
+
+/**
+ * The record of a merge about to be written (`result`, merged): a fresh one,
+ * or — when `previous` is a record nobody validated and the override still
+ * anchors on it — chained onto it, so the review and Undo still start from
+ * what the person last validated (`continuesMergeChain`, `chainMergeRecord`).
+ * `previous: null` starts afresh (a person's own Merge validates).
+ */
+function mergeRecordFor(input: {
+  previous: ConfigMergeRecord | null;
+  override: { content: JsonValue; hash: string };
+  origin: JsonValue;
+  ancestor: { content: JsonValue; hash: string | null };
+  result: Extract<ConfigMergeResult, { status: "merged" }>;
+  notifiedAt?: string;
+}): ConfigMergeRecord {
+  const { previous, override, origin, ancestor, result } = input;
+  const merged = buildMergeRecord({
+    id: crypto.randomUUID(),
+    now: new Date(),
+    fromHash: override.hash,
+    toHash: computeHash(origin),
+    base: ancestor.content,
+    yours: override.content,
+    theirs: origin,
+    result: result.document,
+    decisions: result.decisions,
+    placements: result.placements,
+    undo: { override, ancestor },
+  });
+  const record =
+    previous !== null && continuesMergeChain(previous, override.hash)
+      ? chainMergeRecord(
+          previous,
+          merged,
+          fieldsEditedSince(previous, override),
+        )
+      : merged;
+  return input.notifiedAt === undefined
+    ? record
+    : { ...record, notifiedAt: input.notifiedAt };
 }
 
 /** One document's merge record and where it stands, or null when it has none. */
@@ -1538,7 +1583,8 @@ export async function stampAutoMergeByPath(
  * A developer's per-field review choice on an automatic merge refused: the
  * record is not the one named (a later merge replaced it), it is undone or
  * superseded, the user changed the field since, the field no longer exists
- * (Use mine), or the result would fail the schema.
+ * (Use mine), there is no both value there (Use both), or the result would
+ * fail the schema.
  */
 export class AutoMergeResolveRefused extends Error {
   override name = "AutoMergeResolveRefused";
@@ -1546,15 +1592,18 @@ export class AutoMergeResolveRefused extends Error {
 
 /**
  * Review one value of an automatic merge (at `path`, of the record
- * `recordId` names): a top-level field the merge touched, or a deeper value
- * both sides changed (a `yours-won` decision's path — the review's "Use
- * update's" / "Keep mine").
+ * `recordId` names): a value the merge picked provisionally (a `picked`
+ * decision's path — the review's Use update's / Keep mine / Use both), or a
+ * top-level field it touched.
  *
  * - `keep` — the merge's decision is right: recorded, nothing rewritten.
- * - `mine` — the value becomes the user's pre-merge one.
+ * - `mine` — the value becomes the user's pre-merge one (a row the update
+ *   removed is put back beside its neighbour from the user's list).
  * - `new-default` — the value becomes the update's new default (absent when
  *   the update removed it).
+ * - `both` — the value becomes the pick's `both`: both changes combined.
  *
+ * At an `order` pick each choice puts the list's rows in that side's order.
  * A rewrite goes through the schema like any write, lands in the override
  * under its hash, and is mirrored into the record's `result` so the record
  * still says what the override holds (Undo stays available). Every choice is
@@ -1594,9 +1643,29 @@ export async function resolveAutoMergeFieldByPath(
           `[config-v2] "${field}" of ${where} was changed since its automatic merge; reviewing it would discard that change.`,
         );
       }
-      // The two values a choice picks between, and whether one is gone.
-      let choices: { yours: unknown; theirs: unknown; gone: boolean };
-      if (path.length === 1) {
+      // The values a choice picks between, and whether yours is gone.
+      let choices: {
+        yours: unknown;
+        theirs: unknown;
+        both?: unknown;
+        gone: boolean;
+        order: boolean;
+      };
+      const picked = state.record.decisions.find(
+        (d) =>
+          d.kind === "picked" &&
+          d.path.length === path.length &&
+          d.path.every((seg, i) => seg === path[i]),
+      );
+      if (picked?.kind === "picked") {
+        choices = {
+          yours: picked.yours,
+          theirs: picked.theirs,
+          ...("both" in picked ? { both: picked.both } : {}),
+          gone: false,
+          order: picked.cause === "order",
+        };
+      } else if (path.length === 1) {
         const reviewed = mergeReviewFields(state.record).find(
           (f) => f.key === field,
         );
@@ -1610,20 +1679,17 @@ export async function resolveAutoMergeFieldByPath(
           theirs: reviewed.theirs,
           gone:
             reviewed.outcome === "removed" || reviewed.outcome === "renamed",
+          order: false,
         };
       } else {
-        const decided = state.record.decisions.find(
-          (d) =>
-            d.kind === "yours-won" &&
-            d.path.length === path.length &&
-            d.path.every((seg, i) => seg === path[i]),
+        throw new AutoMergeResolveRefused(
+          `[config-v2] the automatic merge of ${where} made no choice at "${spelled}".`,
         );
-        if (decided?.kind !== "yours-won") {
-          throw new AutoMergeResolveRefused(
-            `[config-v2] the automatic merge of ${where} made no choice at "${spelled}".`,
-          );
-        }
-        choices = { yours: decided.yours, theirs: decided.theirs, gone: false };
+      }
+      if (choice === "both" && !("both" in choices)) {
+        throw new AutoMergeResolveRefused(
+          `[config-v2] the two changes at "${spelled}" of ${where} clash; there is no value combining both.`,
+        );
       }
       const at = new Date().toISOString();
       const store = ConfigStore.get();
@@ -1653,10 +1719,46 @@ export async function resolveAutoMergeFieldByPath(
           `[config-v2] ${where} has no override to rewrite.`,
         );
       }
-      const value = (choice === "mine" ? choices.yours : choices.theirs) as
-        JsonValue | undefined;
-      const patched = (withValueAtMergePath(override.content, path, value) ??
-        {}) as Record<string, JsonValue>;
+      const value = (
+        choice === "mine"
+          ? choices.yours
+          : choice === "both"
+            ? choices.both
+            : choices.theirs
+      ) as JsonValue | undefined;
+      let patched: Record<string, JsonValue>;
+      try {
+        if (choices.order) {
+          if (!Array.isArray(value))
+            throw new AutoMergeResolveRefused(
+              `[config-v2] the order pick at "${spelled}" of ${where} has no ${choice} order.`,
+            );
+          patched = withRowsOrderedLike(
+            override.content,
+            path,
+            value.map(String),
+          );
+        } else {
+          // Yours put back where it sat in your list (a row the update removed).
+          const like = {
+            ...state.record.inputs.base,
+            ...state.record.inputs.yours,
+          };
+          patched = withValueRestoredAtMergePath(
+            override.content,
+            path,
+            value,
+            (choice === "mine"
+              ? like
+              : state.record.inputs.theirs) as JsonValue,
+          );
+        }
+      } catch (err) {
+        if (!(err instanceof MergePathError)) throw err;
+        throw new AutoMergeResolveRefused(
+          `[config-v2] "${spelled}" of ${where} no longer fits the list it names (${err.message}); it changed since the merge.`,
+        );
+      }
       const document = normalizeCollectionItems(
         patched,
         descriptor.fields,
@@ -1670,7 +1772,7 @@ export async function resolveAutoMergeFieldByPath(
         // this choice's: say so rather than blame the value.
         throw new AutoMergeResolveRefused(
           own.length > 0
-            ? `[config-v2] ${choice === "mine" ? "your value" : "the new default"} of "${spelled}" does not fit ${where}: ${own.map(spell).join("; ")}`
+            ? `[config-v2] ${choice === "mine" ? "your value" : choice === "both" ? "both changes combined" : "the new default"} of "${spelled}" does not fit ${where}: ${own.map(spell).join("; ")}`
             : `[config-v2] ${where} does not pass its schema as it stands, so "${spelled}" cannot be rewritten: ${parsed.error.issues.map(spell).join("; ")}`,
         );
       }

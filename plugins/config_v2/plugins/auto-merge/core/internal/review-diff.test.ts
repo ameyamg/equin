@@ -98,7 +98,9 @@ const autopilot = record({
   },
   decisions: [
     {
-      kind: "yours-won",
+      kind: "picked",
+      cause: "both-changed",
+      inUse: "yours",
       path: ["model"],
       base: "sonnet",
       yours: "opus",
@@ -356,6 +358,13 @@ describe("the review diff", () => {
     const adopted = {
       ...autopilot,
       result: { ...autopilot.result, model: "haiku" },
+      resolutions: [
+        {
+          path: ["model"],
+          choice: "new-default" as const,
+          at: "2026-12-19T00:00:00.000Z",
+        },
+      ],
     };
     const prepared = prepareReviewDiff(adopted, autopilotFields);
     const rows = reviewDiffRows(prepared, PAIR_COLUMNS, auto);
@@ -372,7 +381,15 @@ describe("the review diff", () => {
       },
       result: { o: { a: 2, n: { x: 1 } } },
       decisions: [
-        { kind: "yours-won", path: ["o"], base: {}, yours: {}, theirs: {} },
+        {
+          kind: "picked",
+          cause: "both-changed",
+          inUse: "yours",
+          path: ["o"],
+          base: {},
+          yours: {},
+          theirs: {},
+        },
       ],
     });
     const rows = reviewDiffRows(prepareReviewDiff(rec, {}), PAIR_COLUMNS, auto);

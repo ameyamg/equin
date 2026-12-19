@@ -2,8 +2,9 @@
 
 Config updates merged automatically, for the user. When an update moves a
 config's defaults under a user override, the registry (`config_v2/server`)
-merges the override onto the new defaults itself whenever the merge decides
-everything and passes the live schema, and leaves a record beside the
+merges the override onto the new defaults itself whenever the result passes
+the live schema — what the merge cannot decide is a provisional pick
+(`picked`) listed in the record for review — and leaves a record beside the
 document (`<name>.merge.jsonc`). This plugin is everything about those
 records except writing them. config_v2 never names it.
 
@@ -31,14 +32,20 @@ developer review; the placement job).
   it refuses — `AutoMergeUndoRefused` only — is answered in `refused`, the
   rest undo), `/ack` (`stampAutoMergeByPath(…, "acknowledgedAt")`, only
   for the record it names — Dismiss / Looks good) and `/resolve-field`
-  (`resolveAutoMergeFieldByPath`, a merge `path`: a top-level field the merge
-  touched, or a deeper value a `yours-won` decision names. Keep records the
-  choice; mine / new-default rewrite that value through the schema and
+  (`resolveAutoMergeFieldByPath`, a merge `path`: a value the merge picked
+  provisionally — a `picked` decision's path — or a top-level field it
+  touched. Keep records the choice; mine / new-default / both rewrite that
+  value through the schema (mine re-adds a row the update removed after its
+  neighbour from your list; at an `order` pick each reorders the list; both
+  only where the pick has a `both` value) and
   mirror it into the record's `result`, so the merge stays current and Undo
   still restores the pre-merge state; refused — 400,
   `AutoMergeResolveRefused` — for a field edited since, a record replaced,
   undone or superseded, a deep path the merge made no choice at, a removed
-  field's mine, or a result the schema refuses).
+  field's mine, a both where the changes clash, or a result the schema
+  refuses). The review below still offers Use update's / Keep mine only; the
+  three-way screen (proto-1797676173-tc3fpv) reads `pickInUse`, `both` and
+  the decision's `cause` from core.
 - **Notification** (`server/`, the `config-auto-merge.notify` warm-up): one
   user notification per batch (category `updates`) for every record in force (current, or edited — a merge chained onto an edit)
   no notification announced yet, each record then stamped `notifiedAt`; the
@@ -186,7 +193,7 @@ instead of at boot (5).
     - `config_v2.JsonValue`
     - `config_v2.MergePath`
     - `config_v2.pairRows`
-    - `config_v2.sameFieldValue`
+    - `config_v2.pickInUse`
     - `config_v2.valueAtMergePath`
     - `config_v2.withoutSeededIds`
     - `config_v2.withValueAtMergePath`

@@ -4,7 +4,7 @@ import { isListFieldDef } from "@plugins/fields/plugins/list/plugins/config/core
 import { isObjectFieldDef } from "@plugins/fields/plugins/object/plugins/config/core";
 import {
   pairRows,
-  sameFieldValue,
+  pickInUse,
   valueAtMergePath,
   withValueAtMergePath,
   withoutSeededIds,
@@ -68,9 +68,11 @@ export const UPDATE_COLUMNS: readonly ReviewColumn[] = [
 ];
 
 /**
- * One of the two attention states: both sides changed a value differently
- * (`both`; the user's kept, `adopted` once a review took the update's instead),
- * or the update dropped a value of the user's (`dropped`, with its reason).
+ * One of the two attention states: a value the merge picked provisionally
+ * (`both`: both sides changed it, or the update removed what the user
+ * changed — `adopted` while the update's side, or both combined, is in use:
+ * `pickInUse`), or the update dropped a value of the user's that the
+ * config no longer has (`dropped`, with its reason).
  */
 export type ReviewAttention =
   | { kind: "both"; path: MergePath; adopted: boolean }
@@ -164,12 +166,7 @@ export function prepareReviewDiff(
       attn.set(pid(d.path), {
         kind: "both",
         path: d.path,
-        adopted:
-          !sameFieldValue(d.yours, d.theirs) &&
-          sameFieldValue(
-            valueAtMergePath(r, d.path),
-            valueAtMergePath(t, d.path),
-          ),
+        adopted: pickInUse(record, d) !== "yours",
       });
     }
   }

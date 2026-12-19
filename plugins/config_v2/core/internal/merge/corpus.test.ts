@@ -126,11 +126,20 @@ describe("merge history corpus", () => {
     expect(cases.length).toBe(327);
   });
 
-  test("no case is left undecided", () => {
-    const undecided = results
-      .filter((r) => r.outcome.reasons.length > 0)
-      .map((r) => `${r.c.commit} ${r.c.path}: ${json(r.outcome.reasons)}`);
-    expect(undecided).toEqual([]);
+  // Every input merges now (a value it cannot decide is a provisional
+  // pick); what stays true of the replay is that it needed no pick beyond a
+  // value both sides changed — no removal, order or unkeyed list to review.
+  test("no case needs a pick beyond a value both sides changed", () => {
+    const picked = results
+      .map((r) => ({
+        r,
+        picks: r.outcome.decisions.filter(
+          (d) => d.kind === "picked" && d.cause !== "both-changed",
+        ),
+      }))
+      .filter(({ picks }) => picks.length > 0)
+      .map(({ r, picks }) => `${r.c.commit} ${r.c.path}: ${json(picks)}`);
+    expect(picked).toEqual([]);
   });
 
   test("no merged list holds two rows with the same key", () => {

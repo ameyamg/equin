@@ -179,16 +179,16 @@ The capture covers `@app/<id>` scopes too (`propagateGitLayerDocument` hands eac
 **`mergeConfigDocument({ descriptor, base, yours, theirs })`** (pure, `core/internal/merge/`) is THE merge — the Merge button (`mergeConflictByPath`), the banner's `trueConflictKeys` (`computeDescriptorConflict`, via `mergeConflictFields`) and the boot auto-merge all run it, so they cannot disagree. It returns `{ status: "merged" | "conflict", document, decisions, reasons?, issues? }`:
 
 - **Completion first.** `yours` is `base ⊕ override` — a partial override (`{ "enabled": true }`) changed one key, it did not delete the others — and all three sides drop the `auto-` row ids `normalizeCollectionItems` seeds, so they don't read as a row deleted plus one added.
-- **Deep** (`deepMerge`, `deep-merge.ts`). Objects merge per key. Lists merge per row when every row has a unique key (`id` > `item` > `label` > the string itself), rows paired across the sides by `pairRows`: two versions are the same row when they agree at the first key kind both carry, so a header keyed by `label` in the origin and given an `id` by the layout editor is still that header and merges field by field (the Jukebox sidebar's new view was dropped when the stamped id made it a different row). A merge path names the row by the strongest key every side carries (`[label:Views]`), and `valueAtMergePath` / `withValueAtMergePath` / `withListOrder` find it on a side that keys it by a stronger one; a placement's `order` names the merged rows by their own keys. Rows that cannot be paired (a row matching two of another side) are a conflict (`unkeyed-list`), as is both sides changing a list without keys. A row only one side added goes after its neighbour from that side. In a reorder tree's `items` the user's order wins; elsewhere both sides reordering differently is a conflict (`order`). The update removing something the user changed is a conflict (`delete-modify`).
-- **Both sides changed the same value**: the user's wins, listed as a `yours-won` decision. A key the user changed that neither the descriptor nor the new origin has is dropped and listed (`removed-dropped`).
+- **Deep** (`deepMerge`, `deep-merge.ts`). Objects merge per key. Lists merge per row when every row has a unique key (`id` > `item` > `label` > the string itself), rows paired across the sides by `pairRows`: two versions are the same row when they agree at the first key kind both carry, so a header keyed by `label` in the origin and given an `id` by the layout editor is still that header and merges field by field (the Jukebox sidebar's new view was dropped when the stamped id made it a different row). A merge path names the row by the strongest key every side carries (`[label:Views]`), and `valueAtMergePath` / `withValueAtMergePath` / `withListOrder` find it on a side that keys it by a stronger one; a placement's `order` names the merged rows by their own keys. A row only one side added goes after its neighbour from that side. In a reorder tree's `items` the user's order wins. Objects compare with their key order ignored (a save that rewrote a row in its schema's order changed nothing).
+- **What it cannot decide is a provisional pick, never a conflict** (a `picked` decision, `PickCause`): both sides changed a value (`both-changed`, yours in use), the update removed something the user changed (`delete-modify`, the update's removal in use — keeping it may bring back a row whose source is gone), both reordered a list (`order`, your order in use; its sides are row-key orders), or rows that cannot be paired (a row matching two of another side, a list without keys — `unkeyed-list`, your list in use). Each records `inUse`, base, yours, theirs and, when the two changes do not clash, `both` — a three-way (`threeWay`, diff3) of the value: a text's lines, a list's rows or order. `pickInUse(record, decision)` is the side in force after the review's choices. A record written before `deep-v5` holds `yours-won`, read as `picked` / `both-changed` (`parseMergeRecord`). A key the user changed that neither the descriptor nor the new origin has is dropped and listed (`removed-dropped`).
 - **Retired fields** (`descriptor.retiredFields`, below): a value the user changed under a renamed key is carried to the new key (`removed-renamed`, unless the user also set the new key); under a removed key it is dropped with the declared reason (`removed-dropped`, `reason`).
-- **Schema gate.** The merged document must pass `descriptor.schema`, else it is a conflict with `issues`.
+- **Schema gate.** The merged document must pass `descriptor.schema`, else it is a conflict with `issues` — the ONLY way a merge stays a manual conflict.
 
-`mergeConflictByPath` writes the merged document under the new hash and deletes the ancestor on `merged`; on `conflict` it writes nothing and returns the undecided top-level fields. Every terminal resolution (acknowledge-conflict, delete-override) also deletes the ancestor. `merge/corpus.test.ts` replays committed overrides restamped in `config/**` history (`merge-corpus.json`) and asserts none is left undecided, none gains a duplicate row or brings back a row either side deleted, and how many match the committed resolution. Design: [`research/2026-11-24-global-config-auto-merge.md`](../../research/2026-11-24-global-config-auto-merge.md).
+`mergeConflictByPath` writes the merged document under the new hash, a merge record (a fresh chain, stamped `notifiedAt` — the person merged it, nothing to announce — so its picks are reviewed and Undo restores the conflict) and deletes the ancestor on `merged`; on `conflict` (the schema refused the result) it writes nothing and returns the fields the schema refused. Every terminal resolution (acknowledge-conflict, delete-override) also deletes the ancestor. `merge/corpus.test.ts` replays committed overrides restamped in `config/**` history (`merge-corpus.json`) and asserts none needs a pick beyond a value both sides changed, none gains a duplicate row or brings back a row either side deleted, and how many match the committed resolution. Design: [`research/2026-11-24-global-config-auto-merge.md`](../../research/2026-11-24-global-config-auto-merge.md).
 
 ### Automatic merge (`<name>.merge.jsonc`)
 
-A user should never have to click Merge for an update that merges cleanly. At boot, `initRegistry` runs `autoMergeDocumentNow` on every document (base and each app scope) BEFORE reading it: a stale override with an ancestor whose `mergeConfigDocument` result is `merged` (the descriptor's live schema passing) is applied in one `auto-merge` store edit — the record first, then the merged override under the new origin's hash, then the ancestor removed. Anything it cannot decide stays the normal conflict. User layer only; committed `config/**` merges stay manual. A new generation is derived before this sweep, by the backend running it, so the sweep merges against the schema of the code that reads the result.
+A user should never have to click Merge for an update that merges cleanly. At boot, `initRegistry` runs `autoMergeDocumentNow` on every document (base and each app scope) BEFORE reading it: a stale override with an ancestor whose `mergeConfigDocument` result is `merged` (the descriptor's live schema passing) is applied in one `auto-merge` store edit — the record first, then the merged override under the new origin's hash, then the ancestor removed. Every undecided value is a provisional pick in the record, for the review; only a result the live schema refuses stays the normal conflict. User layer only; committed `config/**` merges stay manual. A new generation is derived before this sweep, by the backend running it, so the sweep merges against the schema of the code that reads the result.
 
 The record (`ConfigMergeRecord`, `core/internal/merge/merge-record.ts`; file kind `"merge"`, header = `toHash`) holds the inputs, the result, the decisions and the exact pre-merge override and ancestor.
 
@@ -196,7 +196,7 @@ The record (`ConfigMergeRecord`, `core/internal/merge/merge-record.ts`; file kin
 - **Validates** (the next merge starts afresh): Looks good / Dismiss (`acknowledgedAt`), Undo, and resolving a conflict by hand (Keep my values / Merge re-anchor the override on a newer hash; Accept / Reset all remove the record).
 - **Does not**: an edit of a field (one value, not the merges' decisions — kept as the link's `editedFields`, which marks the record `edited`: Undo and a review choice on that field are refused, they would discard the edit), a per-field review choice (one value, carried in `resolutions`), the placement job, the notification.
 - **Undo of a chain** restores the state before its first merge — one conflict against the newest defaults, the ancestor being the validated base — never a step back to an intermediate merge.
-- The record lives in the user layer, so it travels with a generation's derive and with plugin moves and migrations (re-stamped as above). `MERGE_ENGINE` (`deep-v3` since chains, `deep-v4` since rows are paired across sides) is part of the generation id, so an older backend still draining never rewrites a chained record.
+- The record lives in the user layer, so it travels with a generation's derive and with plugin moves and migrations (re-stamped as above). `MERGE_ENGINE` (`deep-v3` since chains, `deep-v4` since rows are paired across sides, `deep-v5` since every undecided value is a provisional pick) is part of the generation id, so an older backend still draining never rewrites a chained record.
 - A placement the first merge left `pending` is not carried: the latest merge's placement is the record's (the earlier job's settle names a replaced id and writes nothing). It is NOT part of `documentStamp`, so writing it alone moves no value, conflict or tier. `mergeRecordStatus` says where it stands: `undone`, `current`, `superseded` (the origin moved past `toHash`) or `edited` (the override no longer holds `result`). A plugin move's or a config migration's ledger rewrite re-stamps a record with its origin (header, `toHash`, its latest link's `toHash`), so it stays anchored; a migration that rewrote the override (or a move re-rooting reorder keys) leaves it `edited` — Undo refused until someone validates.
 
 - `undoAutoMergeByPath` writes the pre-merge files back (a normal conflict again) and stamps the record `undoneAt` — a tombstone, because the restored conflict is exactly the boot sweep's input: the sweep skips a document whose tombstone names the current origin (`toHash`), and a later update merges again over it. Refused (`AutoMergeUndoRefused`) unless `current`.
@@ -682,7 +682,6 @@ worker `ConfigV2.Register` is the coverage guard's config arm (run by
     - `GitLayerDocument`
     - `JsonValue`
     - `ListPlacement`
-    - `MergeConflictReason`
     - `MergeFieldChoice`
     - `MergeFieldOutcome`
     - `MergeLink`
@@ -698,6 +697,9 @@ worker `ConfigV2.Register` is the coverage guard's config arm (run by
     - `OrphanReason`
     - `OrphanReport`
     - `OrphanRiskClass`
+    - `PickCause`
+    - `PickedDecision`
+    - `PickSide`
     - `PlacementCheck`
     - `PlacementSkipReason`
     - `RegisteredConfig`
@@ -765,6 +767,7 @@ worker `ConfigV2.Register` is the coverage guard's config arm (run by
     - `MERGE_ENGINE`
     - `mergeConfigDocument`
     - `mergeConflictFields`
+    - `MergePathError`
     - `mergeRecordStatus`
     - `mergeReviewFields`
     - `nextConfigHead`
@@ -782,6 +785,7 @@ worker `ConfigV2.Register` is the coverage guard's config arm (run by
     - `parseMergeRecord`
     - `parseOverrideFile`
     - `parsePlacementAnswer`
+    - `pickInUse`
     - `PLACEMENT_SKIP_REASONS`
     - `PLACEMENT_SYSTEM`
     - `placementPrompt`
@@ -811,7 +815,9 @@ worker `ConfigV2.Register` is the coverage guard's config arm (run by
     - `withListOrder`
     - `withoutSeededIds`
     - `withOverrideLegend`
+    - `withRowsOrderedLike`
     - `withValueAtMergePath`
+    - `withValueRestoredAtMergePath`
 - Cross-plugin:
   - Imported by: 189 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×57

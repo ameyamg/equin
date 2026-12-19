@@ -24,8 +24,106 @@ import { withoutSeededIds } from "./merge-review";
 
 type Doc = { [key: string]: JsonValue };
 
+/**
+ * A merge path that does not fit the document it is read or written in: no
+ * list or object where it goes on, a row it names gone, or several rows
+ * carrying its key — the document changed since the merge named the path.
+ */
+export class MergePathError extends Error {
+  override name = "MergePathError";
+}
+
 function isDoc(v: unknown): v is Doc {
   return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/**
+ * The row of `rows` carrying `key` (a merge path's or a pick order's key),
+ * else -1; several rows carrying it is refused (the key names no one row).
+ */
+function rowCarrying(rows: readonly JsonValue[], key: string): number {
+  return rowIndexToWrite(rows, key);
+}
+
+/**
+ * `doc` with the rows of the list at `path` in `order` (row keys: each row
+ * goes where the first key it carries sits — an `order` pick's side, its
+ * keys paired across the merge's sides). A row `order` does not name keeps
+ * its place after the row it followed. Throws when no list is there.
+ */
+export function withRowsOrderedLike(
+  doc: Doc,
+  path: MergePath,
+  order: readonly string[],
+): Doc {
+  const rows = valueAtMergePath(doc, path);
+  if (!Array.isArray(rows))
+    throw new MergePathError(`[config-v2] no list at ${path.join(".")}`);
+  const rank = (i: number) =>
+    order.findIndex((k) => rowCarrying([rows[i]!], k) === 0);
+  const ranked = rows
+    .map((_, i) => i)
+    .filter((i) => rank(i) >= 0)
+    .sort((a, b) => rank(a) - rank(b));
+  const seq: number[] = [...ranked];
+  for (const [i] of rows.entries()) {
+    if (rank(i) >= 0) continue;
+    const after = i === 0 ? -1 : seq.indexOf(i - 1);
+    seq.splice(after + 1, 0, i);
+  }
+  return withValueAtMergePath(
+    doc,
+    path,
+    seq.map((i) => rows[i]!),
+  ) as Doc;
+}
+
+/**
+ * `withValueAtMergePath`, and when it puts back a list row `doc` no longer
+ * holds (a row the update removed, the user's edit restored), the row goes
+ * after its nearest preceding neighbour in `like` (the side it comes from)
+ * that `doc` still holds — else before its nearest following one, else last.
+ */
+export function withValueRestoredAtMergePath(
+  doc: Doc,
+  path: MergePath,
+  value: JsonValue | undefined,
+  like: JsonValue | undefined,
+): Doc {
+  const last = path.at(-1);
+  const key = last === undefined ? null : rowSegment(last);
+  const listPath = path.slice(0, -1);
+  const rows = valueAtMergePath(doc, listPath);
+  if (
+    key === null ||
+    value === undefined ||
+    !Array.isArray(rows) ||
+    rowCarrying(rows, key) >= 0
+  )
+    return (withValueAtMergePath(doc, path, value) ?? {}) as Doc;
+  const source = valueAtMergePath(like, listPath);
+  const from = Array.isArray(source) ? source : [];
+  const at = rowCarrying(from, key);
+  let insert = rows.length;
+  const present = (row: JsonValue) => {
+    const k = placementRowKey(row);
+    return k === null ? -1 : rowCarrying(rows, k);
+  };
+  if (at >= 0) {
+    const before = from
+      .slice(0, at)
+      .reverse()
+      .map(present)
+      .find((i) => i >= 0);
+    const after = from
+      .slice(at + 1)
+      .map(present)
+      .find((i) => i >= 0);
+    if (before !== undefined) insert = before + 1;
+    else if (after !== undefined) insert = after;
+  }
+  const next = [...rows.slice(0, insert), value, ...rows.slice(insert)];
+  return (withValueAtMergePath(doc, listPath, next) ?? {}) as Doc;
 }
 
 /**
@@ -61,7 +159,7 @@ function rowIndexOf(
 function rowIndexToWrite(rows: readonly JsonValue[], key: string): number {
   const at = rowIndexOf(rows, key);
   if (at === "ambiguous")
-    throw new Error(
+    throw new MergePathError(
       `[config-v2] several rows carry ${key}; the merge path names one`,
     );
   return at === "absent" ? -1 : at;
@@ -166,13 +264,13 @@ export function withValueAtMergePath(
   if (key !== null) {
     if (doc === undefined && value === undefined) return undefined;
     if (doc !== undefined && !Array.isArray(doc))
-      throw new Error(`[config-v2] no list at ${segment}`);
+      throw new MergePathError(`[config-v2] no list at ${segment}`);
     const rows = doc ?? [];
     const at = rowIndexToWrite(rows, key);
     if (at < 0) {
       if (value === undefined) return rows;
       if (rest.length > 0)
-        throw new Error(
+        throw new MergePathError(
           `[config-v2] no row ${key} to set ${rest.join(".")} in`,
         );
       return [...rows, value];
@@ -185,7 +283,7 @@ export function withValueAtMergePath(
   // Removing what is not there changes nothing (and invents no object).
   if (value === undefined && (!isDoc(doc) || !(segment in doc))) return doc;
   if (doc !== undefined && !isDoc(doc))
-    throw new Error(`[config-v2] no object to set ${segment} in`);
+    throw new MergePathError(`[config-v2] no object to set ${segment} in`);
   const out: Doc = { ...(doc ?? {}) };
   const next = withValueAtMergePath(out[segment], rest, value);
   if (next === undefined) delete out[segment];
@@ -206,10 +304,10 @@ export function withListOrder(
   const set = (at: JsonValue | undefined, i: number): JsonValue => {
     if (i === path.length) {
       if (!Array.isArray(at))
-        throw new Error(`[config-v2] no list at ${path.join(".")}`);
+        throw new MergePathError(`[config-v2] no list at ${path.join(".")}`);
       const byKey = new Map(at.map((row) => [placementRowKey(row), row]));
       if (byKey.size !== order.length || order.some((k) => !byKey.has(k)))
-        throw new Error(
+        throw new MergePathError(
           `[config-v2] the list at ${path.join(".")} does not hold the rows ${JSON.stringify(order)}`,
         );
       return order.map((k) => byKey.get(k)!);
@@ -218,16 +316,20 @@ export function withListOrder(
     const key = rowSegment(segment);
     if (key !== null) {
       if (!Array.isArray(at))
-        throw new Error(`[config-v2] no list at ${path.slice(0, i).join(".")}`);
+        throw new MergePathError(
+          `[config-v2] no list at ${path.slice(0, i).join(".")}`,
+        );
       const target = rowIndexToWrite(at, key);
       if (target < 0)
-        throw new Error(
+        throw new MergePathError(
           `[config-v2] no row ${key} at ${path.slice(0, i).join(".")}`,
         );
       return at.map((row, j) => (j === target ? set(row, i + 1) : row));
     }
     if (!isDoc(at))
-      throw new Error(`[config-v2] no object at ${path.slice(0, i).join(".")}`);
+      throw new MergePathError(
+        `[config-v2] no object at ${path.slice(0, i).join(".")}`,
+      );
     return { ...at, [segment]: set(at[segment], i + 1) };
   };
   return set(doc, 0) as Doc;

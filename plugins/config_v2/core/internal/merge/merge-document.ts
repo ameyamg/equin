@@ -10,7 +10,6 @@ import {
   deepMerge,
   type FieldDecision,
   type ListPlacement,
-  type MergeConflictReason,
 } from "./deep-merge";
 import {
   sameFieldValue,
@@ -29,14 +28,17 @@ export type ConfigMergeResult =
       readonly placements: ListPlacement[];
     }
   | {
+      /**
+       * The merged document fails the descriptor's schema — the ONLY way a
+       * merge stays a manual conflict: every undecided value is a
+       * provisional pick (`picked`), never a conflict.
+       */
       readonly status: "conflict";
-      /** The tentative merge — the user's side wherever it could not decide. Never written. */
+      /** The tentative merge. Never written. */
       readonly document: Doc;
       readonly decisions: FieldDecision[];
-      /** What the merge could not decide (empty when only the schema refused it). */
-      readonly reasons: MergeConflictReason[];
-      /** Why the merged document fails the descriptor's schema, when it does. */
-      readonly issues?: ConfigV2ValidationIssue[];
+      /** Why the merged document fails the descriptor's schema. */
+      readonly issues: ConfigV2ValidationIssue[];
     };
 
 function asDocument(value: JsonValue, side: string): Doc {
@@ -175,9 +177,12 @@ function retireDeclaredFields(
  * - **Removed fields.** Any other top-level key the user changed that neither
  *   the descriptor nor the new origin has any more is dropped and listed
  *   (`removed-dropped`).
- * - **The rest** is {@link deepMerge}.
+ * - **The rest** is {@link deepMerge}: what it cannot decide it picks
+ *   provisionally (`picked` decisions), so it always merges.
  * - **Schema gate.** The merged document must pass `descriptor.schema`, or the
- *   result is a conflict carrying the `issues`.
+ *   result is a conflict carrying the `issues` — the one way a document
+ *   stays a manual conflict (a pick the live schema refuses, a hand edit
+ *   that no longer fits).
  *
  * Pure; the caller writes `document` only on `status: "merged"`.
  */
@@ -229,21 +234,12 @@ export function mergeConfigDocument(input: {
   ) as Doc;
   const decisions = [...removed, ...outcome.decisions];
 
-  if (outcome.reasons.length > 0) {
-    return {
-      status: "conflict",
-      document,
-      decisions,
-      reasons: outcome.reasons,
-    };
-  }
   const parsed = schema.safeParse(document);
   if (!parsed.success) {
     return {
       status: "conflict",
       document,
       decisions,
-      reasons: [],
       issues: parsed.error.issues.map((i) => ({
         path: i.path.map((k) => (typeof k === "symbol" ? String(k) : k)),
         message: i.message,
@@ -259,18 +255,16 @@ export function mergeConfigDocument(input: {
 }
 
 /**
- * The top-level fields a merge left undecided — the conflict banner's
- * `trueConflictKeys`. Empty for a merged document. A conflict that names no
- * field (a schema rule over the whole document) implicates every field: an
- * empty list would read as "merges cleanly" while Merge keeps refusing.
+ * The top-level fields a merge could not write — the ones its result fails
+ * the schema at, the conflict banner's `trueConflictKeys`. Empty for a merged
+ * document. Issues that name no field (a schema rule over the whole document)
+ * implicate every field: an empty list would read as "merges cleanly" while
+ * Merge keeps refusing.
  */
 export function mergeConflictFields(result: ConfigMergeResult): string[] {
   if (result.status === "merged") return [];
   const keys = new Set<string>();
-  for (const r of result.reasons) {
-    if (r.path[0] !== undefined) keys.add(r.path[0]);
-  }
-  for (const i of result.issues ?? []) {
+  for (const i of result.issues) {
     if (i.path[0] !== undefined) keys.add(String(i.path[0]));
   }
   return keys.size > 0 ? [...keys] : Object.keys(result.document);

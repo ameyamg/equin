@@ -21,8 +21,14 @@ import type { FieldDecision, ListPlacement } from "./deep-merge";
  * gave an `id` is still the row the other keys by `label` / `item`, and a
  * merge path names a row by the key every side carries — a path an older
  * backend's lookup by its own key would miss.
+ *
+ * `deep-v5`: every value the merge cannot decide is a provisional pick
+ * (`picked`: the cause, the side in use, every side and the both value), so
+ * a document always merges unless its result fails the schema. A record
+ * written before it holds `yours-won` decisions, read as `picked`
+ * (`parseMergeRecord`).
  */
-export const MERGE_ENGINE = "deep-v4";
+export const MERGE_ENGINE = "deep-v5";
 
 const documentSchema = wholeRecord(z.unknown(), {
   reason: "one config document's fields — its descriptor's declared schema",
@@ -40,11 +46,14 @@ const storedFileSchema = z.object({
 
 const fieldDecisionSchema = z.discriminatedUnion("kind", [
   z.object({
-    kind: z.literal("yours-won"),
+    kind: z.literal("picked"),
+    cause: z.enum(["both-changed", "delete-modify", "order", "unkeyed-list"]),
     path: mergePathSchema,
+    inUse: z.enum(["yours", "theirs"]),
     base: z.unknown().optional(),
     yours: z.unknown().optional(),
     theirs: z.unknown().optional(),
+    both: z.unknown().optional(),
   }),
   z.object({
     kind: z.literal("removed-dropped"),
@@ -224,9 +233,10 @@ export const configMergeRecordSchema = z.object({
   resolutions: wholeList(
     z.object({
       path: mergePathSchema,
-      // keep: the merge's decision reviewed and kept; mine / new-default:
-      // the field rewritten to the user's pre-merge value / the new default.
-      choice: z.enum(["keep", "mine", "new-default"]),
+      // keep: the merge's decision reviewed and kept; mine / new-default /
+      // both: the value rewritten to the user's pre-merge one / the update's
+      // / both changes combined (a pick's `both`).
+      choice: z.enum(["keep", "mine", "new-default", "both"]),
       at: z.string(),
     }),
     { reason: "per-field resolutions of one document's merge — its fields" },
@@ -237,18 +247,73 @@ export const configMergeRecordSchema = z.object({
 });
 export type ConfigMergeRecord = z.infer<typeof configMergeRecordSchema>;
 
+/**
+ * A decision as an engine before `deep-v5` wrote it: both sides changed the
+ * value and the user's was kept — a `picked` of cause `both-changed`, yours
+ * in use.
+ */
+const legacyYoursWonSchema = z.object({
+  kind: z.literal("yours-won"),
+  path: mergePathSchema,
+  base: z.unknown().optional(),
+  yours: z.unknown().optional(),
+  theirs: z.unknown().optional(),
+});
+const storedDecisionsSchema = wholeList(
+  z.union([fieldDecisionSchema, legacyYoursWonSchema]),
+  { reason: "the notable choices of one document's merge — its fields" },
+);
+/** A record as stored: any engine's decisions (`parseMergeRecord` reads them). */
+const storedMergeRecordSchema = configMergeRecordSchema.extend({
+  decisions: storedDecisionsSchema,
+  merges: wholeList(
+    mergeLinkSchema.extend({ decisions: storedDecisionsSchema }),
+    {
+      reason:
+        "the automatic merges of one config document since a person last validated it — one per update",
+    },
+  ).optional(),
+});
+type StoredDecision = z.infer<typeof storedDecisionsSchema>[number];
+
+function currentDecision(d: StoredDecision): RecordDecision {
+  if (d.kind !== "yours-won") return d;
+  return {
+    kind: "picked",
+    cause: "both-changed",
+    path: d.path,
+    inUse: "yours",
+    base: d.base,
+    yours: d.yours,
+    theirs: d.theirs,
+  };
+}
+type RecordDecision = ConfigMergeRecord["decisions"][number];
+
 /** Parse a stored record, naming where it came from when it is not one. */
 export function parseMergeRecord(
   content: JsonValue,
   where: string,
 ): ConfigMergeRecord {
-  const parsed = configMergeRecordSchema.safeParse(content);
+  const parsed = storedMergeRecordSchema.safeParse(content);
   if (!parsed.success) {
     throw new Error(
       `[config-v2] ${where} is not a config merge record: ${parsed.error.message}`,
     );
   }
-  return parsed.data;
+  const { decisions, merges, ...rest } = parsed.data;
+  return {
+    ...rest,
+    decisions: decisions.map(currentDecision),
+    ...(merges === undefined
+      ? {}
+      : {
+          merges: merges.map((m) => ({
+            ...m,
+            decisions: m.decisions.map(currentDecision),
+          })),
+        }),
+  };
 }
 
 /** The record of a merge that just decided everything, ready to be written. */

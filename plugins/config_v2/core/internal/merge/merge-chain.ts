@@ -1,7 +1,13 @@
 import type { JsonValue } from "../types";
+import {
+  combineBoth,
+  pairRows,
+  rowKey,
+  type PickedDecision,
+} from "./deep-merge";
 import type { ConfigMergeRecord } from "./merge-record";
 import { recordMerges } from "./merge-record";
-import { sameFieldValue } from "./merge-review";
+import { sameFieldValue, withoutSeededIds } from "./merge-review";
 import { alignMergePath, valueAtMergePath } from "./placement";
 
 // A chain of automatic merges: every merge of one document since a person
@@ -55,9 +61,12 @@ function under(path: readonly string[], prefix: readonly string[]): boolean {
  * The decisions of a chain, one per path, against the validated state:
  *
  * - an earlier decision keeps its base and yours (what the person validated);
- *   a `yours-won` takes the newest theirs (`latestTheirs` at its path), and
- *   is dropped once the newest default is the person's own value — nothing is
- *   left that both sides changed;
+ *   a `picked` takes the newest theirs (`latestTheirs` at its path) and its
+ *   both value is recomputed against it, and it is dropped once the newest
+ *   default is the person's own value — nothing is left that both sides
+ *   changed; a pick the latest merge made again takes its cause and side in
+ *   use (what the document holds now). An `order` pick's three orders are
+ *   read again from the chain's states, rows paired across all three;
  * - a path only the latest merge decided reads its base and yours from the
  *   validated state too;
  * - a removal (the latest update dropped or renamed a value of yours) replaces
@@ -90,23 +99,26 @@ export function chainDecisions(
   for (const d of latest.map(align)) {
     const id = pathId(d.path);
     const earlier = out.get(id);
-    const validatedYours =
-      earlier !== undefined && "yours" in earlier
-        ? earlier.yours
-        : valueAtMergePath(yours, d.path);
-    if (d.kind === "yours-won") {
+    if (d.kind === "picked") {
+      // The latest merge's pick is what the document holds now (its cause and
+      // side in use); the person's validated base and yours stay the earlier
+      // one's when it spoke of the same kind of value.
+      const sameShape =
+        earlier?.kind === "picked" &&
+        (earlier.cause === "order") === (d.cause === "order");
       out.set(id, {
-        kind: "yours-won",
+        ...d,
         path: [...d.path],
-        base:
-          earlier?.kind === "yours-won"
-            ? earlier.base
-            : valueAtMergePath(base, d.path),
-        yours: validatedYours,
+        base: sameShape ? earlier.base : sideAt(d.cause, base, d.path),
+        yours: sameShape ? earlier.yours : sideAt(d.cause, yours, d.path),
         theirs: d.theirs,
       });
       continue;
     }
+    const validatedYours =
+      earlier !== undefined && "yours" in earlier
+        ? earlier.yours
+        : valueAtMergePath(yours, d.path);
     // A removal: the value is gone whatever an earlier merge kept there.
     for (const [key, e] of [...out]) {
       if (!under(e.path, d.path)) continue;
@@ -125,15 +137,64 @@ export function chainDecisions(
   }
   const chained: RecordDecision[] = [];
   for (const d of out.values()) {
-    if (d.kind !== "yours-won") {
+    if (d.kind !== "picked") {
       chained.push(d);
       continue;
     }
-    const theirs = valueAtMergePath(latestTheirs, d.path);
-    if (sameFieldValue(theirs, d.yours)) continue;
-    chained.push({ ...d, theirs });
+    const { both: _stale, ...rest } = d;
+    const sides =
+      d.cause === "order"
+        ? orderSides([base, yours, latestTheirs], d.path)
+        : {
+            base: d.base as JsonValue | undefined,
+            yours: d.yours as JsonValue | undefined,
+            theirs: valueAtMergePath(latestTheirs, d.path),
+          };
+    if (sameFieldValue(sides.theirs, sides.yours)) continue;
+    const both = combineBoth(d.cause, sides.base, sides.yours, sides.theirs);
+    chained.push({
+      ...rest,
+      ...sides,
+      ...(both === undefined ? {} : { both }),
+    });
   }
   return chained;
+}
+
+/**
+ * One state's side of a pick at `path`: the value there (an `order` pick's
+ * is read again by `orderSides` once the chain is known).
+ */
+function sideAt(
+  cause: PickedDecision["cause"],
+  doc: JsonValue,
+  path: readonly string[],
+): JsonValue | undefined {
+  return cause === "order" ? undefined : valueAtMergePath(doc, path);
+}
+
+/**
+ * The row orders of the list at `path` in the chain's base, yours and newest
+ * theirs — each row named by the key all three carry (`pairRows`), as the
+ * merge names them; a list that cannot be paired names rows by their own key.
+ */
+function orderSides(
+  docs: readonly [JsonValue, JsonValue, JsonValue],
+  path: readonly string[],
+): { base?: JsonValue; yours?: JsonValue; theirs?: JsonValue } {
+  const lists = docs.map((doc) => {
+    const value = valueAtMergePath(doc, path);
+    return Array.isArray(value) ? (withoutSeededIds(value) as JsonValue[]) : [];
+  });
+  const paired = pairRows(lists);
+  const keys = (i: number): JsonValue =>
+    paired
+      ? [...paired[i]!.keys()]
+      : lists[i]!.flatMap((row) => {
+          const key = rowKey(row);
+          return key === null ? [] : [key];
+        });
+  return { base: keys(0), yours: keys(1), theirs: keys(2) };
 }
 
 /**
