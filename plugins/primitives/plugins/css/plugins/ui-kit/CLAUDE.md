@@ -127,8 +127,10 @@ The global UI kit — one cohesive design-system unit. It owns:
 An on/off Button (a panel's open state, Autoplay, Bold) says `pressed={on}`.
 It sets `aria-pressed` AND draws the pressed look, so on cannot read as off:
 the quiet variants (`ghost`, `outline`, `frame`, `dashed`, `floating`) wear
-color-palette `pressed` / `pressedForeground` / `pressedBorder` (defaults the
-`secondary` look toggles once flipped their variant to by hand), and a pressed
+color-palette `pressed` / `pressedForeground` / `pressedBorder` (defaults: the
+app's accent — `primaryText` label and glyph over a faint `primary` tint, no
+hairline — so every toggle reads "on" in the accent; on a `floating` one
+the fill is a layer over its own solid fill, so it stays opaque), and a pressed
 `secondary` takes the primary fill. `aria-pressed` is not a Button prop, and
 `pressed` on `default`, `destructive` or `link` is a type error: those are
 already their loudest look. `IconButton pressed` is the same, plus the glyph's

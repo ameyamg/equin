@@ -82,7 +82,6 @@ export function SortRuleRow<TRow>(props: {
               label={
                 pinned ? "Unpin sort" : "Pin sort — always sort by this first"
               }
-              className={pinned ? "text-primary-text" : undefined}
               onClick={props.onTogglePinned}
             />
           }

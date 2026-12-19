@@ -160,3 +160,77 @@ describe("contrast floors", () => {
     ).toThrow(/itself floored/);
   });
 });
+
+describe("a floor over a translucent layer", () => {
+  // White ground, a 14% accent tint laid on it, and an accent text that reads
+  // at 4.5:1 on the bare white but not on the tint.
+  const tinted = defineTokenGroup("floor-test-tinted", {
+    background: { default: "oklch(1 0 0)", darkDefault: "oklch(1 0 0)" },
+    tint: {
+      default: "color-mix(in oklab, oklch(0.55 0.2 260) 14%, transparent)",
+      darkDefault: "color-mix(in oklab, oklch(0.55 0.2 260) 14%, transparent)",
+    },
+    bare: {
+      default: "oklch(0.54 0.2 260)",
+      contrastFloor: { role: "text", against: ["--background"] },
+    },
+    onTint: {
+      default: "oklch(0.54 0.2 260)",
+      contrastFloor: {
+        role: "text",
+        against: ["--background"],
+        over: "--tint",
+      },
+    },
+  });
+
+  function resolveTinted() {
+    const themes = new Map<string, Theme>([
+      ["t", { id: "t", label: "T", source: "built-in", fragments: [] }],
+    ]);
+    return resolveTheme("t", themes, [tinted]);
+  }
+
+  it("reads the colour on the layer composited over the surface, and lifts it there", () => {
+    const values = resolveTinted().theme.groups[tinted.id]!.light;
+    const lookup = (n: string) =>
+      ({ "--background": values.background, "--tint": values.tint })[n];
+    const white = parseColor("var(--background)", lookup)!;
+    const layer = parseColor("var(--tint)", lookup)!;
+    const ground: Rgba = {
+      r: layer.r * layer.a + white.r * (1 - layer.a),
+      g: layer.g * layer.a + white.g * (1 - layer.a),
+      b: layer.b * layer.a + white.b * (1 - layer.a),
+      a: 1,
+    };
+    // The bare floor is met on white, and kept as written, though it misses
+    // on the tint.
+    expect(
+      contrastRatio(parseColor(values.bare!)!, white),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(parseColor(values.bare!)!, ground)).toBeLessThan(4.5);
+    // The floor over the tint lifts it until it reads there.
+    expect(values.onTint).not.toBe("oklch(0.54 0.2 260)");
+    expect(
+      contrastRatio(parseColor(values.onTint!)!, ground),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("refuses a floored token as the layer", () => {
+    const bad = defineTokenGroup("floor-test-bad-layer", {
+      background: { default: "oklch(1 0 0)", darkDefault: "oklch(1 0 0)" },
+      a: {
+        default: "oklch(0.5 0.1 260)",
+        contrastFloor: { role: "text", against: ["--background"] },
+      },
+      b: {
+        default: "oklch(0.5 0.1 260)",
+        contrastFloor: { role: "text", against: ["--background"], over: "--a" },
+      },
+    });
+    const themes = new Map<string, Theme>([
+      ["t", { id: "t", label: "T", source: "built-in", fragments: [] }],
+    ]);
+    expect(() => resolveTheme("t", themes, [bad])).toThrow(/itself floored/);
+  });
+});

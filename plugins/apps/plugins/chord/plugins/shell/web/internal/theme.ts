@@ -57,6 +57,13 @@ const colorPalette = colorPaletteGroup.fragment(
     border: RULE,
     input: RULE_2,
     ring: INK_2,
+    // A pressed toggle (the Mute button, a segment's pick): the mockup's
+    // `[aria-pressed="true"]` — the raised fill and full ink. Stated here
+    // because the palette's default pressed look is the `primary` tint and
+    // text, and this theme's `primary` is a grey button fill, not an accent:
+    // on would read dimmer than off.
+    pressed: RAISED,
+    pressedForeground: INK,
   }),
 );
 

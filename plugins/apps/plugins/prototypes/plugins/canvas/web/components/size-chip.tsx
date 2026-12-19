@@ -310,7 +310,11 @@ function SizePopoverBody({ layout, noWholePage }: SizeChipProps): ReactElement {
                 aria-label="Actual size"
                 tooltip="Actual size"
                 pressed={zoom === 1}
-                className="font-mono font-medium text-foreground"
+                // Pressed at 100%, it reads in the accent (the pressed look).
+                className={cn(
+                  "font-mono font-medium",
+                  zoom !== 1 && "text-foreground",
+                )}
                 onClick={() => dispatch({ type: "setZoom", zoom: 1 })}
               >
                 {percent}%
@@ -331,12 +335,13 @@ function SizePopoverBody({ layout, noWholePage }: SizeChipProps): ReactElement {
                 pressed={zoom === "fit"}
                 tooltip="The whole frame visible at once"
                 // The mockup's `.zrow .fit`: 24px, radius 7, 12px muted; on, the
-                // accent-soft fill in an accent-line border.
+                // accent-soft fill (the pressed look's tint) in an accent-line
+                // border, its label in the body ink.
                 // eslint-disable-next-line spacing/no-adhoc-spacing -- the mockup's `.fit` (padding 0 9px), off the control's own pad
                 className={cn(
                   "rounded-control px-[9px] text-control text-muted-foreground",
                   zoom === "fit" &&
-                    "border-primary/45 bg-primary/14 text-foreground hover:bg-primary/14",
+                    "border-primary/45 text-foreground hover:text-foreground",
                 )}
                 onClick={() => dispatch({ type: "setZoom", zoom: "fit" })}
               >

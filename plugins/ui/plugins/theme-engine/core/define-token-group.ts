@@ -69,6 +69,13 @@ export interface ContrastFloor {
   role: keyof typeof CONTRAST_FLOOR_RATIO;
   /** The surfaces it is drawn on, as CSS vars of any group (`--card`). */
   against: readonly `--${string}`[];
+  /**
+   * A translucent layer between the colour and every surface (a pressed
+   * button's accent tint, `--pressed`): each surface is read with this layer
+   * composited on it, so a tint that darkens or lightens the ground counts.
+   * Never floored itself (asserted, like a surface).
+   */
+  over?: `--${string}`;
 }
 
 // A default written as a literal colour (not a `var()` of another token, which

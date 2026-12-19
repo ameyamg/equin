@@ -100,7 +100,6 @@ Bookmarks section reads the same collection).
   - Uses tokens:
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --primary-text`
   - Imported by: `apps/browser/start-page`
   - Endpoint callers: `history`
 - Exemptions:

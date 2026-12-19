@@ -424,18 +424,27 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
   // A pressed toggle Button (`<Button pressed>` / `<IconButton pressed>`: on,
   // open, picked): its fill, its text and its hairline. Every quiet variant
   // (ghost, outline, frame, dashed, floating) wears them while pressed, so a
-  // toggle always reads on vs off. Defaults = the `secondary` look the
-  // toggles flipped their variant to by hand before (`isOpen ? "secondary" :
-  // "ghost"`), so a theme that leaves them out changes nothing; a theme
-  // matching a mock's "on" pill sets them (an accent label and outline on the
-  // outline fill: `pressed: var(--outline-fill)`, `pressedForeground` and
+  // toggle always reads on vs off. Defaults = the app's accent: accent text
+  // and glyph over a faint accent tint, so "on" reads in the accent
+  // everywhere (a picked answer, a starred bookmark) — the accent-tinted "on"
+  // of the Jukebox mock's chips (decision dec-1797619150-dikygf). On a
+  // floating button the fill is a layer over its solid fill. The
+  // text is floored on the tint laid over each surface (`over`), not on the
+  // bare surface: the tint moves the ground, and an accent text tuned to
+  // 4.5:1 on the surface misses on it. A theme matching a mock's other "on"
+  // look sets them (an outlined pill: `pressed: transparent`,
   // `pressedBorder: var(--primary)`).
   pressed: {
-    default: "var(--secondary)",
+    default: "color-mix(in oklab, var(--primary) 14%, transparent)",
     label: "Pressed button fill",
   },
   pressedForeground: {
-    default: "var(--secondary-foreground)",
+    default: "var(--primary-text)",
+    contrastFloor: {
+      role: "text",
+      against: ["--background", "--card", "--popover"],
+      over: "--pressed",
+    },
     label: "Pressed button text",
   },
   pressedBorder: {

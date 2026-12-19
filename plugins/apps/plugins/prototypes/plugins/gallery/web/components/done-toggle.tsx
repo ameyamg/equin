@@ -40,7 +40,6 @@ export function DoneCardAction({ row }: ItemActionProps<PrototypeGalleryRow>) {
         pressed={row.done}
         variant="ghost"
         loading={pending}
-        className={row.done ? "text-primary-text" : undefined}
         onClick={(e) => {
           // The card's own click opens the prototype; ticking it must not.
           e.stopPropagation();

@@ -878,7 +878,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --foreground`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --primary-text`
             - Imported by: `apps/browser/start-page`
             - Endpoint callers: `history`
           - Exemptions:
@@ -14836,9 +14835,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `prototypesGalleryColumnPane`
               - `prototypesGalleryPane`
           - Cross-plugin:
-            - Uses tokens:
-              - `ui/tokens/color-palette --accent`
-              - `ui/tokens/color-palette --primary-text`
+            - Uses tokens: `ui/tokens/color-palette --accent`
             - Imported by: `apps/prototypes/present`
         - **`icons`** — Contributes the prototypes icon family (prototypesIcons) to Icons.Family, so a scope whose iconFamily is prototypes — the Prototypes theme's — draws its glyphs.
           - Web:

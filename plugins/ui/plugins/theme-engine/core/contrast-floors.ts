@@ -1,4 +1,10 @@
-import { contrastRatio, liftToContrast, parseColor, type Rgba } from "./color";
+import {
+  composite,
+  contrastRatio,
+  liftToContrast,
+  parseColor,
+  type Rgba,
+} from "./color";
 import {
   CONTRAST_FLOOR_RATIO,
   type ContrastFloor,
@@ -75,11 +81,25 @@ export function applyContrastFloors(
       for (const [token, field] of Object.entries(g.schema)) {
         const floor = field.contrastFloor;
         if (floor === undefined) continue;
+        // A layer laid over every surface (a pressed button's tint): what the
+        // colour is read against is that layer composited on each surface.
+        // A layer this engine cannot read leaves no surface: unmeasurable.
+        const layer =
+          floor.over === undefined
+            ? undefined
+            : parseColor(`var(${floor.over})`, lookup);
         const surfaces = floor.against
           .map((name) => ({ name, color: parseColor(`var(${name})`, lookup) }))
           .filter(
             (x): x is { name: `--${string}`; color: Rgba } =>
-              x.color !== undefined && x.color.a >= 1,
+              x.color !== undefined &&
+              x.color.a >= 1 &&
+              (floor.over === undefined || layer !== undefined),
+          )
+          .map((x) =>
+            layer === undefined
+              ? x
+              : { ...x, color: composite(layer, x.color) },
           );
         floored.push({
           token,
@@ -156,7 +176,14 @@ function assertNoFlooredSurface(groups: readonly TokenGroupSpec[]): void {
   }
   for (const g of groups) {
     for (const [k, f] of Object.entries(g.schema)) {
-      const surface = f.contrastFloor?.against.find((v) => floored.has(v));
+      const floor = f.contrastFloor;
+      const surface =
+        floor === undefined
+          ? undefined
+          : [
+              ...floor.against,
+              ...(floor.over === undefined ? [] : [floor.over]),
+            ].find((v) => floored.has(v));
       if (surface !== undefined) {
         throw new Error(
           `contrast floors: ${g.id}.${k} is drawn on ${surface}, which is itself floored — a floored token is never a surface`,

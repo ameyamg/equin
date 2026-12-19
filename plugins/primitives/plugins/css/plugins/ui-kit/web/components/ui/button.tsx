@@ -138,12 +138,24 @@ const buttonVariants = cva(
       // A pressed quiet button wears the palette's pressed trio
       // (`pressed` / `pressedForeground` / `pressedBorder`), its hover and an
       // open popover's state included, so on never reads as off. Defaults =
-      // the `secondary` look toggles flipped their variant to by hand.
+      // the accent: accent text over a faint accent tint (color-palette).
+      // The fill replaces the variant's own, so a caller's `bg-*` (or
+      // `aria-pressed:bg-*`) still states its own on look.
       {
-        variant: ["ghost", "outline", "frame", "dashed", "floating"],
+        variant: ["ghost", "outline", "frame", "dashed"],
         pressed: true,
         class:
           "border-pressed-border bg-pressed text-pressed-foreground hover:bg-pressed/80 hover:text-pressed-foreground aria-expanded:bg-pressed aria-expanded:text-pressed-foreground",
+      },
+      // A pressed `floating` button lays the fill OVER its own solid fill,
+      // never in its place: the default tint is translucent, and a floating
+      // button must stay opaque over the content it floats on. Its hover is
+      // its own fill's, under the layer.
+      {
+        variant: "floating",
+        pressed: true,
+        class:
+          "border-pressed-border bg-[image:linear-gradient(var(--pressed),var(--pressed))] text-pressed-foreground hover:text-pressed-foreground aria-expanded:text-pressed-foreground",
       },
       // A pressed `secondary` (a filled chip among filled chips: the playing
       // chord) takes the primary fill, the look it flipped to by hand.
