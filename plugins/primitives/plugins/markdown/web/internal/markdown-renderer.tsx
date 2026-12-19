@@ -1,4 +1,4 @@
-import { useContext, useMemo, type ReactNode } from "react";
+import { memo, useContext, useMemo, useRef, type ReactNode } from "react";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import ReactMarkdownLib from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -17,6 +17,7 @@ import {
 import { remarkLiteralPaths } from "./literal-paths";
 import { useTokenFamilies } from "@plugins/primitives/plugins/text-editor/plugins/token-extension/web";
 import {
+  holdsMaskChars,
   maskTokens,
   remarkBreaks,
   remarkSourceOffsets,
@@ -24,6 +25,7 @@ import {
   TOKEN_ELEMENT,
 } from "./token-claims";
 import { TokenElement } from "./token-element";
+import { splitGrowing, type GrowingSplit } from "./growing-blocks";
 
 const BASE_REMARK_PLUGINS = [remarkGfm, remarkLiteralPaths];
 
@@ -83,19 +85,80 @@ function UntrustedImg({ src, alt }: { src?: string | Blob; alt?: string }) {
   );
 }
 
-export function MarkdownRenderer({
-  children,
-  inline,
-  untrusted,
-  breaks,
-  sourceOffset,
-}: {
+interface RendererProps {
   children: string;
   inline?: boolean;
   untrusted?: boolean;
   breaks?: boolean;
   sourceOffset?: number;
-}) {
+}
+
+export function MarkdownRenderer({
+  growing,
+  ...props
+}: RendererProps & { growing?: boolean }) {
+  return growing && !props.inline ? (
+    <GrowingMarkdown {...props} />
+  ) : (
+    <BlockRenderer {...props} />
+  );
+}
+
+/**
+ * Markdown still being written (`growing`: only ever appended to): each
+ * finished top-level block is rendered once, by its own memoized renderer,
+ * and only the blocks still open to what comes next are parsed again — so a
+ * chunk costs what it changed, not the whole text (`growing-blocks.ts`).
+ */
+function GrowingMarkdown({ children, sourceOffset, ...props }: RendererProps) {
+  // Split what the parse will read: every token masked as one opaque run (a
+  // pasted block's blank lines included), so no block boundary cuts a token
+  // in two. Same length as `children`, so its offsets are the source's.
+  const families = useTokenFamilies();
+  const masked = props.untrusted
+    ? children
+    : (maskTokens(children, families)?.masked ?? children);
+  // The previous split, so this one parses only from its open blocks. A
+  // memo, not state: the split is the same whatever split came before.
+  const previous = useRef<GrowingSplit | null>(null);
+  // eslint-disable-next-line react-hooks/refs -- a memo of the split: read and written in render, its blocks a function of `children` alone
+  const split = splitGrowing(masked, previous.current);
+  // eslint-disable-next-line react-hooks/refs -- see above
+  previous.current = split;
+  // A text holding the masks' own characters is drawn with no token at all
+  // (`maskTokens`), so it is drawn whole: per block, its other blocks would
+  // still draw theirs.
+  if (split.kind === "whole" || holdsMaskChars(children))
+    return (
+      <BlockRenderer {...props} sourceOffset={sourceOffset}>
+        {children}
+      </BlockRenderer>
+    );
+  const blocks = [...split.finished, split.open];
+  return (
+    <>
+      {blocks.map((block, i) => (
+        <BlockRenderer
+          key={block.start}
+          {...props}
+          sourceOffset={
+            sourceOffset === undefined ? undefined : sourceOffset + block.start
+          }
+        >
+          {children.slice(block.start, blocks[i + 1]?.start)}
+        </BlockRenderer>
+      ))}
+    </>
+  );
+}
+
+const BlockRenderer = memo(function BlockRenderer({
+  children,
+  inline,
+  untrusted,
+  breaks,
+  sourceOffset,
+}: RendererProps) {
   const enhancement = useContext(MarkdownEnhancementContext);
   const { components: overrides, remarkPlugins: extraRemarkPlugins } =
     enhancement;
@@ -190,4 +253,4 @@ export function MarkdownRenderer({
     ),
     [children, claimed, components, remarkPlugins],
   );
-}
+});

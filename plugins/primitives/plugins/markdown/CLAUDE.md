@@ -60,6 +60,18 @@ kept); `sourceOffset` stamps each prose run with its source offset
 (`data-vstart`, plus the base given) for a surface mapping a selection back
 to the source.
 
+## Growing text: `growing`
+
+Text that is only ever appended to and redrawn as it grows (an agent's reply
+revealed frame by frame) passes `growing`. The text is split into its top-level
+blocks (`internal/growing-blocks.ts`); every block but the last two is final and
+rendered by a memoized renderer, so a frame parses only the open tail instead of
+the whole text, and the cost per frame stays flat as the reply grows. The last two blocks stay open because
+what comes next can still change them (`1. a\n\n2` turns into a loose list).
+A link or footnote definition anywhere makes the whole text depend on it, so
+such a text is rendered whole. A text that stops growing from its previous one
+is split afresh. Ignored with `inline`.
+
 Design rationale lives in:
 
 - `research/2026-05-07-primitives-shared-markdown.md`

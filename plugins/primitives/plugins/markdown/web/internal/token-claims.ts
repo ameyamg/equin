@@ -82,6 +82,12 @@ interface ScanFamily {
   readonly family: TokenFamily;
 }
 
+/** Whether `source` holds a character the token masks are drawn with — a
+ * text `maskTokens` leaves unmasked whole. */
+export function holdsMaskChars(source: string): boolean {
+  return RESERVED_RE.test(source);
+}
+
 /**
  * Mask every token of the drawable families (`read.kind === "token"`) in
  * `source`, with the editor's own scan. `null` when nothing is claimed.

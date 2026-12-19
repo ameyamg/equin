@@ -38,11 +38,14 @@ export function ActiveDataMarkdown({
   text,
   breaks,
   sourceOffset,
+  growing,
   ...who
 }: {
   text: string;
   breaks?: boolean;
   sourceOffset?: number;
+  /** Text still being written, only ever appended to: see `Markdown`'s `growing`. */
+  growing?: boolean;
 } & Who) {
   const voice = who.voice ?? "agent";
   return (
@@ -51,6 +54,7 @@ export function ActiveDataMarkdown({
         text={text}
         breaks={breaks}
         sourceOffset={sourceOffset}
+        growing={growing}
         who={who}
       />
     </ActiveDataVoiceContext.Provider>
@@ -61,11 +65,13 @@ function Segments({
   text,
   breaks,
   sourceOffset,
+  growing,
   who,
 }: {
   text: string;
   breaks?: boolean;
   sourceOffset?: number;
+  growing?: boolean;
   who: Who;
 }) {
   const segments = useActiveDataSegments(text);
@@ -78,6 +84,7 @@ function Segments({
             <Markdown
               key={i}
               breaks={breaks}
+              growing={growing}
               sourceOffset={
                 sourceOffset === undefined
                   ? undefined

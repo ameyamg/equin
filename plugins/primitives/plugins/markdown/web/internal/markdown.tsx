@@ -33,6 +33,7 @@ const MarkdownRenderer = lazyComponent<{
   untrusted?: boolean;
   breaks?: boolean;
   sourceOffset?: number;
+  growing?: boolean;
 }>(
   () =>
     import("./markdown-renderer").then((m) => ({
@@ -58,6 +59,7 @@ export function Markdown({
   untrusted,
   breaks,
   sourceOffset,
+  growing,
 }: {
   children: string;
   className?: string;
@@ -85,6 +87,13 @@ export function Markdown({
    * selected span).
    */
   sourceOffset?: number;
+  /**
+   * Text still being written, only ever appended to (a reply streaming in):
+   * each finished top-level block is parsed and drawn once, and only the
+   * blocks still open to what comes next are parsed again — so a chunk costs
+   * what it changed, not the whole text. Draws what the whole text draws.
+   */
+  growing?: boolean;
 }) {
   const enhancers = MarkdownEnhancerSlot.useContributions();
 
@@ -99,6 +108,7 @@ export function Markdown({
       untrusted={untrusted}
       breaks={breaks}
       sourceOffset={sourceOffset}
+      growing={growing}
     >
       {children}
     </MarkdownRenderer>

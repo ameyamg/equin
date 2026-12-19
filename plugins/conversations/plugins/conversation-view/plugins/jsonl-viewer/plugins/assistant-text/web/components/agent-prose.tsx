@@ -40,7 +40,13 @@ export function AgentProse(props: AgentProseProps) {
   return props.streaming ? <StreamingProse {...props} /> : <Prose {...props} />;
 }
 
-function Prose({ text, conversationId, messageId, leading }: AgentProseProps) {
+function Prose({
+  text,
+  conversationId,
+  messageId,
+  streaming,
+  leading,
+}: AgentProseProps) {
   const homeDisplay = useHomeDisplay();
   // A voice reading this reply aloud (voice mode): the words it has not said
   // yet are painted faint, or a note says its rest will not be said.
@@ -58,6 +64,9 @@ function Prose({ text, conversationId, messageId, leading }: AgentProseProps) {
           text={homeDisplay(shown)}
           conversationId={conversationId}
           messageId={messageId}
+          // Still written: redrawn every frame of the reveal, so only the
+          // blocks still open to what comes next are parsed again.
+          growing={streaming}
         />
       </Text>
       {mark?.state === "unread" && (
