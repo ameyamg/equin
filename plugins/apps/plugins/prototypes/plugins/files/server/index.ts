@@ -46,6 +46,9 @@ export {
   onPrototypesChanged,
   settlePrototypesWatcher,
 } from "./internal/watcher";
+// The records' journal checkpoint, for the desktop's scheduled job (`machine/`):
+// the only host with a journal to move the mark along.
+export { checkpointPrototypeRecords } from "./internal/watcher";
 // The version store's one write a sibling needs: the `checkpoints` plugin
 // records a version at the end of every agent turn that touched a prototype.
 export { checkpointPrototype } from "./internal/history";
@@ -56,7 +59,7 @@ export { prototypeExists } from "./internal/paths";
 // host: a file per code digest by this plugin's machine half, nothing by
 // `files/no-kept-scans`.
 export { PrototypeKeptScans } from "./internal/kept-scans-store";
-export type { KeptScansStore } from "./internal/kept-scans-store";
+export type { KeptScansStore, TreeChanges } from "./internal/kept-scans-store";
 // The version store's contract, provided per host: git repos by this plugin's
 // machine half, snapshots over the file root by `files/snapshot-history`.
 export {

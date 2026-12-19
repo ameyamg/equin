@@ -14496,6 +14496,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `HistoryStore`
               - `KeptScansStore`
               - `RestoreResult`
+              - `TreeChanges`
               - `VersionEntry`
               - `VersionFileRead`
             - Exports (values):
@@ -14504,6 +14505,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `assertVersionSha`
               - `checkpointMessage`
               - `checkpointPrototype`
+              - `checkpointPrototypeRecords`
               - `HISTORY_DIR_NAME`
               - `historyDirOf`
               - `historyStampOf`
@@ -14536,6 +14538,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/endpoints.implementMachine`
               - `infra/paths/data-files.diskDirMount`
               - `infra/paths/data-files.FileRootLocation`
+            - Register: `defineJob('prototypes.checkpoint-records')`
             - Routes: `POST /api/prototypes`
           - Core:
             - Uses:
@@ -14703,7 +14706,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `describeHistoryContract` — The `HistoryStore` contract, against the provider `make` builds. `name` labels the suite (`"git"`, `"snapshots"`).
               - Types: `HistoryHarness`
           - Plugins:
-            - **`no-kept-scans`** (excluded) — The prototypes list's scans on a host without the computer (the browser composition): provides the PrototypeKeptScans host service as keeping nothing — nothing of a browser host outlives its page, so there is no restart to keep them for. Never booted by the desktop, whose scans are kept in a cache file per code digest.
+            - **`no-kept-scans`** (excluded) — The prototypes list's scans on a host without the computer (the browser composition): provides the PrototypeKeptScans host service as keeping nothing and having no change journal — nothing of a browser host outlives its page, so there is no restart to keep them for. Never booted by the desktop, whose scans are kept in a cache file per code digest.
               - Server:
                 - Contributes: `host-service:prototypes.kept-scans` "prototypes.kept-scans"
                 - Uses: `apps/prototypes/files.PrototypeKeptScans`
@@ -47233,10 +47236,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Register: `file-sink-exit-flush`
     - **`file-watcher`** — defineFileWatcher: the one declared in-process file watcher — a named, described declaration (static policy: extensions, ignore, debounce, ceiling, writesWhileOpen, depth, mainOnly) whose start({dirs, label, onChange, onLost}) — start({files, …}) for a writesWhileOpen one, which follows writes to the named files only (kqueue on darwin, one descriptor per file; every follow of a directory shares one subscription) — opens instances over one @parcel/watcher engine (debounce + ceiling flush; no timer — a dropped event is reported to onLost, the one backstop). Records per declaration its open instances, last change batch and a ring of handler runs for the Background activity catalog (onWatcherActivity / listFileWatchers / fileWatcherRecentRuns). The cli barrel's watchForCommand is the same engine for a foreground command, with no registry. acquireDirWatch({dir, scope, onChange}) is the shared directory-watch hub: refcounted native watches, a dir under a watched root riding its watch (a watcher never moved off a live root: a root opening above leaves it where it is), with subtree or children (depth-1 listing) scope — a children request with no root above it opening only a single-directory watch (depth children), never a recursive one. On macOS a children watch is kqueue's (a descriptor on the dir and each entry, budgeted — a dir past the budget rides FSEvents), so watching / or ~ puts nothing on fseventsd; every other FSEvents watch with no ignore rides the process's stream pool — one stream per watched root, a dir under an open recursive stream riding it, whatever declaration asks (fsEventsStreams reads it).
       - Cross-plugin:
-        - Imported by: 52 plugins — full list in [`plugins/infra/plugins/file-watcher/REFERENCE.md`](../plugins/infra/plugins/file-watcher/REFERENCE.md)
+        - Imported by: 53 plugins — full list in [`plugins/infra/plugins/file-watcher/REFERENCE.md`](../plugins/infra/plugins/file-watcher/REFERENCE.md)
           - `infra` ×16
           - `debug` ×10
-          - `apps` ×6
+          - `apps` ×7
           - `conversations` ×6
           - `build` ×5
           - `framework` ×2
@@ -48918,8 +48921,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TOTAL_JOB_SLOTS`
           - `zombieAfterMsFor`
       - Cross-plugin:
-        - Imported by: 122 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
-          - `apps` ×38
+        - Imported by: 123 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
+          - `apps` ×39
           - `conversations` ×20
           - `infra` ×17
           - `debug` ×14
@@ -50720,10 +50723,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `runtimeNamespace`
           - `servingSocketPath`
       - Cross-plugin:
-        - Imported by: 93 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
+        - Imported by: 94 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
           - `infra` ×18
           - `debug` ×16
-          - `apps` ×11
+          - `apps` ×12
           - `conversations` ×11
           - `build` ×9
           - `tasks` ×5

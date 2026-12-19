@@ -7,7 +7,7 @@ import {
 import { createMemoryDataFiles } from "@plugins/infra/plugins/paths/plugins/data-files/plugins/memory/server/testing";
 import { systemOrigin } from "@plugins/infra/plugins/request-origin/core";
 import { listPrototypeMetas } from "../../shared/list-metas";
-import type { KeptScansStore } from "./kept-scans-store";
+import type { KeptScansStore, TreeChanges } from "./kept-scans-store";
 import { PrototypeRecords } from "./records";
 
 // The server's per-folder records: a list composes every meta from them and
@@ -19,8 +19,17 @@ const B = "proto-1790000001-bbbb";
 const C = "proto-1790000002-cccc";
 const writer = systemOrigin("records test");
 
-/** A memory tree, and the files read from it (by path) since the last `take`. */
+/**
+ * A memory tree, and the files read from it (by path) since the last `take`.
+ * Its journal logs the top-level name of every write and removal; `journal`
+ * says what it answers (`off`: no journal, `unknown`: cannot vouch).
+ */
 function tree() {
+  const log: string[] = [];
+  let journal: "on" | "off" | "unknown" = "on";
+  const listed: string[] = [];
+  /** Runs once, inside the next stat: a write landing mid-load. */
+  let duringStat: (() => Promise<unknown>) | null = null;
   const root = createMemoryDataFiles().root({
     id: "prototypes.records-test",
     dir: "apps/records-test",
@@ -28,8 +37,17 @@ function tree() {
   const reads: string[] = [];
   const mount: Mount = {
     ...root,
-    list: (dir) => root.list(dir),
-    stat: (path) => root.stat(path),
+    list: (dir) => {
+      listed.push(`list ${dir}`);
+      return root.list(dir);
+    },
+    stat: async (path) => {
+      listed.push(`stat ${path}`);
+      const during = duringStat;
+      duringStat = null;
+      if (during !== null) await during();
+      return root.stat(path);
+    },
     read: (path) => {
       reads.push(path);
       return root.read(path);
@@ -45,16 +63,36 @@ function tree() {
       keptWrites += 1;
       return Promise.resolve();
     },
+    mark: () => Promise.resolve(journal === "off" ? null : String(log.length)),
+    changedSince: (mark): Promise<TreeChanges> =>
+      Promise.resolve(
+        journal === "unknown"
+          ? { kind: "unknown", reason: "test" }
+          : { kind: "changed", names: new Set(log.slice(Number(mark))) },
+      ),
   };
   return {
     mount,
     kept,
     keptWrites: () => keptWrites,
-    write: (path: string, text: string) =>
-      root.write(parseRelPath(path), text, { writer }),
-    remove: (name: string) =>
-      root.remove(relPath(name), { writer, recursive: true }),
+    write: (path: string, text: string) => {
+      log.push(path.split("/")[0]!);
+      return root.write(parseRelPath(path), text, { writer });
+    },
+    remove: (name: string) => {
+      log.push(name);
+      return root.remove(relPath(name), { writer, recursive: true });
+    },
     take: () => reads.splice(0).sort(),
+    /** The stats and listings made since the last call. */
+    takeListed: () => listed.splice(0).sort(),
+    /** Run `write` inside the next stat (after a load's mark, before its listing). */
+    duringNextStat: (write: () => Promise<unknown>) => {
+      duringStat = write;
+    },
+    setJournal: (to: "on" | "off" | "unknown") => {
+      journal = to;
+    },
   };
 }
 
@@ -203,5 +241,121 @@ describe("PrototypeRecords", () => {
     await list(t);
     await Promise.resolve();
     expect(t.keptWrites()).toBe(writes);
+  });
+
+  test("a restart lists only the folders the journal names since the kept mark", async () => {
+    const t = await seeded();
+    await list(t);
+    await Promise.resolve();
+    // Down: one folder edited, one minted.
+    await t.write(`${B}/index.html`, "<title>B two</title>");
+    await t.write(`${C}/index.html`, "<title>C</title>");
+    t.takeListed();
+    const restarted = { ...t, records: new PrototypeRecords(t.mount, t.kept) };
+    expect((await restarted.records.refresh("all")).listChanged).toBe(true);
+    // No listing of the tree, nor of A: B and C only.
+    expect(t.takeListed()).toEqual([
+      `list ${B}`,
+      `list ${C}`,
+      `stat ${B}`,
+      `stat ${C}`,
+    ]);
+    const { metas, reads } = await list(restarted);
+    expect(reads).toEqual([`${B}/index.html`, `${C}/index.html`]);
+    expect(metas.find((m) => m.name === B)?.title).toBe("B two");
+  });
+
+  test("a folder removed while down leaves the list after a journal load", async () => {
+    const t = await seeded();
+    await list(t);
+    await Promise.resolve();
+    await t.remove(A);
+    const restarted = { ...t, records: new PrototypeRecords(t.mount, t.kept) };
+    await restarted.records.refresh("all");
+    expect((await list(restarted)).metas.map((m) => m.name)).toEqual([B]);
+  });
+
+  test("where the journal cannot vouch, a restart lists the whole tree and keeps the scans", async () => {
+    const t = await seeded();
+    await list(t);
+    await Promise.resolve();
+    await t.write(`${B}/index.html`, "<title>B two</title>");
+    t.setJournal("unknown");
+    t.takeListed();
+    const restarted = { ...t, records: new PrototypeRecords(t.mount, t.kept) };
+    await restarted.records.refresh("all");
+    expect(t.takeListed()).toContain(`list ${A}`);
+    expect((await list(restarted)).reads).toEqual([`${B}/index.html`]);
+  });
+
+  test("with no journal, a restart lists the whole tree and keeps no mark", async () => {
+    const t = tree();
+    t.setJournal("off");
+    await t.write(`${A}/index.html`, "<title>A</title>");
+    const records = new PrototypeRecords(t.mount, t.kept);
+    await records.refresh("all");
+    await records.list();
+    await Promise.resolve();
+    expect(await records.checkpoint()).toBeNull();
+    t.takeListed();
+    const restarted = new PrototypeRecords(t.mount, t.kept);
+    await restarted.refresh("all");
+    expect(t.takeListed()).toContain(`list ${A}`);
+  });
+
+  test("a checkpoint names what moved since the mark; once advanced, a restart replays from it", async () => {
+    const t = await seeded();
+    await list(t);
+    await Promise.resolve();
+    // An edit the watch did not report.
+    await t.write(`${A}/index.html`, "<title>A two</title>");
+    const checkpoint = await t.records.checkpoint();
+    expect(checkpoint?.scope).toEqual(new Set([A]));
+    expect(await t.records.refresh(checkpoint!.scope)).toEqual({
+      moved: [A],
+      listChanged: true,
+    });
+    const writes = t.keptWrites();
+    t.records.advance(checkpoint!);
+    await Promise.resolve();
+    expect(t.keptWrites()).toBe(writes + 1);
+
+    t.takeListed();
+    const restarted = { ...t, records: new PrototypeRecords(t.mount, t.kept) };
+    await restarted.records.refresh("all");
+    expect(t.takeListed()).toEqual([]);
+    const { metas, reads } = await list(restarted);
+    // A is read once: its kept record has no scan of its new bytes.
+    expect(reads).toEqual([`${A}/app.js`, `${A}/index.html`]);
+    expect(metas.find((m) => m.name === A)?.title).toBe("A two");
+  });
+
+  test("a checkpoint planned before a reset moves nothing", async () => {
+    const t = await seeded();
+    const checkpoint = await t.records.checkpoint();
+    t.records.reset();
+    const writes = t.keptWrites();
+    t.records.advance(checkpoint!);
+    await Promise.resolve();
+    expect(t.keptWrites()).toBe(writes);
+  });
+
+  test("a write landing after a load's mark, while it lists, is re-listed at the next restart", async () => {
+    const t = await seeded();
+    await list(t);
+    await Promise.resolve();
+    await t.write(`${B}/index.html`, "<title>B two</title>");
+    // The restart lists B (named since the kept mark); A is edited meanwhile,
+    // after the new mark — this load takes A as kept.
+    t.duringNextStat(() => t.write(`${A}/index.html`, "<title>A two</title>"));
+    const first = new PrototypeRecords(t.mount, t.kept);
+    await first.refresh("all");
+    await first.list();
+    await Promise.resolve();
+    // The next restart replays from that load's mark, which names A.
+    const second = { ...t, records: new PrototypeRecords(t.mount, t.kept) };
+    await second.records.refresh("all");
+    const { metas } = await list(second);
+    expect(metas.find((m) => m.name === A)?.title).toBe("A two");
   });
 });

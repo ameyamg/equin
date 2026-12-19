@@ -4,11 +4,14 @@ import { PrototypeRecords } from "./records";
 
 /**
  * The server's records of the prototypes tree (`records.ts`), over the app's
- * file root — moved by the watcher (`watcher.ts`), read by the list, their
- * scans kept across restarts by the host's `PrototypeKeptScans` (read when
+ * file root — moved by the watcher (`watcher.ts`), read by the list, kept
+ * across restarts (with the journal mark they hold as of) by the host's
+ * `PrototypeKeptScans` (read when
  * used: a host service answers only once the graph booted).
  */
 export const prototypeRecords = new PrototypeRecords(prototypesFiles, {
   read: () => PrototypeKeptScans.get().read(),
   write: (encoded) => PrototypeKeptScans.get().write(encoded),
+  mark: () => PrototypeKeptScans.get().mark(),
+  changedSince: (mark) => PrototypeKeptScans.get().changedSince(mark),
 });

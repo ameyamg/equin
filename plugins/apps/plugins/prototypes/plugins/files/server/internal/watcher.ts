@@ -255,6 +255,32 @@ function scopeOf(items: readonly RefreshItem[]): RecordsScope {
 }
 
 /**
+ * Move the records' journal mark forward (`PrototypeRecords.checkpoint`):
+ * re-list every folder the journal names since the records' mark — through
+ * the same refresh gate as a watch event, so a change the watch missed is
+ * re-broadcast like one it heard — then keep the records at the new mark, so
+ * the next restart's first load replays only the journal since. Loads the
+ * records first if nobody has (cheap: the load itself is a replay). Run by
+ * main's `prototypes.checkpoint-records` job (`machine/`); a host with no
+ * journal answers `no-journal`.
+ */
+export async function checkpointPrototypeRecords(): Promise<
+  "advanced" | "no-journal"
+> {
+  await ensurePrototypeRecords();
+  const checkpoint = await prototypeRecords.checkpoint();
+  if (checkpoint === null) return "no-journal";
+  const { scope } = checkpoint;
+  if (scope === "all") await refreshes.run([{ kind: "all" }]);
+  else if (scope.size > 0)
+    await refreshes.run(
+      [...scope].map((name) => ({ kind: "folder", name }) as const),
+    );
+  prototypeRecords.advance(checkpoint);
+  return "advanced";
+}
+
+/**
  * Sort one batch of watcher events. A version recorded under `_history/`
  * (by this backend or any other — the store is host-global) re-reads that one
  * history and nothing else: the prototype's bytes did not move, so nothing may

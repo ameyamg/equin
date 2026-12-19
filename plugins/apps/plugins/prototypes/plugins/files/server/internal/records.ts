@@ -16,9 +16,10 @@ import {
   listPrototypeDirNames,
 } from "../../shared/read-folder";
 import {
-  decodeKeptScans,
-  encodeKeptScans,
-  type KeptScan,
+  decodeKeptRecords,
+  encodeKeptRecords,
+  type KeptFolder,
+  type KeptRecords,
 } from "../../shared/kept-scans";
 import type { KeptScansStore } from "./kept-scans-store";
 
@@ -40,6 +41,17 @@ import type { KeptScansStore } from "./kept-scans-store";
 // restart's own). A scan is a function of its folder's listing and of the
 // scanning code, so the first load takes the kept scan of every folder whose
 // listing key still matches, and reads only the folders that moved since.
+//
+// Why the listings are kept too, with a journal mark: with the scans alone the
+// first load still listed every folder (a stat and a listing each, ~1,100
+// file system calls at once for 228 folders) to learn which scans held — 2.8–
+// 8.2 s on main's loaded restarts (2026-12-18), as long as the bytes it saved.
+// The host's change journal (FSEvents' history on the desktop) names the
+// folders that moved since the mark the records were kept at, so the first
+// load lists those and takes every other folder's listing as kept. The mark
+// moves forward with `checkpoint` (main's `prototypes.checkpoint-records`
+// job), so a restart replays minutes of journal, not the previous process's
+// whole life. Where the journal cannot vouch, the load lists the whole tree.
 
 /** One folder: its listing, and its bytes read once some reader asked. */
 interface FolderRecord {
@@ -82,8 +94,16 @@ export class PrototypeRecords {
    * files), which must not open them all together.
    */
   private readonly reads = createSemaphore(8);
-  /** A scan was read since the scans were last kept. */
+  /** A scan was read, or the mark moved, since the records were last kept. */
   private unkept = false;
+  /**
+   * The journal mark the records hold as of: every folder the journal names
+   * nothing for since is as its record says. `null`: no journal on this host
+   * (or not loaded).
+   */
+  private mark: string | null = null;
+  /** Bumped by {@link reset}, so a checkpoint planned before it moves nothing. */
+  private generation = 0;
   /** One keep at a time; a list that read meanwhile folds into the next. */
   private readonly keeps = createCoalescer({
     name: "prototypes-files.keep-scans",
@@ -112,6 +132,8 @@ export class PrototypeRecords {
    */
   reset(): void {
     this.records = null;
+    this.mark = null;
+    this.generation += 1;
   }
 
   /** Every prototype name in the records, sorted. */
@@ -148,12 +170,59 @@ export class PrototypeRecords {
 
   private async refreshAll(): Promise<RecordsRefresh> {
     const previous = this.records;
-    // The first load seeds the scans a previous process kept, beside the
-    // listings (a later rescan has its own records to compare against).
-    const [names, kept] = await Promise.all([
-      listPrototypeDirNames(this.mount),
-      previous === null ? this.readKept() : null,
-    ]);
+    const records =
+      previous === null ? await this.load() : await this.listAll(previous);
+    return this.replace(previous, records);
+  }
+
+  /**
+   * The first load: what a previous process kept, re-listing only the folders
+   * the journal names since its mark — or, where the journal cannot vouch,
+   * every folder (each kept scan still seeding the folder whose listing it
+   * was read under).
+   */
+  private async load(): Promise<Map<string, FolderRecord>> {
+    // The mark first: every listing below is read after it, so the records
+    // hold as of it.
+    const [mark, kept] = await Promise.all([this.kept.mark(), this.readKept()]);
+    const changes =
+      mark !== null && kept?.mark != null
+        ? await this.kept.changedSince(kept.mark)
+        : null;
+    let records: Map<string, FolderRecord>;
+    if (kept !== null && changes?.kind === "changed") {
+      records = new Map();
+      for (const [name, folder] of kept.folders) {
+        if (!changes.names.has(name)) records.set(name, keptRecord(folder));
+      }
+      const named = [...changes.names].filter(isPrototypeDirName);
+      const listings = await Promise.all(
+        named.map((name) => readFolderListing(this.mount, name)),
+      );
+      named.forEach((name, i) => {
+        const listing = listings[i] ?? null;
+        if (listing !== null)
+          records.set(name, seeded(listing, kept.folders.get(name)));
+      });
+    } else {
+      records = await this.listAll(null, kept?.folders);
+    }
+    this.mark = mark;
+    // Keep the new mark (after the next list answered): the next restart
+    // replays from here.
+    if (mark !== null) this.unkept = true;
+    return records;
+  }
+
+  /**
+   * Every folder listed: a record whose listing did not move is `previous`'s,
+   * a new one seeded with the kept scan its listing was read under.
+   */
+  private async listAll(
+    previous: Map<string, FolderRecord> | null,
+    kept?: ReadonlyMap<string, KeptFolder>,
+  ): Promise<Map<string, FolderRecord>> {
+    const names = await listPrototypeDirNames(this.mount);
     // Every folder at once, not one after another: each is a stat and a
     // listing, and in series each await queues behind whatever else holds the
     // event loop.
@@ -165,20 +234,20 @@ export class PrototypeRecords {
       const listing = listings[i] ?? null;
       if (listing === null) return;
       const known = previous?.get(name);
-      const key = listingKey(listing);
-      if (known?.key === key) {
+      if (known?.key === listingKey(listing)) {
         records.set(name, known);
         return;
       }
-      const keptScan = kept?.get(name);
-      const seed = keptScan?.key === key ? keptScan.scanned : null;
-      records.set(name, {
-        listing,
-        key,
-        scanned: seed === null ? null : Promise.resolve(seed),
-        readable: seed,
-      });
+      records.set(name, seeded(listing, kept?.get(name)));
     });
+    return records;
+  }
+
+  /** Put `records` in place of `previous`, saying what moved between them. */
+  private replace(
+    previous: Map<string, FolderRecord> | null,
+    records: Map<string, FolderRecord>,
+  ): RecordsRefresh {
     const moved: string[] = [];
     let listChanged = previous === null;
     for (const [name, record] of records) {
@@ -242,23 +311,59 @@ export class PrototypeRecords {
     return scanned.map((s) => metaOf(s, names));
   }
 
-  /** The scans a previous process kept, by folder name — none when it kept none. */
-  private async readKept(): Promise<Map<string, KeptScan>> {
-    const encoded = await this.kept.read();
-    return encoded === null ? new Map() : decodeKeptScans(encoded);
+  /**
+   * The first half of moving the mark forward: a fresh mark, and the folders
+   * the journal names since the records' own — which a refresh of that scope
+   * (the caller's, serialized with every other) must re-list before
+   * {@link advance} may say the records hold as of the new mark. `null` when
+   * this host has no journal for the tree.
+   */
+  async checkpoint(): Promise<RecordsCheckpoint | null> {
+    if (this.records === null) throw notLoaded();
+    const generation = this.generation;
+    const since = this.mark;
+    // Taken before the replay, so the scope covers every change up to it.
+    const mark = await this.kept.mark();
+    if (mark === null) return null;
+    if (since === null) return { mark, scope: "all", generation };
+    const changes = await this.kept.changedSince(since);
+    return {
+      mark,
+      generation,
+      scope:
+        changes.kind === "changed"
+          ? new Set([...changes.names].filter(isPrototypeDirName))
+          : "all",
+    };
   }
 
-  /** Keep every readable scan the records hold now, in place of the last kept. */
+  /**
+   * The second half: `checkpoint`'s scope was refreshed, so the records hold
+   * as of its mark — kept, so the next restart replays from there.
+   */
+  advance(checkpoint: RecordsCheckpoint): void {
+    if (checkpoint.generation !== this.generation || this.records === null)
+      return;
+    this.mark = checkpoint.mark;
+    this.unkept = true;
+    this.keeps.trigger();
+  }
+
+  /** What a previous process kept — `null` when it kept nothing. */
+  private async readKept(): Promise<KeptRecords | null> {
+    const encoded = await this.kept.read();
+    return encoded === null ? null : decodeKeptRecords(encoded);
+  }
+
+  /** Keep every record now, and the mark they hold as of, in place of the last kept. */
   private async keep(): Promise<void> {
     const records = this.records;
     if (records === null) return;
     this.unkept = false;
-    const scans = new Map<string, KeptScan>();
-    for (const [name, record] of records) {
-      if (record.readable !== null)
-        scans.set(name, { key: record.key, scanned: record.readable });
-    }
-    await this.kept.write(encodeKeptScans(scans));
+    const folders = new Map<string, KeptFolder>();
+    for (const [name, record] of records)
+      folders.set(name, { listing: record.listing, scanned: record.readable });
+    await this.kept.write(encodeKeptRecords({ mark: this.mark, folders }));
   }
 
   /** `record`'s scan, read now when it has none (or one judged against other non-token names). */
@@ -311,6 +416,43 @@ export class PrototypeRecords {
     record.scanned = read;
     return read;
   }
+}
+
+/** A checkpoint planned: the mark it moves to, once its scope is refreshed. */
+export interface RecordsCheckpoint {
+  mark: string;
+  scope: RecordsScope;
+  generation: number;
+}
+
+/** A record as a previous process kept it. */
+function keptRecord(folder: KeptFolder): FolderRecord {
+  return {
+    listing: folder.listing,
+    key: listingKey(folder.listing),
+    scanned: folder.scanned === null ? null : Promise.resolve(folder.scanned),
+    readable: folder.scanned,
+  };
+}
+
+/** A record for a fresh listing, its scan seeded from `kept` when read under the same one. */
+function seeded(
+  listing: FolderListing,
+  kept: KeptFolder | undefined,
+): FolderRecord {
+  const key = listingKey(listing);
+  const seed =
+    kept !== undefined &&
+    kept.scanned !== null &&
+    listingKey(kept.listing) === key
+      ? kept.scanned
+      : null;
+  return {
+    listing,
+    key,
+    scanned: seed === null ? null : Promise.resolve(seed),
+    readable: seed,
+  };
 }
 
 function sameNames(a: readonly string[], b: readonly string[]): boolean {
