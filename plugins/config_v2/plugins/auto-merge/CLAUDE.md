@@ -250,22 +250,12 @@ instead of at boot (5).
     - `startsOpen`
     - `undoAutoMerge`
 - Cross-plugin:
-  - Uses tokens:
-    - `ui/tokens/color-palette --border`
-    - `ui/tokens/color-palette --card`
-    - `ui/tokens/color-palette --destructive`
-    - `ui/tokens/color-palette --foreground`
-    - `ui/tokens/color-palette --info`
-    - `ui/tokens/color-palette --muted`
-    - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --success`
-    - `ui/tokens/color-palette --warning`
-    - `ui/tokens/density --space-md`
-    - `ui/tokens/density --space-sm`
-    - `ui/tokens/font-family --font-mono`
-    - `ui/tokens/font-family --font-sans`
-    - `ui/tokens/shape --radius`
-    - `ui/tokens/shape --spacing`
+  - Uses tokens: 21 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/color-palette` ×8
+    - `ui/tokens/diff-palette` ×6
+    - `ui/tokens/density` ×2
+    - `ui/tokens/font-family` ×2
+    - `ui/tokens/shape` ×2
     - `ui/tokens/type-scale --font-scale`
 - Machine:
   - Register:

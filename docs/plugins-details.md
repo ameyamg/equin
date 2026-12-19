@@ -23990,22 +23990,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `startsOpen`
           - `undoAutoMerge`
       - Cross-plugin:
-        - Uses tokens:
-          - `ui/tokens/color-palette --border`
-          - `ui/tokens/color-palette --card`
-          - `ui/tokens/color-palette --destructive`
-          - `ui/tokens/color-palette --foreground`
-          - `ui/tokens/color-palette --info`
-          - `ui/tokens/color-palette --muted`
-          - `ui/tokens/color-palette --muted-foreground`
-          - `ui/tokens/color-palette --success`
-          - `ui/tokens/color-palette --warning`
-          - `ui/tokens/density --space-md`
-          - `ui/tokens/density --space-sm`
-          - `ui/tokens/font-family --font-mono`
-          - `ui/tokens/font-family --font-sans`
-          - `ui/tokens/shape --radius`
-          - `ui/tokens/shape --spacing`
+        - Uses tokens: 21 vars — full list in [`plugins/config_v2/plugins/auto-merge/REFERENCE.md`](../plugins/config_v2/plugins/auto-merge/REFERENCE.md)
+          - `ui/tokens/color-palette` ×8
+          - `ui/tokens/diff-palette` ×6
+          - `ui/tokens/density` ×2
+          - `ui/tokens/font-family` ×2
+          - `ui/tokens/shape` ×2
           - `ui/tokens/type-scale --font-scale`
       - Machine:
         - Register:
@@ -83020,7 +83010,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `DiffPaletteValues`
             - Exports (values): `diffPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: `primitives/diff-view`
+            - Tokens used by:
+              - `config_v2/auto-merge`
+              - `primitives/diff-view`
             - Imported by: `ui/tokens/diff-palette/customizer`
           - Plugins:
             - **`customizer`** — Customizer section for the diff colour token group (--diff-insert-*, --diff-delete-*, --diff-yours-*, --diff-theirs-*, --diff-merged-*).

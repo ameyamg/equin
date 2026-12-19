@@ -3,22 +3,15 @@
  * is a code-review grid (a gutter plus one column per side, rows indented by
  * JSON depth, change tints and word marks) no primitive spells. Geometry is
  * the mockup's (proto-1797676173-tc3fpv): 20px rows, a 22px gutter, 16px per
- * level. Colours are theme tokens only: yours blue (`--info`), merged green
- * (`--success`), the update's violet (no theme token: mixed from `--info` and
- * `--destructive`, task filed with UI Design); amber (`--warning`) is kept
- * for the two attention states.
+ * level. Colours are theme tokens only: each side's row tint and word mark
+ * are the diff palette's three-way tokens (ui/tokens/diff-palette: yours
+ * blue, the update's violet, merged green); amber (`--warning`) is kept for
+ * the two attention states.
  */
 .amr {
   --amr-line: var(--border);
   --amr-line-soft: color-mix(in oklab, var(--border) 55%, transparent);
   --amr-faint: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
-  --amr-theirs: color-mix(in oklab, var(--info) 45%, var(--destructive));
-  --amr-mine-row: color-mix(in oklab, var(--info) 7%, transparent);
-  --amr-mine-hl: color-mix(in oklab, var(--info) 22%, transparent);
-  --amr-merged-row: color-mix(in oklab, var(--success) 8%, transparent);
-  --amr-merged-hl: color-mix(in oklab, var(--success) 26%, transparent);
-  --amr-theirs-row: color-mix(in oklab, var(--amr-theirs) 7%, transparent);
-  --amr-theirs-hl: color-mix(in oklab, var(--amr-theirs) 22%, transparent);
   --amr-attn: var(--warning);
   --amr-attn-row: color-mix(in oklab, var(--warning) 11%, transparent);
   --amr-attn-soft: color-mix(in oklab, var(--warning) 5%, transparent);
@@ -131,24 +124,24 @@
 }
 
 .amr-c.is-mine {
-  background: var(--amr-mine-row);
+  background: var(--diff-yours-row);
 }
 .amr-c.is-merged {
-  background: var(--amr-merged-row);
+  background: var(--diff-merged-row);
 }
 .amr-c.is-theirs {
-  background: var(--amr-theirs-row);
+  background: var(--diff-theirs-row);
 }
 .amr-hl-mine {
-  background: var(--amr-mine-hl);
+  background: var(--diff-yours-mark);
   border-radius: 2px;
 }
 .amr-hl-merged {
-  background: var(--amr-merged-hl);
+  background: var(--diff-merged-mark);
   border-radius: 2px;
 }
 .amr-hl-theirs {
-  background: var(--amr-theirs-hl);
+  background: var(--diff-theirs-mark);
   border-radius: 2px;
 }
 .amr-k {

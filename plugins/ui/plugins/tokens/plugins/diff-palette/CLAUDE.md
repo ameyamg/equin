@@ -13,7 +13,9 @@
   - Exports (types): `DiffPaletteValues`
   - Exports (values): `diffPaletteGroup`
 - Cross-plugin:
-  - Tokens used by: `primitives/diff-view`
+  - Tokens used by:
+    - `config_v2/auto-merge`
+    - `primitives/diff-view`
   - Imported by: `ui/tokens/diff-palette/customizer`
 - Sub-plugins:
   - **`customizer`** — Customizer section for the diff colour token group (--diff-insert-*, --diff-delete-*, --diff-yours-*, --diff-theirs-*, --diff-merged-*).
