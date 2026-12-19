@@ -26,7 +26,8 @@ const systemIcon = symbol("contrast");
  *
  * Until the surface has said which app owns the document, which scope the
  * switches would read and write is unknown: they render a loading state rather
- * than the desktop's setting.
+ * than the desktop's setting. An app that draws one scheme
+ * (`defineApp({ colorMode: { only } })`) gets one row saying so, no switch.
  *
  * `select="switch"` puts the indicator in the row's TRAILING cell, so the
  * leading icon costs the panel nothing it was not already paying: the footer's
@@ -37,6 +38,17 @@ export function ThemeToggle() {
   if (!root.known) return <Loading variant="rows" count={2} />;
   const { setting, setColorMode } = root;
   const dark = root.resolved === "dark";
+  // An app drawing one scheme has nothing to switch: say which, no switch.
+  if (setColorMode === null) {
+    return (
+      <ControlPanel.Row
+        icon={<Icon icon={darkModeIcon} />}
+        hint="This app is designed in one scheme and has no other."
+      >
+        {dark ? "Dark only" : "Light only"}
+      </ControlPanel.Row>
+    );
+  }
   const following = setting.effective === "system";
 
   return (

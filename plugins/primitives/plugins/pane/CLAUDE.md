@@ -1389,12 +1389,15 @@ out of the way: **what it opens takes its column**.
   - Exports (types):
     - `AppCategoryPath`
     - `AppColorMode`
+    - `AppDeclaredColorMode`
     - `AppRef`
+    - `AppSchemeOnly`
     - `PositionalRouteParams`
     - `RouteDef`
     - `RouteParams`
   - Exports (values):
     - `APP_COLOR_MODES`
+    - `appOnlyScheme`
     - `defineApp`
     - `defineRoute`
     - `EMBED_PLACE_SURFACE`

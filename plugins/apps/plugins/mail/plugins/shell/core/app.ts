@@ -3,8 +3,9 @@ import { symbol } from "@plugins/ui/plugins/icons/core";
 
 /**
  * The Mail app (rebuild). Dark only: the approved prototype
- * (proto-1795656296-rtsmk5) is a dark mailbox, so the app declares the scheme
- * rather than its theme spelling dark values group by group. Listed for
+ * (proto-1795656296-rtsmk5) is a dark mailbox and its theme has no light
+ * palette, so the app declares the one scheme it draws (`{ only: "dark" }`):
+ * no setting or forced scheme stamps it light. Listed for
  * every user: with no account connected it draws its provider's connect
  * surface.
  */
@@ -14,7 +15,7 @@ export const mailApp = defineApp({
   basePath: "/mail",
   icon: symbol("mail"),
   category: ["Office", "Documents"],
-  colorMode: "dark",
+  colorMode: { only: "dark" },
 });
 
 /** Mail's index: the threads list (bare `/mail`). */

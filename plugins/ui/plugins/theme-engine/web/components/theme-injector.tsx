@@ -303,10 +303,12 @@ function DocumentCanvas({ root }: { root: RootThemeScopeState }) {
   const groups = usePaintedTokenGroups();
   const scopeId = root.known ? root.scopeId : undefined;
   const resolved = useResolvedTheme(scopeId);
-  const setting = useColorModeSettingFor(appIdOf(scopeId)).effective;
+  const setting = useColorModeSettingFor(appIdOf(scopeId));
   // A page opened forcing a scheme (`?color-scheme=`) wears it on its canvas
-  // too, so a capture's background matches the regions above it.
-  const colorMode = documentColorScheme() ?? setting;
+  // too, so a capture's background matches the regions above it — unless the
+  // app draws one scheme only, which its regions wear whatever is forced.
+  const colorMode =
+    setting.app?.only ?? documentColorScheme() ?? setting.effective;
   const text = useMemo(
     () =>
       !root.known || resolved.pending

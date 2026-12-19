@@ -17,7 +17,7 @@ neither / both / a field of the other):
   `infra/mcp/browser`), each page once ready. An unbuilt checkout is refused
   ("run `./equin build` first"). A forced `colorScheme` is read back from
   each page (`drawnColorScheme`, `e2e-harness/page-ready`): an after that drew
-  the other scheme (a dark-only app's theme has no light palette) fails the
+  the other scheme (a single-scheme app — `colorMode: { only }` —, or a theme with no palette for it) fails the
   call naming the app; a before that did is captured with a note. The tool is an `Mcp.runTool`: a capture can
   take minutes (a loader that never clears costs 60 s per page), so a main
   switch answers the call at once "still running" with the run id instead of

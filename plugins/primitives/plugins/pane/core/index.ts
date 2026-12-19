@@ -1,5 +1,6 @@
 export {
   APP_COLOR_MODES,
+  appOnlyScheme,
   defineApp,
   defineRoute,
   EMBED_PLACE_SURFACE,
@@ -35,7 +36,9 @@ export {
 export type {
   AppCategoryPath,
   AppColorMode,
+  AppDeclaredColorMode,
   AppRef,
+  AppSchemeOnly,
   PositionalRouteParams,
   RouteDef,
   RouteParams,

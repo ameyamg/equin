@@ -603,9 +603,10 @@ refuses the parameter as an undeclared option (`stampAppDocumentParam`,
 both schemes by capturing once per scheme. Never write a colour-mode setting to
 capture a scheme.
 
-The flag sets the scheme each scope is stamped with, not its colours: an app
-whose theme spells one palette for both schemes (Mail's `both(...)`, dark
-only) draws dark in a light capture. So `screenshot.ts --color-scheme` and
+The flag sets the scheme each scope is stamped with, not its colours, and an
+app that draws one scheme (`defineApp({ colorMode: { only: "dark" } })`:
+Mail, Deploy) is never stamped the other — it draws dark in a light capture.
+So `screenshot.ts --color-scheme` and
 `register_before_after` read the drawn scheme back (`drawnColorScheme`,
 `page-ready`) and refuse a capture that drew the other one, naming the app —
 never a dark PNG labelled light. (`register_before_after` refuses only its

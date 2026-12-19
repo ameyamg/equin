@@ -47,15 +47,27 @@ on the page, puts the desktop's on `<html>`. What a scope wears is
    (`global` | `system` | `light` | `dark`, omitted = `global`);
 3. `global` = the base document's `colorMode` (dark by default).
 
+**An app that draws one scheme** declares `defineApp({ colorMode: { only:
+"dark" } })` (Mail, Deploy: their themes have no light palette and spell the
+dark one with `both(…)`). It wears that scheme over everything above and over
+the forced flag and a customizer preview below: a light stamp would only mix
+native controls drawn light with dark tokens. The controls offer it no choice
+(`ColorModeSetting.app.only`; `useColorModeSetting().setColorMode` is
+`null`), and a stored override is ignored, not erased. A `light` / `dark`
+default is different: the user may switch it, so the app's theme must carry
+both palettes.
+
 `system` follows `prefers-color-scheme` live.
 
 **A page opened with `?color-scheme=light|dark`** (`primitives/dom/document-scheme`)
 wears that scheme in the desktop and every app, over all three steps above —
-for that page only, no setting written; the publisher, the canvas and the
+for that page only, no setting written — except a single-scheme app's; the publisher, the canvas and the
 first-frame `<html>` script all read it, and `embedUrl` carries it into the
 page's frames. It is how a capture checks a scheme the user has not picked
-(`e2e-harness`'s `appColorScheme`). Fixed themes keep their own scheme, a
-mounted customizer preview still wins for its scope.
+(`e2e-harness`'s `appColorScheme`). Fixed themes and single-scheme apps keep
+their own scheme; otherwise a mounted customizer preview still wins for its
+scope. (The customizer edits a single-scheme app's tokens for both schemes at
+once and offers no light / dark token picker.)
 
 Readers: `useColorMode()` — the
 scheme of the REGION a component renders in (theme-boundary's
@@ -503,7 +515,7 @@ the `""` entry.
     - `primitives/css/ui-kit.themeScopeSelectors`
     - `primitives/dom/input-mode.touchRule`
     - `primitives/pane.APP_COLOR_MODES`
-    - `primitives/pane.AppColorMode`
+    - `primitives/pane.AppDeclaredColorMode`
     - `ui/theme-engine/token-var-name.tokenVarName`
   - Exports (types):
     - `AppColorModeOverride`

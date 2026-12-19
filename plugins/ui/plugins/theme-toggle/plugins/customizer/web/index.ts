@@ -7,7 +7,7 @@ import {
 
 export default {
   description:
-    "The Color mode customizer section: the current app's color mode (its declared default or an override) and the global setting.",
+    "The Color mode customizer section: the current app's color mode (its declared default or an override; for an app that draws one scheme, just which) and the global setting.",
   contributions: [
     ThemeCustomizer.Section({
       companion: true,

@@ -41,6 +41,11 @@ const GLOBAL_OPTIONS: { id: ConfiguredColorMode; label: string }[] = [
 /** What `default` means for this app, in words: its declared default. */
 function defaultMeaning(setting: ColorModeSetting): string {
   const declared = setting.app?.declared;
+  if (typeof declared === "object") {
+    throw new Error(
+      "[theme-toggle] a single-scheme app has no default to describe",
+    );
+  }
   return declared === undefined || declared === "global"
     ? "Default: follows the global setting."
     : `Default: ${MODE_LABEL[declared]}, as this app is designed.`;
@@ -85,6 +90,18 @@ export function ColorModeSection() {
 function AppColorModeSetting({ appId }: { appId: string }) {
   const setting = useColorModeSettingFor(appId);
   const set = useSetAppColorMode(appId);
+  const only = setting.app?.only;
+  // An app drawing one scheme has no palette for the other: nothing to pick.
+  if (only !== undefined) {
+    return (
+      <Field
+        label="This app"
+        description={`${MODE_LABEL[only]} only: this app is designed in one scheme.`}
+      >
+        {null}
+      </Field>
+    );
+  }
   const options: { id: AppColorModeOverride; label: string }[] = [
     { id: "default", label: "Default" },
     { id: "global", label: "Global" },

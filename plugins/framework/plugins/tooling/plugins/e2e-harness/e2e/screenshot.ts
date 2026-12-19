@@ -116,8 +116,9 @@ await withBrowser(async (h) => {
     );
   }
   await page.waitForTimeout(waitMs);
-  // A forced scheme only stamps the scopes; an app whose theme has no palette
-  // for it still draws its own (page-ready's drawnColorScheme). Refused, not
+  // A forced scheme only stamps the scopes, and never a single-scheme app's
+  // (`colorMode: { only }`); an app or theme with no palette for it still
+  // draws its own (page-ready's drawnColorScheme). Refused, not
   // written: a dark picture labelled light was taken for evidence.
   // Only where the flag was stamped (`appColorScheme`: the app's own origin);
   // a prototype's content host gets the emulated OS appearance alone.

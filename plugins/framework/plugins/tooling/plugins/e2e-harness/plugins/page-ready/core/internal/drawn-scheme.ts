@@ -5,8 +5,10 @@
  * with; the colours are the theme's. An app whose theme spells its dark
  * palette for both schemes (Mail, Deploy: `both(...)`, dark only) is stamped
  * light and still draws dark, and a light capture of it came back dark with
- * nothing saying so (ba-1797679079-lxdouz). Shared by both capture paths,
- * like `flatness`.
+ * nothing saying so (ba-1797679079-lxdouz). Such an app now declares it
+ * (`defineApp({ colorMode: { only: "dark" } })`) and is never stamped light;
+ * this read still catches a theme missing a palette its app did not declare
+ * away. Shared by both capture paths, like `flatness`.
  *
  * What is read: the `--background` of the app that covers most of the
  * viewport — on its own theme boundary (`[data-theme-scope="app:<id>"]`),
@@ -32,6 +34,13 @@ export interface DrawnScheme {
   luminance: number;
   /** Whose background it is: the app (`app:<id>` → `<id>`), or null — the desktop. */
   app: string | null;
+  /**
+   * The scheme that region is stamped (its nearest `data-color-scheme`
+   * carrier). A forced scheme stamps every scope but an app that draws one
+   * scheme only (`defineApp({ colorMode: { only } })`), so a stamp other than
+   * the one asked for names such an app.
+   */
+  stamped: "light" | "dark" | null;
 }
 
 export async function drawnColorScheme(page: Page): Promise<DrawnScheme> {
@@ -61,9 +70,12 @@ export async function drawnColorScheme(page: Page): Promise<DrawnScheme> {
     ctx.fillStyle = css;
     ctx.fillRect(0, 0, 1, 1);
     const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    const carrier = (scope ?? document.body).closest("[data-color-scheme]");
+    const stamp = carrier?.getAttribute("data-color-scheme");
     return {
       css,
       parsed,
+      stamped: stamp ?? null,
       rgba: { r: r!, g: g!, b: b!, a: a! },
       app:
         scope === null
@@ -88,6 +100,8 @@ export async function drawnColorScheme(page: Page): Promise<DrawnScheme> {
     background: hexColor(read.rgba),
     luminance,
     app: read.app,
+    stamped:
+      read.stamped === "light" || read.stamped === "dark" ? read.stamped : null,
   };
 }
 
@@ -101,12 +115,20 @@ export function schemeMismatch(
 ): string | null {
   if (drawn.scheme === wanted) return null;
   const who = drawn.app === null ? "the desktop" : `the ${drawn.app} app`;
+  if (drawn.stamped !== null && drawn.stamped !== wanted) {
+    // The forced scheme reaches every scope but a single-scheme app's.
+    return (
+      `asked for ${wanted}, but ${who} draws ${drawn.stamped} only (its \`defineApp\` declares ` +
+      `\`colorMode: { only: "${drawn.stamped}" }\`): it has no ${wanted} palette to show. ` +
+      `Capture it in ${drawn.stamped}.`
+    );
+  }
   return (
     `asked for ${wanted}, but ${who} drew ${drawn.scheme}: its background is ${drawn.background} ` +
     `(luminance ${drawn.luminance.toFixed(2)}, light from ${LIGHT_LUMINANCE_FLOOR}). ` +
-    `The scheme was forced, so no setting decides it here: the theme it wears has no ${wanted} palette — ` +
+    `It is stamped ${wanted}, so the theme it wears has no ${wanted} palette — ` +
     `most likely a ${drawn.scheme}-only theme spelling its colours with \`both(...)\`. ` +
-    `Capture it in ${drawn.scheme}, or give that theme a ${wanted} palette first.`
+    `Give that theme a ${wanted} palette, or declare the app \`colorMode: { only: "${drawn.scheme}" }\`.`
   );
 }
 

@@ -11,8 +11,9 @@ import { overlayGroup } from "@plugins/ui/plugins/tokens/plugins/overlay/core";
 import { sidebarMetricsGroup } from "@plugins/ui/plugins/tokens/plugins/sidebar-metrics/core";
 
 // The approved Mail prototype's dark palette (proto-1795656296-rtsmk5 `:root`).
-// Dark only: the Mail app declares `colorMode: "dark"`, so the theme writes
-// the same values for both modes (`both`).
+// Dark only: the Mail app declares `colorMode: { only: "dark" }`, so its
+// scope is never stamped light; the theme writes the same values for both
+// modes (`both`) all the same, as every fragment must name both.
 const BG = "#12151b";
 const SURFACE = "#1b1f27";
 const RAISE = "#222731";

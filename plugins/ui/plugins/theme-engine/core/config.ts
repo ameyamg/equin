@@ -3,7 +3,7 @@ import { dynamicEnumField } from "@plugins/fields/plugins/dynamic-enum/plugins/c
 import { enumField } from "@plugins/fields/plugins/enum/plugins/config/core";
 import {
   APP_COLOR_MODES,
-  type AppColorMode,
+  type AppDeclaredColorMode,
 } from "@plugins/primitives/plugins/pane/core";
 import { DEFAULT_THEME_ID } from "./theme";
 
@@ -92,20 +92,26 @@ export const appColorModeConfig = defineConfig({
 });
 
 /**
- * THE resolution of a document's light/dark setting — the one function both the
- * browser (the `.dark` class applier, every colour-mode hook) and the server
- * (the first frame's `.dark` script) call, so the two cannot paint different
- * schemes. `app` is the app owning the document (the focused full-surface app;
- * `undefined` for the desktop / no app), `global` the base document's setting.
+ * THE resolution of a scope's light/dark setting — the one function both the
+ * browser (the scheme publisher, every colour-mode hook) and the server (the
+ * first frame's canvas) call, so the two cannot paint different schemes. `app`
+ * is the app owning the scope (`undefined` for the desktop), `global` the base
+ * document's setting. An app that draws one scheme (`{ only }`) wears it
+ * whatever the override says: it has no palette for the other.
  */
 export function effectiveColorMode(
   global: ConfiguredColorMode,
   app:
-    | { declared: AppColorMode | undefined; override: AppColorModeOverride }
+    | {
+        declared: AppDeclaredColorMode | undefined;
+        override: AppColorModeOverride;
+      }
     | undefined,
 ): ConfiguredColorMode {
   if (app === undefined) return global;
+  const { declared } = app;
+  if (typeof declared === "object") return declared.only;
   const mode =
-    app.override === "default" ? (app.declared ?? "global") : app.override;
+    app.override === "default" ? (declared ?? "global") : app.override;
   return mode === "global" ? global : mode;
 }

@@ -8,7 +8,10 @@ import {
   appThemeScope,
   isAppThemeScope,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
-import type { AppColorMode } from "@plugins/primitives/plugins/pane/core";
+import {
+  appOnlyScheme,
+  type AppDeclaredColorMode,
+} from "@plugins/primitives/plugins/pane/core";
 import type { ColorScheme } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import {
   appColorModeConfig,
@@ -49,8 +52,14 @@ export interface ColorModeSetting {
   app?: {
     id: string;
     /** `defineApp({ colorMode })`; undefined = it follows the global setting. */
-    declared: AppColorMode | undefined;
-    /** The user's per-app choice. */
+    declared: AppDeclaredColorMode | undefined;
+    /**
+     * The one scheme the app draws (`defineApp({ colorMode: { only } })`), or
+     * undefined when it has both. When set, `effective` is it whatever
+     * `override` holds, and no control offers a choice.
+     */
+    only: "light" | "dark" | undefined;
+    /** The user's per-app choice — ignored while `only` is set. */
     override: AppColorModeOverride;
   };
   /** What the scope wears, before `system` is collapsed against the OS. */
@@ -76,7 +85,7 @@ export function useColorModeSettingFor(
   const apps = useApps();
   if (appId === undefined) return { global, effective: global };
   const declared = apps.find((a) => a.id === appId)?.app.colorMode;
-  const app = { id: appId, declared, override };
+  const app = { id: appId, declared, only: appOnlyScheme(declared), override };
   return { global, app, effective: effectiveColorMode(global, app) };
 }
 
@@ -98,6 +107,8 @@ export function appIdOf(scopeId: string | undefined): string | undefined {
  * same state the class is painted from, so it cannot flip a value nothing
  * paints from — the bug the light/dark switch once had, writing one scope while
  * the class read another — and there is no writer while the scope is unknown.
+ * Nor for an app that draws one scheme (`setting.app.only`): `setColorMode` is
+ * `null`, there being nothing to choose.
  */
 export type RootColorModeSetting =
   | { known: false }
@@ -106,7 +117,8 @@ export type RootColorModeSetting =
       setting: ColorModeSetting;
       /** What that scope wears now: `system` collapsed against the OS, live. */
       resolved: ColorMode;
-      setColorMode: (mode: ConfiguredColorMode) => void;
+      /** `null` for an app that draws one scheme. */
+      setColorMode: ((mode: ConfiguredColorMode) => void) | null;
     };
 
 export function useColorModeSetting(): RootColorModeSetting {
@@ -132,7 +144,7 @@ export function useColorModeSetting(): RootColorModeSetting {
     known: true,
     setting,
     resolved: resolveColorMode(setting.effective, systemDark),
-    setColorMode,
+    setColorMode: app?.only === undefined ? setColorMode : null,
   };
 }
 

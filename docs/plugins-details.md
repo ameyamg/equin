@@ -66809,7 +66809,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `DEVICE_SIZES`
               - `deviceSize`
-        - **`document-scheme`** — The `?color-scheme=light|dark` document flag: documentColorScheme() reads it once at boot (the pane router drops every query on its first write) — a page opened with it shows the desktop and every app in that scheme for that page only, no colour-mode setting written, so a capture can check either scheme. withDocumentColorScheme(path) carries it into a frame's URL.
+        - **`document-scheme`** — The `?color-scheme=light|dark` document flag: documentColorScheme() reads it once at boot (the pane router drops every query on its first write) — a page opened with it shows the desktop and every app in that scheme (but an app that draws one scheme only, defineApp({ colorMode: { only } })) for that page only, no colour-mode setting written, so a capture can check either scheme. withDocumentColorScheme(path) carries it into a frame's URL.
           - Cross-plugin:
             - Imported by:
               - `conversations/conversation-view/open-app`
@@ -70644,12 +70644,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (types):
           - `AppCategoryPath`
           - `AppColorMode`
+          - `AppDeclaredColorMode`
           - `AppRef`
+          - `AppSchemeOnly`
           - `PositionalRouteParams`
           - `RouteDef`
           - `RouteParams`
         - Exports (values):
           - `APP_COLOR_MODES`
+          - `appOnlyScheme`
           - `defineApp`
           - `defineRoute`
           - `EMBED_PLACE_SURFACE`
@@ -82296,7 +82299,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit.themeScopeSelectors`
           - `primitives/dom/input-mode.touchRule`
           - `primitives/pane.APP_COLOR_MODES`
-          - `primitives/pane.AppColorMode`
+          - `primitives/pane.AppDeclaredColorMode`
           - `ui/theme-engine/token-var-name.tokenVarName`
         - Exports (types):
           - `AppColorModeOverride`
@@ -82517,9 +82520,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ThemeCustomizer.Section` ×25
               - `themeCustomizerPane.Actions` ← `primitives.pane`
             - Contributes: `Pane.Register` "theme-customizer"
-            - Uses: 44 symbols — full list in [`plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md`](../plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md)
+            - Uses: 45 symbols — full list in [`plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md`](../plugins/ui/plugins/theme-engine/plugins/theme-customizer/REFERENCE.md)
               - `primitives/css/ui-kit` ×11
-              - `ui/theme-engine` ×6
+              - `ui/theme-engine` ×7
               - `primitives/pane` ×3
               - `config_v2` ×2
               - `infra/endpoints` ×2
@@ -82636,7 +82639,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/theme-engine.useColorModeSetting`
           - `ui/theme-engine/quick-theme.QuickTheme`
       - Plugins:
-        - **`customizer`** — The Color mode customizer section: the current app's color mode (its declared default or an override) and the global setting.
+        - **`customizer`** — The Color mode customizer section: the current app's color mode (its declared default or an override; for an app that draws one scheme, just which) and the global setting.
           - Web:
             - Contributes: `ThemeCustomizer.Section` "Color mode" → `ColorModeSection`
             - Uses:

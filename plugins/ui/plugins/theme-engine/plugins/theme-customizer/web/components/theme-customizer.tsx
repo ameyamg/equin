@@ -24,6 +24,7 @@ import { themeSelectionConfig } from "@plugins/ui/plugins/theme-engine/core";
 import {
   ThemeEngine,
   ThemeScopeProvider,
+  useColorModeSettingFor,
   usePreviewColorScheme,
 } from "@plugins/ui/plugins/theme-engine/web";
 import { themeCustomizerPane } from "../panes";
@@ -151,8 +152,15 @@ function CustomizeForAppToggle({
 export function ThemeCustomizerBody() {
   const filter = useKept(sectionFilter, "");
   const [search] = filter;
-  const [tokenMode, setTokenMode] = useState<TokenMode>("both");
+  const [pickedTokenMode, setTokenMode] = useState<TokenMode>("both");
   const appId = useCurrentAppId();
+  // An app that draws one scheme (`defineApp({ colorMode: { only } })`) is
+  // never shown in the other, so an edit of one half alone could never be
+  // seen: its tokens are edited for both schemes at once, as its theme spells
+  // them (`both(…)`), and the light / dark picker is not offered.
+  const singleScheme =
+    useColorModeSettingFor(appId ?? undefined).app?.only !== undefined;
+  const tokenMode = singleScheme ? "both" : pickedTokenMode;
   const scopeId = appId ? `app:${appId}` : undefined;
   // "Has its own theme" = this app has its own theme selection document
   // (committed git scope OR runtime fork). The toggle means that membership.
@@ -210,7 +218,9 @@ export function ThemeCustomizerBody() {
               />
             )}
             <VariantGroupSection />
-            <TokenModeSelector mode={tokenMode} onChange={setTokenMode} />
+            {!singleScheme && (
+              <TokenModeSelector mode={tokenMode} onChange={setTokenMode} />
+            )}
             <SearchInput placeholder="Filter sections..." keep={filter} />
           </Stack>
           <TokenModeContext.Provider value={tokenMode}>

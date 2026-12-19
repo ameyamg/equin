@@ -95,16 +95,21 @@ export function ColorSchemePublisher() {
 }
 
 /**
- * What scope `appId` (undefined = the desktop) wears now: a mounted preview,
- * else the scheme the page was opened forcing (`?color-scheme=`, every scope
+ * What scope `appId` (undefined = the desktop) wears now: the one scheme an
+ * app draws (`defineApp({ colorMode: { only } })` — it has no palette for the
+ * other, so nothing may stamp it the other), else a mounted preview, else the
+ * scheme the page was opened forcing (`?color-scheme=`, every other scope
  * alike — primitives/dom/document-scheme), else its setting.
  */
 function useWornScheme(appId: string | undefined): ColorMode {
-  const effective = useColorModeSettingFor(appId).effective;
+  const setting = useColorModeSettingFor(appId);
   const systemDark = useSystemDark();
   const preview = usePreview(appId);
   return (
-    preview ?? documentColorScheme() ?? resolveColorMode(effective, systemDark)
+    setting.app?.only ??
+    preview ??
+    documentColorScheme() ??
+    resolveColorMode(setting.effective, systemDark)
   );
 }
 

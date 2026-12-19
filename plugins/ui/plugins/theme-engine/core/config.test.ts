@@ -33,6 +33,13 @@ describe("effectiveColorMode", () => {
       effectiveColorMode("dark", { declared: undefined, override: "system" }),
     ).toBe("system");
   });
+
+  it("keeps a single-scheme app in its one scheme, whatever the override", () => {
+    const declared = { only: "dark" } as const;
+    for (const override of ["default", "light", "system", "global"] as const) {
+      expect(effectiveColorMode("light", { declared, override })).toBe("dark");
+    }
+  });
 });
 
 describe("color-mode parsing", () => {

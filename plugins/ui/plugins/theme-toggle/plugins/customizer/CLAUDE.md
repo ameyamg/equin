@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: The Color mode customizer section: the current app's color mode (its declared default or an override) and the global setting.
+- Description: The Color mode customizer section: the current app's color mode (its declared default or an override; for an app that draws one scheme, just which) and the global setting.
 - Web:
   - Contributes: `ThemeCustomizer.Section` "Color mode" → `ColorModeSection`
   - Uses:

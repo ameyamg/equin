@@ -13,9 +13,9 @@
     - `ThemeCustomizer.Section` ×25
     - `themeCustomizerPane.Actions` ← `primitives.pane`
   - Contributes: `Pane.Register` "theme-customizer"
-  - Uses: 44 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 45 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×11
-    - `ui/theme-engine` ×6
+    - `ui/theme-engine` ×7
     - `primitives/pane` ×3
     - `config_v2` ×2
     - `infra/endpoints` ×2

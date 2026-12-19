@@ -121,12 +121,14 @@ export interface AppRef {
    */
   readonly iconColor?: AvatarColor;
   /**
-   * How the app picks light or dark by default (see {@link AppColorMode}).
-   * Omitted, it follows the global setting — so only an app whose scheme is
-   * part of its identity declares it. The user can still override it per app;
-   * theme-engine resolves the two (`effectiveColorMode`).
+   * How the app picks light or dark: a DEFAULT the user can still override
+   * per app (see {@link AppColorMode}), or `{ only }` — the app draws one
+   * scheme and has no palette for the other ({@link AppSchemeOnly}). Omitted,
+   * it follows the global setting — so only an app whose scheme is part of
+   * its identity declares it. theme-engine resolves it with the user's
+   * override (`effectiveColorMode`).
    */
-  readonly colorMode?: AppColorMode;
+  readonly colorMode?: AppDeclaredColorMode;
   /**
    * `false` keeps the app out of every launcher — the rail, the app galleries
    * and launchers, the installable set — for an app that is opened at its URL
@@ -176,6 +178,28 @@ export type AppCategoryPath = readonly string[];
  */
 export type AppColorMode = (typeof APP_COLOR_MODES)[number];
 
+/**
+ * An app that draws ONE scheme: its theme spells that palette for both
+ * schemes (Mail, Deploy: dark only), so it has nothing to show in the other.
+ * Its scope wears `only` whatever asks for the other — the user's per-app or
+ * global setting, a page forcing a scheme (`?color-scheme=`), a customizer
+ * preview — and the colour-mode controls offer no choice for it. Unlike a
+ * `light` / `dark` default, which a user may switch.
+ */
+export interface AppSchemeOnly {
+  readonly only: "light" | "dark";
+}
+
+/** What `defineApp({ colorMode })` takes: a default, or a single scheme. */
+export type AppDeclaredColorMode = AppColorMode | AppSchemeOnly;
+
+/** The one scheme an app draws, or undefined when it has both (any default). */
+export function appOnlyScheme(
+  declared: AppDeclaredColorMode | undefined,
+): "light" | "dark" | undefined {
+  return typeof declared === "object" ? declared.only : undefined;
+}
+
 /** Every {@link AppColorMode}, in the order a picker lists them. */
 export const APP_COLOR_MODES = ["global", "system", "light", "dark"] as const;
 
@@ -186,7 +210,7 @@ export function defineApp(def: {
   formerBasePaths?: readonly string[];
   icon: SymbolRef;
   iconColor?: AvatarColor;
-  colorMode?: AppColorMode;
+  colorMode?: AppDeclaredColorMode;
   listed?: false;
   audience?: "developer";
   category?: AppCategoryPath;
@@ -220,7 +244,12 @@ export function defineApp(def: {
     ...(def.iconColor !== undefined && { iconColor: def.iconColor }),
     // "global" is what omission means: stored only when it says something.
     ...(def.colorMode !== undefined &&
-      def.colorMode !== "global" && { colorMode: def.colorMode }),
+      def.colorMode !== "global" && {
+        colorMode:
+          typeof def.colorMode === "object"
+            ? Object.freeze({ only: def.colorMode.only })
+            : def.colorMode,
+      }),
     ...(def.listed === false && { listed: false as const }),
     ...(def.audience !== undefined && { audience: def.audience }),
     ...(def.category !== undefined && {

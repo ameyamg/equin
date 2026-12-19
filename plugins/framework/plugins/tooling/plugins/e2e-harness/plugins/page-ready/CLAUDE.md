@@ -16,9 +16,12 @@ may import no `e2e` barrel — hence a `core/` of its own).
 - `drawnColorScheme(page)` / `schemeMismatch(wanted, drawn)` — the scheme the
   page DREW: the `--background` of the app covering most of the viewport, on
   its own theme boundary (no app: `<body>`'s, the desktop's canvas), light at
-  relative luminance ≥ 0.18. A forced scheme only stamps the scopes: an app
-  whose theme spells one palette for both (Mail, Deploy: dark only) still
-  draws it. `screenshot.ts --color-scheme` refuses such a capture;
+  relative luminance ≥ 0.18, and the scheme that region is stamped. An app
+  that draws one scheme (`defineApp({ colorMode: { only: "dark" } })`: Mail,
+  Deploy) is never stamped the other, so a forced capture of it draws its own
+  scheme and the message says it is single-scheme; a theme missing a palette
+  its app did not declare away is stamped as asked and still caught by its
+  colours. `screenshot.ts --color-scheme` refuses such a capture;
   `register_before_after` refuses its after and notes its before.
 - `waitFor(read, ok)` / `ELEMENT_TIMEOUT_MS` — a condition wait with a deadline,
   not a sleep (`internal/wait.ts` has the measurements behind the budgets).

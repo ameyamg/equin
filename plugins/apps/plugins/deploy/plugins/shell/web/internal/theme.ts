@@ -9,8 +9,9 @@ import { surfacePartsGroup } from "@plugins/ui/plugins/tokens/plugins/surface-pa
 import { chartGroup } from "@plugins/ui/plugins/tokens/plugins/chart/core";
 
 // The Deploy redesign prototype's dark palette (proto-1793181461-uvir4e `:root`).
-// Dark only: the Deploy app declares `colorMode: "dark"`, so the theme writes
-// the same values for both modes (`both`).
+// Dark only: the Deploy app declares `colorMode: { only: "dark" }`, so its
+// scope is never stamped light; the theme writes the same values for both
+// modes (`both`) all the same, as every fragment must name both.
 const BG = "#0a0a0c";
 const PANEL = "#111114";
 const RAISED = "#17171b";
