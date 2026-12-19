@@ -147,6 +147,12 @@ export interface Session {
   tabs: Map<string, Tab>;
   /** The tab a call naming none acts on: the last one used. */
   current: string | null;
+  /**
+   * The tab the latest call picked (`findTab` / `openTab`). Unlike `current`,
+   * a popup committing never moves it, so the tab a running script opens
+   * windows from is never the one making room for them.
+   */
+  acting: string | null;
   nextTab: number;
   openedAt: Date;
   idleDeadline: Date;
@@ -402,6 +408,14 @@ export async function getSession(
     touch(raced);
     return raced;
   }
+  // Other conversations' first calls may have filled the host meanwhile: the
+  // check above ran before the awaits.
+  if (sessions.size >= MAX_SESSIONS) {
+    await context.close();
+    throw new Error(
+      `The agent browser already holds ${MAX_SESSIONS} sessions — close one (browser_close) or wait for an idle one to expire.`,
+    );
+  }
   const now = new Date();
   const session: Session = {
     conversationId,
@@ -411,6 +425,7 @@ export async function getSession(
     writes: trackWrites(context, isDeployOrigin),
     tabs: new Map(),
     current: null,
+    acting: null,
     nextTab: 1,
     openedAt: now,
     idleDeadline: now,
@@ -472,12 +487,10 @@ export async function inPage<T>(
 
 /** Open a new tab, recording its console and network from the first request. */
 export async function openTab(session: Session): Promise<Tab> {
-  if (session.tabs.size >= MAX_TABS) {
-    const oldest = session.tabs.keys().next().value;
-    if (oldest !== undefined) await closeTab(session, oldest);
-  }
+  // At the cap, adopting the new page closes the oldest tab (`adoptPage`).
   const tab = adoptPage(session, await session.context.newPage());
   session.current = tab.id;
+  session.acting = tab.id;
   return tab;
 }
 
@@ -490,6 +503,13 @@ export async function openTab(session: Session): Promise<Tab> {
 function adoptPage(session: Session, page: Page): Tab {
   const known = tabOfPage.get(page);
   if (known) return known;
+  // The cap holds where pages enter the session, whoever opened them: a tool,
+  // a script, a throwaway capture or the page itself (`window.open`, a
+  // popup). A page's own windows used to be adopted uncapped, so the host
+  // published a status its own schema refuses (tabs ≤ MAX_TABS) and every
+  // backend read it as unreadable — every browser call on the machine failed
+  // (conv-1797675541-itatcn: six `window.open` from one `browser_javascript`).
+  if (session.tabs.size >= MAX_TABS) evictOldestTab(session);
   const tab: Tab = {
     id: `t${session.nextTab++}`,
     page,
@@ -572,6 +592,8 @@ function adoptPage(session: Session, page: Page): Tab {
     // current tab once it has a document: a link that turns into a download
     // leaves its popup empty for ever, and as the current tab it took every
     // later call (2026-11-30, task-1796058139-kjwp9h).
+    // An evicted tab still loading is no tab of the session's any more.
+    if (!session.tabs.has(tab.id)) return;
     if (!tab.committed && page.url() !== "" && page.url() !== "about:blank") {
       tab.committed = true;
       session.current = tab.id;
@@ -592,6 +614,28 @@ function adoptPage(session: Session, page: Page): Tab {
   return tab;
 }
 
+/**
+ * Make room for one more tab: close the oldest one that is neither the
+ * current tab nor the one the latest call acts on. It leaves the
+ * session's tabs at once, so the status never lists more than
+ * {@link MAX_TABS}; its page closes in the background, its failure kept.
+ */
+function evictOldestTab(session: Session): void {
+  const oldest = [...session.tabs.values()].find(
+    (t) => t.id !== session.current && t.id !== session.acting,
+  );
+  if (!oldest) {
+    throw new Error(
+      `Session ${session.conversationId} is at ${MAX_TABS} tabs with none but the current and acting ones to close — MAX_TABS must be at least 3.`,
+    );
+  }
+  session.tabs.delete(oldest.id);
+  onChange();
+  background(`close-oldest-tab ${oldest.id}`, () =>
+    closeBounded(oldest.page.close(), `tab ${oldest.id}`),
+  );
+}
+
 /** The named tab, else the current one; `null` when the session has none. */
 export function findTab(session: Session, id?: string): Tab | null {
   const key = id ?? session.current;
@@ -604,6 +648,7 @@ export function findTab(session: Session, id?: string): Tab | null {
     );
   }
   session.current = tab.id;
+  session.acting = tab.id;
   return tab;
 }
 
@@ -619,8 +664,8 @@ export async function closeTab(session: Session, id: string): Promise<void> {
  * of the context is adopted as a tab ({@link adoptPage}), so it is listed
  * while it lives and takes a tab id; what this keeps is the agent's view:
  * the page is closed whatever `work` did, and the tab that was current is
- * current again. It is not counted against {@link MAX_TABS}: it never
- * displaces one of the agent's tabs.
+ * current again. It counts against {@link MAX_TABS} like every page: at the
+ * cap, it closes the agent's oldest tab that is not the current one.
  */
 export async function withThrowawayPage<T>(
   session: Session,

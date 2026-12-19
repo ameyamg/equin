@@ -141,7 +141,14 @@ Files: `services/agent-browser/` (`data-dirs`) — `host.sock`, `host.pid`,
 - **Tab** — `t1`, `t2`, …; a call naming none acts on the last one used. Each
   records its console (incl. page errors and auto-dismissed dialogs) and network
   from the moment it opens, capped at 500 entries. At most 5 per session, 32
-  sessions per host.
+  sessions per host. The tab cap holds where pages enter the session
+  (`adoptPage`), whoever opened them — a tool, a script, a capture's throwaway
+  page, or the page itself (`window.open`, a popup): a sixth closes the oldest
+  tab that is not the current one. The host parses each status against its
+  schema (which caps `tabs` at the same `MAX_TABS`) before writing it, so a
+  status the backends would refuse is never published. A status a backend
+  still cannot read fails the call at once, naming why; on main, the host that
+  wrote it is shut down and replaced.
 
 ## Observability
 
@@ -197,8 +204,8 @@ refused (`UnbuiltCheckoutError`) while it has none. The backend resolves both
 URLs and `POST`s `/capture-runs/start`; the host answers a run id at once and
 captures (`bin/host-capture.ts`): each page in a THROWAWAY page of the
 conversation's session (`withThrowawayPage`: adopted as a tab while it lives,
-like every page of the context, closed after, the current tab restored; never
-counted against the tab cap), one after the other under one drive slot, each
+like every page of the context, closed after, the current tab restored; it
+counts against the tab cap like any page), one after the other under one drive slot, each
 once ready by the e2e harness's rule (`waitForScreenReady` from
 `e2e-harness/page-ready`: painted, network idle, no `aria-busy` loader, up to
 60 s — a page that never painted fails the capture). Neither shot wears the

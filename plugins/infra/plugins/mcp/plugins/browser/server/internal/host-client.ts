@@ -290,8 +290,57 @@ async function ensureOnce(): Promise<void> {
       "the old host's exit",
     );
   }
+  if (status.kind === "unreadable") await replaceUnreadableHost(status.reason);
   if (status.kind === "died") await reclaimDeadSessions(status.host.sessions);
   await launchHost();
+}
+
+/**
+ * A status no backend can read: a host is likely running (it holds the lock,
+ * so a new one would only lose it and the call would time out on a launch
+ * that never happens). Main asks it to leave — it closes its sessions, so its
+ * exit status reads again — and launches a fresh one; any other backend says
+ * why at once.
+ */
+async function replaceUnreadableHost(reason: string): Promise<void> {
+  if (!(await hostPidAlive())) return;
+  const what = `The agent-browser host's status file is unreadable (${reason})`;
+  if (!isMain()) {
+    throw new Error(
+      `${what}. Main replaces such a host on its next browser call; retry in a minute. If it persists, main reads the status fine and this checkout's status schema differs from main's: rebase.`,
+    );
+  }
+  try {
+    await post("/shutdown", { reason: "unreadable status" }, SHUTDOWN_MS, what);
+  } catch (err) {
+    // Nobody serves the socket: the pid file's pid outlived its host (a crash)
+    // and was reused, or the host is already leaving. Launch the next one.
+    if (unreachableCodeOf(err) === null) throw err;
+    return;
+  }
+  await waitForStatus(
+    (s) => s.kind !== "running" && s.kind !== "unreadable",
+    SHUTDOWN_MS,
+    "the unreadable host's exit",
+  );
+}
+
+/** Whether the pid the host's pid file names is a live process. */
+async function hostPidAlive(): Promise<boolean> {
+  let raw: string;
+  try {
+    raw = await readFile(agentBrowserDir.file(HOST_FILES.pid), "utf-8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw err;
+  }
+  const pid = Number(raw.trim());
+  if (!Number.isInteger(pid) || pid <= 0) {
+    throw new Error(
+      `The agent-browser host's pid file holds "${raw.trim()}", not a pid.`,
+    );
+  }
+  return isProcessAlive(pid);
 }
 
 /** Record a host this backend did not start (or started before a restart). */

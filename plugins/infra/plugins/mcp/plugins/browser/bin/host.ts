@@ -24,7 +24,10 @@ import { renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { openOwnedFdSync } from "@plugins/packages/plugins/owned-fd/core";
 import { existsSync } from "@plugins/packages/plugins/timed-fs/core";
 import { flockTry } from "@plugins/packages/plugins/flock/core";
-import type { AgentBrowserHostStatus } from "../core";
+import {
+  AgentBrowserHostStatusSchema,
+  type AgentBrowserHostStatus,
+} from "../core";
 import { agentBrowserDir } from "../data-dirs";
 import {
   HOST_FILES,
@@ -97,6 +100,17 @@ function writeStatus(state: "ready" | "exited"): void {
     ...hostSnapshot(),
     drives: drivesSnapshot(),
   };
+  // The backends read this file through the same schema and treat a refused
+  // one as unreadable, which blocks every browser call on the machine: fail
+  // here, at the writer, naming what broke, rather than publish it.
+  // No flaw: the bounds (MAX_TABS, MAX_SESSIONS) are enforced where tabs and
+  // sessions are created; this asserts they held.
+  const checked = AgentBrowserHostStatusSchema.safeParse(status);
+  if (!checked.success) {
+    throw new Error(
+      `the host's own status fails its schema, not written: ${checked.error.message}`,
+    );
+  }
   const path = file(HOST_FILES.status);
   const tmp = `${path}.tmp-${process.pid}`;
   writeFileSync(tmp, JSON.stringify(status, null, 1));
