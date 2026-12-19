@@ -30,6 +30,7 @@ export const servers = liveCollection("deploy.servers.all", {
       "port",
       "sshUser",
       "consoleUrl",
+      "boxEnrolledAt",
       "createdAt",
       "updatedAt",
     ],

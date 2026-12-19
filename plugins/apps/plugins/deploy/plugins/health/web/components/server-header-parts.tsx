@@ -37,8 +37,18 @@ export function ServerHeaderPlatform({ server }: { server: Server }) {
   );
 }
 
-/** Re-probe the server now (the same endpoint the SSH setup's last step runs). */
+/**
+ * Re-probe the server now (the same endpoint the SSH setup's last step runs).
+ * Absent for a machine enrolled for box access: the probe dials with the
+ * deploy key, which such a machine holds none of by design (the endpoint
+ * refuses it too).
+ */
 export function CheckNowAction({ server }: { server: Server }) {
+  if (server.boxEnrolledAt !== null) return null;
+  return <CheckNowButton server={server} />;
+}
+
+function CheckNowButton({ server }: { server: Server }) {
   const check = useEndpointMutation(checkServerSsh);
   return (
     <Button

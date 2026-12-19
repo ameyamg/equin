@@ -25,6 +25,11 @@ export default {
       column: "side",
       icon: symbol("vpn-key"),
       actions: SshSetupActions,
+      // A machine enrolled for box access holds no deploy key by design: the
+      // key flow (and its Verify, which dials with that key) is the one thing
+      // its page must not offer — one Generate would undo the enrollment and
+      // leave it un-enrollable. Box access's own section takes its place.
+      useAvailable: ({ server }) => server.boxEnrolledAt === null,
       // Expanded while action is needed; collapsed to one row once the
       // connection is actually proven. This only SEEDS the persisted open state
       // (the host resolves it once per mount), so it never yanks a card the user

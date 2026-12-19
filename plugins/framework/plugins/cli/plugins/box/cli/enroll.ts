@@ -275,6 +275,11 @@ async function enrollFromTerminal(
           host: opts.host,
           port: port ?? 22,
           sshUser: opts.user,
+          // Recorded at registration, before the install runs: from here on
+          // the registry refuses a deploy key for this machine (the Deploy
+          // app shows its Box access section instead of the key flow), even
+          // if this install stops halfway and is re-run.
+          boxEnrolledAt: new Date(),
         })
         .returning();
       if (!created)
@@ -285,15 +290,29 @@ async function enrollFromTerminal(
     refuseDeployServer(existing);
     const host = opts.host ?? existing.host;
     const wantPort = port ?? existing.port;
-    if (host === existing.host && wantPort === existing.port) return existing;
+    if (
+      host === existing.host &&
+      wantPort === existing.port &&
+      existing.boxEnrolledAt !== null
+    )
+      return existing;
     const [updated] = await db
       .update(_deployServers)
-      .set({ host, port: wantPort, sshUser: opts.user })
+      .set({
+        host,
+        port: wantPort,
+        sshUser: opts.user,
+        // A server registered in the Deploy app with no key, enrolled now;
+        // a re-enrollment keeps its first date.
+        boxEnrolledAt: existing.boxEnrolledAt ?? new Date(),
+      })
       .where(eq(_deployServers.id, existing.id))
       .returning();
     if (!updated) throw new Error("box enroll: the server row was not updated");
     console.error(
-      `[~] ${name}: ${existing.host}:${existing.port} → ${host}:${wantPort}`,
+      host === existing.host && wantPort === existing.port
+        ? `[~] ${name}: recorded as enrolled for box access`
+        : `[~] ${name}: ${existing.host}:${existing.port} → ${host}:${wantPort}`,
     );
     return updated;
   });

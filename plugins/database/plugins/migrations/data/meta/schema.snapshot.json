@@ -1,6 +1,6 @@
 {
-  "id": "f2ead365-1fa5-46c9-aadf-dd437e2d22eb",
-  "prevId": "ff3b25a9-a407-4112-9f1a-8aa814cd2ba3",
+  "id": "88869712-8c2c-4bba-b870-3d6bd5f098cb",
+  "prevId": "f2ead365-1fa5-46c9-aadf-dd437e2d22eb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2966,6 +2966,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "box_enrolled_at": {
+          "name": "box_enrolled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2992,7 +2998,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "deploy_servers_enrolled_has_no_deploy_key": {
+          "name": "deploy_servers_enrolled_has_no_deploy_key",
+          "value": "\"deploy_servers\".\"box_enrolled_at\" IS NULL OR \"deploy_servers\".\"ssh_public_key\" IS NULL"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.site_feed_entries": {

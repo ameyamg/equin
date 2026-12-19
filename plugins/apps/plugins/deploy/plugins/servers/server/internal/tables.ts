@@ -1,3 +1,5 @@
+import { check } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { nullable } from "@plugins/fields/core";
 import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
 import {
@@ -26,6 +28,15 @@ const deployServersEntity = defineEntity(
       createdAt: { default: defaultNow() },
       updatedAt: { default: defaultNow() },
     },
+    // An enrolled machine holds no deploy key, whoever writes the row: the
+    // key endpoints refuse first with a message, this is the floor under every
+    // other writer (a fixture, a script, `box enroll` itself).
+    indexes: (t) => [
+      check(
+        "deploy_servers_enrolled_has_no_deploy_key",
+        sql`${t.boxEnrolledAt} IS NULL OR ${t.sshPublicKey} IS NULL`,
+      ),
+    ],
     updatedAt: {
       touchedBy: {
         name: true,
@@ -33,6 +44,7 @@ const deployServersEntity = defineEntity(
         port: true,
         sshUser: true,
         consoleUrl: true,
+        boxEnrolledAt: true,
         sshPublicKey: true,
         id: false,
         createdAt: false,

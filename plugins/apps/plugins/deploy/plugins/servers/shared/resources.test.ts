@@ -15,6 +15,7 @@ describe("deploy.servers", () => {
     expect(servers.fields.name).toMatchObject({ label: "Name", primary: true });
     expect([...servers.rowKeys].map(String).sort()).toEqual(
       [
+        "boxEnrolledAt",
         "consoleUrl",
         "createdAt",
         "host",

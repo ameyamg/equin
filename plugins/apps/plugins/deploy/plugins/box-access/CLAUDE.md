@@ -31,6 +31,11 @@ it needs `site` (`box sql` too). Exactly one of `site` / `server` is given.
   present must still be a slug (null, a number: refused). A box whose gate
   predates this refuses a siteless statement ("names no site") and keeps
   accepting site-addressed ones.
+- **Enrollment is a registry fact.** `box enroll` sets the server's
+  `boxEnrolledAt` (servers) when it registers it, so the registry refuses a
+  deploy key for it from then on and the Deploy app shows this plugin's
+  **Box access** section (web: how agents reach it, the re-enroll command)
+  in place of the SSH key flow, Verify and Check now.
 - **The box base** (`boxBaseScript`, core): the site-free half of what
   converge installs, from the same generators — tier 1 (`inspectBaseConvergeSh`:
   the two accounts, `inspect-shell` / `-sandbox` / `-run`, the sudoers line,
@@ -486,7 +491,17 @@ lines still show the sessions.
 
 ## Plugin reference
 
-- Description: Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 each site's equin-site-<site>, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key), and an approver passkey added or removed on main is applied on every box (box-access.approvers-push: the box verifies the signed approvers.change itself).
+- Description: A server enrolled for box access (`./equin box enroll`) gets a Box access section on its page in place of the SSH key panel (which is not offered for it): that it holds no deploy key by design, how agents reach it (read-only as equin-inspect, root only inside a window approved with Touch ID) and the command to re-enroll it. Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 each site's equin-site-<site>, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key), and an approver passkey added or removed on main is applied on every box (box-access.approvers-push: the box verifies the signed approvers.change itself).
+- Web:
+  - Contributes: `ServerDetail.Section` "Box access" → `EnrolledAccessSection`
+  - Uses:
+    - `apps/deploy/servers.ServerDetail`
+    - `primitives/css/badge.Badge`
+    - `primitives/css/spacing.Stack`
+    - `primitives/css/text.Text`
+    - `primitives/relative-time.RelativeTime`
+    - `primitives/setup-steps.StepCommand`
+    - `primitives/setup-steps.StepNote`
 - Server:
   - Contributes:
     - `trigger` "box-access.approvers-push"

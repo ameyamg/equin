@@ -17,6 +17,7 @@ import { generateEd25519Keypair } from "./ssh-keygen";
 export async function generateServerSshKey(
   serverId: string,
 ): Promise<ServerRow> {
+  assertMayHoldDeployKey(await readServerRow(serverId));
   const keypair = await generateEd25519Keypair(
     `${LEGACY_IDS.deployKeyCommentPrefix}${serverId}`,
   );
@@ -40,6 +41,11 @@ export async function storeSshKey(
   serverId: string,
   key: { privateKey: string; publicKey: string },
 ): Promise<ServerRow> {
+  // Refused BEFORE the secret is written: an enrolled machine must not even
+  // have a private key stashed for it. The table's CHECK
+  // (deploy_servers_enrolled_has_no_deploy_key) is the floor if enrollment
+  // lands between this read and the update below.
+  assertMayHoldDeployKey(await readServerRow(serverId));
   await setSecret(
     { namespace: SSH_SECRET_NAMESPACE, key: serverId },
     key.privateKey,
@@ -51,6 +57,33 @@ export async function storeSshKey(
     .returning();
   if (!row) throw new HttpError(404, "Not found");
   return row;
+}
+
+async function readServerRow(serverId: string): Promise<ServerRow> {
+  const [row] = await db
+    .select()
+    .from(_deployServers)
+    .where(eq(_deployServers.id, deployServerIdKind.key(serverId)));
+  if (!row) throw new HttpError(404, "Not found");
+  return row;
+}
+
+/**
+ * A machine enrolled for box access (`./equin box enroll`) holds no deploy
+ * key by design: the deploy key is a standing root login, and the machine is
+ * meant to be changed only inside a window the user approves with Touch ID.
+ * Minting, pasting or importing one would undo that, and would leave the
+ * machine un-enrollable (`box enroll` refuses a server holding a deploy key).
+ * Every key write goes through `storeSshKey`, which calls this.
+ */
+export function assertMayHoldDeployKey(
+  row: Pick<ServerRow, "name" | "boxEnrolledAt">,
+): void {
+  if (row.boxEnrolledAt !== null)
+    throw new HttpError(
+      409,
+      `"${row.name}" is enrolled for box access (./equin box enroll): it holds no deploy key by design, so none can be generated or imported for it. Agents reach it through box access; to re-install that, run ./equin box enroll ${row.name} --user <your login> from main's checkout.`,
+    );
 }
 
 /**

@@ -44,6 +44,7 @@
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-semibold`
   - Imported by:
+    - `apps/deploy/box-access`
     - `apps/deploy/health`
     - `apps/deploy/ssh-setup`
     - `apps/deploy/ssh-setup/hetzner`

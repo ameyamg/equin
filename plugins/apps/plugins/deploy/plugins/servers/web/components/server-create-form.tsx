@@ -134,7 +134,7 @@ export function ServerCreateForm({
       </FieldShell>
       <FieldShell
         label="SSH Private Key"
-        hint="Optional. Must have no passphrase. You can also generate one after adding the server."
+        hint="Optional. Must have no passphrase. You can also generate one after adding the server. Leave it empty for a machine you will give agents box access to with ./equin box enroll: that machine holds no deploy key."
       >
         <Textarea
           bare

@@ -20,6 +20,16 @@ export const handleCheckSsh = implement(checkServerSsh, async ({ params }) => {
   );
   if (resolved.kind === "not-found") throw new HttpError(404, "Not found");
   const { server: row, endpoint, pinnedHostKey } = resolved;
+  // An enrolled machine (`./equin box enroll`) holds no deploy key by design,
+  // so there is nothing for this check to prove: its reachability is box
+  // access's (the read-only account's probe, `box enroll`'s own check). Said
+  // here, not left to the agent run's "no key", which would tell the user to
+  // generate one: the one thing an enrolled machine must not get.
+  if (row.boxEnrolledAt !== null)
+    throw new HttpError(
+      409,
+      `"${row.name}" is enrolled for box access: it holds no deploy key, so "Verify connection" has nothing to verify. Re-run ./equin box enroll ${row.name} --user <your login> from main's checkout to check it again.`,
+    );
 
   // "Verify connection" proves the DEPLOY key reaches the box, so it dials
   // with it — through central's agent run, never its bytes.

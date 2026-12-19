@@ -16,6 +16,12 @@ section's own identity — otherwise the card is named differently row to row.
 Keep it that way; it is also why this pane needs no hook-derived `label` in the
 section primitive.
 
+**Not on a machine enrolled for box access.** A server `./equin box enroll`
+registered (`server.boxEnrolledAt`) holds no deploy key by design, so the
+section's `useAvailable` drops it there and box-access's **Box access**
+section takes its place. The servers API refuses a key for it regardless
+(`storeSshKey`, and a table CHECK), and health's Verify / Check now refuse it.
+
 ## The collection owns the flow; a provider owns console prose
 
 This is the rule a contributor is most likely to violate, because the slot used

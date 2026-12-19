@@ -58,7 +58,11 @@ export function ServerStatusSection({ server }: { server: Server }) {
       <CheckRow
         tone="neutral"
         label="Not checked yet"
-        detail="Run Check now, or the SSH connection test."
+        detail={
+          server.boxEnrolledAt !== null
+            ? "./equin box enroll checks it when it installs box access."
+            : "Run Check now, or the SSH connection test."
+        }
       />
     );
   }

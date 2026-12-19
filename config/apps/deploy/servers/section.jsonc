@@ -1,4 +1,4 @@
-// @hash 953847a1bfc8
+// @hash 55a545b5a3fc
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -16,7 +16,8 @@
 //         hosts no site has its record), danger-zone (Delete, last).
 //   side: status (liveness, qualifying everything else), ssh-setup (the key
 //         flow — converge and ship refuse until a probe succeeds, so it sits
-//         beside the sites from the first read).
+//         beside the sites from the first read), box-access (in its place on
+//         a machine enrolled for box access, which shows one or the other).
 {
   // Hide: { "item": "<key>", "hidden": true }
   // Spacer (gap): { "type": "spacer", "id": "<unique-id>" }
@@ -27,6 +28,7 @@
     "apps.deploy.box-access.audit:agent-access",
     "apps.deploy.health:status",
     "apps.deploy.ssh-setup:ssh-setup",
+    "apps.deploy.box-access:box-access",
     "apps.deploy.servers:danger-zone"
   ]
 }

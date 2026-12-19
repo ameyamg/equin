@@ -20,6 +20,16 @@ export const serverFields = {
   port: intField(),
   sshUser: textField(),
   consoleUrl: nullable(textField()),
+  /**
+   * When `./equin box enroll` registered this machine for box access only
+   * (apps/deploy/box-access's box base: tier 1 read-only, tier 3 root inside a
+   * window the user approves with Touch ID); null for every other server. An
+   * enrolled server holds no deploy key BY DESIGN — the deploy key is a
+   * standing root login, which is what enrollment exists not to give — so the
+   * table refuses a row carrying both, and the key endpoints and "Verify
+   * connection" refuse it before that. Written only by `box enroll`.
+   */
+  boxEnrolledAt: nullable(dateField({ label: "Enrolled for box access" })),
   createdAt: dateField(),
   updatedAt: dateField(),
 } satisfies FieldsRecord;
