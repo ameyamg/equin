@@ -80,6 +80,18 @@ export function isPulsing(status: ReportedStatus): boolean {
 }
 
 /**
+ * The marks a row shows on the dot INSTEAD of its colour: an ambient
+ * attention's `ambient`, or an `info` row's `marks`. Undefined for any other
+ * row, which colours the dot as usual.
+ */
+function ownMarksOf(status: ReportedStatus): readonly HealthMark[] | undefined {
+  if (status?.state === "attention") return status.ambient;
+  if (status?.state === "info" && status.acknowledged === undefined)
+    return status.marks;
+  return undefined;
+}
+
+/**
  * Fold every status row's status into what the dot shows.
  *
  * Precedence `critical > attention > unknown > info > ok`; `info` never
@@ -103,8 +115,9 @@ export function mergeHealth(
 
 /**
  * What the action bar's dot shows: `mergeHealth`, except that an ambient
- * attention row (`HealthStatus.ambient`) folds as `ok` — it neither colours
- * the dot nor counts — and contributes its marks instead. The report's own
+ * attention row (`HealthStatus.ambient`) or a marked info row (`marks`) folds
+ * as `ok` — it neither colours the dot nor counts — and contributes its marks
+ * instead. The report's own
  * header's dot is this one too, so the two never disagree; the condition
  * itself is shown as it is in its own row, and the verdict still names it.
  */
@@ -155,9 +168,11 @@ function fold(
       });
       continue;
     }
-    const ambient = status?.state === "attention" ? status.ambient : undefined;
-    if (quietAmbient && ambient !== undefined) {
-      marks.push(...ambient);
+    // A row that says itself as marks (an ambient attention, a marked info)
+    // leaves the dot's colour alone: the mark is what the dot shows of it.
+    const own = ownMarksOf(status);
+    if (quietAmbient && own !== undefined) {
+      marks.push(...own);
       continue;
     }
     if (explanation.kind === "pending") {
@@ -167,8 +182,6 @@ function fold(
     }
     const level = mergedLevelOf(status);
     if (level === "not-applicable" || level === "absent") continue;
-    if (status?.state === "info" && status.marks !== undefined)
-      marks.push(...status.marks);
     if (RANK[level] < RANK[state]) state = level;
     if (level === "attention" || level === "critical") count++;
     if (isPending(status)) pending = true;

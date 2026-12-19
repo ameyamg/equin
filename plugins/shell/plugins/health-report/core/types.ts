@@ -65,10 +65,11 @@ export type HealthStatus =
       title?: string;
       transitioning?: boolean;
       /**
-       * Marks the dot shows beside it while this row is `info` (a privileged
-       * window open): something worth seeing at a glance without opening the
-       * report, yet nothing to fix — the dot stays grey, uncounted. Unlike
-       * `ambient` it does not change the row's level.
+       * Marks the dot shows INSTEAD of greying while this row is `info` (a
+       * privileged window open): something worth seeing at a glance without
+       * opening the report, yet nothing to fix. The dot folds the row as `ok`
+       * (`mergeDot`) — the mark already says it, so a grey dot would say it
+       * twice — while the row itself is drawn `info` and the verdict names it.
        */
       marks?: readonly HealthMark[];
       /**

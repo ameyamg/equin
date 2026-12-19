@@ -62,16 +62,19 @@ describe("mergeDot", () => {
     expect(dot.marks.map((m) => m.id)).toEqual(["cpu"]);
   });
 
-  it("shows an info row's marks beside a grey dot", () => {
+  it("shows a marked info row as its marks, leaving the dot's colour alone", () => {
     const open: HealthStatus = {
       state: "info",
       summary: "window open",
       marks: [mark("window")],
     };
     const dot = mergeDot([ok(), open], NO_CAUSES);
-    expect(dot.state).toBe("info");
+    expect(dot.state).toBe("ok");
     expect(dot.count).toBe(0);
     expect(dot.marks.map((m) => m.id)).toEqual(["window"]);
+    // Another info row still greys it; the report's own merge still counts it.
+    expect(mergeDot([open, info()], NO_CAUSES).state).toBe("info");
+    expect(mergeHealth([ok(), open], NO_CAUSES).state).toBe("info");
   });
 
   it("leaves the report's own merge counting the ambient row", () => {

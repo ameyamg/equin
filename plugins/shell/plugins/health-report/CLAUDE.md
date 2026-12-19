@@ -68,8 +68,9 @@ HealthReport.Row({
   work in progress: it pulses in the `live` tone (blue — running now). Use it instead of `ok` whenever green would hide something
   the user would want to see, and instead of `attention` whenever nothing
   needs them. An `info` may also carry `marks` (`HealthMark[]`): small icons
-  the dot shows beside it while the row is `info` (a privileged window open),
-  for what the user should see at a glance without opening the report.
+  the dot shows INSTEAD of greying while the row is `info` (a privileged
+  window open), for what the user should see at a glance without opening the
+  report — like an ambient attention, the dot folds it as `ok`.
 - **An `attention` can be acknowledged** when the row gives it a key:
   `{ state: "attention", summary, acknowledge: "<what this condition is>" }`.
   The row draws Acknowledge; once the user clicks it, the report publishes
