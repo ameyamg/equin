@@ -151,7 +151,7 @@ export async function requestGrant(
   if (reason.length > GRANT_REASON_MAX)
     return {
       kind: "refused",
-      message: `The reason is ${reason.length} characters; keep it under ${GRANT_REASON_MAX}.`,
+      message: `The reason is ${reason.length} characters; the user reads it as one line before approving, so say what will change in at most ${GRANT_REASON_MAX} (the steps and the detail go in the conversation).`,
     };
   const minutes = args.minutes ?? MAIN_WRITE_DEFAULT_MINUTES;
   if (

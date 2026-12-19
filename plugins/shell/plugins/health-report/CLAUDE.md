@@ -123,6 +123,19 @@ HealthReport.Row({
   one grey "Checking…" row under its `title`; on `error` one grey row with the
   summary; `ready` with no items draws nothing and does not move the dot. Two
   items sharing a key crash the set's check.
+- **A state may name its own glyph**: `icon` on an `info` or `attention`
+  status is drawn in the dot's place on the row's line, in the level's tone —
+  for a state that is a kind of thing rather than a reading (a window held
+  open: a shield; a request waiting: a fingerprint). The merged dot stays a dot.
+- **A set's waiting requests are drawn first** (`SetRow.requests`): a set
+  that declares `requests: { title, actions? }` says its items in `attention`
+  wait for the user's answer (a Touch ID). The report takes them out of their
+  place and draws them above every other row, together in one
+  attention-washed card (`HealthRequestsView`) — headed by `title(count)` and
+  the set's `actions` over all of them ("Deny all") once more than one waits.
+  The per-item answer (Approve / Deny) is the set's ordinary `actions`. The
+  set's other items stay where the set sits. This is the one exception to
+  "never by status": what blocks an agent on the user is read first.
 - **Show your row on its own with `HealthLineView`** (web barrel): one line
   drawn from its parts (`status`, `title`, `glance`, `actions`, `detail`,
   `defaultOpen`) — the very component the report draws each status line and
@@ -301,7 +314,7 @@ probes, is mounted per page.
     - `HealthReport.Row` ×26
     - `HealthReport.Cause` ← `infra.health.internet`
   - Contributes: `ActionBar.Lead` → `HealthReportButton`
-  - Uses: 43 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 44 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/slot-render` ×7
     - `primitives/collapsible` ×4
     - `network/live/live-state` ×3
@@ -320,6 +333,7 @@ probes, is mounted per page.
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/row.Row`
     - `primitives/css/spacing.Stack`
+    - `primitives/css/surface-parts.Part`
     - `primitives/css/text.Text`
     - `primitives/loading.Loading`
     - `primitives/overlay/popover.InlinePopover`
@@ -343,6 +357,7 @@ probes, is mounted per page.
     - `OwnFailure`
     - `SetItem`
     - `SetItemProps`
+    - `SetRequests`
     - `SetRow`
     - `SetRows`
     - `StatusRow`
@@ -350,6 +365,7 @@ probes, is mounted per page.
     - `behindMainSummary`
     - `HealthLineView`
     - `HealthReport`
+    - `HealthRequestsView`
     - `HealthStepButton`
     - `ownFailure`
 - Server:
@@ -405,6 +421,7 @@ probes, is mounted per page.
     - `RowLevel`
     - `SetItem`
     - `SetItemProps`
+    - `SetRequests`
     - `SetRow`
     - `SetRows`
     - `StatusRow`

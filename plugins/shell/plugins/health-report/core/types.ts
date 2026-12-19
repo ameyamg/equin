@@ -65,6 +65,13 @@ export type HealthStatus =
       title?: string;
       transitioning?: boolean;
       /**
+       * A glyph drawn in place of the row's dot, in the level's tone, for a
+       * row whose state is a KIND of thing rather than a reading (a window
+       * held open: a shield; a request for a Touch ID: a fingerprint). Only
+       * the row's own line: the merged dot stays a dot.
+       */
+      icon?: IconRef;
+      /**
        * Marks the dot shows INSTEAD of greying while this row is `info` (a
        * privileged window open): something worth seeing at a glance without
        * opening the report, yet nothing to fix. The dot folds the row as `ok`
@@ -93,6 +100,13 @@ export type HealthStatus =
       summary: string;
       title?: string;
       transitioning?: boolean;
+      /**
+       * A glyph drawn in place of the row's dot, in the level's tone, for a
+       * row whose state is a KIND of thing rather than a reading (a window
+       * held open: a shield; a request for a Touch ID: a fingerprint). Only
+       * the row's own line: the merged dot stays a dot.
+       */
+      icon?: IconRef;
       /**
        * The identity of this condition ("place-photo:warn@2026-12"): the row
        * draws Acknowledge, and once the user acknowledged this exact key the
@@ -346,6 +360,25 @@ export interface SetRow extends Omit<RowCommon, "actions"> {
   actions?: ComponentType<SetItemProps>;
   /** As a status row's `remedy`, per item: drawn while that item needs a look. */
   remedy?: ComponentType<SetItemProps>;
+  /**
+   * Declares that an item of this set in `attention` is a REQUEST: something
+   * waiting for the user's answer (a Touch ID), not a reading that went bad.
+   * The report then draws those items first, above every other row, together
+   * in one attention-washed card — so what blocks an agent is the first thing
+   * read, and several at once read as one group. With more than one waiting
+   * the card is headed by `title(count)` ("3 requests waiting for Touch ID")
+   * and `actions` (a control over all of them: "Deny all"). The set's other
+   * items (an `info` one, an `ok` one) stay where the set sits in the layout.
+   */
+  requests?: SetRequests;
+}
+
+/** How a row set's waiting requests are headed: see {@link SetRow.requests}. */
+export interface SetRequests {
+  /** The card's heading for `count` (> 1) waiting requests. */
+  title: (count: number) => string;
+  /** Controls over every waiting request, at the end of the heading. */
+  actions?: ComponentType;
 }
 
 /** One contribution to `HealthReport.Row`. */

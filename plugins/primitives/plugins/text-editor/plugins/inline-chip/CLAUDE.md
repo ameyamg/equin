@@ -261,6 +261,7 @@ might show one.
     - `active-data/page-chips`
     - `active-data/song`
     - `active-data/task-link`
+    - `auth/privileged-access`
     - `conversations/agent-thread`
     - `conversations/conversation-view/jsonl-viewer/assistant-text`
     - `conversations/conversation-view/push-and-exit`

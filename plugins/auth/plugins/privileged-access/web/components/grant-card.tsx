@@ -17,29 +17,15 @@ import {
   RelativeTime,
   useNow,
 } from "@plugins/primitives/plugins/relative-time/web";
-import { useToast } from "@plugins/shell/plugins/notifications/web";
 import {
-  approveGrant,
-  bootstrapApprover,
   boxWindowPlace,
-  canonicalJson,
   closeGrant,
-  denyGrant,
   grantForStatement,
-  privilegedApprovers,
   privilegedAudit,
   privilegedGrants,
-  windowStatement,
-  type ApproveGrantBody,
   type PrivilegedGrantRow,
 } from "../../core";
-import {
-  createPasskey,
-  hasPlatformAuthenticator,
-  pageSite,
-  signStatement,
-  type NewPasskey,
-} from "../internal/webauthn";
+import { useGrantAnswer } from "../internal/grant-answer";
 
 const STATE_BADGE = {
   requested: { label: "Waiting for you", variant: "attention" },
@@ -96,13 +82,6 @@ function subjectOf(grant: PrivilegedGrantRow): string {
   }
 }
 
-/** The canonical statement approving `grant` now on this page's site. */
-function statementOf(grant: PrivilegedGrantRow): string {
-  return canonicalJson(
-    windowStatement(grantForStatement(grant), new Date(), pageSite()),
-  );
-}
-
 function GrantBody({ grant }: { grant: PrivilegedGrantRow }): ReactElement {
   const badge = STATE_BADGE[grant.state];
   return (
@@ -137,117 +116,32 @@ function GrantBody({ grant }: { grant: PrivilegedGrantRow }): ReactElement {
   );
 }
 
-function useFailureToast(): (title: string, err: unknown) => void {
-  const toast = useToast();
-  return (title, err) =>
-    toast({
-      type: "main-write-approval",
-      category: "confirmations",
-      variant: "error",
-      title,
-      description: err instanceof Error ? err.message : String(err),
-    });
-}
-
-/** What approving calls on the server. */
-interface ApprovePorts {
-  approve(body: ApproveGrantBody): Promise<unknown>;
-  bootstrap(body: NewPasskey & { label: string }): Promise<unknown>;
-}
-
-/**
- * Approve `grant`: sign its statement with a primary passkey (the first
- * Approve makes one), or — for a main window only, with no passkey anywhere
- * and none possible here — the plain click D11 allows.
- */
-async function approveFlow(
-  grant: PrivilegedGrantRow,
-  primaries: readonly string[],
-  ports: ApprovePorts,
-): Promise<void> {
-  const site = pageSite();
-  const statement = statementOf(grant);
-  let credentialIds = primaries;
-  if (credentialIds.length === 0) {
-    const platform = await hasPlatformAuthenticator();
-    // A box or account window always needs a signature (the box verifies
-    // it; live account writes are Touch ID by design).
-    if (!platform && grant.kind === "main.write") {
-      await ports.approve({ statement, proof: { kind: "click" } });
-      return;
-    }
-    // The first Approve makes the passkey (one touch), then signs. Without
-    // Touch ID, whichever passkey the browser offers (the Mac password, a
-    // password manager's).
-    const made = await createPasskey({
-      userName: `equin main (${site.rpId})`,
-      displayName: "equin main approver",
-      ...(platform ? { attachment: "platform" as const } : {}),
-      excludeCredentialIds: [],
-    });
-    await ports.bootstrap({
-      ...made,
-      label: platform ? "This Mac (Touch ID)" : "First passkey",
-    });
-    credentialIds = [made.credentialId];
-  }
-  const proof = await signStatement(statement, credentialIds);
-  await ports.approve({ statement, proof });
-}
-
 function Answer({ grant }: { grant: PrivilegedGrantRow }): ReactElement {
-  const approve = useEndpointMutation(approveGrant, {
-    meta: { suppressError: true },
-  });
-  const deny = useEndpointMutation(denyGrant);
-  const bootstrap = useEndpointMutation(bootstrapApprover, {
-    meta: { suppressError: true },
-  });
-  const approvers = useLive(privilegedApprovers);
-  const failed = useFailureToast();
+  const answer = useGrantAnswer(grant);
   const [note, setNote] = useState("");
-  if (approve.kind === "unavailable" || deny.kind === "unavailable")
-    return (
-      <Text as="p" variant="caption" tone="muted">
-        {approve.kind === "unavailable"
-          ? approve.message
-          : "Not available here."}
-      </Text>
-    );
-  return foldResource(approvers, {
-    loading: () => <Loading variant="block" className="h-8 w-40" />,
-    error: (err) => <Placeholder tone="error">{err.message}</Placeholder>,
-    ready: (rows) => {
-      const primaries = rows
-        .filter((a) => a.role === "primary")
-        .map((a) => a.credentialId);
-      const onApprove = async (): Promise<void> => {
-        try {
-          await approveFlow(grant, primaries, {
-            approve: (body) =>
-              approve.mutateAsync({ params: { grantId: grant.id }, body }),
-            bootstrap: (body) => bootstrap.mutateAsync({ body }),
-          });
-        } catch (err) {
-          failed("Not approved", err);
-        }
-      };
+  switch (answer.kind) {
+    case "unavailable":
+      return (
+        <Text as="p" variant="caption" tone="muted">
+          {answer.message}
+        </Text>
+      );
+    case "loading":
+      return <Loading variant="block" className="h-8 w-40" />;
+    case "error":
+      return <Placeholder tone="error">{answer.message}</Placeholder>;
+    case "ready":
       return (
         <Stack gap="sm">
           <Stack direction="row" gap="sm" align="center">
-            <Button onClick={onApprove} data-testid="main-write-approve">
-              {primaries.length === 0
+            <Button onClick={answer.approve} data-testid="main-write-approve">
+              {answer.firstPasskey
                 ? "Approve (sets up Touch ID)"
                 : "Approve with Touch ID"}
             </Button>
             <Button
               variant="secondary"
-              onClick={() =>
-                deny.mutateAsync({
-                  params: { grantId: grant.id },
-                  body: note.trim() === "" ? {} : { note },
-                })
-              }
+              onClick={() => answer.deny(note)}
               data-testid="main-write-deny"
             >
               Deny
@@ -262,8 +156,7 @@ function Answer({ grant }: { grant: PrivilegedGrantRow }): ReactElement {
           </Stack>
         </Stack>
       );
-    },
-  });
+  }
 }
 
 /** How long an open window has left, in whole minutes (it runs on the wall clock the user was shown). */

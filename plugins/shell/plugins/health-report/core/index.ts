@@ -20,6 +20,7 @@ export type {
   RowLevel,
   SetItem,
   SetItemProps,
+  SetRequests,
   SetRow,
   SetRows,
   StatusRow,

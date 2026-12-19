@@ -75,11 +75,12 @@ Use it only when the change really must land on main — reproduce and test on y
 
 After calling it, END YOUR TURN: you are woken when the user answers. One request per conversation at a time; asking while one waits or is open answers that one. Call ${RELEASE_MAIN_WRITE_TOOL} as soon as you are done. The window also closes when your session ends, when its time runs out, or when the user closes it.`,
   inputSchema: {
+    // No .max here: requestGrant refuses a longer one in words that say how
+    // to shorten it, which a schema error would not.
     reason: z
       .string()
-      .max(GRANT_REASON_MAX)
       .describe(
-        "Why main must change, in one or two sentences the user reads before approving: what you will change and why it cannot be done on your own build.",
+        `What you will change on main, as ONE short line (at most ${GRANT_REASON_MAX} characters) the user reads at a glance before approving, e.g. 'Re-run the failed backup job to confirm the fix'. A headline, not a list of steps: the detail goes in your message.`,
       ),
     minutes: z
       .number()
@@ -165,11 +166,12 @@ After calling it, END YOUR TURN: you are woken when the user answers. One reques
       .describe(
         'The account\'s provider id, as Settings → Accounts lists it: "google" for Gmail.',
       ),
+    // No .max here: requestGrant refuses a longer one in words that say how
+    // to shorten it, which a schema error would not.
     reason: z
       .string()
-      .max(GRANT_REASON_MAX)
       .describe(
-        "What your app will do to the real account and why only the real account shows it, in one or two sentences the user reads before approving (e.g. 'Done all on 3 threads in Inbox, to check the archive reaches Gmail').",
+        `What your app will do to the real account, as ONE short line (at most ${GRANT_REASON_MAX} characters) the user reads at a glance before approving, e.g. 'Archive 3 Inbox threads to check Done all reaches Gmail'. A headline, not a list of steps: the detail goes in your message.`,
       ),
     minutes: z
       .number()

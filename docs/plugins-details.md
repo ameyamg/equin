@@ -21245,7 +21245,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/health-report.HealthReport`
           - `shell/health-report.HealthStatus`
           - `shell/health-report.ownFailure`
-    - **`privileged-access`** — Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse; one grant's card as its own pane (privilegedGrantPane, grant/:grantId), what a pgr-… id opens. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. The health report's privileged windows: one row per grant an agent is waiting on (attention: your Touch ID is asked for, expanding to its GrantCard's Approve / Deny) or holds open (info, with a shield mark on the dot: a box window, a main write window, live account writes, saying until when and why, expanding to its GrantCard's Close now); nothing while none is asked for or open. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
+    - **`privileged-access`** — Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse; one grant's card as its own pane (privilegedGrantPane, grant/:grantId), what a pgr-… id opens. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. The health report's privileged windows: one row per grant an agent is waiting on (attention, a request: drawn first in the report's requests card, its one-line reason and length on the row with Deny / Approve — one Touch ID each — and Deny all once several wait) or holds open (info, with a shield mark on the dot: a box window, a main write window, live account writes, its one-line reason and time left on the row); expanded, who asked, what it grants and where it is recorded, an open one with its time bar and Close now; nothing while none is asked for or open. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
       - Web:
         - Slots:
           - `privileged-access-pane.actions`
@@ -21261,12 +21261,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Core.Root` → `LiveWritesBanner`
           - `HealthReport.Row` "Privileged windows" → `OpenWindowDetail`
           - `Settings.Sidebar` "Privileged access"
-        - Uses: 34 symbols — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
+        - Uses: 41 symbols — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
           - `primitives/pane` ×5
           - `shell/health-report` ×5
           - `primitives/data-view` ×4
+          - `primitives/css/ui-kit` ×3
           - `network/live` ×2
-          - `primitives/css/ui-kit` ×2
           - `primitives/relative-time` ×2
           - `apps/settings/shell.Settings`
           - `fields/date/format.useDateFormatter`
@@ -21274,14 +21274,20 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/endpoints.useEndpointMutation`
           - `network/live/live-state.foldResource`
           - `primitives/css/badge.Badge`
+          - `primitives/css/fill.Fill`
+          - `primitives/css/line.Line`
+          - `primitives/css/meter.Meter`
           - `primitives/css/pin.Pin`
           - `primitives/css/placeholder.Placeholder`
+          - `primitives/css/rigid.rigidClass`
           - `primitives/css/spacing.Stack`
           - `primitives/css/switch.Switch`
           - `primitives/css/text.Text`
           - `primitives/css/viewport-overlay.ViewportOverlay`
           - `primitives/loading.Loading`
+          - `primitives/text-editor/inline-chip.renderInlineChip`
           - `shell/notifications.useToast`
+          - `ui/icons.Icon`
         - Exports (values):
           - `GrantCard`
           - `privilegedGrantPane`
@@ -21470,6 +21476,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GATE_ROW_ID`
           - `gateFields`
           - `GRANT_CLOSE_REASONS`
+          - `GRANT_DENY_NOTE_MAX`
           - `GRANT_KINDS`
           - `GRANT_REASON_MAX`
           - `GRANT_STATES`
@@ -21513,6 +21520,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --muted-foreground`
           - `ui/tokens/color-palette --warning`
           - `ui/tokens/density --space-md`
+          - `ui/tokens/density --space-sm`
           - `ui/tokens/font-family --font-mono`
           - `ui/tokens/shape --spacing`
         - Imported by:
@@ -63133,7 +63141,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 225 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+            - Imported by: 226 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
               - `apps` ×74
               - `primitives` ×37
               - `conversations` ×29
@@ -63148,10 +63156,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `plugin-meta` ×3
               - `review` ×3
               - `apps-core` ×2
+              - `auth` ×2
               - `hints` ×2
               - `search` ×2
               - `active-data/go`
-              - `auth`
               - `companions/panel`
               - `fields/string-list/config`
               - `music/background`
@@ -63377,7 +63385,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `LineProps`
             - Exports (values): `Line`
           - Cross-plugin:
-            - Imported by: 166 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
+            - Imported by: 167 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
               - `apps` ×59
               - `primitives` ×25
               - `conversations` ×21
@@ -63394,6 +63402,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields` ×2
               - `infra` ×2
               - `reorder` ×2
+              - `auth/privileged-access`
               - `hints/ask`
               - `integrations/youtube`
               - `map`
@@ -63490,6 +63499,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/selector`
               - `apps/jukebox/explore`
               - `apps/sonata/playback-history`
+              - `auth/privileged-access`
               - `conversations/runtime-sdk`
               - `debug/billing`
               - `debug/logs`
@@ -63701,7 +63711,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Rigid`
               - `rigidClass`
           - Cross-plugin:
-            - Imported by: 174 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
+            - Imported by: 175 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
               - `apps` ×53
               - `conversations` ×31
               - `primitives` ×23
@@ -63713,12 +63723,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `review` ×4
               - `build` ×3
               - `config_v2` ×3
+              - `auth` ×2
               - `backup` ×2
               - `infra` ×2
               - `shell` ×2
               - `active-data/show-me`
               - `apps-core/phone-actions`
-              - `auth`
               - `companions/panel`
               - `fields/media`
               - `hints/ask`
@@ -64234,7 +64244,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/surface-parts` ×41
               - `ui/tokens/density` ×10
               - `ui/tokens/color-palette` ×6
-            - Imported by: 42 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+            - Imported by: 43 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
               - `apps` ×14
               - `debug` ×11
               - `primitives` ×5
@@ -64243,6 +64253,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `auth`
               - `backup`
               - `infra/background/catalog`
+              - `shell/health-report`
               - `ui/theme-engine/theme-customizer`
           - Exemptions:
             - Exempted by:
@@ -72379,6 +72390,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `active-data/page-chips`
               - `active-data/song`
               - `active-data/task-link`
+              - `auth/privileged-access`
               - `conversations/agent-thread`
               - `conversations/conversation-view/jsonl-viewer/assistant-text`
               - `conversations/conversation-view/push-and-exit`
@@ -75781,7 +75793,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `HealthReport.Row` ×26
           - `HealthReport.Cause` ← `infra.health.internet`
         - Contributes: `ActionBar.Lead` → `HealthReportButton`
-        - Uses: 43 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+        - Uses: 44 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `primitives/slot-render` ×7
           - `primitives/collapsible` ×4
           - `network/live/live-state` ×3
@@ -75800,6 +75812,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/rigid.rigidClass`
           - `primitives/css/row.Row`
           - `primitives/css/spacing.Stack`
+          - `primitives/css/surface-parts.Part`
           - `primitives/css/text.Text`
           - `primitives/loading.Loading`
           - `primitives/overlay/popover.InlinePopover`
@@ -75823,6 +75836,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `OwnFailure`
           - `SetItem`
           - `SetItemProps`
+          - `SetRequests`
           - `SetRow`
           - `SetRows`
           - `StatusRow`
@@ -75830,6 +75844,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `behindMainSummary`
           - `HealthLineView`
           - `HealthReport`
+          - `HealthRequestsView`
           - `HealthStepButton`
           - `ownFailure`
       - Server:
@@ -75885,6 +75900,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `RowLevel`
           - `SetItem`
           - `SetItemProps`
+          - `SetRequests`
           - `SetRow`
           - `SetRows`
           - `StatusRow`

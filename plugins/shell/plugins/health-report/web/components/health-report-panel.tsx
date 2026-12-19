@@ -11,6 +11,7 @@ import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
+import { PluginErrorBoundary } from "@plugins/primitives/plugins/error-boundary/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { ControlSizeProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import type { SealContributions } from "@plugins/framework/plugins/web-sdk/core";
@@ -36,6 +37,7 @@ import {
 import { HealthDot } from "./health-dot";
 import {
   CauseLineView,
+  HealthRequestsView,
   InfoRowView,
   MoreRowsView,
   StatusRowView,
@@ -301,6 +303,72 @@ function explainedLines(
   return byCause;
 }
 
+type SealedSetRow = Extract<SealedRow, { kind: "set" }>;
+
+/** One row set's waiting requests: the set, and its lines that wait. */
+interface RequestGroup {
+  row: SealedSetRow;
+  lines: ReportLine[];
+}
+
+/**
+ * The waiting requests among `lines` (`SetRow.requests`: an item in
+ * `attention` of a set that declares them), grouped by set in layout order —
+ * and the ids of those lines, which the report draws first, out of their
+ * place. Reads only the set's declaration and the item's state, never an id.
+ */
+function requestGroups(
+  lines: readonly ReportLine[],
+  statusOf: (line: ReportLine) => ReportedStatus,
+): { groups: RequestGroup[]; ids: Set<string> } {
+  const groups = new Map<string, RequestGroup>();
+  const ids = new Set<string>();
+  for (const line of statusLinesIn(lines)) {
+    if (line.kind !== "status" || line.line.kind !== "set-item") continue;
+    const { row } = line.line;
+    if (row.requests === undefined) continue;
+    if (statusOf(line)?.state !== "attention") continue;
+    const group = groups.get(row.id) ?? { row, lines: [] };
+    group.lines.push(line);
+    groups.set(row.id, group);
+    ids.add(line.id);
+  }
+  return { groups: [...groups.values()], ids };
+}
+
+/** One set's waiting requests, in their card: headed once several wait. */
+function RequestsCard({
+  group,
+  statuses,
+}: {
+  group: RequestGroup;
+  statuses: Readonly<Record<string, ReportedStatus>>;
+}) {
+  const { row, lines } = group;
+  const requests = row.requests;
+  const Actions = requests?.actions;
+  const several = lines.length > 1;
+  return (
+    <HealthRequestsView
+      title={several ? requests?.title(lines.length) : undefined}
+      actions={
+        several && Actions ? (
+          <PluginErrorBoundary
+            slot={HealthReport.Row.id}
+            label={row._pluginId ?? row.id}
+          >
+            <Actions />
+          </PluginErrorBoundary>
+        ) : undefined
+      }
+    >
+      {lines.map((line) => (
+        <ContributedRow key={line.id} line={line} statuses={statuses} />
+      ))}
+    </HealthRequestsView>
+  );
+}
+
 /** The report once its rows' layout is known — see {@link HealthReportPanel}. */
 function HealthReportPanelReady({
   layout,
@@ -326,7 +394,13 @@ function HealthReportPanelReady({
     statuses[id] = viewOf(status, explanationOf(status, timelines));
   const statusOf = (line: ReportLine) =>
     line.kind === "status" ? statuses[line.id] : undefined;
-  const lines = withoutExplained(placed, explainedIds);
+  const unexplained = withoutExplained(placed, explainedIds);
+  // Waiting requests are drawn first, in their set's card, out of their place.
+  const requests = requestGroups(
+    unexplained.map((p) => p.row),
+    statusOf,
+  );
+  const lines = withoutExplained(unexplained, requests.ids);
   const { shown, tucked } = placeRows(lines, statusOf);
   const active = mergeDot(
     statusLinesIn(placed.map((p) => p.row)).map((l) => state.statuses[l.id]),
@@ -335,8 +409,16 @@ function HealthReportPanelReady({
 
   return (
     <>
-      {active.length + shown.length + tucked.length > 0 ? (
+      {requests.groups.length + active.length + shown.length + tucked.length >
+      0 ? (
         <Stack gap="2xs">
+          {requests.groups.map((group) => (
+            <RequestsCard
+              key={`requests:${group.row.id}`}
+              group={group}
+              statuses={statuses}
+            />
+          ))}
           {active.map((cause) => {
             const under = byCause.get(cause.id) ?? [];
             return (

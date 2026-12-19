@@ -159,11 +159,12 @@ After calling it, END YOUR TURN: you are woken when the user answers. One box wi
       .describe(
         "2 = the site's run user (DB writes, restarts; needs site); 3 = root.",
       ),
+    // No .max here: requestGrant refuses a longer one in words that say how
+    // to shorten it, which a schema error would not.
     reason: z
       .string()
-      .max(GRANT_REASON_MAX)
       .describe(
-        "What you will change on the box and why, in one or two sentences the user reads before approving.",
+        `What you will change on the box, as ONE short line (at most ${GRANT_REASON_MAX} characters) the user reads at a glance before approving, e.g. 'Install pending updates, switch SSH to key-only'. A headline, not a list of steps: the detail goes in your message.`,
       ),
     minutes: z
       .number()

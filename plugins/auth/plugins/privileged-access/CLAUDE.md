@@ -24,6 +24,30 @@ attached the gate refuses (fails closed). `decideMainWrite`
 - `unknown` callers (an `Origin` without `Sec-Fetch-Site`) are treated as
   tools: refused under enforce. None seen in phase 1's four days.
 
+## The reason is one line
+
+Every request tool takes a `reason` of at most `GRANT_REASON_MAX` (80)
+characters; `requestGrant` refuses a longer one, saying how to shorten it. It
+is what the user reads at a glance before a Touch ID — the health report's row
+and the request's card — and what the approval signs, so it is a headline of
+what will change; the steps and the detail go in the asking conversation,
+which the row links to. There is no second, longer field: the line read is
+the whole thing signed. A grant asked before the cap is cut on the row and
+said whole in its detail.
+
+## In the health report
+
+`web/components/open-windows-row.tsx`: a waiting grant is a request (the
+set's `requests`), so the report draws it first, in its requests card, with
+Deny / Approve on the row (`useGrantAnswer`, the ceremony the card shares) and
+Deny all once several wait — never an Approve all: each approval is its own
+Touch ID. An open grant stays in the list with its time left. Unfolded: who
+asked, what it grants, where it is recorded; an open one its time bar and
+Close now. A Deny from the row sends no note, and a main window's write list
+is not on the row: both stay on the request's card (`GrantCard`, in the
+transcript and Settings → Privileged access). Exhibit:
+`privileged-access/health-rows` (grants live on main only).
+
 ## Windows
 
 - `request_main_write({ reason, minutes? })` (MCP, any agent): one grant per
@@ -206,7 +230,7 @@ handler).
 
 ## Plugin reference
 
-- Description: Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse; one grant's card as its own pane (privilegedGrantPane, grant/:grantId), what a pgr-… id opens. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. The health report's privileged windows: one row per grant an agent is waiting on (attention: your Touch ID is asked for, expanding to its GrantCard's Approve / Deny) or holds open (info, with a shield mark on the dot: a box window, a main write window, live account writes, saying until when and why, expanding to its GrantCard's Close now); nothing while none is asked for or open. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
+- Description: Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse; one grant's card as its own pane (privilegedGrantPane, grant/:grantId), what a pgr-… id opens. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. The health report's privileged windows: one row per grant an agent is waiting on (attention, a request: drawn first in the report's requests card, its one-line reason and length on the row with Deny / Approve — one Touch ID each — and Deny all once several wait) or holds open (info, with a shield mark on the dot: a box window, a main write window, live account writes, its one-line reason and time left on the row); expanded, who asked, what it grants and where it is recorded, an open one with its time bar and Close now; nothing while none is asked for or open. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
 - Web:
   - Slots:
     - `privileged-access-pane.actions`
@@ -222,12 +246,12 @@ handler).
     - `Core.Root` → `LiveWritesBanner`
     - `HealthReport.Row` "Privileged windows" → `OpenWindowDetail`
     - `Settings.Sidebar` "Privileged access"
-  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 41 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×5
     - `shell/health-report` ×5
     - `primitives/data-view` ×4
+    - `primitives/css/ui-kit` ×3
     - `network/live` ×2
-    - `primitives/css/ui-kit` ×2
     - `primitives/relative-time` ×2
     - `apps/settings/shell.Settings`
     - `fields/date/format.useDateFormatter`
@@ -235,14 +259,20 @@ handler).
     - `infra/endpoints.useEndpointMutation`
     - `network/live/live-state.foldResource`
     - `primitives/css/badge.Badge`
+    - `primitives/css/fill.Fill`
+    - `primitives/css/line.Line`
+    - `primitives/css/meter.Meter`
     - `primitives/css/pin.Pin`
     - `primitives/css/placeholder.Placeholder`
+    - `primitives/css/rigid.rigidClass`
     - `primitives/css/spacing.Stack`
     - `primitives/css/switch.Switch`
     - `primitives/css/text.Text`
     - `primitives/css/viewport-overlay.ViewportOverlay`
     - `primitives/loading.Loading`
+    - `primitives/text-editor/inline-chip.renderInlineChip`
     - `shell/notifications.useToast`
+    - `ui/icons.Icon`
   - Exports (values):
     - `GrantCard`
     - `privilegedGrantPane`
@@ -431,6 +461,7 @@ handler).
     - `GATE_ROW_ID`
     - `gateFields`
     - `GRANT_CLOSE_REASONS`
+    - `GRANT_DENY_NOTE_MAX`
     - `GRANT_KINDS`
     - `GRANT_REASON_MAX`
     - `GRANT_STATES`
@@ -474,6 +505,7 @@ handler).
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --warning`
     - `ui/tokens/density --space-md`
+    - `ui/tokens/density --space-sm`
     - `ui/tokens/font-family --font-mono`
     - `ui/tokens/shape --spacing`
   - Imported by:

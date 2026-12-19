@@ -1,4 +1,5 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
+import { useEndpointMutation } from "@plugins/infra/plugins/endpoints/web";
 import { useLive } from "@plugins/network/plugins/live/web";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
 import {
@@ -8,27 +9,60 @@ import {
   type SetRows,
 } from "@plugins/shell/plugins/health-report/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
+import { Icon } from "@plugins/ui/plugins/icons/web";
+import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
+import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
+import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
+import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
+import { Meter } from "@plugins/primitives/plugins/css/plugins/meter/web";
+import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { Placeholder } from "@plugins/primitives/plugins/css/plugins/placeholder/web";
+import { Loading } from "@plugins/primitives/plugins/loading/web";
+import { useNow } from "@plugins/primitives/plugins/relative-time/web";
+import { renderInlineChip } from "@plugins/primitives/plugins/text-editor/plugins/inline-chip/web";
 import {
+  boxWindowPlace,
+  closeGrant,
+  denyGrant,
+  GRANT_REASON_MAX,
   grantTitle,
   privilegedGrants,
   type PrivilegedGrantRow,
 } from "../../core";
-import { GrantCard } from "./grant-card";
+import { useGrantAnswer } from "../internal/grant-answer";
 
-/** The row's title: what the window unlocks, in words the report reads. */
-function windowTitle(grant: PrivilegedGrantRow): string {
+const shieldIcon = symbol("shield");
+const fingerprintIcon = symbol("fingerprint");
+
+/** The row's title: what the window unlocks, in the fewest words. */
+export function windowTitle(grant: PrivilegedGrantRow): string {
   switch (grant.kind) {
     case "main.write":
-      return "Main write window";
+      return "Write to main";
     case "box.window":
-      return `Box window · ${grantTitle(grant)}`;
+      return grant.boxTier === 3
+        ? `Root on ${boxWindowPlace(grant)}`
+        : `Site user on ${boxWindowPlace(grant)}`;
     case "account.write":
       return grantTitle(grant);
   }
 }
 
+/**
+ * The reason as the row's one line. A request is refused past
+ * `GRANT_REASON_MAX`, so only a grant asked before that cap is cut here (its
+ * whole reason is then the first thing its detail says).
+ */
+function reasonLine(reason: string): string {
+  return reason.length > GRANT_REASON_MAX
+    ? `${reason.slice(0, GRANT_REASON_MAX - 1).trimEnd()}…`
+    : reason;
+}
+
 /** What the row says about one grant it lists (asking, or open). */
-function windowStatus(
+export function windowStatus(
   grant: PrivilegedGrantRow,
   time: (d: Date) => string,
 ): HealthStatus {
@@ -37,8 +71,10 @@ function windowStatus(
     // denied (not acknowledgeable — the request is the thing to answer).
     return {
       state: "attention",
-      title: `${windowTitle(grant)} · waiting for your Touch ID`,
-      summary: grant.reason,
+      // Also the report's verdict while this is the one thing waiting.
+      title: `${windowTitle(grant)} · waiting for you`,
+      summary: `${grant.minutes} min · ${reasonLine(grant.reason)}`,
+      icon: fingerprintIcon,
       causedBy: ownFailure,
     };
   const until =
@@ -47,12 +83,13 @@ function windowStatus(
       : `Open until ${time(new Date(grant.expiresAt))}`;
   return {
     state: "info",
-    summary: `${until} · ${grant.reason}`,
+    summary: reasonLine(grant.reason),
+    icon: shieldIcon,
     // Marked on the dot: an agent holds a privileged window right now.
     marks: [
       {
         id: `privileged-window:${grant.id}`,
-        icon: symbol("shield"),
+        icon: shieldIcon,
         label: `${windowTitle(grant)} · ${until}`,
       },
     ],
@@ -61,10 +98,12 @@ function windowStatus(
 
 /**
  * The health report's privileged windows: one row per grant an agent is
- * waiting on (`attention` — your Touch ID is asked for) or holds open (`info`,
- * with a shield mark on the dot while it lasts). Expanded, each is its
- * GrantCard (Approve / Deny, or the writes so far and Close now). Grants live
- * on main, so a worktree's set is empty and draws nothing.
+ * waiting on (`attention` — a request, so the report draws it first, in its
+ * requests card, with Deny / Approve on the row) or holds open (`info`, with a
+ * shield mark on the dot and its time left on the row). Expanded, each says
+ * who asked, what it grants and where it is recorded (an open one: its time
+ * bar and Close now). Grants live on main, so a worktree's set is empty and
+ * draws nothing.
  */
 export function useOpenWindowRows(): SetRows {
   const read = useLive(privilegedGrants, {
@@ -88,7 +127,296 @@ export function useOpenWindowRows(): SetRows {
   }
 }
 
-/** Expanded: the grant's card (Approve / Deny, or its writes so far and Close now). */
+/** The requests card's heading once several wait. */
+export function requestsTitle(count: number): string {
+  return `${count} requests waiting for Touch ID`;
+}
+
+/** Whole minutes an open window has left on the wall clock (0 once its time is up). */
+function useMinutesLeft(until: Date | null): number | null {
+  const now = useNow(30_000);
+  if (until === null) return null;
+  return Math.max(0, Math.ceil((new Date(until).getTime() - now) / 60_000));
+}
+
+/** A request's answer on its own line: Deny, and Approve (one Touch ID each). */
+export function RequestButtons({
+  approveLabel,
+  onApprove,
+  onDeny,
+}: {
+  approveLabel: string;
+  onApprove: () => Promise<void>;
+  onDeny: () => Promise<void>;
+}): ReactElement {
+  return (
+    <>
+      <Button variant="ghost" onClick={onDeny} data-testid="main-write-deny">
+        Deny
+      </Button>
+      <Button
+        onClick={onApprove}
+        tooltip={approveLabel}
+        data-testid="main-write-approve"
+      >
+        <Icon icon={fingerprintIcon} />
+        Approve
+      </Button>
+    </>
+  );
+}
+
+function RequestAnswer({ grant }: { grant: PrivilegedGrantRow }): ReactNode {
+  const answer = useGrantAnswer(grant);
+  switch (answer.kind) {
+    case "unavailable":
+      // The detail says why; the line draws no control that cannot work.
+      return null;
+    case "loading":
+      return <Loading variant="block" className="h-6 w-24" />;
+    case "error":
+      return <Badge variant="failed">{answer.message}</Badge>;
+    case "ready":
+      return (
+        <RequestButtons
+          approveLabel={
+            answer.firstPasskey
+              ? "Approve (sets up Touch ID)"
+              : "Approve with Touch ID"
+          }
+          onApprove={answer.approve}
+          onDeny={() => answer.deny()}
+        />
+      );
+  }
+}
+
+/** How long an open window has left, as the row's trailing pill. */
+export function TimeLeftBadge({ until }: { until: Date | null }): ReactNode {
+  const minutes = useMinutesLeft(until);
+  if (minutes === null) return <Badge variant="success">Open</Badge>;
+  return (
+    <Badge variant="success">
+      {minutes > 0 ? `${minutes} min left` : "Closing"}
+    </Badge>
+  );
+}
+
+/** One grant of the set, read live by its row's key. */
+function useWindowGrant(rowKey: string) {
+  return useLive(privilegedGrants, { id: rowKey });
+}
+
+/** The row's trailing controls: a request's Deny / Approve, an open window's time left. */
+export function OpenWindowActions({ rowKey }: SetItemProps): ReactNode {
+  const read = useWindowGrant(rowKey);
+  // Loading: the line already shows; a failed read is said by the detail.
+  if (read.status === "loading" || read.status === "error") return null;
+  if (!read.found) return null;
+  const grant = read.row;
+  if (grant.state === "requested") return <RequestAnswer grant={grant} />;
+  if (grant.state === "open") return <TimeLeftBadge until={grant.expiresAt} />;
+  return null;
+}
+
+/** What the window lets the agent do, as the detail's Grants line. */
+function grantsLine(grant: PrivilegedGrantRow): string {
+  switch (grant.kind) {
+    case "main.write":
+      return "Writes to main";
+    case "box.window":
+      return grant.boxTier === 3
+        ? `Commands as root on ${boxWindowPlace(grant)} · Tier 3`
+        : `Commands as the run user of ${boxWindowPlace(grant)} · Tier 2`;
+    case "account.write":
+      return `Every write its copy (${grant.checkout ?? "?"}) makes to your real ${grant.providerId ?? "?"} account`;
+  }
+}
+
+/** Where what happens under the window is kept, as the detail's Recorded line. */
+function recordedLine(grant: PrivilegedGrantRow): string {
+  switch (grant.kind) {
+    case "main.write":
+      return grant.state === "open"
+        ? `${grant.writes} write${grant.writes === 1 ? "" : "s"} so far, each in the audit`
+        : "Every write, in the audit";
+    case "box.window":
+      return "Every command, in the box's journal";
+    case "account.write":
+      return grant.state === "open"
+        ? `${grant.writes} write${grant.writes === 1 ? "" : "s"} so far, each in the audit`
+        : "Every write, in the audit";
+  }
+}
+
+/** One labelled line of the detail. */
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Line className="gap-md">
+      <Text variant="caption" tone="muted" className={cn("w-16", rigidClass())}>
+        {label}
+      </Text>
+      <Fill>
+        <Text variant="caption">{children}</Text>
+      </Fill>
+    </Line>
+  );
+}
+
+/** An open window's time as a bar draining from when it opened to when it closes. */
+function TimeBar({ from, until }: { from: Date; until: Date }) {
+  const now = useNow(30_000);
+  const fmt = useDateFormatter();
+  const start = new Date(from).getTime();
+  const end = new Date(until).getTime();
+  const left = end > start ? (end - now) / (end - start) : 0;
+  const minutes = Math.max(0, Math.ceil((end - now) / 60_000));
+  return (
+    <Line className="gap-sm">
+      <Text variant="caption" tone="muted">
+        {fmt.time(new Date(from))}
+      </Text>
+      <Fill>
+        <Meter
+          value={left}
+          tone="success"
+          size="thin"
+          label="Time left"
+          valueText={`${minutes} min left`}
+        />
+      </Fill>
+      <Text variant="caption" tone="muted">
+        {fmt.time(new Date(until))}
+      </Text>
+    </Line>
+  );
+}
+
+/**
+ * A grant's detail as the row unfolds it, given its data: the whole reason
+ * when the line had to cut it, an open window's time bar, who asked, what it
+ * grants, for how long and where it is recorded — then Close now (`onClose`,
+ * an open window on a host that can close it).
+ */
+export function WindowDetailView({
+  grant,
+  unavailable,
+  onClose,
+}: {
+  grant: PrivilegedGrantRow;
+  /** Why this host cannot answer the request, when it cannot. */
+  unavailable?: string;
+  onClose?: () => Promise<unknown>;
+}): ReactElement {
+  const open = grant.state === "open";
+  return (
+    <Stack gap="sm" data-testid="main-write-grant" data-state={grant.state}>
+      {grant.reason.length > GRANT_REASON_MAX && (
+        <Text as="p" variant="caption">
+          {grant.reason}
+        </Text>
+      )}
+      {open && grant.decidedAt !== null && grant.expiresAt !== null && (
+        <TimeBar from={grant.decidedAt} until={grant.expiresAt} />
+      )}
+      <Stack gap="2xs">
+        <Fact label="Asked by">
+          {renderInlineChip(grant.conversationId) ?? grant.conversationId}
+        </Fact>
+        <Fact label="Grants">{grantsLine(grant)}</Fact>
+        {!open && (
+          <Fact label="For">
+            Up to {grant.minutes} min, then it closes itself
+          </Fact>
+        )}
+        <Fact label="Recorded">{recordedLine(grant)}</Fact>
+        {grant.approval === "click" && (
+          <Fact label="Approved">By a click (no passkey yet)</Fact>
+        )}
+        {unavailable !== undefined && <Fact label="Answer">{unavailable}</Fact>}
+      </Stack>
+      {open && onClose !== undefined && (
+        <Stack direction="row" gap="sm" justify="end">
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            data-testid="main-write-close"
+          >
+            Close now
+          </Button>
+        </Stack>
+      )}
+    </Stack>
+  );
+}
+
+function RequestedDetail({ grant }: { grant: PrivilegedGrantRow }) {
+  const answer = useGrantAnswer(grant);
+  return (
+    <WindowDetailView
+      grant={grant}
+      unavailable={answer.kind === "unavailable" ? answer.message : undefined}
+    />
+  );
+}
+
+function OpenDetail({ grant }: { grant: PrivilegedGrantRow }) {
+  const close = useEndpointMutation(closeGrant);
+  return (
+    <WindowDetailView
+      grant={grant}
+      onClose={
+        close.kind === "available"
+          ? () => close.mutateAsync({ params: { grantId: grant.id } })
+          : undefined
+      }
+    />
+  );
+}
+
+/** Expanded: who asked, what it grants, where it is recorded — and Close now on an open one. */
 export function OpenWindowDetail({ rowKey }: SetItemProps): ReactElement {
-  return <GrantCard grantId={rowKey} />;
+  const read = useWindowGrant(rowKey);
+  if (read.status === "loading")
+    return <Loading variant="block" className="h-16 w-full" />;
+  if (read.status === "error")
+    return <Placeholder tone="error">{read.error.message}</Placeholder>;
+  if (!read.found)
+    return (
+      <Placeholder>
+        Request {rowKey} is not on this instance (requests live on main).
+      </Placeholder>
+    );
+  return read.row.state === "open" ? (
+    <OpenDetail grant={read.row} />
+  ) : (
+    <RequestedDetail grant={read.row} />
+  );
+}
+
+/** Over every waiting request at once: tell each agent no. Approving stays one Touch ID per request. */
+export function DenyAllRequests(): ReactNode {
+  const read = useLive(privilegedGrants, {
+    where: { state: { in: ["requested"] } },
+  });
+  const deny = useEndpointMutation(denyGrant);
+  // Nothing to deny until the requests are read; a failed read offers no
+  // control over a list it does not know.
+  if (read.status === "loading" || read.status === "error") return null;
+  if (deny.kind !== "available") return null;
+  const waiting = read.data;
+  return (
+    <Button
+      variant="ghost"
+      onClick={async () => {
+        await Promise.all(
+          waiting.map((grant) =>
+            deny.mutateAsync({ params: { grantId: grant.id }, body: {} }),
+          ),
+        );
+      }}
+    >
+      Deny all
+    </Button>
+  );
 }

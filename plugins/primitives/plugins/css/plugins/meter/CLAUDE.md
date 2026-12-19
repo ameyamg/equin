@@ -91,6 +91,7 @@ sidebar's icon rail. 1em square by default; size it as a glyph
     - `apps/flashcards/selector`
     - `apps/jukebox/explore`
     - `apps/sonata/playback-history`
+    - `auth/privileged-access`
     - `conversations/runtime-sdk`
     - `debug/billing`
     - `debug/logs`

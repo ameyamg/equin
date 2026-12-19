@@ -25,7 +25,11 @@ import {
   ControlSizeProvider,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
-import { StatusDot } from "@plugins/primitives/plugins/css/plugins/status-dot/web";
+import {
+  STATUS_TONE_TEXT,
+  StatusDot,
+} from "@plugins/primitives/plugins/css/plugins/status-dot/web";
+import { Part } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import {
   isPulsing,
@@ -36,7 +40,7 @@ import {
 } from "../../core";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
 import { HealthReport } from "../slots";
-import { SUMMARY_CLASS } from "../internal/tone";
+import { dotTone, SUMMARY_CLASS } from "../internal/tone";
 import { HealthDot } from "./health-dot";
 import { HealthStepButton } from "./health-step";
 import { useAcknowledgeActions } from "../internal/acknowledgements";
@@ -386,15 +390,28 @@ export function HealthLineView({
   const level = levelOf(status);
   // The dot at the header's size, so it reads at a glance beside the title.
   // A check that does not apply here is hollow: no status, nothing live.
-  const leading = (
-    <ControlSizeProvider size="lg">
-      {level === "not-applicable" || level === "absent" ? (
-        <StatusDot tone="faint" hollow />
-      ) : (
-        <HealthDot level={level} pulsing={isPulsing(status)} />
-      )}
-    </ControlSizeProvider>
-  );
+  // A state that names its own glyph (a window held, a request waiting) is
+  // drawn as that glyph in the level's tone, in the dot's place.
+  const icon =
+    status !== undefined && "icon" in status ? status.icon : undefined;
+  const leading =
+    icon !== undefined && level !== "not-applicable" && level !== "absent" ? (
+      <Icon
+        icon={icon}
+        className={cn(
+          "size-4",
+          STATUS_TONE_TEXT[dotTone(level, isPulsing(status))],
+        )}
+      />
+    ) : (
+      <ControlSizeProvider size="lg">
+        {level === "not-applicable" || level === "absent" ? (
+          <StatusDot tone="faint" hollow />
+        ) : (
+          <HealthDot level={level} pulsing={isPulsing(status)} />
+        )}
+      </ControlSizeProvider>
+    );
   const text = (
     <RowText
       leading={leading}
@@ -421,6 +438,41 @@ export function HealthLineView({
         </Stack>
       </CollapsibleContent>
     </Collapsible>
+  );
+}
+
+/**
+ * A row set's waiting requests (`SetRow.requests`), as the report draws them
+ * first: one attention-washed card holding each request's line (`children`,
+ * already rendered), headed — when more than one waits — by `title` and the
+ * set's `actions` over all of them. Exported so an exhibit of a contributor's
+ * requests is the card itself.
+ */
+export function HealthRequestsView({
+  title,
+  actions,
+  children,
+}: {
+  /** The heading; unset for a single request, which needs none. */
+  title?: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const body = <Stack gap="2xs">{children}</Stack>;
+  return title === undefined ? (
+    <Part.Card wash="attention" inset="compact" layout="fill">
+      {body}
+    </Part.Card>
+  ) : (
+    <Part.Card
+      wash="attention"
+      inset="compact"
+      layout="fill"
+      title={title}
+      actions={actions}
+    >
+      {body}
+    </Part.Card>
   );
 }
 

@@ -46,8 +46,15 @@ export const APPROVERS_MAX = 20;
  * it learns the change at its next deploy (converge rewrites its approvers).
  */
 export const APPROVERS_CHANGE_TTL_MS = 60 * 60_000;
-/** The longest reason an agent may give (it is shown, and signed). */
-export const GRANT_REASON_MAX = 2000;
+/**
+ * The longest reason an agent may give: ONE short line. It is what the user
+ * reads before a Touch ID (the health report's row, the request's card) and
+ * what the approval signs, so it must read at a glance — the steps and the
+ * detail belong in the conversation that asks. A longer one is refused.
+ */
+export const GRANT_REASON_MAX = 80;
+/** The longest note the user may send the agent with a Deny. */
+export const GRANT_DENY_NOTE_MAX = 2000;
 
 /**
  * What a grant unlocks:
@@ -440,7 +447,7 @@ export const approveGrant = defineEndpoint({
 /** Deny a requested grant (with an optional note the agent reads). */
 export const denyGrant = defineEndpoint({
   route: "POST /api/privileged-access/grants/:grantId/deny",
-  body: z.object({ note: z.string().max(GRANT_REASON_MAX).optional() }),
+  body: z.object({ note: z.string().max(GRANT_DENY_NOTE_MAX).optional() }),
   needsMachine: { feature: "Answering an agent's request for access to main" },
 });
 

@@ -20,6 +20,7 @@ import {
 } from "@plugins/tasks/plugins/task-ids/core";
 import {
   canonicalJson,
+  GRANT_REASON_MAX,
   grantForStatement,
   grantTitle,
   statementTime,
@@ -250,6 +251,26 @@ describe("main write gate: a window", () => {
       });
       expect((await decideMainWrite(tx, late, () => {})).kind).toBe("refuse");
       expect((await readGrant(tx, g.id))?.closeReason).toBe("expired");
+    });
+  });
+
+  test("a reason longer than one line is refused, saying how long it may be", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const ask = (reason: string) =>
+        requestGrant(tx, {
+          conversationId: conversationIdKind.parse("conv-1796000000-aaaaaa"),
+          taskId: taskIdKind.parse("task-1796000000-bbbbbb"),
+          ask: { kind: "main.write" },
+          reason,
+          minutes: 30,
+          now: NOW,
+        });
+      const long = await ask("x".repeat(GRANT_REASON_MAX + 1));
+      expect(long.kind).toBe("refused");
+      expect(long.kind === "refused" && long.message).toContain(
+        `at most ${GRANT_REASON_MAX}`,
+      );
+      expect((await ask("x".repeat(GRANT_REASON_MAX))).kind).toBe("requested");
     });
   });
 
