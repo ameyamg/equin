@@ -32,6 +32,7 @@ export async function beginVideoSearch(
       search: query.search.trim(),
       artist: query.artist.trim(),
       title: query.title.trim(),
+      lengthSec: query.lengthSec,
       status: "searching",
       matches: null,
       error: null,

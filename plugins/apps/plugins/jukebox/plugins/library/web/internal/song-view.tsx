@@ -22,6 +22,7 @@ import {
   jukeboxLibraryShape,
   jukeboxSongs,
   SAVED_VIEWS,
+  songLengthClock,
   type JukeboxArtist,
   type JukeboxSong,
   type LibraryShape,
@@ -284,6 +285,15 @@ function useSongFieldOverrides() {
             song.playCount === null || song.playCount === 0 ? null : (
               <Text tone="muted">
                 {song.playCount === 1 ? "1 play" : `${song.playCount} plays`}
+              </Text>
+            ),
+        },
+        // A song's length as a clock (3:07), as YouTube and players write it.
+        length: {
+          cell: (song) =>
+            song.length === null ? null : (
+              <Text tone="muted" className="tabular-nums">
+                {songLengthClock(song.length)}
               </Text>
             ),
         },

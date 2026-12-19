@@ -17,13 +17,17 @@ findVideo(brokenSongs, { onReviewed }); // reviewed one by one: "2 of 5", Skip, 
   starts `jukebox.video-search`, a supervised job: yt-dlp's flat search for the
   typed words (`youtubeSearchSource` through song-videos'
   `findSongVideosFrom`), oEmbed drops what will not play in an embed, the rest
-  ranked against the song's artist and title and labelled (`matchLabels`,
-  core: Same title, Artist's channel, Art track, Official audio / video, a
-  version term — Live, Cover, … —; never the length: the ranking's length
-  term compares to the best matches, not the song, whose own length is not
-  known once its video is gone). No API key: no YouTube
-  Data API quota. The answer is the search's row, read live
-  (`jukebox.video-search`, keyed by the words, artist and title).
+  ranked against the song's artist, title and length and labelled
+  (`matchLabels`, core: Same title, Artist's channel, Art track, Official
+  audio / video, a version term — Live, Cover, … —, Longer / Shorter).
+  The length is the song's own (library-core's `length`: its video's, read
+  without playing it and kept once the video is removed), shown under Your
+  bookmark ("length unknown" when it was never read — a video removed before
+  lengths were kept); a match more than 25 % off it is labelled Longer /
+  Shorter. Unknown, the ranking judges lengths against the best matches'
+  and labels none: that comparison is nobody's to see. No API key: no
+  YouTube Data API quota. The answer is the search's row, read live
+  (`jukebox.video-search`, keyed by the words, artist, title and length).
 - **One run per search.** `beginVideoSearch` is one upsert: a search already
   running (younger than `VIDEO_SEARCH_STALE_MS`) or — on opening, not on a
   submitted search — answered less than `VIDEO_SEARCH_FRESH_MS` ago starts

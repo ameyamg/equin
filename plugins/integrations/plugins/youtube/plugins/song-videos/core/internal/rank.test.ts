@@ -348,7 +348,11 @@ describe("duration", () => {
       .flatMap((c) => c.terms)
       .find((t) => t.kind === "duration-outlier");
     expect(term).toEqual(
-      expect.objectContaining({ usualSec: 118, longer: true }),
+      expect.objectContaining({
+        usualSec: 118,
+        reference: "matches",
+        longer: true,
+      }),
     );
   });
 
@@ -394,6 +398,29 @@ describe("duration", () => {
     expect(flagged).not.toContain(118);
     expect(flagged).not.toContain(121);
     expect(flagged).toEqual(expect.arrayContaining([2782, 2880, 3669, 3655]));
+  });
+
+  test("the song's own length, when known, is the reference", () => {
+    // Its removed video was 2:00: the 3:20 take is off, though the matches
+    // alone would make 3:20 the song's length.
+    const ranked = rankCandidates(
+      { artist: "A", title: "Song", durationSec: 120 },
+      [200, 205, 121].map((d) =>
+        candidate({ title: "A - Song", channel: "x", durationSec: d }),
+      ),
+    );
+    expect(ranked[0]?.durationSec).toBe(121);
+    const terms = ranked
+      .flatMap((c) => c.terms)
+      .filter((t) => t.kind === "duration-outlier");
+    expect(terms).toHaveLength(2);
+    expect(terms[0]).toEqual(
+      expect.objectContaining({
+        usualSec: 120,
+        reference: "song",
+        longer: true,
+      }),
+    );
   });
 
   test("the song's length: the best-scored group of two or more", () => {

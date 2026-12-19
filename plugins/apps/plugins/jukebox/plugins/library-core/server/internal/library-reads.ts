@@ -169,6 +169,7 @@ const SONG_COLUMNS = {
   artist: sql`a.name`,
   genre: GENRE,
   videoStatus: sql`v.status`,
+  length: sql`v.length_ms`,
   saves: sql`(SELECT count(*)::int FROM jukebox_songs s2 WHERE s2.youtube_id = s.youtube_id)`,
   playCount: sql`l.plays`,
   skipCount: sql`l.skips`,

@@ -6,6 +6,7 @@ import {
 import { jukeboxSongIdKind, type ImportFile } from "../../core";
 import { _jukeboxSongs } from "./tables";
 import { blankToNull, findOrCreateArtist, linkOf } from "./songs-repo";
+import { jukeboxVideoLinked } from "./tables-video-linked-event";
 
 /** What an import wrote. */
 export interface ImportSongsResult {
@@ -53,6 +54,7 @@ export async function importSongs(
 
   return db.transaction(async (tx) => {
     let added = 0;
+    let linkedVideo = false;
     const artistIds = new Set<string>();
     // Links already songs, and those this file names twice: skipped before
     // their artist is looked up, so a skipped song never creates an artist.
@@ -81,12 +83,19 @@ export async function importSongs(
           addedAt: new Date(song.addedAt),
         })
         .onConflictDoNothing({ target: _jukeboxSongs.url })
-        .returning({ id: _jukeboxSongs.id });
+        .returning({
+          id: _jukeboxSongs.id,
+          youtubeId: _jukeboxSongs.youtubeId,
+        });
       if (inserted) {
         added += 1;
         if (artistId !== null) artistIds.add(artistId);
+        if (inserted.youtubeId !== null) linkedVideo = true;
       }
     }
+    // One emission for the whole file: the length job reads every video
+    // still without a length.
+    if (linkedVideo) await jukeboxVideoLinked.emit({}, { tx });
     return {
       added,
       skipped: file.songs.length - added,

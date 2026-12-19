@@ -31,6 +31,7 @@ import {
 import {
   isDeadVideo,
   jukeboxVideoFacts,
+  songLengthClock,
   type JukeboxSong,
   type VideoFacts,
 } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
@@ -136,6 +137,7 @@ function SongInfo({
           )}
         </Fact>
         <Saved song={song} />
+        {song.youtubeId === null ? null : <Length song={song} />}
         <Tags song={song} onLeave={onLeave} />
         <Listens song={song} />
         {song.youtubeId === null ? (
@@ -265,6 +267,26 @@ function Saved({ song }: { song: JukeboxSong }) {
       <Text variant="caption" tone="muted">
         {agoInWords(at, new Date())}
         {song.inbox ? " · in your inbox" : ""}
+      </Text>
+    </Fact>
+  );
+}
+
+/**
+ * How long its video is — read from YouTube without playing it, and kept
+ * once the video is removed. "Not read yet" until the length job reached it;
+ * "Unknown" when YouTube has none to give (the video was removed before its
+ * length was read, is private or blocked).
+ */
+function Length({ song }: { song: JukeboxSong }) {
+  return (
+    <Fact label="Length">
+      <Text variant="body" className="tabular-nums">
+        {song.length !== null
+          ? songLengthClock(song.length)
+          : song.lengthState === "pending"
+            ? "Not read yet"
+            : "Unknown"}
       </Text>
     </Fact>
   );

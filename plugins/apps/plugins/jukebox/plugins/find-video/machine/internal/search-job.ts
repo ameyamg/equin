@@ -41,11 +41,19 @@ export const videoSearchJob = defineSupervisedJob({
   },
   lock: (input) => videoSearchKey(input),
   async run(input, { log, exec }) {
-    log(`searching "${input.search}" for ${input.artist} — ${input.title}`);
+    log(
+      `searching "${input.search}" for ${input.artist} — ${input.title}` +
+        (input.lengthSec === null ? "" : ` (${input.lengthSec} s)`),
+    );
     try {
       const result = await findSongVideosFrom(
         [youtubeSearchSource],
-        { artist: input.artist, title: input.title, search: input.search },
+        {
+          artist: input.artist,
+          title: input.title,
+          search: input.search,
+          ...(input.lengthSec === null ? {} : { durationSec: input.lengthSec }),
+        },
         exec,
         { log },
       );

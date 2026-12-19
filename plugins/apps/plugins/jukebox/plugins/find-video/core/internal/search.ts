@@ -7,8 +7,8 @@ import { VideoIdSchema } from "@plugins/integrations/plugins/youtube/core";
 // ── Finding a song a new YouTube video ───────────────────────────────────────
 //
 // A search is a function of its words and of the song it is for (the ranking
-// judges each match against the song's artist and title), so it is keyed by
-// those three and kept: the dialog opened again on the same song shows the
+// judges each match against the song's artist, title and — when known — its
+// length), so it is keyed by those four and kept: the dialog opened again on the same song shows the
 // last answer at once.
 
 /** The most matches one search keeps: YouTube's first results page. */
@@ -34,12 +34,23 @@ export const VideoSearchQuerySchema = z.object({
   artist: z.string(),
   /** The song's title: ranking input, any length. */
   title: z.string().trim().min(1),
+  /**
+   * How long the song is, in seconds (its video's length, kept once read):
+   * matches are judged against it and labelled Longer / Shorter. Null when
+   * unknown: matches are judged against the best matches' length, unlabelled.
+   */
+  lengthSec: z.number().int().positive().nullable(),
 });
 export type VideoSearchQuery = z.infer<typeof VideoSearchQuerySchema>;
 
 /** The one key a search is stored under. */
 export function videoSearchKey(q: VideoSearchQuery): string {
-  return JSON.stringify([q.search.trim(), q.artist.trim(), q.title.trim()]);
+  return JSON.stringify([
+    q.search.trim(),
+    q.artist.trim(),
+    q.title.trim(),
+    q.lengthSec,
+  ]);
 }
 
 /** One YouTube video a search found, best first. */

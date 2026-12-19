@@ -49,3 +49,33 @@ describe("matchLabels", () => {
     expect(matchLabels(c.terms)).toEqual(["Same title"]);
   });
 });
+
+describe("matchLabels with the song's own length", () => {
+  const ranked = rankCandidates(
+    { artist: "Madonna", title: "Like a Prayer", durationSec: 340 },
+    [
+      candidate("aaaaaaaaaaa", "Madonna - Like A Prayer", "Fan", {
+        durationSec: 341,
+      }),
+      candidate("bbbbbbbbbbb", "Madonna - Like A Prayer", "Fan", {
+        durationSec: 900,
+      }),
+      candidate("ccccccccccc", "Madonna - Like A Prayer", "Fan", {
+        durationSec: 200,
+      }),
+    ],
+  );
+  const byId = new Map(ranked.map((c) => [c.videoId, c]));
+
+  test("a length close to the song's says nothing; a far one says which way", () => {
+    expect(matchLabels(byId.get("aaaaaaaaaaa")!.terms)).toEqual(["Same title"]);
+    expect(matchLabels(byId.get("bbbbbbbbbbb")!.terms)).toEqual([
+      "Same title",
+      "Longer",
+    ]);
+    expect(matchLabels(byId.get("ccccccccccc")!.terms)).toEqual([
+      "Same title",
+      "Shorter",
+    ]);
+  });
+});

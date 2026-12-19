@@ -96,7 +96,7 @@ export const _jukeboxTags = tags.table;
  * verdict resolved from both on every write (`resolveVideoStatus`). A video
  * with no row has never been refused: it is presumed to play. The songs
  * window joins `status` in as `videoStatus`, so the library dims a dead song
- * and the queue skips it.
+ * and the queue skips it — and `lengthMs` as the song's `length`.
  */
 export const _jukeboxVideos = pgTable("jukebox_videos", {
   /** The YouTube id — the value `jukebox_songs.youtube_id` holds. */
@@ -115,6 +115,23 @@ export const _jukeboxVideos = pgTable("jukebox_videos", {
   title: text("title"),
   /** The channel that posted it, as oEmbed last named it. */
   channel: text("channel"),
+  /**
+   * How long the video is, in ms (whole seconds, as YouTube gives them),
+   * read without playing it (the `jukebox.videos.lengths` job). Kept once
+   * read, so a song whose video is removed later still has its length. Null
+   * while not read yet (`lengthCheckedAt` null, or `lengthRetryAfter` set),
+   * or when YouTube had none to give (unavailable, a live stream).
+   * `songLengthState` (core) is the one reading of the three columns.
+   */
+  lengthMs: integer("length_ms"),
+  /** When YouTube was last asked the length; null while never asked. */
+  lengthCheckedAt: timestamp("length_checked_at", { withTimezone: true }),
+  /**
+   * YouTube gave no length last time but may later (a premiere not started,
+   * an error it did not expect for this video): ask again from then on. Null
+   * once it answered for good.
+   */
+  lengthRetryAfter: timestamp("length_retry_after", { withTimezone: true }),
 });
 
 /**

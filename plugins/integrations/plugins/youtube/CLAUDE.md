@@ -194,8 +194,20 @@ calls the controller makes; `@types/youtube` is not a dependency.
   uses `searchYouTubeWith(ready)`. "<Artist> - Topic" art tracks show only as
   `artTrack` (the snippet starts "Provided to YouTube by"): the results page
   names their channel by the artist alone.
+- **Lengths** (server): `readVideoLengths(ids, exec)` — how long up to 50
+  videos are, in their order, without downloading or playing them
+  (`youtube_audio.lengths`): a flat search for each id (`ytsearch3:"<id>"`,
+  one results page) lists ~9 in 10 with their length; the rest are read from
+  their own page — watch pages are what YouTube rate-limits, so only as the
+  fallback. An unavailable video or a live stream is `none` with YouTube's
+  reason; a premiere not started, a page with no length or an error yt-dlp
+  did not expect for one video is `retry` (ask again later); a network error,
+  a bot check or a "try again later" (YouTube rate-limiting the session)
+  fails the call. Not the Data API's
+  `videos.list`: it needs an API key equin does not hold; not oEmbed: it has
+  no length.
 - **yt-dlp** is this plugin's `python/` uv project (`youtube_audio.fetch`,
-  `youtube_audio.search`, shared `_common.py`), the `youtube-audio` dependency
+  `youtube_audio.search`, `youtube_audio.lengths`, shared `_common.py`), the `youtube-audio` dependency
   (`deps/`: `ytDlpDep`) — owned here, not by `audio-fetch`, because both the
   download and the search run it.
 
@@ -203,7 +215,7 @@ calls the controller makes; `@types/youtube` is not a dependency.
 
 ## Plugin reference
 
-- Description: Embedded YouTube player the app controls: loadYouTubeIframeApi (the IFrame API, loaded once), <YouTubePlayer controller videoId loop | playlist autoplay audio onReady onPlaying onError onStateChange/> (one video on an optional loop, or a playlist — a video's Mix via youtubeMixList — whose entry playing the state follows: videoId, title, channel, playlist ids and index) bound to a useYouTubePlayer() controller (without controls the iframe takes no pointer and its thumbnail covers it until it first plays, so none of YouTube's chrome shows, and a click opens the video on youtube.com at the playhead) (play, pause, isPlaying, isAdvancing, playRange for one pass then back to the loop, seek — re-cueing a video that has not started rather than starting it — getCurrentTime, getDuration, getPlaybackRate, setPlaybackRate resolving to the rate the video took, next / previous / playAt in a playlist), useYouTubePlayerState, useYouTubePlayhead (one read per animation frame while playing), and createMediaClock (a smoothed, slewed reading of the playhead for something slaved to it). Loops without polling: one timer to the loop's end, reset on every state change. Server-side YouTube: checkOembed(videoId) asks oEmbed whether a video plays in an embed (status code mapped by the core's statusFromOembedCode, plus the title and channel of a 200), and searchYouTube(query, exec) lists YouTube's results for a query (id, title, channel, duration, views, verified, art track) through yt-dlp's flat search, from the on-demand `youtube-audio` dependency this plugin owns.
+- Description: Embedded YouTube player the app controls: loadYouTubeIframeApi (the IFrame API, loaded once), <YouTubePlayer controller videoId loop | playlist autoplay audio onReady onPlaying onError onStateChange/> (one video on an optional loop, or a playlist — a video's Mix via youtubeMixList — whose entry playing the state follows: videoId, title, channel, playlist ids and index) bound to a useYouTubePlayer() controller (without controls the iframe takes no pointer and its thumbnail covers it until it first plays, so none of YouTube's chrome shows, and a click opens the video on youtube.com at the playhead) (play, pause, isPlaying, isAdvancing, playRange for one pass then back to the loop, seek — re-cueing a video that has not started rather than starting it — getCurrentTime, getDuration, getPlaybackRate, setPlaybackRate resolving to the rate the video took, next / previous / playAt in a playlist), useYouTubePlayerState, useYouTubePlayhead (one read per animation frame while playing), and createMediaClock (a smoothed, slewed reading of the playhead for something slaved to it). Loops without polling: one timer to the loop's end, reset on every state change. Server-side YouTube: checkOembed(videoId) asks oEmbed whether a video plays in an embed (status code mapped by the core's statusFromOembedCode, plus the title and channel of a 200), and searchYouTube(query, exec) lists YouTube's results for a query (id, title, channel, duration, views, verified, art track) through yt-dlp's flat search, and readVideoLengths(ids, exec) how long up to 50 videos are (a flat search for each id, its own page for the few the search does not list; nothing downloaded or played; an unavailable video or a live stream answered as none, with YouTube's reason), from the on-demand `youtube-audio` dependency this plugin owns.
 - Server:
   - Contributes: `external-services` "youtube"
   - Uses: `integrations/billing.defineExternalService`
@@ -211,11 +223,16 @@ calls the controller makes; `@types/youtube` is not a dependency.
     - `OembedCheck`
     - `OembedMeta`
     - `SearchOptions`
+    - `VideoLength`
+    - `VideoLengthsOptions`
     - `YouTubeSearchResult`
   - Exports (values):
     - `checkOembed`
+    - `readVideoLengths`
+    - `readVideoLengthsWith`
     - `searchYouTube`
     - `searchYouTubeWith`
+    - `VIDEO_LENGTHS_MAX_IDS`
 - Web:
   - Uses:
     - `primitives/css/center.Center`

@@ -1,10 +1,17 @@
 import { sql } from "drizzle-orm";
 import { serveCollection } from "@plugins/network/plugins/live/server";
+import { parsed } from "@plugins/database/plugins/sql-projection/server";
 import {
   expr,
   type LookupJoin,
 } from "@plugins/network/plugins/live/plugins/query-resource/core";
-import { jukeboxArtists, jukeboxSongs, jukeboxTags } from "../../core";
+import { z } from "zod";
+import {
+  jukeboxArtists,
+  jukeboxSongs,
+  jukeboxTags,
+  SONG_LENGTH_STATES,
+} from "../../core";
 import {
   _jukeboxArtists,
   _jukeboxSongs,
@@ -85,6 +92,8 @@ const listensJoin: LookupJoin<"listens", typeof _jukeboxSongListens> = {
   required: false,
 };
 
+const lengthStateSchema = z.enum(SONG_LENGTH_STATES);
+
 export const jukeboxSongsServed = serveCollection(jukeboxSongs, {
   from: _jukeboxSongs,
   joins: [
@@ -99,6 +108,25 @@ export const jukeboxSongsServed = serveCollection(jukeboxSongs, {
   columns: {
     artist: (j) => j.artist.name,
     videoStatus: (j) => j.video.status,
+    length: (j) => j.video.lengthMs,
+    // Read; not read yet (never asked — unless oEmbed found it removed, which
+    // the length job never asks — or asked again later); else unknown for
+    // good. The same rule as `videosWithoutLength`'s selection.
+    lengthState: (j) =>
+      expr(
+        sql`CASE
+          WHEN ${j.video.lengthMs} IS NOT NULL THEN 'known'
+          WHEN ${j.base.youtubeId} IS NULL THEN 'unknown'
+          WHEN ${j.video.lengthRetryAfter} IS NOT NULL THEN 'pending'
+          WHEN ${j.video.lengthCheckedAt} IS NULL
+           AND ${j.video.status} IS DISTINCT FROM 'gone' THEN 'pending'
+          ELSE 'unknown' END`,
+        {
+          decoder: parsed(lengthStateSchema, "jukebox.songs.lengthState"),
+          sqlType: "text",
+          notNull: true,
+        },
+      ),
     saves: (j) => j.saves.songs,
     playCount: (j) => j.listens.plays,
     skipCount: (j) => j.listens.skips,

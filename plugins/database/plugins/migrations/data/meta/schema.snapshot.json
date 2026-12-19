@@ -1,6 +1,6 @@
 {
-  "id": "88869712-8c2c-4bba-b870-3d6bd5f098cb",
-  "prevId": "f2ead365-1fa5-46c9-aadf-dd437e2d22eb",
+  "id": "bd9aa6d1-c084-42a1-a563-744196f4e5a5",
+  "prevId": "88869712-8c2c-4bba-b870-3d6bd5f098cb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6236,6 +6236,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "length_sec": {
+          "name": "length_sec",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "text",
@@ -6747,6 +6753,24 @@
         "channel": {
           "name": "channel",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "length_ms": {
+          "name": "length_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "length_checked_at": {
+          "name": "length_checked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "length_retry_after": {
+          "name": "length_retry_after",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
@@ -27448,6 +27472,66 @@
           "with": {}
         }
       },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.jukebox_videoLinked_triggers": {
+      "name": "jukebox_videoLinked_triggers",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "job_name": {
+          "name": "job_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "job_with": {
+          "name": "job_with",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "one_shot": {
+          "name": "one_shot",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "declared": {
+          "name": "declared",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

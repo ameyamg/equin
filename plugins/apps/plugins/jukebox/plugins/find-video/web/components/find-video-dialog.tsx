@@ -50,7 +50,10 @@ import {
   YouTubePlayer,
   useYouTubePlayer,
 } from "@plugins/integrations/plugins/youtube/web";
-import type { JukeboxSong } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
+import {
+  songLengthClock,
+  type JukeboxSong,
+} from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import { useReplaceSongVideo } from "@plugins/apps/plugins/jukebox/plugins/library-core/web";
 import {
   jukeboxVideoSearch,
@@ -73,6 +76,8 @@ export type FindVideoSong = Pick<
   | "addedAt"
   | "youtubeId"
   | "videoStatus"
+  | "length"
+  | "lengthState"
 >;
 
 const MATCHES_VIEW = defineDataView("jukebox.video-matches");
@@ -96,13 +101,8 @@ type Picked = Pick<
   "videoId" | "title" | "channel" | "durationSec" | "viewCount"
 >;
 
-function formatDuration(sec: number): string {
-  const s = Math.round(sec);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
-}
+/** A length in seconds as a clock: 3:07. */
+const formatDuration = (sec: number) => songLengthClock(sec * 1000);
 
 const compact = new Intl.NumberFormat("en", { notation: "compact" });
 const formatViews = (n: number) => `${compact.format(n)} views`;
@@ -274,10 +274,15 @@ function FindVideoStep({
   // recent answer stands (the box submitted) — not on opening.
   const [asked, setAsked] = useState({ search: initial, refresh: false });
   const artist = song.artist ?? "";
+  // The song's own length (its video's, kept once read): matches are judged
+  // against it. Null when it was never read (removed before).
+  const lengthSec =
+    song.length === null ? null : Math.round(song.length / 1000);
   const state = useLive(jukeboxVideoSearch, {
     search: asked.search,
     artist,
     title: song.title,
+    lengthSec,
   });
   // A start that fails is drawn in the matches panel (with Try again), not
   // toasted: the panel would otherwise wait on a search that never began.
@@ -298,8 +303,8 @@ function FindVideoStep({
   useEffect(() => {
     const s = startRef.current;
     if (s.kind === "unavailable") return;
-    s.mutate({ body: { ...asked, artist, title: song.title } });
-  }, [asked, artist, song.title, startRef]);
+    s.mutate({ body: { ...asked, artist, title: song.title, lengthSec } });
+  }, [asked, artist, song.title, lengthSec, startRef]);
 
   const pastedId = youtubeVideoId(pasted);
   const choosePasted = () => {
@@ -463,7 +468,13 @@ function FindVideoStep({
               <Compared
                 label="Your bookmark"
                 value={song.originalTitle ?? song.title}
-                sub={`Saved ${dates.date(song.addedAt, { year: "always" })}`}
+                sub={`Saved ${dates.date(song.addedAt, { year: "always" })} · ${
+                  lengthSec !== null
+                    ? formatDuration(lengthSec)
+                    : song.lengthState === "pending"
+                      ? "length not read yet"
+                      : "length unknown"
+                }`}
               />
               {picked !== null && (
                 <Compared

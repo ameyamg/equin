@@ -11,9 +11,11 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * track", "Official audio" / "Official video", each version term the song's
  * own name lacks ("Live", "Cover", "Remix"…). The order is the ranking's.
  *
- * Not the ranking's length term: it is measured against the best matches'
- * length, not the song's — which is not known once its video is gone — so
- * "different length" would read as a comparison nobody made.
+ * "Longer" / "Shorter" when its length is more than 25 % off the song's own
+ * (the dialog shows that length beside the bookmark). Not when the ranking
+ * judged it against the best matches' length — the song's own being unknown
+ * (a video removed before its length was read) — which would read as a
+ * comparison nobody can see.
  */
 export function matchLabels(terms: readonly RankTerm[]): string[] {
   const extra = terms.find((t) => t.kind === "extra-words");
@@ -45,6 +47,9 @@ export function matchLabels(terms: readonly RankTerm[]): string[] {
         labels.push("Synced by a person");
         break;
       case "duration-outlier":
+        if (t.reference === "song")
+          labels.push(t.longer ? "Longer" : "Shorter");
+        break;
       case "artist":
       case "extra-words":
       case "views":

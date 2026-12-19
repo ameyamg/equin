@@ -9589,7 +9589,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/jukebox/find-video`
               - `apps/jukebox/inbox`
               - `apps/jukebox/listen`
-        - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add — by link alone too —, edit, delete, file the inbox's suggested songs, sweep the videos not checked yet). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the jukebox_video_saves rollup (per video, how many songs link to it — the songs window's saves), the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus, and read per video as jukebox.video-facts — each source's evidence with its date and the video's name, for a song's info card); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs — all, a tag, an artist, a saved view or the inbox — one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play); a song added by its link alone is titled from it (a YouTube video's own title through oEmbed); the inbox's suggestions (jukebox.inbox-suggestions: each inbox song's likely known artist — its own, or one named in its title) and POST /api/jukebox/inbox/file-suggested, which files every suggested song under its artist in one write; Explore's numbers (jukebox.explore: totals, songs per year and per genre × year, the most-saved artists, and the housekeeping counts — saved twice, not on YouTube, broken links (a dead video), videos not checked yet) the listens log jukebox_listens (POST /api/jukebox/songs/:id/listens — a play or a skip, written by the player) and its per-song rollup jukebox_song_listens (plays, skips, last played — the songs window's playCount, skipCount, lastPlayedAt), and the jukebox.videos.sweep job (POST /api/jukebox/videos/sweep) that asks oEmbed about every video not checked yet, 8 in flight.
+        - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add — by link alone too —, edit, delete, file the inbox's suggested songs, sweep the videos not checked yet). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the jukebox_video_saves rollup (per video, how many songs link to it — the songs window's saves), the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus, plus each video's length read without playing it — kept once read, so a removed video's song keeps it — joined in as the song's length, the jukebox.videoLinked event every write linking a song to a video emits (add, import, a replaced video) for the machine half's length job, and read per video as jukebox.video-facts — each source's evidence with its date and the video's name, for a song's info card); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs — all, a tag, an artist, a saved view or the inbox — one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play); a song added by its link alone is titled from it (a YouTube video's own title through oEmbed); the inbox's suggestions (jukebox.inbox-suggestions: each inbox song's likely known artist — its own, or one named in its title) and POST /api/jukebox/inbox/file-suggested, which files every suggested song under its artist in one write; Explore's numbers (jukebox.explore: totals, songs per year and per genre × year, the most-saved artists, and the housekeeping counts — saved twice, not on YouTube, broken links (a dead video), videos not checked yet) the listens log jukebox_listens (POST /api/jukebox/songs/:id/listens — a play or a skip, written by the player) and its per-song rollup jukebox_song_listens (plays, skips, last played — the songs window's playCount, skipCount, lastPlayedAt), and the jukebox.videos.sweep job (POST /api/jukebox/videos/sweep) that asks oEmbed about every video not checked yet, 8 in flight.
           - Web:
             - Contributes:
               - `IdKinds.Kind` "jart"
@@ -9613,12 +9613,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSweepVideos`
               - `useUpdateSong`
           - Server:
-            - Contributes: 21 contributions — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
+            - Contributes: 22 contributions — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
               - `resource.declare` ×14
               - `ids.kind` ×4
               - `derived-table` ×2
               - `tag-tree.tree` "jukebox"
-            - Uses: 23 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
+              - `trigger` "jukebox.videos.lengths"
+            - Uses: 25 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
               - `tag-tree/engine` ×5
               - `ids` ×3
               - `database` ×2
@@ -9628,18 +9629,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live` ×2
               - `database/derived-tables.DerivedTable`
               - `database/sql-column.parsedText`
+              - `database/sql-projection.parsed`
+              - `infra/events.defineTriggerEvent`
               - `infra/jobs.defineJob`
               - `network/live/filter.filterSql`
               - `primitives/log-channels.defineLogSink`
             - DB schema:
               - `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/song-listens.ts`
+              - `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/tables-video-linked-event.ts`
               - `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/tables.ts`
               - `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/video-saves.ts`
-            - Exports (types): `ImportSongsResult`
+            - Exports (types):
+              - `ImportSongsResult`
+              - `RecordedLength`
             - Exports (values):
               - `importSongs`
               - `jukeboxTagTreeServed`
-            - Register: `defineJob('jukebox.videos.sweep')`
+              - `jukeboxVideoLinked`
+              - `recordVideoLengths`
+              - `videosWithoutLength`
+            - Register:
+              - `defineJob('jukebox.videos.sweep')`
+              - `defineTriggerEvent('jukebox.videoLinked')`
             - Resources:
               - `jukebox.artists.all` (keyed)
               - `jukebox.artists.all:rows` (keyed, point)
@@ -9665,20 +9676,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `POST /api/jukebox/inbox/file-suggested`
               - `POST /api/jukebox/videos/sweep`
           - Core:
-            - Uses: 32 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
+            - Uses: 34 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
               - `network/live/filter` ×5
               - `fields` ×3
               - `ids` ×3
               - `integrations/youtube` ×3
               - `network/live` ×3
               - `tag-tree/engine` ×3
+              - `fields/text/config` ×2
               - `packages/list-bound` ×2
               - `ui/icons` ×2
               - `fields/bool/config.boolField`
               - `fields/date/config.dateField`
+              - `fields/duration/config.durationField`
               - `fields/int/config.intField`
               - `fields/tags/config.tagsField`
-              - `fields/text/config.textField`
               - `infra/endpoints.defineEndpoint`
               - `infra/entities.entityRef`
               - `packages/floor-compat.parseUrl`
@@ -9711,6 +9723,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SavedView`
               - `SavedViewContext`
               - `SavedViewId`
+              - `SongLengthState`
               - `SongsWhere`
               - `UpdateSongBody`
               - `VideoEvidence`
@@ -9774,6 +9787,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SAVED_VIEW_IDS`
               - `SAVED_VIEWS`
               - `savedViewFilter`
+              - `SONG_LENGTH_STATES`
+              - `songLengthClock`
               - `songSourceOf`
               - `STALE_AFTER_DAYS`
               - `suggestArtist`
@@ -9793,6 +9808,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/jukebox/library`
               - `apps/jukebox/listen`
               - `apps/jukebox/player`
+          - Exemptions:
+            - Exempts itself from: `ids:pk-declared` — `server/internal/tables-video-linked-event.ts` (debt)
+          - Machine:
+            - Register: `defineSupervisedJob('jukebox.videos.lengths')`
         - **`listen`** — The Jukebox's Listen home — the app's index pane and the sidebar's Listen entry: a hero with the library's counts, Shuffle everything and Rediscover (songs saved before 2017, shuffled); Stations, one card per genre (root tag) with its cover mosaic and song count, opening the genre, a Shuffle on hover; and a shelf per saved view (This month, years ago — while it holds a song —, Forgotten gems, Recently saved): a dozen of its songs (a pick that changes daily, the latest saves in order), each playing the shelf from it, under a title that opens the whole view ('See all N ›').
           - Web:
             - Slots: `jukebox-home.actions`
@@ -33802,8 +33821,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SqlColumnError` — A column value that disagrees with the schema the column decodes through.
     - **`sql-projection`** — Mapped raw-SQL projections: `parsed` / `nullable` turn a schema or a column into the decoder drizzle's `.mapWith()` derives a projection's type from, so a `sql` expression selected as a value can no longer declare a type nothing produces.
       - Cross-plugin:
-        - Imported by: 24 plugins — full list in [`plugins/database/plugins/sql-projection/REFERENCE.md`](../plugins/database/plugins/sql-projection/REFERENCE.md)
-          - `apps` ×7
+        - Imported by: 25 plugins — full list in [`plugins/database/plugins/sql-projection/REFERENCE.md`](../plugins/database/plugins/sql-projection/REFERENCE.md)
+          - `apps` ×8
           - `conversations` ×4
           - `infra` ×3
           - `tasks` ×2
@@ -38930,6 +38949,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/box-access/audit`
               - `apps/events/events-core`
               - `apps/home/usage-fields`
+              - `apps/jukebox/library-core`
               - `apps/sonata/library`
               - `conversations/conversation-view/op-status`
               - `debug/slow-ops`
@@ -47043,10 +47063,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TriggerRowSchema`
           - `TriggersPayloadSchema`
       - Cross-plugin:
-        - Imported by: 55 plugins — full list in [`plugins/infra/plugins/events/REFERENCE.md`](../plugins/infra/plugins/events/REFERENCE.md)
+        - Imported by: 56 plugins — full list in [`plugins/infra/plugins/events/REFERENCE.md`](../plugins/infra/plugins/events/REFERENCE.md)
           - `conversations` ×15
           - `tasks` ×14
-          - `apps` ×11
+          - `apps` ×12
           - `infra` ×5
           - `page` ×4
           - `debug` ×3
@@ -49211,10 +49231,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `takeRunErrorPath`
               - `writeRunErrorSync`
           - Cross-plugin:
-            - Imported by: 43 plugins — full list in [`plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md`](../plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md)
+            - Imported by: 44 plugins — full list in [`plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md`](../plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md)
               - `framework` ×12
               - `infra` ×8
-              - `apps` ×6
+              - `apps` ×7
               - `build` ×3
               - `conversations` ×3
               - `debug` ×3
@@ -50745,10 +50765,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `runtimeNamespace`
           - `servingSocketPath`
       - Cross-plugin:
-        - Imported by: 94 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
+        - Imported by: 95 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
           - `infra` ×18
           - `debug` ×16
-          - `apps` ×12
+          - `apps` ×13
           - `conversations` ×11
           - `build` ×9
           - `tasks` ×5
@@ -52888,7 +52908,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `sendEmail`
       - Cross-plugin:
         - Imported by: `apps/deploy/site-messages/intake`
-    - **`youtube`** — Embedded YouTube player the app controls: loadYouTubeIframeApi (the IFrame API, loaded once), <YouTubePlayer controller videoId loop | playlist autoplay audio onReady onPlaying onError onStateChange/> (one video on an optional loop, or a playlist — a video's Mix via youtubeMixList — whose entry playing the state follows: videoId, title, channel, playlist ids and index) bound to a useYouTubePlayer() controller (without controls the iframe takes no pointer and its thumbnail covers it until it first plays, so none of YouTube's chrome shows, and a click opens the video on youtube.com at the playhead) (play, pause, isPlaying, isAdvancing, playRange for one pass then back to the loop, seek — re-cueing a video that has not started rather than starting it — getCurrentTime, getDuration, getPlaybackRate, setPlaybackRate resolving to the rate the video took, next / previous / playAt in a playlist), useYouTubePlayerState, useYouTubePlayhead (one read per animation frame while playing), and createMediaClock (a smoothed, slewed reading of the playhead for something slaved to it). Loops without polling: one timer to the loop's end, reset on every state change. Server-side YouTube: checkOembed(videoId) asks oEmbed whether a video plays in an embed (status code mapped by the core's statusFromOembedCode, plus the title and channel of a 200), and searchYouTube(query, exec) lists YouTube's results for a query (id, title, channel, duration, views, verified, art track) through yt-dlp's flat search, from the on-demand `youtube-audio` dependency this plugin owns.
+    - **`youtube`** — Embedded YouTube player the app controls: loadYouTubeIframeApi (the IFrame API, loaded once), <YouTubePlayer controller videoId loop | playlist autoplay audio onReady onPlaying onError onStateChange/> (one video on an optional loop, or a playlist — a video's Mix via youtubeMixList — whose entry playing the state follows: videoId, title, channel, playlist ids and index) bound to a useYouTubePlayer() controller (without controls the iframe takes no pointer and its thumbnail covers it until it first plays, so none of YouTube's chrome shows, and a click opens the video on youtube.com at the playhead) (play, pause, isPlaying, isAdvancing, playRange for one pass then back to the loop, seek — re-cueing a video that has not started rather than starting it — getCurrentTime, getDuration, getPlaybackRate, setPlaybackRate resolving to the rate the video took, next / previous / playAt in a playlist), useYouTubePlayerState, useYouTubePlayhead (one read per animation frame while playing), and createMediaClock (a smoothed, slewed reading of the playhead for something slaved to it). Loops without polling: one timer to the loop's end, reset on every state change. Server-side YouTube: checkOembed(videoId) asks oEmbed whether a video plays in an embed (status code mapped by the core's statusFromOembedCode, plus the title and channel of a 200), and searchYouTube(query, exec) lists YouTube's results for a query (id, title, channel, duration, views, verified, art track) through yt-dlp's flat search, and readVideoLengths(ids, exec) how long up to 50 videos are (a flat search for each id, its own page for the few the search does not list; nothing downloaded or played; an unavailable video or a live stream answered as none, with YouTube's reason), from the on-demand `youtube-audio` dependency this plugin owns.
       - Server:
         - Contributes: `external-services` "youtube"
         - Uses: `integrations/billing.defineExternalService`
@@ -52896,11 +52916,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `OembedCheck`
           - `OembedMeta`
           - `SearchOptions`
+          - `VideoLength`
+          - `VideoLengthsOptions`
           - `YouTubeSearchResult`
         - Exports (values):
           - `checkOembed`
+          - `readVideoLengths`
+          - `readVideoLengthsWith`
           - `searchYouTube`
           - `searchYouTubeWith`
+          - `VIDEO_LENGTHS_MAX_IDS`
       - Web:
         - Uses:
           - `primitives/css/center.Center`
@@ -53027,6 +53052,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses: `integrations/youtube.VideoIdSchema`
             - Exports (types):
               - `CandidateSource`
+              - `LengthReference`
               - `RankedCandidate`
               - `RankTerm`
               - `SongQuery`

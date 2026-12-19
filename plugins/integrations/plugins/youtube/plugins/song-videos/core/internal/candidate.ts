@@ -11,6 +11,12 @@ export const SongQuerySchema = z.object({
    * `artist` and `title`: it is the same song, searched another way.
    */
   search: z.string().trim().min(1).optional(),
+  /**
+   * The song's own length in seconds, when the caller knows it (a library
+   * that kept its removed video's length). Ranking then judges each length
+   * against it; absent, against the best matches' (`songDuration`).
+   */
+  durationSec: z.number().positive().optional(),
 });
 export type SongQuery = z.infer<typeof SongQuerySchema>;
 

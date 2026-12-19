@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import {
   parsedJson,
@@ -20,6 +20,8 @@ export const _jukeboxVideoSearches = pgTable("jukebox_video_searches", {
   search: text("search").notNull(),
   artist: text("artist").notNull(),
   title: text("title").notNull(),
+  /** The song's length (s) the matches were judged against; null when unknown. */
+  lengthSec: integer("length_sec"),
   status: parsedText("status", VideoSearchStatusSchema).notNull(),
   /** The last answer's matches, best first; kept while the next search runs. Null before any. */
   matches: parsedJson("matches", VideoMatchesSchema.nullable()),

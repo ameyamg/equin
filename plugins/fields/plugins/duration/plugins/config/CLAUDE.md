@@ -22,6 +22,7 @@
     - `apps/deploy/box-access/audit`
     - `apps/events/events-core`
     - `apps/home/usage-fields`
+    - `apps/jukebox/library-core`
     - `apps/sonata/library`
     - `conversations/conversation-view/op-status`
     - `debug/slow-ops`

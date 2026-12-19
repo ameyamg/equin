@@ -16,6 +16,7 @@ import {
   type ReplaceSongVideoResult,
 } from "../../core";
 import { _jukeboxArtists, _jukeboxSongs, _jukeboxTags } from "./tables";
+import { jukeboxVideoLinked } from "./tables-video-linked-event";
 
 // Song and artist writes. Rows reach the UI through the live collections
 // (`jukebox.songs`, `jukebox.artists.all`); these return the written row for
@@ -134,7 +135,11 @@ export async function addSong(
       })
       .onConflictDoNothing({ target: _jukeboxSongs.url })
       .returning();
-    if (inserted) return { kind: "added", song: inserted };
+    if (inserted) {
+      if (inserted.youtubeId !== null)
+        await jukeboxVideoLinked.emit({}, { tx });
+      return { kind: "added", song: inserted };
+    }
     const [existing] = await tx
       .select()
       .from(_jukeboxSongs)
@@ -252,6 +257,7 @@ function replaceInTransaction(
       .where(eq(_jukeboxSongs.id, song.id))
       .returning();
     if (!updated) throw new Error(`song ${song.id} vanished mid-update`);
+    await jukeboxVideoLinked.emit({}, { tx });
     return { kind: "replaced", song: updated };
   });
 }

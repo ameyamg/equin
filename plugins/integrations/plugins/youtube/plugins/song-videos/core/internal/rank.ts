@@ -28,7 +28,7 @@ export const RANK_WEIGHTS = {
   artistChannel: 0.3,
   /** − per version term (live, cover, remix…) the song's own name lacks. */
   versionTerm: 1,
-  /** − when the duration is more than `DURATION_TOLERANCE` off the song's length (`songDuration`). */
+  /** − when the duration is more than `DURATION_TOLERANCE` off the song's length (its own, else `songDuration`). */
   durationOutlier: 0.5,
   /** A person synced this song's chords to the video. */
   humanSynced: 2,
@@ -85,12 +85,24 @@ export type RankTerm = { value: number } & (
         | "artist-channel"
         | "human-synced";
     }
-  /** Its length is more than `DURATION_TOLERANCE` off `usualSec`, the song's length as the best matches tell it (`songDuration`). */
-  | { kind: "duration-outlier"; usualSec: number; longer: boolean }
+  /**
+   * Its length is more than `DURATION_TOLERANCE` off `usualSec`: the song's
+   * own length (`reference: "song"`, the query's `durationSec`) or, unknown,
+   * the song's length as the best matches tell it (`"matches"`, `songDuration`).
+   */
+  | {
+      kind: "duration-outlier";
+      usualSec: number;
+      reference: LengthReference;
+      longer: boolean;
+    }
   /** One of `VERSION_TERMS` the song's own name lacks. */
   | { kind: "version"; term: (typeof VERSION_TERMS)[number] }
   | { kind: "position"; rank: number }
 );
+
+/** Where a length is judged from: the song's own, or the best matches'. */
+export type LengthReference = "song" | "matches";
 
 /** A term in words, for logs: `title 1.00`, `art track`, `live`. */
 export function rankTermReason(t: RankTerm): string {
@@ -194,7 +206,7 @@ const fmt = (n: number) => n.toFixed(2);
 function scoreCandidate(
   query: SongQuery,
   c: VideoCandidate,
-  usualSec: number | null,
+  usual: { sec: number; reference: LengthReference } | null,
 ): { match: number; terms: RankTerm[] } {
   const terms: RankTerm[] = [];
   let match = 0;
@@ -272,14 +284,15 @@ function scoreCandidate(
     }
   }
   if (
-    usualSec !== null &&
+    usual !== null &&
     c.durationSec !== null &&
-    !within(c.durationSec, usualSec)
+    !within(c.durationSec, usual.sec)
   ) {
     add(-RANK_WEIGHTS.durationOutlier, {
       kind: "duration-outlier",
-      usualSec,
-      longer: c.durationSec > usualSec,
+      usualSec: usual.sec,
+      reference: usual.reference,
+      longer: c.durationSec > usual.sec,
     });
   }
 
@@ -300,6 +313,25 @@ function scoreCandidate(
   return { match, terms };
 }
 
+/** The length the candidates are judged against: the song's own, else the best matches'. */
+function songLength(
+  query: SongQuery,
+  candidates: readonly VideoCandidate[],
+  unjudged: readonly { match: number }[],
+): { sec: number; reference: LengthReference } | null {
+  if (query.durationSec !== undefined) {
+    return { sec: query.durationSec, reference: "song" };
+  }
+  const sec = songDuration(
+    candidates.flatMap((c, i) =>
+      c.durationSec !== null && c.durationSec > 0
+        ? [{ durationSec: c.durationSec, match: unjudged[i]!.match }]
+        : [],
+    ),
+  );
+  return sec === null ? null : { sec, reference: "matches" };
+}
+
 /**
  * The candidates in the order they should be tried: best first. Pure; a tie
  * keeps the given order.
@@ -311,8 +343,9 @@ function scoreCandidate(
  *   own name has it.
  * - **Match**: the token-set share of the song title and of the artist found
  *   in the video's title and channel, less the title's extra words.
- * - **Duration**: more than 25 % off the song's length as the best matches
- *   tell it (`songDuration`) costs.
+ * - **Duration**: more than 25 % off the song's length costs — its own
+ *   (`query.durationSec`) when known, else as the best matches tell it
+ *   (`songDuration`).
  * - **Evidence**: a human-synced video (a Hooktheory transcription) gets a
  *   strong bonus.
  */
@@ -321,20 +354,12 @@ export function rankCandidates(
   candidates: readonly VideoCandidate[],
 ): RankedCandidate[] {
   const unjudged = candidates.map((c) => scoreCandidate(query, c, null));
-  const usualSec = songDuration(
-    candidates.flatMap((c, i) =>
-      c.durationSec !== null && c.durationSec > 0
-        ? [{ durationSec: c.durationSec, match: unjudged[i]!.match }]
-        : [],
-    ),
-  );
+  const usual = songLength(query, candidates, unjudged);
   return candidates
     .map((c, i) => ({
       c,
       i,
-      ...(usualSec === null
-        ? unjudged[i]!
-        : scoreCandidate(query, c, usualSec)),
+      ...(usual === null ? unjudged[i]! : scoreCandidate(query, c, usual)),
     }))
     .sort((a, b) => b.match - a.match || a.i - b.i)
     .map(({ c, match, terms }) => ({

@@ -12,4 +12,8 @@ export type {
 } from "./internal/candidate";
 export { normalizeSongKey } from "./internal/song-key";
 export { rankCandidates, rankTermReason } from "./internal/rank";
-export type { RankedCandidate, RankTerm } from "./internal/rank";
+export type {
+  LengthReference,
+  RankedCandidate,
+  RankTerm,
+} from "./internal/rank";

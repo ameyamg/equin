@@ -1,4 +1,9 @@
 export {
+  songLengthClock,
+  SONG_LENGTH_STATES,
+  type SongLengthState,
+} from "./internal/song-length";
+export {
   jukeboxSongIdKind,
   jukeboxArtistIdKind,
   jukeboxTagIdKind,

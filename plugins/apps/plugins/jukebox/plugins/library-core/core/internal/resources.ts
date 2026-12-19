@@ -1,7 +1,12 @@
-import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
+import {
+  enumTextField,
+  textField,
+} from "@plugins/fields/plugins/text/plugins/config/core";
 import { nullable } from "@plugins/fields/core";
 import { intField } from "@plugins/fields/plugins/int/plugins/config/core";
 import { dateField } from "@plugins/fields/plugins/date/plugins/config/core";
+import { durationField } from "@plugins/fields/plugins/duration/plugins/config/core";
+import { SONG_LENGTH_STATES } from "./song-length";
 import {
   liveCollection,
   type LiveRowsCollection,
@@ -30,7 +35,11 @@ import {
  * row through the change feed. So is `videoStatus` — the verdict on the
  * song's YouTube video (`jukebox_videos`): `gone` / `not-embeddable` once a
  * player refused it (the library dims it, a queue skips it), null while
- * nothing is known against it. `playCount` / `skipCount` / `lastPlayedAt`
+ * nothing is known against it. `length` is how long the video is (ms), read
+ * from YouTube without playing it and kept once read — so a song whose video
+ * was removed since keeps it; null while not read yet, or when YouTube had
+ * none to give (a video removed before it was ever read) — the carried
+ * `lengthState` says which (`SongLengthState`). `playCount` / `skipCount` / `lastPlayedAt`
  * are the song's listens summed (`jukebox_song_listens`). `youtubeId` is listed so a player can ask
  * which videos are songs (`{ youtubeId: { in: ids } }`). `replacedUrl` /
  * `videoReplacedAt` are carried: the link a replaced video had, and when.
@@ -52,6 +61,8 @@ export const jukeboxSongs = liveCollection("jukebox.songs", {
     genre: nullable(textField({ label: "Genre" })),
     /** `ok` | `gone` | `not-embeddable` (`EmbedStatus`), null when unknown. */
     videoStatus: nullable(textField({ label: "Video" })),
+    /** How long the song's video is (ms); null while unknown. */
+    length: nullable(durationField({ label: "Length" })),
     /**
      * How many songs link to the song's YouTube video (itself included); null
      * for a song with none. More than one: the video was saved twice.
@@ -66,6 +77,10 @@ export const jukeboxSongs = liveCollection("jukebox.songs", {
   },
   carry: {
     pick: ["id", "url", "artistId", "replacedUrl", "videoReplacedAt"],
+    fields: {
+      /** Whether `length` is read, not read yet, or unknown for good. */
+      lengthState: enumTextField(SONG_LENGTH_STATES),
+    },
   },
   id: "id",
   sortable: [
@@ -74,6 +89,7 @@ export const jukeboxSongs = liveCollection("jukebox.songs", {
     "genre",
     "source",
     "addedAt",
+    "length",
     "playCount",
     "skipCount",
     "lastPlayedAt",
