@@ -8,6 +8,7 @@ export {
   type SegmentedControlProps,
   type SegmentedOption,
   type SegmentedVariant,
+  type SegmentedValue,
 } from "./internal/toggle-chip";
 
 export default {

@@ -1,4 +1,6 @@
 import {
+  Button,
+  ButtonGroup,
   cn,
   controlsGapClassFor,
   hasTooltip,
@@ -14,6 +16,7 @@ import {
   type PaintClass,
 } from "@plugins/primitives/plugins/css/plugins/badge/core";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { Cluster } from "@plugins/primitives/plugins/css/plugins/cluster/web";
 import type { Passthrough } from "@plugins/primitives/plugins/passthrough/core";
 import type React from "react";
 
@@ -181,7 +184,7 @@ export function ToggleChip({
  * `tooltip` that is both its hover tip and its accessible name (Button's
  * icon-only rule), so a nameless radio has no spelling.
  */
-export type SegmentedOption<T extends string> = {
+export type SegmentedOption<T extends SegmentedValue> = {
   id: T;
   /**
    * A count drawn after the label as a filled pill (a tab's unread messages).
@@ -202,13 +205,13 @@ export type SegmentedOption<T extends string> = {
  * icon-only arm's tooltip. A labelled arm whose label is `""` would be a
  * nameless radio the union cannot see (`""` is a string), so it throws.
  */
-function iconOnlyName<T extends string>(
+function iconOnlyName<T extends SegmentedValue>(
   opt: SegmentedOption<T>,
 ): string | undefined {
   if (opt.label === undefined) return opt.tooltip;
   if (opt.label === "")
     throw new Error(
-      `SegmentedControl option "${opt.id}" has an empty label: omit \`label\` and give an icon-only option a string \`tooltip\` (its accessible name).`,
+      `SegmentedControl option "${String(opt.id)}" has an empty label: omit \`label\` and give an icon-only option a string \`tooltip\` (its accessible name).`,
     );
   return undefined;
 }
@@ -220,12 +223,19 @@ function iconOnlyName<T extends string>(
  * hairline (a page's section tabs, where pills would read as filters), or
  * `"track"` — a classic segmented control: the segments sit in one tinted,
  * bordered track and the selected one is raised onto the surface (a form
- * field's value, where the choices are parts of ONE control, not filters).
+ * field's value, where the choices are parts of ONE control, not filters), or
+ * `"group"` — a row of ui-kit `Button`s joined in a `ButtonGroup`, the picked
+ * one the primary fill and the rest outlined (an answer in a form — Yes / No —
+ * drawn as the buttons beside it are).
  */
-export type SegmentedVariant = ToggleChipVariant | "underline" | "track";
+export type SegmentedVariant =
+  ToggleChipVariant | "underline" | "track" | "group";
+
+/** What an option names: a string id, or a boolean for a Yes / No pick. */
+export type SegmentedValue = string | boolean;
 
 export interface SegmentedControlProps<
-  T extends string,
+  T extends SegmentedValue,
 > extends DensityControlled {
   options: readonly SegmentedOption<T>[];
   /** The selected option's id; `null` = none selected (the value is
@@ -326,7 +336,7 @@ function UnderlineTab({
   );
 }
 
-export function SegmentedControl<T extends string>({
+export function SegmentedControl<T extends SegmentedValue>({
   options,
   value,
   onChange,
@@ -338,6 +348,40 @@ export function SegmentedControl<T extends string>({
   // The chip variants' segments are ToggleChips, drawn a notch under the
   // ambient density; their gap keeps neighbouring touch hit areas apart.
   const chipRung = chipSizeForDensity(useControlSize()) === "sm" ? "xs" : "sm";
+  if (variant === "group") {
+    // Joined into one ButtonGroup; with `wrap`, separate buttons that wrap
+    // (a long list in a narrow column), since a joined group cannot break.
+    // The joined row keeps ButtonGroup's own `data-slot="button-group"`
+    // (its segments' corners key on it), so only the wrapped row carries the
+    // control's slot.
+    const Row = wrap ? WrappedButtons : ButtonGroup;
+    return (
+      <Row role="radiogroup" aria-label={label} className={className}>
+        {options.map((opt) => {
+          const picked = opt.id === value;
+          return (
+            <Button
+              key={String(opt.id)}
+              // The pick is the primary fill, not a pressed toggle's tint: a
+              // pick-one answer names which, a toggle only on or off.
+              variant={picked ? "default" : "outline"}
+              aspect={opt.label === undefined ? "icon" : "text"}
+              role="radio"
+              aria-checked={picked}
+              aria-label={iconOnlyName(opt)}
+              tooltip={opt.tooltip}
+              data-slot="segmented-control-item"
+              onClick={() => onChange(opt.id)}
+            >
+              {opt.icon}
+              {opt.label ?? null}
+              {opt.count !== undefined && <CountBadge count={opt.count} />}
+            </Button>
+          );
+        })}
+      </Row>
+    );
+  }
   if (variant === "track") {
     return (
       <div
@@ -352,7 +396,7 @@ export function SegmentedControl<T extends string>({
       >
         {options.map((opt) => (
           <TrackSegment
-            key={opt.id}
+            key={String(opt.id)}
             active={opt.id === value}
             icon={opt.icon}
             label={opt.label}
@@ -380,7 +424,7 @@ export function SegmentedControl<T extends string>({
       >
         {options.map((opt) => (
           <UnderlineTab
-            key={opt.id}
+            key={String(opt.id)}
             active={opt.id === value}
             icon={opt.icon}
             label={opt.label}
@@ -407,7 +451,7 @@ export function SegmentedControl<T extends string>({
     >
       {options.map((opt) => (
         <ToggleChip
-          key={opt.id}
+          key={String(opt.id)}
           role="radio"
           aria-checked={opt.id === value}
           data-slot="segmented-control-item"
@@ -424,6 +468,12 @@ export function SegmentedControl<T extends string>({
       ))}
     </div>
   );
+}
+
+/** The `"group"` variant's wrapping row: separate buttons on the extra-small
+ *  gap, wrapping onto the next line. */
+function WrappedButtons(props: React.ComponentProps<typeof Cluster>) {
+  return <Cluster gap="xs" data-slot="segmented-control" {...props} />;
 }
 
 /**

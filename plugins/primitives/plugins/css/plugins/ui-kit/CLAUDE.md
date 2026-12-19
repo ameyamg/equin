@@ -135,6 +135,12 @@ already their loudest look. `IconButton pressed` is the same, plus the glyph's
 active form. A theme matching a mock's `.on` pill sets the three tokens; never
 flip `variant` by hand.
 
+`pressed` is for ONE on/off toggle. A pick-one choice (Yes / No, one of a
+few options) is not a set of toggles: it is `SegmentedControl` (toggle-chip),
+whose `variant="group"` draws the old joined-buttons look — the picked button
+the primary fill, the rest outlined — with radio semantics. Buttons each
+`pressed={o === value}` wear the faint toggle tint and read as broken.
+
 ## Every element has the focus ring by default
 
 `app.css`'s `@layer base` gives every `:focus-visible` element the

@@ -3,10 +3,8 @@ import { useLive } from "@plugins/network/plugins/live/web";
 import { matchResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { useEndpointMutation } from "@plugins/infra/plugins/endpoints/web";
 import { useOpenPane } from "@plugins/primitives/plugins/pane/web";
-import {
-  Button,
-  ButtonGroup,
-} from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { SegmentedControl } from "@plugins/primitives/plugins/css/plugins/toggle-chip/web";
 import {
   Inset,
   Stack,
@@ -52,42 +50,9 @@ export function MessageCheck({ messageId }: { messageId: string }): ReactNode {
   });
 }
 
-function Choice<T extends string | boolean>({
-  value,
-  options,
-  onChange,
-  wrap = false,
-}: {
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (v: T) => void;
-  /** Separate buttons that wrap (a long list in a narrow column), not one joined group. */
-  wrap?: boolean;
-}): ReactNode {
-  const Group = wrap ? WrapGroup : ButtonGroup;
-  return (
-    <Group>
-      {options.map((o) => (
-        <Button
-          key={String(o.value)}
-          variant="outline"
-          pressed={o.value === value}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </Button>
-      ))}
-    </Group>
-  );
-}
-
-function WrapGroup({ children }: { children: ReactNode }): ReactNode {
-  return <Cluster gap="xs">{children}</Cluster>;
-}
-
 const YES_NO = [
-  { value: true, label: "Yes" },
-  { value: false, label: "No" },
+  { id: true, label: "Yes" },
+  { id: false, label: "No" },
 ] as const;
 
 function CheckForm({
@@ -137,11 +102,13 @@ function CheckForm({
             </Text>
             <Stack gap="xs">
               <Text variant="label">Bundle</Text>
-              <Choice
+              <SegmentedControl
+                variant="group"
                 wrap
+                label="Bundle"
                 value={bundle}
                 options={MAIL_BUNDLES.map((b) => ({
-                  value: b.id,
+                  id: b.id,
                   label: b.label,
                 }))}
                 onChange={setBundle}
@@ -150,12 +117,20 @@ function CheckForm({
             <Cluster gap="lg">
               <Stack gap="xs">
                 <Text variant="label">Needs you</Text>
-                <Choice value={needs} options={YES_NO} onChange={setNeeds} />
+                <SegmentedControl
+                  variant="group"
+                  label="Needs you"
+                  value={needs}
+                  options={YES_NO}
+                  onChange={setNeeds}
+                />
               </Stack>
               {hasFact && (
                 <Stack gap="xs">
                   <Text variant="label">Fact exactly right</Text>
-                  <Choice
+                  <SegmentedControl
+                    variant="group"
+                    label="Fact exactly right"
                     value={factOk}
                     options={YES_NO}
                     onChange={setFactOk}

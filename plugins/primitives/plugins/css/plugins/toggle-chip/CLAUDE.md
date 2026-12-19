@@ -43,6 +43,16 @@ where separate pills would read as filters. It wraps with `wrap`. Its
 segments are `control-sm`, or `control-xs` under the `xs` density (a
 footer's small switch: the document field's Markdown | Rich).
 
+## `SegmentedControl variant="group"` is a pick-one among buttons
+
+ui-kit `Button`s joined in a `ButtonGroup` (with `wrap`, separate buttons in a
+`Cluster gap="xs"`), each `role="radio"`: the picked one `variant="default"`
+(the primary fill, its label in the primary foreground), the rest `outline`.
+For an answer in a form (Mail's sorting check: Yes / No, the bundle) drawn as
+the buttons beside it. Never build it from Buttons with `pressed`: that is a
+toggle's faint tint, which a pick-one does not read as. Option ids may be
+booleans (`SegmentedValue = string | boolean`) for a Yes / No.
+
 ## `SegmentedControl value={null}`: nothing selected
 
 `value` is `T | null`; `null` checks no segment — for a control that is a view
@@ -57,7 +67,10 @@ filter rule reads as "custom").
 - Web:
   - Uses:
     - `primitives/css/badge.Badge`
+    - `primitives/css/cluster.Cluster`
     - `primitives/css/text.Text`
+    - `primitives/css/ui-kit.Button`
+    - `primitives/css/ui-kit.ButtonGroup`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.controlsGapClassFor`
     - `primitives/css/ui-kit.ControlSize`
@@ -69,6 +82,7 @@ filter rule reads as "custom").
   - Exports (types):
     - `SegmentedControlProps`
     - `SegmentedOption`
+    - `SegmentedValue`
     - `SegmentedVariant`
     - `ToggleChipProps`
     - `ToggleChipVariant`
@@ -81,8 +95,8 @@ filter rule reads as "custom").
     - `ui/tokens/density` ×15
     - `ui/tokens/type-scale` ×7
     - `ui/tokens/shape` ×5
-  - Imported by: 61 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×25
+  - Imported by: 62 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×26
     - `primitives` ×8
     - `debug` ×5
     - `stats` ×5

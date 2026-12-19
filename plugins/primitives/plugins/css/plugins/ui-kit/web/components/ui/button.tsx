@@ -219,8 +219,11 @@ type ButtonPressable =
     }
   | {
       variant: PressableVariant;
-      /** On / open / picked: sets `aria-pressed` and draws the pressed look
-       *  (color-palette `pressed`, `pressedForeground`, `pressedBorder`). */
+      /** On / open: sets `aria-pressed` and draws the pressed look
+       *  (color-palette `pressed`, `pressedForeground`, `pressedBorder`).
+       *  One toggle only: a pick-one choice among buttons is
+       *  `SegmentedControl variant="group"` (toggle-chip), never a row of
+       *  Buttons each `pressed={o === value}`. */
       pressed?: boolean;
     };
 

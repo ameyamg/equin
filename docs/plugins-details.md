@@ -11603,7 +11603,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/pane` ×6
                   - `config_v2` ×2
                   - `primitives/css/spacing` ×2
-                  - `primitives/css/ui-kit` ×2
                   - `primitives/data-view` ×2
                   - `apps/mail/reader.ThreadReader`
                   - `audience/developer-mark.DeveloperMark`
@@ -11614,6 +11613,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/cluster.Cluster`
                   - `primitives/css/placeholder.Placeholder`
                   - `primitives/css/text.Text`
+                  - `primitives/css/toggle-chip.SegmentedControl`
+                  - `primitives/css/ui-kit.Button`
                   - `primitives/loading.Loading`
               - Server:
                 - Contributes:
@@ -62880,11 +62881,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ClusterProps`
             - Exports (values): `Cluster`
           - Cross-plugin:
-            - Imported by: 87 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
+            - Imported by: 88 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
               - `apps` ×40
               - `conversations` ×12
               - `debug` ×12
-              - `primitives` ×7
+              - `primitives` ×8
               - `plugin-meta` ×6
               - `page` ×2
               - `tasks` ×2
@@ -64473,7 +64474,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Web:
             - Uses:
               - `primitives/css/badge.Badge`
+              - `primitives/css/cluster.Cluster`
               - `primitives/css/text.Text`
+              - `primitives/css/ui-kit.Button`
+              - `primitives/css/ui-kit.ButtonGroup`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.controlsGapClassFor`
               - `primitives/css/ui-kit.ControlSize`
@@ -64485,6 +64489,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `SegmentedControlProps`
               - `SegmentedOption`
+              - `SegmentedValue`
               - `SegmentedVariant`
               - `ToggleChipProps`
               - `ToggleChipVariant`
@@ -64497,8 +64502,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density` ×15
               - `ui/tokens/type-scale` ×7
               - `ui/tokens/shape` ×5
-            - Imported by: 61 plugins — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
-              - `apps` ×25
+            - Imported by: 62 plugins — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
+              - `apps` ×26
               - `primitives` ×8
               - `debug` ×5
               - `stats` ×5

@@ -91,7 +91,6 @@ bundle is offered with no change here.
     - `primitives/pane` ×6
     - `config_v2` ×2
     - `primitives/css/spacing` ×2
-    - `primitives/css/ui-kit` ×2
     - `primitives/data-view` ×2
     - `apps/mail/reader.ThreadReader`
     - `audience/developer-mark.DeveloperMark`
@@ -102,6 +101,8 @@ bundle is offered with no change here.
     - `primitives/css/cluster.Cluster`
     - `primitives/css/placeholder.Placeholder`
     - `primitives/css/text.Text`
+    - `primitives/css/toggle-chip.SegmentedControl`
+    - `primitives/css/ui-kit.Button`
     - `primitives/loading.Loading`
 - Server:
   - Contributes:
